@@ -384,7 +384,8 @@ describe('room', () => {
     }
     expect((await post()).status).toBe(201)
     expect(await told(await post())).toEqual(refused(503, 'full'))
-  })
+    // the 1000 writes take over 3 s on a shared runner
+  }, 30_000)
 })
 
 describe('delete', () => {
