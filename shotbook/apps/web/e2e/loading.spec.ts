@@ -12,7 +12,7 @@ test('a veil on the photo says what runs, lets taps through and goes with the se
   page,
   context,
 }, info) => {
-  test.setTimeout(60_000)
+  test.slow()
   const { promise: wait, resolve: give } = Promise.withResolvers<undefined>()
   // the download stands still until it may go on
   await context.route('**/*.wasm', async (route) => {

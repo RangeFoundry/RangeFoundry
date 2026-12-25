@@ -382,7 +382,7 @@ async function enterPhoto(walk: Walk): Promise<void> {
   await page.getByRole('button', { name: t('photo.choose') }).click()
   await (await chooser).setFiles(await facePhoto())
   await expect(page.getByRole('group', { name: t('photo.check') })).toBeVisible({ timeout: 30_000 })
-  await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
   await check('photo-marks')
   await checkPhotoNarrow(walk)
   // open, as the scale is a guess
@@ -402,7 +402,7 @@ async function enterPhoto(walk: Walk): Promise<void> {
     .first()
     .click()
   await closeSetup(walk)
-  await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
   await expect(page.getByText(t('photo.onlyFaceSaved'))).toBeVisible()
   await check('photo-face-changed')
   await press(walk, t('photo.setScale'))

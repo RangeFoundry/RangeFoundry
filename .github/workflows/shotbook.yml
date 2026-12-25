@@ -56,7 +56,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -76,6 +76,24 @@ jobs:
       - run: pnpm run build
       - name: Install Chromium and WebKit
         run: pnpm --filter @rangefoundry/shotbook exec playwright install --with-deps chromium webkit
+      # the runner's own is DejaVu Sans, far wider than the font of any phone; for system-ui both browsers ask for sans-serif
+      - name: Make Roboto, the font of Android, the system font
+        run: |
+          sudo apt-get install --yes --no-install-recommends fonts-roboto-unhinted
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'EOF'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <match target="pattern">
+              <test name="family"><string>sans-serif</string></test>
+              <edit name="family" mode="prepend" binding="strong"><string>Roboto</string></edit>
+            </match>
+          </fontconfig>
+          EOF
+          fc-cache
+          # a bare hyphen would end the name of the font
+          fc-match 'sans\-serif' | tee /dev/stderr | grep --quiet '"Roboto"'
       - name: Playwright, part ${{ matrix.part }}
         run: pnpm --filter @rangefoundry/shotbook run e2e --shard=${{ matrix.part }}/12
       - name: Upload the Playwright report

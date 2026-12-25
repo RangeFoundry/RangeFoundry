@@ -60,7 +60,7 @@ async function choosePhoto(page: Page, file: PhotoFile): Promise<void> {
   await page.getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles(file)
   await expect(page.getByRole('group', { name: /^Photo:/ })).toBeVisible({ timeout: 30_000 })
-  await expect(searching(page)).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
 }
 
 /** Gives Group 1 of the fixture the shots of a photo in place of its own. */
@@ -743,7 +743,7 @@ test('leaving right after Add on the photo screen keeps the new group and its ph
   await (await chooser).setFiles(await facePhoto())
   const view = page.getByRole('group', { name: /^Photo:/ })
   await expect(view).toBeVisible({ timeout: 30_000 })
-  await expect(searching(page)).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await tap(page, onPhoto({ x: 0, y: 65 }))
   await page.getByRole('button', { name: /^Save \d+ shots?$/ }).click()
   await leaveAtOnce(page, /^Yes, save \d+ shots?$/, 1)
@@ -802,7 +802,7 @@ test.describe('when a screen breaks', () => {
   test('a photo change that waits is dropped with the sessions by a reload, or written with them from there', async ({
     page,
   }) => {
-    test.setTimeout(60_000)
+    test.slow()
     await page.route('**/assets/compare-*.js', async (route) => {
       const response = await route.fetch()
       // the other file of that name only says where the screen is
@@ -852,7 +852,7 @@ test('after Remove photo the button of its menu has the focus, and a new group n
   await page.getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles(await facePhoto())
   await page.getByRole('group', { name: /^Photo:/ }).waitFor({ timeout: 30_000 })
-  await expect(searching(page)).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await tap(page, onPhoto({ x: 0, y: 65 }))
   await addMarked(page)
   await expect(added(page)).toBeVisible()

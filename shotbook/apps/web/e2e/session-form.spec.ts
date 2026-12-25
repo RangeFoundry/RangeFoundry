@@ -222,8 +222,12 @@ test('a session is named at its title: saved as typed, Escape brings the earlier
   await expect(title).toHaveText('Club final')
   await rename.click()
   await field.fill('County final')
+  // a tap that leaves the field must find its button where it was pressed
+  const add = page.getByRole('button', { name: 'Add group' })
+  const before = await add.boundingBox()
   await page.getByRole('heading', { name: 'Groups' }).click()
   await expect(title).toHaveText('County final')
+  expect((await add.boundingBox())?.y).toBe(before?.y)
   await rename.click()
   await field.fill('')
   await field.press('Escape')

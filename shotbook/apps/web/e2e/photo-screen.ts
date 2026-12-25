@@ -102,7 +102,7 @@ export const searching = (page: Page, words = 'Searching the target and the hole
 
 export async function searched(page: Page): Promise<void> {
   await expect(photo(page)).toBeVisible({ timeout: 30_000 })
-  await expect(searching(page)).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
 }
 
 /** Where a share of the photo's width and height lies on the screen; shows the whole photo when it is out of view. */

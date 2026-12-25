@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
-import { expect, type Page, test } from '@playwright/test'
+import { type BrowserContext, expect, type Page, test } from '@playwright/test'
 import {
   closeSetup,
   fixture,
@@ -930,7 +930,7 @@ async function openLightCentre(page: Page, file: string): Promise<void> {
 
 test('a guessed face is a suggestion in the setup, and counts only with a tap', async ({ page }, info) => {
   // two searches, on a busy computer too
-  test.setTimeout(60_000)
+  test.slow()
   await openLightCentre(page, info.outputPath('light.shotbook.json'))
   const same = (await openFaces(page)).getByRole('region').first()
   await expect(same.getByRole('listitem').first()).toContainText('25m Precision and 50m Pistol Target')
@@ -990,7 +990,7 @@ for (const way of ['the close button', 'Back', 'a link'] as const)
   test(`leaving by ${way} offers to save the shots, and asks for a guessed face as the button does`, async ({
     page,
   }, info) => {
-    test.setTimeout(60_000)
+    test.slow()
     await openLightCentre(page, info.outputPath('leave.shotbook.json'))
     const count = await marks(page).count()
     const leave = async () => {
@@ -1032,7 +1032,7 @@ for (const way of ['the close button', 'Back', 'a link'] as const)
   })
 
 test('a save after a way out that was cancelled stays in the group', async ({ page }, info) => {
-  test.setTimeout(60_000)
+  test.slow()
   await openLightCentre(page, info.outputPath('stay.shotbook.json'))
   const count = await marks(page).count()
   const guess = page.getByRole('dialog', { name: /^Is this the BDS-Kurzwaffenscheibe/ })
@@ -1185,11 +1185,23 @@ test.describe('with no hole on the photo', () => {
   })
 })
 
+/** Lets the download of the model stand still. The app gives it up after 200 s, not 20: a slow machine still searches then. */
+async function standStill(context: BrowserContext): Promise<void> {
+  await context.route('**/*.wasm', () => undefined)
+  await context.route('**/worker-*.js', async (route) => {
+    const response = await route.fetch()
+    const code = await response.text()
+    const later = code.replace('=2e4', '=2e5')
+    expect(later).not.toBe(code)
+    await route.fulfill({ response, body: later })
+  })
+}
+
 test.describe('without the hole model', () => {
   test.use({ serviceWorkers: 'block' })
 
   test('a scale by hand does not wait for a download that stands still', async ({ page, context }) => {
-    test.setTimeout(60_000)
+    test.slow()
     // never answered
     await context.route('**/*.wasm', () => undefined)
     await openPhoto(page)
@@ -1241,8 +1253,8 @@ test.describe('without the hole model', () => {
   })
 
   test('a search stops waiting for a download that stands still', async ({ page, context }) => {
-    test.setTimeout(60_000)
-    await context.route('**/*.wasm', () => undefined)
+    test.slow()
+    await standStill(context)
     await openPhoto(page)
     await pick(page, await facePhoto())
     await searched(page)

@@ -255,7 +255,10 @@ export async function sessionAction(
   if ((page.viewportSize()?.width ?? 0) >= 768)
     return page.getByRole('group', { name }).first().getByRole('button', { name: action }).click()
   await page.getByRole('button', { name }).first().click()
-  await page.getByRole('dialog', { name: label }).getByRole('button', { name: action }).click()
+  const sheet = page.getByRole('dialog', { name: label })
+  await sheet.getByRole('button', { name: action }).click()
+  // still closing, it has the same buttons as the next menu
+  await expect(sheet).toHaveCount(0)
 }
 
 /** Serves the app from now on as a build with another name in its imprint; needs `serviceWorkers: 'block'`. */

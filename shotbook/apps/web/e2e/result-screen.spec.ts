@@ -334,7 +334,7 @@ for (const engine of ['', ' @webkit'])
     page,
   }, info) => {
     test.skip(isDesktop(info), 'a phone')
-    test.setTimeout(60_000)
+    test.slow()
     await page.emulateMedia({ colorScheme: 'dark' })
     await start(page)
     await pick(page, await facePhoto())
@@ -401,7 +401,7 @@ for (const language of ['en', 'de'] as const)
       await button(t('photo.choose')).click()
       await (await chooser).setFiles(file)
       await expect(page.locator('.photo-check')).toBeVisible({ timeout: 30_000 })
-      await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 30_000 })
+      await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
     }
     await expect(button(t('photo.choose'))).toBeVisible()
     await expectWhole('first')

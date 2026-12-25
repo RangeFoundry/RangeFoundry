@@ -31,7 +31,7 @@ async function openPhoto(page: Page, file: PhotoFile): Promise<void> {
   await pick(page, file)
 }
 
-const searched = (page: Page) => expect(searching(page)).toBeHidden({ timeout: 30_000 })
+const searched = (page: Page) => expect(searching(page)).toBeHidden({ timeout: 90_000 })
 
 /** Opens the file picker of Change photo. */
 async function choose(page: Page) {

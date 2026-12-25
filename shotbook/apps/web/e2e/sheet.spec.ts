@@ -219,14 +219,14 @@ test('the second tap of the one that saves a shot does not press the bottom bar 
   await openOldFile(page, fixture)
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
-  for (const wait of [200, 300]) {
+  for (const wait of [100, 200]) {
     await page.getByRole('button', { name: 'Edit shot 1', exact: true }).click()
     await readQuestion(page)
     const box = await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).boundingBox()
     if (!box) throw new Error('Done has no box')
     const at = [box.x + box.width / 2, box.y + box.height / 2] as const
-    await page.touchscreen.tap(...at)
-    await page.waitForTimeout(wait)
+    // each tap reaches the page some 50 ms late, more on a slow machine, and from 350 ms on the second is meant
+    await Promise.all([page.touchscreen.tap(...at), page.waitForTimeout(wait)])
     await page.touchscreen.tap(...at)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await readQuestion(page)

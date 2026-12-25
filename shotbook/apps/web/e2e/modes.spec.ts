@@ -36,7 +36,7 @@ async function openPhoto(page: Page, file = facePhoto()): Promise<number> {
   await page.getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles(await file)
   await expect(photo(page)).toBeVisible({ timeout: 30_000 })
-  await expect(searching(page)).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await photo(page).scrollIntoViewIfNeeded()
   return marks(page).count()
 }

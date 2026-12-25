@@ -68,7 +68,8 @@ it.each([
   ['Diameter of ring 9 (mm)', '10000.1', 'Enter a number up to 10000.'],
   ['Diameter of ring 10 (mm)', `0.${'0'.repeat(322)}5`, 'Enter a number above 0.'],
   ['Ring in row 1', '9'.repeat(400), 'Enter a number.'],
-])('says what is wrong when %s is %s, and does not save it', async (name, text, error) => {
+  // to type 400 signs takes 2 s on a desk computer, more on a shared runner
+])('says what is wrong when %s is %s, and does not save it', { timeout: 30_000 }, async (name, text, error) => {
   const onSave = form(metric, club)
   await type(name, text)
   expect(screen.getByText(error)).toBeTruthy()

@@ -45,7 +45,7 @@ function NameField(props: {
   return (
     <Box
       component="form"
-      flex="1 1 14rem"
+      style={{ gridArea: '1 / 1', alignSelf: 'start' }}
       // a longer name of a file does not stop Enter
       noValidate
       onSubmit={(e) => {
@@ -89,41 +89,43 @@ function SessionTitle({
   const button = useRef<HTMLButtonElement>(null)
   const date = dayText(session.date, display.language)
   const name = shownName(session)
-  if (editing)
-    return (
-      <NameField
-        name={session.name}
-        placeholder={date}
-        onSave={onRename}
-        onClose={(byKey) => {
-          setEditing(false)
-          // back to where the field was opened, unless a tap elsewhere closed it
-          if (byKey) requestAnimationFrame(() => button.current?.focus())
-        }}
-      />
-    )
   const open = () => setEditing(true)
   return (
-    <Box miw={0} flex="1 1 12rem">
-      <Group gap={4} wrap="nowrap">
-        <Title order={1} size="h2" tabIndex={-1} onClick={open} style={{ cursor: 'text', overflowWrap: 'anywhere' }}>
-          {name ?? date}
-        </Title>
-        <ActionIcon ref={button} variant="subtle" color="gray" aria-label={t('session.rename')} onClick={open}>
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" strokeLinejoin="round" />
-          </svg>
-        </ActionIcon>
-      </Group>
-      {name !== undefined && <Text c="dimmed">{date}</Text>}
+    <Box miw={0} flex="1 1 12rem" display="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
+      {editing && (
+        <NameField
+          name={session.name}
+          placeholder={date}
+          onSave={onRename}
+          onClose={(byKey) => {
+            setEditing(false)
+            // back to where the field was opened, unless a tap elsewhere closed it
+            if (byKey) requestAnimationFrame(() => button.current?.focus())
+          }}
+        />
+      )}
+      {/* keeps its room under the field, or the button that a tap goes to would move away as the field closes */}
+      <Box style={{ gridArea: '1 / 1', ...(editing && { visibility: 'hidden' }) }}>
+        <Group gap={4} wrap="nowrap">
+          <Title order={1} size="h2" tabIndex={-1} onClick={open} style={{ cursor: 'text', overflowWrap: 'anywhere' }}>
+            {name ?? date}
+          </Title>
+          <ActionIcon ref={button} variant="subtle" color="gray" aria-label={t('session.rename')} onClick={open}>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" strokeLinejoin="round" />
+            </svg>
+          </ActionIcon>
+        </Group>
+        {name !== undefined && <Text c="dimmed">{date}</Text>}
+      </Box>
     </Box>
   )
 }

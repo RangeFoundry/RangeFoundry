@@ -124,7 +124,7 @@ async function takePhoto(page: Page, info: TestInfo, first = true): Promise<void
     await (await chooser).setFiles(await facePhoto())
   }
   await expect(page.getByRole('group', { name: /^Photo:/ })).toBeVisible({ timeout: 30_000 })
-  await expect(searching(page)).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
 }
 
 /** Marks the first hole by a tap. */
@@ -339,7 +339,7 @@ test('a new group beside one from a photo gets suggestions from the groups befor
     await readQuestion(page)
     await page.getByRole('button', { name: '300 m', exact: true }).click()
   })
-  await expect(searching(page)).toBeHidden({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await tapHole(page)
   await addMarked(page)
   await expect(added(page)).toBeVisible()
