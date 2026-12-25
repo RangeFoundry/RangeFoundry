@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'Una foto de tu blanco de papel te da el tamaño de tu agrupación.',
   steps: [
     {
-      text: 'Abre {nav.sessions} y toca {camera.take} o {photo.choose}. La primera vez, la app explica la cámara: toca {continue} y después permítela. En un ordenador, elige un archivo de foto o suéltalo en la página.',
+      text: 'Abre {nav.sessions} y toca {camera.take} o {photo.choose}. La primera vez, la app explica la cámara: toca {continue} y después permítela. En un ordenador, elige un archivo de foto o suéltalo en la página. Si eliges varias fotos, cada una se convierte en una agrupación, en la sesión del día en que se hizo.',
     },
     {
       text: 'Sostén el teléfono recto delante del blanco. Encaja el blanco entero en el contorno y toca el botón redondo.',

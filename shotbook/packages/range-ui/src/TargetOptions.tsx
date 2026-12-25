@@ -1,4 +1,5 @@
 import { Checkbox, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core'
+import { formatQuantity } from '@rangefoundry/locale-format'
 import { fewForEllipse, type GroupStats } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
@@ -40,7 +41,17 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
     ['cep', t('stat.cep'), length(g.cep)],
     ['meanRadius', t('stat.meanRadius'), length(g.meanRadius)],
     ['size', t('stat.size'), pair(g.width?.length, g.height?.length)],
-    ['sd1', t('overlay.sd', { n: 1 }), pair(e?.semiMajor, e?.semiMinor)],
+    // along the group and across it, however it lies: no width and height
+    [
+      'sd1',
+      t('overlay.sd', { n: 1 }),
+      e
+        ? t('overlay.axes', {
+            long: formatQuantity('length', d.units, e.semiMajor, d.language),
+            short: shown('length', d, e.semiMinor),
+          })
+        : '–',
+    ],
   ] as const
 }
 

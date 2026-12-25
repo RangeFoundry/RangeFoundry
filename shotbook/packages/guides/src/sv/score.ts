@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Din tavla finns inte i listan:** tryck på {setup.face} och sedan på {face.add}. Skriv in tians diameter, steget och den svarta ytan. Appen behåller den på den här enheten och tar med den i filerna du sparar.',
-    '**Inga poäng:** välj en tavla eller bekräfta den föreslagna. Vissa tavlor behöver också {setup.distance} eller {setup.discipline}. Enbart hastigheter ger inga poäng.',
+    '**Inga poäng:** välj en tavla eller bekräfta den föreslagna. Vissa tavlor behöver också {setup.distance} eller {setup.discipline}, angivet eller bekräftat. Enbart hastigheter ger inga poäng.',
     '**Träffens storlek är okänd:** välj din luftvapenkula, eller en patron med kuldiameter.',
   ],
 }

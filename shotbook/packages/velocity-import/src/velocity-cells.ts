@@ -4,11 +4,12 @@ export type VelocityUnit = 'm/s' | 'ft/s'
 /** The mark a column writes its decimals with; the other one then groups thousands. */
 export type DecimalMark = '.' | ','
 
-const ranges = { 'm/s': [30, 2000], 'ft/s': [100, 6500] } as const
+/** The slowest and the fastest velocity taken for one. */
+export const velocityRanges = { 'm/s': [30, 2000], 'ft/s': [100, 6500] } as const
 
 /** Whether `x` is a likely velocity in `unit`; in either one while the unit is not known. */
 export function isLikelyVelocity(x: number, unit?: VelocityUnit): boolean {
-  const [low, high] = unit ? ranges[unit] : [ranges['m/s'][0], ranges['ft/s'][1]]
+  const [low, high] = unit ? velocityRanges[unit] : [velocityRanges['m/s'][0], velocityRanges['ft/s'][1]]
   return x >= low && x <= high
 }
 

@@ -105,6 +105,77 @@ test('a group without a distance: the page says so and where to set it, not that
   await page.screenshot({ path: info.outputPath('nowhere.png') })
 })
 
+test('a suggested distance is not called missing: Compare and the score say to confirm it, and one tap does', async ({
+  page,
+}, info) => {
+  const group = { aim: { x: 0, y: 0 }, faceId: 'issf-25m-precision-50m-pistol', cartridgeId: '9-mm-luger' }
+  const groups = [
+    { ...group, id: 'g1', name: 'Group 1', distance: 25, shots: shots(0.04, 1) },
+    { ...group, id: 'g2', name: 'Group 2', shots: shots(0.05, 2) },
+  ]
+  const path = info.outputPath('suggested.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions: [{ id: 's', date: day(0), groups }] }))
+  await start(page)
+  await openFile(page, path)
+  await page.goto(address('s/g1', 's/g2'))
+  await expect(page.getByText(/^B: the distance of a group is only suggested/)).toBeVisible()
+  // the size it knows is there
+  await expect(page.getByRole('row', { name: /^Extreme spread \(mm\) [\d.]+ [\d.]+ –$/ })).toBeVisible()
+  await page.goto('./#/sessions/s/groups/g2')
+  await page.getByRole('button', { name: 'Confirm 25 m' }).click()
+  await expect(page.getByText(/^Score/).first()).toBeVisible()
+  await page.goto(address('s/g1', 's/g2'))
+  await expect(page.getByRole('row', { name: /^Extreme spread/ })).toBeVisible()
+  await expect(page.getByText(/only suggested/)).toHaveCount(0)
+})
+
+test('of four picks at two distances the size of a group without one shows its unit, whole and in view', async ({
+  page,
+}, info) => {
+  const group = { aim: { x: 0, y: 0 }, faceId: 'issf-25m-precision-50m-pistol', cartridgeId: '9-mm-luger' }
+  const groups = [
+    { ...group, id: 'g1', name: 'Group 1', distance: 25, shots: shots(0.3, 1) },
+    { ...group, id: 'g2', name: 'Group 2', distance: 50, shots: shots(0.9, 2) },
+    { ...group, id: 'g3', name: 'Group 3', shots: shots(0.1, 3) },
+    { ...group, id: 'g4', name: 'Group 4', shots: shots(0.21, 4) },
+  ]
+  // the narrowest phone in use
+  if (info.project.name === 'phone') await page.setViewportSize({ width: 360, height: 640 })
+  const path = info.outputPath('units.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions: [{ id: 's', date: day(0), groups }] }))
+  await start(page)
+  await openFile(page, path)
+  await page.goto(address('s/g1', 's/g2', 's/g3', 's/g4'))
+  const row = page.getByRole('row', { name: /^Extreme spread \(mrad\)/ })
+  await expect(row).toBeVisible()
+  const region = page.getByRole('region', { name: 'Compared values' })
+  await page.screenshot({ path: info.outputPath('units.png'), fullPage: true })
+  for (const i of [2, 3]) {
+    const cell = row.getByRole('cell').nth(i)
+    await expect(cell).toHaveText(/^\d{3}\.\d\d mm$/)
+    // both lines of the text end before the edge of the table
+    const over = await cell.evaluate(
+      (e, edge) => {
+        const range = document.createRange()
+        range.selectNodeContents(e)
+        return Math.max(...[...range.getClientRects()].map((r) => r.right)) - (edge?.getBoundingClientRect().right ?? 0)
+      },
+      await region.elementHandle(),
+    )
+    expect(over).toBeLessThanOrEqual(0)
+  }
+  // the longest names of the rows
+  await page.goto('./#/settings')
+  await page.getByRole('combobox', { name: 'Language' }).click()
+  await page.getByRole('option', { name: 'Español' }).click()
+  const t = await loadTranslate('es')
+  await expect(page.getByRole('heading', { name: t('nav.settings'), level: 1 })).toBeVisible()
+  await page.goto(address('s/g1', 's/g2', 's/g3', 's/g4'))
+  const table = page.getByRole('region', { name: t('compare.compared') })
+  await expect(table).toBeVisible()
+  expect(await table.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+})
+
 test('a difference that rests on one stray shot names it below the sentence, and stays shaded', async ({
   page,
 }, info) => {

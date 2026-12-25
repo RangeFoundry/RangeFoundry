@@ -10,13 +10,16 @@ import { LiveCamera } from './LiveCamera.tsx'
 import type { PhotoState } from './use-photo.ts'
 import { modelMb, useSlow } from './Veil.tsx'
 
+/** Takes a photo: one there already, or one just taken. */
+export type OnPhoto = (photo: File, isTaken?: boolean) => void
+
 /** The field with the ways to a photo; the live camera opens over it. */
 export function ChoosePhoto(props: {
   face: TargetFace | undefined
   disabled: boolean
   /** Opens the live camera without a tap. */
   camera: boolean
-  onPhoto: (photo: File) => void
+  onPhoto: OnPhoto
 }): ReactElement {
   const { face, disabled, camera, onPhoto } = props
   const t = useText()
@@ -33,7 +36,11 @@ export function ChoosePhoto(props: {
       <PhotoField
         disabled={disabled}
         ownCamera={failed !== undefined}
-        onStart={(start) => (start === 'camera' ? setOpen(true) : onPhoto(start))}
+        onStart={(start) => {
+          if (start === 'camera') setOpen(true)
+          else if (start instanceof File) onPhoto(start, true)
+          else if (start[0]) onPhoto(start[0])
+        }}
       />
       {open && (
         <LiveCamera
@@ -45,7 +52,7 @@ export function ChoosePhoto(props: {
           }}
           onPhoto={(photo) => {
             close()
-            onPhoto(photo)
+            onPhoto(photo, true)
           }}
         />
       )}
@@ -58,18 +65,18 @@ export function ChangePhoto(props: {
   face: TargetFace | undefined
   opened: boolean
   onClose: () => void
-  onPhoto: (photo: File) => void
+  onPhoto: OnPhoto
 }): ReactElement {
   const { face, opened, onClose, onPhoto } = props
   const t = useText()
-  const change = (photo: File) => {
+  const change: OnPhoto = (photo, isTaken) => {
     onClose()
-    onPhoto(photo)
+    onPhoto(photo, isTaken)
   }
   return (
     <Sheet title={t('photo.change')} opened={opened} onClose={onClose}>
       <Stack gap="sm" pb="md">
-        <PhotoDrop onPhoto={change} />
+        <PhotoDrop onPhotos={([photo]) => photo && change(photo)} />
         <ChoosePhoto face={face} disabled={false} camera={false} onPhoto={change} />
       </Stack>
     </Sheet>

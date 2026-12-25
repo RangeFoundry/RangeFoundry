@@ -273,6 +273,19 @@ describe('CompareGrid', () => {
     expect(screen.getByText(/^CEP: about half of the shots/)).toBeTruthy()
   })
 
+  it('gives a size without a distance its own unit in a row of angles, and none in a row of sizes', () => {
+    const nowhere = { ...summary(1e-4), cep: undefined, noDistance: true, lengths: { cep: mm(69.43) } }
+    const { rerender } = render(
+      <CompareGrid subjects={[...subjects, { label: 'D', summary: nowhere }]} display={metric} />,
+    )
+    const angles = screen.getByRole('row', { name: /^CEP \(mrad\)/ })
+    expect(within(angles).getAllByRole('cell').at(-1)?.textContent).toBe('69.43 mm')
+    const both = ['A', 'B'].map((label) => ({ label, summary: nowhere }))
+    rerender(<CompareGrid subjects={both} display={metric} />)
+    const sizes = screen.getByRole('row', { name: /^CEP \(mm\)/ })
+    expect(within(sizes).getAllByRole('cell')[0]?.textContent).toBe('69.43')
+  })
+
   it('keeps only the rows with a meaningful difference', async () => {
     render(<CompareGrid subjects={subjects} display={metric} />)
     expect(screen.getAllByRole('row')).toHaveLength(8)
@@ -344,6 +357,27 @@ describe('CompareGrid verdict', () => {
     cleanup()
     show(nowhere, nowhere, values(1, { ...bare, cep: undefined }))
     expect(lines()).toEqual([`A and B: ${missing}`, 'Too few shots to tell C apart from A.'])
+  })
+
+  it('says that a suggested distance has to be confirmed, and shows the size it knows', () => {
+    const lengths = { extremeSpread: mm(35), cep: mm(12) }
+    const nowhere = values(25, { ...bare, cep: undefined, extremeSpread: undefined, noDistance: true, lengths })
+    const subjects = [
+      { label: 'A', summary: values(25, bare) },
+      { label: 'B', summary: nowhere, distanceOpen: true },
+      { label: 'C', summary: nowhere, distanceOpen: false },
+    ]
+    render(<CompareGrid subjects={subjects} display={metric} />)
+    expect(lines()).toEqual([
+      expect.stringMatching(/^B: the distance of a group is only suggested.* confirm the distance at the top\.$/),
+      expect.stringMatching(/^C: a group has no distance/),
+    ])
+    const spread = screen.getByRole('row', { name: /^Extreme spread \(mrad\)/ })
+    expect(
+      within(spread)
+        .getAllByRole('cell')
+        .map((c) => c.textContent?.slice(-8)),
+    ).toEqual(['0.22', '35.00 mm', '35.00 mm'])
   })
 
   it('says why a session has no velocity mean', () => {

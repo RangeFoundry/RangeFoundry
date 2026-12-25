@@ -32,7 +32,7 @@ export const numbers: Guide = {
     ],
   },
   trouble: [
-    '**Inga vinklar:** ange {setup.distance} högst upp i träffbilden.',
+    '**Inga vinklar:** ange {setup.distance} högst upp i träffbilden, eller bekräfta förslaget.',
     '**Ett skott som inte ska räknas:** bocka för {shots.flyer} bredvid det. Gör det bara om du vet vad som gick fel.',
   ],
 }

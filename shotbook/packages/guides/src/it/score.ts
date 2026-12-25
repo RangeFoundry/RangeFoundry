@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Il tuo bersaglio non è nell’elenco:** tocca {setup.face}, poi {face.add}. Inserisci il diametro del 10, l’intervallo e la visuale nera. L’app lo tiene su questo dispositivo e lo mette nei file che salvi.',
-    '**Nessun punteggio:** scegli un bersaglio o conferma quello suggerito. Alcuni bersagli richiedono anche la {setup.distance} o la {setup.discipline}. Le sole velocità non hanno punteggio.',
+    '**Nessun punteggio:** scegli un bersaglio o conferma quello suggerito. Alcuni bersagli richiedono anche la {setup.distance} o la {setup.discipline}, impostata o confermata. Le sole velocità non hanno punteggio.',
     '**La misura del foro è sconosciuta:** scegli il tuo piombino, o una cartuccia con il diametro della palla.',
   ],
 }

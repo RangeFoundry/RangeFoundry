@@ -60,6 +60,8 @@ export interface Summary {
   velocityCount?: number | undefined
   /** A group of 2 shots or more has no distance, so its size is not compared. */
   noDistance?: boolean | undefined
+  /** The sizes on the target of a single group without a distance: to show, not to compare. */
+  lengths?: Partial<Record<Metric, Si<'length'> | undefined>> | undefined
   /** The velocities of a session are of several cartridges or of unknown ones, so they have no mean and no extreme spread. */
   mixedCartridges?: boolean | undefined
 }
@@ -95,6 +97,8 @@ const kinds: Readonly<Record<Metric, MetricKind>> = {
 /** One subject's entry of a row; empty where the subject has no value. */
 export interface Cell {
   value?: Si<MetricKind>
+  /** In place of a value: a size on the target that cannot be compared, as its group has no distance. */
+  length?: Si<'length'>
   /** Value minus baseline A's; absent for A itself and where either has no value. */
   delta?: Si<MetricKind>
   /** The test of the two values finds a difference; absent where it was not made: either has no confidence interval, or one without width. */
@@ -166,6 +170,16 @@ function cepOf(
 /** Whether `g` has a size on the target but no distance to compare it at. */
 const lacksDistance = (g: GroupStats) => g.extremeSpread !== undefined && g.distance === undefined
 
+/** What tells that some of `groups` have a size but no distance, and that size where only one group has any. */
+function withoutDistance(groups: readonly GroupStats[]): Pick<Summary, 'noDistance' | 'lengths'> {
+  if (!groups.some(lacksDistance)) return {}
+  const [only, ...others] = groups.filter((g) => g.extremeSpread !== undefined)
+  if (!only || others.length > 0) return { noDistance: true }
+  const { extremeSpread, meanRadius, cep } = only
+  const lengths = { extremeSpread: extremeSpread?.length, meanRadius: meanRadius?.length, cep: cep?.length }
+  return { noDistance: true, lengths }
+}
+
 /** A group to compare. */
 export function groupSummary(g: GroupStats): Summary {
   return {
@@ -175,7 +189,7 @@ export function groupSummary(g: GroupStats): Summary {
     meanRadius: sizeOf(g.meanRadius, g.distance),
     cep: cepOf(g, g.distance),
     ...velocityEstimates(g),
-    ...(lacksDistance(g) && { noDistance: true }),
+    ...withoutDistance([g]),
   }
 }
 
@@ -191,7 +205,7 @@ export function sessionSummary(s: SessionStats): Summary {
     meanRadius: sizeOf(p.meanRadius, distance),
     cep: cepOf(p, distance),
     ...velocityEstimates(s),
-    ...(s.groups.some(lacksDistance) && { noDistance: true }),
+    ...withoutDistance(s.groups),
   }
 }
 
@@ -261,9 +275,10 @@ function countsBehind(metric: Metric, s: Summary): readonly number[] {
   return sizes[0] === sizes.at(-1) ? sizes.slice(0, 1) : sizes
 }
 
-/** `length` when every subject with a value of `metric` has it as a size from one and the same distance, else the kind of the metric. */
+/** `length` when every subject with a value of `metric` has it as a size from one and the same distance, or as one without a distance when none has a value; else the kind of the metric. */
 function kindOf(metric: Metric, subjects: readonly Summary[]): MetricKind {
   const sizes = subjects.flatMap((s) => (s[metric] ? [s[metric].onTarget] : []))
+  if (sizes.length === 0 && subjects.some((s) => s.lengths?.[metric] !== undefined)) return 'length'
   const distance = sizes[0]?.distance
   return distance !== undefined && sizes.every((x) => x && sameDistance(x.distance, distance))
     ? 'length'
@@ -277,7 +292,8 @@ function cell(
   s: Summary,
 ): Cell {
   const [base, x] = [a?.[metric], s[metric]]
-  if (!x) return {}
+  const length = s.lengths?.[metric]
+  if (!x) return length === undefined ? {} : { length }
   const valueOf = (e: Estimate<MetricKind>) => (kind === 'length' ? (e.onTarget?.length ?? e.value) : e.value)
   const value = valueOf(x)
   if (!a || !base) return { value }

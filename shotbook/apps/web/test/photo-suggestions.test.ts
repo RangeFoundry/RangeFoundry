@@ -13,7 +13,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { photoSuggestions, type Seen, withPhotoGaps } from '../src/photo-suggestions.ts'
+import { photoSources, photoSuggestions, type Seen, withPhotoGaps } from '../src/photo-suggestions.ts'
 
 const catalog = {
   cartridges: await loadCartridges(),
@@ -64,24 +64,87 @@ it('suggests no other face than the one the user set, and nothing from the one o
   expect(suggested('issf-10m-air-rifle', { faceId: 'issf-50m-rifle' })).toEqual({})
 })
 
-it("suggests the session's own values beside the photo, once it is searched, but for what the user said of the group", () => {
+it('suggests of the session only the cartridge and the distance beside the photo, once it is searched, but for what the user said of the group', () => {
+  const { disciplineId: _, ...ofSession } = said
   expect(beside(undefined)).toEqual({})
-  expect(beside({ faceId: precision, bullet: 0.00903 })).toEqual({ ...said, faceId: precision })
-  // a photo that tells nothing speaks against nothing
-  expect(beside({})).toEqual({ ...said, faceId: precision })
-  expect(beside({ faceId: precision }, { distance: si<'length'>(50), leftOpen: ['cartridgeId'] })).toEqual({
+  expect(beside({ faceId: precision, bullet: 0.00903 })).toEqual({ ...ofSession, faceId: precision })
+  // no target was found: its discipline gives none
+  expect(beside({})).toEqual(ofSession)
+  expect(beside({ faceId: precision }, { distance: si<'length'>(25), leftOpen: ['cartridgeId'] })).toEqual({
     faceId: precision,
-    disciplineId: 'bdmp-dp-1',
   })
 })
 
-it("does not suggest a cartridge or a discipline of the session's that the photo speaks against", () => {
+it("does not suggest a cartridge of the session's that makes other holes", () => {
   expect(beside({ faceId: precision, bullet: 0.0045 })).not.toHaveProperty('cartridgeId')
   // .40 to .45 is too near to 9 mm to tell
   expect(beside({ faceId: precision, bullet: 0.0109 })).toHaveProperty('cartridgeId')
-  expect(beside({ faceId: 'issf-10m-air-rifle' })).not.toHaveProperty('disciplineId')
-  // the face is a guess, and may be that of the discipline
-  expect(beside({ faceId: 'issf-10m-air-rifle', others: [precision] })).toHaveProperty('disciplineId', 'bdmp-dp-1')
+})
+
+it('offers what the target before was shot with only where it is usual on the target of the photo, and what the user set always', () => {
+  const rifle = 'issf-50m-rifle'
+  const { disciplineId: _, ...ofSession } = said
+  const after = (values: Setup, seen: Seen, now = session) =>
+    photoSuggestions(group, { ...now, groups: [{ ...group, id: 'b', faceId: precision, ...values }] }, seen, catalog)
+  // neither 9 mm nor 25 m is likely on it, though a few disciplines allow them
+  expect(after(ofSession, { faceId: rifle })).toEqual({ faceId: rifle })
+  expect(after(ofSession, { faceId: precision })).toEqual({ ...ofSession, faceId: precision })
+  // the face is a guess, and may be the other one
+  expect(after(ofSession, { faceId: rifle, others: [precision] })).toEqual({ ...ofSession, faceId: rifle })
+  // set for the next target, which the one before was not shot with
+  expect(after({ ...ofSession, distance: si<'length'>(50) }, { faceId: rifle })).toEqual({
+    faceId: rifle,
+    distance: 25,
+  })
+  expect(beside({ faceId: rifle })).toEqual({ ...ofSession, faceId: rifle })
+  // shot so before in this session: no rule says better
+  const before: Group = { ...group, id: 'b', faceId: rifle, cartridgeId: '9-mm-luger', distance: si<'length'>(25) }
+  const now = { ...session, groups: [before] }
+  expect(photoSuggestions(group, now, { faceId: rifle }, catalog)).toEqual({
+    faceId: rifle,
+    cartridgeId: '9-mm-luger',
+    distance: 25,
+  })
+})
+
+/** Where the values come from that are offered beside a photo after a group with `before`. */
+function from(seen: Seen, own: Partial<Group> = {}, before: Setup = {}) {
+  const now = { ...session, groups: [{ ...group, id: 'b', ...before }] }
+  const mine = { ...group, ...own }
+  const shown = photoSuggestions(mine, now, seen, catalog)
+  const all = photoSources(shown, mine, now, seen)
+  return Object.fromEntries(Object.keys(shown).map((key) => [key, all[key as keyof Setup]]))
+}
+
+it('says where each value beside a photo comes from', () => {
+  expect(from({ faceId: precision }, {}, { cartridgeId: '9-mm-luger', distance: si<'length'>(50) })).toEqual({
+    faceId: 'photo',
+    cartridgeId: 'before',
+    distance: 'session',
+  })
+  // a face that is shot at one distance, in one discipline
+  expect(from({ faceId: 'bdmp-nr6' }, { leftOpen: ['cartridgeId', 'distance'] })).toMatchObject({
+    disciplineId: 'face',
+  })
+  expect(from({}, { disciplineId: 'issf-50m-rifle-prone' })).toMatchObject({ faceId: 'discipline' })
+})
+
+it('offers a face the user has cleared only where the photo of the group shows it, and says so', () => {
+  const alone = 'bdmp-nr6'
+  const shots = [{ x: si<'length'>(0), y: si<'length'>(0) }]
+  const cleared = withGroupSetup({ ...group, shots, faceId: alone }, { faceId: undefined })
+  expect(cleared).toMatchObject({ suggestedFaceId: alone, leftOpen: ['faceId'] })
+  // neither the note of it, nor the target before, nor the discipline says it again
+  const now = { ...empty, groups: [{ ...group, id: 'b', faceId: alone }, cleared] }
+  for (const seen of [undefined, {}]) expect(photoSuggestions(cleared, now, seen, catalog)).toEqual({})
+  const prone = { ...cleared, disciplineId: 'issf-50m-rifle-prone' }
+  expect(photoSuggestions(prone, now, {}, catalog)).not.toHaveProperty('faceId')
+  const seen = { faceId: alone }
+  const shown = photoSuggestions(cleared, now, seen, catalog)
+  expect(shown).toEqual(suggested(alone))
+  expect(photoSources(shown, cleared, now, seen)).toMatchObject({ faceId: 'photo' })
+  // the photo shows another
+  expect(photoSuggestions(cleared, now, { faceId: precision }, catalog)).toEqual({ faceId: precision })
 })
 
 const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 5, sessions })
@@ -144,40 +207,30 @@ it('suggests nothing on a saved photo group that an earlier group or an older se
   expect(later((s) => [{ ...empty, id: 'old', date: '2020-01-01', ...said }, s])).toEqual({})
 })
 
-it('suggests no discipline that is no longer offered, and keeps one that had the face on the photo before', () => {
-  const having = (disciplineId: string, faceId: string) =>
-    photoSuggestions(group, { ...empty, disciplineId }, { faceId }, catalog).disciplineId
-  const hidden = catalog.disciplines.find((d) => d.hidden)
-  const moved = catalog.disciplines.find((d) => d.earlier && !d.hidden)
-  expect(having(hidden?.id ?? '', hidden?.targets[0]?.faceId ?? '')).not.toBe(hidden?.id)
-  expect(having(moved?.id ?? '', moved?.earlier?.[0]?.faceId ?? '')).toBe(moved?.id)
-})
-
-it('suggests the only face of the discipline set here once the search has ended without a face, and keeps it after saving', () => {
+it('suggests the only face of the discipline set on the group once the search has ended without a face, and keeps it after saving', () => {
   const targetsOf = (id: string) => new Set(catalog.disciplines.find((d) => d.id === id)?.targets.map((t) => t.faceId))
   const [prone, centreFire] = ['issf-50m-rifle-prone', 'issf-25m-centre-fire-pistol']
   expect([targetsOf(prone).size, targetsOf(centreFire).size]).toEqual([1, 2])
   const [faceId] = targetsOf(prone)
   const now: Session = { ...empty, disciplineId: prone }
-  const face = (g: Partial<Group>, seen: Seen | undefined, s = now) =>
-    photoSuggestions({ ...group, ...g }, s, seen, catalog).faceId
-  expect(face({}, undefined)).toBeUndefined()
-  expect(face({}, {})).toBe(faceId)
-  expect(face({}, { faceId: precision })).toBe(precision)
-  expect(face({ disciplineId: prone }, {}, empty)).toBe(faceId)
+  const face = (g: Partial<Group>, seen: Seen | undefined) =>
+    photoSuggestions({ ...group, ...g }, now, seen, catalog).faceId
+  // that of the session says nothing of the photo
+  expect(face({}, {})).toBeUndefined()
+  expect(face({ disciplineId: prone }, undefined)).toBeUndefined()
+  expect(face({ disciplineId: prone }, {})).toBe(faceId)
+  expect(face({ disciplineId: prone }, { faceId: precision })).toBe(precision)
   // the user says which of several, or that it stays open
   expect(face({ disciplineId: centreFire }, {})).toBeUndefined()
-  expect(face({ leftOpen: ['faceId'] }, {})).toBeUndefined()
-  const hidden = catalog.disciplines.find((d) => d.hidden && targetsOf(d.id).size === 1)
-  expect(hidden).toBeDefined()
-  expect(face({}, {}, { ...empty, disciplineId: hidden?.id ?? '' })).toBeUndefined()
+  expect(face({ disciplineId: prone, leftOpen: ['faceId'] }, {})).toBeUndefined()
 
   const earlier: Group = { ...group, id: 'b', faceId: precision }
-  const then: Session = { ...now, groups: [earlier, group] }
+  const mine: Group = { ...group, disciplineId: prone }
+  const then: Session = { ...now, groups: [earlier, mine] }
   const saved = withPhotoGaps(
     { file: file([then]), session: then, disciplines: catalog.disciplines },
-    group,
-    photoSuggestions(group, then, {}, catalog),
+    mine,
+    photoSuggestions(mine, then, {}, catalog),
   )
   expect(saved.leftOpen).toEqual(['cartridgeId', 'distance'])
   expect(offered(suggestionsFor(file([then]), then, saved, catalog.disciplines), saved).faceId).toBe(faceId)
@@ -191,17 +244,24 @@ it('never suggests an own target from an earlier group, on the photo or after sa
   const now: Session = { ...empty, groups: [before, photo] }
   const old: Session = { ...empty, id: 'old', date: '2020-01-01', groups: [before] }
   const book: ShotbookFile = { ...file([old, now]), faces: [own] }
-  const laterOf = (seen: Seen, disciplineId?: string) => {
-    const at: Session = disciplineId === undefined ? now : { ...now, disciplineId }
+  const laterOf = (seen: Seen, ofSession: Setup = {}, ofGroup: Setup = {}) => {
+    const mine: Group = { ...photo, ...ofGroup }
+    const at: Session = { ...now, ...ofSession, groups: [before, mine] }
     const { disciplines } = catalog
-    const shown = photoSuggestions(photo, at, seen, catalog)
-    const seenOn = seen.faceId === undefined ? photo : { ...photo, suggestedFaceId: seen.faceId }
+    const shown = photoSuggestions(mine, at, seen, catalog)
+    const seenOn = seen.faceId === undefined ? mine : { ...mine, suggestedFaceId: seen.faceId }
     const saved = withPhotoGaps({ file: book, session: at, disciplines }, seenOn, shown)
     return [shown.faceId, offered(suggestionsFor(book, at, saved, disciplines), saved).faceId]
   }
   expect(laterOf({})).toEqual([undefined, undefined])
   // shot on two faces: it is asked which
-  expect(laterOf({}, 'issf-25m-centre-fire-pistol')).toEqual([undefined, undefined])
-  expect(laterOf({}, 'issf-50m-rifle-prone')).toEqual(['issf-50m-rifle', 'issf-50m-rifle'])
+  const [centreFire, prone] = [
+    { disciplineId: 'issf-25m-centre-fire-pistol' },
+    { disciplineId: 'issf-50m-rifle-prone' },
+  ]
+  expect(laterOf({}, {}, centreFire)).toEqual([undefined, undefined])
+  expect(laterOf({}, {}, prone)).toEqual(['issf-50m-rifle', 'issf-50m-rifle'])
+  // the discipline of the session gives a photo no face, nor after saving
+  expect(laterOf({}, prone)).toEqual([undefined, undefined])
   expect(laterOf({ faceId: own.id })).toEqual([own.id, own.id])
 })

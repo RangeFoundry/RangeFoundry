@@ -19,9 +19,14 @@ import { useSettings } from './settings.tsx'
 
 const line = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
 
+/** The day of an item, "25 December 2026", with a number where another session would read the same: "25 December 2026 (2)". */
+export const itemDay = ({ session, nth }: CompareItem, t: Translate): string =>
+  `${dayText(session.date, t.language)}${nth === undefined ? '' : ` (${nth})`}`
+
 /** The name of an item and what tells it from others, for the picks and the list. */
-export function itemText({ session, group }: CompareItem, t: Translate): ItemText {
-  const day = dayText(session.date, t.language)
+export function itemText(item: CompareItem, t: Translate): ItemText {
+  const { session, group } = item
+  const day = itemDay(item, t)
   const words = dayWords(session.date, t.language)
   const title = shownName(session)
   return group

@@ -2,18 +2,20 @@
 import { Alert, Button, Stack, Text } from '@mantine/core'
 import { type PhotoShots, withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
-import { type EditMode, useSteady, useTargetZoom, useText, useUndoKeys } from '@rangefoundry/range-ui'
+import { type EditMode, shown, useSteady, useTargetZoom, useText, useUndoKeys } from '@rangefoundry/range-ui'
 import {
   findSession,
   type Group,
   inGroup,
-  offered,
+  newId,
+  newSession,
   type Session,
   type Setup,
   type SetupChange,
+  type SetupKey,
   type Shot,
   shotFaceId,
-  suggestionsFor,
+  today,
   withField,
   withGroupSetup,
 } from '@rangefoundry/session-model'
@@ -27,11 +29,12 @@ import {
 } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { type ReactElement, useState } from 'react'
+import { type ReactElement, useEffect, useEffectEvent, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useBook } from './book.tsx'
 import { useDisciplines, useTargetFaces } from './catalog.ts'
 import { usePicked } from './EntryList.tsx'
+import { useAgain, useFaceChange } from './face-change.tsx'
 import { focusTitle } from './focus-title.ts'
 import { GroupHead } from './GroupHead.tsx'
 import { GroupNav } from './GroupNav.tsx'
@@ -41,7 +44,7 @@ import { PhotoEntry } from './LazyPhotoEntry.tsx'
 import { useGroupLayout } from './layout.ts'
 import { MorePhotos } from './MorePhotos.tsx'
 import { useOverlays } from './overlays.ts'
-import { useStartPhoto } from './PhotoWays.tsx'
+import { dated, useStartPhoto } from './PhotoWays.tsx'
 import type { MarksNow } from './photo/CheckPhoto.tsx'
 import { type Seen, usePhotoSuggestions, withPhotoGaps } from './photo-suggestions.ts'
 import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
@@ -52,11 +55,23 @@ import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx
 import { ShotList } from './ShotList.tsx'
 import { updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useScoring } from './scoring.ts'
+import { useSettings } from './settings.tsx'
 import { ShareSheet } from './share/ShareSheet.tsx'
+import { useSuggestions } from './suggestions.ts'
 import { faceOf, LookSwitches, Overlaid, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
 import { type Change, useUndo } from './undo.tsx'
-import { groupOf, movedTo, type Start, setUnsaved, type Unsaved, unsavedNow } from './unsaved.ts'
+import {
+  groupOf,
+  movedTo,
+  type Start,
+  sessionsOn,
+  setUnsaved,
+  type Unsaved,
+  unsavedIn,
+  unsavedNow,
+  useOpenUnsaved,
+} from './unsaved.ts'
 import { Velocities } from './Velocities.tsx'
 
 const noFace: GroupScoreResult = { issue: { code: 'no-face', params: {} } }
@@ -79,12 +94,12 @@ function useKeptPhoto(
 
 /** What to suggest for the group: with a photo open only what that shows. */
 function useSuggested(session: Session, group: Group, isOpen: boolean) {
-  const { file } = useBook()
   const [seen, onSeen] = useState<Seen>()
-  const disciplines = useDisciplines()
-  const shown = usePhotoSuggestions(group, session, seen)
-  const suggested = isOpen ? shown : offered(suggestionsFor(file, session, group, disciplines), group)
-  return { suggested, asksFace: !isOpen || seen !== undefined, onSeen }
+  const ofPhoto = usePhotoSuggestions(group, session, seen)
+  const suggestions = useSuggestions()
+  // the discipline of the session says nothing of the target on a photo
+  const asksFace = !isOpen || (seen !== undefined && group.disciplineId !== undefined)
+  return { ...(isOpen ? ofPhoto : suggestions(session, group)), asksFace, onSeen }
 }
 
 /** The values of the group, its score, and what they rest on that the user has not confirmed. */
@@ -118,7 +133,31 @@ function useSelected(shots: readonly Shot[]) {
   return [index < 0 ? undefined : index, select] as const
 }
 
-/** Stands in place of the score while the face or the distance is missing: a tap confirms the suggested face, or opens the list. */
+/** Puts the focus on the value `key` of the setup, or on the one row a phone has for all of them. */
+function focusSetup(key: SetupKey, options: FocusOptions): void {
+  const row = document.getElementById('setup-row') ?? document.getElementById(`setup-${key}`)
+  row?.focus(options)
+}
+
+/** Confirms the suggested value `key`; the button goes with it, so the focus moves to what is set now. */
+function ConfirmValue(props: { of: SetupKey; onConfirm: () => void; children: string }): ReactElement {
+  const { of, onConfirm, children } = props
+  return (
+    <Button
+      variant="default"
+      onClick={(e) => {
+        // a tap leaves the page where it is, a key needs its focus in view
+        const preventScroll = !e.currentTarget.matches(':focus-visible')
+        flushSync(onConfirm)
+        focusSetup(of, { preventScroll })
+      }}
+    >
+      {children}
+    </Button>
+  )
+}
+
+/** Stands in place of the score while the face or the distance is missing: a tap confirms the suggested one, or opens the list. */
 function ScoreMissing(props: {
   session: Session
   group: Group
@@ -130,22 +169,29 @@ function ScoreMissing(props: {
 }): ReactElement {
   const { session, group, suggested, hasFace, top, set } = props
   const t = useText()
+  const { display } = useSettings()
   const { faceId, distance } = suggested
+  if (hasFace && distance !== undefined)
+    return (
+      <ConfirmValue of="distance" onConfirm={() => set({ distance })}>
+        {t('score.confirmDistance', { distance: shown('range', display, distance) })}
+      </ConfirmValue>
+    )
   if (hasFace)
     return (
       <DistancePicker
         place={{ session, group }}
         value={group.distance}
-        suggestion={distance}
+        suggestion={undefined}
         action={t('score.setDistance')}
         onChange={(m) => set({ distance: si(m) })}
       />
     )
   if (faceId !== undefined)
     return (
-      <Button variant="default" onClick={() => set({ faceId })}>
+      <ConfirmValue of="faceId" onConfirm={() => set({ faceId })}>
         {t('score.confirmFace')}
-      </Button>
+      </ConfirmValue>
     )
   return (
     <FacePicker
@@ -233,6 +279,22 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
   }
 }
 
+/** Opens the photo to check after that of the group `own`: in the session that went into where it is of the same day. */
+function useNextPhoto(): (own: Unsaved, replace: boolean) => void {
+  const t = useText()
+  const { file } = useBook()
+  const openUnsaved = useOpenUnsaved()
+  return ({ from, session, day, rest: [next, ...rest], of }, replace) => {
+    if (!next) return
+    const into = from ?? (next.day === day ? session.id : undefined)
+    const to = { ...next, from, rest, of, into }
+    openUnsaved(
+      unsavedIn(file, next.start, (n) => t('group.defaultName', { n }), to),
+      { replace, ignoreBlocker: true },
+    )
+  }
+}
+
 /** The tool that is on; an empty group has Add. */
 function useTool(group: Group) {
   const [tool, setTool] = useState<EditMode>()
@@ -248,9 +310,10 @@ interface ScreenProps {
 }
 
 /** All that the parts of the screen share. */
-function useScreen({ session, group, own }: ScreenProps) {
+function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
+  const { again, setAgain, session, group } = useAgain(stored, storedGroup)
   const open = usePhotoOpen(own, session, group)
-  const undo = useUndo(session, group.id, {
+  const undo = useUndo(stored, group.id, {
     marks: open.marks?.steps,
     update: own && updateUnsaved,
   })
@@ -261,20 +324,49 @@ function useScreen({ session, group, own }: ScreenProps) {
   const [onPhoto, setOnPhoto] = useOnPhoto()
   const zoom = useTargetZoom(group.shots, faceOf(shotFaceId(group), useTargetFaces()))
   const suggest = useSuggested(session, group, open.isOpen)
+  const next = useNextPhoto()
+  const { changeSetup, question } = useFaceChange({
+    session,
+    group,
+    change,
+    say: (text) => undo.say({ text }),
+    isOpen: open.isOpen,
+    again,
+    setAgain,
+    photo: kept.photo,
+    onPhoto: (file) => {
+      undo.say(undefined)
+      undo.movedOn()
+      open.setStart(file)
+      focusTitle()
+    },
+  })
   useUndoKeys(undo, true)
+  const move = (from: Unsaved, picked: Session) => {
+    const { to, flip } = open.moveTo(from, picked)
+    undo.moved(to, flip)
+    flip()
+  }
   return {
     session,
     group,
     own,
     open,
+    again,
+    endAgain: () => setAgain(undefined),
+    question,
     undo,
     change,
+    changeSetup,
     edit,
+    editSetup: ((then, kind) => changeSetup((s) => inGroup(s, group.id, then), kind)) satisfies Change<Group>,
     kept,
+    move,
+    next,
     tool,
     setTool,
     suggest,
-    set: (values: SetupChange) => edit((g) => withGroupSetup(g, values)),
+    set: (values: SetupChange) => changeSetup((s) => inGroup(s, group.id, (g) => withGroupSetup(g, values))),
     look: { zoom, onPhoto, setOnPhoto },
     result: useResult(session, open.shown, suggest.suggested, open.marks),
     overlays: useOverlays(),
@@ -282,13 +374,21 @@ function useScreen({ session, group, own }: ScreenProps) {
 }
 type ScreenState = ReturnType<typeof useScreen>
 
+/** What follows once the shots are saved. */
+interface Then {
+  /** The photo, for the user to share. */
+  offer?: Offer | undefined
+  /** The group just saved, with the photos to check after its own. */
+  saved?: Unsaved | undefined
+}
+
 /** Takes the marks over as the shots of the group. */
-function useConfirm(s: ScreenState, setOffer: (offer: Offer | undefined) => void) {
-  const { session, group, own, open, undo, edit, kept, setTool, look, suggest } = s
+function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
+  const { session, group, own, open, again, undo, change, kept, setTool, look, suggest } = s
   const t = useText()
   const { file } = useBook()
   const disciplines = useDisciplines()
-  return (added: PhotoShots, toShare?: Offer) => {
+  return (added: PhotoShots, toShare?: Offer, ends = false) => {
     const after = (g: Group) =>
       withPhotoGaps({ file, session, disciplines }, withPhotoShots(g, added), suggest.suggested)
     const n = added.shots.length
@@ -297,7 +397,7 @@ function useConfirm(s: ScreenState, setOffer: (offer: Offer | undefined) => void
       if (saved) kept.keep(saved, added)
       undo.say({ text: t('entry.photoAdded', { n }) })
     } else
-      edit(after, {
+      change((stored) => inGroup(again?.edit(stored) ?? stored, group.id, after), {
         done: {
           text: t(group.shots.length > 0 ? 'entry.photoReplaced' : 'entry.photoAdded', { n }),
           action: t('undo.photo'),
@@ -305,10 +405,11 @@ function useConfirm(s: ScreenState, setOffer: (offer: Offer | undefined) => void
         },
         flip: kept.keep(after(group), added),
       })
+    s.endAgain()
     open.setStart(undefined)
     setTool(undefined)
     look.zoom.toShots(added.shots)
-    setOffer(toShare)
+    setThen({ offer: toShare, saved: ends ? undefined : own })
     focusTitle()
     window.scrollTo(0, 0)
   }
@@ -317,15 +418,28 @@ function useConfirm(s: ScreenState, setOffer: (offer: Offer | undefined) => void
 const done = (text: string, action: string) => ({ done: { text, action, focus: focusTitle } })
 
 /** The photo in the place of the target, until its marks are saved or it is left. */
-function OpenPhoto({ s, setOffer }: { s: ScreenState; setOffer: (offer: Offer | undefined) => void }) {
-  const { session, group, own, open, undo, edit, kept, set, suggest } = s
+function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => void }) {
+  const { session, group, own, open, again, undo, edit, editSetup, kept, set, suggest, next } = s
   const t = useText()
-  const onConfirm = useConfirm(s, setOffer)
+  const { file } = useBook()
+  const onConfirm = useConfirm(s, setThen)
+  /** Another photo takes its group to a session of its own day, unless the user came from one or chose one. No step of Undo: the user did not ask for it. */
+  const onOther = async (start: File, isTaken?: boolean) => {
+    const [photo] = isTaken ? [{ start, day: today() }] : await dated([start])
+    const now = unsavedNow()
+    if (now?.groupId !== group.id || !photo) return
+    const { day } = photo
+    const changed = { ...now, taken: undefined, ...photo }
+    const stays = now.from !== undefined || now.day === day || now.session.date !== now.day
+    if (stays) setUnsaved(changed)
+    else open.moveTo(changed, sessionsOn(file, day)[0] ?? newSession(newId(), day)).flip()
+  }
   return open.start === undefined ? null : (
     <PhotoEntry
       session={session}
       group={group}
       start={open.start}
+      again={again?.photo}
       unsaved={own}
       hasOld={kept.photo !== undefined}
       onMarks={open.onMarks}
@@ -333,28 +447,32 @@ function OpenPhoto({ s, setOffer }: { s: ScreenState; setOffer: (offer: Offer | 
       onSeen={suggest.onSeen}
       onCartridge={(id) => set({ cartridgeId: id })}
       onOtherCartridge={({ id, name }) =>
-        edit(
+        editSetup(
           (g) => withGroupSetup(g, { cartridgeId: id }),
           done(t('photo.cartridgeIsNow', { cartridge: name }), t('undo.cartridge')),
         )
       }
       onSameFace={(faceId) => set({ faceId })}
+      // the photo has asked, where the group has shots
       onFace={(face) =>
-        edit(
+        (again ? editSetup : edit)(
           (g) => withGroupSetup(g, { faceId: face.id }),
           done(t('photo.faceIsNow', { face: face.name }), t('undo.face')),
         )
       }
       onConfirm={onConfirm}
+      onOther={(...photo) => void onOther(...photo)}
+      onSkip={() => own && next(own, true)}
       onClose={() => {
         undo.cameBack()
+        s.endAgain()
         open.close()
       }}
     />
   )
 }
 
-/** What the open photo takes the place of, if the group has anything. */
+/** What a photo takes the place of, if the group has anything. */
 function Replaces({ group, hasPhoto }: { group: Group; hasPhoto: boolean }): ReactElement | null {
   const t = useText()
   const { name, shots } = group
@@ -373,8 +491,8 @@ function Replaces({ group, hasPhoto }: { group: Group; hasPhoto: boolean }): Rea
 
 /** What the group was shot with, and its values. */
 function GroupTop({ s }: { s: ScreenState }): ReactElement {
-  const { session, group, own, open, undo, change, kept, set, suggest, result } = s
-  const { suggested, asksFace } = suggest
+  const { session, group, own, open, again, changeSetup, kept, move, set, suggest, result } = s
+  const { suggested, from, asksFace } = suggest
   const { side, low } = useGroupLayout()
   // turning the phone leaves an open list or sheet of the setup where it is
   const GroupsSetup = useSteady(side && !low) ? SetupBar : GroupSetup
@@ -391,18 +509,11 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
         </Alert>
       )}
       <Stack gap={4}>
-        {own && (
-          <SessionPicker
-            own={own}
-            onPick={(picked) => {
-              const { to, flip } = open.moveTo(own, picked)
-              undo.moved(to, flip)
-              flip()
-            }}
-          />
-        )}
+        {own && <SessionPicker own={own} onPick={(picked) => move(own, picked)} />}
         <GroupsSetup
-          {...{ session, group, suggested, asksFace, change }}
+          // its sheet closes over the photo to measure again
+          key={again ? 'again' : 'now'}
+          {...{ session, group, suggested, from, asksFace, change: changeSetup }}
           cartridges={open.marks?.cartridges}
           faces={open.marks?.faces}
           offered={offeredHere}
@@ -441,6 +552,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement) {
         {notice}
         <MorePhotos
           isEmpty={group.shots.length === 0}
+          replaces={<Replaces group={group} hasPhoto={kept.photo !== undefined} />}
           onNew={(start) => {
             // what the photo before did is said no longer
             undo.say(undefined)
@@ -465,9 +577,14 @@ function switchesOf({ open, group, kept, look }: ScreenState): ReactElement | un
 
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
-  const { session, group, own, open, undo, change, edit, kept, overlays, result } = s
+  const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
   const { side } = useGroupLayout()
-  const [offer, setOffer] = useState<Offer>()
+  const [{ offer, saved }, setThen] = useState<Then>({})
+  const goOn = useEffectEvent((from: Unsaved) => s.next(from, false))
+  // after the group is in the file and its photo is shared or not
+  useEffect(() => {
+    if (saved && !offer) goOn(saved)
+  }, [saved, offer])
   const notice = <UndoNotice inPage undo={{ notice: undo.notice, undo: undo.undoNotice }} />
   const { target, list } = useTargetParts(s, notice)
   const { isOpen } = open
@@ -483,7 +600,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
       />
       <div className="group-grid" data-side={side || undefined}>
         <GroupTop s={s} />
-        {isOpen ? <OpenPhoto s={s} setOffer={setOffer} /> : target}
+        {isOpen ? <OpenPhoto s={s} setThen={setThen} /> : target}
         {isOpen && notice}
         <Stack className="group-rest" gap="xs">
           <SessionNote
@@ -496,6 +613,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           <AllValues
             {...{ stats, score, countsTenths: tenths }}
             open={openPoints}
+            suggested={s.suggest.suggested}
             onTarget={!isOpen && (side ? <Overlaid {...shownOn} /> : <ShowOnTarget {...shownOn} />)}
           />
         </Stack>
@@ -507,7 +625,8 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           {switches}
         </div>
       )}
-      {offer && <ShareSheet offer={offer} onClose={() => setOffer(undefined)} />}
+      {question}
+      {offer && <ShareSheet offer={offer} onClose={() => setThen({ saved })} />}
     </>
   )
 }

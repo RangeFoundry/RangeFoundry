@@ -10,7 +10,7 @@ export const velocities: Guide = {
       text: 'Scroll down, tap {velocities.title} and then {import.action}.',
     },
     {
-      text: 'Tap {import.open} and choose the file of your chronograph. Or copy the column with the velocities and paste it under {import.paste}.',
+      text: 'Tap {import.open} and choose the file of your chronograph. Or copy the column or the row with the velocities and paste it under {import.paste}.',
       see: 'a list of the velocities, each with a tick.',
     },
     {

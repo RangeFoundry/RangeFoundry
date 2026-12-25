@@ -5,6 +5,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
 import {
+  acceptLosses,
   chooseTool,
   closeSetup,
   editEntry,
@@ -21,6 +22,7 @@ import {
   openSetup,
   openVelocities,
   readQuestion,
+  replaceWith,
   saveFile,
   sessionAction,
   sideways,
@@ -301,7 +303,8 @@ test('the saved file holds no photo, and another file with the same ids shows no
   const mine = info.outputPath('mine.shotbook.json')
   writeFileSync(mine, text)
 
-  await openOldFile(page, fixture)
+  await replaceWith(page, fixture)
+  await acceptLosses(page)
   await expect(page.getByText('two-sessions.shotbook.json')).toBeVisible()
   await openGroup(page)
   await expect(shots(page)).toHaveCount(5)
@@ -767,7 +770,7 @@ test('a kept photo and the face it shows stay a suggestion, also after Replace, 
   const suggests = async (name: RegExp) => {
     await openSetup(page)
     await expect(face).toHaveText(name)
-    await expect(face).toHaveText(/Suggestion/)
+    await expect(face).toHaveText(/From the photo, not set yet/)
     await closeSetup(page)
     await expect(page.getByRole('button', { name: 'Confirm target', exact: true })).toBeVisible()
     await expect(picture(page)).toBeVisible()
@@ -1056,7 +1059,7 @@ test('a shot outside the view is announced, and one tap shows them all, on both 
   group.shots.push({ x: 0.3, y: 0.02 })
   const file = info.outputPath('far.shotbook.json')
   writeFileSync(file, JSON.stringify(shot))
-  await openFile(page, file)
+  await replaceWith(page, file)
   await expect(page.getByText('far.shotbook.json')).toBeVisible()
   await openGroup(page)
   const outside = page.getByText('1 shot lies outside the view.')

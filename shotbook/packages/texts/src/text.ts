@@ -1,7 +1,9 @@
 import { localeOf } from '@rangefoundry/locale-format'
 import { en } from './text-en.ts'
+import type { enCartridge } from './text-en-cartridge.ts'
 import type { enCompare } from './text-en-compare.ts'
 import type { enFace } from './text-en-face.ts'
+import type { enImport } from './text-en-import.ts'
 import type { enLicences } from './text-en-licences.ts'
 import type { enSharing } from './text-en-sharing.ts'
 
@@ -27,7 +29,13 @@ export const pickLanguage = (preferred: readonly string[]): Language =>
 /** The forms of a text that counts `n`: those the language has (`Intl.PluralRules`), `other` for every other number. */
 export type Plural<Text extends string = string> = Partial<Record<Intl.LDMLPluralRule, Text>> & { other: Text }
 
-type English = typeof en & typeof enCompare & typeof enFace & typeof enLicences & typeof enSharing
+type English = typeof en &
+  typeof enCartridge &
+  typeof enCompare &
+  typeof enFace &
+  typeof enImport &
+  typeof enLicences &
+  typeof enSharing
 export type TextKey = keyof English
 
 type Placeholder<S> = S extends `${string}{${infer P}}${infer Rest}` ? P | Placeholder<Rest> : never

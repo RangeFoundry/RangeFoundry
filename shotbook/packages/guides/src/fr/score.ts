@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Votre cible n’est pas dans la liste :** touchez {setup.face}, puis {face.add}. Saisissez le diamètre du 10, l’intervalle et le visuel. L’application la garde sur cet appareil et la met dans les fichiers que vous enregistrez.',
-    '**Pas de score :** choisissez une cible ou confirmez celle qui est suggérée. Certaines cibles demandent aussi la {setup.distance} ou la {setup.discipline}. Des vitesses seules n’ont pas de score.',
+    '**Pas de score :** choisissez une cible ou confirmez celle qui est suggérée. Certaines cibles demandent aussi la {setup.distance} ou la {setup.discipline}, indiquée ou confirmée. Des vitesses seules n’ont pas de score.',
     '**La taille de l’impact est inconnue :** choisissez votre plomb, ou une cartouche avec un diamètre de projectile.',
   ],
 }

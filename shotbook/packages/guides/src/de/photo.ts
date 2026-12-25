@@ -34,7 +34,8 @@ export const photo: Guide = {
   ],
   trouble: [
     '**Löcher, die sich berühren,** haben oft zusammen einen Ring oder keinen. Tippe auf {photo.scaleAndHoles}, gib die Zahl der Schüsse ein und tippe auf {photo.searchAgain}. Eine neue Suche behält die Markierungen, die du gesetzt, verschoben oder bestätigt hast.',
-    '**Manche Scheiben haben die gleichen Ringe in anderer Größe.** Tippe auf {setup.face}, dann auf die, auf die du geschossen hast.',
+    '**Zwei Schüsse durch ein Loch:** Tippe auf den Ring dieses Lochs, dann auf {photo.markAgain}.',
+    '**Manche Scheiben haben die gleichen Ringe in anderer Größe.** Tippe auf {setup.face}, dann auf die, auf die du geschossen hast. Sind die Schüsse schon gespeichert, fragt die App, ob sie auf ihrem Foto neu gemessen werden sollen.',
     '**Das erste Foto dauert lange:** Die App lädt einmal ihre Lochsuche, etwa 16 MB. Danach gehen Fotos auch offline.',
   ],
 }

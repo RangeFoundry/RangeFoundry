@@ -10,7 +10,7 @@ export const velocities: Guide = {
       text: 'Sjeďte dolů, klepněte na {velocities.title} a pak na {import.action}.',
     },
     {
-      text: 'Klepněte na {import.open} a vyberte soubor z chronografu. Nebo zkopírujte sloupec s rychlostmi a vložte ho pod {import.paste}.',
+      text: 'Klepněte na {import.open} a vyberte soubor z chronografu. Nebo zkopírujte sloupec nebo řádek s rychlostmi a vložte ho pod {import.paste}.',
       see: 'seznam rychlostí, každou se zaškrtnutím.',
     },
     {

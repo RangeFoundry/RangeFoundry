@@ -34,7 +34,8 @@ export const photo: Guide = {
   ],
   trouble: [
     '**Des impacts qui se touchent** peuvent partager un cercle ou n’en avoir aucun. Touchez {photo.scaleAndHoles}, saisissez le nombre de coups et touchez {photo.searchAgain}. Une nouvelle recherche garde les repères que vous avez placés, déplacés ou confirmés.',
-    '**Certaines cibles ont les mêmes zones dans une autre taille.** Touchez {setup.face}, puis celle sur laquelle vous avez tiré.',
+    '**Deux coups dans le même trou :** touchez le cercle de cet impact, puis {photo.markAgain}.',
+    '**Certaines cibles ont les mêmes zones dans une autre taille.** Touchez {setup.face}, puis celle sur laquelle vous avez tiré. Si les coups sont déjà enregistrés, l’app demande s’il faut les mesurer de nouveau sur leur photo.',
     '**La première photo est longue :** l’app charge une fois sa recherche d’impacts, environ 16 Mo. Ensuite, les photos marchent aussi hors connexion.',
   ],
 }

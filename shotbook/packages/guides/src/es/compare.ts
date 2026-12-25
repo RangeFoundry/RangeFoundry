@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Muy pocos disparos:** sigue tirando con las dos. Varias agrupaciones cuentan juntas si cada configuración tiene su propia sesión: elige {nav.sessions} encima de la lista.',
-    '**En los tamaños hay un guion:** a una agrupación le falta la distancia. Encima de la tabla, la app dice a cuál.',
+    '**Un tamaño no se compara:** la distancia de una agrupación falta o es solo una sugerencia. Indícala o confírmala arriba en esa agrupación. Encima de la tabla, la app dice cuál es.',
     '**Nada tiene fondo de color:** aun así puede haber una diferencia pequeña. Más disparos pueden mostrarla.',
   ],
 }

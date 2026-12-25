@@ -10,7 +10,7 @@ export const velocities: Guide = {
       text: 'Descendez, touchez {velocities.title}, puis {import.action}.',
     },
     {
-      text: 'Touchez {import.open} et choisissez le fichier de votre chronographe. Ou copiez la colonne des vitesses et collez-la sous {import.paste}.',
+      text: 'Touchez {import.open} et choisissez le fichier de votre chronographe. Ou copiez la colonne ou la ligne des vitesses et collez-la sous {import.paste}.',
       see: 'une liste des vitesses, toutes cochées.',
     },
     {

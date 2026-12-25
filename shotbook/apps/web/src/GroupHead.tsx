@@ -1,6 +1,6 @@
 /** The head of the group screen: the way back, the session and the group, Undo and the menu. */
 import { Group, Title, VisuallyHidden } from '@mantine/core'
-import { dayText } from '@rangefoundry/locale-format'
+import { dayText, localeOf } from '@rangefoundry/locale-format'
 import { UndoButtons, useText } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shownName } from '@rangefoundry/session-model'
 import type { ReactElement, ReactNode } from 'react'
@@ -13,9 +13,35 @@ import { AnchorLink, PageHead } from './ui.tsx'
 import type { Change, Undo } from './undo.tsx'
 import type { Unsaved } from './unsaved.ts'
 
+/** Which of several photos this is, and when it was taken, else the name of its file: who stops knows where. */
+function WhichPhoto({ own: { of, rest, taken, start } }: { own: Unsaved }): ReactElement {
+  const t = useText()
+  const { language } = useSettings().display
+  const at = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' } as const
+  const name = start instanceof File ? start.name : ''
+  return (
+    <span className="which-photo">
+      <span>{t('photo.batch', { n: of - rest.length, all: of })} ·&nbsp;</span>
+      {taken ? (
+        <span>{new Date(`${taken}Z`).toLocaleString(localeOf(language), at)}</span>
+      ) : (
+        <span className="file-name">
+          <bdi>{name}</bdi>
+        </span>
+      )}
+    </span>
+  )
+}
+
 /** The session and its group: in two lines, or in one where the strip below names the group. */
-function GroupTitle(props: { title: string; name: string; hasStrip: boolean; isUnsaved: boolean }): ReactElement {
-  const { title, name, hasStrip, isUnsaved } = props
+function GroupTitle(props: {
+  title: string
+  name: string
+  hasStrip: boolean
+  isUnsaved: boolean
+  own: Unsaved | undefined
+}): ReactElement {
+  const { title, name, hasStrip, isUnsaved, own } = props
   const t = useText()
   return (
     <Title
@@ -30,8 +56,20 @@ function GroupTitle(props: { title: string; name: string; hasStrip: boolean; isU
         <VisuallyHidden component="span">{name}</VisuallyHidden>
       ) : (
         <span>
-          {name}
-          {isUnsaved && <span className="not-saved"> · {t('group.notSaved')}</span>}
+          {own && own.of > 1 ? (
+            // no room for both: it is what tells the photos apart
+            <>
+              <VisuallyHidden component="span">
+                {name} · {t('group.notSaved')}
+              </VisuallyHidden>{' '}
+              <WhichPhoto own={own} />
+            </>
+          ) : (
+            <>
+              {name}
+              {isUnsaved && <span className="not-saved"> · {t('group.notSaved')}</span>}
+            </>
+          )}
         </span>
       )}
     </Title>
@@ -81,7 +119,7 @@ export function GroupHead(props: {
           <Group gap="xs" wrap="nowrap" flex={flex} miw={0}>
             {low && <span className="link-line back-sign">{back}</span>}
             {hasStrip && <span className="link-line back-to">‹ {back}</span>}
-            <GroupTitle {...{ title, name, hasStrip, isUnsaved }} />
+            <GroupTitle {...{ title, name, hasStrip, isUnsaved, own }} />
           </Group>
           {hasStrip && <GroupNav session={session} groupId={group.id} />}
           <Group gap="xs" wrap="nowrap" onKeyDown={toolKeys}>

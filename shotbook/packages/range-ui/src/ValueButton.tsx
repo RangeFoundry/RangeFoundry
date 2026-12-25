@@ -12,9 +12,13 @@ export interface ValueButtonProps {
   twoLines?: boolean | undefined
   /** A value the user has not confirmed: shown lighter, with a button that confirms it. */
   suggestion?: string | undefined
+  /** Says that it is not set yet, and where it comes from. */
+  mark?: string | undefined
   /** The value is only a part, and the suggestion is what it lacks: both show. */
   partly?: boolean
   onClick: () => void
+  /** Finds the button that opens the picker. */
+  id?: string | undefined
   /** The user confirms the suggestion. */
   onConfirm?: () => void
   disabled?: boolean
@@ -41,7 +45,7 @@ function ValueText(props: ValueButtonProps & { isLight: boolean }): ReactElement
 
 /** A value to see at a glance, 44 px high; a tap opens its picker. */
 export function ValueButton(props: ValueButtonProps): ReactElement {
-  const { label, value, suggestion, onClick, onConfirm, partly = false, disabled = false } = props
+  const { label, value, suggestion, mark, id, onClick, onConfirm, partly = false, disabled = false } = props
   const t = useText()
   const button = useRef<HTMLButtonElement>(null)
   const open = (value === undefined || partly) && suggestion !== undefined
@@ -57,6 +61,7 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
     >
       <UnstyledButton
         ref={button}
+        id={id}
         onClick={onClick}
         disabled={disabled}
         aria-haspopup="dialog"
@@ -74,8 +79,8 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
         {open && (
           <>
             {' '}
-            <Text component="span" display="block" size="xs" lh={1.3} c="dimmed" fs="italic">
-              {value === undefined ? t('setup.suggestion') : `${t('setup.suggestion')}: ${suggestion}`}
+            <Text component="span" display="block" size="xs" lh={1.3} fw={700} style={{ whiteSpace: 'pre-line' }}>
+              {mark}
             </Text>
           </>
         )}

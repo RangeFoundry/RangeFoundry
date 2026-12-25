@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Your target is not in the list:** tap {setup.face}, then {face.add}. Enter the diameter of the 10, the step and the black. The app keeps it on this device and puts it in the files you save.',
-    '**No score:** choose a target face or confirm the suggested one. Some faces also need the {setup.distance} or the {setup.discipline}. Velocities alone have no score.',
+    '**No score:** choose a target face or confirm the suggested one. Some faces also need the {setup.distance} or the {setup.discipline}, set or confirmed. Velocities alone have no score.',
     '**The hole size is unknown:** choose your air gun pellet, or a cartridge with a bullet diameter.',
   ],
 }

@@ -15,7 +15,7 @@ import { plainNumber, unitsOf } from '@rangefoundry/locale-format'
 import { Sheet, useText, VelocityStats } from '@rangefoundry/range-ui'
 import type { Group, Reading } from '@rangefoundry/session-model'
 import { groupStats } from '@rangefoundry/session-stats'
-import type { Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enImport, type Translate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import {
   alreadyHeld,
@@ -37,6 +37,8 @@ import { createPortal } from 'react-dom'
 import { pickWithInput } from './file-io.ts'
 import { useSettings } from './settings.tsx'
 import { Confirm } from './ui.tsx'
+
+addEnglish(enImport)
 
 /** The statistics of `velocities` alone. */
 const statsOf = (velocities: Reading[]) =>

@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Deine Scheibe fehlt in der Liste:** Tippe auf {setup.face}, dann auf {face.add}. Gib den Durchmesser der 10, den Zuwachs je Ring und den Spiegel ein. Die App behält sie auf diesem Gerät und legt sie in die Dateien, die du sicherst.',
-    '**Keine Ringe:** Wähle eine Scheibe oder bestätige die vorgeschlagene. Manche Scheiben brauchen auch die {setup.distance} oder die {setup.discipline}. Geschwindigkeiten allein haben keine Ringe.',
+    '**Keine Ringe:** Wähle eine Scheibe oder bestätige die vorgeschlagene. Manche Scheiben brauchen auch die {setup.distance} oder die {setup.discipline}, angegeben oder bestätigt. Geschwindigkeiten allein haben keine Ringe.',
     '**Die Lochgröße ist unbekannt:** Wähle dein Diabolo oder eine Patrone mit Geschossdurchmesser.',
   ],
 }

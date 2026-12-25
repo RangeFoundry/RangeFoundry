@@ -30,6 +30,8 @@ import {
 } from './protocol.ts'
 import type { Said } from './stated.ts'
 
+export type ShotsOn = (photo: OpenedPhoto) => Extract<MarkEdit, { do: 'reset' }>['shots']
+
 export interface PhotoState {
   photo: (OpenedPhoto & { src: string }) | undefined
   /** `scaling` is a search with a scale set by hand. */
@@ -56,8 +58,8 @@ export interface PhotoState {
   /** The shots on the target: typed, else what the sessions say. */
   shots: number | undefined
   setShots: (n: number | undefined) => void
-  /** Opens a photo in place of the one before, with nothing of its marks and scale; one that does not open leaves that one. */
-  open: (file: File) => Promise<void>
+  /** Opens a photo in place of the one before, with nothing of its marks and scale; one that does not open leaves that one. `shotsOn`: the group's shots as they lie on it, to be measured again. */
+  open: (file: File, shotsOn?: ShotsOn) => Promise<void>
   /** Searches the photo again, with another scale when given; `aim` (px) is the point of aim set with it. */
   search: (scale?: ScaleChoice, aim?: Point) => Promise<void>
   /** Searches again after the group's face changed: a face picked for the scale before no longer counts. */
@@ -228,8 +230,8 @@ function useFindings(group: Group) {
   const [byHand, setByHand] = useState(false)
   const { scale, acceptScale, forget: forgetYes } = useAccepted(foundScale, group)
   const count = useShots()
-  const forget = () => {
-    edit({ do: 'reset' })
+  const forget = (shots?: ReturnType<ShotsOn>) => {
+    edit({ do: 'reset', shots })
     setFound(undefined)
     setScale(undefined)
     setChoice(undefined)
@@ -321,7 +323,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
 
   const search = (next?: ScaleChoice, nextAim?: Point) => searchWith(next ?? choice, nextAim)
 
-  const open = async (file: File) => {
+  const open = async (file: File, shotsOn?: ShotsOn) => {
     // a search still running is of the photo before: its result is not wanted
     searches.current += 1
     const interrupted = busy !== undefined
@@ -331,7 +333,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
       const opened = await detector.current?.open(file)
       if (!opened) return
       setPhoto(opened)
-      findings.forget()
+      findings.forget(shotsOn?.(opened))
       await searchWith(undefined)
     } catch (e) {
       // the photo before stays, and gets the search it was in

@@ -35,6 +35,25 @@ describe('the address of the compare screen', () => {
 /** A bull `x` mm right of the middle. */
 const bull = (x: number, sighter?: true) => ({ x: { value: x }, y: { value: 0 }, ...(sighter && { sighter }) })
 
+const sameDay = (id: string, over: Partial<Session> = {}): Session => ({
+  ...session(id, '2026-05-01', group('a')),
+  ...over,
+})
+
+it('numbers the sessions that would read the same: one day, one name, one place', () => {
+  const sessions = [
+    sameDay('1'),
+    sameDay('2', { name: 'Load A' }),
+    sameDay('3'),
+    sameDay('4', { place: 'Hall' }),
+    sameDay('5', { name: ' ' }),
+  ]
+  const nthOf = (kind: 'groups' | 'sessions') => itemsOf({ ...file, sessions }, kind).map((i) => i.nth)
+  expect(nthOf('sessions')).toEqual([1, undefined, 2, undefined, 3])
+  expect(nthOf('groups')).toEqual(nthOf('sessions'))
+  expect(itemsOf(file, 'groups').map((i) => i.nth)).toEqual([undefined, undefined, undefined])
+})
+
 describe('the picks', () => {
   const items = itemsOf(file, 'groups')
 

@@ -1,10 +1,12 @@
 /** Shot entry from a photo: take or pick one, check and correct the marks, then save them to the group. */
-import { Box, Button, Stack, Text } from '@mantine/core'
+import { Box, Button, Group, Stack, Text } from '@mantine/core'
 import { isStep, type PhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
-import { useText } from '@rangefoundry/range-ui'
-import type { Session, Group as ShotGroup } from '@rangefoundry/session-model'
+import { type TargetPhoto, useText } from '@rangefoundry/range-ui'
+import type { Point, Session, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { Translate } from '@rangefoundry/shotbook-texts'
+import { fallbackHole } from '@rangefoundry/target-recognition'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactElement, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
@@ -19,12 +21,12 @@ import { AnchorLink, Question } from '../ui.tsx'
 import type { Start, Unsaved } from '../unsaved.ts'
 import { type SavedSoFar, type Saving, useSaving } from './AddShots.tsx'
 import { CheckPhoto, type CheckPhotoProps } from './CheckPhoto.tsx'
-import { ChoosePhoto, Status } from './ChoosePhoto.tsx'
+import { ChoosePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { silentFor } from './detector.ts'
 import { useFacePick } from './Faces.tsx'
 import { sureSize } from './HoleSize.tsx'
 import { loadSaid } from './stated.ts'
-import { type PhotoState, usePhoto } from './use-photo.ts'
+import { bulletOf, type PhotoState, type ShotsOn, usePhoto } from './use-photo.ts'
 import { modelMb } from './Veil.tsx'
 
 export interface PhotoEntryProps {
@@ -35,8 +37,14 @@ export interface PhotoEntryProps {
   onOtherCartridge: (cartridge: Cartridge) => void
   /** Opens at once. */
   start: Start
+  /** That is the kept photo of the group, which lies there on the target, to measure its shots again by another face: until they are saved, the group keeps them and its face. */
+  again?: Omit<TargetPhoto, 'src'> | undefined
   /** The session and the group are in no file yet; `isChanged` once the user set something for them. */
-  unsaved?: Pick<Unsaved, 'isChanged'> | undefined
+  unsaved?: Pick<Unsaved, 'isChanged' | 'rest' | 'of'> | undefined
+  /** Another photo was opened than the first. */
+  onOther: OnPhoto
+  /** Goes on to the next of several photos without this one. */
+  onSkip: () => void
   /** The group has a photo already, which this one replaces. */
   hasOld?: boolean
   onMarks: CheckPhotoProps['onMarks']
@@ -44,7 +52,8 @@ export interface PhotoEntryProps {
   onStep: () => void
   /** What the photo shows, to suggest for the group; undefined until it is searched, and once it is gone. */
   onSeen: (seen: Seen | undefined) => void
-  onConfirm: (added: PhotoShots, offer?: Offer) => void
+  /** `ends`: the user leaves, also the photos that were to come. */
+  onConfirm: (added: PhotoShots, offer?: Offer, ends?: boolean) => void
   /** The user says yes to the face the photo looks like. */
   onSameFace: (faceId: string) => void
   /** The user says the group was shot on another face. */
@@ -58,19 +67,19 @@ function PickPhoto(props: {
   p: PhotoState
   face: TargetFace | undefined
   camera: boolean
+  rest: ReactNode
+  /** None without a photo to check after this one. */
+  onSkip: (() => void) | undefined
+  onPhoto: OnPhoto
   onLeave: () => void
 }): ReactElement {
-  const { p, face, camera, onLeave } = props
+  const { p, face, camera, rest, onSkip, onPhoto, onLeave } = props
   const t = useText()
   return (
     <Stack className="photo-pick" gap="sm" mb="lg">
-      <ChoosePhoto
-        face={face}
-        disabled={p.busy !== undefined}
-        camera={camera}
-        onPhoto={(photo) => void p.open(photo)}
-      />
+      <ChoosePhoto face={face} disabled={p.busy !== undefined} camera={camera} onPhoto={onPhoto} />
       <Status p={p} />
+      {rest && <Text>{rest}</Text>}
       <Text>{t('photo.intro')}</Text>
       <Text className="link-line">
         <AnchorLink to="/guide/$guide" params={{ guide: 'photo' }}>
@@ -80,16 +89,19 @@ function PickPhoto(props: {
       <Text size="sm" c="dimmed">
         {t('photo.privacy', { mb: modelMb })} {offersSharing && t('share.only')}
       </Text>
-      <Button variant="default" onClick={onLeave} style={{ alignSelf: 'start' }}>
-        {t('cancel')}
-      </Button>
+      <Group gap="xs">
+        {onSkip && <Button onClick={onSkip}>{t('photo.batch.skip')}</Button>}
+        <Button variant="default" onClick={onLeave}>
+          {t('cancel')}
+        </Button>
+      </Group>
     </Stack>
   )
 }
 
 /** The photo, searched for what the sessions say, and again when the group's face changes, as its scale and the scores go by one face, or its cartridge, as the holes have its size. */
 function usePhotoOf(
-  { group, unsaved, onSameFace }: Pick<PhotoEntryProps, 'group' | 'unsaved' | 'onSameFace'>,
+  { group, again, unsaved, onSameFace }: Pick<PhotoEntryProps, 'group' | 'again' | 'unsaved' | 'onSameFace'>,
   cartridge: Cartridge | undefined,
 ): { p: PhotoState; saved: SavedSoFar } {
   const { file } = useBook()
@@ -102,7 +114,13 @@ function usePhotoOf(
   const load = () => {
     last.current = { faceId: group.faceId, cartridgeId: group.cartridgeId }
     if (!first) setFirst(last.current)
-    return loadSaid({ group, own: file.faces, favourites, chosen: faceChanged, region: regionOf(language) })
+    return loadSaid({
+      group,
+      own: file.faces,
+      favourites,
+      chosen: faceChanged || again !== undefined,
+      region: regionOf(language),
+    })
   }
   const own = usePhoto(load, group, cartridge)
   const p: PhotoState = {
@@ -125,7 +143,7 @@ function usePhotoOf(
   })
   if (unsaved) return { p, saved: 'photo.nothingSaved' }
   if (first && first.cartridgeId !== group.cartridgeId) return { p, saved: 'photo.noShotSaved' }
-  return { p, saved: faceChanged ? 'photo.onlyFaceSaved' : 'photo.nothingSaved' }
+  return { p, saved: faceChanged && !again ? 'photo.onlyFaceSaved' : 'photo.nothingSaved' }
 }
 
 /** Tells `onSeen` what the photo shows, once its first search has ended. */
@@ -140,8 +158,28 @@ function useSeen(p: PhotoState, onSeen: PhotoEntryProps['onSeen']): void {
   }, [onSeen, isSearched, faceId, alternatives, bullet])
 }
 
+/** The shots and the point of aim of `group` on its kept photo. */
+const shotsOn =
+  ({ shots, aim }: ShotGroup, kept: NonNullable<PhotoEntryProps['again']>, hole = fallbackHole): ShotsOn =>
+  ({ width, height }) => {
+    const at = ({ x, y }: Point) => ({
+      x: ((x - kept.left) / kept.width) * width,
+      y: ((kept.top - y) / kept.height) * height,
+    })
+    return {
+      marks: shots.map((shot, i) => ({
+        id: `m${i + 1}`,
+        ...at(shot),
+        d: ((shot.holeDiameter ?? hole) / kept.width) * width,
+        look: 'hand',
+        shot,
+      })),
+      aim: at(aim),
+    }
+  }
+
 /** Opens the photo the screen starts with; whether that is over, or there is none. */
-function useStart(start: PhotoEntryProps['start'], p: PhotoState): boolean {
+function useStart({ start, group, again }: PhotoEntryProps, p: PhotoState, cartridge: Cartridge | undefined): boolean {
   const navigate = useNavigate()
   const [isOver, setIsOver] = useState(start === 'camera')
   const openShared = async () => {
@@ -154,44 +192,27 @@ function useStart(start: PhotoEntryProps['start'], p: PhotoState): boolean {
   }
   const openStart = useEffectEvent(() => {
     if (start === 'camera') return
-    const opening = start === 'shared' ? openShared() : p.open(start)
+    const opening =
+      start === 'shared' ? openShared() : p.open(start, again && shotsOn(group, again, bulletOf(cartridge)))
     opening.catch((e: unknown) => console.error(e)).finally(() => setIsOver(true))
   })
   useEffect(() => openStart(), [])
   return isOver
 }
 
-/** Leaves the photo, after a question when one is open: save its shots, discard them, or go on with it. Other ways off the screen ask too, and go on once the shots are saved. */
-function useLeave(
-  p: PhotoState,
-  saving: Omit<Parameters<typeof useSaving>[0], 'p' | 'onAdding' | 'onCancel'>,
-  onClose: () => void,
-  own: PhotoEntryProps['unsaved'],
-): { leave: () => void; keep: () => void; saving: Saving; question: ReactElement } {
-  const t = useText()
+type ToSave = Omit<Parameters<typeof useSaving>[0], 'p' | 'onAdding' | 'onCancel' | 'onConfirm'> &
+  Pick<PhotoEntryProps, 'onConfirm'>
+
+/** Saves the shots, and lets the user leave meanwhile. */
+function useSavingOnTheWay(p: PhotoState, toSave: ToSave) {
   const adding = useRef<Promise<void>>(undefined)
   /** Where the user was going when they chose to save. */
   const next = useRef<() => void>(undefined)
-  const [leaving, setLeaving] = useState(false)
-  const hasPhoto = p.photo !== undefined || p.busy === 'opening'
-  // else the photo did not open: nothing is left to ask about
-  const open = hasPhoto || own?.isChanged === true
-  if (leaving && !open) setLeaving(false)
-  const {
-    leave: goOn,
-    waits,
-    stay,
-  } = useLeaving(
-    open,
-    () => open,
-    () => {
-      // a way out while the shots are saved goes on by itself, and in place of the one before
-      if (adding.current) next.current = undefined
-      return adding.current
-    },
-  )
-  const shots = useSaving({
-    ...saving,
+  /** The user is on the way out: no further photo opens. */
+  const ends = useRef(false)
+  const saving = useSaving({
+    ...toSave,
+    onConfirm: (added, offer) => toSave.onConfirm(added, offer, ends.current),
     p,
     onAdding: (work) => {
       adding.current = work
@@ -199,51 +220,108 @@ function useLeave(
     },
     onCancel: () => {
       next.current = undefined
+      ends.current = false
     },
   })
+  return {
+    saving,
+    isAdding: () => adding.current !== undefined,
+    /** A way out while the shots are saved goes on by itself, and in place of the one before. */
+    wayOut: () => {
+      if (adding.current) {
+        next.current = undefined
+        ends.current = true
+      }
+      return adding.current
+    },
+    stays: () => {
+      ends.current = false
+    },
+    saveAnd: (goOn: (() => void) | undefined, isEnd: boolean) => {
+      next.current = goOn
+      ends.current = isEnd
+      saving.ask()
+    },
+  }
+}
+
+/** Leaves the photo, after a question when one is open: save its shots, discard them, or go on with it. Other ways off the screen ask too, and go on once the shots are saved. */
+function useLeave(
+  p: PhotoState,
+  toSave: ToSave,
+  { unsaved: own, onClose, onSkip }: Pick<PhotoEntryProps, 'unsaved' | 'onClose' | 'onSkip'>,
+): { leave: () => void; keep: () => void; skip: () => void; saving: Saving; question: ReactElement } {
+  const t = useText()
+  const { saving: shots, isAdding, wayOut, stays, saveAnd } = useSavingOnTheWay(p, toSave)
+  const [leaving, setLeaving] = useState<'skip' | 'leave'>()
+  const hasPhoto = p.photo !== undefined || p.busy === 'opening'
+  // else the photo did not open: nothing is left to ask about
+  const open = hasPhoto || own?.isChanged === true || (own?.rest.length ?? 0) > 0
+  if (leaving && !open) setLeaving(undefined)
+  const { leave: goOn, waits, stay } = useLeaving(open, () => open, wayOut)
   const close = () => {
     stay()
-    setLeaving(false)
+    setLeaving(undefined)
   }
   return {
-    leave: () => (open ? setLeaving(true) : onClose()),
+    leave: () => (open ? setLeaving('leave') : onClose()),
     // who keeps the old shots has said what becomes of these: only corrections are asked about
-    keep: () => (p.corrected ? setLeaving(true) : onClose()),
+    keep: () => (p.corrected ? setLeaving('leave') : onClose()),
+    skip: () => {
+      // its shots are on their way
+      if (isAdding()) return
+      if (p.corrected || own?.isChanged) setLeaving('skip')
+      else onSkip()
+    },
     saving: shots,
     question: (
       <>
         <LeaveQuestion
-          opened={leaving || goOn !== undefined}
+          opened={leaving !== undefined || goOn !== undefined}
+          rest={leaving !== 'skip' && restText(own, t)}
           n={shots.ready ? shots.n : 0}
-          {...{ action: shots.action, warning: shots.warning, own, hasPhoto }}
+          {...{ action: shots.action, warning: shots.warning, own }}
           corrected={p.corrected}
           onSave={() => {
-            next.current = goOn
             close()
-            shots.ask()
+            saveAnd(goOn, leaving !== 'skip')
           }}
           onDiscard={() => {
-            const go = goOn ?? onClose
+            const go = goOn ?? (leaving === 'skip' ? onSkip : onClose)
             go()
             close()
           }}
           onClose={close}
         />
-        <Question
+        <WaitingNote
           opened={waits}
-          onClose={stay}
-          title={t('photo.waiting.title')}
-          closeButtonProps={{ 'aria-label': t('close') }}
-          text={<Text>{t('photo.waiting', { seconds: silentFor })}</Text>}
-        >
-          <Button variant="default" onClick={stay}>
-            {t('photo.waiting.stay')}
-          </Button>
-        </Question>
+          onClose={() => {
+            stays()
+            stay()
+          }}
+        />
         {shots.question}
       </>
     ),
   }
+}
+
+/** Says what the way out waits for. */
+function WaitingNote({ opened, onClose }: { opened: boolean; onClose: () => void }): ReactElement {
+  const t = useText()
+  return (
+    <Question
+      opened={opened}
+      onClose={onClose}
+      title={t('photo.waiting.title')}
+      closeButtonProps={{ 'aria-label': t('close') }}
+      text={<Text>{t('photo.waiting', { seconds: silentFor })}</Text>}
+    >
+      <Button variant="default" onClick={onClose}>
+        {t('photo.waiting.stay')}
+      </Button>
+    </Question>
+  )
 }
 
 /** Asks what becomes of `n` shots not saved yet, before the photo is left; with none, whether to leave it. */
@@ -256,12 +334,13 @@ function LeaveQuestion(props: {
   corrected: boolean
   /** The group itself, where it is in no file: it goes too. */
   own: PhotoEntryProps['unsaved']
-  hasPhoto: boolean
+  /** What becomes of the photos that were to come. */
+  rest: ReactNode
   onSave: () => void
   onDiscard: () => void
   onClose: () => void
 }): ReactElement {
-  const { opened, action, warning, corrected, own, hasPhoto, onSave, onDiscard, onClose } = props
+  const { opened, action, warning, corrected, own, rest, onSave, onDiscard, onClose } = props
   const t = useText()
   // the words stay while the question closes
   const [n, setN] = useState(props.n)
@@ -275,7 +354,7 @@ function LeaveQuestion(props: {
         {own ? t('group.leave') : t('photo.leave', { n })} <span>{warning}</span>
       </>
     )
-  } else if (!hasPhoto || own?.isChanged) {
+  } else if (own?.isChanged) {
     title = t('group.discard.title')
     text = t('group.discard')
   }
@@ -285,7 +364,11 @@ function LeaveQuestion(props: {
       onClose={onClose}
       title={title}
       closeButtonProps={{ 'aria-label': t('close') }}
-      text={<Text>{text}</Text>}
+      text={
+        <Text>
+          {text} {rest}
+        </Text>
+      }
     >
       <Stack gap="xs" w="100%">
         {n > 0 && <Button onClick={onSave}>{action}</Button>}
@@ -301,8 +384,13 @@ function LeaveQuestion(props: {
   )
 }
 
+/** What becomes of the photos to check after this one; nothing without any. */
+const restText = (own: PhotoEntryProps['unsaved'], t: Translate): string | undefined =>
+  own && own.rest.length > 0 ? t('photo.batch.rest', { n: own.rest.length }) : undefined
+
 export function PhotoEntry(props: PhotoEntryProps): ReactElement {
-  const { session, group, hasOld, start, unsaved, onSeen, onStep, onFace, onConfirm, onClose } = props
+  const { session, group, hasOld, start, again, unsaved, onOther, onSeen, onStep, onFace, onConfirm } = props
+  const t = useText()
   const cartridges = useCartridges()
   const cartridge = group.cartridgeId === undefined || !cartridges ? undefined : findById(cartridges, group.cartridgeId)
   const { p: own, saved } = usePhotoOf(props, cartridge)
@@ -313,20 +401,30 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
       own.edit(edit)
     },
   }
-  const hasStarted = useStart(start, p)
+  const hasStarted = useStart(props, p, cartridge)
   const { photo } = p
+  const onOpen: OnPhoto = (file, isTaken) => {
+    onOther(file, isTaken)
+    void p.open(file)
+  }
   useSeen(p, onSeen)
-  const { pick: pickFace, question: faceQuestion } = useFacePick(group, onFace)
+  const { pick: pickFace, question: faceQuestion } = useFacePick(group.shots.length > 0 && !again, onFace)
   const [offered, setOffered] = useState(false)
   const toSave = { session, group, hasOld, offered, onConfirm, onPickFace: pickFace }
-  const { leave, keep, saving, question: leaveQuestion } = useLeave(p, toSave, onClose, unsaved)
+  const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props)
+  const rest = restText(unsaved, t)
+  const onSkip = rest ? skip : undefined
   const faces = useTargetFaces()
   const face = group.faceId === undefined || !faces ? undefined : findById(faces, group.faceId)
   if (!photo)
     return (
       <Box className="group-target photo-start">
-        {p.busy !== 'opening' && <PhotoDrop onPhoto={(file) => void p.open(file)} />}
-        {hasStarted ? <PickPhoto p={p} face={face} camera={start === 'camera'} onLeave={leave} /> : <Status p={p} />}
+        {p.busy !== 'opening' && <PhotoDrop onPhotos={([file]) => file && onOpen(file)} />}
+        {hasStarted ? (
+          <PickPhoto {...{ p, face, rest, onSkip }} camera={start === 'camera'} onPhoto={onOpen} onLeave={leave} />
+        ) : (
+          <Status p={p} />
+        )}
         {leaveQuestion}
       </Box>
     )
@@ -334,7 +432,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     <>
       <CheckPhoto
         {...props}
-        {...{ p, photo, saved, cartridge, face, saving, offered, setOffered }}
+        {...{ p, photo, saved, cartridge, face, saving, offered, setOffered, onOpen, rest, onSkip }}
         onPickFace={pickFace}
         onKeep={keep}
         onLeave={leave}

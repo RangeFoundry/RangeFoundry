@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Váš terč v seznamu není:** klepněte na {setup.face}, potom na {face.add}. Zadejte průměr desítky, krok a černý střed. Aplikace ho uloží v tomto zařízení a přidá do souborů, které ukládáte.',
-    '**Bez bodů:** vyberte terč, nebo potvrďte navržený. Některé terče potřebují i údaj {setup.distance} nebo {setup.discipline}. Samotné rychlosti body nemají.',
+    '**Bez bodů:** vyberte terč, nebo potvrďte navržený. Některé terče potřebují i údaj {setup.distance} nebo {setup.discipline}, zadaný nebo potvrzený. Samotné rychlosti body nemají.',
     '**Velikost zásahu není známa:** vyberte svou diabolku, nebo náboj s průměrem střely.',
   ],
 }

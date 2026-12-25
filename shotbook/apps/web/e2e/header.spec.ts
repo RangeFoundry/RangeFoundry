@@ -38,16 +38,18 @@ test('the save status says where the sessions are and when they were saved, and 
   }
   const download = page.waitForEvent('download')
   await more.getByRole('button', { name: 'Save to a file' }).click()
-  const name = (await download).suggestedFilename()
-  await expect(more).toContainText(`Saved to ${name}`)
+  await download
+  // nobody tells the app whether the file arrives
+  await expect(more).toContainText('Download started')
+  await expect(more).toContainText('the app cannot see your downloads')
   await expect(more).not.toContainText('Not backed up')
   await expect(more).not.toContainText('only')
   await page.keyboard.press('Escape')
-  await expect(header(page).getByRole('button', { name: `Saved to ${name}` })).toBeFocused()
+  await expect(header(page).getByRole('button', { name: 'Download started' })).toBeFocused()
   await expect(more).toHaveCount(0)
 
   await fillPlace(page, 'North range')
-  await expect(header(page).getByRole('button', { name: `Changed since ${name}` })).toBeVisible()
+  await expect(status).toBeVisible()
 
   // the time of the last save outlives the visit
   await page.reload()
@@ -183,9 +185,7 @@ test('a new session shows as saved only once it is, and the page asks before it 
   await expect(header(page).getByRole('button', { name: 'Saved on this device' })).toBeVisible()
 })
 
-test('with the storage refused, a save to a file shows as such, and that the browser keeps nothing', async ({
-  page,
-}) => {
+test('with the storage refused, a download shows as such, and that the browser keeps nothing', async ({ page }) => {
   await page.addInitScript(() => {
     IDBFactory.prototype.open = () => {
       throw new DOMException('refused', 'SecurityError')
@@ -196,12 +196,12 @@ test('with the storage refused, a save to a file shows as such, and that the bro
   const spoken = page.locator('[data-save-announcer]')
   await expect(spoken).toHaveText('Not saved')
   await header(page).getByRole('button', { name: 'Save to a file' }).click()
-  const savedTo = header(page).getByRole('button', { name: /^Saved to / })
-  await expect(savedTo).toBeVisible()
-  await expect(spoken).toHaveText(/^Saved to /)
+  const started = header(page).getByRole('button', { name: 'Download started' })
+  await expect(started).toBeVisible()
+  await expect(spoken).toHaveText('Download started')
   // longer than a save may take before it shows
   await page.waitForTimeout(600)
-  await savedTo.click()
+  await started.click()
   await expect(page.getByRole('dialog')).toContainText('This browser keeps no data for this page')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)

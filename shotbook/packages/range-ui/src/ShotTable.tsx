@@ -173,7 +173,8 @@ function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected
       onClick={() => onSelect(i)}
       style={{ cursor: 'pointer', color: s.excluded ? 'var(--mantine-color-dimmed)' : undefined }}
     >
-      <Table.Td pos="relative" miw={36}>
+      {/* px: the style props would grow with the text */}
+      <Table.Td pos="relative" style={{ minWidth: 36 }}>
         <b>{i + 1}</b>
         {words.map((w) => (
           <Text key={w} size="xs">
@@ -186,11 +187,17 @@ function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected
       {scores && <ScoreCell {...props} score={scores[i]} />}
       <Table.Td>{length(s.x)}</Table.Td>
       <Table.Td>{length(s.y)}</Table.Td>
-      <Table.Td onClick={(e) => e.stopPropagation()}>
+      <Table.Td
+        style={{ minWidth: 44 }}
+        // beside the box too, which is small for a finger
+        onClick={(e) => {
+          e.stopPropagation()
+          if (!(e.target instanceof HTMLInputElement)) onFlyer(i, s.excluded !== true)
+        }}
+      >
         <Flyer index={i} shot={s} onFlyer={(flyer) => onFlyer(i, flyer)} />
       </Table.Td>
-      {/* in view also where the row is wider than the screen */}
-      <Table.Td ta="right" px={0} pos="sticky" right={0} onClick={(e) => e.stopPropagation()}>
+      <Table.Td ta="right" px={0} onClick={(e) => e.stopPropagation()}>
         <Group gap={0} wrap="nowrap" justify="flex-end">
           <ActionIcon variant="subtle" aria-label={t('shot.edit', { n: i + 1 })} onClick={() => onEdit(i)}>
             <LineIcon path={icons.edit} size={20} />
@@ -241,7 +248,7 @@ export function ShotTable(props: ShotTableProps): ReactElement {
           <Table.Thead>
             <Table.Tr>
               {heads.map((h) => (
-                <Table.Th key={h} scope="col" py={4} fz="xs">
+                <Table.Th key={h} scope="col" py={4}>
                   {h}
                   {h === t('shots.score') && <InTenths {...props} />}
                 </Table.Th>

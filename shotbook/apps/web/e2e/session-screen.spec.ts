@@ -1,11 +1,12 @@
 /** The session screen: its groups, and rows for the rest; the way from group to group; and a session left with nothing in it. */
 import { writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, type Page, type TestInfo, test } from '@playwright/test'
+import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
 import {
   addGroup,
   closeDetails,
   closeSetup,
+  doubleText,
   fileAction,
   fillPlace,
   fixture,
@@ -22,6 +23,8 @@ import {
   start,
   startSession,
 } from './app.ts'
+import { addMarked, pick as pickPhoto, searched } from './photo-screen.ts'
+import { facePhoto } from './photos.ts'
 
 const cards = (page: Page) => page.getByRole('main').getByRole('listitem')
 const groups = (page: Page) => page.getByRole('heading', { name: 'Groups' })
@@ -122,7 +125,7 @@ test('a new session left with nothing in it goes without a word, and is there ag
   await startSession(page)
   // suggestions are only on offer: they are no change
   await openDetails(page, 'next')
-  await expect(page.getByText('Suggestion', { exact: true }).last()).toBeVisible()
+  await expect(page.getByText(/, not set yet/).last()).toBeVisible()
   await closeDetails(page)
   const title = (await page.getByRole('heading', { level: 1 }).textContent()) ?? ''
   await goTo(page, 'Settings')
@@ -390,6 +393,14 @@ test('whatever way leads to a group, the strip or the list of the groups has it 
   await expectShown('Group 12')
   await groupAction(page, 'Add group')
   await expectShown('Group 21')
+  await page.goto(page.url().replace(/groups\/.*/, 'groups/g1'))
+  await expectShown('Group 1')
+  await page.getByRole('button', { name: 'Next target' }).click()
+  await readQuestion(page)
+  await pickPhoto(page, await facePhoto())
+  await searched(page)
+  await addMarked(page)
+  await expectShown('Group 22')
 })
 
 test('with several groups a phone shows as much of the target at first as with one', async ({ page }, info) => {
@@ -424,6 +435,35 @@ test('with several groups a phone shows as much of the target at first as with o
   await expect(page.getByRole('heading', { name: /evening.* Group 1$/, level: 1 })).toBeVisible()
   expect(await sideways(page)).toBeLessThanOrEqual(0)
   await expectAxe(page)
+})
+
+/** How many px of `words` do not show. */
+const cut = (words: Locator) =>
+  words.evaluate((e) => Math.max(e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight))
+
+test('on a phone the title is whole with large text, and a long name of the group on the screen takes no room from the target', async ({
+  page,
+}, info) => {
+  test.skip(!isPhone(page), 'a phone')
+  const long = 'Handloads with the heavier bullet, warm barrel'
+  await openGroups(page, info, ['Group 1', long, 'Handloads with the heavier bullet, cold barrel'])
+  await page.setViewportSize({ width: 320, height: 568 })
+  const now = page.getByRole('navigation', { name: 'Groups' }).locator('[aria-current]')
+  const targetTop = async (name: string) => {
+    await page.getByRole('link', { name }).first().click()
+    await expect(now).toContainText(name)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    return (await page.locator('.group-left').boundingBox())?.y ?? Number.NaN
+  }
+  const top = await targetTop('Group 1')
+  expect((await targetTop(long)) - top).toBeLessThanOrEqual(12)
+  expect(await sideways(page)).toBeLessThanOrEqual(0)
+  await doubleText(page)
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await cut(page.getByRole('heading', { level: 1 }))).toBeLessThanOrEqual(1)
+    expect(await sideways(page)).toBeLessThanOrEqual(0)
+  }
 })
 
 test('a long name without a blank stays out of the numbers beside it', async ({ page }, info) => {
@@ -548,12 +588,18 @@ test('what the next target is offered can be changed, and a group shot with some
   await expect(row).toHaveText(/308 Win\. · 300 m$/)
   await addGroup(page)
   await openSetup(page)
-  await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(/300 m.*Suggestion/)
+  await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(/300 m.*not set yet/)
   await pick('50 m')
   await closeSetup(page)
   await page.getByRole('navigation', { name: 'Groups' }).getByRole('link', { name: 'All' }).click()
-  // the cartridge of that group is only suggested, so none is named
-  await expect(row).toHaveText(/^Offered for the next target 50 m$/)
+  // the row names all that a new group is then offered, also what the last one has not set
+  const mark = 'From the target before, not set yet'
+  await expect(row).toHaveText(`Offered for the next target 50 m ${mark}: 308 Win.`)
+  await addGroup(page)
+  await openSetup(page)
+  await expect(setup.getByRole('button', { name: /^Cartridge/ })).toHaveText(`Cartridge 308 Win. ${mark}`)
+  await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(`Distance 50 m ${mark}`)
+  await expect(setup.getByRole('button', { name: /^Discipline/ })).toHaveText(/Choose/)
 })
 
 test('turning a tablet while a note is typed leaves its sheet open, and the next letters go into it', async ({

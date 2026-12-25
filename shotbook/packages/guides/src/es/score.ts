@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Tu blanco no está en la lista:** toca {setup.face} y luego {face.add}. Escribe el diámetro del 10, el intervalo y la zona negra. La aplicación lo guarda en este dispositivo y lo incluye en los archivos que guardas.',
-    '**Sin puntuación:** elige un blanco o confirma el sugerido. Algunos blancos necesitan también la {setup.distance} o la {setup.discipline}. Las velocidades solas no puntúan.',
+    '**Sin puntuación:** elige un blanco o confirma el sugerido. Algunos blancos necesitan también la {setup.distance} o la {setup.discipline}, indicada o confirmada. Las velocidades solas no puntúan.',
     '**No se conoce el tamaño del impacto:** elige tu balín, o un cartucho con diámetro de bala.',
   ],
 }

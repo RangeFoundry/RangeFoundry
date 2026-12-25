@@ -62,6 +62,19 @@ it('has no angles for a group without a distance', () => {
   expect(summary(nowhere).velocityMean).toEqual(summary(tight).velocityMean)
 })
 
+it('gives a size without a distance as a length to show, and compares it with nothing', () => {
+  const { distance: _, ...nowhere } = loose
+  const rows = compare([summary(tight), summary(nowhere), sessionOf(nowhere), sessionOf(nowhere, tight)])
+  const [a, b, one, both] = row(rows, 'extremeSpread').cells
+  expect([a?.value, both?.value].map((x) => x?.toFixed(9))).toEqual(['0.004000000', '0.004000000'])
+  expect([b, one]).toEqual([{ length: expect.closeTo(0.04, 9) }, { length: expect.closeTo(0.04, 9) }])
+  // none has a distance: still a size
+  expect(row(compare([summary(nowhere), summary(nowhere)]), 'cep')).toMatchObject({
+    kind: 'length',
+    cells: [{ length: expect.any(Number) }, { length: expect.any(Number) }],
+  })
+})
+
 it('has no velocity mean and no extreme spread of a session with several cartridges or an unknown one', () => {
   const { cartridgeId: _, ...unknown } = loose
   const same = sessionOf(tight, loose)

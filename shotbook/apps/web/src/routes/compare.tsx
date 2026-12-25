@@ -19,9 +19,10 @@ import { type Compared, cartridgeOpen, comparePicture, pointsPerShot, strayShots
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
-import { itemText, missing, PickList, PickSheet } from '../ComparePicker.tsx'
+import { itemDay, itemText, missing, PickList, PickSheet } from '../ComparePicker.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
+import { useSuggestions } from '../suggestions.ts'
 import { AnchorLink, PageHead, wrapping } from '../ui.tsx'
 
 export const Route = createFileRoute('/compare')({ component: Compare, validateSearch: compareSearch })
@@ -70,6 +71,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
   const { file } = useBook()
   const { display } = useSettings()
   const scoring = useScoring()
+  const suggestions = useSuggestions()
   const failed = chosen.map((c) => c.groups.filter((g) => groupStatsOf(g, scoring.faces).failed))
   const subjects: (Subject & Compared)[] = chosen.map((c, i) => {
     return {
@@ -78,6 +80,12 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
       groups: c.groups.filter((g) => !failed[i]?.includes(g)),
       failed: c.groups.length > 0 && failed[i]?.length === c.groups.length,
       cartridgeOpen: c.groups.some((g) => cartridgeOpen(file, c.session, g, scoring)),
+      distanceOpen: c.groups.every(
+        (g) =>
+          g.distance !== undefined ||
+          !groupStatsOf(g, scoring.faces).extremeSpread ||
+          suggestions(c.session, g).suggested.distance !== undefined,
+      ),
     }
   })
   const strays = strayShots(subjects, scoring.faces)
@@ -151,7 +159,7 @@ function Pairs({ pairs, onPick }: { pairs: readonly Pair[]; onPick: (ids: string
           <UnstyledButton key={reason} className="compare-pair" onClick={() => onPick(items.map((i) => i.id))}>
             {items.map((item, i) => {
               const { name } = itemText(item, t)
-              const [day, title] = [dayText(item.session.date, t.language), shownName(item.session)]
+              const [day, title] = [itemDay(item, t), shownName(item.session)]
               const more = [item.group && title, item.session.place].filter(Boolean)
               return (
                 <span key={item.id} className="compare-pair-side">

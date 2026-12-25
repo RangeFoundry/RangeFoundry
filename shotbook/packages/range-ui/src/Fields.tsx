@@ -122,9 +122,11 @@ export function Stepper(props: StepperProps): ReactElement {
 export function TemperatureField(props: {
   value: Conditions['temperature']
   onChange: (kelvin: Conditions['temperature']) => void
+  /** Hears whether the text in the field is one of those, at each change. */
+  onRefused?: (isRefused: boolean) => void
   display: Display
 }): ReactElement {
-  const { value, onChange, display } = props
+  const { value, onChange, onRefused, display } = props
   const t = useText()
   const { language } = display
   const unit = display.units.temperature
@@ -144,6 +146,7 @@ export function TemperatureField(props: {
     else if (x !== undefined && (x < min || x > max))
       why = t('field.range', { min: formatNumber(min, 0, language), max: formatNumber(max, 0, language) })
     setError(why)
+    onRefused?.(why !== undefined)
     if (why !== undefined) onChange(before.current)
     else onChange(x === undefined ? undefined : si(unit.toSi(x)))
   }

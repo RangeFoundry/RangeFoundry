@@ -71,14 +71,14 @@ export const scoreTexts = (
   return countsTenths ? { counted: inTenths } : { counted: scoreText(rings, d), tenths: inTenths }
 }
 
-/** A shot's score as its discipline counts it, with X for the inner ten, and the tenths beside it where whole rings count. */
-export function ringTexts(
-  { value, decimal, innerTen }: RingScore,
-  countsTenths: boolean,
-  d: Display,
-): ReturnType<typeof scoreTexts> {
-  const texts = scoreTexts({ rings: value, tenths: decimal, countsTenths }, d)
-  return { ...texts, counted: `${texts.counted}${innerTen ? '\u00a0X' : ''}` }
+/** Whether a shot is an inner ten: the best ring of some faces is a 5. */
+export const isX = ({ value, innerTen }: RingScore): boolean => innerTen && value === 10
+
+/** A shot's score as its discipline counts it, with X for the inner ten and * for the inner ring of a face without a 10, and the tenths beside it where whole rings count. */
+export function ringTexts(shot: RingScore, countsTenths: boolean, d: Display): ReturnType<typeof scoreTexts> {
+  const texts = scoreTexts({ rings: shot.value, tenths: shot.decimal, countsTenths }, d)
+  const mark = isX(shot) ? '\u00a0X' : '\u00a0*'
+  return { ...texts, counted: `${texts.counted}${shot.innerTen ? mark : ''}` }
 }
 
 /** The value of `text` typed in `language` with either decimal mark, or undefined when it is empty, no number or ambiguous (`twoReadings`). */

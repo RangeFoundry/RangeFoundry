@@ -145,14 +145,18 @@ describe('PhotoView by two fingers, keys and buttons', () => {
     expect(spies.onPlace).not.toHaveBeenCalled()
   })
 
-  it('works by keyboard: arrows move, Delete deletes, Enter selects, the button places', async () => {
+  it('works by keyboard as the target does: arrows go to a mark, with Alt they move it, Delete deletes, Enter selects, the button places', async () => {
     const user = userEvent.setup()
     render(<Held />)
+    expect(photo().getAttribute('aria-describedby')).toBe(screen.getByText(/^The arrows go from mark to mark\./).id)
     const mark = screen.getByRole('button', { name: 'Mark 2, to check' })
-    mark.focus()
-    await user.keyboard('{ArrowUp}')
+    screen.getByRole('button', { name: 'Mark 1, found' }).focus()
+    await user.keyboard('{ArrowUp}{ArrowDown}{ArrowRight}')
+    expect(document.activeElement).toBe(mark)
+    expect(spies.onMove).not.toHaveBeenCalled()
+    await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
     expect(spies.onMove).toHaveBeenLastCalledWith('b', { x: 300, y: 99 }, true)
-    await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
+    await user.keyboard('{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}')
     expect(spies.onMove).toHaveBeenLastCalledWith('b', { x: 310, y: 100 }, true)
     await user.keyboard('{Enter}')
     expect(mark.getAttribute('aria-pressed')).toBe('true')
@@ -314,8 +318,10 @@ describe('held keys and the shortcuts of the browser on the photo', () => {
       fireEvent.keyDown(on, { key: 'Delete', repeat: true })
       fireEvent.keyDown(on, { key: 'Backspace', metaKey: true })
       fireEvent.keyDown(on, { key: 'Delete', ctrlKey: true })
-      expect(fireEvent.keyDown(on, { key: 'ArrowLeft', altKey: true })).toBe(true)
+      expect(fireEvent.keyDown(on, { key: 'ArrowLeft', ctrlKey: true })).toBe(true)
     }
+    // the page before, where no mark has the focus
+    expect(fireEvent.keyDown(photo(), { key: 'ArrowLeft', altKey: true })).toBe(true)
     expect(spies.onDelete).not.toHaveBeenCalled()
     expect(spies.onMove).not.toHaveBeenCalled()
   })
@@ -626,8 +632,9 @@ describe('the part of the photo in view', () => {
   })
 
   it('shows a photo whole in an area of another shape, in the middle, with the room for the buttons below it', () => {
-    expect(framed(size, { width: 100, height: 100 })).toEqual({ width: 400, height: 400, left: 0, top: 0 })
-    expect(framed(size, { width: 400, height: 100 })).toEqual({ width: 800, height: 200, left: 200, top: 0 })
+    expect(framed(size, { width: 400, height: 400 })).toEqual({ width: 400, height: 400, left: 0, top: 0 })
+    // 60 px of the 160 are below the photo, so that a hole at its edge can be moved clear of the buttons
+    expect(framed(size, { width: 400, height: 160 })).toEqual({ width: 800, height: 320, left: 200, top: 0 })
     // not laid out yet
     expect(framed(size, { width: 0, height: 0 })).toEqual({ ...size, left: 0, top: 0 })
   })

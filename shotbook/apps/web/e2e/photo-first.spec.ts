@@ -42,7 +42,7 @@ const setup = (page: Page, label: string) =>
   page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
 const distance = (page: Page) => setup(page, 'Distance')
 const useAll = (page: Page) => page.getByRole('button', { name: 'Use all suggestions' })
-const suggestions = (page: Page) => page.getByRole('group', { name: 'Setup' }).getByText('Suggestion', { exact: true })
+const suggestions = (page: Page) => page.getByRole('group', { name: 'Setup' }).getByText(/, not set yet/)
 /** Confirms the face on the photo, the one value it tells; the photo is searched again with it. */
 async function confirmFace(page: Page): Promise<void> {
   await searched(page)
@@ -252,10 +252,10 @@ test('on a day with a session the photo goes into it as a new, scored group, whi
   await page.screenshot({ path: info.outputPath('suggestion.png') })
   await searched(page)
   await inSetup(page, async () => {
-    await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*Suggestion/)
+    await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*not set yet/)
     // the session's own values fit the photo
-    await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*Suggestion/)
-    await expect(distance(page)).toHaveText(/100 m.*Suggestion/)
+    await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/)
+    await expect(distance(page)).toHaveText(/100 m.*not set yet/)
     await expect(suggestions(page)).toHaveCount(3)
     await useAll(page).click()
   })
@@ -345,8 +345,8 @@ test('a new group beside one from a photo gets suggestions from the groups befor
   await expect(added(page)).toBeVisible()
   await groupAction(page, 'Add group')
   await openSetup(page)
-  await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*Suggestion/)
-  await expect(distance(page)).toHaveText(/300 m.*Suggestion/)
+  await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/)
+  await expect(distance(page)).toHaveText(/300 m.*not set yet/)
   await setup(page, 'Confirm Cartridge').click()
   await closeSetup(page)
   await back(page, 'Sessions').click()
@@ -370,7 +370,7 @@ test('the photo screen names the session and its setup, and changes both before 
   const [before] = await saved(page)
   await takePhoto(page, info)
   await expect(sessionField(page)).toContainText('Club evening')
-  await inSetup(page, () => expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*Suggestion/))
+  await inSetup(page, () => expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/))
 
   // the name that is to be confirmed is not cut
   const window = page.viewportSize()
@@ -426,7 +426,7 @@ test('nothing of the last group shows before, during or after the search of a ph
   await startWithCamera(page)
   await openOldFile(page, fixture)
   // the last group: .308 Win. on the 50 m rifle target at 100 m
-  const old = page.getByText(/308 Win\.|50m Rifle Target|100 m|Suggestion/).filter({ visible: true })
+  const old = page.getByText(/308 Win\.|50m Rifle Target|100 m|, not set yet/).filter({ visible: true })
   const chooser = page.waitForEvent('filechooser')
   await choosePhoto(page).click()
   await (await chooser).setFiles(await lightCentrePhoto())
@@ -436,7 +436,7 @@ test('nothing of the last group shows before, during or after the search of a ph
   await searched(page)
   await expect(scaleRow(page)).toHaveText(/About 9 mm, on a guessed scale/)
   await inSetup(page, async () => {
-    await expect(setup(page, 'Target face')).toHaveText(/Z9.*Suggestion/)
+    await expect(setup(page, 'Target face')).toHaveText(/Z9.*not set yet/)
     await expect(suggestions(page)).toHaveCount(1)
     await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)
     await expect(page.getByText(/308 Win\.|50m Rifle Target|100 m/).filter({ visible: true })).toHaveCount(0)
@@ -512,23 +512,34 @@ async function searchHeld(page: Page, info: TestInfo, disciplineId: string): Pro
   await scaleByPoints(page)
 }
 
+/** Sets the discipline of the group on the screen, whose setup is open. */
+async function pickDiscipline(page: Page, name: string): Promise<void> {
+  await setup(page, 'Discipline').click()
+  await page.getByRole('searchbox').fill(name)
+  await page.getByRole('searchbox').press('Enter')
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+}
+
 test.describe('a photo without a target face, in a session with a discipline', () => {
   test.use({ serviceWorkers: 'block' })
 
-  test('its only face is suggested once the search has ended, and still when the shots are saved', async ({
+  test('neither the discipline nor its face is suggested, until the group has the discipline', async ({
     page,
   }, info) => {
     await searchHeld(page, info, 'issf-50m-rifle-prone')
     await inSetup(page, async () => {
-      await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*Suggestion/)
-      await expect(whichFace(page)).toHaveCount(0)
+      await expect(setup(page, 'Target face')).toHaveText(/Choose/)
+      await expect(setup(page, 'Discipline')).toHaveText(/Choose/)
       await page.screenshot({ path: info.outputPath('after.png') })
+      await pickDiscipline(page, 'issf 50m rifle prone')
+      await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*From the discipline, not set yet/)
+      await expect(whichFace(page)).toHaveCount(0)
     })
     await tap(page, { x: 0.3, y: 0.3 })
     await addMarked(page)
     await expect(added(page)).toBeVisible()
     await openSetup(page)
-    await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*Suggestion/)
+    await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*From the discipline, not set yet/)
   })
 
   test('with several faces it is asked which one, once the search has ended and still when the shots are saved', async ({
@@ -537,6 +548,8 @@ test.describe('a photo without a target face, in a session with a discipline', (
     await searchHeld(page, info, 'issf-25m-centre-fire-pistol')
     await inSetup(page, async () => {
       await expect(setup(page, 'Target face')).toHaveText(/Choose/)
+      await expect(whichFace(page)).toHaveCount(0)
+      await pickDiscipline(page, 'issf 25m centre fire pistol')
       await expect(whichFace(page)).toBeVisible()
       await page.screenshot({ path: info.outputPath('after.png') })
     })
@@ -559,16 +572,16 @@ test.describe('a photo without a target face, in a session with a discipline', (
   })
 })
 
-/** Opens Group 2 of a session of today with a discipline shot on two faces; the face of Group 1 is nothing to go by. */
+/** Opens Group 2, with a discipline shot on two faces, of a session of today; the face of Group 1 is nothing to go by. */
 async function openSecondGroup(page: Page, info: TestInfo, own: object = {}): Promise<void> {
   await startWithCamera(page)
   const path = info.outputPath('own.shotbook.json')
   const empty = { aim: { x: 0, y: 0 }, shots: [] }
   const groups = [
     { ...empty, id: 'a', name: 'Group 1', faceId: 'issf-10m-air-rifle' },
-    { ...empty, id: 'b', name: 'Group 2', ...own },
+    { ...empty, id: 'b', name: 'Group 2', disciplineId: 'issf-25m-centre-fire-pistol', ...own },
   ]
-  const session = { id: 's', date: await today(page), disciplineId: 'issf-25m-centre-fire-pistol', groups }
+  const session = { id: 's', date: await today(page), groups }
   writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions: [session] }))
   await openFile(page, path)
   // the address of the group leads nowhere before the file is read
@@ -621,16 +634,16 @@ test('a photo without a face in place of one with a face to confirm asks for it,
   expect(groups[1]).not.toHaveProperty('suggestedFaceId')
 })
 
-test("a session's own values are suggested on a photo that fits them, and still once it is saved", async ({
+test('the cartridge and the distance of a session are suggested on a photo, its discipline is not, nor once it is saved', async ({
   page,
 }, info) => {
   const values = { cartridgeId: '9-mm-luger', distance: 25, disciplineId: 'bdmp-dp-1' }
   await photoIn(page, info, values, await lightCentrePhoto('issf-25m-precision-50m-pistol'))
   const expectOffered = async () => {
     await openSetup(page)
-    await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger.*Suggestion/)
-    await expect(distance(page)).toHaveText(/25 m.*Suggestion/)
-    await expect(setup(page, 'Discipline')).toHaveText(/Dienstpistole 1.*Suggestion/)
+    await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger.*not set yet/)
+    await expect(distance(page)).toHaveText(/25 m.*not set yet/)
+    await expect(setup(page, 'Discipline')).toHaveText(/Choose/)
   }
   await expectOffered()
   await closeSetup(page)
@@ -644,7 +657,7 @@ test("a session's own values are suggested on a photo that fits them, and still 
   await expect(page.getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
 })
 
-test("a session's cartridge and discipline that the photo speaks against are not suggested, nor once it is saved", async ({
+test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({
   page,
 }, info) => {
   const values = { cartridgeId: '4-5-mm-diabolo', distance: 50, disciplineId: 'bdmp-dp-1' }
@@ -655,7 +668,7 @@ test("a session's cartridge and discipline that the photo speaks against are not
     inSetup(page, async () => {
       await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)
       await expect(setup(page, 'Discipline')).toHaveText(/Choose/)
-      await expect(distance(page)).toHaveText(/50 m.*Suggestion/)
+      await expect(distance(page)).toHaveText(/50 m.*not set yet/)
     })
   await expectOpen()
   await addMarked(page)

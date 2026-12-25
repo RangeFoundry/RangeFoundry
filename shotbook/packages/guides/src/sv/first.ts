@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'Ett foto av din papperstavla ger dig träffbildens storlek.',
   steps: [
     {
-      text: 'Öppna {nav.sessions} och tryck på {camera.take} eller {photo.choose}. Första gången förklarar appen kameran: tryck på {continue} och tillåt den sedan. På en dator väljer du en fotofil eller släpper den på sidan.',
+      text: 'Öppna {nav.sessions} och tryck på {camera.take} eller {photo.choose}. Första gången förklarar appen kameran: tryck på {continue} och tillåt den sedan. På en dator väljer du en fotofil eller släpper den på sidan. Väljer du flera foton blir varje foto en egen träffbild, i passet för den dag då det togs.',
     },
     {
       text: 'Håll telefonen rakt framför tavlan. Få in hela tavlan i konturen och tryck på den runda knappen.',

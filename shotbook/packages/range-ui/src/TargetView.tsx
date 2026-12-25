@@ -68,7 +68,7 @@ export interface TargetViewProps {
   photo?: TargetPhoto | undefined
   shots?: readonly Shot[]
   aim?: Point | undefined
-  /** `add`: a tap places a shot, or opens the one right under it. `move`: a drag moves the nearest shot, a tap opens it. `delete`: a tap deletes the nearest shot, a dragged box those inside. `aim`: a tap sets the aim point. `look`: a tap picks out a shot, or none, and one more opens it. `view`: nothing. */
+  /** `add`: a tap places a shot, also on one that is there: two bullets go through one hole. `move`: a drag moves the nearest shot, a tap opens it. `delete`: a tap deletes the nearest shot, a dragged box those inside. `aim`: a tap sets the aim point. `look`: a tap picks out a shot, or none, and one more opens it. `view`: nothing. */
   mode?: TargetMode
   onAddShot?: (point: Point) => void
   /** A shot was chosen, by keyboard or by a tap; in `look` by a tap on the one that is picked out. */
@@ -237,7 +237,7 @@ function stepped(p: Point, e: KeyboardEvent): Point | undefined {
   return dx === undefined || dy === undefined ? undefined : { x: si(p.x + dx * step), y: si(p.y + dy * step) }
 }
 
-/** How far from a shot a tap still takes it, px: wide to edit, a 44 px target to delete. None in Add, where only the drawn hole itself takes a tap: holes that touch are normal, so one beside a hole is the next shot. */
+/** How far from a shot a tap still takes it, px: wide to edit, a 44 px target to delete. None in Add, where every tap is the next shot. */
 const touchReach = { add: 0, move: 44, delete: 22, aim: 0, look: 44, view: 0 } as const
 /** The same for a drag: a swipe beside a shot is none. */
 const dragReach = 22
@@ -526,10 +526,6 @@ function useSelect(svg: RefObject<SVGSVGElement | null>) {
   return { select, selectByPointer, byPointer: () => pointer.current }
 }
 
-/** The shots as large as the loupe shows them, mm, y up. */
-const holesIn = (shots: readonly Shot[], view: View) =>
-  shots.map((s) => ({ ...mm(s), r: Math.max(loupeR(s, view.r) * 0.025, ((s.holeDiameter ?? 0) * 1000) / 2) }))
-
 /** The taps, drags and keys that change the shots, and the shots, the box and the loupe as the drag that is going on has them. `tapZooms`: the next tap only shows a bull. */
 function useEditing(props: TargetViewProps, view: View, zoom: { tapZooms: boolean; toBull: (p: Point) => boolean }) {
   const { shots = [], mode = 'view' } = props
@@ -556,26 +552,28 @@ function useEditing(props: TargetViewProps, view: View, zoom: { tapZooms: boolea
     selectByPointer(index)
     props.onOpenShot?.(index)
   }
-  /** Where the cross of the loupe was: a finger that only rested opens the shot it lies on, else it sets a new point. */
-  const setAt = (at: Point, slid: boolean) => {
-    const index = mode === 'add' && !slid ? crossed(holesIn(shots, view), mm(at)) : undefined
-    if (index === undefined) place(at)
-    else open(index)
+  /** The shot that a screen reader clicks at `at`, which it names, to open it. */
+  const namedAt = (at: Point) =>
+    crossed(
+      shots.map((s) => ({ ...mm(s), r: markOf(s, view.r) })),
+      mm(at),
+    )
+  /** One more tap on the shot that is picked out opens it. */
+  const pickOut = (index: number | undefined) => {
+    if (index !== undefined && index === props.selected) return open(index)
+    if (index !== undefined) selectByPointer(index)
+    props.onSelectShot?.(index)
   }
-  const tapAt = (at: Point, k: number) => {
+  const tapAt = (at: Point, k: number, isPressed: boolean) => {
     if (zoom.toBull(at)) return
-    const marks = shots.map((s) => ({ ...mm(s), r: markOf(s, view.r) }))
-    const index = mode === 'add' ? crossed(marks, mm(at)) : shotAt(at, k)
-    if (mode === 'look') {
-      if (index !== undefined && index === props.selected) return open(index)
-      if (index !== undefined) selectByPointer(index)
-      return props.onSelectShot?.(index)
-    }
-    if (mode === 'aim' || (mode === 'add' && index === undefined)) place(at)
-    else if (mode === 'delete') remove(index === undefined ? [] : [index])
+    const adds = mode === 'add'
+    const index = adds && !isPressed ? namedAt(at) : shotAt(at, k)
+    if (mode === 'aim' || (adds && (isPressed || index === undefined))) return place(at)
+    if (mode === 'look') return pickOut(index)
+    if (mode === 'delete') remove(index === undefined ? [] : [index])
     else if (index !== undefined) open(index)
   }
-  const taps = useTaps(pointed, ({ at, k }) => mode !== 'view' && tapAt(at, k))
+  const taps = useTaps(pointed, ({ at, k }, isPressed) => mode !== 'view' && tapAt(at, k, isPressed))
   const { drag, noTap, handlers } = useDrag({
     svg,
     mode: dragModeOf(props, zoom.tapZooms),
@@ -584,12 +582,12 @@ function useEditing(props: TargetViewProps, view: View, zoom: { tapZooms: boolea
       const index = under && shotAt(under.at, under.k, dragReach)
       return under && { ...under, shot: index === undefined ? undefined : shots[index] }
     },
-    onEnd: (d, slid) => {
+    onEnd: (d) => {
       if (d.mode === 'delete') return remove(inBox(shots.map(drawn), boxOf(d, view)))
       const to = draggedTo(d, view)
       // a finger that left the target changed its mind
       if (!to) return
-      if (d.mode === 'place') return setAt(to, slid)
+      if (d.mode === 'place') return place(to)
       // Undo can take the shot away during the drag
       const index = d.shot ? shots.indexOf(d.shot) : -1
       if (index >= 0) {
@@ -722,18 +720,12 @@ export function useTargetZoom(points: readonly Point[], face: TargetFace | undef
   }
 }
 
-/** Shows the whole target, and once it does, the shots again. */
+/** Shows the whole target, and once it does, the shots again; it says which comes next. */
 export function WholeTargetButton({ zoom, points }: { zoom: TargetZoom; points: readonly Point[] }): ReactElement {
   const t = useText()
   return (
-    <Button
-      variant={zoom.isWhole ? 'light' : 'default'}
-      // pressed it keeps its colour under the mouse, where Mantine's has too little contrast
-      vars={() => ({ root: zoom.isWhole ? { '--button-hover': 'var(--button-bg)' } : {} })}
-      aria-pressed={zoom.isWhole}
-      onClick={() => (zoom.isWhole ? zoom.toShots(points) : zoom.toWhole())}
-    >
-      {t('target.whole')}
+    <Button variant="default" onClick={() => (zoom.isWhole ? zoom.toShots(points) : zoom.toWhole())}>
+      {t(zoom.isWhole ? 'target.toShots' : 'target.whole')}
     </Button>
   )
 }
@@ -768,10 +760,9 @@ function useZoom(
       const { base: whole, view: before } = begun.current
       const inDrawing = (p: { x: number; y: number }) => ({ x: p.x - box.left, y: p.y - box.top })
       const fingers = { by, from: inDrawing(from), to: inDrawing(to) }
-      zoom({
-        ...zoomed,
-        part: { face, at: partIn(whole, windowOf(before), (v, size) => pinched(v, size, fingers, box.width)) },
-      })
+      const at = partIn(whole, windowOf(before), (v, size) => pinched(v, size, fingers, box.width))
+      // back at all of it, no part is left
+      zoom({ ...zoomed, part: at.w > whole.w * 0.999 ? undefined : { face, at } })
     },
     tapZooms,
     /** On the whole sheet a tap at `p` shows its bull, and does no more: true. */
