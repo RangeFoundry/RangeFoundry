@@ -1,0 +1,54 @@
+{
+  "name": "@rangefoundry/target-recognition",
+  "version": "0.6.0",
+  "description": "Target face, paper, reference object and bullet hole detection on a photo, through an injected model runtime.",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RangeFoundry/RangeFoundry.git",
+    "directory": "shotbook/packages/target-recognition"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./model/*": "./model/*"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "!dist/*.tsbuildinfo",
+    "model"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc --noEmit && tsc -p test",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@rangefoundry/shot-groups": "workspace:*",
+    "@rangefoundry/statistics": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@rangefoundry/range-catalog": "workspace:*",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "onnxruntime-web": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "sharp": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

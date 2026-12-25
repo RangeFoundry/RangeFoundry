@@ -1,0 +1,56 @@
+{
+  "format": "shotbook",
+  "version": 1,
+  "sessions": [
+    {
+      "id": "2026-12-06-a",
+      "date": "2026-12-06",
+      "place": "Club range, lane 4",
+      "disciplineId": "fullbore-300m",
+      "cartridgeId": "308-win",
+      "distance": 300,
+      "conditions": { "temperature": 276.15, "wind": "2 m/s from 9 o'clock", "light": "overcast" },
+      "notes": "Seating depth ladder.",
+      "groups": [
+        {
+          "id": "g1",
+          "name": "0.5 mm off the lands",
+          "faceId": "iss-300m",
+          "aim": { "x": 0, "y": 0 },
+          "step": { "label": "jump, mm", "value": 0.5 },
+          "shots": [
+            { "x": 0.012, "y": -0.004, "velocity": 801.5, "coldBore": true },
+            { "x": -0.006, "y": 0.009, "velocity": 797.2 },
+            { "x": 0.003, "y": 0.001, "velocity": 799.8, "holeDiameter": 0.0078 }
+          ]
+        },
+        {
+          "id": "g2",
+          "name": "1.0 mm off the lands",
+          "faceId": "iss-300m",
+          "aim": { "x": 0, "y": 0 },
+          "step": { "label": "jump, mm", "value": 1 },
+          "shots": [
+            { "x": 0.021, "y": 0.015, "velocity": 803.1 },
+            { "x": -0.018, "y": -0.011, "velocity": 794.6 },
+            { "x": 0.094, "y": -0.07, "excluded": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-13-a",
+      "date": "2026-12-13",
+      "distance": 100,
+      "groups": [
+        {
+          "id": "g1",
+          "name": "Zero check",
+          "distance": 50,
+          "aim": { "x": 0, "y": 0.02 },
+          "shots": [{ "x": 0.001, "y": 0.018 }]
+        }
+      ]
+    }
+  ]
+}

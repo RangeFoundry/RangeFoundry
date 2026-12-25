@@ -1,0 +1,332 @@
+import { ActionIcon, Box, Group, SimpleGrid, Text } from '@mantine/core'
+import { formatNumber } from '@rangefoundry/locale-format'
+import {
+  type GroupScoreResult,
+  type GroupStats as GroupStatistics,
+  readsLow,
+  type ScoreIssue,
+  type Size,
+  scoreTotal,
+  type VelocityPart,
+} from '@rangefoundry/session-stats'
+import type { TextKey, Translate } from '@rangefoundry/shotbook-texts'
+import type { ReactElement, ReactNode } from 'react'
+import { type Display, forSizes, scoreTexts, shown, shownPair, shownTo } from './format.ts'
+import { useText } from './text.ts'
+
+/** The values of {@link GroupStats}, in order. */
+export const groupStatKeys = ['shots', 'score', 'extremeSpread', 'meanRadius', 'cep', 'size', 'offset'] as const
+export type GroupStatKey = (typeof groupStatKeys)[number]
+
+/** The values of {@link VelocityStats}, in order. */
+export const velocityStatKeys = ['velocityMean', 'velocitySd', 'velocityEs'] as const
+export type VelocityStatKey = (typeof velocityStatKeys)[number]
+
+/** Which values to show, and the pins that choose them for a strip. */
+export interface PinProps<K extends string> {
+  /**
+   * Only these values, without second lines and without a container of their own, so a strip can lay out the
+   * cells of both components in one row. All values, in a grid, when absent.
+   */
+  show?: readonly K[]
+  /** Values pinned to the strip; with `onPin`, each value gets a 44 px pin toggle. */
+  pinned?: readonly K[]
+  onPin?: (key: K) => void
+}
+
+interface CellData<K extends string> {
+  key: K
+  label: string
+  value: ReactNode
+  /** Small and in brackets beside the value, also in the strip. */
+  beside?: string | undefined
+  sub?: ReactNode
+}
+
+const pinIcon = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M7 4h10M9 4v8M15 4v8M5 13h14M12 13v8" />
+  </svg>
+)
+
+/** One value: a small label, the value, and a second line; a pin toggle when pins are on. */
+function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinProps<K> }): ReactElement {
+  const t = useText()
+  const on = pins.pinned?.includes(cell.key) ?? false
+  return (
+    <Group gap={4} wrap="nowrap" align="start" {...(!pins.show && { miw: 0 })}>
+      {pins.onPin && !pins.show && (
+        <ActionIcon
+          variant={on ? 'light' : 'subtle'}
+          color={on ? 'blue' : 'gray'}
+          aria-pressed={on}
+          aria-label={t('stat.pin', { value: cell.label })}
+          onClick={() => pins.onPin?.(cell.key)}
+        >
+          {pinIcon}
+        </ActionIcon>
+      )}
+      <Box {...(!pins.show && { miw: 0 })} style={{ flex: 1 }}>
+        <Text size="xs" c="dimmed" lh={1.25}>
+          {cell.label}
+        </Text>
+        <Text
+          data-stat-value
+          fw={700}
+          size={pins.show ? 'md' : 'lg'}
+          lh={1.2}
+          style={{
+            fontVariantNumeric: 'tabular-nums',
+            ...(pins.show ? { whiteSpace: 'nowrap' } : { overflowWrap: 'anywhere' }),
+          }}
+        >
+          {cell.value}
+          {cell.beside && (
+            <Text span size="xs" fw={400} c="dimmed" display="inline-block">
+              {`\u00a0(${cell.beside})`}
+            </Text>
+          )}
+        </Text>
+        {!pins.show && cell.sub && (
+          <Text data-stat-value size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+            {cell.sub}
+          </Text>
+        )}
+      </Box>
+    </Group>
+  )
+}
+
+/** The cells: all in a grid, or only the shown ones with no container. */
+function Cells<K extends string>({ cells, pins }: { cells: CellData<K>[]; pins: PinProps<K> }): ReactElement {
+  const { show } = pins
+  if (show)
+    return (
+      <>
+        {cells
+          .filter((c) => show.includes(c.key))
+          .map((c) => (
+            <Cell key={c.key} cell={c} pins={pins} />
+          ))}
+      </>
+    )
+  return (
+    <SimpleGrid cols={{ base: 2, xs: 3, md: 4 }} spacing="xs" verticalSpacing={4}>
+      {cells.map((c) => (
+        <Cell key={c.key} cell={c} pins={pins} />
+      ))}
+    </SimpleGrid>
+  )
+}
+
+const none = '–'
+const angle = (s: Size | undefined, d: Display) =>
+  s?.angle === undefined ? undefined : shown('correction', d, s.angle)
+const length = (s: Size | undefined, d: Display) => (s ? shown('length', d, s.length) : none)
+
+export interface GroupStatsProps extends PinProps<GroupStatKey> {
+  stats: GroupStatistics
+  display: Display
+  /** The ring score on the group's face; no score value without a face. */
+  score?: GroupScoreResult | undefined
+  /** The discipline counts tenths: without it whole rings come first, and tenths beside them. */
+  countsTenths?: boolean
+  /** Stands in the strip in place of a score that lacks its face or a distance. */
+  scoreMissing?: ReactNode
+  /** Stands in the strip in place of its first value that needs a scale. */
+  sizesMissing?: ReactNode
+  /** What the values rest on that the user has not confirmed. */
+  open?: readonly ('score.cartridgeOpen' | 'stat.faceOpen' | 'stat.scaleOpen')[]
+}
+
+/** Why there is no score, in plain words. */
+const scoreIssues = {
+  'no-rings': 'score.noRings',
+  'no-face': 'score.noFace',
+  'no-distance': 'score.noDistance',
+  'hole-size': 'score.holeSize',
+  'ring-marks': 'score.ringMarks',
+} as const satisfies Readonly<Record<ScoreIssue['code'], TextKey>>
+
+/** The hole size a score is from, or why there is no score. */
+function scoreNote(r: GroupScoreResult, d: Display, t: Translate): string {
+  if ('issue' in r) return t(scoreIssues[r.issue.code])
+  return r.hole === 0 ? t('score.byCentre') : t('score.byHole', { diameter: shown('length', d, r.hole) })
+}
+
+/** The `notes` that hold, on one line. */
+const inWords = (notes: readonly (string | false)[]) => notes.filter(Boolean).join(' · ') || undefined
+
+function scoreCell(r: GroupScoreResult, props: GroupStatsProps, t: Translate): CellData<GroupStatKey> {
+  const { countsTenths = false, display: d, scoreMissing } = props
+  if ('issue' in r) {
+    // all values say below them why there is none
+    const missing = props.show && ['no-face', 'no-distance'].includes(r.issue.code) ? scoreMissing : undefined
+    return { key: 'score', label: t('stat.score'), value: missing ?? none, sub: t('score.none') }
+  }
+  const x = r.score.innerTenCount
+  const notes = [x > 0 && t('stat.innerTens', { n: x }), r.sighters > 0 && t('stat.sighters', { n: r.sighters })]
+  const { counted, tenths } = scoreTexts(scoreTotal(r, countsTenths), d)
+  return {
+    key: 'score',
+    label: t('stat.score'),
+    value: counted,
+    beside: tenths && `${tenths} ${t('score.inTenths')}`,
+    sub: inWords(notes),
+  }
+}
+
+function groupCells(
+  g: GroupStatistics,
+  d: Display,
+  t: Translate,
+  score: CellData<GroupStatKey> | undefined,
+): CellData<GroupStatKey>[] {
+  const offset = g.aimOffset
+  return [
+    {
+      key: 'shots',
+      label: t('stat.shots'),
+      value: g.shotCount,
+      sub: inWords([
+        g.excludedCount > 0 && t('stat.excludedCount', { n: g.excludedCount }),
+        g.sighterCount > 0 && t('stat.sighters', { n: g.sighterCount }),
+      ]),
+    },
+    ...(score ? [score] : []),
+    {
+      key: 'extremeSpread',
+      label: t('stat.extremeSpread'),
+      value: length(g.extremeSpread, d),
+      sub: angle(g.extremeSpread, d),
+    },
+    { key: 'meanRadius', label: t('stat.meanRadius'), value: length(g.meanRadius, d), sub: angle(g.meanRadius, d) },
+    { key: 'cep', label: t('stat.cep'), value: length(g.cep, d), sub: angle(g.cep, d) },
+    {
+      key: 'size',
+      label: t('stat.size'),
+      // the unit once, so the pair stays short
+      value: g.width && g.height ? shownPair('length', d, g.width.length, g.height.length) : none,
+      sub:
+        g.width?.angle !== undefined && g.height?.angle !== undefined
+          ? shownPair('correction', d, g.width.angle, g.height.angle)
+          : undefined,
+    },
+    {
+      key: 'offset',
+      label: t('stat.offset'),
+      value: offset
+        ? `${length(offset.distance, d)} ${offset.compass === 'centre' ? '' : t(`compass.${offset.compass}`)}`
+        : none,
+      sub: angle(offset?.distance, d),
+    },
+  ]
+}
+
+/** Which bulls hold more shots than the rules allow: said, never subtracted. */
+function Excess({ of: excess }: { of: Extract<GroupScoreResult, { excess: unknown }>['excess'] }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      {excess.map(({ bull, shots, allowed }) => (
+        <Text key={bull.index} size="sm" fw={700}>
+          {t('score.excess', { bull: bull.number, shots, n: allowed })}
+        </Text>
+      ))}
+    </>
+  )
+}
+
+/** Group sizes of the included shots: extreme spread, mean radius, CEP, width × height and the offset from aim, in length and angle; the ring score on a face, or why there is none. */
+export function GroupStats(props: GroupStatsProps): ReactElement {
+  const { stats: g, display: d, score, countsTenths: _, open = [], scoreMissing: __, sizesMissing, ...pins } = props
+  const t = useText()
+  const cells = groupCells(g, forSizes(d), t, score && scoreCell(score, props, t))
+  if (pins.show) {
+    const first = sizesMissing && cells.find((c) => c.key !== 'shots' && pins.show?.includes(c.key))
+    return <Cells cells={cells.map((c) => (c === first ? { ...c, value: sizesMissing } : c))} pins={pins} />
+  }
+  return (
+    <Box>
+      <Cells cells={cells} pins={pins} />
+      {g.failed && <Text fw={700}>{t('stat.failed')}</Text>}
+      <Text size="xs" fw={700} aria-live="polite">
+        {g.shotCount > 0 && g.smallSample ? t('stat.smallSample') : ''}
+      </Text>
+      {readsLow(g.shotCount) && (
+        <Text size="xs" c="dimmed">
+          {t('stat.readsLow')}
+        </Text>
+      )}
+      {g.cep && (
+        <Text size="xs" c="dimmed">
+          {t('stat.cepMeaning')}
+        </Text>
+      )}
+      {score && <Text size="sm">{scoreNote(score, d, t)}</Text>}
+      {open.map((key) => (
+        <Text key={key} size="sm">
+          {t(key)}
+        </Text>
+      ))}
+      {g.extremeSpread && g.distance === undefined && <Text size="sm">{t('stat.noDistance')}</Text>}
+      {score && !('issue' in score) && <Excess of={score.excess} />}
+    </Box>
+  )
+}
+
+export interface VelocityStatsProps extends PinProps<VelocityStatKey> {
+  stats: VelocityPart
+  display: Display
+}
+
+function velocityCells(
+  { velocity: v, mixedCartridges }: VelocityPart,
+  d: Display,
+  t: Translate,
+): CellData<VelocityStatKey>[] {
+  const range = v?.standardDeviationInterval
+  return [
+    {
+      key: 'velocityMean',
+      label: t('stat.velocityMean'),
+      value: v && !mixedCartridges ? shown('velocity', d, v.mean) : none,
+      sub: v ? t('count.velocities', { n: v.count }) : t('stat.noVelocities'),
+    },
+    {
+      key: 'velocitySd',
+      label: t('stat.velocitySd'),
+      value: v?.standardDeviation === undefined ? none : shownTo('velocity', d, v.standardDeviation, 1),
+      sub:
+        range &&
+        t('stat.range', {
+          low: formatNumber(d.units.velocity.fromSi(range.lower), 1, d.language),
+          high: shownTo('velocity', d, range.upper, 1),
+        }),
+    },
+    {
+      key: 'velocityEs',
+      label: t('stat.velocityEs'),
+      value: v && v.count > 1 && !mixedCartridges ? shown('velocity', d, v.extremeSpread) : none,
+    },
+  ]
+}
+
+/** Velocity of the string: mean, SD with its interval from 3 shots, extreme spread; cold-bore shots apart. */
+export function VelocityStats({ stats, display: d, ...pins }: VelocityStatsProps): ReactElement {
+  const t = useText()
+  if (pins.show) return <Cells cells={velocityCells(stats, d, t)} pins={pins} />
+  return (
+    <Box>
+      <Cells cells={velocityCells(stats, d, t)} pins={pins} />
+      {stats.stringCount !== undefined && stats.stringCount > 1 && (
+        <Text size="sm">{t(stats.mixedCartridges ? 'stat.mixedCartridges' : 'stat.withinGroups')}</Text>
+      )}
+      {stats.coldBore.length > 0 && (
+        <Text size="xs" c="dimmed">
+          {t('stat.coldBore', { velocities: stats.coldBore.map((c) => shown('velocity', d, c)).join(', ') })}
+        </Text>
+      )}
+    </Box>
+  )
+}

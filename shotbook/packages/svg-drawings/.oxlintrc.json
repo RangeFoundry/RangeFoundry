@@ -1,0 +1,55 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "rules": {
+    "complexity": [
+      "error",
+      {
+        "max": 20,
+        "variant": "classic"
+      }
+    ],
+    "max-depth": "off",
+    "max-lines-per-function": "off",
+    "max-params": "off",
+    "no-nested-ternary": "off",
+    "no-shadow": "off",
+    "typescript/consistent-return": "off",
+    "typescript/no-duplicate-type-constituents": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-unnecessary-type-assertion": "off",
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/restrict-template-expressions": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-useless-spread": "off",
+    "unicorn/no-useless-undefined": "off",
+    "vitest/expect-expect": "off",
+    "vitest/no-conditional-expect": "off",
+    "vitest/prefer-snapshot-hint": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "regex": "^[^.]",
+                "message": "svg-drawings-imports-nothing: packages/svg-drawings has no I/O and no dependencies: it imports only its own files."
+              },
+              {
+                "regex": "^(\\.\\./)+(packages|apps)/",
+                "message": "svg-drawings-imports-nothing: packages/svg-drawings has no I/O and no dependencies: it imports only its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

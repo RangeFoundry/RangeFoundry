@@ -1,0 +1,112 @@
+/** What the lists filter and sort by that a record does not hold as such. */
+import type { Cartridge, Discipline, Length, TargetFace } from './catalog.ts'
+
+/** Where the primer is, by the C.I.P. table of the sheet; `air` for a pellet, which has none; undefined for a caseless cartridge (table XI), fired electrically. */
+export function ignitionOf({ kind, sheet }: Cartridge): 'rimfire' | 'centrefire' | 'shotshell' | 'air' | undefined {
+  if (kind === 'air') return 'air'
+  if (!sheet || sheet.table === 'XI') return undefined
+  if (sheet.table === 'V') return 'rimfire'
+  return sheet.table === 'VII' ? 'shotshell' : 'centrefire'
+}
+
+/** The shapes the rings of a face have; an oval includes one with straight sides. */
+export const ringShapes = ({ rings }: TargetFace): ('round' | 'oval' | 'rectangular')[] => [
+  ...new Set(
+    rings.map((r) => {
+      if (r.shape === 'square') return 'rectangular'
+      return r.height ? 'oval' : 'round'
+    }),
+  ),
+]
+
+/** The width of the outermost ring of a face. */
+export const faceWidth = ({ rings }: TargetFace): Length => ({ value: Math.max(...rings.map((r) => r.diameter.value)) })
+
+/** The band of `edges` (ascending) that holds `value`, as "5-6": from the lower edge up to below the upper one; "-5" and "12-" are open. */
+export function bandOf(value: number, edges: readonly number[]): string {
+  const above = edges.findIndex((e) => value < e)
+  const i = above < 0 ? edges.length : above
+  return `${edges[i - 1] ?? ''}-${edges[i] ?? ''}`
+}
+
+/** Bands by their lower edge. */
+export const compareBands = (a: string, b: string): number => Number(a.split('-')[0]) - Number(b.split('-')[0])
+
+/** How the holes of a discipline count on its faces. */
+export function scoringOf(
+  { targets }: Discipline,
+  faces: ReadonlyMap<string, TargetFace>,
+): ('touch' | 'centre' | 'outward')[] {
+  return [
+    ...new Set(
+      targets.flatMap(({ faceId, eventId }) => {
+        const event = faces.get(faceId)?.events.find((e) => e.id === eventId)
+        return event ? [event.scoring] : []
+      }),
+    ),
+  ]
+}
+
+/** The disciplines shot on a face. */
+export const disciplinesOn = (faceId: string, disciplines: readonly Discipline[]): Discipline[] =>
+  disciplines.filter((d) => d.targets.some((t) => t.faceId === faceId))
+
+/** The federations of each face by its id: its own, then those with an event or a discipline on it, the ones with the most first. */
+export function faceFederations(
+  faces: readonly TargetFace[],
+  disciplines: readonly Discipline[],
+): ReadonlyMap<string, string[]> {
+  const uses = new Map(faces.map((f) => [f.id, new Map([[f.federation, Number.POSITIVE_INFINITY]])]))
+  const count = (faceId: string, federation: string) => {
+    const by = uses.get(faceId)
+    by?.set(federation, (by.get(federation) ?? 0) + 1)
+  }
+  for (const f of faces) for (const { federation } of f.events) if (federation) count(f.id, federation)
+  for (const { federation, targets } of disciplines)
+    for (const faceId of new Set(targets.map((t) => t.faceId))) count(faceId, federation)
+  return new Map([...uses].map(([id, by]) => [id, [...by].toSorted((a, b) => b[1] - a[1]).map(([f]) => f)]))
+}
+
+/** A distance as its rule book states it: one that is no whole number of yards is in feet; the record holds mm. */
+export function distanceText({ value, unit }: Discipline['distance']): string {
+  if (unit !== 'yd') return `${Math.round(value / 1000)} ${unit}`
+  const feet = Math.round(value / 304.8)
+  return feet % 3 === 0 ? `${feet / 3} yd` : `${feet} ft`
+}
+
+/** The distances a discipline is found under: one stated as "50 m/yd" under 50 m and under 50 yd. */
+export const distancesOf = ({ distance }: Discipline): string[] => {
+  const text = distanceText(distance)
+  return distance.unit === 'm/yd' ? [text.replace('/yd', ''), text.replace('m/', '')] : [text]
+}
+
+/** `face` with the short name of its federation, which tells apart those of one name; "issf" finds it too. */
+export const faceChoice = (
+  face: TargetFace,
+  federation: string,
+): TargetFace & { abbreviation: string; detail: string } => ({
+  ...face,
+  abbreviation: federation,
+  detail: federation,
+})
+
+/** A discipline as lists and pickers show and search it. */
+export interface DisciplineChoice {
+  id: string
+  name: string
+  number?: string
+  aliases: string[]
+  detail: string
+}
+
+/** `d` with its federation, distance and number, which tell apart those of one name; "issf 300m" finds it too. */
+export function disciplineChoice(d: Discipline, federation: string): DisciplineChoice {
+  const distance = distanceText(d.distance)
+  return {
+    id: d.id,
+    name: d.name,
+    ...(d.number !== undefined && { number: d.number }),
+    aliases: [`${federation} ${d.name} ${distance}`],
+    detail: [federation, distance, d.number].filter(Boolean).join(' · '),
+  }
+}

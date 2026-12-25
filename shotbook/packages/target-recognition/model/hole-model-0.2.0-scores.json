@@ -1,0 +1,369 @@
+{
+  "model": "hole-model-0.2.0.onnx",
+  "license": "AGPL-3.0-or-later",
+  "threshold": 0.45,
+  "current": {
+    "about": "193 validation photos, which we do not publish, with detectTarget, then detectHoles, in three ways. nothingStated and bulletStated are what the app does. bulletStated: the common bullet that fits the labelled holes best on the photo's scale, as the labels hold no bullet. exactSizeGiven: the labelled size of the holes on the photo itself, which no user can state. Three seeds of the shipped recipe, all at threshold 0.45. Seed 1 is the shipped model.",
+    "code": "25 December 2026, with the hole size measured on the photo. nothingStated and exactSizeGiven were measured on a slightly earlier version of the same day, before the size was also measured with a bullet stated; the shipped seed gives the same marks on both.",
+    "meaning": "These photos also chose the training step, the seed and the threshold, 119 of them also the constants of the size search, and language models made the labels, so a new user may see less.",
+    "range95": "Drawn over whole groups of photos.",
+    "photos": 193,
+    "nothingStated": {
+      "shippedSeed": {
+        "holes": 2217,
+        "found": 1777,
+        "false": 216,
+        "recall": 0.802,
+        "precision": 0.892,
+        "f1": 0.844,
+        "range95": {
+          "recall": [0.748, 0.848],
+          "precision": [0.845, 0.928],
+          "f1": [0.802, 0.881]
+        },
+        "corrections": {
+          "median": 2,
+          "p90": 7,
+          "max": 40
+        },
+        "isolated": {
+          "holes": 635,
+          "found": 556,
+          "false": 148,
+          "recall": 0.876,
+          "precision": 0.79
+        },
+        "close": {
+          "holes": 727,
+          "found": 622,
+          "false": 23,
+          "recall": 0.856,
+          "precision": 0.964
+        },
+        "touching": {
+          "holes": 855,
+          "found": 599,
+          "false": 45,
+          "recall": 0.701,
+          "precision": 0.93
+        },
+        "sure": {
+          "found": 1543,
+          "false": 98,
+          "recall": 0.696,
+          "precision": 0.94
+        }
+      },
+      "seeds": [
+        {
+          "seed": 1,
+          "found": 1777,
+          "false": 216,
+          "recall": 0.802,
+          "precision": 0.892,
+          "f1": 0.844,
+          "touchingRecall": 0.701
+        },
+        {
+          "seed": 2,
+          "found": 1662,
+          "false": 334,
+          "recall": 0.75,
+          "precision": 0.833,
+          "f1": 0.789,
+          "touchingRecall": 0.609
+        },
+        {
+          "seed": 3,
+          "found": 1710,
+          "false": 387,
+          "recall": 0.771,
+          "precision": 0.815,
+          "f1": 0.793,
+          "touchingRecall": 0.67
+        }
+      ],
+      "meanOfSeeds": {
+        "found": 1716.3,
+        "false": 312.3,
+        "recall": 0.774,
+        "precision": 0.847,
+        "f1": 0.809,
+        "touchingRecall": 0.66
+      }
+    },
+    "bulletStated": {
+      "shippedSeed": {
+        "holes": 2217,
+        "found": 1778,
+        "false": 202,
+        "recall": 0.802,
+        "precision": 0.898,
+        "f1": 0.847,
+        "range95": {
+          "recall": [0.749, 0.848],
+          "precision": [0.851, 0.933],
+          "f1": [0.806, 0.883]
+        },
+        "corrections": {
+          "median": 2,
+          "p90": 7.8,
+          "max": 40
+        },
+        "isolated": {
+          "holes": 635,
+          "found": 557,
+          "false": 134,
+          "recall": 0.877,
+          "precision": 0.806
+        },
+        "close": {
+          "holes": 727,
+          "found": 630,
+          "false": 23,
+          "recall": 0.867,
+          "precision": 0.965
+        },
+        "touching": {
+          "holes": 855,
+          "found": 591,
+          "false": 45,
+          "recall": 0.691,
+          "precision": 0.929
+        },
+        "sure": {
+          "found": 1538,
+          "false": 97,
+          "recall": 0.694,
+          "precision": 0.941
+        }
+      },
+      "seeds": [
+        {
+          "seed": 1,
+          "found": 1778,
+          "false": 202,
+          "recall": 0.802,
+          "precision": 0.898,
+          "f1": 0.847,
+          "touchingRecall": 0.691
+        },
+        {
+          "seed": 2,
+          "found": 1680,
+          "false": 287,
+          "recall": 0.758,
+          "precision": 0.854,
+          "f1": 0.803,
+          "touchingRecall": 0.618
+        },
+        {
+          "seed": 3,
+          "found": 1729,
+          "false": 326,
+          "recall": 0.78,
+          "precision": 0.841,
+          "f1": 0.809,
+          "touchingRecall": 0.674
+        }
+      ],
+      "meanOfSeeds": {
+        "found": 1729,
+        "false": 271.7,
+        "recall": 0.78,
+        "precision": 0.864,
+        "f1": 0.82,
+        "touchingRecall": 0.661
+      }
+    },
+    "exactSizeGiven": {
+      "shippedSeed": {
+        "holes": 2217,
+        "found": 1833,
+        "false": 182,
+        "recall": 0.827,
+        "precision": 0.91,
+        "f1": 0.866,
+        "range95": {
+          "recall": [0.779, 0.869],
+          "precision": [0.887, 0.931],
+          "f1": [0.836, 0.893]
+        },
+        "corrections": {
+          "median": 2,
+          "p90": 6.8,
+          "max": 14
+        },
+        "isolated": {
+          "holes": 635,
+          "found": 566,
+          "false": 111,
+          "recall": 0.891,
+          "precision": 0.836
+        },
+        "close": {
+          "holes": 727,
+          "found": 640,
+          "false": 11,
+          "recall": 0.88,
+          "precision": 0.983
+        },
+        "touching": {
+          "holes": 855,
+          "found": 627,
+          "false": 60,
+          "recall": 0.733,
+          "precision": 0.913
+        },
+        "sure": {
+          "found": 1554,
+          "false": 44,
+          "recall": 0.701,
+          "precision": 0.972
+        }
+      },
+      "seeds": [
+        {
+          "seed": 1,
+          "found": 1833,
+          "false": 182,
+          "recall": 0.827,
+          "precision": 0.91,
+          "f1": 0.866,
+          "touchingRecall": 0.733
+        },
+        {
+          "seed": 2,
+          "found": 1748,
+          "false": 226,
+          "recall": 0.788,
+          "precision": 0.886,
+          "f1": 0.834,
+          "touchingRecall": 0.657
+        },
+        {
+          "seed": 3,
+          "found": 1776,
+          "false": 188,
+          "recall": 0.801,
+          "precision": 0.904,
+          "f1": 0.85,
+          "touchingRecall": 0.697
+        }
+      ],
+      "meanOfSeeds": {
+        "found": 1785.7,
+        "false": 198.7,
+        "recall": 0.805,
+        "precision": 0.9,
+        "f1": 0.85,
+        "touchingRecall": 0.696
+      }
+    }
+  },
+  "validation": {
+    "about": "History. The validation photos at the labelled hole size, with the app's code of 22 December 2026. The same photos chose the training step, the seed and the threshold.",
+    "photos": 193,
+    "0.1.0": {
+      "holes": 2217,
+      "found": 1406,
+      "false": 197,
+      "recall": 0.634,
+      "precision": 0.877,
+      "corrections": {
+        "median": 3.0,
+        "p90": 9.0,
+        "max": 20
+      },
+      "isolated": {
+        "holes": 635,
+        "found": 551,
+        "false": 170,
+        "recall": 0.868,
+        "precision": 0.764
+      },
+      "close": {
+        "holes": 727,
+        "found": 542,
+        "false": 17,
+        "recall": 0.746,
+        "precision": 0.97
+      },
+      "touching": {
+        "holes": 855,
+        "found": 313,
+        "false": 10,
+        "recall": 0.366,
+        "precision": 0.969
+      },
+      "sure": {
+        "found": 1105,
+        "false": 78,
+        "recall": 0.498,
+        "precision": 0.934
+      }
+    },
+    "0.2.0": {
+      "holes": 2217,
+      "found": 1822,
+      "false": 200,
+      "recall": 0.822,
+      "precision": 0.901,
+      "corrections": {
+        "median": 2.0,
+        "p90": 7.0,
+        "max": 14
+      },
+      "isolated": {
+        "holes": 635,
+        "found": 556,
+        "false": 117,
+        "recall": 0.876,
+        "precision": 0.826
+      },
+      "close": {
+        "holes": 727,
+        "found": 640,
+        "false": 14,
+        "recall": 0.88,
+        "precision": 0.979
+      },
+      "touching": {
+        "holes": 855,
+        "found": 626,
+        "false": 69,
+        "recall": 0.732,
+        "precision": 0.901
+      },
+      "sure": {
+        "found": 1536,
+        "false": 55,
+        "recall": 0.693,
+        "precision": 0.965
+      }
+    }
+  },
+  "synthetic": {
+    "about": "300 drawn photos with 1,476 holes at the true hole size.",
+    "photos": 300,
+    "holes": 1476,
+    "0.1.0": {
+      "recall": 0.731,
+      "precision": 0.936,
+      "corrections": {
+        "median": 1,
+        "p90": 4,
+        "max": 9
+      }
+    },
+    "0.2.0": {
+      "recall": 0.656,
+      "precision": 0.81,
+      "corrections": {
+        "median": 1,
+        "p90": 5,
+        "max": 141
+      }
+    }
+  }
+}

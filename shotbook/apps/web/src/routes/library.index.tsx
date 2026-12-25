@@ -1,0 +1,129 @@
+import { Button, Tabs, Text } from '@mantine/core'
+import { disciplinesFor, findById } from '@rangefoundry/range-catalog'
+import {
+  cartridgeList,
+  disciplineList,
+  faceList,
+  federationList,
+  type Listed,
+  type ListKind,
+  type ListState,
+  type RecordKind,
+  RecordList,
+  useText,
+} from '@rangefoundry/range-ui'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { type ReactElement, useEffect, useMemo, useState } from 'react'
+import { CatalogueLoading } from '../CatalogueState.tsx'
+import { useCartridgeRules, useCartridges, useCatalogue } from '../catalog.ts'
+import { addressOf, keepList, kindOf, kinds, stateOf } from '../library-address.ts'
+import { recordLink } from '../library-links.tsx'
+import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
+import { readAddress } from '../read-address.ts'
+import { useSettings } from '../settings.tsx'
+import { PageHead } from '../ui.tsx'
+
+export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
+
+/** The list of one kind, once its records are loaded, in the state its address holds. */
+function List<T extends Listed>({ of, list }: { of: RecordKind; list: ListKind<T> | undefined }): ReactElement {
+  const address = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const state = useMemo(() => stateOf(address), [address])
+  useEffect(() => keepList(address), [address])
+  if (!list) return <CatalogueLoading />
+  // a letter typed is no step to go back to; only another page starts at its top
+  const change = (next: ListState, typing: boolean) =>
+    void navigate({ search: addressOf(of, next), replace: typing, resetScroll: next.page !== state.page && !typing })
+  return <RecordList kind={list} state={state} onChange={change} link={(r) => recordLink(of, r)} />
+}
+
+function Cartridges(): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const cartridges = useCartridges()
+  const list = useMemo(() => cartridges && cartridgeList(cartridges, display, t), [cartridges, display, t])
+  return <List of="cartridges" list={list} />
+}
+
+function Faces(): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const catalogue = useCatalogue()
+  const list = useMemo(() => catalogue && faceList(catalogue, display, t), [catalogue, display, t])
+  const navigate = useNavigate()
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <Button className="words-wrap" variant="default" mb="md" onClick={() => setAdding(true)}>
+        {t('face.add')}
+      </Button>
+      <List of="faces" list={list} />
+      <OwnFaceSheet
+        opened={adding}
+        onClose={() => setAdding(false)}
+        onSaved={({ id }) => void navigate({ to: '/library/faces/$faceId', params: { faceId: id } })}
+      />
+    </>
+  )
+}
+
+function Disciplines(): ReactElement {
+  const t = useText()
+  const catalogue = useCatalogue()
+  const asked = Route.useSearch()['cartridge']
+  const cartridges = useCartridges(asked !== undefined)
+  const rules = useCartridgeRules(asked !== undefined)
+  const shotWith = useMemo(() => {
+    const cartridge = asked !== undefined && cartridges && findById(cartridges, String(asked))
+    return cartridge && rules && catalogue
+      ? { cartridge, fits: disciplinesFor(cartridge, { ...catalogue, cartridges, rules }) }
+      : undefined
+  }, [catalogue, cartridges, rules, asked])
+  const loaded = asked === undefined || (cartridges && rules)
+  const list = useMemo(
+    () => (catalogue && loaded ? disciplineList(catalogue, t, shotWith) : undefined),
+    [catalogue, loaded, shotWith, t],
+  )
+  return <List of="disciplines" list={list} />
+}
+
+function Federations(): ReactElement {
+  const t = useText()
+  const catalogue = useCatalogue()
+  const list = useMemo(() => catalogue && federationList(catalogue, t), [catalogue, t])
+  return <List of="federations" list={list} />
+}
+
+const lists = { cartridges: Cartridges, faces: Faces, disciplines: Disciplines, federations: Federations }
+
+function Library(): ReactElement {
+  const t = useText()
+  const kind = kindOf(Route.useSearch())
+  const navigate = Route.useNavigate()
+  const Shown = lists[kind]
+  return (
+    <>
+      <PageHead title={t('nav.library')} />
+      <Text c="dimmed" size="sm" mb="md">
+        {t('library.intro')}
+      </Text>
+      <Tabs
+        value={kind}
+        onChange={(next) => void navigate({ search: addressOf(kindOf({ kind: next ?? '' })), resetScroll: false })}
+        keepMounted={false}
+      >
+        <Tabs.List mb="md">
+          {kinds.map((k) => (
+            <Tabs.Tab key={k} value={k}>
+              {t(`library.${k}`)}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        <Tabs.Panel value={kind}>
+          <Shown />
+        </Tabs.Panel>
+      </Tabs>
+    </>
+  )
+}

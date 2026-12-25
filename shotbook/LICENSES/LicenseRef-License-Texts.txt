@@ -1,0 +1,2 @@
+These files are license texts and notices of other projects, copied word for word from their
+repositories. Each belongs to its authors and is here because its license asks to pass it on.

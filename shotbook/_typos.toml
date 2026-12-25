@@ -1,0 +1,25 @@
+# Spell check of code, comments and docs: `typos` from https://github.com/crate-ci/typos.
+[files]
+extend-exclude = [
+  # records keep the names and ids of their source, some in German
+  "packages/range-catalog/src/data/",
+  "packages/shot-groups/test/fixtures/",
+  "packages/svg-drawings/test/fixtures/",
+  "pnpm-lock.yaml",
+  # license texts of others, word for word
+  "packages/license-notices/texts/**/*.txt",
+  # texts and shooting terms in other languages; the English file is checked
+  "packages/texts/glossary/",
+  "packages/texts/src/text-??.ts",
+  "packages/guides/src/??/",
+  "!packages/guides/src/en/",
+  "!packages/texts/src/text-en.ts",
+  "!packages/texts/src/text-en-sharing.ts",
+  "apps/web/public/manifest.webmanifest",
+  "apps/web/consent/",
+  "apps/photo-page/src/text-de.ts",
+]
+
+[default]
+# ids of disciplines with a German name; the Portuguese federation; labels of the German app in a test
+extend-ignore-re = ["bsb-[a-z0-9-]+", "bds-[a-z0-9-]+", "fpt-[a-z0-9-]+", "ssv-[a-z0-9-]+", "FPT", "'(Dein |Neues )?Foto( auswählen)?'"]

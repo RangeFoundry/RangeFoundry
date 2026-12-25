@@ -1,0 +1,58 @@
+const dayFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** English dates read day, month, year: the locale of English text is en-GB. */
+export const localeOf = (language: string): string => (language === 'en' ? 'en-GB' : language)
+
+const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
+
+/** A YYYY-MM-DD day as text in `language` ("1 May 2026", "1. Mai 2026"), the same in every time zone; any other text as given. */
+export function dayText(day: string, language: string): string {
+  if (!isDay(day)) return day
+  let format = dayFormats.get(language)
+  if (!format) {
+    format = new Intl.DateTimeFormat(localeOf(language), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+    dayFormats.set(language, format)
+  }
+  return format.format(new Date(day))
+}
+
+const monthYearFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** The month of a YYYY-MM-DD day with its year in `language` ("May 2026", "Mai 2026"); any other text as given. */
+export function monthYearText(day: string, language: string): string {
+  if (!isDay(day)) return day
+  let format = monthYearFormats.get(language)
+  if (!format) {
+    format = new Intl.DateTimeFormat(localeOf(language), { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    monthYearFormats.set(language, format)
+  }
+  return format.format(new Date(day))
+}
+
+/** What a search finds a day by: its date, and its month as a heading has it, which in some languages is another word ("6 grudnia 2026 grudzień 2026"). */
+export const dayWords = (day: string, language: string): string =>
+  `${dayText(day, language)} ${monthYearText(day, language)}`
+
+const monthFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** The month `index` (0 for January) by name in `language`. */
+export function monthText(index: number, language: string): string {
+  let format = monthFormats.get(language)
+  if (!format) {
+    format = new Intl.DateTimeFormat(localeOf(language), { month: 'long', timeZone: 'UTC' })
+    monthFormats.set(language, format)
+  }
+  return format.format(Date.UTC(2026, index, 1))
+}
+
+/** A date and time in `language`; English follows the runtime's default locale. */
+export const dateTimeText = (d: Date, language: string): string =>
+  d.toLocaleString(language === 'en' ? undefined : language)
+
+/** A time of day in `language` (English 24 hours). */
+export const timeText = (d: Date, language: string): string => d.toLocaleTimeString(localeOf(language))

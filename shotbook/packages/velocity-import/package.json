@@ -1,0 +1,49 @@
+{
+  "name": "@rangefoundry/velocity-import",
+  "version": "0.6.0",
+  "description": "Reads velocities from the text of a chronograph export, a pasted column or a typed list, and tells which a group already holds.",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RangeFoundry/RangeFoundry.git",
+    "directory": "shotbook/packages/velocity-import"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "!dist/*.tsbuildinfo"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc --noEmit && tsc -p test",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@rangefoundry/locale-format": "workspace:*",
+    "@rangefoundry/session-model": "workspace:*",
+    "@rangefoundry/shotbook-texts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

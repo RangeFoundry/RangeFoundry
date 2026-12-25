@@ -1,0 +1,31 @@
+{
+  "name": "shotbook",
+  "version": "0.6.0",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "pnpm --recursive run build",
+    "typecheck": "tsc -p . && pnpm --recursive run typecheck",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives && pnpm --recursive run lint",
+    "format": "biome check --write .",
+    "biome": "biome check --error-on-warnings .",
+    "test": "vitest run --dir scripts && pnpm --recursive run test",
+    "knip": "knip",
+    "references": "node scripts/references.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "catalog:",
+    "eslint-plugin-regexp": "3.3.3",
+    "knip": "^6.56.0",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

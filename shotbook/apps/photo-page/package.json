@@ -1,0 +1,35 @@
+{
+  "name": "@rangefoundry/shotbook-photo-page",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Builds the public page of shared target photos from a download of the upload bucket.",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RangeFoundry/RangeFoundry.git",
+    "directory": "shotbook/apps/photo-page"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p test",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rangefoundry/locale-format": "workspace:*",
+    "@rangefoundry/photo-upload": "workspace:*",
+    "@rangefoundry/range-catalog": "workspace:*",
+    "@rangefoundry/shotbook-texts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "sharp": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

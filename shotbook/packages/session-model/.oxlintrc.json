@@ -1,0 +1,31 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "group": ["@*/*", "@*/*/**", "!@rangefoundry/units", "!@rangefoundry/units/**", "!zod", "!zod/**"],
+                "message": "session-model-imports-units-zod-only: packages/session-model has no I/O: it imports only @rangefoundry/units, zod and its own files."
+              },
+              {
+                "regex": "^([^.@z]|z[^o]|zo[^d]|zod[^/])",
+                "message": "session-model-imports-units-zod-only: packages/session-model has no I/O: it imports only @rangefoundry/units, zod and its own files."
+              },
+              {
+                "regex": "^(\\.\\./)+((units|statistics|locale-format|shot-groups|session-model|session-file)/(src|dist)|packages|apps)/",
+                "message": "session-model-imports-units-zod-only: packages/session-model has no I/O: it imports only @rangefoundry/units, zod and its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

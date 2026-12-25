@@ -1,0 +1,254 @@
+import { ActionIcon, Box, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { dayText } from '@rangefoundry/locale-format'
+import { type Display, GroupList, useText, VelocityStats } from '@rangefoundry/range-ui'
+import {
+  findSession,
+  maxNameLength,
+  readName,
+  type Session,
+  shownName,
+  withField,
+  withSession,
+} from '@rangefoundry/session-model'
+import { type SessionStats, sessionStats } from '@rangefoundry/session-stats'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { useAddGroup } from '../add-group.ts'
+import { useBook } from '../book.tsx'
+import { useTargetFaces } from '../catalog.ts'
+import { GroupNav } from '../GroupNav.tsx'
+import { PhotoDrop } from '../PhotoDrop.tsx'
+import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
+import { SessionActions } from '../SessionActions.tsx'
+import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
+import { SessionNote } from '../SessionNote.tsx'
+import { useSettings } from '../settings.tsx'
+import { useSetupText } from '../setup-text.ts'
+import { UndoNotice } from '../UndoNotice.tsx'
+import { AnchorLink, PageHead } from '../ui.tsx'
+
+export const Route = createFileRoute('/sessions/$sessionId/')({ component: SessionScreen })
+
+/** The field for the name of a session, saved as it is typed; Escape brings the earlier name back. `onClose` tells whether a key closed it. */
+function NameField(props: {
+  name: string | undefined
+  placeholder: string
+  onSave: (name: string | undefined) => void
+  onClose: (byKey: boolean) => void
+}): ReactElement {
+  const t = useText()
+  const [before] = useState(props.name)
+  const [draft, setDraft] = useState(before ?? '')
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => field.current?.select(), [])
+  return (
+    <Box
+      component="form"
+      flex="1 1 14rem"
+      // a longer name of a file does not stop Enter
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        props.onClose(true)
+      }}
+    >
+      <TextInput
+        ref={field}
+        aria-label={t('session.name')}
+        placeholder={props.placeholder}
+        autoComplete="off"
+        maxLength={maxNameLength}
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.currentTarget.value)
+          props.onSave(readName(e.currentTarget.value))
+        }}
+        onBlur={() => props.onClose(false)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return
+          if (draft !== (before ?? '')) props.onSave(before)
+          props.onClose(true)
+        }}
+      />
+    </Box>
+  )
+}
+
+/** The name of a session with its date below, or the date alone; a tap opens a field to name it. */
+function SessionTitle({
+  session,
+  onRename,
+}: {
+  session: Session
+  onRename: (name: string | undefined) => void
+}): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const [editing, setEditing] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const date = dayText(session.date, display.language)
+  const name = shownName(session)
+  if (editing)
+    return (
+      <NameField
+        name={session.name}
+        placeholder={date}
+        onSave={onRename}
+        onClose={(byKey) => {
+          setEditing(false)
+          // back to where the field was opened, unless a tap elsewhere closed it
+          if (byKey) requestAnimationFrame(() => button.current?.focus())
+        }}
+      />
+    )
+  const open = () => setEditing(true)
+  return (
+    <Box miw={0} flex="1 1 12rem">
+      <Group gap={4} wrap="nowrap">
+        <Title order={1} size="h2" tabIndex={-1} onClick={open} style={{ cursor: 'text', overflowWrap: 'anywhere' }}>
+          {name ?? date}
+        </Title>
+        <ActionIcon ref={button} variant="subtle" color="gray" aria-label={t('session.rename')} onClick={open}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" strokeLinejoin="round" />
+          </svg>
+        </ActionIcon>
+      </Group>
+      {name !== undefined && <Text c="dimmed">{date}</Text>}
+    </Box>
+  )
+}
+
+/** The groups, each with what it was shot with as far as that is set. */
+function Groups({ session, stats, d }: { session: Session; stats: SessionStats; d: Display }): ReactElement {
+  const faces = useTargetFaces()
+  return (
+    <GroupList
+      session={session}
+      stats={stats.groups}
+      display={d}
+      href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
+      setupText={useSetupText()}
+      faces={faces}
+    />
+  )
+}
+
+function AddGroup({ session }: { session: Session }): ReactElement {
+  const t = useText()
+  return (
+    <Button variant="default" onClick={useAddGroup(session)}>
+      {t('session.addGroup')}
+    </Button>
+  )
+}
+
+/** The velocities of all groups together, once there is one. */
+function AllVelocities(props: { session: Session; stats: SessionStats; d: Display }): ReactElement | null {
+  const t = useText()
+  if (!props.session.groups.some((g) => g.velocities?.length)) return null
+  return (
+    <Paper withBorder p="sm">
+      <Title order={2} size="h4" mb="xs">
+        {t('session.allVelocities')}
+      </Title>
+      <VelocityStats stats={props.stats} display={props.d} />
+    </Paper>
+  )
+}
+
+/** No session of this address, but an Undo that is still on offer. */
+function NotFound(): ReactElement {
+  const t = useText()
+  const { notice, undo } = useBook()
+  const navigate = useNavigate()
+  const [undone, setUndone] = useState(false)
+  // not when it brought back the session of this address: then this is gone
+  useEffect(() => {
+    if (undone) void navigate({ to: '/sessions', replace: true })
+  }, [undone, navigate])
+  const undoHere = () => {
+    undo()
+    setUndone(true)
+  }
+  return (
+    <>
+      <PageHead title={t('session.notFound')} back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>} />
+      <Text>{t('session.notHere')}</Text>
+      <UndoNotice undo={{ notice, undo: undoHere }} />
+    </>
+  )
+}
+
+function SessionScreen(): ReactElement {
+  const t = useText()
+  const { sessionId } = Route.useParams()
+  const book = useBook()
+  const { file, update } = book
+  const { display } = useSettings()
+  const faces = useTargetFaces()
+  const startPhoto = useStartPhoto(sessionId)
+  // Mantine's `sm`, where the bottom bar goes
+  const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false })
+  const session = findSession(file, sessionId)
+  if (!session) return <NotFound />
+  const edit = (change: (s: Session) => Session) => update((f) => withSession(f, sessionId, change))
+  const stats = sessionStats(session, undefined, faces)
+  const withoutPhoto = <AddGroup session={session} />
+  return (
+    <>
+      <PageHead
+        title={shownName(session) ?? dayText(session.date, display.language)}
+        heading={
+          // on a phone the menu stays beside a long name
+          <Group gap="sm" justify="space-between" flex={phone ? 1 : undefined} miw={0}>
+            <SessionTitle
+              key={session.id}
+              session={session}
+              onRename={(name) => edit((s) => withField(s, 'name', name))}
+            />
+            {phone && <SessionActions session={session} leave />}
+          </Group>
+        }
+        back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>}
+        actions={
+          !phone && (
+            <>
+              <PhotoWays onStart={startPhoto} />
+              {withoutPhoto}
+              <SessionActions session={session} leave />
+            </>
+          )
+        }
+      />
+      <PhotoDrop onPhoto={startPhoto} />
+      <div className="session-grid">
+        <GroupNav session={session} />
+        <Stack className="session-groups" gap="sm">
+          <Title order={2} size="h4">
+            {t('session.groups')}
+          </Title>
+          <Groups session={session} stats={stats} d={display} />
+          {phone && withoutPhoto}
+        </Stack>
+        <Stack className="session-rows" gap="xs">
+          <SessionNote session={session} onChange={(text) => edit((s) => withField(s, 'notes', text))} />
+          <PlaceAndWeather session={session} edit={edit} />
+          <NextSetup session={session} edit={edit} />
+        </Stack>
+        <AllVelocities session={session} stats={stats} d={display} />
+      </div>
+      {phone && <PhotoBar onStart={startPhoto} />}
+      <UndoNotice undo={book} />
+    </>
+  )
+}

@@ -1,0 +1,158 @@
+{
+  "version": "1.31.1",
+  "textFile": "onnxruntime.txt",
+  "contains": [
+    {
+      "name": "ONNX",
+      "version": "1.22.0",
+      "license": "Apache-2.0",
+      "copyright": ["Copyright (c) ONNX Project Contributors"],
+      "source": "https://github.com/onnx/onnx",
+      "textFile": "onnx.txt"
+    },
+    {
+      "name": "Protocol Buffers",
+      "version": "33.6",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/protocolbuffers/protobuf",
+      "textFile": "protobuf.txt"
+    },
+    {
+      "name": "utf8_range",
+      "version": "in Protocol Buffers 33.6",
+      "license": "MIT",
+      "source": "https://github.com/protocolbuffers/protobuf",
+      "textFile": "utf8_range.txt"
+    },
+    {
+      "name": "Abseil",
+      "version": "20250814.0",
+      "license": "Apache-2.0",
+      "copyright": ["Copyright 2017 The Abseil Authors."],
+      "source": "https://github.com/abseil/abseil-cpp",
+      "textFile": "abseil.txt"
+    },
+    {
+      "name": "RE2",
+      "version": "2024-07-02",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/google/re2",
+      "textFile": "re2.txt"
+    },
+    {
+      "name": "Eigen",
+      "version": "1d8b82b0740839c0de7f1242a3585e3390ff5f33",
+      "license": "MPL-2.0",
+      "copyright": [
+        "Copyright (C) 2008 Gael Guennebaud <gael.guennebaud@inria.fr>",
+        "Copyright (C) 2007-2011 Benoit Jacob <jacob.benoit.1@gmail.com>",
+        "and the other authors named in its files"
+      ],
+      "source": "https://github.com/eigen-mirror/eigen/tree/1d8b82b0740839c0de7f1242a3585e3390ff5f33",
+      "textFile": "eigen-MPL2.txt"
+    },
+    {
+      "name": "FlatBuffers",
+      "version": "23.5.26",
+      "license": "Apache-2.0",
+      "copyright": ["Copyright 2014 Google Inc. All rights reserved."],
+      "source": "https://github.com/google/flatbuffers",
+      "textFile": "onnx.txt"
+    },
+    {
+      "name": "JSON for Modern C++",
+      "version": "3.11.3",
+      "license": "MIT",
+      "source": "https://github.com/nlohmann/json",
+      "textFile": "nlohmann-json.txt"
+    },
+    {
+      "name": "Guidelines Support Library",
+      "version": "4.2.1",
+      "license": "MIT",
+      "source": "https://github.com/microsoft/GSL",
+      "textFile": "gsl.txt"
+    },
+    {
+      "name": "SafeInt",
+      "version": "3.0.28",
+      "license": "MIT",
+      "source": "https://github.com/dcleblanc/SafeInt",
+      "textFile": "safeint.txt"
+    },
+    {
+      "name": "Boost.Mp11",
+      "version": "1.82.0",
+      "license": "BSL-1.0",
+      "copyright": ["Copyright 2015 Peter Dimov."],
+      "source": "https://github.com/boostorg/mp11",
+      "textFile": "mp11.txt"
+    },
+    {
+      "name": "date",
+      "version": "3.0.1",
+      "license": "MIT",
+      "copyright": [
+        "Copyright (c) 2015, 2016, 2017 Howard Hinnant",
+        "Copyright (c) 2016 Adrian Colomitchi",
+        "Copyright (c) 2017 Florian Dang",
+        "Copyright (c) 2017 Paul Thompson",
+        "Copyright (c) 2018, 2019 Tomasz Kamiński",
+        "Copyright (c) 2019 Jiangang Zhuang"
+      ],
+      "source": "https://github.com/HowardHinnant/date",
+      "textFile": "date.txt"
+    },
+    {
+      "name": "Emscripten",
+      "version": "4.0.23",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2010-2014 Emscripten authors, see AUTHORS file."],
+      "source": "https://github.com/emscripten-core/emscripten",
+      "textFile": "emscripten.txt"
+    },
+    {
+      "name": "musl",
+      "version": "in Emscripten 4.0.23",
+      "license": "MIT",
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libc/musl",
+      "textFile": "musl.txt"
+    },
+    {
+      "name": "dlmalloc",
+      "version": "in Emscripten 4.0.23",
+      "license": "CC0-1.0",
+      "copyright": ["No copyright: written by Doug Lea and released to the public domain"],
+      "source": "https://github.com/emscripten-core/emscripten/blob/4.0.23/system/lib/dlmalloc.c",
+      "textFile": "dlmalloc.txt"
+    },
+    {
+      "name": "LLVM libc++",
+      "version": "in Emscripten 4.0.23",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "copyright": ["Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT"],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libcxx",
+      "textFile": "libcxx.txt"
+    },
+    {
+      "name": "LLVM libc++abi",
+      "version": "in Emscripten 4.0.23",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "copyright": ["Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT"],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/libcxxabi",
+      "textFile": "libcxxabi.txt"
+    },
+    {
+      "name": "LLVM compiler-rt",
+      "version": "in Emscripten 4.0.23",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "copyright": ["Copyright (c) 2009-2019 by the contributors listed in CREDITS.TXT"],
+      "source": "https://github.com/emscripten-core/emscripten/tree/4.0.23/system/lib/compiler-rt",
+      "textFile": "compiler-rt.txt"
+    }
+  ],
+  "notices": [
+    { "of": "ONNX 1.22.0", "textFile": "onnx-NOTICE.txt" },
+    { "of": "onnxruntime-web 1.31.1", "textFile": "ThirdPartyNotices.txt" }
+  ]
+}

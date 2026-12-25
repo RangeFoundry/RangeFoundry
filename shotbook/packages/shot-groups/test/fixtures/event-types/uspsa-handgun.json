@@ -1,0 +1,128 @@
+{
+  "id": "uspsa-handgun",
+  "name": "USPSA Handgun and PCC",
+  "federation": "uspsa",
+  "ruleBook": "uspsa-competition-rules-2026-09",
+  "scoring": {
+    "method": "hit-factor",
+    "points": {
+      "major": {
+        "A": 5,
+        "C": 4,
+        "D": 2,
+        "metal": 5
+      },
+      "minor": {
+        "A": 5,
+        "C": 3,
+        "D": 1,
+        "metal": 5
+      }
+    },
+    "penalties": {
+      "miss": 10,
+      "noShoot": 10,
+      "procedural": 10
+    },
+    "powerFactors": [
+      {
+        "division": "Open",
+        "minor": 125,
+        "major": 165
+      },
+      {
+        "division": "Limited",
+        "minor": 125,
+        "major": 165
+      },
+      {
+        "division": "Limited-10",
+        "minor": 125,
+        "major": 165
+      },
+      {
+        "division": "Production",
+        "minor": 125
+      },
+      {
+        "division": "Single-Stack",
+        "minor": 125,
+        "major": 165
+      },
+      {
+        "division": "Revolver",
+        "minor": 125,
+        "major": 165
+      },
+      {
+        "division": "Carry Optics",
+        "minor": 125
+      },
+      {
+        "division": "Pistol Caliber Carbine",
+        "minor": 125
+      },
+      {
+        "division": "Limited Optics",
+        "minor": 125
+      }
+    ]
+  },
+  "levels": ["Level I", "Level II", "Level III", "Nationals"],
+  "magazine": [
+    {
+      "division": "Open",
+      "maxLength": {
+        "value": 171.25,
+        "raw": "6.742 in (171.25 mm)"
+      }
+    },
+    {
+      "division": "Limited",
+      "maxLength": {
+        "value": 141.25,
+        "raw": "5.561 in (141.25 mm)"
+      },
+      "note": "171.25 mm in single stack handguns."
+    },
+    {
+      "division": "Limited-10",
+      "maxRounds": 10,
+      "maxLength": {
+        "value": 141.25,
+        "raw": "5.561 in (141.25 mm)"
+      },
+      "note": "171.25 mm in single stack handguns."
+    },
+    {
+      "division": "Production",
+      "maxRounds": 15
+    },
+    {
+      "division": "Single-Stack",
+      "powerFactor": "major",
+      "maxRounds": 8
+    },
+    {
+      "division": "Single-Stack",
+      "powerFactor": "minor",
+      "maxRounds": 10
+    },
+    {
+      "division": "Carry Optics",
+      "maxLength": {
+        "value": 141.25,
+        "raw": "141.25 mm (5.561 in)"
+      }
+    },
+    {
+      "division": "Limited Optics",
+      "maxLength": {
+        "value": 141.25,
+        "raw": "5.561 in (141.25 mm)"
+      },
+      "note": "171.25 mm in single stack handguns."
+    }
+  ],
+  "movingTargets": true
+}

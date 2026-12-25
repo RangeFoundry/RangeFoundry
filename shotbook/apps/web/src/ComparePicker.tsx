@@ -1,0 +1,194 @@
+import { Button, Checkbox, Group, Paper, SegmentedControl, Text, TextInput } from '@mantine/core'
+import { dayText, dayWords } from '@rangefoundry/locale-format'
+import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
+import { type Display, forSizes, Sheet, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
+import {
+  type CompareItem,
+  type CompareKind,
+  finder,
+  groupStatsOf,
+  type ItemText,
+  letters,
+  sectionsOf,
+} from '@rangefoundry/session-compare'
+import { shownName } from '@rangefoundry/session-model'
+import { type Faces, spread } from '@rangefoundry/session-stats'
+import { type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
+import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 'react'
+import { useSettings } from './settings.tsx'
+
+const line = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
+
+/** The name of an item and what tells it from others, for the picks and the list. */
+export function itemText({ session, group }: CompareItem, t: Translate): ItemText {
+  const day = dayText(session.date, t.language)
+  const words = dayWords(session.date, t.language)
+  const title = shownName(session)
+  return group
+    ? { name: group.name || t('group.unnamed'), where: line(title, day, session.place), day: words }
+    : { name: title ?? day, where: line(title && day, session.place), day: words }
+}
+
+/** What an item holds: "5 shots · 25.70 mm" of a group, "3 groups · 15 shots" of a session. */
+function contentText(item: CompareItem, faces: Faces | undefined, t: Translate, d: Display): string {
+  const { group, groups } = item
+  if (!group) {
+    const n = spread(groups, faces).length
+    return [itemText(item, t).where, t('count.groups', { n: groups.length }), t('count.shots', { n })]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  const { shotCount, extremeSpread, velocity } = groupStatsOf(group, faces)
+  if (shotCount === 0 && velocity) return t('count.velocities', { n: velocity.count })
+  return [t('count.shots', { n: shotCount }), extremeSpread && shown('length', forSizes(d), extremeSpread.length)]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+interface PickerProps {
+  kind: CompareKind
+  onKind: (kind: CompareKind) => void
+  items: readonly CompareItem[]
+  /** The ids of the picks, baseline first. */
+  picked: readonly string[]
+  onToggle: (id: string) => void
+  onClear: () => void
+  /** Closes the sheet; none for the list that stays beside the result. */
+  onClose?: () => void
+  faces: readonly TargetFace[] | undefined
+  cartridges: readonly Cartridge[] | undefined
+}
+
+interface RowProps {
+  item: CompareItem
+  faces: readonly TargetFace[] | undefined
+  /** Its letter when it is picked. */
+  letter: string | undefined
+  disabled: boolean
+  onToggle: (id: string) => void
+}
+
+/** One item to tick; kept as it is while another one is ticked, as there can be hundreds. */
+const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowProps): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const { name } = itemText(item, t)
+  const faceId = item.group?.faceId
+  const face = faceId === undefined || !faces ? undefined : findById(faces, faceId)
+  return (
+    <Checkbox
+      className="compare-row"
+      checked={letter !== undefined}
+      disabled={disabled}
+      onChange={() => onToggle(item.id)}
+      label={
+        <Group gap="sm" wrap="nowrap">
+          <TargetThumb face={face} shots={item.group?.shots.filter((s) => !s.excluded) ?? spread(item.groups, faces)} />
+          <div style={{ minWidth: 0 }}>
+            <Text component="span" display="block" fw={700} lh={1.3}>
+              {letter ? `${letter}: ${name}` : name}
+            </Text>{' '}
+            <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
+              {contentText(item, faces, t, display)}
+            </Text>
+          </div>
+        </Group>
+      }
+    />
+  )
+})
+
+/** What is missing for a comparison, in one sentence. */
+export function missing(items: readonly CompareItem[], picked: number): Message {
+  const [only] = items
+  // a lone session with groups to compare; with one group, that one lacks another
+  if (items.length < 2) return message((only?.groups.length ?? 0) > 1 ? 'compare.oneSession' : 'compare.oneGroup')
+  return message(picked === 1 ? 'compare.oneMore' : 'compare.pick')
+}
+
+/** The groups or the sessions to tick, with a search and a bar that counts the picks: in the sheet, or beside the result. */
+export function PickList(props: PickerProps): ReactElement {
+  const { kind, items, picked, faces, cartridges, onClose } = props
+  const t = useText()
+  const [query, setQuery] = useState('')
+  const typed = useDeferredValue(query)
+  const find = useMemo(() => finder(items, (item) => itemText(item, t), cartridges), [items, cartridges, t])
+  const found = useMemo(() => find(typed), [find, typed])
+  const sections = useMemo(() => sectionsOf(found, (item) => itemText(item, t)), [found, t])
+  return (
+    <div className="compare-picker">
+      <SegmentedControl
+        aria-label={t('nav.compare')}
+        value={kind}
+        onChange={(v) => props.onKind(v === 'sessions' ? v : 'groups')}
+        data={[
+          { value: 'groups', label: t('session.groups') },
+          { value: 'sessions', label: t('nav.sessions') },
+        ]}
+      />
+      <TextInput
+        type="search"
+        aria-label={t('compare.search')}
+        placeholder={t('compare.search')}
+        autoComplete="off"
+        value={query}
+        onChange={(e) => setQuery(e.currentTarget.value)}
+      />
+      {onClose && (
+        <Text size="sm" c="dimmed">
+          {t.message(missing(items, picked.length))}
+        </Text>
+      )}
+      <div className="compare-list">
+        {found.length === 0 && <Text role="status">{t('picker.nothingFound')}</Text>}
+        {sections.map((s) => (
+          <div key={s.key} role="group" aria-label={s.title} className="compare-section">
+            <Text size="sm" fw={700} c="dimmed" mb={4} aria-hidden="true">
+              {s.title}
+            </Text>
+            <Paper withBorder radius="md">
+              {s.items.map((item) => {
+                const at = picked.indexOf(item.id)
+                return (
+                  <Row
+                    key={item.id}
+                    item={item}
+                    faces={faces}
+                    letter={letters[at]}
+                    disabled={at < 0 && picked.length >= letters.length}
+                    onToggle={props.onToggle}
+                  />
+                )
+              })}
+            </Paper>
+          </div>
+        ))}
+      </div>
+      <Group className="compare-bar" justify="space-between" wrap="nowrap" gap="xs">
+        <Text fw={700} role="status">
+          {t('compare.picked', { n: picked.length })}
+        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <Button variant="subtle" disabled={picked.length === 0} onClick={props.onClear}>
+            {t('clear')}
+          </Button>
+          {onClose && (
+            <Button disabled={picked.length < 2} onClick={onClose}>
+              {t('nav.compare')}
+            </Button>
+          )}
+        </Group>
+      </Group>
+    </div>
+  )
+}
+
+/** The sheet to pick 2 to 4 groups or sessions in; each tick counts at once, so closing it in any way keeps them. */
+export function PickSheet({ opened, ...props }: PickerProps & { opened: boolean; onClose: () => void }): ReactElement {
+  const t = useText()
+  return (
+    <Sheet title={t('compare.add')} opened={opened} onClose={props.onClose} size="85dvh">
+      <PickList {...props} />
+    </Sheet>
+  )
+}

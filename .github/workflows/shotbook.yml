@@ -1,0 +1,173 @@
+name: shotbook
+# Install, lint, typecheck, tests, knip, spelling and the reference check of shotbook/; the app's bundle budget,
+# and its Playwright runs on a phone and a desktop size, in parallel parts. The target-recognition tests run in three
+# parallel parts; a pull request that changes neither target-recognition, a package it depends on nor a shared file skips them.
+on:
+  push:
+    branches: [main]
+    paths: ["shotbook/**", ".github/workflows/shotbook.yml"]
+  pull_request:
+    paths: ["shotbook/**", ".github/workflows/shotbook.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  # bump the checksum with the version
+  TYPOS_VERSION: 1.53.0
+  TYPOS_SHA256: e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681
+defaults:
+  run:
+    working-directory: shotbook
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: shotbook/.nvmrc
+          package-manager-cache: false
+      - name: Install
+        run: |
+          npm install -g "$(node -p "require('./package.json').packageManager")"
+          pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run biome
+      # the packages import each other from dist, which lint and typecheck read
+      - run: pnpm run build
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      # the root `pnpm test` without target-recognition, whose tests run in the detect-test parts
+      - run: pnpm exec vitest run --dir scripts && pnpm --recursive --filter '!@rangefoundry/target-recognition' run test
+      - run: pnpm run knip
+      - run: pnpm run references
+      - name: Spelling (typos)
+        run: |
+          curl --proto "=https" --tlsv1.2 --fail --silent --show-error --location --retry 3 --max-time 60 --output "$RUNNER_TEMP/typos.tar.gz" "https://github.com/crate-ci/typos/releases/download/v${TYPOS_VERSION}/typos-v${TYPOS_VERSION}-x86_64-unknown-linux-musl.tar.gz"
+          echo "$TYPOS_SHA256  $RUNNER_TEMP/typos.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$RUNNER_TEMP/typos.tar.gz" --directory "$RUNNER_TEMP" ./typos
+          "$RUNNER_TEMP/typos"
+      - name: Bundle size (first screen JavaScript at most 235 kB gzip)
+        run: pnpm --filter @rangefoundry/shotbook run size
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: shotbook/.nvmrc
+          package-manager-cache: false
+      - name: Install
+        run: |
+          npm install -g "$(node -p "require('./package.json').packageManager")"
+          pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build
+      - name: Install Chromium and WebKit
+        run: pnpm --filter @rangefoundry/shotbook exec playwright install --with-deps chromium webkit
+      - name: Playwright, part ${{ matrix.part }}
+        run: pnpm --filter @rangefoundry/shotbook run e2e --shard=${{ matrix.part }}/12
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.part }}
+          path: shotbook/apps/web/playwright-report
+          retention-days: 7
+
+  detect-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Does the change reach target-recognition?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+          node --input-type=module - "$RUNNER_TEMP/changed.txt" <<'EOF'
+          import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
+          const manifest = (folder) => JSON.parse(readFileSync(`packages/${folder}/package.json`, 'utf8'))
+          // package name to its folder below packages/
+          const folders = new Map(
+            readdirSync('packages', { withFileTypes: true })
+              .filter((d) => d.isDirectory() && existsSync(`packages/${d.name}/package.json`))
+              .map((d) => [manifest(d.name).name, d.name]),
+          )
+          // target-recognition and every workspace package it depends on, dev dependencies included
+          const reach = new Set()
+          const visit = (name) => {
+            const folder = folders.get(name)
+            if (!folder || reach.has(folder)) return
+            reach.add(folder)
+            const { dependencies, devDependencies } = manifest(folder)
+            for (const dep of Object.keys({ ...dependencies, ...devDependencies })) visit(dep)
+          }
+          visit('@rangefoundry/target-recognition')
+          const reaches = (path) => {
+            if (path === '.github/workflows/shotbook.yml') return true
+            if (!path.startsWith('shotbook/') || path.startsWith('shotbook/apps/')) return false
+            const parts = path.split('/')
+            // a file of shotbook's root or of packages/ itself is shared: lockfile, workspace, configs
+            if (parts[1] !== 'packages' || parts.length === 3) return true
+            return reach.has(parts[2])
+          }
+          const run = readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean).some(reaches)
+          console.log(`target-recognition with its dependencies (${[...reach].join(', ')}): ${run ? 'reached' : 'not reached'}`)
+          appendFileSync(process.env.GITHUB_OUTPUT, `run=${run}\n`)
+          EOF
+
+  detect-test:
+    needs: detect-scope
+    if: needs.detect-scope.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          # The photo tests draw and search hundreds of target photos; v8 coverage makes them four to seven times
+          # slower, so they run without it. Every other file runs with coverage and checks its thresholds.
+          - { name: target-face photos, args: test/target-face }
+          - { name: hole and face photos, args: test/hole-detection-face test/face-photos- }
+          - name: coverage
+            args: --coverage --exclude '**/target-face*.test.ts' --exclude '**/hole-detection-face*.test.ts' --exclude '**/face-photos-*.test.ts'
+    defaults:
+      run:
+        working-directory: shotbook/packages/target-recognition
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: shotbook/.nvmrc
+          package-manager-cache: false
+      - name: Install and build the packages target-recognition imports
+        run: |
+          npm install -g "$(node -p "require('../../package.json').packageManager")"
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm --filter '@rangefoundry/target-recognition^...' run build
+      - name: Tests, ${{ matrix.part.name }}
+        run: pnpm exec vitest run --testTimeout=180000 ${{ matrix.part.args }}

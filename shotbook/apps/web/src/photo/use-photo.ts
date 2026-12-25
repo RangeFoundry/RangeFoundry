@@ -1,0 +1,364 @@
+/** The state of one photo: open it, search it, correct its marks and its scale. Nothing here touches the saved file. */
+
+import {
+  foundNothing,
+  isCorrected,
+  isGuess,
+  type MarkEdit,
+  type Marking,
+  markReducer,
+  noMarks,
+  onGroup,
+  type PhotoScale,
+  type StraightPicture,
+} from '@rangefoundry/photo-marks'
+import { type Cartridge, findById, loadCartridges } from '@rangefoundry/range-catalog'
+import { useText } from '@rangefoundry/range-ui'
+import type { Group } from '@rangefoundry/session-model'
+import type { Point } from '@rangefoundry/shot-groups'
+import type { Translate } from '@rangefoundry/shotbook-texts'
+import { fallbackHole, isAnother, isNear, type ReferenceCartridge } from '@rangefoundry/target-recognition'
+import { type Dispatch, type RefObject, useEffect, useReducer, useRef, useState } from 'react'
+import { type Detector, startDetector } from './detector.ts'
+import {
+  type Detection,
+  type DetectRequest,
+  type ModelState,
+  type OpenedPhoto,
+  PhotoError,
+  type ScaleChoice,
+} from './protocol.ts'
+import type { Said } from './stated.ts'
+
+export interface PhotoState {
+  photo: (OpenedPhoto & { src: string }) | undefined
+  /** `scaling` is a search with a scale set by hand. */
+  busy: 'opening' | 'searching' | 'scaling' | undefined
+  model: ModelState
+  error: string | undefined
+  /** The last search ran without the bullet diameter, because the cartridge list did not load. */
+  noCartridges: boolean
+  found: Detection | undefined
+  scale: PhotoScale | undefined
+  marking: Marking
+  edit: Dispatch<MarkEdit>
+  /** The user corrected the marks or set the scale, which leaving the photo loses. */
+  corrected: boolean
+  /** The scale is being set by hand. */
+  byHand: boolean
+  setByHand: (on: boolean) => void
+  /** The scale is a guess the user has not accepted. */
+  isGuess: boolean
+  acceptScale: () => void
+  hole: number | undefined
+  /** Types a size for the group's cartridge, or takes that for `cartridgeId` back; without one its bullet counts. */
+  setHole: (m: number | undefined, cartridgeId?: string) => void
+  /** The shots on the target: typed, else what the sessions say. */
+  shots: number | undefined
+  setShots: (n: number | undefined) => void
+  /** Opens a photo in place of the one before, with nothing of its marks and scale; one that does not open leaves that one. */
+  open: (file: File) => Promise<void>
+  /** Searches the photo again, with another scale when given; `aim` (px) is the point of aim set with it. */
+  search: (scale?: ScaleChoice, aim?: Point) => Promise<void>
+  /** Searches again after the group's face changed: a face picked for the scale before no longer counts. */
+  searchAnew: () => Promise<void>
+  /** The photo to keep with `group`, straightened by the scale its shots are placed with; undefined when that fails. */
+  straighten: (group: Group) => Promise<StraightPicture | undefined>
+}
+
+/** The group's cartridge as an object that may lie on the photo; its case length has to be known. */
+const referenceOf = (c: Cartridge | undefined): ReferenceCartridge[] =>
+  c?.caseLength
+    ? [
+        {
+          id: c.id,
+          name: c.name,
+          caseLengthMm: c.caseLength.value,
+          cartridgeLengthMm: c.overallLength?.value,
+          bulletDiameterMm: c.bulletDiameter?.value,
+        },
+      ]
+    : []
+
+/** The group's cartridge; `failed` when it has one but the list did not load. */
+async function cartridgeOf({ cartridgeId }: Group): Promise<{ cartridge?: Cartridge | undefined; failed: boolean }> {
+  if (cartridgeId === undefined) return { failed: false }
+  try {
+    return { cartridge: findById(await loadCartridges(), cartridgeId), failed: false }
+  } catch (e) {
+    console.error(e)
+    return { failed: true }
+  }
+}
+
+/** The bullet diameter of `c`, m. */
+export const bulletOf = (c: Cartridge | undefined): number | undefined =>
+  c?.bulletDiameter?.value ? c.bulletDiameter.value / 1000 : undefined
+
+/** The ids of the cartridges with a bullet of about `diameter` (m), the nearest first. */
+export function cartridgesOf(cartridges: readonly Cartridge[], diameter: number): string[] {
+  const off = (c: Cartridge) => Math.abs((bulletOf(c) ?? 0) - diameter)
+  return cartridges
+    .filter((c) => isNear(bulletOf(c) ?? 0, diameter))
+    .toSorted((a, b) => off(a) - off(b))
+    .map((c) => c.id)
+}
+
+/** The ids of the cartridges whose bullet can have made holes of about `diameter` (m), which look smaller than it in paper: those of about that size, then the wider ones; each with those in `first` in that order, then the nearest. */
+export function likelyCartridges(
+  cartridges: readonly Cartridge[],
+  diameter: number,
+  first: readonly string[],
+): string[] {
+  const near = cartridgesOf(cartridges, diameter)
+  const wider = cartridges
+    .filter((c) => {
+      const bullet = bulletOf(c) ?? 0
+      return bullet > diameter && !isNear(bullet, diameter) && !isAnother(bullet, diameter)
+    })
+    .toSorted((a, b) => (bulletOf(a) ?? 0) - (bulletOf(b) ?? 0))
+    .map((c) => c.id)
+  return [near, wider].flatMap((ids) => [...new Set([...first.filter((id) => ids.includes(id)), ...ids])])
+}
+
+/** Holes a bullet makes, m: other sizes are typing errors, which no search takes. */
+export const holeSizes = [0.002, 0.02] as const
+export const isHoleSize = (m: number): boolean => m >= holeSizes[0] && m <= holeSizes[1]
+
+const searchable = (m: number | undefined) => (m !== undefined && isHoleSize(m) ? m : undefined)
+
+/**
+ * The search to run, once the faces and cartridges have loaded: a photo can come before them. `failed`: the bullet
+ * diameter is missing because the cartridge list did not load.
+ */
+async function requestFor(
+  load: () => Promise<Said>,
+  group: Group,
+  scale: ScaleChoice | undefined,
+  typedHole: number | undefined,
+): Promise<{ request: DetectRequest; failed: boolean; shots: number | undefined }> {
+  const [{ stated, shots, ...said }, { cartridge, failed }] = await Promise.all([load(), cartridgeOf(group)])
+  return {
+    request: {
+      ...said,
+      scale: scale ?? { by: 'search', stated },
+      cartridges: referenceOf(cartridge),
+      holeDiameter: searchable(typedHole ?? bulletOf(cartridge)),
+    },
+    failed: failed && typedHole === undefined,
+    shots,
+  }
+}
+
+/** The diameter a mark placed by hand is drawn with, px. */
+export const holePx = (scale: PhotoScale | undefined, hole: number | undefined, photo: OpenedPhoto): number =>
+  scale ? (hole ?? fallbackHole) * scale.pxPerM : photo.width / 40
+
+/** The photo worker, running while the screen is open. */
+function useDetector(): { detector: RefObject<Detector | undefined>; model: ModelState } {
+  const detector = useRef<Detector>(undefined)
+  const [model, setModel] = useState<ModelState>({ loading: true })
+  useEffect(() => {
+    detector.current = startDetector(setModel)
+    return () => detector.current?.close()
+  }, [])
+  return { detector, model }
+}
+
+function textOf(e: unknown, t: Translate): string {
+  if (e instanceof PhotoError) return t.message(e.text)
+  return e instanceof Error ? e.message : String(e)
+}
+
+/** The opened photo with a URL to show it by, freed with the photo. */
+function useOpenedPhoto(): [PhotoState['photo'], (opened: OpenedPhoto) => void] {
+  const [photo, setPhoto] = useState<PhotoState['photo']>()
+  const src = photo?.src
+  useEffect(() => () => (src === undefined ? undefined : URL.revokeObjectURL(src)), [src])
+  return [photo, (opened) => setPhoto({ ...opened, src: URL.createObjectURL(opened.picture) })]
+}
+
+/** The number of shots on the target: what the sessions said at the last search, unless the user typed one or emptied the field. */
+function useShots() {
+  const [stated, setStated] = useState<number>()
+  // another photo of the group keeps it: the shots on the target are the same
+  const [typed, setTyped] = useState<{ n: number | undefined }>()
+  // for the search of a new photo, which starts before the next render
+  const now = useRef(typed)
+  const type = (next: typeof typed) => {
+    now.current = next
+    setTyped(next)
+  }
+  const field = { shots: typed ? typed.n : stated, setShots: (n: number | undefined) => type({ n }) }
+  /** Takes what the sessions say now, and gives the number to search with. */
+  const update = (said: number | undefined) => {
+    setStated(said)
+    return now.current ? now.current.n : said
+  }
+  return { field, update }
+}
+
+/** A guess the user has said yes to is like one the photo shows clearly. */
+const accepted = ({ misfit: _, face, ...scale }: PhotoScale): PhotoScale => ({
+  ...scale,
+  source: face ? 'detected' : 'object',
+  ...(face && { face: { ...face, approximate: false } }),
+})
+
+/** The scale as found, or as the user has accepted it; a new search of the photo may measure it a little otherwise. */
+function useAccepted(found: PhotoScale | undefined, group: Group) {
+  const [yes, setYes] = useState<string>()
+  const guess = [found?.face?.id, found?.object, found?.misfit].join(' ')
+  // the yes sets the face of the group: Undo of that takes the yes back
+  const holds = yes === guess && (!found?.face || group.faceId !== undefined)
+  return {
+    scale: found && isGuess(found) && holds ? accepted(found) : found,
+    acceptScale: () => setYes(guess),
+    forget: () => setYes(undefined),
+  }
+}
+
+/** What was found on the photo or set by the user, which goes with it except for the typed number of shots. */
+function useFindings(group: Group) {
+  const [noCartridges, setNoCartridges] = useState(false)
+  const [found, setFound] = useState<Detection>()
+  const [foundScale, setScale] = useState<PhotoScale>()
+  const [choice, setChoice] = useState<ScaleChoice>()
+  const [marking, edit] = useReducer(markReducer, noMarks)
+  const [byHand, setByHand] = useState(false)
+  const { scale, acceptScale, forget: forgetYes } = useAccepted(foundScale, group)
+  const count = useShots()
+  const forget = () => {
+    edit({ do: 'reset' })
+    setFound(undefined)
+    setScale(undefined)
+    setChoice(undefined)
+    setByHand(false)
+    setNoCartridges(false)
+    forgetYes()
+  }
+  return {
+    noCartridges,
+    setNoCartridges,
+    found,
+    setFound,
+    scale,
+    setScale,
+    choice,
+    setChoice,
+    marking,
+    edit,
+    setByHand,
+    ofScale: { byHand, setByHand, acceptScale, isGuess: scale !== undefined && isGuess(scale) },
+    count,
+    forget,
+  }
+}
+
+/** The open photo as it lies on the target of `group`; none when that fails, as the shots are added without it. */
+async function straightenOn(
+  detector: Detector | undefined,
+  group: Group,
+  scale: PhotoScale | undefined,
+  aim: Point | undefined,
+): Promise<StraightPicture | undefined> {
+  const toTarget = scale && onGroup(scale, group, aim)
+  try {
+    return toTarget && (await detector?.straighten({ toTarget, pxPerM: scale.pxPerM }))
+  } catch (e) {
+    console.error(e)
+    return undefined
+  }
+}
+
+const isNewFace = (next: ScaleChoice | undefined, now: ScaleChoice | undefined) => next?.by === 'face' && next !== now
+
+/** `load` gives the catalogue's faces and what the sessions say of the one on the photo. */
+export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Cartridge | undefined): PhotoState {
+  const t = useText()
+  const { detector, model } = useDetector()
+  /** Counts the searches: only the newest one changes the screen. */
+  const searches = useRef(0)
+  const [photo, setPhoto] = useOpenedPhoto()
+  const [busy, setBusy] = useState<PhotoState['busy']>()
+  const [error, setError] = useState<string>()
+  const findings = useFindings(group)
+  const { noCartridges, setNoCartridges, found, setFound, scale, setScale, choice, setChoice } = findings
+  const { marking, edit, setByHand, count } = findings
+  /** By cartridge: Undo of another cartridge brings the size typed for the one before back. */
+  const [typedHoles, setTypedHoles] = useState<Readonly<Record<string, number | undefined>>>({})
+  const ownId = group.cartridgeId ?? ''
+  const typedHole = typedHoles[ownId]
+
+  const searchWith = async (byUser: ScaleChoice | undefined, nextAim?: Point) => {
+    const run = ++searches.current
+    setBusy(byUser ? 'scaling' : 'searching')
+    setError(undefined)
+    try {
+      const { request, failed, shots } = await requestFor(load, group, byUser, typedHole)
+      const result = await detector.current?.detect(request)
+      if (!result || run !== searches.current) return
+      setNoCartridges(failed)
+      if (!result.scale) {
+        setError(t('photo.faceMisfit'))
+        return
+      }
+      setChoice(byUser)
+      setFound(result)
+      setScale(result.scale)
+      const nothing = foundNothing(result.scale)
+      // a search that ends while the user sets the scale leaves them there
+      setByHand((on) => nothing || (on && !byUser))
+      edit({ do: 'found', ...result, shots: count.update(shots), aim: nextAim, stay: isNewFace(byUser, choice) })
+    } catch (e) {
+      if (run !== searches.current) return
+      setError(t('photo.searchFailed', { error: textOf(e, t) }))
+      setByHand(true)
+    } finally {
+      if (run === searches.current) setBusy(undefined)
+    }
+  }
+
+  const search = (next?: ScaleChoice, nextAim?: Point) => searchWith(next ?? choice, nextAim)
+
+  const open = async (file: File) => {
+    // a search still running is of the photo before: its result is not wanted
+    searches.current += 1
+    const interrupted = busy !== undefined
+    setBusy('opening')
+    setError(undefined)
+    try {
+      const opened = await detector.current?.open(file)
+      if (!opened) return
+      setPhoto(opened)
+      findings.forget()
+      await searchWith(undefined)
+    } catch (e) {
+      // the photo before stays, and gets the search it was in
+      if (interrupted) await search()
+      setError(textOf(e, t))
+      setBusy(undefined)
+    }
+  }
+
+  return {
+    photo,
+    busy,
+    model,
+    error,
+    noCartridges,
+    found,
+    scale,
+    marking,
+    edit,
+    corrected: choice !== undefined || isCorrected(marking),
+    ...findings.ofScale,
+    hole: typedHole ?? bulletOf(cartridge),
+    setHole: (m, cartridgeId = ownId) => setTypedHoles((all) => ({ ...all, [cartridgeId]: m })),
+    ...count.field,
+    open,
+    search,
+    searchAnew: () => searchWith(choice?.by === 'face' ? undefined : choice),
+    straighten: (on) => straightenOn(detector.current, on, scale, marking.aim),
+  }
+}

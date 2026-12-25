@@ -1,0 +1,107 @@
+/** Where a photo comes from, the first or another one, and what becomes of it. */
+import { Alert, Box, Group, Loader, Stack, Text } from '@mantine/core'
+import type { TargetFace } from '@rangefoundry/range-catalog'
+import { Sheet, useText } from '@rangefoundry/range-ui'
+import { type ReactElement, useState } from 'react'
+import { PhotoDrop } from '../PhotoDrop.tsx'
+import { PhotoField } from '../PhotoWays.tsx'
+import type { CameraFailure } from './camera.ts'
+import { LiveCamera } from './LiveCamera.tsx'
+import type { PhotoState } from './use-photo.ts'
+import { modelMb, useSlow } from './Veil.tsx'
+
+/** The field with the ways to a photo; the live camera opens over it. */
+export function ChoosePhoto(props: {
+  face: TargetFace | undefined
+  disabled: boolean
+  /** Opens the live camera without a tap. */
+  camera: boolean
+  onPhoto: (photo: File) => void
+}): ReactElement {
+  const { face, disabled, camera, onPhoto } = props
+  const t = useText()
+  const [open, setOpen] = useState(camera)
+  const [failed, setFailed] = useState<CameraFailure>()
+  const close = () => setOpen(false)
+  return (
+    <>
+      {failed && (
+        <Text size="sm" role="status">
+          {t(failed)} {t('camera.ownCamera')}
+        </Text>
+      )}
+      <PhotoField
+        disabled={disabled}
+        ownCamera={failed !== undefined}
+        onStart={(start) => (start === 'camera' ? setOpen(true) : onPhoto(start))}
+      />
+      {open && (
+        <LiveCamera
+          face={face}
+          onClose={close}
+          onFail={(why) => {
+            close()
+            setFailed(why)
+          }}
+          onPhoto={(photo) => {
+            close()
+            onPhoto(photo)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+/** The window for another photo in place of the open one. */
+export function ChangePhoto(props: {
+  face: TargetFace | undefined
+  opened: boolean
+  onClose: () => void
+  onPhoto: (photo: File) => void
+}): ReactElement {
+  const { face, opened, onClose, onPhoto } = props
+  const t = useText()
+  const change = (photo: File) => {
+    onClose()
+    onPhoto(photo)
+  }
+  return (
+    <Sheet title={t('photo.change')} opened={opened} onClose={onClose}>
+      <Stack gap="sm" pb="md">
+        <PhotoDrop onPhoto={change} />
+        <ChoosePhoto face={face} disabled={false} camera={false} onPhoto={change} />
+      </Stack>
+    </Sheet>
+  )
+}
+
+/** What is running, and what went wrong. */
+export function Status({ p }: { p: PhotoState }): ReactElement {
+  const t = useText()
+  const slow = useSlow(p.busy !== undefined)
+  return (
+    <Box>
+      <Box aria-live="polite">
+        {p.busy && (
+          <Group gap="xs" wrap="nowrap">
+            <Loader size="sm" aria-hidden="true" />
+            <Text size="sm">{t(p.busy === 'opening' ? 'photo.opening' : 'photo.searching')}</Text>
+          </Group>
+        )}
+        {slow && <Text size="sm">{t('photo.slow')}</Text>}
+        {p.error && (
+          <Alert color="red" variant="outline" p="xs">
+            {p.error}
+          </Alert>
+        )}
+      </Box>
+      {/* outside the live area, which would read out every MB */}
+      {p.model.downloaded !== undefined && (
+        <Text size="sm" c="dimmed">
+          {t('photo.downloading', { done: p.model.downloaded, mb: modelMb })}
+        </Text>
+      )}
+    </Box>
+  )
+}

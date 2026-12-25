@@ -1,0 +1,234 @@
+/** The photos of the groups on this device: kept when their shots are added, and gone or back with them. */
+
+import type { PhotoShots } from '@rangefoundry/photo-marks'
+import type { GroupPhoto, PhotoStep } from '@rangefoundry/session-file'
+import { type Group, newId, type Session } from '@rangefoundry/session-model'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { onSessionsStored } from './autosave.ts'
+import { sayNotDeleted } from './photo-failure.ts'
+
+type Photos = typeof import('./photo-store.ts')
+
+let last: Promise<unknown> = Promise.resolve()
+/** Something was asked of the store. */
+let asked = false
+/** Runs `work` after what was asked of the store before: an Undo right after a change finds it done. */
+function inOrder<T>(work: (photos: Photos) => Promise<T>): Promise<T> {
+  asked = true
+  const next = last.then(() => import('./photo-store.ts')).then(work)
+  last = next.catch(() => undefined)
+  return next
+}
+
+const log = (e: unknown) => console.error(e)
+
+/** The groups whose photo the browser did not take. */
+const refused = new Set<string>()
+const keyOf = (sessionId: string, groupId: string) => `${sessionId} ${groupId}`
+
+/** Says which photos the browser did not take or did not delete. */
+function sayRefused(added: readonly GroupPhoto[], deletes: boolean): void {
+  for (const photo of added) {
+    const key = keyOf(photo.sessionId, photo.groupId)
+    refused.add(key)
+    if (screen?.group === key) screen.show(undefined, true)
+  }
+  if (deletes) sayNotDeleted(true)
+}
+
+// what waited for the sessions; without the store loaded nothing waits
+let settling = false
+onSessionsStored(() => {
+  if (!asked || settling) return
+  settling = true
+  inOrder(async ({ store }) => {
+    settling = false
+    try {
+      await store.settle()
+    } catch (e) {
+      log(e)
+      const { added, deletes } = store.unwritten()
+      sayRefused(added, deletes)
+    }
+  }).catch((e: unknown) => {
+    // the store did not load: the next save tries again
+    settling = false
+    log(e)
+  })
+})
+
+const photoOf = (sessionId: string, group: Group, picture: NonNullable<PhotoShots['picture']>): GroupPhoto => ({
+  ...picture,
+  id: newId(),
+  sessionId,
+  groupId: group.id,
+  places: group.shots.map(({ x, y }) => ({ x, y })),
+})
+
+/** A step that changed nothing, with `photo` in the store. */
+function still(photo: GroupPhoto | undefined): PhotoStep {
+  const step: PhotoStep = { photos: photo ? [photo] : [], gone: [], back: () => Promise.resolve(step) }
+  return step
+}
+
+/** Takes `first` back, then again by turns; `onStep` hears of each, and `onError` of one the browser refused. */
+function flipping(
+  first: Promise<PhotoStep>,
+  onError: (e: unknown, refusedStep: PhotoStep | undefined) => void,
+  onStep: (step: PhotoStep) => void = () => undefined,
+): () => void {
+  let latest = first
+  return () => {
+    const before = latest
+    let step: PhotoStep | undefined
+    latest = inOrder(async () => {
+      step = await before
+      const next = await step.back()
+      onStep(next)
+      return next
+    }).catch((e: unknown) => {
+      onError(e, step)
+      if (!step) return still(undefined)
+      // the way forth again has nothing to do, and the next way back tries it once more
+      const tried = step
+      return { ...still(undefined), back: () => Promise.resolve(tried) }
+    })
+  }
+}
+
+/** Logs and says that `step` was not taken back: what it took out does not return, what it put in stays. */
+function sayStuck(e: unknown, step: PhotoStep | undefined): void {
+  log(e)
+  if (step) sayRefused(step.gone, step.photos.length > 0)
+}
+
+/** Deletes the photos of `groups`; the way to put them back, and to delete them again. */
+export function takePhotos(sessionId: string, groups: readonly Group[]): () => void {
+  const taken = inOrder(({ store }) => store.take(sessionId, groups)).catch((e: unknown) => {
+    log(e)
+    sayNotDeleted(true)
+    return still(undefined)
+  })
+  return flipping(taken, sayStuck, () => sayNotDeleted(false))
+}
+
+/** Copies the photos of `session` for its duplicate `to`, whose screens tell when the browser does not; the way to delete the copies, and to put them back. */
+export function copyPhotos({ id, groups }: Session, to: string): () => void {
+  const copied = inOrder(async ({ store }) => {
+    try {
+      return await store.copy(id, groups, to, newId)
+    } catch (e) {
+      log(e)
+      for (const group of groups) if (await store.find(id, group)) refused.add(keyOf(to, group.id))
+      return still(undefined)
+    }
+  }).catch((e: unknown) => {
+    log(e)
+    return still(undefined)
+  })
+  return flipping(copied, sayStuck)
+}
+
+export const photosUsed = () => inOrder(({ store }) => store.usage())
+export const deleteAllPhotos = () => inOrder(({ store }) => store.clear())
+
+/** The photo kept with the group on the screen. */
+export interface PhotoOfGroup {
+  /** With a URL to show it by. */
+  photo: (GroupPhoto & { src: string }) | undefined
+  /** The browser did not take the photo of the shots added last. */
+  notKept: boolean
+  /** Keeps the photo of shots just added to `group` in place of the one before; gives the way back. */
+  keep: (group: Group, added: PhotoShots) => () => void
+  remove: () => void
+}
+
+const urlOf = ({ picture }: GroupPhoto) => URL.createObjectURL(new Blob([picture], { type: 'image/jpeg' }))
+
+/** The photo shown, and its URL, which is freed with it. */
+function useShown(): [GroupPhoto | undefined, string | undefined, (photo: GroupPhoto | undefined) => void] {
+  const [shown, setShown] = useState<{ photo: GroupPhoto; src: string }>()
+  const src = shown?.src
+  useEffect(() => () => (src === undefined ? undefined : URL.revokeObjectURL(src)), [src])
+  return [shown?.photo, src, (photo) => setShown(photo && { photo, src: urlOf(photo) })]
+}
+
+/** The group on the screen, and the way to show its photo: Undo may come after the screen was closed and opened again. */
+let screen: { group: string; show: (photo: GroupPhoto | undefined, notKept?: boolean) => void } | undefined
+
+export function useGroupPhoto(
+  sessionId: string,
+  group: Group,
+): Omit<PhotoOfGroup, 'remove'> & { remove: () => () => void } {
+  const [photo, src, setPhoto] = useShown()
+  const [notKept, setNotKept] = useState(false)
+  const key = keyOf(sessionId, group.id)
+  const onShow = useEffectEvent((next: GroupPhoto | undefined, isNotKept = false) => {
+    setPhoto(next)
+    setNotKept(isNotKept)
+  })
+  const find = useEffectEvent(() => inOrder(({ store }) => store.find(sessionId, group)))
+  useEffect(() => {
+    /** Nothing newer is on the screen than what the store had. */
+    let asStored = true
+    const mine: typeof screen = {
+      group: key,
+      show: (next, isNotKept) => {
+        asStored = false
+        onShow(next, isNotKept)
+      },
+    }
+    screen = mine
+    find().then((found) => asStored && onShow(found, refused.has(key)), log)
+    return () => {
+      asStored = false
+      if (screen === mine) screen = undefined
+    }
+  }, [key])
+  // the shots may all move or go: the photo stays with their group
+  useEffect(() => {
+    if (photo) inOrder(({ store }) => store.follow(photo, group.shots)).catch(log)
+  }, [photo, group.shots])
+  const show = (next: GroupPhoto | undefined, isNotKept?: boolean) => {
+    if (screen?.group === key) screen.show(next, isNotKept)
+  }
+  /** Shows and stores what `work` puts in place of the photo, at first `next`; the way back, and forward again. */
+  const change = (next: GroupPhoto | undefined, work: (photos: Photos) => Promise<PhotoStep>) => {
+    show(next)
+    refused.delete(key)
+    const done = inOrder(work).catch((e: unknown) => {
+      log(e)
+      show(photo)
+      sayNotDeleted(true)
+      return still(photo)
+    })
+    return flipping(
+      done,
+      (e, step) => {
+        log(e)
+        // the one before, as long as the screen is open: the browser does not take it back
+        show(step?.gone[0], true)
+      },
+      ({ photos: [now] }) => show(now),
+    )
+  }
+  return {
+    photo: photo && src !== undefined ? { ...photo, src } : undefined,
+    notKept,
+    keep: (after, { picture }) => {
+      const next = picture && photoOf(sessionId, after, picture)
+      return change(next, async ({ store }) => {
+        try {
+          if (!next) throw new Error('No picture.')
+          return await store.swap(photo, next)
+        } catch (e) {
+          log(e)
+          // the photo before goes with its shots
+          show(undefined, true)
+          return photo ? store.swap(photo, undefined) : still(undefined)
+        }
+      })
+    },
+    remove: () => change(undefined, ({ store }) => store.swap(photo, undefined)),
+  }
+}

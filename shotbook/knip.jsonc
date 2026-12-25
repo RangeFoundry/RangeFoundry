@@ -1,0 +1,36 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // The `exports` of the packages point into `dist`, which knip cannot map back to `src`, so each entry is listed.
+  "workspaces": {
+    ".": {},
+    "packages/units": { "entry": ["src/index.ts"] },
+    "packages/statistics": { "entry": ["src/index.ts"] },
+    "packages/locale-format": { "entry": ["src/index.ts"] },
+    "packages/texts": { "entry": ["src/index.ts"] },
+    "packages/guides": { "entry": ["src/index.ts"] },
+    "packages/shot-groups": { "entry": ["src/index.ts", "scripts/*.mts"] },
+    "packages/session-model": { "entry": ["src/index.ts"] },
+    "packages/session-file": { "entry": ["src/index.ts"] },
+    "packages/velocity-import": { "entry": ["src/index.ts"] },
+    "packages/svg-drawings": {
+      "entry": [
+        "src/index.ts",
+        "src/bullet/index.ts",
+        "src/cartridge/index.ts",
+        "src/seating/index.ts",
+        "src/target/index.ts"
+      ]
+    },
+    "packages/range-catalog": { "entry": ["src/index.ts", "scripts/*.ts"] },
+    "packages/session-stats": { "entry": ["src/index.ts"] },
+    "packages/photo-marks": { "entry": ["src/index.ts"] },
+    "packages/photo-sharing": { "entry": ["src/index.ts"] },
+    "packages/photo-upload": { "entry": ["src/index.ts"] },
+    "packages/license-notices": { "entry": ["src/index.ts"] },
+    "packages/session-compare": { "entry": ["src/index.ts", "src/address.ts"] },
+    "packages/range-ui": { "entry": ["src/index.ts"] },
+    "packages/target-recognition": { "entry": ["src/index.ts", "scripts/*.mts", "test/fixtures/target-photos/*.mts"] },
+    "apps/photo-page": { "entry": ["src/index.ts"] },
+    "apps/web": { "entry": ["src/main.tsx", "src/routes/**/*.tsx", "scripts/*.ts", "service-worker.js"] }
+  }
+}

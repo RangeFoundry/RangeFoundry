@@ -1,0 +1,297 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { imprint } from '../playwright.config.ts'
+
+export const fixture = join(import.meta.dirname, 'fixtures', 'two-sessions.shotbook.json')
+
+/** Removes the File System Access pickers, so open and save use the file input and download, as on iOS Safari. */
+export const withoutPickers = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    Object.defineProperty(window, 'showOpenFilePicker', { value: undefined })
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined })
+  })
+
+/** Opens the app without the File System Access pickers. */
+export async function start(page: Page): Promise<void> {
+  await withoutPickers(page)
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
+}
+
+/** The time a person takes to read a question. Its window drops a click before that where the button that opened it was, as the second one of a double tap. */
+export const readQuestion = (page: Page): Promise<void> => page.waitForTimeout(600)
+
+/** Goes on from the notice of what the app does not keep of an old file. */
+export async function acceptLosses(page: Page): Promise<void> {
+  const notice = page.getByRole('dialog', { name: 'Some details are not kept' })
+  await readQuestion(page)
+  await notice.getByRole('button', { name: 'Continue' }).click()
+  await expect(notice).toBeHidden()
+  // Continue starts the save, and a reload at once would cut it off
+  await page.waitForTimeout(300)
+}
+
+/** Opens `path`, an old file with velocities on its shots like the fixture, and goes on from the notice. */
+export async function openOldFile(page: Page, path: string): Promise<void> {
+  await openFile(page, path)
+  await acceptLosses(page)
+}
+
+/** Presses a button of the list that a phone has in its menu: in its menu on a phone, once there are sessions. */
+export async function fileAction(page: Page, name: string, list = 'Actions: Sessions'): Promise<void> {
+  const button = page.getByRole('main').getByRole('button', { name, exact: true }).first()
+  const menu = page.getByRole('button', { name: list, exact: true })
+  await expect(button.or(menu).first()).toBeVisible()
+  if (await menu.isVisible()) {
+    await menu.click()
+    const item = page.getByRole('dialog').getByRole('button', { name, exact: true })
+    await item.click()
+    // else it is taken for the question that a file can bring
+    await expect(item).toHaveCount(0)
+  } else await button.click()
+}
+
+/** Starts a session without a photo. */
+export const startSession = (page: Page): Promise<void> => fileAction(page, 'Start without a photo')
+
+/** Opens `path` with the Open file button. */
+export async function openFile(page: Page, path: string): Promise<void> {
+  const chooser = page.waitForEvent('filechooser')
+  await fileAction(page, 'Open file')
+  await (await chooser).setFiles(path)
+}
+
+/** Saves with the Save file button; the downloaded text. */
+export async function saveFile(page: Page): Promise<string> {
+  const download = page.waitForEvent('download')
+  await fileAction(page, 'Save file')
+  const path = await (await download).path()
+  return readFileSync(path, 'utf8')
+}
+
+/** Opens the sheet of a shot or a velocity, presses each of `buttons` in it, and waits until it is closed. */
+export async function editEntry(page: Page, entry: string, ...buttons: string[]): Promise<void> {
+  await page.getByRole('button', { name: `Edit ${entry}`, exact: true }).click()
+  // the sheet of all velocities is open behind it
+  const sheet = page.getByRole('dialog', { name: new RegExp(`^${entry}( |$)`, 'i') })
+  for (const name of buttons) await sheet.getByRole('button', { name, exact: true }).click()
+  await expect(sheet).toBeHidden()
+}
+
+/** Shows the ways to another photo for the group on the screen: a group without shots has them under its target. */
+export async function newPhoto(page: Page): Promise<void> {
+  // the screen of the session has ways to a photo too, and is there until the one of the group is
+  await expect(page.getByRole('heading', { name: / Group /, level: 1 })).toBeVisible()
+  const more = page.getByRole('button', { name: 'New photo', exact: true })
+  await expect(more.or(page.getByRole('button', { name: 'Choose photo' })).first()).toBeVisible()
+  if (!(await more.isVisible())) return
+  await more.click()
+  // the sheet drops a tap while it still comes in
+  await readQuestion(page)
+}
+
+/** Opens the sheet that adds shots by X and Y. */
+export async function openShotForm(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'Add by X and Y' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add by X and Y' })
+  await expect(sheet.getByRole('textbox', { name: 'X (mm)' })).toBeFocused()
+  return sheet
+}
+
+/** Adds a shot for each of `places`, mm as they are typed. */
+export async function typeShots(page: Page, ...places: (readonly [x: string, y: string])[]): Promise<void> {
+  const sheet = await openShotForm(page)
+  for (const [x, y] of places) {
+    await sheet.getByRole('textbox', { name: 'X (mm)' }).fill(x)
+    await sheet.getByRole('textbox', { name: 'Y (mm)' }).fill(y)
+    await sheet.getByRole('button', { name: 'Add shot' }).click()
+  }
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  await expect(sheet).toHaveCount(0)
+}
+
+export const velocitiesRow = (page: Page): Locator => page.getByRole('button', { name: /^Velocities / })
+
+/** Opens the velocities of the group on the screen. */
+export async function openVelocities(page: Page): Promise<Locator> {
+  await velocitiesRow(page).click()
+  const sheet = page.getByRole('dialog', { name: 'Velocities', exact: true })
+  await readQuestion(page)
+  await expect(sheet).toBeVisible()
+  return sheet
+}
+
+/** From the screen of a session to its group `name`; a session with one group is on it already. */
+export async function goToGroup(page: Page, name = 'Group 1'): Promise<void> {
+  const title = page.getByRole('heading', { name: new RegExp(` ${name}$`), level: 1 })
+  const link = page.getByRole('link', { name }).first()
+  await expect(title.or(link).first()).toBeVisible()
+  if (!(await title.isVisible())) await link.click()
+  await expect(title).toBeVisible()
+}
+
+/** Shows all values of the group on the screen. */
+export async function openValues(page: Page): Promise<Locator> {
+  const values = page.getByRole('region', { name: 'All values' })
+  const button = values.getByRole('button', { name: 'All values' })
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click()
+  return values
+}
+
+/** A tool of the target, or of the open photo. */
+export const tool = (page: Page, name: 'Add' | 'Move' | 'Delete' | 'Set aim'): Locator =>
+  page.getByRole('group', { name: 'Edit mode' }).getByRole('button', { name, exact: true })
+
+/** Presses `action` in the menu of the group on the screen. */
+export async function groupAction(
+  page: Page,
+  action: 'Show session' | 'Rename group' | 'Rename session' | 'Add group' | 'Remove photo' | 'Delete group',
+): Promise<void> {
+  // the screen of the session has a menu of that name too, and is there until the one of the group is
+  await expect(page.getByRole('heading', { name: / Group /, level: 1 })).toBeVisible()
+  await page.getByRole('button', { name: /^Actions: / }).click()
+  await page.getByRole('dialog').getByRole('button', { name: action }).click()
+}
+
+export const setupRow = (page: Page): Locator => page.getByRole('button', { name: /^Cartridge, Target face, Distance/ })
+
+/** Shows the setup of the group on the screen: on a phone it is one row that opens it in a sheet. */
+export async function openSetup(page: Page): Promise<void> {
+  const setup = page.getByRole('group', { name: 'Setup' })
+  // one of the two is there as soon as the group is
+  await expect(setup.or(setupRow(page)).first()).toBeVisible()
+  if (!(await setup.isVisible())) await setupRow(page).click()
+  await expect(setup).toBeVisible()
+}
+
+/** Closes that sheet, where there is one. */
+export async function closeSetup(page: Page): Promise<void> {
+  const sheet = page.getByRole('dialog', { name: 'Setup' })
+  if (!(await sheet.isVisible())) return
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await expect(sheet).toHaveCount(0)
+}
+
+const detailsRows = { place: /^Place and weather /, next: /^Offered for the next target /, note: /^Session note / }
+
+/** Opens the sheet with date, place and weather of the session on the screen, with what its next target is offered, or with its note. */
+export async function openDetails(page: Page, part: keyof typeof detailsRows = 'place'): Promise<void> {
+  await page.getByRole('button', { name: detailsRows[part] }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await readQuestion(page)
+}
+
+/** Closes that sheet, where there is one. */
+export async function closeDetails(page: Page): Promise<void> {
+  // an open calendar is a dialog too, without this button
+  const done = page.getByRole('dialog').getByRole('button', { name: 'Done' })
+  if (!(await done.isVisible())) return
+  await done.click()
+  await expect(done).toHaveCount(0)
+}
+
+/** Types the place of the session on the screen. */
+export async function fillPlace(page: Page, place: string): Promise<void> {
+  await openDetails(page)
+  await page.getByRole('textbox', { name: 'Place', exact: true }).fill(place)
+  await closeDetails(page)
+}
+
+/** Turns `name` on, unless it is, as Add in a group without shots. */
+export async function chooseTool(page: Page, name: Parameters<typeof tool>[1]): Promise<void> {
+  const button = tool(page, name)
+  if ((await button.getAttribute('aria-pressed')) === 'false') await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+}
+
+/** Adds a group without a photo to the session on the screen. */
+export async function addGroup(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Add group' }).click()
+  await expect(page.getByRole('heading', { name: / Group \d+$/, level: 1 })).toBeVisible()
+}
+
+/** The list to pick from on the compare screen: beside the result on a wide screen, else in its sheet, opened here. */
+export async function pickList(page: Page): Promise<Locator> {
+  if ((page.viewportSize()?.width ?? 0) >= 992) return page.getByRole('region', { name: 'Add to compare' })
+  await page.getByRole('button', { name: 'Add to compare' }).click()
+  return page.getByRole('dialog', { name: 'Add to compare' })
+}
+
+/** On the compare screen: ticks each of `names`, below its heading where given, and closes the sheet with Compare. */
+export async function pick(
+  page: Page,
+  kind: 'Groups' | 'Sessions',
+  ...names: (RegExp | [RegExp, RegExp])[]
+): Promise<void> {
+  const list = await pickList(page)
+  if (kind === 'Sessions') await list.getByText('Sessions', { exact: true }).click()
+  for (const at of names) {
+    const [part, name] = Array.isArray(at) ? [list.getByRole('group', { name: at[0] }), at[1]] : [list, at]
+    await part.getByRole('checkbox', { name }).check()
+  }
+  const sheet = page.getByRole('dialog')
+  if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Compare', exact: true }).click()
+  await expect(sheet).toBeHidden()
+}
+
+/** Clicks the bottom bar on a phone, the rail on a desktop. */
+export async function goTo(page: Page, place: 'Sessions' | 'Compare' | 'Library' | 'Settings'): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Places' })
+    .filter({ visible: true })
+    .getByRole('link', { name: place })
+    .click()
+  await expect(page.getByRole('heading', { name: place, level: 1 })).toBeVisible()
+}
+
+/** Presses `action` of the session `label`: a button on the card or screen, in a sheet on a phone. */
+export async function sessionAction(
+  page: Page,
+  label: string,
+  action: 'Save as file' | 'Save shots as CSV' | 'Duplicate' | 'Delete',
+): Promise<void> {
+  const name = `Actions: ${label}`
+  if ((page.viewportSize()?.width ?? 0) >= 768)
+    return page.getByRole('group', { name }).first().getByRole('button', { name: action }).click()
+  await page.getByRole('button', { name }).first().click()
+  await page.getByRole('dialog', { name: label }).getByRole('button', { name: action }).click()
+}
+
+/** Serves the app from now on as a build with another name in its imprint; needs `serviceWorkers: 'block'`. */
+export const renameOwner = (page: Page, name: string): Promise<unknown> =>
+  page.route('**/assets/*.js', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, body: (await response.text()).replaceAll(imprint.VITE_IMPRINT_NAME, name) })
+  })
+
+/** Text at 200 %, as the browser's own setting makes it: Chromium only. */
+export async function doubleText(page: Page): Promise<void> {
+  const client = await page.context().newCDPSession(page)
+  await client.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } })
+}
+
+/** How many px of the words of each of `buttons` are cut off at the side. */
+export const cutOff = (buttons: Locator): Promise<number[]> =>
+  buttons.locator('.mantine-Button-label').evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))
+
+/** How much wider than its window the page is, px; below 0 beside a scroll bar. */
+export const sideways = (page: Page): Promise<number> =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+/** The text the app keeps in the browser. */
+export const storedText = (page: Page): Promise<string> =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve, reject) => {
+        const open = indexedDB.open('shotbook')
+        open.addEventListener('error', () => reject(new Error('the database did not open')))
+        open.addEventListener('success', () => {
+          const get = open.result.transaction('files').objectStore('files').get('current')
+          get.addEventListener('success', () => {
+            open.result.close()
+            resolve(String(get.result ?? '{}'))
+          })
+        })
+      }),
+  )

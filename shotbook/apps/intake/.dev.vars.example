@@ -1,0 +1,5 @@
+# Copy to .dev.vars. The secret is the public test key that always passes; its checks report the hostname example.com.
+TURNSTILE_SECRET="1x0000000000000000000000000000000AA"
+TURNSTILE_HOSTNAMES="example.com"
+ALLOWED_ORIGINS="http://localhost:5173 http://localhost:4173"
+RIGHTS_TO="Erika Beispiel"

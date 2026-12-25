@@ -1,0 +1,240 @@
+import { readFileSync } from 'node:fs'
+import { emptyShotbookFile, type ShotbookFile } from '@rangefoundry/session-model'
+import { describe, expect, it } from 'vitest'
+import { maxFileBytes, openShotbookFile, parseShotbook, ShotbookFileError, serialiseShotbook } from '../src/index.ts'
+
+const v1Text = readFileSync(new URL('./fixtures/v1.shotbook.json', import.meta.url), 'utf8')
+const v2Text = readFileSync(new URL('./fixtures/v2.shotbook.json', import.meta.url), 'utf8')
+
+/** The problems `run` throws with; fails when it throws anything else. */
+function problemsOf(run: () => unknown): readonly string[] {
+  try {
+    run()
+  } catch (error) {
+    if (error instanceof ShotbookFileError) return error.message.split('\n')
+    throw error
+  }
+  throw new Error('expected a ShotbookFileError')
+}
+
+describe('version 1 file', () => {
+  it('opens with every field in SI units', () => {
+    const file = parseShotbook(v1Text)
+    expect(file.sessions.map((s) => s.id)).toEqual(['2026-12-06-a', '2026-12-13-a'])
+    expect(file.sessions[0]?.conditions?.temperature).toBe(276.15)
+    expect(file.sessions[0]?.groups[1]?.shots[2]).toEqual({ x: 0.094, y: -0.07, excluded: true })
+    expect(file.sessions[1]?.groups[0]?.distance).toBe(50)
+  })
+
+  it('round-trips: model to file to model is equal, and the text is stable', () => {
+    const file = parseShotbook(v1Text)
+    const text = serialiseShotbook(file)
+    expect(parseShotbook(text)).toEqual(file)
+    expect(serialiseShotbook(parseShotbook(text))).toBe(text)
+    expect(parseShotbook(serialiseShotbook(emptyShotbookFile()))).toEqual(emptyShotbookFile())
+  })
+
+  it('opens with the velocities of its shots in the list of the group', () => {
+    const [first, second] = parseShotbook(v1Text).sessions[0]?.groups ?? []
+    expect(first?.velocities).toEqual([{ velocity: 801.5, coldBore: true }, { velocity: 797.2 }, { velocity: 799.8 }])
+    expect(second?.velocities).toEqual([{ velocity: 803.1 }, { velocity: 794.6 }])
+  })
+
+  it('opens from a Blob', async () => {
+    // with a byte order mark, which the text of a blob leaves out
+    const bytes = new TextEncoder().encode(`\uFEFF${v1Text}`)
+    const { file, old } = await openShotbookFile(new Blob([bytes]))
+    expect(file).toEqual(parseShotbook(v1Text))
+    expect(old?.losses).toEqual(['shotVelocities'])
+    expect(new Uint8Array(old?.data as ArrayBuffer)).toEqual(bytes)
+  })
+
+  it('has no old data for a file without velocities on its shots', async () => {
+    await expect(openShotbookFile(new Blob([serialiseShotbook(parseShotbook(v2Text))]))).resolves.toEqual({
+      file: parseShotbook(v2Text),
+    })
+  })
+})
+
+describe('the setup of a version 1 file', () => {
+  it('gives each group the setup of its session where it has none of its own, and changes nothing else', () => {
+    // the velocities have a test of their own
+    const plain = JSON.parse(v1Text, (key, value) => (key === 'velocity' ? undefined : value))
+    const before = structuredClone(plain)
+    const [first, second] = before.sessions
+    const setup = { cartridgeId: '308-win', disciplineId: 'fullbore-300m', distance: 300 }
+    // what a group with shots lacks is not offered
+    for (const group of first.groups)
+      Object.assign(group, setup, group.faceId === undefined && { leftOpen: ['faceId'] })
+    second.groups[0].leftOpen = ['cartridgeId', 'faceId', 'disciplineId']
+    // this one has its own distance, 50 m in a session of 100 m
+    second.groups.push({ ...second.groups[0], id: 'g2' })
+    const data = structuredClone(plain)
+    data.sessions[1].groups.push({ ...data.sessions[1].groups[0], id: 'g2' })
+    delete data.sessions[1].groups[1].distance
+    second.groups[1].distance = 100
+    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 5 })
+  })
+
+  it('is written as the current version, so a value taken from a group does not come back from its session', () => {
+    const file = parseShotbook(v1Text)
+    const sessions = file.sessions.map((s) => ({ ...s, groups: s.groups.map(({ cartridgeId: _, ...g }) => g) }))
+    const text = serialiseShotbook({ ...file, sessions })
+    expect(JSON.parse(text).version).toBe(5)
+    expect(parseShotbook(text)).toEqual({ ...file, sessions })
+    expect(parseShotbook(text).sessions[0]?.cartridgeId).toBe('308-win')
+  })
+})
+
+describe('version 2 file', () => {
+  it('lists the velocities of shots before those of the list, each once, and round-trips', () => {
+    const file = parseShotbook(v2Text)
+    const [both, alone] = file.sessions[0]?.groups ?? []
+    expect(both?.velocities?.map((r) => r.velocity)).toEqual([801.5, 797.2, 799.8, 802.4, 798.1, 120])
+    const setup = { cartridgeId: '308-win', disciplineId: 'fullbore-300m', distance: 300 }
+    expect(alone).toEqual({ ...JSON.parse(v2Text).sessions[0].groups[1], ...setup, leftOpen: ['faceId'] })
+    expect(parseShotbook(serialiseShotbook(file))).toEqual(file)
+  })
+})
+
+/** A file of the app that first wrote each version; `v2-listed` is v2 saved after the velocities left the shots. */
+const saved = (name: string) => readFileSync(new URL(`./fixtures/${name}.shotbook.json`, import.meta.url), 'utf8')
+
+it('opens a version 2 file saved with its velocities listed as the one from before, none twice', () => {
+  expect(parseShotbook(saved('v2-listed'))).toEqual(parseShotbook(v2Text))
+})
+
+it('opens a version 3 file with the name of a session, and keeps the setup of one without groups', () => {
+  const text = saved('v3')
+  const file = parseShotbook(text)
+  expect(file.sessions.map((s) => s.name)).toEqual(['Club final', undefined])
+  expect(file.sessions[0]?.groups[0]?.distance).toBe(300)
+  const empty = { cartridgeId: '223-rem', disciplineId: 'fullbore-300m', distance: 25, groups: [] }
+  expect(file.sessions[1]).toMatchObject(empty)
+  expect(parseShotbook(serialiseShotbook(file))).toEqual(file)
+})
+
+it('opens a version 4 file with and without a face to confirm and values left open, and writes them back', () => {
+  const [plain, marked] = ['v3', 'v4'].map((name) => parseShotbook(saved(name)))
+  const group = marked?.sessions[0]?.groups[0]
+  if (!plain || !marked || !group) throw new Error('fixture')
+  expect(group).toMatchObject({ suggestedFaceId: 'issf-50m-rifle', leftOpen: ['cartridgeId'] })
+  for (const file of [plain, marked]) expect(parseShotbook(serialiseShotbook(file))).toEqual(file)
+  const wrong = JSON.stringify({
+    ...marked,
+    sessions: [{ ...marked.sessions[0], groups: [{ ...group, leftOpen: ['x'] }] }],
+  })
+  expect(() => parseShotbook(wrong)).toThrow('sessions[0].groups[0].leftOpen[0]')
+})
+
+it('opens a version 4 file unchanged as version 5', () => {
+  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 5 })
+})
+
+it('opens a file with notes of a session, a group and a shot: only that of the session stays, with all sessions, groups and shots', () => {
+  const kept = { ...JSON.parse(saved('v4')), version: 5 }
+  // every blank and line end is the user's
+  kept.sessions[0].notes = ' New scope\n'
+  const noted = structuredClone(kept)
+  const [group] = noted.sessions[0].groups
+  group.notes = 'Warm barrel'
+  group.shots[0].notes = 'Pulled'
+  const file = parseShotbook(JSON.stringify(noted))
+  expect(file).toEqual(kept)
+  expect(JSON.parse(serialiseShotbook(file))).toEqual(kept)
+})
+
+it('opens a version 5 file with own targets unchanged, and drops none when it is saved again', () => {
+  const ring = { value: 10, diameter: 0.036 }
+  const faces = [
+    { id: 'old', name: 'Club', rings: [ring], blackDiameter: 0.12, retired: { next: 'new' } },
+    {
+      id: 'new',
+      name: 'Club 2',
+      rings: [
+        { value: 9, diameter: 0.06 },
+        { ...ring, white: true },
+      ],
+      innerTen: 0.01,
+      blackDiameter: 0.12,
+      paper: { width: 0.2, height: 0.3 },
+    },
+  ]
+  const both = { ...JSON.parse(saved('v4')), version: 5, faces }
+  expect(JSON.parse(serialiseShotbook(parseShotbook(JSON.stringify(both))))).toEqual(both)
+})
+
+it.each([
+  ['sessions', [{ groups: [null, 3] }], 'sessions[0].groups[0]'],
+  ['sessions', [3], 'sessions[0]'],
+  ['sessions', {}, 'sessions'],
+])('names the bad field of a damaged old file: %s %j', (key, value, problem) => {
+  const text = JSON.stringify({ format: 'shotbook', version: 2, [key]: value })
+  expect(problemsOf(() => parseShotbook(text)).join('\n')).toContain(`${problem}: `)
+})
+
+it('names the own target that is damaged, and by its place one without a name', () => {
+  const face = { id: 'a', name: 'Club', rings: [{ value: 10, diameter: 20 }], blackDiameter: 0.05 }
+  const text = JSON.stringify({ format: 'shotbook', version: 5, sessions: [], faces: [face, { ...face, name: 3 }] })
+  const problems = problemsOf(() => parseShotbook(text)).join('\n')
+  expect(problems).toContain('"Club" faces[0].rings[0].diameter: expected a length over 0 and up to 10 m')
+  expect(problems).toContain('\nfaces[1].rings[0].diameter: ')
+})
+
+const notShotbook = 'not a Shotbook file, or a damaged one. Shotbook files end in .shotbook.json.'
+
+describe('malformed files', () => {
+  it.each([
+    ['', notShotbook],
+    ['this is no JSON', notShotbook],
+    ['[]', notShotbook],
+    ['{"format":"other","version":1,"sessions":[]}', notShotbook],
+    ['{"format":"shotbook","sessions":[]}', '"version" is not a whole number from 1'],
+    ['{"format":"shotbook","version":"1","sessions":[]}', '"version" is not a whole number from 1'],
+    ['{"format":"shotbook","version":0,"sessions":[]}', '"version" is not a whole number from 1'],
+    ['{"format":"shotbook","version":1.5,"sessions":[]}', '"version" is not a whole number from 1'],
+    [
+      '{"format":"shotbook","version":6,"sessions":[]}',
+      'the file is version 6, newer than this app reads (5): update Shotbook',
+    ],
+    [
+      '{"format":"shotbook","version":1,"sessions":[null]}',
+      'sessions[0]: Invalid input: expected object, received null',
+    ],
+    ['{"format":"shotbook","version":1}', 'sessions: Invalid input: expected array, received undefined'],
+  ])('refuses %j', (text, problem) => {
+    expect(problemsOf(() => parseShotbook(text))).toEqual([problem])
+  })
+
+  it('names the path of every bad field', () => {
+    const data = JSON.parse(v1Text)
+    data.sessions[0].groups[1].shots[0].velocity = -800
+    data.sessions[0].groups[1].meanRadius = 0.02
+    data.sessions[1].distance = '100 m'
+    expect(problemsOf(() => parseShotbook(JSON.stringify(data)))).toEqual([
+      'sessions[0].groups[1].shots[0].velocity: expected a positive velocity in m/s',
+      'sessions[0].groups[1]: Unrecognized key: "meanRadius"',
+      'sessions[1].distance: expected a positive length in m',
+    ])
+  })
+
+  it('refuses a file over the size limit before parsing it', async () => {
+    const big = ' '.repeat(maxFileBytes + 1)
+    const problem = `the file is ${maxFileBytes + 1} bytes, more than the limit of ${maxFileBytes}`
+    expect(problemsOf(() => parseShotbook(big))).toEqual([problem])
+    await expect(openShotbookFile(new Blob([big]))).rejects.toThrow(problem)
+    // 'é' is two bytes in UTF-8, so this text is within the limit in characters but over it in bytes
+    const wide = `"${'é'.repeat(maxFileBytes / 2)}"`
+    expect(problemsOf(() => parseShotbook(wide))).toEqual([
+      `the file is ${maxFileBytes + 2} bytes, more than the limit of ${maxFileBytes}`,
+    ])
+  })
+})
+
+it('refuses to save a model that would not open again', () => {
+  const file = parseShotbook(v1Text)
+  const session = file.sessions[1]
+  if (session) Object.assign(session, { date: 'yesterday' })
+  expect(problemsOf(() => serialiseShotbook(file))).toEqual(['sessions[1].date: expected a date as YYYY-MM-DD'])
+  expect(problemsOf(() => serialiseShotbook({} as ShotbookFile))).toContain('format: expected format "shotbook"')
+})

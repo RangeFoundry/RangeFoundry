@@ -1,0 +1,68 @@
+/** Links between the lists and the pages of the Library. */
+import { type RecordKind, type RecordLink, useText } from '@rangefoundry/range-ui'
+import type { ReactElement, ReactNode } from 'react'
+import { CatalogueLoading } from './CatalogueState.tsx'
+import { addressOf, listBefore } from './library-address.ts'
+import { AnchorLink, PageHead } from './ui.tsx'
+
+/** The page of a record. */
+export const recordLink: RecordLink = (kind, { id, name }) => {
+  if (kind === 'cartridges')
+    return (
+      <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: id }}>
+        {name}
+      </AnchorLink>
+    )
+  if (kind === 'faces')
+    return (
+      <AnchorLink to="/library/faces/$faceId" params={{ faceId: id }}>
+        {name}
+      </AnchorLink>
+    )
+  if (kind === 'disciplines')
+    return (
+      <AnchorLink to="/library/disciplines/$disciplineId" params={{ disciplineId: id }}>
+        {name}
+      </AnchorLink>
+    )
+  return (
+    <AnchorLink to="/library/federations/$federationId" params={{ federationId: id }}>
+      {name}
+    </AnchorLink>
+  )
+}
+
+/** A list with filters set, such as the disciplines of a federation. */
+export const filteredLink = (kind: RecordKind, filters: Record<string, string>, text: ReactNode): ReactElement => (
+  <AnchorLink
+    to="/library"
+    search={addressOf(kind, { chosen: Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, [v]])) })}
+  >
+    {text}
+  </AnchorLink>
+)
+
+/** The page of one record under its name; a line while the catalogue loads, or `unknown` when it has no such record. */
+export function RecordPage<T extends { name: string }>(props: {
+  kind: RecordKind
+  /** Whether the catalogue has loaded. */
+  loaded: boolean
+  record: T | undefined
+  unknown: string
+  children: (record: T) => ReactNode
+}): ReactElement {
+  const t = useText()
+  const { kind, loaded, record, unknown, children } = props
+  if (!loaded) return <CatalogueLoading />
+  const back = (
+    <AnchorLink to="/library" search={listBefore(kind)}>
+      {t('nav.library')}
+    </AnchorLink>
+  )
+  return (
+    <>
+      <PageHead title={record?.name ?? unknown} back={back} />
+      {record && children(record)}
+    </>
+  )
+}

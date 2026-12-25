@@ -1,0 +1,229 @@
+import { NativeSelect, SimpleGrid, Stack, Table, Text } from '@mantine/core'
+import type { Cartridge } from '@rangefoundry/range-catalog'
+import { greek } from '@rangefoundry/svg-drawings'
+import { type Figure, recordFigures, type SpecValue } from '@rangefoundry/svg-drawings/cartridge'
+import { type PointerEvent, type ReactElement, useMemo, useState } from 'react'
+import { CartridgeDrawing, SimpleOutline } from './CartridgeDrawing.tsx'
+import { drawable } from './cartridge-sheet.ts'
+import { type Display, shown, shownAngle } from './format.ts'
+import { useText } from './text.ts'
+
+/** The symbols of the C.I.P. sheets in reading order, head to bullet, and what each stands for; the lower case ones are a shotshell's. */
+const meanings = {
+  R1: 'cartridge.rimDiameter',
+  g: 'cartridge.rimDiameter',
+  R: 'cartridge.rimThickness',
+  t: 'cartridge.rimThickness',
+  E1: 'cartridge.grooveDiameter',
+  e: 'cartridge.grooveWidth',
+  delta: 'cartridge.grooveAngle',
+  R3: 'cartridge.beltDiameter',
+  E: 'cartridge.bodyStart',
+  f: 'cartridge.chamferLength',
+  beta: 'cartridge.chamferAngle',
+  r0: 'cartridge.rimRadius',
+  P1: 'cartridge.baseDiameter',
+  d: 'cartridge.baseDiameter',
+  P0: 'cartridge.taperDiameter',
+  L0: 'cartridge.taperStart',
+  P2: 'cartridge.shoulderDiameter',
+  L1: 'cartridge.shoulderStart',
+  l1: 'cartridge.shoulderStart',
+  alpha: 'cartridge.shoulderAngle',
+  S: 'cartridge.shoulderTip',
+  r1: 'cartridge.shoulderRadius',
+  L2: 'cartridge.neckStart',
+  l2: 'cartridge.neckStart',
+  H1: 'cartridge.neckDiameter',
+  d2: 'cartridge.neckDiameter',
+  r2: 'cartridge.neckRadius',
+  H2: 'cartridge.mouthDiameter',
+  h: 'cartridge.mouthDiameter',
+  G1: 'cartridge.bulletDiameter',
+  L3: 'cartridge.caseLength',
+  l: 'cartridge.caseLength',
+  L6: 'cartridge.overallLength',
+} as const
+
+const angles = new Set(['delta', 'beta', 'alpha'])
+
+/** What the drawing had to leave out or work out, by the code of its note. */
+const noteTexts = {
+  grooveAngle: 'cartridge.noteGrooveAngle',
+  grooveDerivedE: 'cartridge.noteGrooveWidth',
+  chamferAngle: 'cartridge.noteChamfer',
+} as const
+
+const hasText = (code: string): code is keyof typeof noteTexts => Object.hasOwn(noteTexts, code)
+
+interface Row {
+  symbol: string
+  meaning: (typeof meanings)[keyof typeof meanings]
+  value: number
+}
+
+/** The values of a figure in reading order: those without a variant and those of its own. */
+const rowsOf = (values: readonly SpecValue[], variant: string | undefined): Row[] =>
+  Object.entries(meanings).flatMap(([symbol, meaning]) => {
+    const value = values.find((v) => v.symbol === symbol && (v.variant ?? variant) === variant)?.value
+    return value === undefined ? [] : [{ symbol, meaning, value }]
+  })
+
+const symbolText = (symbol: string) => greek[symbol] ?? symbol
+
+const valueText = ({ symbol, value }: Row, display: Display) =>
+  angles.has(symbol) ? shownAngle(value, display.language) : shown('length', display, value / 1000)
+
+function Values(props: {
+  rows: readonly Row[]
+  display: Display
+  marked: string | undefined
+  onMark: (symbol: string | undefined) => void
+}): ReactElement {
+  const t = useText()
+  const { rows, display, marked, onMark } = props
+  // a finger leaves a row as soon as it lifts: only a mouse takes the mark along
+  const leave = (e: PointerEvent) => e.pointerType === 'mouse' && onMark(undefined)
+  return (
+    <Table aria-label={t('cartridge.dimensions')} verticalSpacing={6} onPointerLeave={leave}>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th scope="col" colSpan={2}>
+            {t('cartridge.dimension')}
+          </Table.Th>
+          <Table.Th scope="col" ta="right">
+            {t('compare.value')}
+          </Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {rows.map((row) => (
+          <Table.Tr
+            key={row.symbol}
+            bg={row.symbol === marked ? 'var(--mantine-color-default-hover)' : ''}
+            onPointerEnter={() => onMark(row.symbol)}
+          >
+            <Table.Td w="3rem" fw={700}>
+              {symbolText(row.symbol)}
+            </Table.Td>
+            <Table.Th scope="row" fw={400} style={{ hyphens: 'auto', overflowWrap: 'anywhere' }}>
+              {t(row.meaning)}
+            </Table.Th>
+            <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+              {valueText(row, display)}
+            </Table.Td>
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
+  )
+}
+
+/** The drawing with what is marked in it and its notes. */
+function Drawing(props: {
+  cartridge: Cartridge
+  figures: readonly Figure[]
+  figure: Figure
+  display: Display
+  row: Row | undefined
+  onMark: (symbol: string) => void
+}): ReactElement {
+  const t = useText()
+  const { cartridge, figures, figure, display, row, onMark } = props
+  const notes = figure.notes.filter((n) => n.flagNumber !== undefined && hasText(n.code))
+  return (
+    <Stack gap="xs">
+      <CartridgeDrawing
+        name={cartridge.name}
+        figures={figures}
+        figure={figure}
+        display={display}
+        marked={row?.symbol}
+        onMark={onMark}
+      />
+      <Text size="sm" ta="center" fw={row && 700} aria-live="polite">
+        {row ? `${symbolText(row.symbol)}: ${t(row.meaning)}, ${valueText(row, display)}` : t('cartridge.tapDimension')}
+      </Text>
+      <Text size="sm" c="dimmed">
+        {t('cartridge.proportions', { unit: display.units.length.symbol })}
+      </Text>
+      {notes.map((n) => (
+        <Text key={n.code} size="sm" c="dimmed">
+          {`${n.flagNumber}: `}
+          {hasText(n.code) && t(noteTexts[n.code])}
+        </Text>
+      ))}
+    </Stack>
+  )
+}
+
+/** Why there is no technical drawing, with a simple outline where the lengths allow one. */
+function Undrawn(props: { cartridge: Cartridge; closed: boolean; display: Display }): ReactElement {
+  const t = useText()
+  const { cartridge, closed, display } = props
+  if (closed) return <Text>{t('cartridge.closedFront')}</Text>
+  if (cartridge.kind === 'air' && cartridge.bulletDiameter)
+    return (
+      <Text>
+        {t('cartridge.pellet', { diameter: shown('length', display, cartridge.bulletDiameter.value / 1000) })}
+      </Text>
+    )
+  if (!cartridge.caseLength || !cartridge.bulletDiameter) return <Text>{t('cartridge.noDrawing')}</Text>
+  return (
+    <Stack gap="xs">
+      <SimpleOutline cartridge={cartridge} />
+      <Text size="sm" c="dimmed">
+        {t('cartridge.simpleOutline')}
+      </Text>
+    </Stack>
+  )
+}
+
+/** The length most shells are sold in: 12/70, 16/70, 32/70 RUS. */
+const usualLength = /\/70\b/
+
+/** A cartridge of the catalogue: its technical drawing beside the values of its sheet; a dimension tapped or pointed at in one is marked in both. */
+export function CartridgeRecord({ cartridge, display }: { cartridge: Cartridge; display: Display }): ReactElement {
+  const t = useText()
+  const spec = useMemo(() => drawable(cartridge), [cartridge])
+  const all = useMemo(() => recordFigures(spec), [spec])
+  const closed = cartridge.sheet?.closedFront === true || all.some((f) => f.notes.some((n) => n.code === 'closedFront'))
+  const figures = useMemo(
+    () => (closed ? [] : all.filter((f) => f.drawn.some((d) => d.side === 'cartridge'))),
+    [all, closed],
+  )
+  const [variant, setVariant] = useState<string>()
+  const [marked, setMarked] = useState<string>()
+  const figure =
+    figures.find((f) => f.variant === variant) ?? figures.find((f) => usualLength.test(f.variant ?? '')) ?? figures[0]
+  // a pellet has no C.I.P. sheet whose symbols could name its diameter
+  const rows = cartridge.kind === 'air' ? [] : rowsOf(spec.values, figure?.variant)
+  return (
+    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg" mb="lg">
+      <div>
+        {figures.length > 1 && (
+          <NativeSelect
+            label={t('cartridge.caseLength')}
+            data={figures.flatMap((f) => (f.variant === undefined ? [] : [f.variant]))}
+            value={figure?.variant ?? ''}
+            onChange={(e) => setVariant(e.currentTarget.value)}
+            mb="xs"
+          />
+        )}
+        {figure ? (
+          <Drawing
+            cartridge={cartridge}
+            figures={figures}
+            figure={figure}
+            display={display}
+            row={rows.find((r) => r.symbol === marked)}
+            onMark={setMarked}
+          />
+        ) : (
+          <Undrawn cartridge={cartridge} closed={closed} display={display} />
+        )}
+      </div>
+      {rows.length > 0 && <Values rows={rows} display={display} marked={marked} onMark={setMarked} />}
+    </SimpleGrid>
+  )
+}

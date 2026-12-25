@@ -1,0 +1,81 @@
+name: Release
+
+# release-please keeps one release pull request open from the Conventional Commits that touch shotbook/; the maintainer
+# merges it by hand. Merging it tags the repository vX.Y.Z, one version for every package, and writes
+# shotbook/CHANGELOG.md and the GitHub release. The publish job then puts the packages on npm (trusted publishing, no
+# token). Any other push to main releases and publishes nothing.
+# Off until the repository is public and its variable NPM_RELEASES is "true".
+# After a failed publish, re-run the failed job: it skips every version that is already on npm.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.repository == 'RangeFoundry/RangeFoundry' && !github.event.repository.private && vars.NPM_RELEASES == 'true'
+    runs-on: ubuntu-latest
+    # The App's private key is a secret of this environment, which only main may deploy to.
+    environment: release
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      released: ${{ steps.release.outputs['shotbook--release_created'] }}
+      tag: ${{ steps.release.outputs['shotbook--tag_name'] }}
+    steps:
+      # A pull request opened with GITHUB_TOKEN would not run its checks, so the organization's release App opens it.
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          token: ${{ steps.app.outputs.token }}
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # npm checks the file name of this workflow and the environment, so the trusted publisher of each package names
+  # release.yml and npm. Only main may deploy to that environment.
+  publish:
+    needs: release-please
+    # !cancelled(): release-please opens the next release pull request in the step that creates the release; a failure
+    # there must not keep the release off npm.
+    if: ${{ !cancelled() && vars.NPM_RELEASES == 'true' && needs.release-please.outputs.released == 'true' }}
+    runs-on: ubuntu-latest
+    environment: npm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: shotbook
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: shotbook/.nvmrc
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Install
+        run: |
+          npm install -g "$(node -p "require('./package.json').packageManager")"
+          pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter "./packages/*" run build
+      - name: Publish with provenance
+        run: pnpm publish -r --provenance --access public --no-git-checks --ignore-scripts

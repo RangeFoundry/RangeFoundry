@@ -1,0 +1,11 @@
+{
+  "contains": [
+    {
+      "name": "qss",
+      "version": "rewritten in src/qss.ts",
+      "license": "MIT",
+      "source": "https://github.com/lukeed/qss",
+      "textFile": "qss.txt"
+    }
+  ]
+}

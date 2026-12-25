@@ -1,0 +1,40 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "group": [
+                  "@*/*",
+                  "@*/*/**",
+                  "!@rangefoundry/locale-format",
+                  "!@rangefoundry/locale-format/**",
+                  "!@rangefoundry/shotbook-texts",
+                  "!@rangefoundry/shotbook-texts/**",
+                  "!@rangefoundry/session-model",
+                  "!@rangefoundry/session-model/**"
+                ],
+                "message": "velocity-import-imports-model-locale-only: packages/velocity-import imports only @rangefoundry/session-model, @rangefoundry/locale-format, @rangefoundry/shotbook-texts and its own files."
+              },
+              {
+                "regex": "^[^.@]",
+                "message": "velocity-import-imports-model-locale-only: packages/velocity-import imports only @rangefoundry/session-model, @rangefoundry/locale-format, @rangefoundry/shotbook-texts and its own files."
+              },
+              {
+                "regex": "^(\\.\\./)+((units|statistics|locale-format|shot-groups|session-model|session-file|velocity-import)/(src|dist)|packages|apps)/",
+                "message": "velocity-import-imports-model-locale-only: packages/velocity-import imports only @rangefoundry/session-model, @rangefoundry/locale-format, @rangefoundry/shotbook-texts and its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

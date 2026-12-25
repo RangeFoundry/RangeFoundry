@@ -1,0 +1,71 @@
+/** The groups of a session, one tap from each other: a strip, and a list beside the target where there is room. */
+import { Text } from '@mantine/core'
+import { findById } from '@rangefoundry/range-catalog'
+import { forSizes, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
+import type { Session } from '@rangefoundry/session-model'
+import { sessionStats } from '@rangefoundry/session-stats'
+import { useRouter } from '@tanstack/react-router'
+import { type ReactElement, useEffect, useRef } from 'react'
+import { useTargetFaces } from './catalog.ts'
+import { useSettings } from './settings.tsx'
+import { AnchorLink } from './ui.tsx'
+
+/** Nothing for a single group; `groupId` is the one on the screen, none for the screen of all. */
+export function GroupNav({ session, groupId }: { session: Session; groupId?: string }): ReactElement | null {
+  const t = useText()
+  const { display } = useSettings()
+  const faces = useTargetFaces()
+  const list = useRef<HTMLUListElement>(null)
+  const { id: sessionId, groups } = session
+  const router = useRouter()
+  // the group on the screen is in view, also as the last of many, whatever way led to it
+  useEffect(() => {
+    const show = () => {
+      const strip = list.current
+      const now = groupId && strip?.querySelector<HTMLElement>('[aria-current]')
+      if (!strip || !now) return
+      strip.scrollLeft = now.offsetLeft - (strip.clientWidth - now.offsetWidth) / 2
+      strip.scrollTop = now.offsetTop - (strip.clientHeight - now.offsetHeight) / 2
+    }
+    show()
+    // the router sets the strip back to where it was when this address was left
+    return router.subscribe('onRendered', show)
+  }, [groupId, router])
+  if (groups.length < 2) return null
+  const stats = sessionStats(session, undefined, faces).groups
+  return (
+    <nav className="group-nav" aria-label={t('session.groups')}>
+      <ul ref={list}>
+        <li>
+          <AnchorLink to="/sessions/$sessionId" params={{ sessionId }}>
+            {t('session.all')}
+          </AnchorLink>
+        </li>
+        {groups.map((g, i) => {
+          const size = stats[i]?.extremeSpread
+          return (
+            <li key={g.id}>
+              <AnchorLink
+                to="/sessions/$sessionId/groups/$groupId"
+                params={{ sessionId, groupId: g.id }}
+                aria-current={g.id === groupId ? 'page' : undefined}
+              >
+                <TargetThumb face={findById(faces ?? [], g.faceId ?? '')} shots={g.shots.filter((s) => !s.excluded)} />
+                <span>
+                  <Text span truncate fw={700}>
+                    {g.name || t('group.unnamed')}
+                  </Text>{' '}
+                  {size && (
+                    <Text span size="xs" c="dimmed">
+                      {shown('length', forSizes(display), size.length)}
+                    </Text>
+                  )}
+                </span>
+              </AnchorLink>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
