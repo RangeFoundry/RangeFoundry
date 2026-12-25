@@ -1,0 +1,110 @@
+import { ActionIcon, Group, Text, UnstyledButton } from '@mantine/core'
+import { type ReactElement, useRef } from 'react'
+import { useText } from './text.ts'
+
+export interface ValueButtonProps {
+  label: string
+  /** The current value; without one the button shows the suggestion, or asks to choose. */
+  value: string | undefined
+  /** What it says without a value or a suggestion, in place of asking to choose. */
+  empty?: string | undefined
+  /** The value may take two lines, and keeps its own line ends. */
+  twoLines?: boolean | undefined
+  /** A value the user has not confirmed: shown lighter, with a button that confirms it. */
+  suggestion?: string | undefined
+  /** The value is only a part, and the suggestion is what it lacks: both show. */
+  partly?: boolean
+  onClick: () => void
+  /** The user confirms the suggestion. */
+  onConfirm?: () => void
+  disabled?: boolean
+}
+
+/** What the button says: the value, else the suggestion, else what to do. */
+function ValueText(props: ValueButtonProps & { isLight: boolean }): ReactElement {
+  const { value, suggestion, empty, twoLines, isLight } = props
+  const t = useText()
+  return (
+    <Text
+      component="span"
+      size="sm"
+      lh={1.35}
+      fw={isLight ? 400 : 700}
+      // the clamp has a display of its own
+      {...(twoLines ? { lineClamp: 2, style: { whiteSpace: 'pre-line' } } : { display: 'block', truncate: true })}
+      c={value ? 'inherit' : 'dimmed'}
+    >
+      {value ?? suggestion ?? empty ?? t('choose')}
+    </Text>
+  )
+}
+
+/** A value to see at a glance, 44 px high; a tap opens its picker. */
+export function ValueButton(props: ValueButtonProps): ReactElement {
+  const { label, value, suggestion, onClick, onConfirm, partly = false, disabled = false } = props
+  const t = useText()
+  const button = useRef<HTMLButtonElement>(null)
+  const open = (value === undefined || partly) && suggestion !== undefined
+  return (
+    <Group
+      wrap="nowrap"
+      gap={0}
+      miw={0}
+      h="100%"
+      bdrs="md"
+      // no border: it would add to the 44 px of the button
+      style={{ outline: `1px ${open ? 'dashed' : 'solid'} var(--mantine-color-dimmed)`, outlineOffset: -1 }}
+    >
+      <UnstyledButton
+        ref={button}
+        onClick={onClick}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        flex={1}
+        miw={0}
+        h="100%"
+        px="xs"
+        py={2}
+        bdrs="md"
+      >
+        <Text component="span" display="block" size="xs" lh={1.3} c="dimmed">
+          {label}
+        </Text>{' '}
+        <ValueText {...props} isLight={value === undefined && open} />
+        {open && (
+          <>
+            {' '}
+            <Text component="span" display="block" size="xs" lh={1.3} c="dimmed" fs="italic">
+              {value === undefined ? t('setup.suggestion') : `${t('setup.suggestion')}: ${suggestion}`}
+            </Text>
+          </>
+        )}
+      </UnstyledButton>
+      {open && (
+        <ActionIcon
+          variant="subtle"
+          aria-label={t('setup.confirm', { what: label, value: suggestion })}
+          onClick={() => {
+            // this button goes with the suggestion
+            button.current?.focus()
+            onConfirm?.()
+          }}
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </ActionIcon>
+      )}
+    </Group>
+  )
+}

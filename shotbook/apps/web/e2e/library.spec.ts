@@ -1,0 +1,167 @@
+import { expect, type Page, test } from '@playwright/test'
+import { goTo, openDetails, start, startSession } from './app.ts'
+
+/** The filters: beside the list on the desktop, in a sheet on the phone. */
+async function openFilters(page: Page) {
+  const button = page.getByRole('button', { name: /^Filters/ })
+  if (!(await button.isVisible())) return page.getByRole('complementary', { name: 'Filters' })
+  await button.click()
+  return page.getByRole('dialog', { name: 'Filters' })
+}
+
+test('from a filtered list to a discipline, its face and back, with the filters in the address', async ({ page }) => {
+  await start(page)
+  await goTo(page, 'Library')
+  await page.getByRole('tab', { name: 'Disciplines' }).click()
+  await expect(page.getByText('1 to 50 of 1841')).toBeVisible()
+
+  const filters = await openFilters(page)
+  await filters.locator('summary', { hasText: 'Federation' }).click()
+  await filters.getByRole('checkbox', { name: /^ISSF \(/ }).check()
+  await filters.locator('summary', { hasText: 'Distance' }).click()
+  await filters.getByRole('checkbox', { name: /^50 m \(/ }).check()
+  await expect(page).toHaveURL(/kind=disciplines.*federation=issf.*distance=50/)
+  if (await page.getByRole('dialog').isVisible()) await page.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Search disciplines' }).fill('3 positions')
+  await expect(page).toHaveURL(/q=3/)
+  const address = page.url()
+
+  const list = page.getByRole('list', { name: 'Found disciplines' })
+  const first = list.getByRole('link').first()
+  const name = (await first.textContent()) ?? ''
+  expect(name).toMatch(/3 positions/i)
+  await first.click()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: '50m Rifle Target' }).first().click()
+  await expect(page.getByRole('group', { name: 'Face 50m Rifle Target' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Disciplines \(\d+\)$/ })).toBeVisible()
+
+  // Back twice is the list as it was, and so is the link at the top of the page
+  await page.goBack()
+  await page.goBack()
+  await expect(page).toHaveURL(address)
+  await expect(page.getByRole('textbox', { name: 'Search disciplines' })).toHaveValue('3 positions')
+  await list.getByRole('link').first().click()
+  await page.getByRole('main').getByRole('link', { name: 'Library' }).click()
+  await expect(page).toHaveURL(address)
+
+  // the address alone gives the same list
+  await page.reload()
+  await expect(list.getByRole('link').first()).toHaveText(name)
+})
+
+test('the plain list of disciplines loads no cartridges, one opened from a cartridge does', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => asked.push(r.url()))
+  const cartridgeFiles = () => asked.filter((url) => /\/assets\/cartridge(s|-rules)-[^/]*\.js$/.test(url))
+  await page.goto('./#/library?kind=disciplines')
+  await expect(page.getByText('1 to 50 of 1841')).toBeVisible()
+  expect(cartridgeFiles()).toEqual([])
+  await page.goto('./#/library?kind=disciplines&cartridge=9-mm-luger')
+  await expect(page.getByText('1 to 50 of 304')).toBeVisible()
+  expect(cartridgeFiles().length).toBeGreaterThan(0)
+})
+
+test('the last item of an unfiltered list can be reached', async ({ page }) => {
+  await page.goto('./#/library?kind=disciplines')
+  await expect(page.getByText('1 to 50 of 1841')).toBeVisible()
+  const pages = page.getByRole('navigation', { name: 'Pages' })
+  await pages.getByRole('button', { name: 'Next page' }).click()
+  await expect(page.getByText('51 to 100 of 1841')).toBeVisible()
+  await pages.getByRole('button', { name: 'Page 37' }).click()
+  await expect(page.getByText('1801 to 1841 of 1841')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Found disciplines' }).getByRole('listitem')).toHaveCount(41)
+  await expect(page).toHaveURL(/page=37/)
+  await page.goBack()
+  await expect(page.getByText('51 to 100 of 1841')).toBeVisible()
+})
+
+test('a federation has its site, its rules and the lists of what it has', async ({ page }) => {
+  await page.goto('./#/library?kind=federations')
+  await page.getByRole('textbox', { name: 'Search federations' }).fill('issf')
+  await page.getByRole('list', { name: 'Found federations' }).getByRole('link').first().click()
+  const links = page.getByRole('link', { name: /opens in a new tab/ })
+  await expect(links).toHaveCount(2)
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('href', /^https:/)
+    await expect(link).toHaveAttribute('target', '_blank')
+  }
+  await page
+    .getByRole('row', { name: /^Disciplines/ })
+    .getByRole('link')
+    .click()
+  await expect(page).toHaveURL(/kind=disciplines&federation=issf/)
+  await expect(page.getByRole('list', { name: 'Found disciplines' }).getByRole('link').first()).toBeVisible()
+})
+
+test('a record the catalogue does not have says so', async ({ page }) => {
+  for (const [path, text] of [
+    ['faces', 'This target face is not in the catalogue.'],
+    ['disciplines', 'This discipline is not in the catalogue.'],
+    ['federations', 'This federation is not in the catalogue.'],
+  ] as const) {
+    await page.goto(`./#/library/${path}/none`)
+    await expect(page.getByRole('heading', { name: text })).toBeVisible()
+  }
+})
+
+test('a search typed into the address stays as typed, and an unknown parameter is no filter', async ({ page }) => {
+  await page.goto('./#/library?kind=disciplines&q=1.10&foo=bar')
+  await expect(page.getByRole('textbox', { name: 'Search disciplines' })).toHaveValue('1.10')
+  const filters = await openFilters(page)
+  await expect(filters.getByRole('button', { name: 'Clear filters' })).toBeDisabled()
+})
+
+test('says that the catalogue did not load, and loads it on a second try', async ({ page }) => {
+  const data = /\/assets\/(cartridges|target-faces|disciplines|federations)-[^/]*\.js$/
+  await page.route(data, (route) => route.abort())
+  const notice = page.getByRole('alert').filter({ hasText: 'The catalogue could not be loaded.' })
+  for (const path of [
+    'library',
+    'library?kind=disciplines',
+    'library/cartridges/308-win',
+    'library/faces/issf-10m-air-rifle',
+    'library/disciplines/issf-50m-rifle-prone',
+    'library/federations/issf',
+  ]) {
+    await page.goto(`./#/${path}`)
+    await expect(notice).toBeVisible()
+    await expect(page.getByText('Not loaded').first()).toBeVisible()
+    await expect(page.getByText('Loading…')).toHaveCount(0)
+  }
+  // there are none yet
+  await expect(notice).not.toContainText('Your sessions')
+  // a screen without catalogue records has no notice
+  await page.goto('./#/settings')
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+  await expect(notice).toHaveCount(0)
+
+  await goTo(page, 'Sessions')
+  await startSession(page)
+  await expect(notice).toContainText('Your sessions are still on this device.')
+  await openDetails(page, 'next')
+  await expect(page.getByRole('button', { name: /^Cartridge.*Not loaded/ })).toBeDisabled()
+
+  await page.goto('./#/library/cartridges/308-win')
+  await page.unroute(data)
+  await notice.getByRole('button', { name: 'Reload the app' }).click()
+  await expect(page.getByRole('row', { name: 'L3 Case length 51.18 mm' })).toBeVisible()
+  await expect(notice).toHaveCount(0)
+})
+
+test('Back returns to the row, also on a later page of a filtered list', async ({ page }) => {
+  for (const list of ['library', 'library?kind=disciplines&federation=bds&page=2']) {
+    await page.goto(`./#/${list}`)
+    const row = page.getByRole('main').getByRole('listitem').nth(35).getByRole('link')
+    await row.scrollIntoViewIfNeeded()
+    const name = (await row.textContent()) ?? ''
+    const before = await page.evaluate(() => window.scrollY)
+    expect(before).toBeGreaterThan(500)
+    await row.click()
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+    await page.goBack()
+    await expect(row).toBeInViewport()
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(5)
+  }
+})

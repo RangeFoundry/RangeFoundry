@@ -1,0 +1,185 @@
+/** What the tests of the photo screen share. */
+import { AxeBuilder } from '@axe-core/playwright'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { goToGroup, newPhoto, openSetup, readQuestion, setupRow } from './app.ts'
+import type { PhotoFile } from './photos.ts'
+
+/** Shows the ways to a new photo for Group 1 of the first session, which has five shots on the 50 m rifle face and a .308 cartridge. */
+export async function openPhoto(page: Page): Promise<void> {
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  await goToGroup(page)
+  await newPhoto(page)
+}
+
+export async function pick(page: Page, file: PhotoFile): Promise<void> {
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose photo' }).click()
+  await (await chooser).setFiles(file)
+}
+
+export const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
+export const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
+export const add = (page: Page) => page.getByRole('button', { name: /^(Save|Replace with) \d+ shots?$/ })
+
+/** The open photo with what it is asked and what it goes by; the setup and the values of the group are above it. */
+export const screen = (page: Page) => page.getByRole('group', { name: 'Check the holes' })
+
+/** The line under the photo that says what the scale and the size of the holes come from. */
+export const scaleRow = (page: Page) => page.locator('.fold-head').filter({ hasText: 'Scale and holes' })
+
+/** Shows what is under that line. */
+export async function openScale(page: Page): Promise<Locator> {
+  await expect(scaleRow(page)).toBeVisible({ timeout: 30_000 })
+  // where the scale is missing or a guess it stands open, and is no button
+  if ((await scaleRow(page).getAttribute('aria-expanded')) === 'false') await scaleRow(page).click()
+  return page.locator('.mantine-Paper-root').filter({ has: scaleRow(page) })
+}
+
+/** What the scale comes from, in full. */
+export async function expectScale(page: Page, text: string | RegExp): Promise<void> {
+  await expect((await openScale(page)).getByText(text)).toBeVisible({ timeout: 30_000 })
+}
+
+export async function setScaleByHand(page: Page): Promise<void> {
+  await (await openScale(page)).getByRole('button', { name: 'Set scale by hand' }).click()
+}
+
+/** The face in the setup of the group: on a phone the one row that names the whole setup. */
+export const setupFace = (page: Page): Locator =>
+  page
+    .getByRole('group', { name: 'Setup' })
+    .getByRole('button', { name: /^Target face/ })
+    .or(setupRow(page))
+
+/** Opens the list of target faces from the setup of the group. */
+export async function openFaces(page: Page): Promise<Locator> {
+  await openSetup(page)
+  await page
+    .getByRole('group', { name: 'Setup' })
+    .getByRole('button', { name: /^Target face/ })
+    .click()
+  const list = page.getByRole('dialog', { name: 'Target face' })
+  await expect(list).toBeVisible()
+  await readQuestion(page)
+  return list
+}
+
+/** Searches again, for this many shots when given. */
+export async function searchAgain(page: Page, shots?: string): Promise<void> {
+  const row = await openScale(page)
+  if (shots !== undefined) await row.getByRole('textbox', { name: 'Shots on this target' }).fill(shots)
+  await row.getByRole('button', { name: 'Search again' }).click()
+}
+
+/** The question before the photo is left, with or without shots to save. */
+export const leaving = (page: Page) =>
+  page.getByRole('dialog', { name: /^(Save the shots|Discard this (photo|group))\?$/ })
+
+/** Leaves the photo without its shots; for a group that has shots nothing is asked while no mark was corrected. */
+export async function discard(page: Page): Promise<void> {
+  await screen(page)
+    .getByRole('button', { name: /^(Cancel|Keep old (shots|photo))$/ })
+    .click()
+  await readQuestion(page)
+  if (await leaving(page).isVisible()) await leaving(page).getByRole('button', { name: 'Discard' }).click()
+  await expect(photo(page)).toHaveCount(0)
+}
+
+/** Presses `button`, the one that saves unless given, and says yes where the scale is a guess. */
+export async function addMarked(page: Page, button = add(page)): Promise<void> {
+  await button.click()
+  const yes = page.getByRole('dialog').getByRole('button', { name: /^Yes, / })
+  // the question comes at once, or the photo goes
+  await expect(yes.or(page.locator('html:not(:has(.photo-check))'))).toBeVisible({ timeout: 30_000 })
+  if (!(await yes.isVisible())) return
+  await readQuestion(page)
+  await yes.click()
+}
+
+/** The words of a running search beside the photo; the veil over it has them too. */
+export const searching = (page: Page, words = 'Searching the target and the holes…') =>
+  page.locator('[aria-live]').getByText(words)
+
+export async function searched(page: Page): Promise<void> {
+  await expect(photo(page)).toBeVisible({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
+}
+
+/** Where a share of the photo's width and height lies on the screen; shows the whole photo when it is out of view. */
+export async function onScreen(page: Page, at: { x: number; y: number }): Promise<{ x: number; y: number }> {
+  const find = () =>
+    photo(page).evaluate((svg, share) => {
+      const image = svg.querySelector('image')
+      const matrix = image?.getScreenCTM()
+      if (!image || !matrix) throw new Error('the photo is not drawn')
+      const [w, h] = [Number(image.getAttribute('width')), Number(image.getAttribute('height'))]
+      const { x, y } = new DOMPoint(share.x * w, share.y * h).matrixTransform(matrix)
+      const box = svg.getBoundingClientRect()
+      return { x, y, seen: x > box.left && x < box.right && y > box.top && y < box.bottom }
+    }, at)
+  await photo(page).scrollIntoViewIfNeeded()
+  const place = await find()
+  if (place.seen) return place
+  await page.getByRole('button', { name: 'Fit photo' }).click()
+  await expect.poll(async () => (await find()).seen).toBe(true)
+  return find()
+}
+
+/** The name and the place of each mark, px from the corner of the photo, read at once: its frame changes with the room for it. */
+export const placesOf = (these: Locator): Promise<{ label: string; x: number; y: number }[]> =>
+  these.evaluateAll((els) => {
+    const all = [els[0]?.closest('svg')?.querySelector('g:has(> image)'), ...els].map((e) => {
+      const { e: x, f: y } = new DOMMatrix(e ? getComputedStyle(e).transform : undefined)
+      return { label: e?.getAttribute('aria-label') ?? '', x, y }
+    })
+    const [corner = { x: 0, y: 0 }, ...marked] = all
+    return marked.map(({ label, x, y }) => ({ label, x: Math.round(x - corner.x), y: Math.round(y - corner.y) }))
+  })
+
+/** Taps the photo at a share of its width and height. */
+export async function tap(page: Page, at: { x: number; y: number }): Promise<void> {
+  const { x, y } = await onScreen(page, at)
+  const box = await photo(page).boundingBox()
+  if (!box) throw new Error('the photo has no box')
+  // waits for a sheet over it to be gone
+  await photo(page).click({ position: { x: x - box.x, y: y - box.y } })
+}
+
+/** Deletes every mark, by keyboard. */
+export async function deleteMarks(page: Page): Promise<void> {
+  while ((await marks(page).count()) > 0) {
+    await marks(page).first().focus()
+    await page.keyboard.press('Delete')
+  }
+}
+
+export async function expectAxe(page: Page, name: string): Promise<void> {
+  // the name of a button under the pointer fades in
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(300)
+  // a row half under the bar would count as too small
+  await page.evaluate(() => scrollTo(0, 0))
+  const still = await page.addStyleTag({ content: '.photo-check-bar { position: static !important; }' })
+  const scan = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  await still.evaluate((e) => void e.parentNode?.removeChild(e))
+  expect(scan.violations.map((v) => `${name}: ${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual(
+    [],
+  )
+  const low = await page
+    .locator(':is(main, .photo-check) :is(button, input[type="text"], input:not([type])):visible')
+    .evaluateAll((els) =>
+      els
+        // one in the strip takes taps on all of its cell
+        .map((e) => {
+          const around = Number.parseFloat(getComputedStyle(e, '::after').height) || 0
+          return [e.textContent, Math.max(around, e.getBoundingClientRect().height)] as const
+        })
+        .filter(([, h]) => h < 44),
+    )
+  expect(low, `${name}: controls under 44 px`).toEqual([])
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBeLessThanOrEqual(0)
+}

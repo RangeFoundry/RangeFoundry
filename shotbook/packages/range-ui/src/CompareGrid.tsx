@@ -1,0 +1,471 @@
+import { Stack, Switch, Table, Text, VisuallyHidden } from '@mantine/core'
+import { formatNumber, formatQuantity } from '@rangefoundry/locale-format'
+import {
+  type Cell,
+  compare,
+  type Metric,
+  onlyDifferences,
+  type Row,
+  readsLow,
+  type StrayShot,
+  type Summary,
+} from '@rangefoundry/session-stats'
+import { addEnglish, enCompare, type TextKey, type Translate } from '@rangefoundry/shotbook-texts'
+import { type ReactElement, type ReactNode, useState } from 'react'
+import { fixedColumn } from './fixed-column.ts'
+import { type Display, forSizes, shownTo, signed } from './format.ts'
+import { useText } from './text.ts'
+
+addEnglish(enCompare)
+
+/** One compared group or session; the first is baseline A. */
+export interface Subject {
+  label: string
+  summary: Summary
+  /** Its score is from the hole of an event while a cartridge waits to be confirmed. */
+  cartridgeOpen?: boolean
+  /** None of its groups can be worked out, which the caller says. */
+  failed?: boolean
+}
+
+export interface CompareGridProps {
+  /** 2 to 4 subjects, baseline A first. */
+  subjects: readonly Subject[]
+  display: Display
+  /** The stray shots that shown differences rest on or that make a value much larger, by the index of their subject. */
+  strays?: readonly StrayShot[] | undefined
+  /** One more line of how the values are worked out. */
+  note?: string | undefined
+  /** Stands between what the shots can tell and the values. */
+  picture?: ReactNode
+}
+
+const names = {
+  shotCount: 'stat.shots',
+  score: 'stat.pointsPerShot',
+  scoreTenths: 'stat.pointsPerShot',
+  extremeSpread: 'stat.extremeSpread',
+  meanRadius: 'stat.meanRadius',
+  cep: 'stat.cep',
+  velocityMean: 'stat.velocityMean',
+  velocitySd: 'stat.velocitySd',
+  velocityEs: 'stat.velocityEs',
+} as const satisfies Readonly<Record<Metric, TextKey>>
+
+/** What a difference in each tested value means, below A and above it. */
+const directions = {
+  cep: ['compare.cep.less', 'compare.cep.more'],
+  velocityMean: ['compare.velocityMean.less', 'compare.velocityMean.more'],
+  velocitySd: ['compare.velocitySd.less', 'compare.velocitySd.more'],
+} as const satisfies Partial<Record<Metric, readonly [less: TextKey, more: TextKey]>>
+
+const isTested = (m: Metric): m is keyof typeof directions => m in directions
+
+const quantity = { angle: 'correction', length: 'length', velocity: 'velocity' } as const
+
+/** What stands behind the name of a row: sizes in the length or the correction unit, velocities in the velocity unit, a score in tenths as such; none for a count. */
+function unitOf({ kind, metric }: Pick<Row, 'kind' | 'metric'>, d: Display, t: Translate): string {
+  if (metric === 'scoreTenths') return t('score.inTenths')
+  return kind === 'count' ? '' : d.units[quantity[kind]].symbol
+}
+
+/** A value of a row in its unit, without the symbol; a count as it is, points per shot to the hundredth. */
+function valueText({ kind, metric }: Row, d: Display, x: number): string {
+  if (kind === 'count') return formatNumber(x, metric === 'shotCount' ? 0 : 2, d.language)
+  if (metric === 'velocitySd') return formatNumber(d.units.velocity.fromSi(x), 1, d.language)
+  return formatQuantity(quantity[kind], d.units, x, d.language)
+}
+
+const shadeOf = (cell: Cell | undefined) => ({
+  background: cell?.meaningful ? 'var(--mantine-primary-color-light)' : undefined,
+  fontVariantNumeric: 'tabular-nums',
+  whiteSpace: 'nowrap' as const,
+})
+
+/** The difference to A with its sign, in the unit of its row. */
+function Delta({ row, cell, d }: { row: Row; cell: Cell | undefined; d: Display }): ReactElement {
+  const t = useText()
+  if (cell?.delta === undefined) return <>–</>
+  return (
+    <>
+      {signed(valueText(row, d, cell.delta))}
+      {cell.meaningful && <VisuallyHidden> {t('compare.meaningful')}</VisuallyHidden>}
+    </>
+  )
+}
+
+/** The rows with a value to show for the points; `inTenths`: all that have points count tenths, so the whole rings are left out, else the tenths stand small below them. */
+function rowsOf(subjects: readonly Subject[]): { all: Row[]; inTenths: boolean } {
+  const summaries = subjects.map((s) => s.summary)
+  const inTenths = summaries.every((s) => s.score === undefined || s.countsTenths === true)
+  const all = compare(summaries).filter(({ metric, cells }) =>
+    metric === 'score' ? !inTenths : metric !== 'scoreTenths' || cells.some((c) => c.value !== undefined),
+  )
+  return { all, inTenths }
+}
+
+/** The values of a metric: the unit beside its name, so the columns fit a phone 320 px wide; the difference of two subjects in a column of its own, of more under each value. */
+function MetricRow(props: { row: Row; subjects: readonly Subject[]; d: Display; inTenths: boolean }): ReactElement {
+  const { row, subjects, d, inTenths } = props
+  // smaller, as it only stands by the row above
+  const minor = row.metric === 'scoreTenths' && !inTenths
+  const t = useText()
+  const two = subjects.length === 2
+  const unit = unitOf(row, d, t)
+  return (
+    <Table.Tr {...(minor && { fz: 'xs', c: 'dimmed' })}>
+      <Table.Th scope="row" pl={0} fz="clamp(0.75rem, 3.75vw, 0.875rem)" style={fixedColumn}>
+        {/* two lines at most: the name, then its unit */}
+        <Text span inherit style={{ whiteSpace: 'nowrap' }}>
+          {t(names[row.metric])}
+        </Text>
+        {unit && (
+          <>
+            {' '}
+            <Text span inherit style={{ whiteSpace: 'nowrap' }}>
+              ({unit})
+            </Text>
+          </>
+        )}
+      </Table.Th>
+      {row.cells.map((c, i) => (
+        <Table.Td key={subjects[i]?.label} style={shadeOf(two ? undefined : c)}>
+          {c.value === undefined ? (
+            '–'
+          ) : (
+            <Text span inherit fw={minor ? 400 : 700}>
+              {valueText(row, d, c.value)}
+            </Text>
+          )}
+          {!two && c.delta !== undefined && (
+            <Text fz="clamp(0.75rem, 3.5vw, 0.875rem)" c="dimmed" component="span" display="block">
+              <Delta row={row} cell={c} d={d} />
+            </Text>
+          )}
+        </Table.Td>
+      ))}
+      {two && (
+        <Table.Td style={shadeOf(row.cells[1])}>
+          <Delta row={row} cell={row.cells[1]} d={d} />
+        </Table.Td>
+      )}
+    </Table.Tr>
+  )
+}
+
+/** Whether one has only shots and the other only velocities, so no number of shots makes them comparable. */
+function nothingShared(a: Summary, b: Summary): boolean {
+  const [shotsA, shotsB] = [a.shotCount.value > 0, b.shotCount.value > 0]
+  const [speedsA, speedsB] = [(a.velocityCount ?? 0) > 0, (b.velocityCount ?? 0) > 0]
+  return shotsA !== shotsB && speedsA !== speedsB && shotsA !== speedsA
+}
+
+/** Whether the shots of `s` would give it a size to compare, had each group its distance. */
+const hasSize = (s: Summary) => s.cep !== undefined || s.noDistance === true
+
+/** What the tests say of subject `i` against A: the names of the metrics by their outcome. */
+function outcomeOf(t: Translate, rows: readonly Row[], subjects: readonly Subject[], i: number) {
+  const [a, s] = [subjects[0], subjects[i]]
+  const metricsWhere = (is: (c: Cell) => boolean | undefined) =>
+    rows.filter((r) => is(r.cells[i] ?? {})).map((r) => t(names[r.metric]))
+  const few = metricsWhere((c) => c.tooFew)
+  const differs = rows.flatMap((r) => {
+    const { meaningful, delta = 0 } = r.cells[i] ?? {}
+    if (!meaningful) return []
+    const name = t(names[r.metric])
+    if (!isTested(r.metric)) return [name]
+    return [`${name} (${t(directions[r.metric][delta < 0 ? 0 : 1])})`]
+  })
+  const same = metricsWhere((c) => c.meaningful === false && !c.tooFew)
+  const equal = metricsWhere((c) => c.noSpread)
+  const untested = few.length + differs.length + same.length + equal.length === 0
+  const apart = untested && a !== undefined && s !== undefined && nothingShared(a.summary, s.summary)
+  const both = a && s ? [a.summary, s.summary] : []
+  const lacksDistance = both.some((x) => x.noDistance) && both.every(hasSize)
+  // nothing tested at all is too few shots as well, a CEP takes two, unless only a distance is missing
+  // where the size could be told or there is none, the lines say which values could not
+  const isFew = few.length > 0 && (same.length === 0 || few.includes(t(names.cep)))
+  const unclear = differs.length === 0 && (isFew || (untested && !apart && !lacksDistance))
+  return { name: s?.label ?? '', few, differs, same, equal, apart, unclear }
+}
+
+type Outcome = ReturnType<typeof outcomeOf>
+
+/** A hint for each stray shot, with the differences that rest on it; with more than two subjects also whose they are: "CEP (B, C)". */
+function strayLines(t: Translate, strays: readonly StrayShot[], subjects: readonly Subject[]): string[] {
+  const shots = Map.groupBy(strays, (s) => `${s.of} ${s.group.id} ${s.velocity} ${s.number}`)
+  return [...shots.values()].flatMap((ofShot) => {
+    const [first] = ofShot
+    if (!first) return []
+    const values = [...Map.groupBy(ofShot, (s) => s.metric)].map(([metric, of]) => {
+      const labels = of.map((s) => subjects[s.subject ?? 0]?.label).join(', ')
+      return subjects.length > 2 ? `${t(names[metric])} (${labels})` : t(names[metric])
+    })
+    return t(first.velocity ? 'compare.strayVelocity' : 'compare.strayShot', {
+      values: values.join(', '),
+      n: first.number,
+      group: first.group.name || t('group.unnamed'),
+      label: subjects[first.of]?.label ?? '',
+    })
+  })
+}
+
+/** A hint for each stray shot that makes a value much larger where no difference is shown. */
+const enlargingLines = (t: Translate, strays: readonly StrayShot[], subjects: readonly Subject[]): string[] =>
+  strays.map((s) =>
+    t(s.velocity ? 'compare.enlargingVelocity' : 'compare.enlargingShot', {
+      value: t(names[s.metric]),
+      n: s.number,
+      group: s.group.name || t('group.unnamed'),
+      label: subjects[s.of]?.label ?? '',
+    }),
+  )
+
+/** What the tests say of each subject against A, in plain words; a missing distance and too few shots come first, and no difference is claimed while they are. */
+function Verdict({
+  rows,
+  subjects,
+  strays,
+}: {
+  rows: readonly Row[]
+  subjects: readonly Subject[]
+  strays: readonly StrayShot[]
+}): ReactElement {
+  const t = useText()
+  const found = subjects.slice(1).map((_, i) => outcomeOf(t, rows, subjects, i + 1))
+  const list = (of: readonly Outcome[]) => t.list(of.map((s) => s.name))
+  // subjects with the same values share a line, so four picks do not fill a phone
+  const lineEach = (
+    of: readonly Outcome[],
+    valuesOf: (s: Outcome) => string,
+    textOf: (name: string, values: string, n: number) => string,
+  ) =>
+    [...new Set(of.map(valuesOf))]
+      .filter((values) => values !== '')
+      .map((values) => {
+        const alike = of.filter((s) => valuesOf(s) === values)
+        return textOf(list(alike), values, alike.length)
+      })
+  const noDistance = subjects.filter((s) => s.summary.noDistance).map((s) => s.label)
+  // a group that cannot be worked out lacks no shots
+  const unclear = found.filter((s, i) => s.unclear && !subjects[0]?.failed && !subjects[i + 1]?.failed)
+  const apart = found.filter((s) => s.apart)
+  const differ = found.filter((s) => s.differs.length > 0)
+  const same = found.filter((s) => s.differs.length === 0 && !s.unclear)
+  const lines = [
+    ...(noDistance.length > 0 ? [t('compare.noDistance', { name: t.list(noDistance) })] : []),
+    ...(unclear.length > 0 ? [t('compare.cannotTell', { others: list(unclear) })] : []),
+    ...lineEach(
+      found.filter((s) => !s.unclear),
+      (s) => s.few.join(', '),
+      (name, values) => t('compare.cannotTellIn', { name, values }),
+    ),
+    ...(apart.length > 0 ? [t('compare.nothingShared', { name: list(apart) })] : []),
+    ...lineEach(
+      found,
+      (s) => s.equal.join(', '),
+      (name, values) => t('compare.noSpread', { name, values }),
+    ),
+    ...lineEach(
+      differ,
+      (s) => s.differs.join(', '),
+      (name, values, n) => t('compare.differs', { name, values, n }),
+    ),
+    ...strayLines(
+      t,
+      strays.filter((s) => s.subject !== undefined),
+      subjects,
+    ),
+    ...lineEach(
+      same,
+      (s) => t.list(s.same),
+      (others, values) => t('compare.noneShown', { others, values }),
+    ),
+    ...enlargingLines(
+      t,
+      strays.filter((s) => s.subject === undefined),
+      subjects,
+    ),
+  ]
+  return (
+    <Stack gap={4} mb="xs" fw={700}>
+      {lines.map((line) => (
+        <Text key={line} inherit>
+          {line}
+        </Text>
+      ))}
+    </Stack>
+  )
+}
+
+/** The names of the metrics with a cell that `is` so; with more than two subjects also whose cells: "CEP (B, C)". */
+function named(
+  t: Translate,
+  rows: readonly Row[],
+  subjects: readonly Subject[],
+  is: (c: Cell) => boolean | undefined,
+): string {
+  // the points stand in two rows, but have one name
+  return [...Map.groupBy(rows, (r) => t(names[r.metric]))]
+    .flatMap(([name, alike]) => {
+      const labels = subjects.flatMap((s, i) => (alike.some((r) => is(r.cells[i] ?? {})) ? [s.label] : []))
+      if (labels.length === 0) return []
+      return [subjects.length > 2 ? `${name} (${labels.join(', ')})` : name]
+    })
+    .join(', ')
+}
+
+/** What the differences do and do not show: no result is claimed for a value that was not tested or has too few shots. */
+function Notes({
+  rows,
+  subjects,
+  d,
+}: {
+  rows: readonly Row[]
+  subjects: readonly Subject[]
+  d: Display
+}): ReactElement {
+  const t = useText()
+  const outcomes = rows.filter((r) => r.metric !== 'shotCount')
+  const tooFew = named(t, outcomes, subjects, (c) => c.tooFew)
+  const same = named(t, outcomes, subjects, (c) => c.meaningful === false && !c.tooFew)
+  const unequal = named(t, outcomes, subjects, (c) => c.unequalShots)
+  // the difference that would have shown differs by subject
+  const above = rows
+    .find((r) => r.metric === 'velocityMean')
+    ?.cells.flatMap((c, i) => {
+      if (c.shownAbove === undefined || c.tooFew) return []
+      const text = shownTo('velocity', d, c.shownAbove, 1)
+      return [subjects.length > 2 ? `${text} (${subjects[i]?.label})` : text]
+    })
+    .join(', ')
+  // of several groups together the CEP hardly reads low, so a single small group has the wider note
+  const lows = subjects.map((s) => s.summary).filter((s) => s.groupSizes?.some(readsLow))
+  const low = lows.find((s) => s.groupSizes?.length === 1) ?? lows[0]
+  const untested = named(t, outcomes, subjects, (c) => c.delta !== undefined && c.meaningful === undefined && !c.tooFew)
+  return (
+    <Stack gap={4}>
+      {tooFew && (
+        <Text size="sm">
+          {t('compare.tooFew', { values: tooFew })} {t('compare.tooFewMeans')}
+        </Text>
+      )}
+      {unequal && <Text size="sm">{t('compare.unequal', { values: unequal })}</Text>}
+      {same && (
+        <Text size="sm">
+          {t('compare.same', { values: same })}
+          {above && ` ${t('compare.sameAbove', { difference: above })}`}
+        </Text>
+      )}
+      {untested && <Text size="sm">{t('compare.untested', { values: untested })}</Text>}
+      {low && <Text size="sm">{t(low.groupSizes?.length === 1 ? 'stat.readsLow' : 'compare.radiusReadsLow')}</Text>}
+      {rows.some((r) => r.metric === 'extremeSpread' && r.cells.some((c) => c.delta !== undefined)) && (
+        <Text size="sm">{t('compare.whyUntested')}</Text>
+      )}
+      <Text size="sm" c="dimmed">
+        {t('compare.shaded')}
+      </Text>
+    </Stack>
+  )
+}
+
+/** The heading of a subject's column; a phone has no room for the word baseline, and the sentences above name A as well. */
+function SubjectHead({ label, baseline }: { label: string; baseline: boolean }): ReactElement {
+  const t = useText()
+  if (!baseline) return <Table.Th scope="col">{label}</Table.Th>
+  const full = t('compare.baseline', { name: label })
+  return (
+    <Table.Th scope="col" aria-label={full}>
+      <Text span inherit hiddenFrom="xs">
+        {label}
+      </Text>
+      <Text span inherit visibleFrom="xs">
+        {full}
+      </Text>
+    </Table.Th>
+  )
+}
+
+/** A sentence under the table that is true of `subjects` alone; nothing where it is of none. */
+const Of = ({ subjects, says }: { subjects: readonly Subject[]; says: string }) =>
+  subjects.length > 0 && (
+    <Text size="sm" mt="xs">
+      {subjects.map((s) => s.label).join(', ')}: {says}
+    </Text>
+  )
+
+/** 2 to 4 groups or sessions against baseline A: first what the shots can tell, then the values with their differences, shaded where a test finds one; how it is worked out is folded away. */
+export function CompareGrid({ subjects, display, strays = [], note, picture }: CompareGridProps): ReactElement {
+  const t = useText()
+  const [differencesOnly, setDifferencesOnly] = useState(false)
+  const { all, inTenths } = rowsOf(subjects)
+  const rows = differencesOnly ? onlyDifferences(all) : all
+  const [a, b] = subjects
+  return (
+    <div>
+      <Verdict rows={all} subjects={subjects} strays={strays} />
+      {picture}
+      {all.some((r) => r.kind === 'angle' && r.cells.some((c) => c.value !== undefined)) && (
+        <Text size="sm" c="dimmed" mb="xs">
+          {t('compare.angles')}
+        </Text>
+      )}
+      <Table.ScrollContainer
+        pos="relative"
+        type="native"
+        minWidth={0}
+        tabIndex={0}
+        role="region"
+        aria-label={t('compare.compared')}
+      >
+        <Table striped={false} verticalSpacing={8} horizontalSpacing={4} fz="clamp(0.875rem, 4vw, 0.9375rem)">
+          <Table.Thead fz="xs">
+            <Table.Tr>
+              <Table.Th scope="col" pl={0} style={fixedColumn}>
+                {t('compare.value')}
+              </Table.Th>
+              {subjects.map((s, i) => (
+                <SubjectHead key={s.label} label={s.label} baseline={i === 0} />
+              ))}
+              {subjects.length === 2 && (
+                <Table.Th scope="col" style={{ whiteSpace: 'nowrap' }}>
+                  {b?.label} − {a?.label}
+                </Table.Th>
+              )}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map((row) => (
+              <MetricRow key={row.metric} {...{ row, subjects, inTenths }} d={forSizes(display)} />
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Of subjects={subjects.filter((s) => s.cartridgeOpen)} says={t('score.cartridgeOpen')} />
+      <Of subjects={subjects.filter((s) => s.summary.mixedCartridges)} says={t('stat.mixedCartridges')} />
+      <Switch
+        size="md"
+        mt="sm"
+        // the hidden input lies over the whole line, so all of its 44 px is the target
+        styles={{ body: { minHeight: 'calc(44px)', alignItems: 'center' }, input: { zIndex: 1, cursor: 'pointer' } }}
+        label={t('compare.onlyDifferences')}
+        checked={differencesOnly}
+        onChange={(e) => setDifferencesOnly(e.currentTarget.checked)}
+      />
+      <details>
+        <summary style={{ padding: '12px 0', cursor: 'pointer' }}>{t('compare.how')}</summary>
+        <Notes rows={all} subjects={subjects} d={display} />
+        {all.some((r) => r.metric === 'cep' && r.cells.some((c) => c.value !== undefined)) && (
+          <Text size="sm" c="dimmed" mt={4}>
+            {t('stat.cepMeaning')}
+          </Text>
+        )}
+        {note && (
+          <Text size="sm" c="dimmed" mt={4}>
+            {note}
+          </Text>
+        )}
+      </details>
+    </div>
+  )
+}

@@ -1,0 +1,225 @@
+{
+  "format": "shotbook",
+  "version": 1,
+  "sessions": [
+    {
+      "id": "s1",
+      "date": "2026-11-14",
+      "place": "Club range",
+      "cartridgeId": "308-win",
+      "distance": 100,
+      "conditions": {
+        "temperature": 281.15,
+        "wind": "light, from the left"
+      },
+      "notes": "Load A, new barrel.",
+      "groups": [
+        {
+          "id": "g1",
+          "name": "Group 1",
+          "faceId": "issf-50m-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.004,
+              "y": 0.006,
+              "velocity": 805,
+              "coldBore": true
+            },
+            {
+              "x": 0.009,
+              "y": 0.002,
+              "velocity": 812
+            },
+            {
+              "x": 0.002,
+              "y": -0.003,
+              "velocity": 808
+            },
+            {
+              "x": 0.007,
+              "y": 0.008,
+              "velocity": 815
+            },
+            {
+              "x": -0.001,
+              "y": 0.004,
+              "velocity": 810
+            }
+          ],
+          "step": {
+            "label": "Charge (gr)",
+            "value": 41.8
+          }
+        },
+        {
+          "id": "g2",
+          "name": "Group 2",
+          "faceId": "issf-50m-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": -0.006,
+              "y": 0.003,
+              "velocity": 809,
+              "coldBore": true
+            },
+            {
+              "x": -0.002,
+              "y": 0.009,
+              "velocity": 811
+            },
+            {
+              "x": 0.001,
+              "y": 0.001,
+              "velocity": 806
+            },
+            {
+              "x": -0.004,
+              "y": -0.002,
+              "velocity": 813
+            },
+            {
+              "x": 0.003,
+              "y": 0.005,
+              "velocity": 812
+            }
+          ],
+          "step": {
+            "label": "Charge (gr)",
+            "value": 42.2
+          }
+        },
+        {
+          "id": "g5",
+          "name": "Group 3",
+          "faceId": "issf-50m-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.003,
+              "y": 0.002,
+              "velocity": 824
+            },
+            {
+              "x": -0.004,
+              "y": 0.005,
+              "velocity": 829
+            },
+            {
+              "x": 0.006,
+              "y": -0.003,
+              "velocity": 826
+            },
+            {
+              "x": -0.002,
+              "y": -0.006,
+              "velocity": 831
+            },
+            {
+              "x": 0.001,
+              "y": 0.004,
+              "velocity": 827
+            }
+          ],
+          "step": {
+            "label": "Charge (gr)",
+            "value": 42.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "date": "2026-12-05",
+      "place": "Club range",
+      "cartridgeId": "308-win",
+      "distance": 100,
+      "groups": [
+        {
+          "id": "g3",
+          "name": "Group 1",
+          "faceId": "issf-50m-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.012,
+              "y": -0.004,
+              "velocity": 802,
+              "coldBore": true
+            },
+            {
+              "x": -0.009,
+              "y": 0.008,
+              "velocity": 820
+            },
+            {
+              "x": 0.003,
+              "y": 0.014,
+              "velocity": 798
+            },
+            {
+              "x": -0.007,
+              "y": -0.01,
+              "velocity": 825
+            },
+            {
+              "x": 0.01,
+              "y": 0.006,
+              "velocity": 809
+            }
+          ]
+        },
+        {
+          "id": "g4",
+          "name": "Group 2",
+          "faceId": "issf-50m-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": -0.011,
+              "y": 0.002,
+              "velocity": 815,
+              "coldBore": true
+            },
+            {
+              "x": 0.006,
+              "y": -0.012,
+              "velocity": 801
+            },
+            {
+              "x": 0.014,
+              "y": 0.009,
+              "velocity": 822
+            },
+            {
+              "x": -0.003,
+              "y": 0.013,
+              "velocity": 804
+            },
+            {
+              "x": 0.002,
+              "y": -0.006,
+              "velocity": 818
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

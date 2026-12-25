@@ -1,0 +1,500 @@
+/** The open photo in the place of the target of its group: its marks to check and correct, what it goes by, and the button that saves the shots. */
+import { ActionIcon, Alert, Button, Group, Stack, Text } from '@mantine/core'
+import { counted, foundNothing, placer } from '@rangefoundry/photo-marks'
+import type { TargetFace } from '@rangefoundry/range-catalog'
+import {
+  type ChoiceSection,
+  type EditMode,
+  LineIcon,
+  ModeSwitch,
+  modeKeys,
+  NameTip,
+  onKeys,
+  type PhotoMark,
+  PhotoMarkIcon,
+  PhotoView,
+  shownPlace,
+  useText,
+} from '@rangefoundry/range-ui'
+import type { Shot, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { Point } from '@rangefoundry/shot-groups'
+import type { Message } from '@rangefoundry/shotbook-texts'
+import { Fragment, type ReactElement, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useGroupLayout } from '../layout.ts'
+import { PhotoDrop } from '../PhotoDrop.tsx'
+import { useSettings } from '../settings.tsx'
+import { Confirm } from '../ui.tsx'
+import type { MarkSteps } from '../undo.tsx'
+import { LeftOut, type SavedSoFar, SaveShots, type Saving, SetAim, SeveralBulls, ShareChoice } from './AddShots.tsx'
+import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
+import { ChangePhoto, Status } from './ChoosePhoto.tsx'
+import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
+import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
+import { ScaleByHand } from './ScaleByHand.tsx'
+import { holePx, type PhotoState } from './use-photo.ts'
+import { Veil } from './Veil.tsx'
+
+/** Why the model did not run; what became of a late one is told as it is now. */
+function modelProblem({ found, model }: PhotoState): Message | undefined {
+  if (!found?.modelLate) return found?.modelProblem
+  if (model.loading) return { key: 'model.downloading' }
+  return model.problem ?? { key: 'model.late' }
+}
+
+/** What the search did without, and why. */
+function Notes({ p }: { p: PhotoState }): ReactElement {
+  const t = useText()
+  const problem = modelProblem(p)
+  return (
+    <>
+      {p.noCartridges && (
+        <Alert color="orange" variant="outline" p="xs">
+          {t('photo.noCartridges')}
+        </Alert>
+      )}
+      {problem && (
+        <Alert color="orange" variant="outline" p="xs">
+          {/* not the title of the alert, whose orange is too pale */}
+          <Text size="sm" fw={700}>
+            {t('photo.simpler.title')}
+          </Text>
+          {t('photo.simpler', { problem: t.message(problem) })}
+        </Alert>
+      )}
+    </>
+  )
+}
+
+/** The worst that makes the holes hard to find on this photo, and what helps; it stops nothing. */
+function QualityHints({ p, onRetake }: { p: PhotoState; onRetake: () => void }): ReactElement | null {
+  const t = useText()
+  const worst = p.found?.quality?.slice(0, 2) ?? []
+  if (worst.length === 0) return null
+  return (
+    <Alert color="orange" variant="outline" p="xs">
+      {worst.map(({ problem, n = 0 }) => (
+        <Text key={problem} size="sm" mb={4}>
+          {t(`photo.quality.${problem}`, { n })}
+        </Text>
+      ))}
+      <Button variant="default" onClick={onRetake}>
+        {t('photo.retake')}
+      </Button>
+    </Alert>
+  )
+}
+
+/** The marks as the photo draws and names them. */
+function useMarksOnPhoto(p: PhotoState, group: ShotGroup): PhotoMark[] {
+  const t = useText()
+  const { display } = useSettings()
+  const place = p.scale && placer(p.scale, group, p.marking.aim)
+  const marks = p.marking.marks.map(
+    (m, i): PhotoMark => ({
+      id: m.id,
+      x: m.x,
+      y: m.y,
+      r: m.d / 2,
+      look: m.look,
+      label: [t(`photo.mark.${m.look}`, { n: i + 1 }), ...(place ? [shownPlace(place(m), display, t)] : [])].join(': '),
+    }),
+  )
+  return p.marking.aim && !p.scale?.face ? [...marks, aimMark(p.marking.aim, p, t('target.aim'))] : marks
+}
+
+const aimMark = (aim: Point, p: PhotoState, label: string): PhotoMark => ({
+  id: 'aim',
+  ...aim,
+  r: (p.photo?.width ?? 0) / 60,
+  look: 'aim',
+  label,
+  through: true,
+})
+
+/** The mode and the selected mark; each change of mode, and each step of Undo, lets go of the mark. */
+function useMarkEditing({ marking }: PhotoState) {
+  const [mode, setMode] = useState<EditMode>('add')
+  const [selected, setSelected] = useState<string>()
+  const { future } = marking
+  const [seen, setSeen] = useState(future)
+  if (future !== seen) {
+    setSeen(future)
+    setSelected(undefined)
+  }
+  return {
+    mode,
+    setMode: (next: EditMode) => {
+      setMode(next)
+      setSelected(undefined)
+    },
+    selected,
+    setSelected,
+  }
+}
+
+const photoLabels = {
+  add: 'photo.label.marks',
+  move: 'photo.label.move',
+  delete: 'photo.label.delete',
+  aim: 'photo.label.aim',
+} as const
+
+type Editing = ReturnType<typeof useMarkEditing>
+
+/** The holes the view starts with: the face, and those found beside it. */
+const startOf = ({ scale, found }: PhotoState): Point[] | undefined =>
+  scale && !foundNothing(scale) && scale.outlines.length > 0
+    ? [...scale.outlines.flat(), ...(found?.marks ?? [])]
+    : undefined
+
+/** The photo with its marks, and what a tap or a drag does to them. */
+function MarkedPhoto(props: {
+  p: PhotoState
+  photo: NonNullable<PhotoState['photo']>
+  group: ShotGroup
+  editing: Editing
+  onChange: () => void
+}): ReactElement {
+  const { p, photo, group } = props
+  const { mode, setMode, selected, setSelected } = props.editing
+  const t = useText()
+  const marks = useMarksOnPhoto(p, group)
+  return (
+    <PhotoView
+      label={t(photoLabels[mode])}
+      mode={mode === 'aim' ? 'add' : mode}
+      src={photo.src}
+      size={photo}
+      fills
+      fitTo={startOf(p)}
+      // a tap for the aim must not take a hole beside it
+      marks={mode === 'aim' ? [] : marks}
+      selected={selected}
+      onSelect={setSelected}
+      onPlace={(at) => {
+        if (mode === 'aim') {
+          p.edit({ do: 'aim', to: at })
+          setMode('add')
+        } else p.edit({ do: 'place', at, d: holePx(p.scale, p.found?.holeSize ?? p.hole, photo) })
+      }}
+      onMove={(id, to, byKey) => p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })}
+      onDelete={(all) => {
+        const ids = all.filter((id) => id !== 'aim')
+        if (ids.length > 0) p.edit({ do: 'delete', ids })
+      }}
+      placeLabel={t(mode === 'aim' ? 'photo.placeAim' : 'photo.addMark')}
+      outlines={p.scale?.outlines}
+      over={<Veil p={p} />}
+      regions={p.found?.regions.map((r) => ({ outline: r.outline, text: t('photo.region', { n: r.holes }) }))}
+    >
+      <NameTip label={t('photo.change')}>
+        <ActionIcon
+          variant="default"
+          aria-label={t('photo.change')}
+          disabled={p.busy === 'opening'}
+          onClick={props.onChange}
+        >
+          <LineIcon path="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 9a4 4 0 1 0 0 8a4 4 0 0 0 0-8" />
+        </ActionIcon>
+      </NameTip>
+    </PhotoView>
+  )
+}
+
+/** One line: what a tap does now, or how many holes are marked and how many need a yes. */
+function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing: Editing }): ReactElement {
+  const t = useText()
+  const { marks } = p.marking
+  const i = marks.findIndex((m) => m.id === selected)
+  const ids = marks.filter((m) => m.look === 'unsure').map((m) => m.id)
+  const plain = i >= 0 ? t('photo.moveMark', { n: i + 1 }) : t(photoLabels[mode])
+  const counts = i < 0 && mode === 'add' && marks.length > 0
+  const n = counted(marks).length
+  return (
+    <Group className="photo-check-status" gap="xs" wrap="nowrap" justify="space-between">
+      <Text role="status" size="sm">
+        {counts ? (
+          <>
+            <b>{t('photo.marked', { n })}</b>{' '}
+            {ids.length === 0 ? t('photo.didYouFire', { n }) : t('photo.count.unsure', { n: ids.length })}
+          </>
+        ) : (
+          plain
+        )}
+      </Text>
+      {counts && ids.length > 0 && (
+        <Group gap={4} wrap="nowrap" flex="none">
+          <PhotoMarkIcon look="unsure" />
+          <Button variant="default" px="sm" onClick={() => p.edit({ do: 'keep', ids })}>
+            {ids.length === 1 ? t('photo.isHole') : t('photo.allHoles', { n: ids.length })}
+          </Button>
+        </Group>
+      )}
+    </Group>
+  )
+}
+
+/** What a tap does; with a mark selected, in the same place, what to do with that one. */
+function MarkTools({ p, editing }: { p: PhotoState; editing: Editing }): ReactElement {
+  const { mode, setMode, selected, setSelected } = editing
+  const t = useText()
+  const { low } = useGroupLayout()
+  const mark = p.marking.marks.find((m) => m.id === selected)
+  if (!mark)
+    return (
+      <ModeSwitch
+        value={mode}
+        // a second tap ends a tool: a tap then marks a hole again
+        onChange={(next) => setMode(next === mode ? 'add' : next)}
+        // with the rings of a face the positions count from its centre
+        aim={p.scale !== undefined && !p.scale.face}
+        vertical={low}
+      />
+    )
+  const act = (edit?: 'keep' | 'delete') => () => {
+    if (edit) p.edit({ do: edit, ids: [mark.id] })
+    setSelected(undefined)
+  }
+  return (
+    <Group className="photo-check-mark" gap={4} grow wrap="nowrap">
+      {mark.look === 'unsure' && (
+        <Button variant="light" onClick={act('keep')}>
+          {t('photo.isHole')}
+        </Button>
+      )}
+      <Button variant="default" onClick={act('delete')}>
+        {t('photo.deleteMark')}
+      </Button>
+      <Button variant="default" onClick={act()}>
+        {t('photo.done')}
+      </Button>
+    </Group>
+  )
+}
+
+/** Moves the focus to the photo when the control that had it is gone, as the sheet the photo came from, so the keyboard goes on from there. */
+function useKeptFocus(area: RefObject<HTMLDivElement | null>): (e: { target: Element }) => void {
+  const last = useRef<Element>(undefined)
+  useEffect(() => {
+    if (document.activeElement?.closest('main')) return
+    area.current?.querySelector<SVGElement>('svg[role="group"]')?.focus({ preventScroll: true })
+  }, [area])
+  useEffect(() => {
+    if (!last.current || last.current.isConnected || document.activeElement !== document.body) return
+    const photo = area.current?.querySelector<SVGElement>('svg[role="group"]')
+    ;(photo ?? area.current)?.focus({ preventScroll: true })
+  })
+  return (e) => {
+    last.current = e.target
+  }
+}
+
+/** Changes the photo, after a question when the user's corrections would go; `onChange` comes first. */
+function useChange(p: PhotoState, onChange: () => void): { ask: (photo: File) => void; question: ReactElement } {
+  const t = useText()
+  const [next, setNext] = useState<File>()
+  const [asking, setAsking] = useState(false)
+  const change = (photo: File) => {
+    onChange()
+    void p.open(photo)
+  }
+  return {
+    ask: (photo) => {
+      if (!p.corrected) return change(photo)
+      setNext(photo)
+      setAsking(true)
+    },
+    question: (
+      <Confirm
+        opened={asking}
+        title={t('photo.discard.title')}
+        text={t('photo.discard')}
+        action={t('photo.change')}
+        onConfirm={() => next && change(next)}
+        onClose={() => setAsking(false)}
+      />
+    ),
+  }
+}
+
+/** The marks as the page around the photo has them: what Save would make of them, and their steps for its Undo. */
+export interface MarksNow {
+  /** None before the scale is found, and accepted where it is a guess. */
+  shots: Shot[]
+  /** How many marks there are. */
+  n: number
+  /** The user has to accept the scale or set it. */
+  checkScale: boolean
+  /** The face they count from, while the group has none. */
+  faceId: string | undefined
+  /** None while the scale is set by hand, which has no Undo. */
+  steps: MarkSteps | undefined
+  /** What to list first for the group: the cartridges that can have made the holes, and the faces that look the same. */
+  cartridges: ChoiceSection | undefined
+  faces: ChoiceSection | undefined
+}
+
+/** Tells the page of the marks, at each change of them. */
+function useTold(props: CheckPhotoProps): void {
+  const { p, group: into, onMarks } = props
+  const t = useText()
+  const sized = useSizeList(props)
+  // as texts: the list is a new one each time
+  const [title, ids] = [sized?.title, sized?.ids.join(' ')]
+  const inOrder = useOfferOrder(p, into)
+  const alike = p.scale?.alternatives && inOrder(p.scale.alternatives)
+  const faceIds = alike?.map((f) => f.id).join(' ')
+  const { marking: now, scale: found, byHand: isByHand } = p
+  const isOpen = needsScale(p)
+  const tell = useEffectEvent(
+    (
+      {
+        marking,
+        scale,
+        byHand,
+        checkScale,
+      }: Pick<PhotoState, 'marking' | 'scale' | 'byHand'> & { checkScale: boolean },
+      group: ShotGroup,
+      cartridges: ChoiceSection | undefined,
+      faces: ChoiceSection | undefined,
+    ) => {
+      const place = scale && !foundNothing(scale) && !checkScale ? placer(scale, group, marking.aim) : undefined
+      onMarks({
+        shots: place ? counted(marking.marks).map(place) : [],
+        n: counted(marking.marks).length,
+        checkScale: checkScale && !byHand,
+        faceId: group.faceId === undefined ? scale?.face?.id : undefined,
+        steps: byHand ? undefined : { past: marking.past, future: marking.future, edit: p.edit },
+        cartridges,
+        faces,
+      })
+    },
+  )
+  useEffect(() => {
+    const cartridges = title === undefined ? undefined : { title, ids: ids?.split(' ').filter(Boolean) ?? [] }
+    const faces = faceIds === undefined ? undefined : { title: t('photo.faces.sameRings'), ids: faceIds.split(' ') }
+    tell({ marking: now, scale: found, byHand: isByHand, checkScale: isOpen }, into, cartridges, faces)
+  }, [now, found, isByHand, isOpen, into, title, ids, faceIds, t])
+  useEffect(() => () => onMarks(undefined), [onMarks])
+}
+
+export interface CheckPhotoProps extends CheckRowsProps {
+  photo: NonNullable<PhotoState['photo']>
+  /** The group's face. */
+  face: TargetFace | undefined
+  saved: SavedSoFar
+  saving: Saving
+  /** The user may want to share the photo. */
+  offered: boolean
+  setOffered: (on: boolean) => void
+  /** The group has a photo already, which this one replaces. */
+  hasOld?: boolean | undefined
+  /** The user keeps what the group has. */
+  onKeep: () => void
+  onLeave: () => void
+  onMarks: (marks: MarksNow | undefined) => void
+  onPickFace: (face: TargetFace) => void
+}
+
+/** What the user has to know or to do before the shots are right, the most urgent first. */
+function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
+  const { p, group, onPickFace } = props
+  return (
+    <>
+      {foundNone(p) && <NoHoles {...props} />}
+      <OtherFace p={p} group={group} onPick={onPickFace} />
+      <SetAim p={p} onSetAim={() => props.editing.setMode('aim')} />
+      <LeftOut p={p} />
+      <SeveralBulls scale={p.scale} />
+      <Notes p={p} />
+      <QualityHints p={p} onRetake={props.onRetake} />
+    </>
+  )
+}
+
+/** The photo with its tools, or its scale to set by hand. */
+function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
+  const { p, photo, session, group, editing, onRetake } = props
+  if (p.byHand)
+    return (
+      <Stack className="photo-check-hand" gap="sm">
+        <QualityHints p={p} onRetake={onRetake} />
+        <ScaleByHand p={p} photo={photo} session={session} group={group} />
+        <Status p={p} />
+      </Stack>
+    )
+  return (
+    <>
+      <MarkTools p={p} editing={editing} />
+      <div className="photo-check-view">
+        <MarkedPhoto p={p} photo={photo} group={group} editing={editing} onChange={onRetake} />
+      </div>
+    </>
+  )
+}
+
+/** What the photo goes by and what the user is asked, under it or beside it. */
+function Beside(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
+  const { p, group, offered, setOffered } = props
+  const t = useText()
+  return (
+    <Stack className="photo-check-side" gap="xs">
+      {!p.byHand && (
+        <>
+          <Asks {...props} />
+          <ScaleAndHoles {...props} />
+          <FaceNote p={p} group={group} />
+        </>
+      )}
+      <ShareChoice offered={offered} setOffered={setOffered} />
+      <Text size="sm" c="dimmed">
+        {t(props.saved)}
+      </Text>
+    </Stack>
+  )
+}
+
+export function CheckPhoto(props: CheckPhotoProps): ReactElement {
+  const { p, photo, face } = props
+  const t = useText()
+  const editing = useMarkEditing(p)
+  const area = useRef<HTMLDivElement>(null)
+  const onFocus = useKeptFocus(area)
+  const { ask, question } = useChange(p, () => editing.setMode('add'))
+  const [changing, setChanging] = useState(false)
+  useTold(props)
+  // the page may be scrolled, or the screen too small for all above the photo
+  useEffect(() => {
+    area.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
+  const parts = { ...props, editing, onRetake: () => setChanging(true) }
+  return (
+    <div className="photo-check-group" role="group" aria-label={t(p.byHand ? 'scale.title' : 'photo.check')}>
+      <div className="photo-check" role="presentation" onFocus={onFocus}>
+        {p.busy !== 'opening' && <PhotoDrop onPhoto={ask} />}
+        {/* a key: another photo starts with its own view and points */}
+        <Fragment key={photo.src}>
+          {!p.byHand && (
+            <Stack className="photo-check-says" gap={4}>
+              <Status p={p} />
+              {p.busy ? <FasterSearch {...props} /> : <StatusLine p={p} editing={editing} />}
+            </Stack>
+          )}
+          <div
+            className="photo-check-area"
+            ref={area}
+            tabIndex={-1}
+            role="presentation"
+            onKeyDown={p.byHand ? undefined : onKeys(modeKeys(editing.setMode, () => editing.setMode('move')))}
+          >
+            <Photo {...parts} />
+          </div>
+          <Beside {...parts} />
+        </Fragment>
+        <SaveShots saving={props.saving} hasOld={props.hasOld ?? false} onKeep={props.onKeep} onLeave={props.onLeave} />
+        <ChangePhoto face={face} opened={changing} onClose={() => setChanging(false)} onPhoto={ask} />
+        {question}
+      </div>
+    </div>
+  )
+}

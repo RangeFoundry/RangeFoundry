@@ -1,0 +1,72 @@
+{
+  "name": "Shotbook by RangeFoundry",
+  "short_name": "Shotbook",
+  "description": "Record range sessions, shot groups and velocities, mark the holes on a photo of the target, and compare sessions. Works offline; your sessions stay on your device.",
+  "description_localized": {
+    "de": "Halte Schießtermine, Schussgruppen und Geschwindigkeiten fest, markiere die Schusslöcher auf einem Foto der Scheibe und vergleiche Sitzungen. Läuft offline; deine Sitzungen bleiben auf deinem Gerät.",
+    "fr": "Notez vos séances de tir, groupements et vitesses, marquez les impacts sur une photo de la cible et comparez vos séances. Fonctionne hors ligne ; vos séances restent sur votre appareil.",
+    "it": "Registra sessioni di tiro, rosate e velocità, segna i fori su una foto del bersaglio e confronta le sessioni. Funziona offline; le tue sessioni restano sul tuo dispositivo.",
+    "es": "Registra sesiones de tiro, agrupaciones y velocidades, marca los impactos en una foto del blanco y compara sesiones. Funciona sin conexión; tus sesiones se quedan en tu dispositivo.",
+    "cs": "Zapisujte střelby, skupiny ran a rychlosti, označte zásahy na fotce terče a porovnávejte střelby. Funguje offline; vaše střelby zůstávají ve vašem zařízení.",
+    "pl": "Zapisuj treningi strzeleckie, serie strzałów i prędkości, zaznaczaj przestrzeliny na zdjęciu tarczy i porównuj treningi. Działa bez internetu; Twoje treningi zostają na Twoim urządzeniu.",
+    "sv": "Anteckna skjutpass, träffbilder och hastigheter, markera träffarna på ett foto av tavlan och jämför pass. Fungerar offline; dina pass stannar på din enhet."
+  },
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    { "src": "brand/shotbook-icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "brand/shotbook-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "brand/shotbook-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "brand/shotbook-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "brand/shotbook-monochrome-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/phone-shots.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "A shot group on its target face"
+    },
+    {
+      "src": "screenshots/phone-photo.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "The holes marked on a photo of the target"
+    },
+    {
+      "src": "screenshots/phone-compare.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Two groups compared"
+    },
+    {
+      "src": "screenshots/desktop-shots.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "A group with its target and its values"
+    },
+    {
+      "src": "screenshots/desktop-session.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "A session with its groups"
+    }
+  ],
+  "share_target": {
+    "action": "share-photo",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "photo", "accept": ["image/*"] }] }
+  },
+  "file_handlers": [{ "action": "./", "accept": { "application/json": [".json"] } }]
+}

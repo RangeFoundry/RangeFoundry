@@ -1,0 +1,23 @@
+# @rangefoundry/session-model
+
+The data of Shotbook: sessions with groups, groups with shots and velocities. It has the Zod schemas, the types, and functions that make and edit them.
+
+```js
+import { newId, newSession, shotbookFileSchema } from '@rangefoundry/session-model'
+
+shotbookFileSchema.parse({ format: 'shotbook', version: 5, sessions: [newSession(newId())] })
+```
+
+- Values are in SI units. An edit returns a new value and leaves the old one as it was.
+- Velocities are a list of the group, not tied to its shots.
+- Cartridges, faces and disciplines are only ids, so a file reads without the catalogue.
+- `faces` of a file are the round target faces the user entered. The sizes behind an id never change: `withOwnFace` adds an edited face under a new id and retires the old one, and `withoutOwnFace` only retires it. So every group keeps its rings and its score. A new name alone keeps the id. To join two files, `withFreeFaceIds` gives a face an id of its own where the other file has other sizes under it (that of an earlier copy, where there is one), and `withFaces` offers no face that one of the two retired.
+- Statistics are never stored. The schemas refuse keys they do not know.
+- A group without a cartridge, distance or discipline has none. `suggestionsFor` proposes values from the photo, earlier groups, the only face of the discipline set on the group or its session, and older sessions, for the user to confirm.
+- Wind and light are one English text each, such as `strong from NE; gusts at the berm`. `readCondition` takes it apart. Text in another form is a note.
+- A session has one note, `notes`, for all its groups: free text. A short note in it ends at a semicolon or a line end: `addNote` and `removeNote` change one, `usedNotes` lists the user's own, those used often and lately first. Notes that groups and shots had in earlier files are dropped when read.
+- `recorded`, `undone` and `redone` keep one undo history for anything that is replaced as a whole. `changeOf` says what an edit of a group changed.
+
+It does not read or write files: [`session-file`](../session-file/README.md) does.
+
+License: AGPL-3.0-or-later

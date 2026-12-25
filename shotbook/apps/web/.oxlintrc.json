@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../packages/oxlint.logic.json"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest", "jest", "react", "jsx-a11y"],
+  "ignorePatterns": ["src/routeTree.gen.ts"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/react-in-jsx-scope": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  },
+  "overrides": [
+    {
+      "files": ["src/**", "e2e/**", "test/**"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "complexity": ["error", { "max": 15 }],
+        "max-lines-per-function": ["error", { "max": 80, "skipBlankLines": true, "skipComments": true }]
+      }
+    }
+  ]
+}

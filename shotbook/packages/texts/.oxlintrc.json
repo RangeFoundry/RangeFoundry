@@ -1,0 +1,31 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "group": ["@*/*", "@*/*/**", "!@rangefoundry/locale-format", "!@rangefoundry/locale-format/**"],
+                "message": "texts-imports-locale-format-only: packages/texts has no I/O: it imports only @rangefoundry/locale-format and its own files."
+              },
+              {
+                "regex": "^[^.@]",
+                "message": "texts-imports-locale-format-only: packages/texts has no I/O: it imports only @rangefoundry/locale-format and its own files."
+              },
+              {
+                "regex": "^(\\.\\./)+[^.]",
+                "message": "texts-imports-locale-format-only: packages/texts has no I/O: it imports only @rangefoundry/locale-format and its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

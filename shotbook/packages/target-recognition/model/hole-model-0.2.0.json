@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "hole-model",
+  "version": "0.2.0",
+  "file": {
+    "name": "hole-model-0.2.0.onnx",
+    "path": "models/hole-model-0.2.0.onnx",
+    "sha256": "18ab267114a2025d4b2f91e5b44a682d2ed2c4e68f0612b4f57fe970b6cdbf4c",
+    "bytes": 792640
+  },
+  "runtime": {
+    "package": "onnxruntime-web",
+    "version": "1.31.1",
+    "opset": 17
+  },
+  "input": { "holePx": 16, "channels": "rgb", "range": [0, 1], "sizeMultiple": 16 },
+  "output": { "stride": 2, "channels": 1, "threshold": 0.45, "sure": 0.6 },
+  "license": { "model": "AGPL-3.0-or-later" },
+  "measured": {
+    "synthetic": { "photos": 300, "median": 1, "p90": 5, "max": 141 },
+    "holdout": null,
+    "parity": 3.6e-7
+  }
+}

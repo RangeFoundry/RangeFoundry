@@ -1,0 +1,42 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "group": [
+                  "@*/*",
+                  "@*/*/**",
+                  "!@rangefoundry/session-model",
+                  "!@rangefoundry/session-model/**",
+                  "!@rangefoundry/session-stats",
+                  "!@rangefoundry/session-stats/**",
+                  "!@rangefoundry/range-catalog",
+                  "!@rangefoundry/range-catalog/**",
+                  "!@rangefoundry/units",
+                  "!@rangefoundry/units/**"
+                ],
+                "message": "session-compare-imports-model-stats-catalog-only: packages/session-compare has no I/O: it imports only @rangefoundry/session-model, @rangefoundry/session-stats, @rangefoundry/range-catalog, @rangefoundry/units and its own files."
+              },
+              {
+                "regex": "^[^.@]",
+                "message": "session-compare-imports-model-stats-catalog-only: packages/session-compare has no I/O: it imports only @rangefoundry/session-model, @rangefoundry/session-stats, @rangefoundry/range-catalog, @rangefoundry/units and its own files."
+              },
+              {
+                "regex": "^(\\.\\./)+((units|statistics|locale-format|shot-groups|session-model|session-file|range-catalog|session-stats|session-compare)/(src|dist)|packages|apps)/",
+                "message": "session-compare-imports-model-stats-catalog-only: packages/session-compare has no I/O: it imports only @rangefoundry/session-model, @rangefoundry/session-stats, @rangefoundry/range-catalog, @rangefoundry/units and its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+/** Ring scores of groups on their target faces, with the event and hole size the group's discipline and cartridge give. */
+import { type Group, type Session, type ShotbookFile, suggestionsFor } from '@rangefoundry/session-model'
+import type { FaceEvent, FaceLength, ScoringFace } from '@rangefoundry/shot-groups'
+import { si } from '@rangefoundry/units'
+import type { Summary } from './compare.ts'
+import {
+  type Faces,
+  faceOf,
+  type GroupScoreResult,
+  type GroupStats,
+  groupScore,
+  groupStats,
+  type Score,
+  scoreTotal,
+} from './stats.ts'
+
+/** What scoring reads of a target face: also the distance of each event, mm, and whose it is, by default the face's federation. */
+export interface ScoredFace extends ScoringFace {
+  readonly id: string
+  readonly federation?: string | undefined
+  readonly events: readonly (FaceEvent & { readonly distance: FaceLength; readonly federation?: string | undefined })[]
+}
+
+interface ScoredTarget {
+  faceId: string
+  eventId?: string | undefined
+}
+
+/** The catalogue records scoring reads, such as those of `@rangefoundry/range-catalog`; lengths in mm. */
+export interface ScoringRecords {
+  faces?: readonly ScoredFace[] | undefined
+  disciplines?:
+    | readonly {
+        id: string
+        tenths?: boolean | undefined
+        targets: readonly ScoredTarget[]
+        earlier?: readonly ScoredTarget[] | undefined
+      }[]
+    | undefined
+  cartridges?: readonly { id: string; bulletDiameter?: FaceLength | undefined }[] | undefined
+}
+
+const findById = <T extends { id: string }>(records: readonly T[], id: string) => records.find((r) => r.id === id)
+
+/** `face` for an event taken by its distance alone, which may be shot with another calibre: its rules stay, its gauge goes. */
+const withoutGauges = (face: ScoredFace): ScoredFace => ({
+  ...face,
+  events: face.events.map(({ gauge: _, ...event }) => event),
+})
+
+/** The bullet diameter of the group's cartridge. */
+function bulletOf({ cartridgeId }: Group, { cartridges = [] }: ScoringRecords) {
+  const cartridge = cartridgeId === undefined ? undefined : findById(cartridges, cartridgeId)
+  return cartridge?.bulletDiameter && si<'length'>(cartridge.bulletDiameter.value / 1000)
+}
+
+/** Whether two events count every shot of a group alike, or neither can. */
+function sameScore(a: GroupScoreResult, b: GroupScoreResult): boolean {
+  if ('issue' in a || 'issue' in b) return 'issue' in a && 'issue' in b
+  return a.score.shots.every((s, i) => {
+    const other = b.score.shots[i]
+    return s.value === other?.value && s.decimal === other.decimal && s.innerTen === other.innerTen
+  })
+}
+
+const ringsOf = (f: Pick<ScoredFace, 'rings'>) => f.rings.map((r) => `${r.value}:${r.diameter.value}`).join(' ')
+
+/** Whether two faces have the same rings, in the same size. */
+export const sameRings = (a: Pick<ScoredFace, 'rings'>, b: Pick<ScoredFace, 'rings'>): boolean =>
+  ringsOf(a) === ringsOf(b)
+
+/**
+ * The event the group's discipline shoots on `face`, and `face` with it. Where the discipline names only another face with
+ * the same rings, that one's event counts on `face`: a group keeps its face when the catalogue learns of the right one.
+ * With other rings, the discipline names the face among its `earlier` targets.
+ */
+function eventOf(
+  { disciplineId }: Group,
+  face: ScoredFace,
+  { faces = [], disciplines = [] }: ScoringRecords,
+): { id: string; face: ScoredFace } | undefined {
+  const targets = disciplines.flatMap((d) => (d.id === disciplineId ? [...d.targets, ...(d.earlier ?? [])] : []))
+  const on = (id: string) => targets.find((t) => t.faceId === id)
+  const named = on(face.id) ? face : faces.find((f) => on(f.id) && sameRings(f, face))
+  const id = named && on(named.id)?.eventId
+  return named && id !== undefined ? { id, face: { ...face, events: named.events } } : undefined
+}
+
+/**
+ * The events of `face`, those nearest `distance`, m, first. With `ownFirst`, those within a tenth of the distance are
+ * equally near, and the ones of the face's own federation lead.
+ */
+function nearestFirst({ events, federation }: ScoredFace, distance: number, ownFirst: boolean): ScoredFace['events'] {
+  type Event = ScoredFace['events'][number]
+  // catalogue lengths are mm
+  const away = (e: Event) => Math.abs(e.distance.value / 1000 - distance)
+  const leads = (e: Event) => ownFirst && away(e) <= distance / 10 && (e.federation ?? federation) === federation
+  return events.toSorted((a, b) => Number(leads(b)) - Number(leads(a)) || away(a) - away(b))
+}
+
+/** The score of `group` on `face` by the nearest of its events that can score it; without a distance only where all events give the same. */
+function scoreByDistance(group: Group, face: ScoredFace, bullet: ReturnType<typeof bulletOf>): GroupScoreResult {
+  const ruled = bullet === undefined ? face : withoutGauges(face)
+  const scoreAs = ({ id }: { id: string }) => groupScore(group, ruled, { event: id, bullet })
+  const unknown = groupScore(group, ruled, { bullet })
+  if (group.distance !== undefined) {
+    // without a bullet the event also gives the hole
+    for (const event of nearestFirst(face, group.distance, bullet === undefined)) {
+      const found = scoreAs(event)
+      if (!('issue' in found)) return found
+    }
+    return unknown
+  }
+  const [first = unknown, ...others] = face.events.map(scoreAs)
+  return others.every((other) => sameScore(first, other)) ? first : { issue: { code: 'no-distance', params: {} } }
+}
+
+/**
+ * The ring score of `group` on its face: the event the group's discipline shoots on that face or one with the same rings, else the face's
+ * event nearest the group's distance that can score it, of events about as near one of the face's own federation where the
+ * event gives the hole. The hole is the gauge of the discipline's event; without one, the bullet
+ * diameter of the cartridge, and the gauge of that nearest event only when that is unknown too.
+ * Without a discipline or a distance, a face has a score only where all its events give the same.
+ * Undefined without a face or a shot, or while the faces load.
+ */
+export function scoreOf(group: Group, r: ScoringRecords): GroupScoreResult | undefined {
+  const face = r.faces?.find((f) => f.id === group.faceId)
+  if (!face || group.shots.length === 0) return undefined
+  const chosen = eventOf(group, face, r)
+  const bullet = bulletOf(group, r)
+  return chosen ? groupScore(group, chosen.face, { event: chosen.id, bullet }) : scoreByDistance(group, face, bullet)
+}
+
+/** The statistics of `group`, each shot from its bull of the face once the faces load. */
+export const statsOf = (group: Group, { faces = [] }: ScoringRecords): GroupStats =>
+  groupStats(group, undefined, faceOf(group, faces))
+
+/** Whether the discipline of `group` counts tenths; without one, whole rings count. */
+export const countsTenths = ({ disciplineId }: Group, { disciplines = [] }: ScoringRecords): boolean =>
+  disciplineId !== undefined && findById(disciplines, disciplineId)?.tenths === true
+
+/** The total of `group`, or undefined when it does not score. */
+export function groupTotal(group: Group, r: ScoringRecords): Score | undefined {
+  const s = scoreOf(group, r)
+  return s && !('issue' in s) ? scoreTotal(s, countsTenths(group, r)) : undefined
+}
+
+/** The sum of `scores`, or undefined without one: in tenths only where every one of them has tenths, and counted in tenths only where every discipline counts them. */
+function sumOf(scores: readonly Score[]): Score | undefined {
+  if (scores.length === 0) return undefined
+  const tenths = scores.flatMap((s) => s.tenths ?? [])
+  return {
+    rings: scores.reduce((a, s) => a + s.rings, 0),
+    tenths: tenths.length < scores.length ? undefined : Math.round(tenths.reduce((a, x) => a + x, 0) * 10) / 10,
+    countsTenths: scores.every((s) => s.countsTenths),
+  }
+}
+
+/** The score of a session, and how many of its groups it is from: the others have none. */
+export interface SessionScore extends Score {
+  scored: number
+}
+
+/** The total of the scored groups of `session`. Undefined when none scores, and where they do not share face and discipline or another group names another discipline: such a sum is the score of nothing. */
+export function sessionScore({ groups }: Session, r: ScoringRecords): SessionScore | undefined {
+  const scored = groups.flatMap((group) => {
+    const total = groupTotal(group, r)
+    return total ? [{ group, total }] : []
+  })
+  const [first] = scored
+  const sum = sumOf(scored.map((s) => s.total))
+  if (!first || !sum) return undefined
+  const { faceId, disciplineId } = first.group
+  const isOne =
+    scored.every(({ group: g }) => g.faceId === faceId && g.disciplineId === disciplineId) &&
+    groups.every((g) => g.disciplineId === undefined || g.disciplineId === disciplineId)
+  return isOne ? { ...sum, scored: scored.length } : undefined
+}
+
+/** The points per shot over all scored ones of `groups`, as `compare` takes them: in whole rings, and in tenths where every scored group has them. */
+export function pointsPerShot(
+  groups: readonly Group[],
+  r: ScoringRecords,
+): Pick<Summary, 'score' | 'scoreTenths' | 'countsTenths'> {
+  const scored = groups.flatMap((g) => {
+    const [total, { shotCount }] = [groupTotal(g, r), statsOf(g, r)]
+    return total === undefined || shotCount === 0 ? [] : [{ ...total, shotCount }]
+  })
+  const sum = sumOf(scored)
+  if (!sum) return {}
+  const shotCount = scored.reduce((a, s) => a + s.shotCount, 0)
+  return {
+    score: { value: si(sum.rings / shotCount) },
+    scoreTenths: sum.tenths === undefined ? undefined : { value: si(sum.tenths / shotCount) },
+    countsTenths: sum.countsTenths,
+  }
+}
+
+/** Whether `group` of `session` has no cartridge and the one used before would score it with another hole: also where it is not offered, as beside a photo, since the score then rests on a hole nobody said. */
+export function cartridgeOpen(file: ShotbookFile, session: Session, group: Group, r: ScoringRecords): boolean {
+  if (group.cartridgeId !== undefined) return false
+  const now = scoreOf(group, r)
+  if (!now || 'issue' in now) return false
+  const { cartridgeId } = suggestionsFor(file, session, group)
+  const confirmed = cartridgeId === undefined ? undefined : scoreOf({ ...group, cartridgeId }, r)
+  return confirmed !== undefined && !('issue' in confirmed) && Math.abs(confirmed.hole - now.hole) > 1e-9
+}
+
+/** Whether the sizes of `group` rest on a face nobody confirmed: a sheet of several bulls that a photo search recognised. */
+export const faceOpen = (group: Group, { faces }: { faces?: Faces | undefined }): boolean =>
+  group.faceId === undefined && group.shots.length > 0 && (faceOf(group, faces).bulls?.length ?? 0) > 1

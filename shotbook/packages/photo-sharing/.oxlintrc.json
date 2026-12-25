@@ -1,0 +1,38 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "group": [
+                  "@*/*",
+                  "@*/*/**",
+                  "!@rangefoundry/photo-upload",
+                  "!@rangefoundry/photo-upload/**",
+                  "!idb",
+                  "!idb/**"
+                ],
+                "message": "photo-sharing-imports-upload-idb-only: packages/photo-sharing imports only @rangefoundry/photo-upload, idb and its own files."
+              },
+              {
+                "regex": "^([^.@i]|i[^d]|id[^b]|idb[^/])",
+                "message": "photo-sharing-imports-upload-idb-only: packages/photo-sharing imports only @rangefoundry/photo-upload, idb and its own files."
+              },
+              {
+                "regex": "^(\\.\\./)+((units|statistics|locale-format|shot-groups|session-model|session-file)/(src|dist)|packages|apps)/",
+                "message": "photo-sharing-imports-upload-idb-only: packages/photo-sharing imports only @rangefoundry/photo-upload, idb and its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

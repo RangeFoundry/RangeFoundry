@@ -1,0 +1,13 @@
+#!/bin/sh
+# Biome on the staged files. The typed lint needs the built packages and stays in `pnpm run lint`.
+cd "$(dirname "$0")/.." || exit 1
+# in a linked worktree git sets GIT_DIR, and Biome would then find no staged file
+unset GIT_DIR
+if ! node_modules/.bin/biome --version >/dev/null 2>&1; then
+  echo 'pre-commit: Biome does not run in shotbook, nothing checked: run pnpm install there' >&2
+  exit 0
+fi
+node_modules/.bin/biome check --staged --error-on-warnings --no-errors-on-unmatched || {
+  echo 'pre-commit: fix the findings above (pnpm run format in shotbook applies the safe ones), stage the files and commit again' >&2
+  exit 1
+}

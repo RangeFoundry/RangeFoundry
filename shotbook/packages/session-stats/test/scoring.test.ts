@@ -1,0 +1,456 @@
+import {
+  type Cartridge,
+  type Discipline,
+  loadCartridges,
+  loadDisciplines,
+  loadTargetFaces,
+  ownTargetFace,
+} from '@rangefoundry/range-catalog'
+import type { Group, Session } from '@rangefoundry/session-model'
+import { si } from '@rangefoundry/units'
+import { describe, expect, it } from 'vitest'
+import { cartridgeOpen, compare, groupTotal, pointsPerShot, scoreOf, sessionScore } from '../src/index.ts'
+
+const mm = (x: number) => si<'length'>(x / 1000)
+const faces = await loadTargetFaces()
+
+// a 10 and a 9 with a 4.5 mm hole on the 10 m air rifle face
+const group: Group = {
+  id: 'g',
+  name: 'G',
+  faceId: 'issf-10m-air-rifle',
+  distance: mm(10_000),
+  aim: { x: mm(0), y: mm(0) },
+  shots: [
+    { x: mm(0), y: mm(0) },
+    { x: mm(3), y: mm(0) },
+  ],
+}
+const session: Session = { id: 's', date: '2026-12-01', groups: [group] }
+const total = (g: Group, r: Parameters<typeof scoreOf>[1]) => {
+  const score = scoreOf(g, r)
+  return score && ('issue' in score ? score.issue.code : score.score.total)
+}
+
+describe('scoreOf', () => {
+  it('takes the face event nearest the distance, with its gauge', () => {
+    expect(total(group, { faces })).toBe(19)
+  })
+
+  it('takes the event of the discipline of the group on that face', () => {
+    const discipline: Discipline = {
+      id: 'd',
+      name: 'D',
+      federation: 'f',
+      distance: { value: 10_000, unit: 'm' },
+      targets: [{ faceId: 'issf-10m-air-rifle', eventId: 'no-such-event' }],
+    }
+    // an unknown event has no gauge: the hole size comes from the cartridge, else there is none
+    const g = { ...group, disciplineId: 'd', cartridgeId: 'c' }
+    expect(total(g, { faces, disciplines: [discipline] })).toBe('hole-size')
+    const cartridge: Cartridge = { id: 'c', name: 'C', bulletDiameter: { value: 4.5 } }
+    expect(total(g, { faces, disciplines: [discipline], cartridges: [cartridge] })).toBe(19)
+  })
+
+  it('takes the bullet of the cartridge over the gauge of an event no discipline chose', () => {
+    // 28.5 mm from the centre of the precision pistol face: a 9 with the first event's 5.6 mm, a 10 with 9.03 mm
+    const shots = [{ x: mm(28.5), y: mm(0) }]
+    const faceId = 'issf-25m-precision-50m-pistol'
+    const far = { ...group, faceId, shots, distance: mm(25_000), cartridgeId: 'c' }
+    const cartridge: Cartridge = { id: 'c', name: 'C', bulletDiameter: { value: 9.03 } }
+    expect(total(far, { faces, cartridges: [cartridge] })).toBe(10)
+    expect(total(far, { faces, cartridges: [{ id: 'c' }] })).toBe(9)
+    const discipline: Discipline = {
+      id: 'd',
+      name: 'D',
+      federation: 'f',
+      distance: { value: 25_000, unit: 'm' },
+      targets: [{ faceId: far.faceId, eventId: faces.find((f) => f.id === far.faceId)?.events[0]?.id ?? '' }],
+    }
+    const chosen = { ...far, disciplineId: 'd' }
+    expect(total(chosen, { faces, disciplines: [discipline], cartridges: [cartridge] })).toBe(9)
+  })
+})
+
+describe('an old group whose discipline moved to a new face with the same rings', () => {
+  // 28.5 mm from the centre: a 10 with the 9.03 mm bullet, a 9 with a guessed 5.6 mm hole
+  const { distance: _, ...near } = group
+  const old: Group = {
+    ...near,
+    faceId: 'issf-25m-precision-50m-pistol',
+    disciplineId: 'bds-1201',
+    cartridgeId: '9-mm-luger',
+    shots: [{ x: mm(28.5), y: mm(0) }],
+  }
+
+  it('keeps its score on its own face, also without a distance', async () => {
+    const r = { faces, disciplines: await loadDisciplines(), cartridges: await loadCartridges() }
+    const score = scoreOf(old, r)
+    // the old face counts tenths, the new one does not
+    expect(score).toMatchObject({ score: { total: 10, decimalTotal: 10 } })
+    expect(scoreOf({ ...old, distance: mm(25_000) }, r)).toEqual(score)
+    expect(sessionScore({ ...session, groups: [old, { ...old, id: 'h' }] }, r)).toEqual({
+      rings: 20,
+      tenths: 20,
+      countsTenths: false,
+      scored: 2,
+    })
+  })
+
+  it('is set against a new group on the new face in whole rings alone', () => {
+    const fresh = { ...old, faceId: 'bds-z9-25m-kurzwaffe' }
+    expect(pointsOf([old], [fresh], [old, fresh])).toEqual([
+      [{ value: 10 }, { value: 10, delta: 0 }, { value: 10, delta: 0 }],
+      [{ value: 10 }, {}, {}],
+    ])
+  })
+
+  it('says without a cartridge that the hole size is unknown, and guesses none', async () => {
+    const r = { faces, disciplines: await loadDisciplines(), cartridges: await loadCartridges() }
+    const { cartridgeId: __, ...bare } = old
+    expect(total(bare, r)).toBe('hole-size')
+    expect(total({ ...bare, distance: mm(25_000) }, r)).toBe('hole-size')
+  })
+})
+
+describe('the corrected targets', () => {
+  // [discipline, its face, a cartridge, mm right of the centre, points]; the face of before gave the points in the comment
+  it.each([
+    ['kyf-gk-l4-50m', 'dskyu-15m-pistol-32', '308-win', 60, 6], // 8
+    ['dsu-dlrms', 'dsu-b4-feldwertung', '4-5-mm-diabolo', 0, 3], // 10
+    ['dsu-dlrms', 'dsu-b4-feldwertung', '4-5-mm-diabolo', 40, 2], // 7
+    ['dsu-dlhms', 'dsu-b4-feldwertung', '4-5-mm-diabolo', 80, 1], // 2
+    ['bdmp-zg-7-supermagnum-1200m', 'bdmp-nr12', '338-lapua-mag', 800, 5], // 0
+    ['bdmp-zg-7-supermagnum-1200m', 'bdmp-nr12', '338-lapua-mag', 930, 0],
+  ])('%s counts on %s with %s, %d mm off, as %d', async (...[disciplineId, faceId, cartridgeId, x, points]) => {
+    const disciplines = await loadDisciplines()
+    expect(disciplines.find((d) => d.id === disciplineId)?.targets.map((t) => t.faceId)).toEqual([faceId])
+    const g: Group = { ...group, faceId, disciplineId, cartridgeId, shots: [{ x: mm(x), y: mm(0) }] }
+    expect(total(g, { faces, disciplines, cartridges: await loadCartridges() })).toBe(points)
+  })
+})
+
+const at = (...x: number[]) => x.map((each) => ({ x: mm(each), y: mm(0) }))
+const event = (id: string, metres: number, gauge?: number) => ({
+  id,
+  name: id,
+  scoring: 'touch' as const,
+  distance: { value: metres * 1000 },
+  ...(gauge !== undefined && { gauge: { value: gauge } }),
+})
+
+describe('a group without a discipline on a face that got more events', async () => {
+  const records = { faces, cartridges: await loadCartridges() }
+  const { distance: _, ...near } = group
+
+  it('scores without a distance where every event counts the same, also in the total of its session', () => {
+    const g = { ...near, faceId: 'bds-z20-25m-intervall', cartridgeId: '9-mm-luger', shots: at(0, 60) }
+    expect(faces.find((f) => f.id === g.faceId)?.events.length).toBeGreaterThan(1)
+    expect(total(g, records)).toBe(19)
+    expect(sessionScore({ ...session, groups: [g, { ...g, id: 'h' }] }, records)?.rings).toBe(38)
+  })
+
+  it('takes the nearest event that says how large the hole is', () => {
+    const face = {
+      id: 'f',
+      rings: [
+        { value: 9, diameter: { value: 40 } },
+        { value: 10, diameter: { value: 20 } },
+      ],
+      blackDiameter: { value: 40 },
+      events: [event('near', 25), event('known', 50, 5.6), event('far', 300, 9)],
+    }
+    // 14 mm off: a 10 only with the hole of 9 mm
+    const g = { ...near, faceId: 'f', shots: at(14) }
+    expect(total({ ...g, distance: mm(25_000) }, { faces: [face] })).toBe(9)
+    expect(total({ ...g, distance: mm(200_000) }, { faces: [face] })).toBe(10)
+    expect(total(g, { faces: [face] })).toBe('no-distance')
+    expect(total({ ...g, shots: at(0) }, { faces: [{ ...face, events: face.events.slice(1) }] })).toBe(10)
+    expect(total(g, { faces: [{ ...face, events: [event('near', 25), event('other', 50)] }] })).toBe('hole-size')
+  })
+
+  it('asks for the distance where only some events say how large the hole is', () => {
+    // one of its events has an air gun hole
+    const g = { ...near, faceId: 'dsu-b4', shots: at(0) }
+    expect(total(g, records)).toBe('no-distance')
+    expect(total({ ...g, cartridgeId: '4-5-mm-diabolo' }, records)).toBe(10)
+  })
+
+  it('takes the hole of the own federation of the face where its event is about as near', () => {
+    const face = {
+      id: 'f',
+      federation: 'own',
+      rings: [
+        { value: 9, diameter: { value: 40 } },
+        { value: 10, diameter: { value: 20 } },
+      ],
+      blackDiameter: { value: 40 },
+      events: [event('own', 25, 5.6), { ...event('guest', 22.86, 9.65), federation: 'guest' }],
+    }
+    // 14 mm off: a 10 only with the hole of 9.65 mm
+    const g = { ...near, faceId: 'f', shots: at(14) }
+    expect(total({ ...g, distance: mm(23_000) }, { faces: [face] })).toBe(9)
+    expect(total({ ...g, distance: mm(20_000) }, { faces: [face] })).toBe(10)
+  })
+})
+
+describe('scoreOf with something missing', () => {
+  it('says that it needs a distance only where the face has several events and no discipline chose one', () => {
+    const { distance: _, ...near } = group
+    // 28.5 mm off, where the holes of its events count 9 or 10
+    const several = { ...near, faceId: 'issf-25m-precision-50m-pistol', shots: [{ x: mm(28.5), y: mm(0) }] }
+    const one = faces.find((f) => f.events.length === 1 && f.rings.length > 0)
+    expect(total(several, { faces })).toBe('no-distance')
+    expect(total({ ...near, faceId: one?.id ?? '' }, { faces })).not.toBe('no-distance')
+  })
+
+  it('reads nothing from the session: its values are only suggestions', () => {
+    const { distance: _, ...near } = { ...group, faceId: 'issf-25m-precision-50m-pistol' }
+    const said = { ...session, distance: mm(25_000), disciplineId: 'd', cartridgeId: 'c', groups: [near] }
+    expect(sessionScore(said, { faces })).toBeUndefined()
+  })
+
+  it('has no score without a face, or before the faces load', () => {
+    const { faceId: _, ...plain } = group
+    expect(scoreOf(plain, { faces })).toBeUndefined()
+    expect(scoreOf(group, {})).toBeUndefined()
+  })
+
+  it('totals the scored groups of a session', () => {
+    const two = { ...session, groups: [group, { ...group, id: 'h' }, { ...group, id: 'i', faceId: 'none' }] }
+    // two of three: whoever shows it has to say so
+    expect(sessionScore(two, { faces })).toEqual({ rings: 38, tenths: 41.4, countsTenths: false, scored: 2 })
+    expect(sessionScore(two, {})).toBeUndefined()
+    // as many points per shot as each of the two alone, without the excluded shot and the group that has no score
+    const one = pointsPerShot([group], { faces })
+    expect(one.scoreTenths?.value).toBeCloseTo(20.7 / group.shots.filter((s) => !s.excluded).length, 9)
+    const left = { ...group, shots: [...group.shots, { x: mm(0), y: mm(0), excluded: true }] }
+    expect(pointsPerShot([left, ...two.groups.slice(1)], { faces })).toEqual(one)
+    expect(pointsPerShot(two.groups, {})).toEqual({})
+  })
+})
+
+const catalogue = { faces, disciplines: await loadDisciplines(), cartridges: await loadCartridges() }
+
+describe('the rules of the disciplines', () => {
+  // [mm from the centre, value]
+  it.each([
+    [0, 10],
+    [1.5, 10],
+    [2.42, 10],
+    [2.43, 9],
+    [4.5, 9],
+    [4.87, 8],
+    [7.3, 8],
+    [8, 7],
+    [10, 6],
+    [13, 5],
+    [17, 4],
+    [19.5, 0],
+  ])('NRA/USAS-50: a hole %d mm off counts %d, the 10 only where it covers the dot', (off, value) => {
+    for (const disciplineId of ['nra-smallbore-metric-position-50-ft', 'cmp-smallbore-3-position-50-ft']) {
+      const g = { ...group, faceId: 'nra-usas-50', disciplineId, shots: [{ x: mm(0), y: mm(off) }] }
+      expect(total(g, catalogue)).toBe(value)
+    }
+  })
+
+  // [discipline, its face, mm from the centre of an inner ten, and of a ten that is none]
+  it.each([
+    ['dgi-riffel-15m', 'dgi-15m-m84', 1.69, 1.7],
+    ['dgi-luftriffel-15m', 'dgi-15m-m96g', 1.49, 1.5],
+    ['dskyu-riffel-15m', 'dskyu-15m-rifle-m1982', 1.45, 1.46],
+  ])('%s on %s: the inner ten ends at %d mm', (disciplineId, faceId, last, past) => {
+    const g = { ...group, faceId, disciplineId, shots: [last, past].map((x) => ({ x: mm(x), y: mm(0) })) }
+    const score = scoreOf(g, catalogue)
+    if (!score || 'issue' in score) throw new Error('no score')
+    expect(score.score.shots).toMatchObject([
+      { value: 10, innerTen: true },
+      { value: 10, innerTen: false },
+    ])
+  })
+})
+
+const totalWith = (more: Partial<Group>) => groupTotal({ ...group, ...more }, catalogue)
+const totalOf = (...groups: Group[]) => sessionScore({ ...session, groups }, catalogue)
+
+describe('whole rings or tenths', () => {
+  it('are for the discipline to say, on one face; without a discipline whole rings count', () => {
+    const both = { rings: 19, tenths: 20.7 }
+    expect(totalWith({ disciplineId: 'issf-10m-air-rifle' })).toEqual({ ...both, countsTenths: true })
+    expect(totalWith({ disciplineId: 'uits-c103p' })).toEqual({ ...both, countsTenths: false })
+    expect(totalWith({ disciplineId: 'dsb-gewehr-10m' })).toEqual({ ...both, countsTenths: false })
+    expect(totalWith({})).toEqual({ ...both, countsTenths: false })
+    // a face without tenths, chosen against the discipline
+    const other = totalWith({ disciplineId: 'issf-10m-air-rifle', faceId: 'nra-usas-50', cartridgeId: '22-long-rifle' })
+    expect(other).toEqual({ rings: 19, tenths: undefined, countsTenths: false })
+  })
+
+  it('add up in a session only on one face in one discipline', () => {
+    const tenths = { ...group, disciplineId: 'issf-10m-air-rifle' }
+    expect(totalOf(tenths, tenths)).toEqual({ rings: 38, tenths: 41.4, countsTenths: true, scored: 2 })
+    expect(totalOf(tenths, group)).toBeUndefined()
+    expect(totalOf(tenths, { ...group, disciplineId: 'dsb-gewehr-10m' })).toBeUndefined()
+    const whole = { ...group, faceId: 'nra-usas-50', cartridgeId: '22-long-rifle' }
+    expect(totalOf(group, whole)).toBeUndefined()
+    // a second discipline whose shots have no score yet: the first is not the score of the session
+    expect(totalOf(tenths, { ...tenths, disciplineId: 'uits-c103p', shots: [] })).toBeUndefined()
+  })
+})
+
+/** The groups on each side, and the rows of their points. */
+const pointsOf = (...sides: Group[][]) =>
+  compare(sides.map((of) => ({ shotCount: { value: si<'count'>(1) }, ...pointsPerShot(of, catalogue) })))
+    .filter((row) => row.metric === 'score' || row.metric === 'scoreTenths')
+    .map((row) => row.cells)
+
+describe('points per shot', () => {
+  // two shots count: 19 whole rings, 20.7 in tenths
+  const shots = group.shots.filter((s) => !s.excluded)
+  const [whole, tenths] = [19 / shots.length, 20.7 / shots.length]
+  const issf = { ...group, disciplineId: 'issf-10m-air-rifle' }
+  const dsb = { ...group, disciplineId: 'dsb-gewehr-10m' }
+  const plain = { ...group, faceId: 'nra-usas-50', cartridgeId: '22-long-rifle' }
+
+  it('are in both ways on both sides, also where one discipline counts whole rings and the other tenths', () => {
+    expect(pointsOf([dsb], [issf])).toEqual([
+      [{ value: whole }, { value: whole, delta: 0 }],
+      [{ value: tenths }, { value: tenths, delta: 0 }],
+    ])
+    expect([dsb, issf].map((g) => pointsPerShot([g], catalogue).countsTenths)).toEqual([false, true])
+  })
+
+  it('have no tenths on a target without them', () => {
+    expect(pointsOf([plain], [issf])).toEqual([
+      [{ value: whole }, { value: whole, delta: 0 }],
+      [{}, { value: tenths }],
+    ])
+  })
+
+  it('are over all scored shots of a session of both kinds, in tenths only where every target has them', () => {
+    // one more shot, a 9
+    const nine = [{ x: mm(3), y: mm(0) }]
+    const all = (19 + 9) / (shots.length + 1)
+    const third = { ...group, shots: nine }
+    const both = pointsPerShot([issf, third], catalogue)
+    expect(both).toMatchObject({ score: { value: all }, countsTenths: false })
+    expect(both.scoreTenths?.value).toBeCloseTo((20.7 + 9.8) / (shots.length + 1), 9)
+    const low = { ...plain, shots: [{ x: mm(0), y: mm(4.5) }] }
+    expect(pointsPerShot([issf, low], catalogue)).toEqual({ score: { value: all }, countsTenths: false })
+  })
+})
+
+describe('cartridgeOpen', () => {
+  const said = { ...session, cartridgeId: 'c' }
+  const cartridge: Cartridge = { id: 'c', name: 'C', bulletDiameter: { value: 5.6 } }
+  const same: Cartridge = { ...cartridge, bulletDiameter: { value: 4.5 } }
+  const open = (g: Group, s: Session = said, more: object = { cartridges: [cartridge] }) =>
+    cartridgeOpen({ format: 'shotbook', version: 5, sessions: [{ ...s, groups: [g] }] }, { ...s, groups: [g] }, g, {
+      faces,
+      ...more,
+    })
+
+  it('holds while a cartridge is suggested that scores with another hole', () => {
+    expect(open(group)).toBe(true)
+    expect(open({ ...group, cartridgeId: 'c' })).toBe(false)
+    // a group from a photo leaves it open, and its score rests on the gauge of the event all the same
+    expect(open({ ...group, leftOpen: ['cartridgeId'] })).toBe(true)
+    // nothing to confirm: none was used before
+    expect(open(group, session)).toBe(false)
+  })
+
+  it('does not hold where the cartridge changes no hole', () => {
+    expect(open(group, said, { cartridges: [same] })).toBe(false)
+    expect(open(group, said, { cartridges: [{ id: 'c', name: 'C' }] })).toBe(false)
+    // the event of a discipline says the hole
+    const eventId = faces.find((f) => f.id === group.faceId)?.events[0]?.id ?? ''
+    const discipline: Discipline = {
+      id: 'd',
+      name: 'D',
+      federation: 'f',
+      distance: { value: 10_000, unit: 'm' },
+      targets: [{ faceId: 'issf-10m-air-rifle', eventId }],
+    }
+    const more = { cartridges: [cartridge], disciplines: [discipline] }
+    expect(open({ ...group, disciplineId: 'd' }, said, more)).toBe(false)
+  })
+
+  it('needs a score', () => {
+    const { faceId: _, ...plain } = group
+    expect(open({ ...plain, suggestedFaceId: 'issf-10m-air-rifle' })).toBe(false)
+    expect(open({ ...group, shots: [] })).toBe(false)
+  })
+})
+
+describe('air gun faces with the pellet and no discipline', async () => {
+  const records = { faces, cartridges: await loadCartridges(), disciplines: await loadDisciplines() }
+
+  // the 4.5 mm gauge touches a ring up to 2.25 mm outside it: the rifle's 10 is 0.5 mm wide, a ring 2.5 mm; the pistol's 11.5 and 8 mm
+  it.each([
+    ['issf-10m-air-rifle', 2.49, 10],
+    ['issf-10m-air-rifle', 2.51, 9],
+    ['issf-10m-air-rifle', 4.99, 9],
+    ['issf-10m-air-rifle', 5.01, 8],
+    ['issf-10m-air-pistol', 7.99, 10],
+    ['issf-10m-air-pistol', 8.01, 9],
+    ['issf-10m-air-pistol', 15.99, 9],
+    ['issf-10m-air-pistol', 16.01, 8],
+  ])('%s: a shot %d mm from the centre is a %d', (faceId, off, ring) => {
+    const one = { ...group, faceId, shots: [{ x: mm(off), y: mm(0) }] }
+    const pellet = scoreOf({ ...one, cartridgeId: '4-5-mm-diabolo' }, records)
+    expect(pellet && !('issue' in pellet) && pellet.score.total).toBe(ring)
+    // the discipline on that face gives the gauge of its rules
+    const ruled = scoreOf({ ...one, cartridgeId: '4-5-mm-diabolo', disciplineId: faceId }, records)
+    expect(pellet && !('issue' in pellet) && pellet.score).toEqual(ruled && !('issue' in ruled) && ruled.score)
+  })
+
+  it.each([
+    ['dsb-10m-pistole', 'issf-10m-air-pistol', 7.99, 10],
+    ['dsb-10m-pistole', 'issf-10m-air-pistol', 8.01, 9],
+    ['dgi-luftpistol-15m', 'dgi-15m-pistol-2000', 14.74, 10],
+    ['dgi-luftpistol-15m', 'dgi-15m-pistol-2000', 14.76, 9],
+  ])('%s alone, or with a 9 mm Luger, scores a 4.5 mm hole on %s: %d mm is a %d', (disciplineId, faceId, off, ring) => {
+    const one = { ...group, faceId, shots: [{ x: mm(off), y: mm(0) }] }
+    expect(total({ ...one, disciplineId }, records)).toBe(ring)
+    expect(total({ ...one, disciplineId, cartridgeId: '9-mm-luger' }, records)).toBe(ring)
+  })
+
+  it('a discipline for two sizes of pellet needs the pellet', () => {
+    const one = { ...group, faceId: 'dsu-b3', disciplineId: 'dsu-dlg-1' }
+    expect(total(one, records)).toBe('hole-size')
+    expect(total({ ...one, cartridgeId: '5-5-mm-diabolo' }, records)).toBeGreaterThan(0)
+  })
+
+  it('a 22 Long Rifle there takes a wider hole', () => {
+    const one = { ...group, shots: [{ x: mm(2.51), y: mm(0) }] }
+    expect(total({ ...one, cartridgeId: '22-long-rifle' }, records)).toBe(10)
+  })
+})
+
+describe('a group without shots', () => {
+  const string: Group = { ...group, id: 'v', shots: [], velocities: [{ velocity: si<'velocity'>(800) }] }
+
+  it('has no score on a face, nor has a session of such groups', () => {
+    expect(scoreOf(string, { faces })).toBeUndefined()
+    expect(sessionScore({ ...session, groups: [string] }, { faces })).toBeUndefined()
+  })
+})
+
+it('counts whole rings on a target of the user, also in a discipline of tenths and beside one', () => {
+  const issf = { ...group, disciplineId: 'issf-10m-air-rifle' }
+  const own = ownTargetFace({
+    id: 'own',
+    name: 'Club',
+    rings: [
+      { value: 9, diameter: 0.0055 },
+      { value: 10, diameter: 0.0005 },
+    ],
+    blackDiameter: 0.0305,
+  })
+  const records = { ...catalogue, faces: [...faces, own] }
+  const g = { ...issf, faceId: 'own', cartridgeId: '4-5-mm-diabolo' }
+  expect(groupTotal(g, records)).toEqual({ rings: 19, tenths: undefined, countsTenths: false })
+  const [a, b] = [pointsPerShot([g], records), pointsPerShot([issf], records)]
+  expect([a.countsTenths, a.scoreTenths, b.countsTenths]).toEqual([false, undefined, true])
+  // two faces have no sum
+  expect(sessionScore({ ...session, groups: [g, issf] }, records)).toBeUndefined()
+})

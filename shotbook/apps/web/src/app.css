@@ -1,0 +1,1440 @@
+/* the text of the technical drawings, as wide as their layout expects; loaded when one is shown */
+@font-face {
+  font-family: drawing;
+  src: url("./fonts/inter-drawing.woff2") format("woff2");
+  font-display: block;
+  font-weight: 400;
+}
+
+/* What a finger presses and the bars it is in are in px, so that small text makes them no smaller and large text leaves room for the page; text and the space around it are in rem. */
+:root {
+  /* the height of a line in text larger still */
+  --finger: max(44px, 1.4em);
+}
+
+/* the weakest selector: each rule that asks for more wins */
+:where(button, .link-line > a) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* a box may look smaller than what takes the tap */
+.mantine-Checkbox-input {
+  position: relative;
+}
+
+.mantine-Checkbox-input::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - 44px) / 2);
+}
+
+/* a long name or id without a space breaks rather than widen the page */
+body {
+  overflow-wrap: break-word;
+}
+
+/* Mantine draws 42 px at size md, and more or less with the text */
+.mantine-Input-wrapper,
+.mantine-InputWrapper-root {
+  --input-height-md: var(--finger);
+}
+
+.mantine-Button-root {
+  --button-height-md: var(--finger);
+  /* room for the tails of a g, which the label cuts off at Mantine's 1 */
+  line-height: 1.25;
+}
+
+/* its words take a second line on a small phone with large text */
+.words-wrap {
+  height: auto;
+  min-height: var(--finger);
+  padding-block: 8px;
+}
+
+.words-wrap .mantine-Button-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mantine-Chip-root {
+  --chip-size-md: var(--finger);
+}
+
+/* a long note breaks its line: it would be wider than a small phone */
+.note-pick .mantine-Chip-root,
+.note-pick .mantine-Chip-label {
+  max-width: 100%;
+}
+
+.note-pick .mantine-Chip-label {
+  height: auto;
+  min-height: var(--chip-size-md);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+/* :root outweighs the calendar's own styles, which load after these; seven days fit a window of 320 px */
+:root .mantine-DatePickerInput-day {
+  --day-size-md: min(44px, calc((100vw - 3.5rem) / 7));
+  min-width: 0;
+}
+
+/* on a window that low the month fits above the date only with days as low as they are wide */
+@media (max-height: 640px) {
+  :root .mantine-DatePickerInput-day {
+    min-height: 0;
+  }
+}
+
+/* the red of a weekend is under 4.5:1 */
+:root .mantine-DatePickerInput-day[data-weekend]:not([data-selected]) {
+  color: inherit;
+}
+
+:root .mantine-DatePickerInput-calendarHeader {
+  --dch-control-size-md: 44px;
+}
+
+/* large text makes neither the title nor the names of the days wider than the days, nor the days smaller than normal */
+:root
+  :is(.mantine-DatePickerInput-calendarHeaderLevel, .mantine-DatePickerInput-weekday, .mantine-DatePickerInput-day) {
+  font-size: min(var(--mantine-font-size-md), 5vw);
+}
+
+.mantine-SegmentedControl-control {
+  min-height: 44px;
+}
+
+.mantine-SegmentedControl-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* clear of the edges of the header */
+.theme-switch .mantine-SegmentedControl-root {
+  padding: 0;
+}
+
+/* Mantine's is too pale for a value to read */
+.mantine-Input-input::placeholder {
+  color: var(--mantine-color-dimmed);
+  opacity: 1;
+}
+
+/* a link on a line of its own, for a finger */
+.link-line > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* text buttons in the blue of the links; Mantine's is nearly white in dark; those of the header are grey */
+:root[data-mantine-color-scheme="dark"] .mantine-Button-root[data-variant="subtle"]:not(:disabled, header *) {
+  color: var(--mantine-color-anchor);
+}
+
+/* the first stop of the Tab key, out of sight until it has the focus */
+.skip-to-content {
+  position: fixed;
+  top: 0.25rem;
+  left: 0.5rem;
+  z-index: 1000;
+}
+
+.skip-to-content:not(:focus) {
+  transform: translateY(-200%);
+}
+
+main:focus {
+  outline: none;
+}
+
+/* one scroll area, the page; keep focus clear of the fixed header and footer (WCAG 2.4.11) */
+html {
+  scroll-padding-top: calc(var(--app-shell-header-height, 0px) + 8.5rem);
+  scroll-padding-bottom: calc(var(--app-shell-footer-height, 0px) + var(--action-bar, 0px) + 1rem);
+  scrollbar-gutter: stable;
+}
+
+/* the results strip stays in view under the header */
+.stats-strip {
+  position: sticky;
+  top: var(--app-shell-header-height);
+  z-index: 3;
+  container-type: inline-size;
+}
+
+/* the chosen values of both stats components in one row: four fit a phone, where a label may take two lines; more scroll sideways */
+.stats-strip-cells {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  /* the room that a button in it takes taps in */
+  margin-block: -0.375rem;
+  padding-block: 0.375rem;
+}
+
+.stats-strip-cells > * {
+  flex: 1 1 auto;
+  align-items: end;
+  min-width: min-content;
+}
+
+/* in the place of a value it looks like one; what takes the tap is as high as the strip */
+.stats-strip .mantine-Button-root {
+  position: static;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-anchor);
+}
+
+.stats-strip .mantine-Button-label {
+  white-space: normal;
+  text-align: start;
+}
+
+.stats-strip-cells > * > :has(.mantine-Button-root) {
+  position: relative;
+}
+
+.stats-strip .mantine-Button-root::after {
+  content: "";
+  position: absolute;
+  inset: -0.375rem -0.25rem;
+}
+
+/* the actions of a screen, always over the bottom bar of a phone */
+:root:has(.action-bar) {
+  /* two lines of a button at large text */
+  --action-bar: 3.75rem;
+}
+
+.action-bar-room {
+  height: calc(var(--action-bar) + env(safe-area-inset-bottom, 0px));
+}
+
+.action-bar {
+  position: fixed;
+  inset-inline: var(--app-shell-navbar-offset, 0px) 0;
+  bottom: var(--app-shell-footer-height, 0px);
+  z-index: 3;
+  /* the footer grows by the edge of the screen that a phone keeps for itself, and covers that much of the bar */
+  height: calc(var(--action-bar) + env(safe-area-inset-bottom, 0px));
+  padding-inline: var(--mantine-spacing-md);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+}
+
+/* above the bottom bar, wherever the page is scrolled to */
+.undo-notice {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(
+    var(--app-shell-footer-height, 0px) +
+    var(--action-bar, 0px) +
+    env(safe-area-inset-bottom, 0px) +
+    0.5rem
+  );
+  /* over the open photo, under the sheets */
+  z-index: 160;
+  width: min(100% - 1rem, 28rem);
+  margin-inline: auto;
+}
+
+.notice {
+  padding: var(--mantine-spacing-xs);
+  padding-left: var(--mantine-spacing-sm);
+}
+
+.notice .mantine-Text-root {
+  flex: 1;
+}
+
+.notice .mantine-Button-root {
+  flex: none;
+}
+
+/* on a phone held upright, all of the header: there it hides no button of the page, and its text stays small enough for that height */
+@media (max-width: 559.98px) {
+  .undo-notice {
+    top: 0;
+    bottom: auto;
+    width: 100%;
+  }
+
+  .undo-notice .notice {
+    /* the room is for the words */
+    --mantine-spacing-xs: 8px;
+    --mantine-spacing-sm: 12px;
+    display: grid;
+    min-height: var(--app-shell-header-height);
+    padding-block: 0;
+    align-items: center;
+    border-radius: 0;
+  }
+
+  .undo-notice .mantine-Text-root {
+    flex: 0 1 auto;
+    /* three lines fill the header: a very long name of a target ends in dots */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .undo-notice .mantine-Button-root {
+    flex: auto;
+    min-width: min-content;
+    padding-inline: 10px;
+  }
+
+  .undo-notice :is(.mantine-Text-root, .mantine-Button-label) {
+    font-size: min(var(--mantine-font-size-sm), 3.6vw);
+    line-height: 1.15;
+    white-space: normal;
+  }
+}
+
+/* the target as high as the screen leaves it: all else on the first screen is about so high */
+.group-grid {
+  --target-height: max(13rem, calc(100dvh - 36.25rem));
+}
+
+/* over the photo stand its tools, and nothing of the page below it shows at first */
+.group-grid:has(.photo-check) {
+  --target-height: max(13rem, calc(100dvh - 37rem));
+}
+
+.page-head-tight {
+  margin-block: -0.75rem 0.5rem;
+}
+
+/* the red of the brand that also marks what is to check */
+.not-saved,
+.photo-check-flag {
+  color: #b93a08;
+}
+
+:root[data-mantine-color-scheme="dark"] :is(.not-saved, .photo-check-flag) {
+  color: var(--mantine-color-orange-4);
+}
+
+/* its parts are blocks of the page, in which the strip sticks */
+.group-top,
+.photo-check-group,
+.photo-check {
+  display: contents;
+}
+
+.group-top > *,
+.photo-check > :not(:empty, .action-bar),
+.group-left,
+.group-target {
+  margin-bottom: 0.5rem;
+}
+
+/* clear of the header and the strip */
+.scale-and-holes {
+  scroll-margin-top: calc(var(--app-shell-header-height) + 6rem);
+}
+
+/* large text on a small phone: the photo needs the room */
+@media (max-width: 12em) {
+  .scale-and-holes {
+    scroll-margin-top: var(--app-shell-header-height);
+  }
+
+  .group-grid:has(.photo-check) .stats-strip {
+    position: static;
+  }
+}
+
+/* the groups of the session: a strip that scrolls sideways */
+.group-nav > ul {
+  position: relative;
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.group-nav li {
+  flex: none;
+  max-width: min(11rem, 100%);
+}
+
+.group-nav a {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 44px;
+  height: 100%;
+  min-height: 44px;
+  padding: 1px 0.625rem 1px 1px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  color: inherit;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.25;
+}
+
+.group-nav a,
+.group-nav a:hover {
+  text-decoration: none;
+}
+
+.group-nav a:not(:has(svg)) {
+  justify-content: center;
+  padding-inline: 0.75rem;
+  font-weight: 700;
+}
+
+.group-nav a > span {
+  display: grid;
+  min-width: 0;
+}
+
+.group-nav svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.group-nav [aria-current] {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
+}
+
+/* beside Undo and the menu, no higher than they are */
+.page-head-tight .group-nav {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin-block: -2px;
+}
+
+.back-to {
+  flex: none;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.group-title-line {
+  /* holds the hidden name of the group, which would widen the page */
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the group under the session, in one title */
+.group-title {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.group-title > span {
+  display: block;
+}
+
+.group-title > span + span {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+
+.group-title .not-saved {
+  font-weight: 700;
+}
+
+.session-grid {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-lg);
+}
+
+.session-grid > * {
+  min-width: 0;
+}
+
+/* the values of a photo that is not saved yet, as a suggestion looks (ValueButton) */
+.stats-strip[data-draft] {
+  border: 1px dashed var(--mantine-color-dimmed);
+}
+
+/* clear of the header and the strip */
+.group-target {
+  scroll-margin-top: -5.25rem;
+}
+
+/* the tools: a grey bar, in which the one that is on stands out */
+.mode-switch {
+  padding: 2px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default-hover);
+}
+
+.mode-switch button {
+  min-height: 48px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  font-size: min(var(--mantine-font-size-sm), 3.6vw);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.mode-switch button[aria-pressed="true"] {
+  border-color: var(--mantine-color-dimmed);
+  background: var(--mantine-color-body);
+}
+
+.mode-switch button[data-mode="delete"][aria-pressed="true"] {
+  border-color: var(--mantine-color-red-filled);
+  color: var(--mantine-color-error);
+}
+
+@media (hover: hover) {
+  .mode-switch button:hover {
+    background: var(--mantine-color-body);
+  }
+}
+
+/* above the target where that is not wide */
+.target-tools:not(:has(> .mode-switch[style*="column"])) {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.target-tools > * {
+  width: 100%;
+}
+
+.target-tools > .mode-switch {
+  flex: none;
+}
+
+.target-tools:has(> .mode-switch[style*="column"]) > .mode-switch {
+  width: 5.5rem;
+}
+
+.group-target > [role="status"]:empty {
+  position: absolute;
+}
+
+/* what was just done, in the page: it covers no button */
+.undo-line:not(:empty) {
+  margin-bottom: 0.5rem;
+}
+
+.undo-line .mantine-Group-root {
+  flex-wrap: wrap;
+}
+
+.look-bar,
+.photo-check-bar {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  align-items: center;
+}
+
+.look-bar > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* the words of both take a second line rather than widen the bar */
+.look-bar > .target-background {
+  flex-grow: 1.6;
+}
+
+.look-bar .mantine-Button-root {
+  height: auto;
+  min-height: 48px;
+  padding-inline: 0.5rem;
+}
+
+.look-bar :is(.mantine-SegmentedControl-label, .mantine-Button-label) {
+  padding-inline: 4px;
+  font-size: min(var(--mantine-font-size-sm), 3.6vw);
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.fold-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: var(--mantine-spacing-sm) 0.5rem;
+}
+
+.fold-head > :nth-child(2):not(svg) {
+  /* with less room beside the label it takes a line of its own */
+  flex: 1 1 5rem;
+  text-align: end;
+}
+
+.fold-head > :first-child:nth-last-child(2) {
+  flex: 1;
+}
+
+.fold-head > svg {
+  flex: none;
+}
+
+.fold-body {
+  padding: 0 var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+}
+
+/* a value of the group that a tap draws on the target; its border is the line there */
+.target-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.target-option[data-on] {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--line) 8%, var(--mantine-color-body));
+}
+
+.target-option[data-small] {
+  border-color: transparent;
+  background: none;
+}
+
+.target-option:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.shot-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mantine-color-body);
+}
+
+/* a narrow list has no room for it; the sheet of the shot deletes too */
+[data-list="shot"] {
+  container-type: inline-size;
+}
+
+@container (max-width: 21rem) {
+  .shot-delete {
+    display: none;
+  }
+}
+
+.shot-table td {
+  background: var(--mantine-color-body);
+}
+
+.shot-table tr[data-selected] > td {
+  background: color-mix(in srgb, var(--mantine-color-orange-filled) 18%, var(--mantine-color-body));
+}
+
+/* the target left, all else right of it; the last row takes what the target is higher */
+.group-grid[data-side] {
+  --target-height: max(18rem, calc(100dvh - 19rem));
+  display: grid;
+  grid-template-rows: repeat(15, auto) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.25rem;
+}
+
+.group-grid[data-side] :is(.group-top > *, .photo-check > *),
+.group-grid[data-side] > * {
+  grid-column: 2;
+}
+
+.group-grid[data-side] > .group-left,
+.group-grid[data-side] .photo-check > .photo-check-area,
+.group-grid[data-side] > .photo-start {
+  position: sticky;
+  top: calc(var(--app-shell-header-height) + 0.5rem);
+  grid-row: 1 / span 16;
+  grid-column: 1;
+  align-self: start;
+}
+
+.group-grid[data-side] .stats-strip {
+  position: static;
+}
+
+/* Save is always in view, below what it is about */
+.group-grid[data-side] .photo-check > .photo-check-bar {
+  position: sticky;
+  inset-inline: auto;
+  order: 1;
+  align-self: end;
+  padding-inline: 0;
+}
+
+@media (min-width: 62em) {
+  .group-grid[data-side] {
+    grid-template-columns: minmax(0, 6fr) minmax(24rem, 5fr);
+  }
+}
+
+@media (min-width: 48em) {
+  .session-rows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* room for the groups as a list at the side */
+@media (min-width: 72em) {
+  .session-grid:has(.group-nav) {
+    grid-template-columns: 12.25rem minmax(0, 1fr);
+  }
+
+  .session-grid > .group-nav {
+    grid-row: 1 / span 9;
+  }
+
+  /* it scrolls by itself, so the group on the screen is in view also as the last of many */
+  .group-nav {
+    position: sticky;
+    top: calc(var(--app-shell-header-height) + 0.5rem);
+    align-self: start;
+  }
+
+  .group-nav > ul {
+    flex-direction: column;
+    max-height: calc(100dvh - var(--app-shell-header-height) - 7.5rem);
+    overflow: hidden auto;
+  }
+
+  .group-nav li {
+    max-width: none;
+  }
+
+  .group-grid[data-side]:has(.group-nav) {
+    grid-template-columns: 12.25rem minmax(0, 6fr) minmax(24rem, 5fr);
+  }
+
+  .group-grid[data-side]:has(.group-nav) :is(.group-top > *, .photo-check > *),
+  .group-grid[data-side]:has(.group-nav) > * {
+    grid-column: 3;
+  }
+
+  .group-grid[data-side]:has(.group-nav) > .group-left,
+  .group-grid[data-side]:has(.group-nav) .photo-check > .photo-check-area {
+    grid-column: 2;
+  }
+
+  .group-grid[data-side] .group-top > .group-nav {
+    grid-row: 1 / span 16;
+    grid-column: 1;
+  }
+}
+
+/* a small phone or large text: the target counts more than the way back, which the bar below has too */
+@media (max-width: 47.99em) and (max-height: 40em) and (orientation: portrait) {
+  .page-head-tight > .link-line {
+    display: none;
+  }
+
+  .group-title > span {
+    font-size: var(--mantine-font-size-md);
+  }
+}
+
+/* a phone held sideways: a line for the title, and a target that fits the rest */
+@media (min-width: 35em) and (max-height: 31.25em) {
+  /* as high as the buttons beside it */
+  .group-title > span {
+    overflow: hidden;
+    font-size: var(--mantine-font-size-md);
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .group-grid[data-side] {
+    --target-height: max(
+      9rem,
+      calc(100dvh - var(--app-shell-header-height) - var(--app-shell-footer-height, 0px) - 4.5rem)
+    );
+    column-gap: 0.75rem;
+  }
+
+  .page-head-tight {
+    margin-bottom: 0.25rem;
+  }
+
+  .back-sign > a {
+    justify-content: center;
+    font-size: var(--mantine-font-size-xl);
+  }
+}
+
+.nav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 51px;
+  min-width: 48px;
+  padding: 4px 8px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-text);
+  text-decoration: none;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* in one row the words grow with the text only as far as five fit in every language */
+footer .nav-link {
+  padding-inline: 2px;
+  font-size: clamp(11px, var(--mantine-font-size-xs), min(3.4vw, 14px));
+}
+
+.narrow-only {
+  display: none;
+}
+
+/* the save status in one word, also beside the places in the header of a phone held sideways */
+@media (max-width: 23.99em), (min-width: 560px) and (max-height: 500px) {
+  .wide-only {
+    display: none;
+  }
+
+  .narrow-only {
+    display: inline;
+  }
+}
+
+/* there large text leaves room for all of the places and the status */
+header:has(nav) {
+  --mantine-spacing-md: 16px;
+  --mantine-spacing-xs: 10px;
+}
+
+header .nav-link {
+  font-size: clamp(11px, var(--mantine-font-size-xs), min(2vw, 14px));
+}
+
+header:has(nav) .mantine-Button-label {
+  font-size: min(var(--mantine-font-size-sm), 14px);
+}
+
+@media (max-width: 23.99em) {
+  .mantine-SegmentedControl-label {
+    padding-inline: 4px;
+    font-size: min(var(--sc-font-size), 5vw);
+  }
+}
+
+/* on a phone: two lines of two; more than four scroll sideways */
+@container (max-width: 21em) {
+  .stats-strip-cells {
+    display: grid;
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    grid-auto-columns: calc(50% - var(--mantine-spacing-sm) / 2);
+    row-gap: 0;
+  }
+}
+
+/* large text on a phone: a value keeps its unit in view */
+@container (max-width: 12em) {
+  .stats-strip-cells {
+    grid-auto-columns: minmax(min-content, auto);
+  }
+
+  .stats-strip-cells .mantine-Text-root {
+    font-size: min(var(--text-fz), 8.5cqw);
+  }
+
+  .stats-strip-cells .mantine-Button-label {
+    font-size: min(1em, 8.5cqw);
+  }
+
+  /* what stands behind it */
+  .stats-strip-cells .mantine-Text-root .mantine-Text-root {
+    font-size: min(var(--text-fz), 4.5cqw);
+  }
+}
+
+.nav-link:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.nav-link[data-status="active"] {
+  background: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+/* the whole card is a link; the hover only with a pointer that hovers, as it stays after a tap */
+@media (hover: hover) {
+  .session-card:hover {
+    border-color: var(--mantine-primary-color-filled);
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.session-card:active {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
+}
+
+.session-card:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+/* secondary text at 7:1 on white (Mantine's grey is 3.3:1), the brand's muted ink */
+:root[data-mantine-color-scheme="light"] {
+  --mantine-color-error: var(--mantine-color-red-9);
+  --mantine-color-dimmed: #535659;
+}
+
+:root[data-mantine-color-scheme="dark"] {
+  --mantine-color-error: var(--mantine-color-red-5);
+  --mantine-color-dimmed: var(--mantine-color-dark-1);
+}
+
+/* a browser draws a ring around a focused mark of a drawing after a touch or a click too */
+g:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* the brand blue is under 3:1 on a dark popover; the shots on the light paper of a target keep the browser's ring */
+:root[data-mantine-color-scheme="dark"] :is(:focus-visible, :focus-visible + *):not(g) {
+  outline-color: var(--mantine-color-blue-4);
+}
+
+/* the live camera fills the screen: the picture, one hint, and the controls at the bottom in reach of the thumb */
+.camera {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.camera-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-height: 0;
+  padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom, 0px));
+}
+
+.camera-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+}
+
+/* both show the whole picture, so the outline lies where the photo will have it */
+.camera-view > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.camera-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.camera-controls > :first-child {
+  justify-self: start;
+}
+
+.camera-controls > :last-child:not(.camera-shutter) {
+  justify-self: end;
+}
+
+.camera-shutter {
+  width: 72px;
+  height: 72px;
+  border: 4px solid var(--mantine-color-body);
+  border-radius: 50%;
+  outline: 3px solid var(--mantine-color-text);
+  background: var(--mantine-primary-color-filled);
+  cursor: pointer;
+}
+
+.camera-shutter:focus-visible {
+  outline-width: 6px;
+}
+
+.camera-shutter:disabled {
+  opacity: 0.4;
+}
+
+/* where a photo is taken, chosen or dropped */
+.photo-field {
+  align-items: center;
+  padding: var(--mantine-spacing-md);
+  border: 2px dashed var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-primary-color-light);
+}
+
+.photo-field .mantine-Button-root {
+  width: min(100%, 20rem);
+}
+
+/* a face to tap: its drawing left, what tells it apart right */
+.photo-face {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.375rem var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* as a suggestion looks elsewhere (ValueButton) */
+.photo-face[data-suggested] {
+  border: 1px dashed var(--mantine-color-dimmed);
+}
+
+@media (hover: hover) {
+  .photo-face:not(:disabled):hover {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+/* over the whole window while a file is dragged on it; the drag goes on below it */
+.photo-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 6px dashed var(--mantine-primary-color-filled);
+  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
+  pointer-events: none;
+}
+
+/* the bot check of a delete asked for again, when it needs the user; above every sheet */
+.bot-check {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--app-shell-footer-height, 0px) + 0.5rem);
+  z-index: 1000;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* a pick on the compare screen: its marker, name and remove button */
+.compare-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: 48px;
+  padding-block: 0.25rem;
+}
+
+/* a pair to compare with one tap */
+.compare-pair {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-dimmed);
+  border-radius: var(--mantine-radius-md);
+}
+
+.compare-pair-side {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.compare-pair-day,
+.compare-pair-more {
+  /* the dot takes the place of a part of the gap */
+  margin-inline-start: -0.375rem;
+}
+
+.compare-pair-day {
+  flex: none;
+}
+
+.compare-pair-more {
+  flex-shrink: 1000;
+}
+
+/* on a phone all of it is in the first screen, below two picks and what they show */
+.compare-picture svg[role="group"] {
+  max-width: max(36dvh, 12.5rem);
+  margin-inline: auto;
+}
+
+@media (hover: hover) {
+  .compare-pair:hover {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+/* the list to pick from: the bar with the count stays at the bottom of the sheet, also under a short list */
+.compare-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-height: calc(85dvh - 6rem);
+}
+
+.compare-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+/* on a wide screen the list stays in view beside the result and scrolls on its own */
+.compare-split {
+  display: grid;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mantine-spacing-lg);
+}
+
+.compare-split > * {
+  grid-area: 1 / 2;
+}
+
+.compare-split > .compare-rail {
+  grid-area: 1 / 1;
+}
+
+.compare-rail {
+  position: sticky;
+  top: calc(var(--app-shell-header-height) + var(--mantine-spacing-md));
+  /* the bar reaches its rounded edges */
+  overflow: clip;
+}
+
+.compare-rail .compare-picker {
+  height: calc(100dvh - var(--app-shell-header-height) - 8rem);
+  min-height: 20rem;
+}
+
+.compare-rail .compare-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* each keeps its height: a flex column would squeeze it, as its content counts for nothing */
+.compare-section {
+  flex: none;
+  overflow-wrap: anywhere;
+}
+
+/* hundreds of rows: those out of view are neither laid out nor drawn */
+.compare-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 14rem;
+}
+
+.compare-row {
+  padding-inline: var(--mantine-spacing-sm);
+}
+
+.compare-row + .compare-row {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.compare-row .mantine-Checkbox-body {
+  align-items: center;
+}
+
+.compare-row .mantine-Checkbox-labelWrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.compare-row .mantine-Checkbox-label {
+  padding-block: var(--mantine-spacing-xs);
+}
+
+/* a focused box is not hidden behind the bar (WCAG 2.4.11) */
+.compare-row input {
+  scroll-margin-block: 5rem;
+}
+
+.compare-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: auto calc(-1 * var(--mantine-spacing-md)) calc(-1 * var(--mantine-spacing-md));
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding-bottom: calc(var(--mantine-spacing-sm) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+}
+
+/* the open photo, as high with its tools as the target it takes the place of */
+.photo-check-area {
+  /* clear of the header and the strip, which are less than the room the page keeps for a focus */
+  scroll-margin-top: -2.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  outline: none;
+}
+
+/* with the title in view a high screen shows nearly all of the photo: that little is no reason to scroll */
+@media (min-height: 40em) {
+  .photo-check-area {
+    scroll-margin-bottom: -4rem;
+  }
+}
+
+.photo-check-view {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  height: var(--target-height);
+}
+
+/* on the photo, which has all of the height */
+.photo-check-view > div > .mantine-Group-root {
+  /* over its own style */
+  position: absolute !important;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  /* a tap between the buttons is one on the photo */
+  pointer-events: none;
+}
+
+.photo-check-view > div > .mantine-Group-root button {
+  pointer-events: auto;
+}
+
+.photo-start {
+  min-height: var(--target-height);
+}
+
+.photo-check-view svg[role="group"] {
+  background: var(--mantine-color-default-hover);
+}
+
+/* over the photo while it is searched, which takes taps through it; not for a quick search */
+.photo-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  /* no wider than the photo, and large text no larger than the photo has room for: the status beside it has the same words */
+  grid-template-columns: minmax(0, 1fr);
+  --mantine-font-size-sm: min(0.875rem, 5vmin);
+  place-items: center;
+  padding: 0.5rem;
+  background: rgb(255 255 255 / 35%);
+  border-radius: 8px;
+  pointer-events: none;
+  animation: photo-veil 0.15s 0.3s both;
+}
+
+.photo-veil > div {
+  padding: 0.5rem 0.75rem;
+  background: var(--mantine-color-body);
+  border-radius: 8px;
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+@keyframes photo-veil {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-veil {
+    animation-duration: 1ms;
+  }
+
+  .photo-veil .mantine-Loader-root::after {
+    animation: none;
+  }
+}
+
+/* the photo's tools in one row, also with the longer German words */
+.photo-check-view .mantine-Group-root {
+  gap: 0.25rem;
+}
+
+.photo-check-view .mantine-Button-root {
+  /* over the button's own style */
+  padding-inline: 0.5rem !important;
+}
+
+.photo-check-status {
+  min-height: 44px;
+}
+
+/* large text on a small phone gives the words of a button a second line */
+.photo-check-side .mantine-Button-root {
+  height: auto;
+  min-height: var(--button-height);
+  padding-block: 0.25rem;
+}
+
+/* as high as the switch it stands in for */
+.photo-check-mark .mantine-Button-root,
+.photo-check-bar .mantine-Button-root {
+  height: auto;
+  min-height: 52px;
+  padding: 0.25rem 0.5rem;
+}
+
+:is(.photo-check-side, .photo-check-mark, .photo-check-bar) .mantine-Button-label {
+  white-space: normal;
+  /* two lines fit the bar */
+  line-height: 1.25;
+}
+
+.photo-check-flag {
+  flex: none;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}
+
+.photo-check-save {
+  font-size: var(--mantine-font-size-lg);
+}
+
+/* large text: the words of both buttons stay in the bar */
+.photo-check-bar .mantine-Button-label {
+  font-size: min(1em, 6vw);
+}
+
+/* beside a photo as wide as a phone held sideways */
+@media (min-width: 35em) and (max-height: 31.25em) {
+  .photo-check-area:not(:has(.photo-check-hand)) {
+    flex-direction: row;
+  }
+
+  .photo-check-area > .photo-check-view {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* two lines of it fit the bar */
+  .photo-check-save {
+    font-size: var(--mantine-font-size-md);
+  }
+
+  .photo-check-area > .photo-check-mark {
+    flex-direction: column;
+    width: 5.5rem;
+  }
+
+  .photo-check-area > .mode-switch {
+    flex: none;
+    align-self: start;
+    width: 5.5rem;
+  }
+}
+
+/* an own target face as it is typed: the drawing stays in view, beside the fields, or above them where the screen is high enough for both; the head of its sheet is 52px high */
+.own-face-drawing {
+  /* a tall sheet is drawn no higher than a square one */
+  --target-height: 11rem;
+  padding-bottom: 0.5rem;
+  background: var(--mantine-color-body);
+}
+
+.own-face-drawing > * {
+  max-width: 11rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 48em), (min-height: 40em) {
+  .own-face-drawing {
+    position: sticky;
+    top: 52px;
+    z-index: 2;
+  }
+
+  /* what gets the focus stays clear of the drawing above it */
+  .own-face-form :is(input, button) {
+    scroll-margin-top: 12rem;
+  }
+}
+
+@media (min-width: 48em) {
+  .own-face-form {
+    display: grid;
+    grid-template-columns: 18rem 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .own-face-form :is(input, button) {
+    scroll-margin-top: 0;
+  }
+
+  .own-face-drawing {
+    --target-height: initial;
+  }
+
+  .own-face-drawing > * {
+    max-width: none;
+  }
+}
+
+/* large text on a phone: the words of a button take more lines, none is cut */
+@media (max-width: 15em) {
+  .mantine-Button-root {
+    height: auto;
+    min-height: var(--button-height);
+    padding: 0.125rem 0.25rem;
+  }
+
+  /* a word stays whole: the text grows with the window, not beyond it */
+  .mantine-Button-label {
+    font-size: min(1em, 6.5vw);
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .photo-check-bar .mantine-Button-root {
+    padding-inline: 0.25rem;
+  }
+
+  .photo-check-bar .mantine-Button-label {
+    font-size: min(1em, 5.5vw);
+  }
+
+  /* one long word makes the page no wider */
+  .mantine-InputWrapper-label {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}

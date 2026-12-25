@@ -1,0 +1,51 @@
+packages:
+  - packages/*
+  - apps/*
+
+# A version must be 3 days old before an install resolves to it, transitive packages too.
+minimumReleaseAge: 4320
+strictPeerDependencies: true
+
+# One version per dependency that two or more workspaces use: they name it as "catalog:".
+catalogMode: strict
+catalog:
+  "@mantine/core": 9.9.1
+  "@mantine/dates": 9.9.1
+  "@mantine/hooks": 9.9.1
+  "@testing-library/react": 16.3.3
+  "@testing-library/user-event": 14.6.15
+  "@types/node": 26.6.12
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  "@vitest/coverage-v8": 5.1.2
+  dayjs: 1.11.23
+  fake-indexeddb: 6.2.9
+  fast-check: 4.11.0
+  happy-dom: 21.0.4
+  idb: 8.0.4
+  onnxruntime-web: 1.31.1
+  oxlint: 1.98.0
+  oxlint-tsgolint: 7.0.2009
+  react: 19.3.1
+  react-dom: 19.3.1
+  sharp: 0.35.6
+  typescript: 7.0.2
+  vite: 8.4.4
+  vitest: 5.1.2
+
+# No dependency runs an install script: CI installs with --ignore-scripts, and none of these needs one.
+allowBuilds:
+  esbuild: false
+  protobufjs: false
+  workerd: false
+
+# eslint-plugin-regexp runs inside Oxlint (jsPlugins), which needs no ESLint: its ESLint peer stays out.
+packageExtensions:
+  eslint-plugin-regexp:
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+  "@eslint-community/eslint-utils":
+    peerDependenciesMeta:
+      eslint:
+        optional: true

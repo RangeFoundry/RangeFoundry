@@ -1,0 +1,505 @@
+/** The layout of the group screen: what fits the window, and what stands beside what. */
+import { writeFileSync } from 'node:fs'
+import { AxeBuilder } from '@axe-core/playwright'
+import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
+import { loadTranslate } from '@rangefoundry/shotbook-texts'
+import {
+  chooseTool,
+  closeSetup,
+  editEntry,
+  goToGroup,
+  openFile,
+  openSetup,
+  openValues,
+  readQuestion,
+  setupRow,
+  sideways,
+  start,
+  tool,
+  withoutPickers,
+} from './app.ts'
+
+const setup = { cartridgeId: '308-win', distance: 100, faceId: 'issf-50m-rifle' }
+const shots = [
+  { x: 0.002, y: 0.014 },
+  { x: -0.009, y: 0.006 },
+  { x: 0.006, y: 0.003 },
+]
+const velocities = [{ velocity: 801 }, { velocity: 812 }, { velocity: 790 }]
+
+const group = (id: string, more: object) => ({ id, name: `Group ${id}`, aim: { x: 0, y: 0 }, shots: [], ...more })
+
+function book(info: TestInfo): string {
+  const path = info.outputPath('groups.shotbook.json')
+  const groups = [group('1', { ...setup, shots, velocities }), group('2', {})]
+  writeFileSync(
+    path,
+    JSON.stringify({ format: 'shotbook', version: 4, sessions: [{ id: 's', date: '2026-11-14', groups }] }),
+  )
+  return path
+}
+
+async function openGroup(page: Page, info: TestInfo, id = '1'): Promise<void> {
+  await start(page)
+  await openFile(page, book(info))
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  await goToGroup(page, `Group ${id}`)
+  await expect(page.getByRole('heading', { name: `Group ${id}`, level: 1 })).toBeVisible()
+}
+
+const target = (page: Page) => page.getByRole('group', { name: /^Target:/ })
+async function boxOf(part: Locator) {
+  const box = await part.boundingBox()
+  if (!box) throw new Error('not on the page')
+  return { ...box, right: box.x + box.width, bottom: box.y + box.height }
+}
+
+/** Whether one part lies on the other. */
+async function overlap(a: Locator, b: Locator): Promise<boolean> {
+  const [p, q] = [await boxOf(a), await boxOf(b)]
+  return p.x < q.right - 1 && q.x < p.right - 1 && p.y < q.bottom - 1 && q.y < p.bottom - 1
+}
+
+test('a phone of 390 × 760 shows the setup, the values, the tools and the whole target without scrolling', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'desktop', 'a phone')
+  await page.setViewportSize({ width: 390, height: 760 })
+  await openGroup(page, info)
+  const { y: end } = await boxOf(page.locator('.look-bar'))
+  for (const part of [setupRow(page), page.getByRole('region', { name: 'Pinned statistics' }), target(page)])
+    expect((await boxOf(part)).bottom).toBeLessThanOrEqual(end)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+/** The size of all text, as set in the browser. */
+const setText = (page: Page, px: number) => page.addStyleTag({ content: `html { font-size: ${px}px !important }` })
+
+const placesOf = (page: Page) => page.getByRole('navigation', { name: 'Places' }).filter({ visible: true })
+
+for (const px of [12, 24, 32])
+  test(`with text of ${px} px the five places stay in reach, and no button is under 44 px`, async ({ page }, info) => {
+    test.skip(info.project.name === 'desktop', 'a phone')
+    await openGroup(page, info)
+    await setText(page, px)
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [640, 360],
+      [844, 390],
+    ] as const) {
+      const at = `${width} × ${height}`
+      await page.setViewportSize({ width, height })
+      const places = placesOf(page).getByRole('link')
+      await expect(places).toHaveCount(5)
+      for (const place of await places.all()) {
+        await expect(place, at).toBeInViewport({ ratio: 1 })
+        expect(await place.evaluate((e) => e.scrollWidth - e.clientWidth), at).toBeLessThanOrEqual(0)
+      }
+      const small = await page.locator('button:visible').evaluateAll((all) =>
+        all
+          .map((e) => [e.getAttribute('aria-label') ?? e.textContent, e.getBoundingClientRect()] as const)
+          .filter(([, { width: w, height: h }]) => w < 43.9 || h < 43.9)
+          .map(([name, { width: w, height: h }]) => `${name}: ${w} × ${h}`),
+      )
+      expect(small, at).toEqual([])
+    }
+  })
+
+test('a place keeps the focus when the phone is turned', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'a phone')
+  await openGroup(page, info)
+  await page.setViewportSize({ width: 640, height: 360 })
+  await expect(page.getByRole('banner').getByRole('navigation')).toBeVisible()
+  const library = placesOf(page).getByRole('link', { name: 'Library' })
+  await library.focus()
+  for (const [width, height] of [
+    [360, 640],
+    [640, 360],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await expect(page.getByRole('banner').getByRole('navigation')).toHaveCount(width > height ? 1 : 0)
+    await expect(library, `${width} × ${height}`).toBeFocused()
+  }
+})
+
+test('the notice with an Undo stands in the page, covers no button, and can be closed', async ({ page }, info) => {
+  await openGroup(page, info)
+  const notice = page.locator('.undo-line').getByText('Shot 1 deleted.')
+  const sizes =
+    info.project.name === 'phone'
+      ? [
+          [390, 844],
+          [320, 568],
+          [640, 360],
+        ]
+      : [
+          [1280, 800],
+          [834, 1194],
+        ]
+  for (const px of [16, 32]) {
+    await setText(page, px)
+    for (const [width = 0, height = 0] of sizes) {
+      const at = `${width} × ${height}, text of ${px} px`
+      await page.setViewportSize({ width, height })
+      await editEntry(page, 'shot 1', 'Delete')
+      await expect(notice, at).toBeVisible()
+      // nothing lies on what is next to it
+      for (const part of [target(page), page.getByRole('button', { name: 'New photo' })])
+        expect(await overlap(page.locator('.undo-line'), part), at).toBe(false)
+      await page.getByRole('button', { name: 'Undo', exact: true }).click()
+      await expect(notice, at).toHaveCount(0)
+    }
+  }
+  await editEntry(page, 'shot 1', 'Delete')
+  await page.locator('.undo-line').getByRole('button', { name: 'Close' }).click()
+  await expect(notice).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Shots' })).toBeFocused()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Edit shot 3' })).toBeVisible()
+})
+
+/** What is drawn of the values on the target. */
+const drawn = (page: Page) =>
+  target(page)
+    .locator('[data-overlay]')
+    .evaluateAll((all) =>
+      [...new Set(all.map((e) => e.getAttribute('data-overlay') ?? ''))].toSorted((a, b) => a.localeCompare(b)),
+    )
+
+test('a group with shots opens on its result, all in view; a value is drawn by one tap, and stays chosen', async ({
+  page,
+}, info) => {
+  await openGroup(page, info)
+  await expect(page.getByRole('button', { name: 'Whole target' })).toBeInViewport({ ratio: 1 })
+  await expect(target(page)).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('Extreme spread').first()).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await expect.poll(() => drawn(page)).toEqual(['extremeSpread', 'offset'])
+  const phone = info.project.name === 'phone'
+  const show = page.getByRole('button', { name: 'Show on the target', exact: true })
+  await openValues(page)
+  if (phone) {
+    await show.click()
+    // the sheet drops a tap while it still comes in
+    await readQuestion(page)
+  }
+  await page.getByRole('checkbox', { name: /^CEP/ }).click()
+  await page.getByRole('checkbox', { name: /^Extreme spread/ }).click()
+  await expect.poll(() => drawn(page)).toEqual(['cep', 'offset'])
+  const scan = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect(scan.violations.map((v) => v.id)).toEqual([])
+  // the group is on the target above the switches
+  const switches = await boxOf(page.getByRole('group', { name: 'Show on the target' }))
+  const shot = await boxOf(page.getByRole('button', { name: /^Shot 1:?/ }))
+  if (phone) expect(shot.bottom).toBeLessThan(switches.y)
+  await page.reload()
+  await expect.poll(() => drawn(page)).toEqual(['cep', 'offset'])
+})
+
+test('a tap picks out a shot on the target and in the list; a flyer stays, and counts in no value', async ({
+  page,
+}, info) => {
+  await openGroup(page, info)
+  const line = page.getByRole('button', { name: 'Show shot 2 on the target' })
+  const mark = page.locator('[data-shot="1"]')
+  await expect(page.getByRole('button', { name: 'Whole target' })).toBeAttached()
+  await mark.click()
+  await expect(line).toHaveAttribute('aria-pressed', 'true')
+  const spread = () => target(page).locator('[data-overlay="extremeSpread"]').last().getAttribute('x1')
+  const before = await spread()
+  await page.getByRole('checkbox', { name: 'Flyer: do not count shot 2' }).click()
+  await expect.poll(spread).not.toBe(before)
+  await expect(line).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-picked]')).toHaveCount(1)
+  await expect(mark).toHaveAccessibleName(/excluded/)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect.poll(spread).toBe(before)
+  await line.click()
+  await expect(page.locator('[data-picked]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Delete shot 2' }).click()
+  await expect(page.getByRole('button', { name: /^Edit shot / })).toHaveCount(2)
+  await page.getByRole('button', { name: 'Undo delete' }).click()
+  await expect(page.getByRole('button', { name: /^Edit shot / })).toHaveCount(3)
+})
+
+test('an open list of the setup stays when the phone is turned, and when a wide window gets low', async ({
+  page,
+}, info) => {
+  const phone = info.project.name === 'phone'
+  // the third: a window that shows the setup in full only while it is sideways
+  const turns = phone
+    ? [
+        [390, 844],
+        [844, 390],
+        [960, 600],
+        [390, 844],
+      ]
+    : [
+        [1024, 768],
+        [1024, 480],
+        [1024, 768],
+      ]
+  const turn = async ([width = 0, height = 0]: number[]) => page.setViewportSize({ width, height })
+  await turn(turns[0] ?? [])
+  await openGroup(page, info)
+  await openSetup(page)
+  await page
+    .getByRole('group', { name: 'Setup' })
+    .getByRole('button', { name: /^Cartridge/ })
+    .click()
+  const search = page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox')
+  await search.fill('creed')
+  for (const size of turns.slice(1)) {
+    await turn(size)
+    // the layout follows the size after a moment
+    await page.waitForTimeout(300)
+    await expect(search).toHaveValue('creed')
+  }
+  await page.keyboard.press('Escape')
+  await expect(search).toHaveCount(0)
+  await closeSetup(page)
+  // then the setup follows the size again
+  await turn([1024, 768])
+  await expect(page.getByRole('group', { name: 'Setup' })).toBeVisible()
+  await turn([390, 844])
+  await expect(setupRow(page)).toBeVisible()
+})
+
+test('the offer of a discipline waits for its answer while the setup is closed', async ({ page }, info) => {
+  await openGroup(page, info)
+  await openSetup(page)
+  await page
+    .getByRole('group', { name: 'Setup' })
+    .getByRole('button', { name: /^Discipline/ })
+    .click()
+  await page.getByRole('searchbox').fill('m1 carbine 25m')
+  await page.getByRole('searchbox').press('Enter')
+  const keep = page.getByRole('button', { name: 'Keep mine' })
+  await expect(keep).toBeVisible()
+  await closeSetup(page)
+  await openSetup(page)
+  await expect(keep).toBeVisible()
+  await keep.click()
+  await closeSetup(page)
+  await openSetup(page)
+  await expect(keep).toHaveCount(0)
+})
+
+test('a phone held sideways has the whole target beside all else, under two lines', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'a phone')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await openGroup(page, info)
+  const face = await boxOf(target(page))
+  expect(face.bottom).toBeLessThanOrEqual(390)
+  expect((await boxOf(setupRow(page))).x).toBeGreaterThan(face.right)
+  expect((await boxOf(tool(page, 'Move'))).right).toBeLessThanOrEqual(face.x)
+  const title = await boxOf(page.getByRole('heading', { level: 1 }))
+  for (const name of ['Undo', 'Actions: Group 1']) {
+    const button = await boxOf(page.getByRole('button', { name, exact: true }))
+    expect(button.y).toBeLessThan(title.bottom)
+    expect(button.bottom).toBeGreaterThan(title.y)
+  }
+  // a long note does not push it out of view
+  await page.getByRole('button', { name: 'Session note Add a note' }).click()
+  const long = 'Wind picked up from the left, held into the gusts'
+  await readQuestion(page)
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Session note' }).fill(long)
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('button', { name: `Session note ${long}` })).toBeVisible()
+  expect((await boxOf(target(page))).bottom).toBeLessThanOrEqual(390)
+  await page.getByRole('link', { name: 'All', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Group 2' }).first()).toBeVisible()
+})
+
+test('a new group starts with the photo; one tap in the setup row confirms what it suggests', async ({
+  page,
+}, info) => {
+  await openGroup(page, info, '2')
+  await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible()
+  await expect(page.getByText('Suggestion', { exact: true }).first()).toBeVisible()
+  if (info.project.name === 'phone')
+    await page.getByRole('button', { name: /^Confirm Cartridge, Target face, Distance/ }).click()
+  else await page.getByRole('button', { name: 'Use all suggestions' }).click()
+  await expect(page.getByText('Suggestion', { exact: true })).toHaveCount(0)
+  await chooseTool(page, 'Add')
+  await expect(page.getByText(/^Suggested target face, not confirmed/)).toHaveCount(0)
+})
+
+test('the pins show only while values are chosen for the strip', async ({ page }, info) => {
+  await openGroup(page, info)
+  const card = await openValues(page)
+  const pins = card.getByRole('button', { name: /^Pin / })
+  await expect(card.getByText('CEP', { exact: true }).first()).toBeVisible()
+  await expect(pins).toHaveCount(0)
+  await card.getByRole('button', { name: 'Choose values' }).click()
+  await card.getByRole('button', { name: 'Pin CEP to the strip' }).click()
+  await card.getByRole('button', { name: 'Done' }).click()
+  await expect(pins).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Pinned statistics' }).getByText('CEP', { exact: true })).toBeVisible()
+})
+
+/** The words in a button, a switch or a value of the strip that reach out of it. */
+const outOfBox = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = []
+    const texts = document.createTreeWalker(document.querySelector('main') ?? document.body, NodeFilter.SHOW_TEXT)
+    while (texts.nextNode()) {
+      const text = texts.currentNode
+      const e = text.parentElement
+      const box = e?.closest('button, .mantine-SegmentedControl-control, .stats-strip')?.getBoundingClientRect()
+      if (!e || !box || !e.checkVisibility() || e.closest('svg')) continue
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const { left, right, top, bottom, width } = range.getBoundingClientRect()
+      // text for screen readers only is one pixel wide
+      if (width > 2 && (left < box.left || right > box.right || top < box.top - 1 || bottom > box.bottom + 1))
+        out.push(`${text.textContent}: ${Math.round(width)} in ${Math.round(box.width)} px`)
+    }
+    return out
+  })
+
+for (const language of ['cs', 'de', 'en', 'es', 'fr', 'it', 'pl', 'sv'] as const)
+  test(`in ${language} every word fits its button on a phone of 320 px, held upright and sideways`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'desktop', 'a phone')
+    const t = await loadTranslate(language)
+    await page.addInitScript((l) => localStorage.setItem('shotbook.language', l), language)
+    await withoutPickers(page)
+    await page.goto('./')
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: t('file.open') }).click()
+    await (await chooser).setFiles(book(info))
+    await page.getByRole('link', { name: /2026/ }).click()
+    await goToGroup(page)
+    for (const size of [
+      { width: 320, height: 640 },
+      { width: 640, height: 320 },
+    ]) {
+      await page.setViewportSize(size)
+      const at = `${size.width} px`
+      await expect(page.locator('.look-bar')).toHaveCount(size.width === 320 ? 1 : 0)
+      await expect.poll(() => outOfBox(page), at).toEqual([])
+      expect(await sideways(page), at).toBeLessThanOrEqual(0)
+    }
+  })
+
+test('a session has one note, on each of its groups, on its own screen and on its card', async ({ page }, info) => {
+  await openGroup(page, info)
+  await page.getByRole('button', { name: 'Session note Add a note' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Session note' })
+  await sheet.getByText('New scope', { exact: true }).click()
+  await expect(sheet.getByRole('textbox', { name: 'Session note' })).toHaveValue('New scope')
+  await page.waitForTimeout(400)
+  const { violations } = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    // the levels every screen is checked for
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await page.waitForTimeout(100)
+  await page.reload()
+  const row = page.getByRole('button', { name: 'Session note New scope' })
+  await expect(row).toBeVisible()
+  await page.getByRole('link', { name: 'All', exact: true }).click()
+  await expect(row).toBeVisible()
+  await page.getByRole('link', { name: 'Group 2' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Group 2', level: 1 })).toBeVisible()
+  await expect(row).toBeVisible()
+  await page.getByRole('link', { name: 'Shotbook by RangeFoundry: sessions' }).click()
+  await expect(page.getByRole('link', { name: /14 November 2026.*New scope$/ })).toBeVisible()
+})
+
+test('one Undo takes back the whole session note typed on a group, and Redo brings it again', async ({
+  page,
+}, info) => {
+  await openGroup(page, info)
+  await page.getByRole('button', { name: 'Session note Add a note' }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('textbox', { name: 'Session note' }).pressSequentially('Windy')
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Session note Add a note' })).toBeVisible()
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Session note Windy' })).toBeVisible()
+})
+
+test('a second tap at the same spot takes an offered note out again, and leaves nothing to undo', async ({
+  page,
+}, info) => {
+  await openGroup(page, info)
+  const sheet = page.getByRole('dialog')
+  const notes = sheet.getByRole('textbox', { name: 'Session note' })
+  const offered = sheet.getByRole('group', { name: 'Add or remove a note' })
+  await page.getByRole('button', { name: 'Session note Add a note', exact: true }).click()
+  const chips = await offered.textContent()
+  // typed words of its own are not offered either
+  await notes.pressSequentially('Own')
+  expect(await offered.textContent()).toBe(chips)
+  await notes.clear()
+  const chip = offered.getByText('Barrel cleaned', { exact: true })
+  await chip.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  const { x, y, width, height } = await boxOf(chip)
+  const tap = () => page.mouse.click(x + width / 2, y + height / 2)
+  await tap()
+  await expect(notes).toHaveValue('Barrel cleaned')
+  await tap()
+  await expect(notes).toHaveValue('')
+  await sheet.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled()
+})
+
+test('the zoom to a bull stays when a tool is turned on', async ({ page }, info) => {
+  const path = info.outputPath('sheet.shotbook.json')
+  const groups = [group('1', { ...setup, faceId: 'bdmp-nr6', shots })]
+  writeFileSync(
+    path,
+    JSON.stringify({ format: 'shotbook', version: 4, sessions: [{ id: 's', date: '2026-11-14', groups }] }),
+  )
+  await start(page)
+  await openFile(page, path)
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  await goToGroup(page)
+  const view = () => target(page).getAttribute('viewBox')
+  const lines = target(page).locator('[data-overlay]')
+  await expect(page.getByRole('button', { name: 'Whole target' })).toBeAttached()
+  await expect(lines).toHaveCount(0)
+  // from all the shots a tap goes to a bull too, and its lines show
+  await page.getByRole('button', { name: 'Whole target' }).click()
+  await page.locator('[data-shot="0"]').click()
+  await expect(lines).not.toHaveCount(0)
+  const near = await view()
+  await chooseTool(page, 'Add')
+  await expect(lines).not.toHaveCount(0)
+  expect(await view()).toBe(near)
+})
+
+test('on a small phone the texts can be read, and the switches leave the group in view', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'a phone')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openGroup(page, info)
+  const texts = target(page).locator('[data-numbers] text, [data-values] text')
+  const least = () =>
+    texts.evaluateAll((all) =>
+      Math.min(
+        ...all.map(
+          (e) =>
+            Number(e.getAttribute('font-size')) * (e instanceof SVGGraphicsElement ? (e.getScreenCTM()?.a ?? 0) : 0),
+        ),
+      ),
+    )
+  await expect.poll(least).toBeGreaterThanOrEqual(10.9)
+  await openValues(page)
+  await page.getByRole('button', { name: 'Show on the target', exact: true }).click()
+  await readQuestion(page)
+  for (const name of [/^1 SD/, /^Density/]) await page.getByRole('checkbox', { name }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByText(/39/).first()).toBeAttached()
+  await expect.poll(async () => (await boxOf(sheet)).y).toBeGreaterThanOrEqual((await boxOf(target(page))).bottom - 1)
+})

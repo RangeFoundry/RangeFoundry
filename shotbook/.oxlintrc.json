@@ -1,0 +1,5 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./packages/oxlint.logic.json"],
+  "ignorePatterns": ["packages/**", "apps/**"]
+}

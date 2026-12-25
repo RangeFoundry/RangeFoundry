@@ -1,0 +1,316 @@
+/** Pieces the screens share: the page head, a number field in display units, confirm dialog. */
+import {
+  ActionIcon,
+  type ActionIconProps,
+  Alert,
+  Anchor,
+  Button,
+  type ButtonProps,
+  Group,
+  Modal,
+  type ModalProps,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core'
+import { formatQuantity, plainNumber, type Quantity } from '@rangefoundry/locale-format'
+import { dropClick, readNumber, twoReadings, useClosedByBack, useSecondTap, useText } from '@rangefoundry/range-ui'
+import { isEmptyFile } from '@rangefoundry/session-model'
+import { si } from '@rangefoundry/units'
+import { createLink, type LinkComponent } from '@tanstack/react-router'
+import { type ReactElement, type ReactNode, type Ref, useEffect, useRef, useState } from 'react'
+import { useBook } from './book.tsx'
+import { focusTitle } from './focus-title.ts'
+import { useSettings } from './settings.tsx'
+
+/** For a button whose words may need a second line: a long name, or large text. */
+export const wrapping = { h: 'auto', py: 8, styles: { label: { whiteSpace: 'normal' } } } satisfies ButtonProps
+
+const RouterAnchor = createLink(Anchor)
+
+/** A router link drawn as a Mantine anchor; the current page only on its very address, not on the pages under it. */
+export const AnchorLink: LinkComponent<typeof Anchor> = (props) => (
+  <RouterAnchor activeOptions={{ exact: true }} {...props} />
+)
+
+/** A text whose bold words stand between `**`. */
+export const withBold = (text: string): ReactNode =>
+  text.split('**').map((part, i) => (i % 2 === 1 ? <b key={part}>{part}</b> : part))
+
+/** A line drawing on a 24 px grid, in the colour of the text. */
+export const Icon = ({ d, size = 22 }: { d: string; size?: number }): ReactElement => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    aria-hidden="true"
+    style={{ flex: 'none' }}
+  >
+    <path d={d} />
+  </svg>
+)
+
+let firstScreen = true
+
+/** Title of a screen and of the browser tab, an optional link back, and its one or two actions. After a change of screen the title gets the focus, so a screen reader says where the user is. */
+export function PageHead({
+  title,
+  heading,
+  back,
+  actions,
+  tight = false,
+}: {
+  title: string
+  /** An `h1` of the screen's own, in place of the plain title. */
+  heading?: ReactNode
+  back?: ReactNode
+  actions?: ReactNode
+  /** Less room around it, on a screen that needs its height. */
+  tight?: boolean
+}): ReactElement {
+  useEffect(() => {
+    document.title = `${title}, Shotbook by RangeFoundry`
+  }, [title])
+  useEffect(() => {
+    // the router sets the scroll position
+    if (!firstScreen) focusTitle()
+    firstScreen = false
+  }, [])
+  return (
+    <Stack {...(tight ? { gap: 0 } : { gap: 4, mb: 'md' })} className={tight ? 'page-head-tight' : undefined}>
+      {back && (
+        <Text size="sm" className="link-line" style={{ overflowWrap: 'anywhere' }}>
+          ‹ {back}
+        </Text>
+      )}
+      <Group justify="space-between" align="center" gap="sm">
+        {heading || (
+          <Title order={1} size="h2" tabIndex={-1} style={{ overflowWrap: 'anywhere' }}>
+            {title}
+          </Title>
+        )}
+        {actions && <Group gap="xs">{actions}</Group>}
+      </Group>
+    </Stack>
+  )
+}
+
+/** A number typed in the display unit of `quantity`, given and returned in SI; empty is undefined, `positive` refuses 0 and below in SI, and `max` what is above it. A text that is no value gives back the value from before it was typed. */
+export function UnitField(props: {
+  label: string
+  quantity: Quantity
+  value: number | undefined
+  onChange: (si: number | undefined) => void
+  positive?: boolean
+  /** SI */
+  max?: number
+  /** Shown while the field is empty, with a button that confirms it. */
+  suggestion?: number | undefined
+}): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const { label, quantity, value, onChange, positive = false, max = Infinity } = props
+  const unit = display.units[quantity]
+  const textOf = (x: number) => formatQuantity(quantity, display.units, x, display.language)
+  const [text, setText] = useState(() => (value === undefined ? '' : textOf(value)))
+  const suggestion = text === '' ? props.suggestion : undefined
+  const field = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState<string>()
+  // the value when the field was entered: the first digits of a refused text are no value to keep
+  const before = useRef(value)
+  const refuse = (why: string) => {
+    setError(why)
+    onChange(before.current)
+  }
+  const change = (next: string) => {
+    setText(next)
+    const x = readNumber(next, display.language)
+    if (next.trim() === '') {
+      setError(undefined)
+      onChange(undefined)
+    } else if (x === undefined) refuse(twoReadings(next, display.language, t) ?? t('field.number'))
+    else if (positive && unit.toSi(x) <= 0) refuse(t('field.positive'))
+    else if (unit.toSi(x) > max)
+      refuse(t('field.atMost', { max: plainNumber(Math.floor(unit.fromSi(max)), display.language) }))
+    else {
+      setError(undefined)
+      onChange(si(unit.toSi(x)))
+    }
+  }
+  return (
+    <TextInput
+      ref={field}
+      label={`${label} (${unit.symbol})`}
+      value={text}
+      {...(suggestion !== undefined && {
+        placeholder: textOf(suggestion),
+        description: t('setup.suggestion'),
+        inputWrapperOrder: ['label', 'input', 'description', 'error'],
+        rightSectionWidth: 44,
+        rightSection: (
+          <ActionIcon
+            variant="subtle"
+            aria-label={t('setup.confirm', { what: label, value: textOf(suggestion) })}
+            onClick={() => {
+              // this button goes with the suggestion
+              field.current?.focus()
+              setText(textOf(suggestion))
+              onChange(suggestion)
+            }}
+          >
+            <Icon d="M5 12.5l4.5 4.5L19 7.5" />
+          </ActionIcon>
+        ),
+      })}
+      inputMode="decimal"
+      autoComplete="off"
+      error={error}
+      onFocus={() => {
+        before.current = value
+      }}
+      onChange={(e) => change(e.currentTarget.value)}
+    />
+  )
+}
+
+/** A dialog with a question, its `text` and its buttons. It may open where another one was just answered: it takes neither the second click of a double click nor a key still held. */
+export function Question({ text, children, ...modal }: { text: ReactNode } & ModalProps): ReactElement {
+  // one that waits for an answer lets Back leave the screen under it
+  useClosedByBack(modal.opened && modal.closeOnEscape !== false, modal.onClose)
+  const dropSecond = useSecondTap(modal.opened)
+  // the Escape that closes a sheet and so asks would reach this window too, and close it again
+  const [listening, setListening] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setListening(modal.opened))
+    return () => clearTimeout(timer)
+  }, [modal.opened])
+  return (
+    <Modal
+      centered
+      {...modal}
+      closeOnEscape={listening && modal.closeOnEscape !== false}
+      onClickCapture={(e) => {
+        // the system counts the clicks: 2 for the second one of a double click, wherever the first one went
+        if (e.detail > 1) dropClick(e)
+        else dropSecond(e)
+      }}
+    >
+      {/* the first focus is on no button, so that Enter presses none */}
+      <Stack gap="xs" mb="md" tabIndex={-1} data-autofocus style={{ outline: 'none' }}>
+        {text}
+      </Stack>
+      <Group justify="flex-end" gap="xs">
+        {children}
+      </Group>
+    </Modal>
+  )
+}
+
+/** Asks before an action that cannot be undone. */
+export function Confirm(props: {
+  opened: boolean
+  title: string
+  /** What the action is for, such as the session it deletes. */
+  subject?: string
+  text: ReactNode
+  action: string
+  /** A button between Cancel and the action. */
+  between?: ReactNode
+  /** The action has to wait. */
+  disabled?: boolean
+  onConfirm: () => void
+  onClose: () => void
+}): ReactElement {
+  const t = useText()
+  return (
+    <Question
+      opened={props.opened}
+      onClose={props.onClose}
+      title={props.title}
+      closeButtonProps={{ 'aria-label': t('close') }}
+      text={
+        <>
+          {props.subject && (
+            <Text fw={700} style={{ overflowWrap: 'anywhere' }}>
+              {props.subject}
+            </Text>
+          )}
+          <Text>{props.text}</Text>
+        </>
+      }
+    >
+      <Button variant="default" onClick={props.onClose}>
+        {t('cancel')}
+      </Button>
+      {props.between}
+      <Button
+        color="red"
+        disabled={props.disabled ?? false}
+        onClick={() => {
+          props.onConfirm()
+          props.onClose()
+        }}
+      >
+        {props.action}
+      </Button>
+    </Question>
+  )
+}
+
+/** The button of a menu of actions. */
+export function MenuButton(
+  props: ActionIconProps & { 'aria-label': string; onClick: () => void; ref?: Ref<HTMLButtonElement> },
+): ReactElement {
+  return (
+    <ActionIcon variant="default" {...props}>
+      <Icon d="M12 5h.01M12 12h.01M12 19h.01" size={24} />
+    </ActionIcon>
+  )
+}
+
+/** Loads the app again while something is not stored here: `ask` asks first, `ifNeeded` only when work would be lost. The screen draws `question`. */
+export function useAskedReload(): { ask: () => void; ifNeeded: () => void; question: ReactElement } {
+  const t = useText()
+  const { file, dirty, reload } = useBook()
+  const [asked, setAsked] = useState(false)
+  const ask = () => setAsked(true)
+  return {
+    ask,
+    ifNeeded: dirty && !isEmptyFile(file) ? ask : reload,
+    question: (
+      <Confirm
+        opened={asked}
+        title={t('save.reload.title')}
+        text={t('save.reload')}
+        action={t('reload')}
+        onConfirm={reload}
+        onClose={() => setAsked(false)}
+      />
+    ),
+  }
+}
+
+/** Says that a part of the app did not load, with a button to try again; with `sayKept` also that the sessions are on this device, when they are. */
+export function NotLoaded({ children, sayKept }: { children: string; sayKept?: boolean }): ReactElement {
+  const t = useText()
+  const { holdsWork, notStored, savingSince } = useBook()
+  const { ifNeeded, question } = useAskedReload()
+  const kept = sayKept && holdsWork && !notStored && savingSince === undefined
+  return (
+    <Alert color="red" variant="outline" p="xs" mb="sm">
+      <Text size="sm" mb="xs">
+        {kept ? [children, t('broken.kept')].join(' ') : children}
+      </Text>
+      {/* browsers may keep a failed import until the page is loaded again; Safari on an iPhone does not ask by itself */}
+      <Button variant="default" onClick={notStored === undefined ? () => location.reload() : ifNeeded}>
+        {t('entry.reloadApp')}
+      </Button>
+      {question}
+    </Alert>
+  )
+}

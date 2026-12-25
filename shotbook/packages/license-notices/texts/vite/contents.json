@@ -1,0 +1,19 @@
+{
+  "textUntil": "# Licenses of bundled dependencies",
+  "contains": [
+    {
+      "name": "es-module-shims",
+      "version": "the part in Vite's modulepreload polyfill",
+      "license": "MIT",
+      "source": "https://github.com/guybedford/es-module-shims",
+      "textFile": "es-module-shims.txt"
+    },
+    {
+      "name": "esbuild",
+      "version": "the part in Rolldown's runtime helpers",
+      "license": "MIT",
+      "source": "https://github.com/evanw/esbuild",
+      "textFile": "esbuild.txt"
+    }
+  ]
+}

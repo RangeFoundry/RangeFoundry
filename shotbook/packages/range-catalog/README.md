@@ -1,0 +1,66 @@
+# @rangefoundry/range-catalog
+
+Cartridges, target faces, disciplines and federations as JSON, with search and filters.
+
+```js
+import * as catalog from '@rangefoundry/range-catalog'
+
+const cartridges = await catalog.loadCartridges()
+catalog.search(cartridges, '308 win')[0].name // '308 Win.'
+
+const faces = await catalog.loadTargetFaces()
+const disciplines = await catalog.loadDisciplines()
+const rules = await catalog.loadCartridgeRules()
+catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cartridges, faces, disciplines, rules })
+// [{ reason: 'rules', by: ['disciplineId'], values: ['22-long-rifle'] }]
+```
+
+| Kind            | Records | File in `src/data`     | gzip     |
+| --------------- | ------- | ---------------------- | -------- |
+| Cartridges      | 573     | `cartridges.json`      | 31.2 KiB |
+| Cartridge rules | 569     | `cartridge-rules.json` | 28.9 KiB |
+| Target faces    | 290     | `target-faces.json`    | 59.6 KiB |
+| Disciplines     | 1841    | `disciplines.json`     | 55.0 KiB |
+| Federations     | 85      | `federations.json`     | 4.6 KiB  |
+
+Each file loads when it is first asked for. Lengths are in mm, not SI.
+
+It holds no makers, products, prices or loads. The only links are the websites and rules pages of the federations; a test refuses any other.
+
+## Search
+
+Every word has to be found, in any order. Case, accents, spaces and "mm" do not matter: `9para` finds 9 mm Para. A point may stand for a hyphen (`30.06`), and `ae` for `ä`. Names with the words side by side come first, then common cartridges.
+
+Words the catalogue has no name for, such as `Dreistellung` or `PPC`, are in `otherWords` of `search.ts`. When nothing matches, a word of five letters or more may have one wrong letter: `Lugar` finds 9 mm Luger.
+
+An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
+
+## Faces of the user's own
+
+`ownTargetFace` makes a record like those of the catalogue from a round face the user entered, whose lengths are in m. `isOwnFace` tells it from the others, and `equalRings` works out rings in equal steps.
+
+## What the rules allow
+
+- `allows(rule, cartridge)` is true only when the limit was read in a rule book (`read`) and no condition is open.
+- `excludes(rule, cartridge)` is true only when the rule clearly asks for another cartridge or leaves this one out by name. Between the two, read the rule book.
+- `objectionTo(rule, cartridge)` says what to tell the user where a rule that was read excludes it: `calibre` when the cartridge lies outside the stated calibre, else `cartridge`.
+- `disciplinesFor(cartridge, catalogue)` lists the disciplines that go with a cartridge and says for each whether the rules allow it. Those without a rule are left out, unless their name holds the cartridge.
+- `fits` proposes cartridges, faces, disciplines or distances for what is already set, best first, each with its reason. A cartridge the chosen discipline covers keeps `rules` or `limits` as its reason, also when it was shot before.
+
+## Change the data
+
+- **Cartridge dimensions:** never by hand. `pnpm run extract <records folder> cartridges` copies them from the records of a catalogue, which are not published, and keeps the names and marks set here. A shoulder that a sheet lists point by point is in `scripts/extract.ts`.
+- **Everything else:** by hand, from the rule books. Do not run `extract` for the other kinds: it would undo corrections.
+- A cartridge rule names the edition, date and pages it was read from in `read`. That is the federation's own book, or the ISSF rules where the federation shoots an ISSF event by them; `rule` names which. Without `read`, nobody has read the limit in the book that applies.
+- The faces with `bds-z` in their id were compared with the BDS target book (Sporthandbuch, part Z, 27 June 2025, edited 30 June 2025), pages Z-2, Z-4, Z-8, Z-9 and Z-18 to Z-21: the number in the id is the page. A `fill` of `white` in the black is a light centre the book draws. Which event uses Z9 is in its appendix 1 (page Z-22) and in the rules of 30 June 2026, handguns K 3.04 and K 4.04 and long guns L 7.04.
+- No id goes away: saved sessions point to it. When a discipline moves to another face, the old face keeps the event, and where the rings differ the discipline names the old target in `earlier`, so that a saved group keeps its score.
+- A discipline with `hidden` is not offered when choosing. It stood for several disciplines at once, which now have their own entries. A session that has it still shows it.
+- `tenths` on a discipline means that its rule book counts tenths. Without it whole rings count, also where the book does not settle it. `decimal` on a face only means that tenths can be worked out there.
+- A `rule` of `cover` on a ring or the inner ten: it counts only where the hole covers it. An inner ten without a `rule` is read as the event reads the rings.
+- `shotsPerBull` is set only where the book states it for the sheet itself. Other events may use the same sheet.
+- The bulls of BDS Z 18 and BDMP Nr. 1, Nr. 3 and Nr. 6 were measured from the drawings, as the books give no numbers. Their `x` and `y` count from a bull near the middle. Do not move that origin: saved shots depend on it.
+- Dimensions without a name of their own are in `sheet.values` under their C.I.P. symbol. 18 cartridges have only a name, and the two air gun pellets only a diameter.
+
+The facts come from C.I.P. sheets and federation rule books. The project claims no rights in them and is not affiliated with or endorsed by the C.I.P. or the federations.
+
+License: code AGPL-3.0-or-later, the data in `src/data/` (`dist/data/` in the npm package) [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/)

@@ -1,0 +1,31 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "group": ["@*/*", "@*/*/**", "!@rangefoundry/shotbook-texts"],
+                "message": "guides-imports-texts-only: packages/guides is plain data: it imports only @rangefoundry/shotbook-texts and its own files."
+              },
+              {
+                "regex": "^[^.@]",
+                "message": "guides-imports-texts-only: packages/guides is plain data: it imports only @rangefoundry/shotbook-texts and its own files."
+              },
+              {
+                "regex": "^(\\.\\./){2,}[^.]",
+                "message": "guides-imports-texts-only: packages/guides is plain data: it imports only @rangefoundry/shotbook-texts and its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

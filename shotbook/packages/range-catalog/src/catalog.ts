@@ -1,0 +1,326 @@
+import { z } from 'zod'
+
+/** A length in mm, the unit of the records. */
+export interface Length {
+  value: number
+}
+
+/** `air` is the pellet of an air gun, which has a diameter but no case. */
+export type CartridgeKind = 'rifle' | 'handgun' | 'rimfire' | 'shot' | 'air'
+
+/** What the C.I.P. sheet of a cartridge gives for its case, by the symbols of the sheet; L3, L6 and G1 (a shotshell's l) are fields of the cartridge. */
+export interface CartridgeSheet {
+  /** The table of the sheet: I to V and VIII to X for rifles, handguns and rimfire, VII for shotshells, XI for caseless cartridges. */
+  table: string
+  /** Lengths in mm, angles in degrees. */
+  values: Record<string, number>
+  /** The case lengths l of a shotshell sold in several, mm by name. */
+  lengths?: Record<string, number>
+  /** The points of a curved shoulder, where the sheet lists them: length from the head and diameter, mm. */
+  shoulder?: [length: number, diameter: number][]
+  /** The front is closed or crimped past the case length, such as a shot cartridge's. */
+  closedFront?: true
+}
+
+/** A cartridge or an air gun pellet; every length runs from the head face. */
+export interface Cartridge {
+  id: string
+  name: string
+  /** Other names and spellings; also those of a round fired from the same chamber, such as 5,56 x 45 for 223 Rem. */
+  aliases?: string[]
+  /** By its C.I.P. table, or set by hand where that table mixes kinds; none where unknown. */
+  kind?: CartridgeKind
+  /** How common it is: 1 at most ranges, 2 often seen or in a calibre class disciplines name. */
+  common?: 1 | 2
+  bulletDiameter?: Length
+  caseLength?: Length
+  /** Maximum length of the loaded cartridge. */
+  overallLength?: Length
+  /** The dimensions its drawing needs. */
+  sheet?: CartridgeSheet
+}
+
+/** A ring of a face, outer to inner; `height` for an oval, a stadium or a rectangle (`square` with a height). */
+export interface FaceRing {
+  value: number
+  diameter: Length
+  height?: Length
+  shape?: 'circle' | 'square' | 'stadium'
+  fill?: 'black' | 'white' | 'green'
+  line?: 'white' | 'green'
+  /** Counts only where the hole covers it whole, whatever the event says. */
+  rule?: 'cover'
+}
+
+/** An event shot on a face: the gauge that scores it and how a hole counts. */
+export interface FaceEvent {
+  id: string
+  name: string
+  federation?: string
+  distance: Length
+  scoring: 'touch' | 'centre' | 'outward'
+  gauge?: Length
+}
+
+/** A scoring centre of a sheet with several, from the sheet centre (x right, y up); from one of the bulls on a face without `paper` or whose `paper` has its middle elsewhere, whose saved shots count from that bull. */
+export interface FaceBull {
+  x: Length
+  y: Length
+  zone?: string
+  /** For sighting shots, which do not count. */
+  sighter?: true
+}
+
+export interface TargetFace {
+  id: string
+  name: string
+  /** Names in other languages, as a federation's events use them. */
+  aliases?: string[]
+  federation: string
+  rings: FaceRing[]
+  /** Without a `rule` it is read as the event reads the rings. */
+  innerTen?: { diameter: Length; height?: Length; rule?: 'touch' | 'cover' }
+  blackDiameter: Length
+  blackHeight?: Length
+  /** A rectangle; without it the black is an oval, or a stadium like the rings. */
+  blackShape?: 'square'
+  /** The centre of the black above that of the rings; negative below. */
+  blackY?: Length
+  /** Tenths can be worked out on it; whether they count is for the discipline to say (`tenths`). */
+  decimal?: boolean
+  /** Ring numbers printed on the face. */
+  numerals?: boolean
+  /** False: the photo search skips the face, which it cannot tell from another. */
+  photoSearch?: boolean
+  bulls?: FaceBull[]
+  /** The most shots the rule book allows on one of the bulls, sighting shots apart; only where it states a number for the sheet. */
+  shotsPerBull?: number
+  /** The sheet; `x` and `y` are its middle where the bulls do not count from it, default 0. */
+  paper?: { format?: 'A3' | 'A4' | 'A5' | 'other'; width: Length; height: Length; x?: Length; y?: Length }
+  events: FaceEvent[]
+}
+
+/** Sighting shots allowed: a count, or no limit. */
+export type Sighters = number | 'unlimited'
+
+/** A face a discipline is shot on, in one stage where it has several. */
+export interface DisciplineTarget {
+  faceId: string
+  eventId: string
+  stage?: string
+  shots?: number
+  seriesShots?: number
+  sighters?: Sighters
+}
+
+export interface Discipline {
+  id: string
+  name: string
+  federation: string
+  /** The federation's own number of the discipline. */
+  number?: string
+  /** What it is shot with, where the rules or its name say so. */
+  firearm?: 'rifle' | 'pistol'
+  /** `unit` is how the rule book states it. */
+  distance: Length & { unit: 'm' | 'yd' | 'm/yd' }
+  seriesShots?: number
+  sighters?: Sighters
+  /** Its rule book counts tenths. Without it whole rings count, also where the book does not settle it. */
+  tenths?: true
+  targets: DisciplineTarget[]
+  /** Targets this catalogue named before it was corrected. Nothing offers them: a saved group on one keeps its event and its score. */
+  earlier?: Pick<DisciplineTarget, 'faceId' | 'eventId'>[]
+  /** No picker offers it, as entries of their own stand for what it brings together: a session that has it keeps it. */
+  hidden?: true
+}
+
+export interface Federation {
+  id: string
+  name: string
+  abbreviation: string
+  /** ISO 3166 code of its country, or `international`. */
+  country: string
+  /** Its official website; none where none was found. */
+  website?: string
+  /** The official page or document with its current rules; none where none was found. */
+  rules?: string
+}
+
+/** Bounds in mm, both included. */
+export interface Range {
+  min?: number
+  max?: number
+}
+
+/** Cartridges by id, or all of a kind within the bounds. */
+export type CartridgeSelector =
+  { cartridges: string[] } | { kind: CartridgeKind; bullet?: Range; case?: Range; except?: string[] }
+
+/** What the rules ask for besides the calibre, which a cartridge alone does not tell: `original` only the original calibre of the gun, `converted` that or a permitted conversion, `gun` only certain guns, `action` some calibres only in certain actions, `class` each class has its own calibres, `power` a limit of power, `bullet` a limit for the bullet. */
+const ruleConditions = ['original', 'converted', 'gun', 'action', 'class', 'power', 'bullet'] as const
+export type RuleCondition = (typeof ruleConditions)[number]
+
+/** The calibres disciplines are shot with. */
+export interface CartridgeRule {
+  disciplines: string[]
+  /** The rule book and section. */
+  rule: string
+  /** The limit as the book states it, where one short text says it. */
+  calibre?: string
+  any: CartridgeSelector[]
+  conditions?: RuleCondition[]
+  /** Where the limit was read, with the date of the book: the federation's own, or the ISSF rules where its event follows them. Without it nobody has read it in the book that applies. */
+  read?: { edition: string; date: string; page: string }
+}
+
+const id = z.string().min(1)
+const text = z.string().min(1)
+const secureUrl = z.url({ protocol: /^https$/ })
+const count = z.int().nonnegative()
+const length: z.ZodType<Length> = z.strictObject({ value: z.number().nonnegative() })
+const offset: z.ZodType<Length> = z.strictObject({ value: z.number() })
+const sighters: z.ZodType<Sighters> = z.union([count, z.literal('unlimited')])
+
+const kind: z.ZodType<CartridgeKind> = z.enum(['rifle', 'handgun', 'rimfire', 'shot', 'air'])
+
+export const cartridgeSchema: z.ZodType<Cartridge> = z.strictObject({
+  id,
+  name: text,
+  aliases: z.array(text).min(1).exactOptional(),
+  kind: kind.exactOptional(),
+  common: z.union([z.literal(1), z.literal(2)]).exactOptional(),
+  bulletDiameter: length.exactOptional(),
+  caseLength: length.exactOptional(),
+  overallLength: length.exactOptional(),
+  sheet: z
+    .strictObject({
+      table: text,
+      values: z.record(text, z.number().nonnegative()),
+      lengths: z.record(text, z.number().positive()).exactOptional(),
+      shoulder: z.array(z.tuple([z.number().positive(), z.number().positive()])).exactOptional(),
+      closedFront: z.literal(true).exactOptional(),
+    })
+    .exactOptional(),
+})
+
+export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
+  id,
+  name: text,
+  aliases: z.array(text).min(1).exactOptional(),
+  federation: id,
+  rings: z
+    .array(
+      z.strictObject({
+        value: z.number(),
+        diameter: length,
+        height: length.exactOptional(),
+        shape: z.enum(['circle', 'square', 'stadium']).exactOptional(),
+        fill: z.enum(['black', 'white', 'green']).exactOptional(),
+        line: z.enum(['white', 'green']).exactOptional(),
+        rule: z.literal('cover').exactOptional(),
+      }),
+    )
+    .min(1),
+  innerTen: z
+    .strictObject({
+      diameter: length,
+      height: length.exactOptional(),
+      rule: z.enum(['touch', 'cover']).exactOptional(),
+    })
+    .exactOptional(),
+  blackDiameter: length,
+  blackHeight: length.exactOptional(),
+  blackShape: z.literal('square').exactOptional(),
+  blackY: offset.exactOptional(),
+  decimal: z.boolean().exactOptional(),
+  numerals: z.boolean().exactOptional(),
+  photoSearch: z.boolean().exactOptional(),
+  bulls: z
+    .array(
+      z.strictObject({ x: offset, y: offset, zone: text.exactOptional(), sighter: z.literal(true).exactOptional() }),
+    )
+    .exactOptional(),
+  shotsPerBull: count.exactOptional(),
+  paper: z
+    .strictObject({
+      format: z.enum(['A3', 'A4', 'A5', 'other']).exactOptional(),
+      width: length,
+      height: length,
+      x: offset.exactOptional(),
+      y: offset.exactOptional(),
+    })
+    .exactOptional(),
+  events: z.array(
+    z.strictObject({
+      id,
+      name: text,
+      federation: id.exactOptional(),
+      distance: length,
+      scoring: z.enum(['touch', 'centre', 'outward']),
+      gauge: length.exactOptional(),
+    }),
+  ),
+})
+
+export const disciplineSchema: z.ZodType<Discipline> = z.strictObject({
+  id,
+  name: text,
+  federation: id,
+  number: text.exactOptional(),
+  firearm: z.enum(['rifle', 'pistol']).exactOptional(),
+  distance: z.strictObject({ value: z.number().positive(), unit: z.enum(['m', 'yd', 'm/yd']) }),
+  seriesShots: count.exactOptional(),
+  sighters: sighters.exactOptional(),
+  tenths: z.literal(true).exactOptional(),
+  targets: z.array(
+    z.strictObject({
+      faceId: id,
+      eventId: id,
+      stage: text.exactOptional(),
+      shots: count.exactOptional(),
+      seriesShots: count.exactOptional(),
+      sighters: sighters.exactOptional(),
+    }),
+  ),
+  earlier: z
+    .array(z.strictObject({ faceId: id, eventId: id }))
+    .min(1)
+    .exactOptional(),
+  hidden: z.literal(true).exactOptional(),
+})
+
+export const federationSchema: z.ZodType<Federation> = z.strictObject({
+  id,
+  name: text,
+  abbreviation: text,
+  country: z.union([z.literal('international'), z.string().regex(/^[A-Z]{2}$/)]),
+  website: secureUrl.exactOptional(),
+  rules: secureUrl.exactOptional(),
+})
+
+const range: z.ZodType<Range> = z.strictObject({
+  min: z.number().positive().exactOptional(),
+  max: z.number().positive().exactOptional(),
+})
+const named = z.array(id).min(1)
+
+export const cartridgeRuleSchema: z.ZodType<CartridgeRule> = z.strictObject({
+  disciplines: named,
+  rule: text,
+  calibre: text.exactOptional(),
+  any: z
+    .array(
+      z.union([
+        z.strictObject({ cartridges: named }),
+        z.strictObject({
+          kind,
+          bullet: range.exactOptional(),
+          case: range.exactOptional(),
+          except: named.exactOptional(),
+        }),
+      ]),
+    )
+    .min(1),
+  conditions: z.array(z.enum(ruleConditions)).min(1).exactOptional(),
+  read: z.strictObject({ edition: text, date: z.string().regex(/^\d{4}(-\d\d){0,2}$/), page: text }).exactOptional(),
+})

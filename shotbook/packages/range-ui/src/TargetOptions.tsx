@@ -1,0 +1,118 @@
+import { Checkbox, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core'
+import { fewForEllipse, type GroupStats } from '@rangefoundry/session-stats'
+import type { Translate } from '@rangefoundry/shotbook-texts'
+import type { ReactElement } from 'react'
+import { type Display, forSizes, shown, shownPair } from './format.ts'
+import { Cased, type OverlayKey, overlayLines } from './GroupOverlay.tsx'
+import { useText } from './text.ts'
+
+export interface TargetOptionsProps {
+  stats: GroupStats
+  display: Display
+  /** What is on. */
+  show: readonly OverlayKey[]
+  onToggle: (key: OverlayKey) => void
+  /** The target is a sheet of several bulls, on which the lines show for one bull at a time. */
+  sheet?: boolean
+}
+
+/** How the line of `of` looks on the target. */
+const Sample = ({ of }: { of: keyof typeof overlayLines }): ReactElement => (
+  <svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true" style={{ flex: 'none' }}>
+    <Cased of={of}>{(line) => <path d="M2 5H24" {...line} />}</Cased>
+  </svg>
+)
+
+const lines: Partial<Record<OverlayKey, { colour: string }>> = overlayLines
+const colourOf = (key: OverlayKey) => lines[key]?.colour ?? 'var(--mantine-primary-color-filled)'
+
+/** The values that have a line, in the units of the user. */
+function valuesOf(g: GroupStats, display: Display, t: Translate) {
+  const d = forSizes(display)
+  const length = (size: { length: number } | undefined) => (size ? shown('length', d, size.length) : '–')
+  const pair = (a: number | undefined, b: number | undefined) =>
+    a === undefined || b === undefined ? '–' : shownPair('length', d, a, b)
+  const e = g.shape?.ellipse
+  const place = g.aimOffset && g.aimOffset.compass !== 'centre' ? ` ${t(`compass.${g.aimOffset.compass}`)}` : ''
+  return [
+    ['extremeSpread', t('stat.extremeSpread'), length(g.extremeSpread)],
+    ['offset', t('stat.offset'), `${length(g.aimOffset?.distance)}${place}`],
+    ['cep', t('stat.cep'), length(g.cep)],
+    ['meanRadius', t('stat.meanRadius'), length(g.meanRadius)],
+    ['size', t('stat.size'), pair(g.width?.length, g.height?.length)],
+    ['sd1', t('overlay.sd', { n: 1 }), pair(e?.semiMajor, e?.semiMinor)],
+  ] as const
+}
+
+/** What the lines that are on mean, and how far to trust them. */
+function Meaning({ stats: g, show, sheet }: Pick<TargetOptionsProps, 'stats' | 'show' | 'sheet'>): ReactElement {
+  const t = useText()
+  const has = (...keys: OverlayKey[]) => keys.some((key) => show.includes(key))
+  const isRough = has('sd1', 'sd2', 'sd3', 'density') && g.shotCount > 0 && g.shotCount < fewForEllipse
+  return (
+    <Text component="div" size="sm" aria-live="polite">
+      {has('sd1', 'sd2', 'sd3') && <div>{t('overlay.sdMeaning')}</div>}
+      {has('density') && <div>{t('overlay.densityMeaning')}</div>}
+      {isRough && <b>{t('overlay.few', { n: fewForEllipse })}</b>}
+      {sheet && show.some((key) => key !== 'numbers' && key !== 'aim') && <div>{t('overlay.onBull')}</div>}
+    </Text>
+  )
+}
+
+/** The values of a group; a tap on one draws it on the target or takes it away. */
+export function TargetOptions(props: TargetOptionsProps): ReactElement {
+  const { stats, show, onToggle, sheet = false } = props
+  const t = useText()
+  const more = [
+    ['sd2', t('overlay.sd', { n: 2 })],
+    ['sd3', t('overlay.sd', { n: 3 })],
+    ['density', t('overlay.density')],
+    ['numbers', t('overlay.numbers')],
+    ['aim', t('target.aim')],
+  ] as const
+  const has = (key: OverlayKey) => show.includes(key)
+  const button = (key: OverlayKey) => ({
+    role: 'checkbox',
+    'aria-checked': has(key),
+    'data-on': has(key) || undefined,
+    className: 'target-option',
+    style: { '--line': colourOf(key) },
+    onClick: () => onToggle(key),
+  })
+  const box = (key: OverlayKey) => (
+    <Checkbox.Indicator checked={has(key)} color={colourOf(key)} style={{ flex: 'none' }} />
+  )
+  return (
+    <Stack gap={4} role="group" aria-label={t('overlay.title')}>
+      <SimpleGrid cols={{ base: 2, md: 3 }} spacing={6} verticalSpacing={6}>
+        {valuesOf(stats, props.display, t).map(([key, label, value]) => (
+          <UnstyledButton key={key} {...button(key)}>
+            {box(key)}
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                <Text component="span" size="xs" c="dimmed" lh={1.25}>
+                  {label}
+                </Text>
+                <Sample of={key} />
+              </span>
+              <Text component="span" display="block" fw={700} size="sm" lh={1.25} data-stat-value>
+                {value}
+              </Text>
+            </span>
+          </UnstyledButton>
+        ))}
+      </SimpleGrid>
+      <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4 }}>
+        {more.map(([key, label]) => (
+          <UnstyledButton key={key} {...button(key)} data-small>
+            {box(key)}
+            <Text component="span" size="sm" fw={600}>
+              {label}
+            </Text>
+          </UnstyledButton>
+        ))}
+      </div>
+      <Meaning stats={stats} show={show} sheet={sheet} />
+    </Stack>
+  )
+}

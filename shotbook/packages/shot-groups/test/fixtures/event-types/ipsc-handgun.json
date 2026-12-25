@@ -1,0 +1,100 @@
+{
+  "id": "ipsc-handgun",
+  "name": "IPSC Handgun",
+  "federation": "ipsc",
+  "ruleBook": "ipsc-handgun-rules-2026-01",
+  "scoring": {
+    "method": "hit-factor",
+    "points": {
+      "major": {
+        "A": 5,
+        "C": 4,
+        "D": 2,
+        "metal": 5
+      },
+      "minor": {
+        "A": 5,
+        "C": 3,
+        "D": 1,
+        "metal": 5
+      }
+    },
+    "penalties": {
+      "miss": 10,
+      "noShoot": 10,
+      "procedural": 10
+    },
+    "noShootMaxHits": 2,
+    "powerFactors": [
+      {
+        "division": "Open",
+        "minor": 125,
+        "major": 160
+      },
+      {
+        "division": "Standard",
+        "minor": 125,
+        "major": 170
+      },
+      {
+        "division": "Classic",
+        "minor": 125,
+        "major": 170
+      },
+      {
+        "division": "Production",
+        "minor": 125
+      },
+      {
+        "division": "Production Optics",
+        "minor": 125
+      },
+      {
+        "division": "Revolver",
+        "minor": 125,
+        "major": 170
+      },
+      {
+        "division": "Optics",
+        "minor": 125
+      }
+    ]
+  },
+  "levels": ["Level I", "Level II", "Level III", "Level IV", "Level V"],
+  "magazine": [
+    {
+      "division": "Open",
+      "maxLength": {
+        "value": 170,
+        "raw": "170 mm"
+      }
+    },
+    {
+      "division": "Classic",
+      "powerFactor": "major",
+      "maxRounds": 8
+    },
+    {
+      "division": "Classic",
+      "powerFactor": "minor",
+      "maxRounds": 10
+    },
+    {
+      "division": "Production",
+      "maxRounds": 15
+    },
+    {
+      "division": "Production Optics",
+      "maxRounds": 15
+    },
+    {
+      "division": "Optics",
+      "maxLength": {
+        "value": 141.25,
+        "raw": "141.25 mm"
+      },
+      "note": "170 mm in single stack handguns."
+    }
+  ],
+  "movingTargets": true
+}

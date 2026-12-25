@@ -1,0 +1,208 @@
+/** Catalogue records for the screens, loaded on first use. */
+import {
+  disciplineChoice,
+  faceChoice,
+  faceFederations,
+  faceWidth,
+  findById,
+  loadCartridgeRules,
+  loadCartridges,
+  loadDisciplines,
+  loadFederations,
+  loadTargetFaces,
+  ownFederation,
+  ownTargetFace,
+  type TargetFace,
+} from '@rangefoundry/range-catalog'
+import { type Catalogue, type Choice, type Display, shown, shownTo, useText } from '@rangefoundry/range-ui'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useBook } from './book.tsx'
+import { usedFederations } from './photo/used-federations.ts'
+import { useSettings } from './settings.tsx'
+
+/** One entry for each use on the screen whose records did not load. */
+const failed = new Set<object>()
+const listeners = new Set<() => void>()
+const tell = () => {
+  for (const listener of listeners) listener()
+}
+const listen = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+/** Whether the screen shown uses a part of the catalogue that did not load. */
+export const useCatalogueFailed = (): boolean => useSyncExternalStore(listen, () => failed.size > 0)
+
+/**
+ * A hook with the records `load` gives, or undefined while they load and when they do not. A later screen has them at
+ * its first render: Back then finds the list as long as it was, and returns to the same row. Nothing loads while `wanted` is false.
+ */
+function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean) => readonly T[] | undefined {
+  let loaded: readonly T[] | undefined
+  return function useRecords(wanted = true) {
+    const [records, setRecords] = useState(loaded)
+    useEffect(() => {
+      if (!wanted) return () => {}
+      let live = true
+      const use = {}
+      load().then(
+        (r) => {
+          loaded = r
+          if (live) setRecords(r)
+          return r
+        },
+        (e: unknown) => {
+          console.error(e)
+          if (!live) return
+          failed.add(use)
+          tell()
+        },
+      )
+      return () => {
+        live = false
+        if (failed.delete(use)) tell()
+      }
+    }, [wanted])
+    return records
+  }
+}
+
+export const useCartridges = recordsHook(loadCartridges)
+export const useCartridgeRules = recordsHook(loadCartridgeRules)
+const useCatalogueFaces = recordsHook(loadTargetFaces)
+export const useDisciplines = recordsHook(loadDisciplines)
+const useFederations = recordsHook(loadFederations)
+
+/** The faces of the catalogue and the user's own, also those kept only for the groups shot on them. */
+export function useTargetFaces(): readonly TargetFace[] | undefined {
+  const faces = useCatalogueFaces()
+  const own = useBook().file.faces
+  return useMemo(() => faces && (own ? [...faces, ...own.map(ownTargetFace)] : faces), [faces, own])
+}
+
+/** The faces to choose from: without those the user edited or deleted since, but for the `chosen` and the `suggested` one. */
+function useOfferedFaces(chosen?: string, suggested?: string): readonly TargetFace[] | undefined {
+  const faces = useTargetFaces()
+  const own = useBook().file.faces
+  return useMemo(() => {
+    const retired = new Set(own?.filter((f) => f.retired).map((f) => f.id))
+    return faces?.filter(({ id }) => !retired.has(id) || id === chosen || id === suggested)
+  }, [faces, own, chosen, suggested])
+}
+
+/** The region of the browser's language that the app shows, or the usual one of the app's: "de-AT" is AT, "sv" SE; none for a tag that is no language tag, such as "en-US@posix". */
+export function regionOf(language: string): string | undefined {
+  try {
+    return new Intl.Locale(navigator.languages.find((l) => l.split('-')[0] === language) ?? language).maximize().region
+  } catch {
+    return undefined
+  }
+}
+
+/** The faces, the disciplines and the federations, which refer to each other, once all are loaded. */
+export function useCatalogue(): Catalogue | undefined {
+  const faces = useOfferedFaces()
+  const disciplines = useDisciplines()
+  const federations = useFederations()
+  return useMemo(
+    () => (faces && disciplines && federations ? { faces, disciplines, federations } : undefined),
+    [faces, disciplines, federations],
+  )
+}
+
+/** The cartridges to pick from, each with its bullet diameter. */
+export function useCartridgeChoices(display: Display): readonly Choice[] | undefined {
+  const t = useText()
+  const cartridges = useCartridges()
+  return useMemo(
+    () =>
+      cartridges?.map((c) => ({
+        ...c,
+        detail:
+          c.bulletDiameter && t('setup.bullet', { diameter: shown('length', display, c.bulletDiameter.value / 1000) }),
+      })),
+    [cartridges, display, t],
+  )
+}
+
+/** The short name of a federation by its id, once they are loaded. */
+function useFederationName(): ((id: string) => string) | undefined {
+  const t = useText()
+  const federations = useFederations()
+  return useMemo(
+    () =>
+      federations &&
+      ((id: string) => (id === ownFederation ? t('face.own') : (findById(federations, id)?.abbreviation ?? id))),
+    [federations, t],
+  )
+}
+
+/** The federations that shoot on a face, in short: its own, then those the user shoots with, then the ones that use it most. */
+export function useFaceUses(): ((face: TargetFace) => string) | null {
+  const t = useText()
+  const { file } = useBook()
+  const catalogue = useCatalogue()
+  const name = useFederationName()
+  return useMemo(() => {
+    if (!catalogue || !name) return null
+    const uses = faceFederations(catalogue.faces, catalogue.disciplines)
+    const users = usedFederations(file, catalogue)
+    return ({ id, federation }) => {
+      const others = (uses.get(id) ?? []).filter((f) => f !== federation)
+      const sorted = [...users.filter((f) => others.includes(f)), ...others.filter((f) => !users.includes(f))]
+      // never "and 1 more", which has room itself
+      const named = sorted.length > 4 ? sorted.slice(0, 3) : sorted
+      const words = { own: name(federation), others: named.map(name).join(', ') }
+      if (sorted.length === 0) return words.own
+      const n = sorted.length - named.length
+      return n > 0 ? t('setup.faceAlsoMore', { ...words, n }) : t('setup.faceAlso', words)
+    }
+  }, [catalogue, file, name, t])
+}
+
+/** What tells `face` from one that looks the same: where its own federation shoots it, and its outer ring. */
+export function useFaceSize(): (face: TargetFace) => string {
+  const t = useText()
+  const { display } = useSettings()
+  return (face) => {
+    const own = face.events.filter((e) => (e.federation ?? face.federation) === face.federation)
+    const metres = [...new Set(own.map((e) => e.distance.value / 1000))].toSorted((a, b) => a - b)
+    const width = faceWidth(face).value / 1000
+    // whole millimetres are enough to tell two faces apart
+    const wide =
+      display.units.length.symbol === 'mm' ? shownTo('length', display, width, 0) : shown('length', display, width)
+    return [metres.map((m) => shown('range', display, m)).join(', '), t('photo.faces.wide', { width: wide })]
+      .filter(Boolean)
+      .join(' · ')
+  }
+}
+
+/** The target faces to pick from, each with the federations that shoot on it; "issf" finds its faces. The `chosen` and the `suggested` one are there in any case. */
+export function useFaceChoices(chosen?: string, suggested?: string): readonly Choice[] | undefined {
+  const faces = useOfferedFaces(chosen, suggested)
+  const federation = useFederationName()
+  const uses = useFaceUses()
+  return useMemo(
+    () =>
+      federation &&
+      faces?.map((f) => {
+        const choice = faceChoice(f, federation(f.federation))
+        return { ...choice, detail: uses?.(f) ?? choice.detail }
+      }),
+    [faces, federation, uses],
+  )
+}
+
+/** The disciplines to pick from; a hidden one only when it is among `used`. */
+export function useDisciplineChoices(...used: (string | undefined)[]): readonly Choice[] | undefined {
+  const disciplines = useDisciplines()
+  const federation = useFederationName()
+  const choices = useMemo(
+    () =>
+      federation && disciplines?.map((d) => ({ ...disciplineChoice(d, federation(d.federation)), hidden: d.hidden })),
+    [disciplines, federation],
+  )
+  const kept = used.join()
+  return useMemo(() => choices?.filter((c) => !c.hidden || kept.split(',').includes(c.id)), [choices, kept])
+}

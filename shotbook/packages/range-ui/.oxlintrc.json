@@ -1,0 +1,49 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../oxlint.logic.json"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest", "jest", "react", "jsx-a11y"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/react-in-jsx-scope": "off",
+    "jsx-a11y/prefer-tag-over-role": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.tsx", "test/**/*.tsx"],
+      "rules": {
+        "complexity": ["error", { "max": 15 }],
+        "max-lines-per-function": ["error", { "max": 80, "skipBlankLines": true, "skipComments": true }]
+      }
+    },
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [],
+            "patterns": [
+              {
+                "group": [
+                  "@*/*",
+                  "@*/*/**",
+                  "!@rangefoundry/*",
+                  "!@rangefoundry/svg-drawings/cartridge",
+                  "!@rangefoundry/svg-drawings/target",
+                  "!@mantine/core",
+                  "!@mantine/hooks"
+                ],
+                "message": "range-ui-imports-ui-and-shotbook-only: packages/range-ui takes data and callbacks: it imports only Mantine, React, @rangefoundry packages and its own files."
+              },
+              {
+                "regex": "^([^.@r]|r[^e]|re[^a]|rea[^c]|reac[^t]|react.)",
+                "message": "range-ui-imports-ui-and-shotbook-only: packages/range-ui takes data and callbacks: it imports only Mantine, React, @rangefoundry packages and its own files."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
