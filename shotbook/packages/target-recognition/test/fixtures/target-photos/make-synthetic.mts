@@ -63,7 +63,7 @@ async function writeInto(dir: string, seed: number, count: number, options: Synt
     photos[file] = {
       sha256: createHash('sha256').update(bytes).digest('hex'),
       source: 'synthetic',
-      license: 'CC-BY-SA-4.0',
+      license: 'AGPL-3.0-or-later',
       author: 'make-synthetic.mts',
       session: `synthetic seed ${seed}`,
       kind: p.kind,

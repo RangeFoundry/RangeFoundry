@@ -34,4 +34,4 @@ figureModel(drawn, 'screen', em, screenWidth(drawn, em)) // { em, frame, cartrid
 - `NoteCode` has one more code, `chamferAngle`, and `drawnTables` has table `XI`.
 - Cartridge outlines follow the sheets more closely, so paths and points differ from 0.5.1: `fillet` gives 16 steps by default, not 8, and `svgPath` writes 3 decimals, not 2.
 
-License: code AGPL-3.0-or-later, `test/fixtures/` CC-BY-SA-4.0
+License: AGPL-3.0-or-later

@@ -738,7 +738,7 @@ export const de: Texts = {
     'Die Fotos wurden nicht gelöscht. Versuche es noch einmal oder lösche die Daten dieser Website im Browser.',
   'settings.privacy': 'Deine Sitzungen bleiben auf diesem Gerät, bis du sie in einer Datei sicherst.',
   'settings.licence':
-    'Shotbook by RangeFoundry. Copyright: die Mitwirkenden von RangeFoundry. Lizenz: AGPL-3.0-or-later. Katalogdaten: CC BY-SA 4.0.',
+    'Shotbook by RangeFoundry. Copyright: die Mitwirkenden von RangeFoundry. Lizenz: AGPL-3.0-or-later.',
   'licences.title': 'Alle Lizenzen',
   'licences.info': 'Unten stehen die Lizenzen von allem, was in dieser App steckt, auf Englisch.',
   'licences.notLoaded': 'Die Lizenzen konnten nicht geladen werden. Prüfe die Verbindung und lade die App neu.',

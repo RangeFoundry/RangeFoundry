@@ -188,20 +188,22 @@ export function namedBull({ bulls = [] }: Bulls, index: number): NamedBull | und
   return { index, number: before.length + 1, sighter, centre: bullCentre(own) }
 }
 
-/** The shots of a group that count, and `aim` (m), laid over each other on a face with `bulls`: each from the bull nearest it, or from the sheet center where that is nearer than every bull, as for shots saved about it. Sighting shots are left out. Unchanged on a face without. */
+/** The shots of a group that count, and `aim` (m), laid over each other on a face with `bulls`: each shot from the bull nearest it, which scores it, but all from the sheet center where that is nearer to every one of them than any bull, as for shots saved about it; the aim from the nearest of the bulls and the sheet center. Sighting shots are left out. Unchanged on a face without. */
 export function onBulls<S extends Point>(
   face: Pick<ScoringFace, 'bulls'>,
   shots: readonly S[],
   aim: Point,
 ): { shots: S[]; aim: Point } {
   if (!face.bulls?.length) return { shots: [...shots], aim }
-  const fromBull = <P extends Point>(p: P): P => {
-    const bull = face.bulls?.[bullAt(face, p) ?? -1]
+  const from = <P extends Point>(p: P, index: number | undefined): P => {
+    const bull = face.bulls?.[index ?? -1]
     const c = bull ? bullCentre(bull) : { x: 0, y: 0 }
     return { ...p, x: p.x - c.x, y: p.y - c.y }
   }
-  const counted = shots.filter((s) => !isSighting(face, bullAt(face, s)))
-  return { shots: counted.map(fromBull), aim: fromBull(aim) }
+  const isOnBulls = shots.some((s) => bullAt(face, s) !== undefined)
+  const bullFor = (s: S) => (isOnBulls ? nearestBull(face, s).bull : undefined)
+  const counted = shots.filter((s) => !isSighting(face, bullFor(s)))
+  return { shots: counted.map((s) => from(s, bullFor(s))), aim: from(aim, bullAt(face, aim)) }
 }
 
 /** A hole of diameter `hole` (m) at `shot` (m from the face center): the nearest bull, then the highest ring whose outer edge the hole touches (`outward`: the highest circular ring the whole hole lies inside, short of the line's outer edge; a `cover` ring: only where the hole covers it), tenths counted inward from the touching position, and the inner ten by the face's rule. */

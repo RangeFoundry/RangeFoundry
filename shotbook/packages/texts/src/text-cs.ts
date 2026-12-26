@@ -752,8 +752,7 @@ export const cs: Texts = {
   'settings.deletePhotos.text': 'Budou z tohoto zařízení natrvalo smazány. Rány zůstanou.',
   'settings.photosNotDeleted': 'Fotky se nesmazaly. Zkuste to znovu, nebo smažte data tohoto webu v prohlížeči.',
   'settings.privacy': 'Vaše střelby zůstávají v tomto zařízení, dokud je neuložíte do souboru.',
-  'settings.licence':
-    'Shotbook by RangeFoundry. Copyright přispěvatelé RangeFoundry. Licence: AGPL-3.0-or-later. Data katalogu: CC BY-SA 4.0.',
+  'settings.licence': 'Shotbook by RangeFoundry. Copyright přispěvatelé RangeFoundry. Licence: AGPL-3.0-or-later.',
   'licences.title': 'Všechny licence',
   'licences.info': 'Níže jsou licence všeho, co tato aplikace obsahuje, v angličtině.',
   'licences.notLoaded': 'Licence se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',

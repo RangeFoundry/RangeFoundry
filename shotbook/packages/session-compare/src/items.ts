@@ -1,5 +1,5 @@
 /** The groups and sessions to pick from, and the values of a pick. */
-import { type Group, type Session, type ShotbookFile, shownName } from '@rangefoundry/session-model'
+import { type Group, newestFirst, type Session, type ShotbookFile, shownName } from '@rangefoundry/session-model'
 import {
   type Faces,
   faceOf,
@@ -31,12 +31,10 @@ export interface CompareItem {
 export function itemsOf(file: ShotbookFile, kind: CompareKind): CompareItem[] {
   const alike = Map.groupBy(file.sessions, (s) => JSON.stringify([s.date, shownName(s), s.place?.trim()]))
   const nth = new Map([...alike.values()].filter((of) => of.length > 1).flatMap((of) => of.map((s, i) => [s, i + 1])))
-  const sessions = file.sessions
-    .toSorted((a, b) => b.date.localeCompare(a.date))
-    .map((session) => {
-      const n = nth.get(session)
-      return { session, ...(n !== undefined && { nth: n }) }
-    })
+  const sessions = newestFirst(file).map((session) => {
+    const n = nth.get(session)
+    return { session, ...(n !== undefined && { nth: n }) }
+  })
   if (kind === 'sessions') return sessions.map((s) => ({ id: s.session.id, ...s, groups: s.session.groups }))
   return sessions.flatMap((s) =>
     s.session.groups.map((group) => ({ id: `${s.session.id}/${group.id}`, ...s, group, groups: [group] })),

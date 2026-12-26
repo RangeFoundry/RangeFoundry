@@ -710,8 +710,7 @@ export const sv: Texts = {
   'settings.deletePhotos.text': 'De tas bort från den här enheten för gott. Skotten finns kvar.',
   'settings.photosNotDeleted': 'Fotona togs inte bort. Försök igen eller ta bort webbplatsens data i webbläsaren.',
   'settings.privacy': 'Dina pass stannar på den här enheten tills du sparar dem till en fil.',
-  'settings.licence':
-    'Shotbook by RangeFoundry. Copyright RangeFoundrys bidragsgivare. Licens: AGPL-3.0-or-later. Katalogdata: CC BY-SA 4.0.',
+  'settings.licence': 'Shotbook by RangeFoundry. Copyright RangeFoundrys bidragsgivare. Licens: AGPL-3.0-or-later.',
   'licences.title': 'Alla licenser',
   'licences.info': 'Nedan finns licenserna för allt som ingår i appen, på engelska.',
   'licences.notLoaded': 'Licenserna kunde inte läsas in. Kontrollera anslutningen och läs in appen igen.',
