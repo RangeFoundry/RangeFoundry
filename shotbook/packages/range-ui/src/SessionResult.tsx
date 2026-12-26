@@ -90,7 +90,7 @@ export function SessionResult({ of, ...names }: NameProps & { of: SessionResults
     return t(results.length > 1 ? 'session.noDiscipline' : 'stat.score')
   }
   return (
-    <Paper withBorder p="xs" component="section" aria-label={t('stat.score')}>
+    <Paper withBorder px="xs" py={{ base: 'xs', md: 4 }} component="section" aria-label={t('stat.score')}>
       <Stack component="ul" gap="xs" p={0} m={0} style={{ listStyle: 'none' }}>
         {results.map((result) => (
           <OneResult key={result.disciplineId ?? ''} {...names} result={result} name={nameOf(result)} />

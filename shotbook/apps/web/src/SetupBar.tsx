@@ -563,7 +563,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
   const differs = !group && disciplinesIn(session).length > 1
   const mark = from.disciplineId && t(`setup.from.${from.disciplineId}`)
   return (
-    <Box>
+    <>
       <DisciplinePicker
         place={{ session, group }}
         value={group ? group.disciplineId : disciplineOf(session)}
@@ -572,7 +572,8 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
         empty={differs ? t('session.disciplines') : undefined}
         onChange={pick}
       />
-      <Box aria-live="polite">
+      {/* the whole width where the picker stands beside something */}
+      <Box aria-live="polite" style={{ gridColumn: '1 / -1' }}>
         {offer && (
           <OfferNote
             offer={offer}
@@ -584,7 +585,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
           />
         )}
       </Box>
-    </Box>
+    </>
   )
 }
 

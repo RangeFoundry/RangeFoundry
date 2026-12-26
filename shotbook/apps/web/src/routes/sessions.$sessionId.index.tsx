@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
@@ -150,12 +150,22 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
   const of = faces && disciplines && sessionResults(file, session, records)
   const disciplineId = of?.results[0]?.disciplineId
   return (
-    <>
-      <SessionDiscipline
-        session={session}
-        {...useSuggestions()(session)}
-        change={(edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done)}
-      />
+    // beside each other on a computer: six groups and the note stay in view
+    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
+      <Box>
+        <SessionDiscipline
+          session={session}
+          {...useSuggestions()(session)}
+          change={(edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done)}
+        />
+        {disciplineId !== undefined && file.sessions.length > 1 && (
+          <Text size="sm" className="link-line">
+            <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId }}>
+              {t('results.over')}
+            </AnchorLink>
+          </Text>
+        )}
+      </Box>
       {of && (
         <SessionResult
           of={of}
@@ -164,14 +174,7 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
           faceName={(id) => findById(faces, id)?.name ?? id}
         />
       )}
-      {disciplineId !== undefined && file.sessions.length > 1 && (
-        <Text size="sm" className="link-line">
-          <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId }}>
-            {t('results.over')}
-          </AnchorLink>
-        </Text>
-      )}
-    </>
+    </SimpleGrid>
   )
 }
 
