@@ -21,6 +21,9 @@ const headingUnit = new RegExp(String.raw`(?:[(\[]\s*(${unitWord})\s*[)\]]|,\s*(
 
 const unitOf = (word: string): VelocityUnit => (/^f/i.test(word) ? 'ft/s' : 'm/s')
 
+/** The blanks between a number and its unit, at the end of a word: those in "812 m/s". */
+export const blanksBeforeUnit: RegExp = new RegExp(String.raw`(?<=\d)[^\S\n]+(?=${unitWord}(?:[\s;,]|$))`, 'gi')
+
 /** The unit in a cell that is a unit and nothing else. */
 export const unitCell = (cell = ''): VelocityUnit | undefined => (wholeUnit.test(cell) ? unitOf(cell) : undefined)
 
