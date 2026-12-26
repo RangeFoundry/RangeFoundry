@@ -428,16 +428,19 @@ function FaceQuestion(props: {
   )
 }
 
-/** A quiet note when the rules of the discipline clearly ask for another cartridge: their calibre, unless the cartridge has it. */
+/** A quiet note when the rules of the discipline clearly ask for another cartridge: their calibre, unless the cartridge has it; or for none, as it is shot with loose powder and ball. */
 function RulesNote({ now }: { now: Setup }): ReactElement | null {
   const t = useText()
   const cartridge = findById(useCartridges() ?? [], now.cartridgeId ?? '')
   const rule = useCartridgeRules()?.find((r) => r.disciplines.includes(now.disciplineId ?? ''))
+  const isLoose = rule?.any.length === 0
   const objection = rule && cartridge && objectionTo(rule, cartridge)
-  if (!objection) return null
+  if (!isLoose && !objection) return null
+  const note =
+    objection === 'calibre' ? t('setup.rulesAsk', { calibre: rule?.calibre ?? '' }) : t('setup.rulesLeaveOut')
   return (
     <Text size="sm" c="dimmed" px={4} mt={4}>
-      {objection === 'calibre' ? t('setup.rulesAsk', { calibre: rule.calibre ?? '' }) : t('setup.rulesLeaveOut')}
+      {isLoose ? t('setup.looseBall') : note}
     </Text>
   )
 }

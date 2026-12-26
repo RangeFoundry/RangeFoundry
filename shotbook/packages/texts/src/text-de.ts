@@ -253,6 +253,8 @@ export const de: Texts = {
   'setup.shotBefore': 'Früher geschossen mit {what}',
   'setup.rulesAsk': 'Die Regeln dieser Disziplin verlangen {calibre}.',
   'setup.rulesLeaveOut': 'Diese Patrone gehört nicht zu denen, die die Regeln dieser Disziplin erlauben.',
+  'setup.looseBall':
+    'Geschossen wird mit losem Pulver und Kugel. Wähle für die Wertung eine Patrone mit dem Geschossdurchmesser deiner Kugel.',
   'setup.bullet': 'Geschoss {diameter}',
   'setup.otherDistance': 'Andere Entfernung ({unit})',
   'setup.set': 'Setzen',

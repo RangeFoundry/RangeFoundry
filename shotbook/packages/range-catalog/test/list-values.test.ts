@@ -39,6 +39,8 @@ it('reads the shapes and the width of a face from its rings', () => {
   expect(ringShapes(get(faces, 'bdmp-1500'))).toEqual(['oval'])
   expect(ringShapes(get(faces, 'dcra-tr-300-m'))).toContain('rectangular')
   expect(faceWidth(get(faces, 'issf-50m-rifle'))).toEqual({ value: 154.4 })
+  // no rings: its sheet
+  expect(faceWidth(get(faces, 'bds-z6-50m-symbol')).value).toBe(550)
 })
 
 describe('bandOf', () => {

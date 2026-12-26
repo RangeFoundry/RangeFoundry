@@ -59,7 +59,7 @@ test('the plain list of disciplines loads no cartridges, one opened from a cartr
   await expect(page.getByText('1 to 50 of 1886')).toBeVisible()
   expect(cartridgeFiles()).toEqual([])
   await page.goto('./#/library?kind=disciplines&cartridge=9-mm-luger')
-  await expect(page.getByText('1 to 50 of 313')).toBeVisible()
+  await expect(page.getByText('1 to 50 of 305')).toBeVisible()
   expect(cartridgeFiles().length).toBeGreaterThan(0)
 })
 

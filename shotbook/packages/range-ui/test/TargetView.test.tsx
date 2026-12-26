@@ -74,6 +74,14 @@ function drag(from: [number, number], to: [number, number], before?: () => void)
 const tap = (clientX: number, clientY: number) => fireEvent.click(layOut(), { clientX, clientY })
 
 describe('TargetView', () => {
+  it('draws the triangle of the BDS Z 6 as one', async () => {
+    const z6 = findById(await loadTargetFaces(), 'bds-z6-50m-symbol')
+    if (!z6) throw new Error('no Z 6')
+    const { container } = render(<TargetView label="Target" display={metric} face={z6} shots={[]} />)
+    // 150 mm wide and 147 mm high, on its point
+    expect(container.querySelector('path[d="M-75 -73.5h150L0 73.5z"]')).toBeTruthy()
+  })
+
   it('draws the face and names each shot', () => {
     const { container } = render(<TargetView label="Target" display={metric} face={face} shots={shots} />)
     // black, three ring lines and the inner ten

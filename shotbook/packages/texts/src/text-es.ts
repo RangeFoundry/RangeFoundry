@@ -251,6 +251,8 @@ export const es: Texts = {
   'setup.shotBefore': 'Ya usado con {what}',
   'setup.rulesAsk': 'El reglamento de esta disciplina pide: {calibre}.',
   'setup.rulesLeaveOut': 'Este cartucho no está entre los que permite el reglamento de esta disciplina.',
+  'setup.looseBall':
+    'Se tira con pólvora suelta y bala. Para la puntuación, elige un cartucho con el diámetro de tu bala.',
   'setup.bullet': 'Bala {diameter}',
   'setup.otherDistance': 'Otra distancia ({unit})',
   'setup.set': 'Fijar',

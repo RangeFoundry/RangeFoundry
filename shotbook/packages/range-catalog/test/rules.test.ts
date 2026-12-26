@@ -109,6 +109,12 @@ const pairs: [string, string, Answer, string?][] = [
   ['bds-6143', '9-mm-luger', 'no', 'P 8'],
   ['bds-6493', '44-40-win', 'limits', 'P 8, P 13, P 23'],
   ['bds-6493', '45-70-govt', 'no', 'P 8, P 13, P 23'],
+  // made for smokeless powder; the .44 Special was sold with black powder too
+  ['bds-6493', '357-magnum', 'no', 'P 8, P 13, P 23'],
+  ['bds-6493', '44-s-w-special', 'limits', 'P 8, P 13, P 23'],
+  ['bds-6481', '308-win', 'no', 'P 8, P 13'],
+  ['bds-6481', '9-mm-luger', 'no', 'P 8, P 13'],
+  ['bds-6481', '45-70-govt', 'limits', 'P 8, P 13'],
   // other German books
   ['bsb-pistole-gk-1', '9-mm-luger', 'allowed', '41, 43, 146'],
   ['bsb-pistole-magnum-1', '6-35-browning', 'limits', '45, 47, 146'],
