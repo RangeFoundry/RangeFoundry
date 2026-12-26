@@ -1,7 +1,7 @@
 /** Takes the photo with a live view: an outline to line the target up in, and one hint at a time before the shot. */
 import { Button, Modal, Text } from '@mantine/core'
 import type { TargetFace } from '@rangefoundry/range-catalog'
-import { useClosedByBack, useText } from '@rangefoundry/range-ui'
+import { useText, useWindow } from '@rangefoundry/range-ui'
 import { brightness, type Hint, hintFor, outlineOf, tiltOf } from '@rangefoundry/target-recognition'
 import { type ReactElement, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { type CameraFailure, hasTorch, openCamera, setTorch, stopCamera, takePicture, whyNoCamera } from './camera.ts'
@@ -159,10 +159,11 @@ export function Camera({ face, onPhoto, onClose, onFail }: CameraProps): ReactEl
     const { videoWidth: width = 0, videoHeight: height = 0 } = video.current ?? {}
     if (width && height) setSize({ width, height })
   }
-  useClosedByBack(true, onClose)
+  const { zIndex } = useWindow(true, onClose)
   return (
     <Modal
       opened
+      zIndex={zIndex}
       fullScreen
       onClose={onClose}
       title={t('camera.take')}

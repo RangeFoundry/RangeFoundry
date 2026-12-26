@@ -3,7 +3,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement, ReactNode } from 'react'
 import { useSecondTap } from './second-tap.ts'
 import { useText } from './text.ts'
-import { useClosedByBack } from './windows.ts'
+import { useWindow } from './windows.ts'
 
 export interface SheetProps
   extends Pick<
@@ -40,11 +40,12 @@ export function Sheet({
   const t = useText()
   // Mantine's `sm`, the width of the side rail
   const wide = useMediaQuery('(min-width: 48em)', false, { getInitialValueInEffect: false })
-  const top = useClosedByBack(opened, onClose)
+  const { top, zIndex } = useWindow(opened, onClose)
   const onClickCapture = useSecondTap(opened, !wide)
   return (
     <Drawer
       {...drawer}
+      zIndex={zIndex}
       opened={opened}
       onClose={onClose}
       closeOnEscape={closeOnEscape && top}

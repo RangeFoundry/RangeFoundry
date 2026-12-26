@@ -3,7 +3,7 @@ import { Box, Button, Group, Paper, Text, Title } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { type ReactElement, useState } from 'react'
 import { useBook } from './book.tsx'
-import { type InstallWay, install, isHomeScreenApp, useInstallWay } from './install-way.ts'
+import { type InstallWay, install, useInstallWay } from './install-way.ts'
 import { readStored, writeStored } from './stored.ts'
 
 const seenKey = 'shotbook.install-hint'
@@ -42,21 +42,6 @@ export function InstallSettings(): ReactElement | null {
         <InstallText way={way} />
         {way === 'dialog' && <InstallButton />}
       </Group>
-    </Paper>
-  )
-}
-
-/** In the Home Screen app of an iPhone or iPad while it is empty: where sessions made in the browser are, and how to get them. */
-export function CarryOverHint(): ReactElement | null {
-  const t = useText()
-  const { file, loadProblems } = useBook()
-  if (!isHomeScreenApp() || file.sessions.length > 0 || loadProblems) return null
-  return (
-    <Paper withBorder p="sm" mb="md" role="note" aria-label={t('install.carryOver.label')}>
-      <Text size="sm" fw={700}>
-        {t('install.carryOver.title')}
-      </Text>
-      <Text size="sm">{t('install.carryOver')}</Text>
     </Paper>
   )
 }
