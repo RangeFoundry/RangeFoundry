@@ -640,6 +640,8 @@ interface Tally {
   longLeaders: string[]
   acrossAxis: string[]
   arrowheads: string[]
+  /** Angle texts without a leader that stand nearer to the arc of another angle. */
+  misread: string[]
 }
 
 /** One drawn side in one medium: how to name a failure, whether a point lies in the frame. */
@@ -729,19 +731,26 @@ function radiusLeaderChecks({ layout, p, what, model, tally }: LayerCtx) {
   }
 }
 
-/** An angle text without a leader lies within 2 em of its arc. */
+/** How far a text is from an arc. */
+const arcDistance = (l: Label, a: Layout['arcs'][number]) =>
+  Math.min(
+    ...Array.from({ length: 49 }, (_, k) =>
+      boxDistance(l, [
+        a.c[0] + a.r * Math.cos(a.from + ((a.to - a.from) * k) / 48),
+        a.c[1] + a.r * Math.sin(a.from + ((a.to - a.from) * k) / 48),
+      ]),
+    ),
+  )
+
+/** An angle text without a leader lies within 2 em of its arc, and nearer to it than to another's, else it is listed. */
 function arcTextChecks({ layout, what, model, tally }: LayerCtx) {
   for (const a of layout.arcs) {
-    if (layout.segs.some((x) => x.leader && x.owner === a.owner)) continue
     const l = layout.labels.find((x) => x.owner === a.owner) as Label
-    const off = Math.min(
-      ...Array.from({ length: 49 }, (_, k) =>
-        boxDistance(l, [
-          a.c[0] + a.r * Math.cos(a.from + ((a.to - a.from) * k) / 48),
-          a.c[1] + a.r * Math.sin(a.from + ((a.to - a.from) * k) / 48),
-        ]),
-      ),
-    )
+    const off = arcDistance(l, a)
+    // a leader ties a text to its arc wherever it stands
+    if (layout.segs.some((x) => x.leader && x.owner === a.owner)) continue
+    for (const b of layout.arcs)
+      if (b.owner !== a.owner && arcDistance(l, b) < off) tally.misread.push(what(`${a.owner} at ${b.owner}`))
     if (off > face.nearArc * model.em + 1e-9)
       tally.failures.push(what(`${a.owner} text ${off / model.em} em off its arc, no leader`))
   }
@@ -907,6 +916,7 @@ it('lays out every layer of every figure in both media clear of overlaps, inside
     longLeaders: [],
     acrossAxis: [],
     arrowheads: [],
+    misread: [],
   }
   const reference = allFigures.find((f) => f.name === 'cip-308-win-2008-09-23') as Figure
   const referencePx = pxPerMm((models.get(reference) as { screen: FigureModel }).screen, 358)
@@ -918,6 +928,11 @@ it('lays out every layer of every figure in both media clear of overlaps, inside
   expect(longLeaders).toHaveLength(14)
   expect(acrossAxis).toHaveLength(16)
   expect(new Set(arrowheads).size).toBe(18)
+  // where no clear place is left
+  expect(tally.misread).toEqual([
+    'cip-500-al-sharqi-2021-11-09 chamber screen alpha1 at i',
+    'cip-6-5-x-63-messner-mag-2002-05-15 chamber print alpha1 at i',
+  ])
   expect({ longLeaders, acrossAxis, arrowheads: [...new Set(arrowheads)] }).toMatchSnapshot()
 })
 
