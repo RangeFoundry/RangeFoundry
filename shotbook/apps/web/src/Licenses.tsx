@@ -3,7 +3,7 @@ import { Loader, Text, Title } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { addEnglish, enLicences } from '@rangefoundry/shotbook-texts'
 import { Fragment, type ReactElement, useEffect, useState } from 'react'
-import { AnchorLink, NotLoaded, PageHead } from './ui.tsx'
+import { AnchorLink, NotLoaded, PageHead, PrintButton } from './ui.tsx'
 
 addEnglish(enLicences)
 
@@ -37,7 +37,11 @@ export function Licenses(): ReactElement {
   const text = useLicenses()
   return (
     <>
-      <PageHead title={t('licences.title')} back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>} />
+      <PageHead
+        title={t('licences.title')}
+        back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>}
+        actions={<PrintButton of={{ screen: t('licences.title') }} />}
+      />
       <Text mb="md">
         {t('settings.licence')} {t('licences.info')}
       </Text>

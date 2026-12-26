@@ -146,7 +146,13 @@ function CartridgeScreen(): ReactElement {
   const cartridges = useCartridges()
   const record = cartridges && findById(cartridges, cartridgeId)
   return (
-    <RecordPage kind="cartridges" loaded={cartridges !== undefined} record={record} unknown={t('cartridge.unknown')}>
+    <RecordPage
+      kind="cartridges"
+      loaded={cartridges !== undefined}
+      record={record}
+      unknown={t('cartridge.unknown')}
+      print={(cartridge) => ({ cartridge })}
+    >
       {(cartridge) => (
         <>
           {cartridge.aliases && (

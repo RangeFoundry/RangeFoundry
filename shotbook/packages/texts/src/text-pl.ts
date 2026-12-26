@@ -699,6 +699,7 @@ export const pl: Texts = {
   'face.save': 'Zapisz tarczę',
   'face.disciplines': 'Konkurencje na tej tarczy',
   'face.noDisciplines': 'Żadna konkurencja w katalogu nie używa tej tarczy.',
+  'face.notTrueSize': 'Nie w rzeczywistym rozmiarze: ta strona nie jest tarczą do strzelania.',
   'face.ring': 'Pierścień',
   'face.ringWidth': 'Szerokość',
   'face.ringHeight': 'Wysokość',
@@ -723,6 +724,7 @@ export const pl: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Także: {names}',
   'cartridge.sideView': 'Widok z boku: {name}',
+  'cartridge.cip': 'Wymiary z arkusza C.I.P., tabela {table}.',
   'cartridge.saami': 'Wymiary według SAAMI, amerykańskiej normy dla nabojów.',
   'cartridge.maker': 'Nabój jednego producenta. Jego wymiary nie pochodzą z normy.',
   'cartridge.wildcat': 'Wildcat: jego łuska powstaje z łuski innego naboju. Żadna norma nie podaje jego wymiarów.',
@@ -819,7 +821,7 @@ export const pl: Texts = {
   'licences.info': 'Poniżej są licencje wszystkiego, co zawiera ta aplikacja, po angielsku.',
   'licences.notLoaded': 'Nie udało się wczytać licencji. Sprawdź połączenie i wczytaj aplikację ponownie.',
   'licences.notAffiliated':
-    'Shotbook nie jest powiązany z C.I.P., SAAMI ani ze związkami i nie jest przez nie zatwierdzony ani polecany.',
+    'Shotbook nie jest powiązany z C.I.P., SAAMI, producentami nabojów ani ze związkami i nie jest przez nich zatwierdzony ani polecany.',
   'settings.source': 'Kod źródłowy',
   'settings.support': 'Wesprzyj projekt',
 

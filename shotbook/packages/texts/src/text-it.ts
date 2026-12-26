@@ -655,6 +655,7 @@ export const it: Texts = {
   'face.save': 'Salva bersaglio',
   'face.disciplines': 'Discipline su questo bersaglio',
   'face.noDisciplines': 'Nessuna disciplina del catalogo usa questo bersaglio.',
+  'face.notTrueSize': 'Non in grandezza reale: questa pagina non è un bersaglio su cui sparare.',
   'face.ring': 'Anello',
   'face.ringWidth': 'Larghezza',
   'face.ringHeight': 'Altezza',
@@ -679,6 +680,7 @@ export const it: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Anche: {names}',
   'cartridge.sideView': 'Vista laterale di {name}',
+  'cartridge.cip': 'Dimensioni dalla scheda C.I.P., tabella {table}.',
   'cartridge.saami': 'Dimensioni della SAAMI, la norma americana per le cartucce.',
   'cartridge.maker': 'Una cartuccia di un solo produttore. Le sue dimensioni non vengono da una norma.',
   'cartridge.wildcat':
@@ -780,7 +782,7 @@ export const it: Texts = {
   'licences.info': 'Qui sotto trovi le licenze di tutto ciò che contiene questa app, in inglese.',
   'licences.notLoaded': 'Non è stato possibile caricare le licenze. Controlla la connessione, poi ricarica l’app.',
   'licences.notAffiliated':
-    'Shotbook non ha legami con la C.I.P., la SAAMI o le federazioni e non è approvato da loro.',
+    'Shotbook non ha legami con la C.I.P., la SAAMI, i produttori di cartucce o le federazioni e non è approvato da loro.',
   'settings.source': 'Codice sorgente',
   'settings.support': 'Sostieni il progetto',
 
