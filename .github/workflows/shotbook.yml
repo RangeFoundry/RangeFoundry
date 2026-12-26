@@ -67,15 +67,17 @@ jobs:
           - photo 2/4
           - photo 3/4
           - photo 4/4
-          - search 1/4
-          - search 2/4
-          - search 3/4
-          - search 4/4
+          - search 1/5
+          - search 2/5
+          - search 3/5
+          - search 4/5
+          - search 5/5
           - languages 1/1
-          - other 1/4
-          - other 2/4
-          - other 3/4
-          - other 4/4
+          - other 1/5
+          - other 2/5
+          - other 3/5
+          - other 4/5
+          - other 5/5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
