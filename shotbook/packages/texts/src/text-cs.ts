@@ -392,8 +392,8 @@ export const cs: Texts = {
 
   'place.left': '{length} vlevo',
   'place.right': '{length} vpravo',
-  'place.up': '{length} nahoru',
-  'place.down': '{length} dolů',
+  'place.up': '{length} vysoko',
+  'place.down': '{length} nízko',
 
   'shots.title': 'Rány',
   'shots.none': 'Zatím žádné rány',

@@ -172,7 +172,7 @@ export interface SessionStats extends VelocityPart {
 /** The steps in which a place is typed: 0.001 mm and 0.0001 in, m. */
 const typedSteps = [1e-6, 2.54e-6]
 
-/** Whether the place of a shot was measured on a photo or tapped, not typed: then it lies between the steps of a typed one. The file does not say it, and so groups of older files tell it too. */
+/** Whether the place of a shot lies between the steps of a typed one, as one measured on a photo does. A tap on the drawn target is not rounded: it mostly does too, but may meet a step by chance. The file does not say it, and so groups of older files tell it too. */
 export const isMeasured = ({ x, y }: { x: number; y: number }): boolean =>
   ![x, y].every((m) => typedSteps.some((step) => Math.abs(m / step - Math.round(m / step)) < 1e-3))
 

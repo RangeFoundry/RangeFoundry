@@ -373,8 +373,8 @@ export const sv: Texts = {
 
   'place.left': '{length} vänster',
   'place.right': '{length} höger',
-  'place.up': '{length} upp',
-  'place.down': '{length} ner',
+  'place.up': '{length} högt',
+  'place.down': '{length} lågt',
 
   'shots.title': 'Skott',
   'shots.none': 'Inga skott än',

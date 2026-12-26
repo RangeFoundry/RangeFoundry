@@ -403,8 +403,8 @@ export const pl: Texts = {
 
   'place.left': '{length} w lewo',
   'place.right': '{length} w prawo',
-  'place.up': '{length} w górę',
-  'place.down': '{length} w dół',
+  'place.up': '{length} wysoko',
+  'place.down': '{length} nisko',
 
   'shots.title': 'Strzały',
   'shots.none': 'Brak strzałów',
