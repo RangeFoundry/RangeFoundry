@@ -1159,4 +1159,13 @@ export const sv: Texts = {
   'guide.title.score': 'Räkna poängen på en tavla',
   'guide.title.data': 'Behåll dina data',
   'guide.scoring': 'Så räknas poängen',
+  'setup.asSession': '{distance}, som passet',
+  'setup.onlyHere': '{distance}, bara den här tavlan',
+  'setup.useSession': 'Använd passets ({distance})',
+  'setup.several': 'Flera avstånd',
+  'setup.fromTo': '{from} till {to}',
+  'setup.ofDiscipline': 'Grenens avstånd',
+  'session.distanceChanged': 'Avståndet ändrat. Tavlor med ett eget behåller det.',
+  'undo.distance': 'Ångra avstånd',
+  'stat.severalDistances': 'Inga vinklar: den här tavlan sköts på flera avstånd.',
 }

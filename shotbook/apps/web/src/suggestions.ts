@@ -13,9 +13,10 @@ import {
   suggestionSources,
   suggestionsFor,
 } from '@rangefoundry/session-model'
-import { sameRings } from '@rangefoundry/session-stats'
+import { sameRings, stageDistances } from '@rangefoundry/session-stats'
 import { useBook } from './book.tsx'
 import { useDisciplines, useFitCatalog } from './catalog.ts'
+import { withNextStage } from './stages.ts'
 
 /** Where each suggested value comes from; `face`: it goes with the target on the photo. */
 export type Sources = { [K in SetupKey]?: SuggestionSource | 'face' }
@@ -66,11 +67,10 @@ function isOtherFace(setup: Setup, catalog: FitCatalog): boolean {
 function isOtherDistance(setup: Setup, catalog: FitCatalog): boolean {
   const { distance, targets } = shotAs(setup, catalog)
   if (!distance) return false
-  const stages = targets.flatMap(({ faceId, eventId }) =>
-    (findById(catalog.faces, faceId)?.events ?? []).filter((e) => e.id === eventId).map((e) => e.distance.value),
-  )
-  const all = [distance.value, ...(distance.unit === 'm/yd' ? [distance.value * 0.9144] : []), ...stages]
-  return !all.some((mm) => Math.abs(mm / 1000 - (setup.distance ?? 0)) < 0.05)
+  const own = distance.value / 1000
+  const stages = stageDistances({ id: '', targets }, catalog.faces)
+  const all = [own, ...(distance.unit === 'm/yd' ? [own * 0.9144] : []), ...stages]
+  return !all.some((m) => Math.abs(m - (setup.distance ?? 0)) < 0.05)
 }
 
 /** A face is on nearly every range somewhere: one use in ten or fewer does not make a value likely. */
@@ -161,9 +161,12 @@ export function suggestionsIn(
     const known = { faceId: g?.suggestedFaceId, sessions: file.sessions, chosen }
     return { from, all, suggested: fitting(all, g ?? session, catalog, known) }
   }
-  const { all, ...first } = read(group)
+  const { all, ...found } = read(group)
+  if (!group || !catalog) return found
+  const { suggested: staged, isStage } = withNextStage(found.suggested, session, group, catalog)
+  const first: Suggested = isStage ? { suggested: staged, from: { ...found.from, distance: 'discipline' } } : found
   const { disciplineId } = all
-  if (!group || !catalog || disciplineId === undefined || first.suggested.disciplineId !== undefined) return first
+  if (disciplineId === undefined || first.suggested.disciplineId !== undefined) return first
   // as if the discipline that does not fit was never said
   const { from, suggested } = read({ ...group, leftOpen: [...(group.leftOpen ?? []), 'disciplineId'] })
   const { faceId, ...rest } = suggested

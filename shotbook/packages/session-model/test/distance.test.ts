@@ -1,0 +1,53 @@
+import { si } from '@rangefoundry/units'
+import { describe, expect, it } from 'vitest'
+import { distanceOf, newGroup, type Session, withDistance, withGroupSetup, withNextSetup } from '../src/index.ts'
+
+const m = (x: number) => si<'length'>(x)
+/** A session at `own` with a group at each of `distances`. */
+const at = (own: number | undefined, ...distances: (number | undefined)[]): Session => ({
+  id: 's',
+  date: '2026-12-26',
+  ...(own !== undefined && { distance: m(own) }),
+  groups: distances.map((d, i) => ({ ...newGroup(`g${i}`, ''), ...(d !== undefined && { distance: m(d) }) })),
+})
+const distancesIn = (s: Session) => [s.distance, ...s.groups.map((g) => g.distance)]
+
+it('a session without a distance is shot at the one most of its groups have, the first of several', () => {
+  expect([at(50, 25), at(undefined, 10, 25, 25), at(undefined, 25, 10), at(undefined)].map(distanceOf)).toEqual([
+    50,
+    25,
+    25,
+    undefined,
+  ])
+})
+
+describe('another distance of the session', () => {
+  it('goes to the groups at the old one and to those without one, and not to those with their own', () => {
+    expect(distancesIn(withDistance(at(25, 25, 10, undefined), m(50)))).toEqual([50, 50, 10, 50])
+    // read from a table, a session says none itself
+    expect(distancesIn(withDistance(at(undefined, 25, 25, 10), m(50)))).toEqual([50, 50, 50, 10])
+  })
+
+  it('is no longer left open in a group whose photo did not say it', () => {
+    const { groups, ...session } = at(25, undefined)
+    const open = groups.map((g) => withGroupSetup(g, { distance: undefined }))
+    expect(withDistance({ ...session, groups: open }, m(50)).groups[0]).not.toHaveProperty('leftOpen')
+  })
+})
+
+/** That of the session once its last group is at `d`. */
+const distanceAfter = (before: Session, d: number) => {
+  const groups = before.groups.map((g, i) => (i === before.groups.length - 1 ? { ...g, distance: m(d) } : g))
+  return withNextSetup(before, { ...before, groups }).distance
+}
+
+describe('another distance of the last group', () => {
+  it.each([
+    ['is its own while another group is at that of the session', at(25, 25, 25), 25],
+    ['is its own where the session had said another before', at(25, undefined), 25],
+    ['is that of the session where it alone was at it', at(25, 25), 10],
+    ['is that of the session where that has none', at(undefined, undefined), 10],
+  ])('%s', (_, before, expected) => {
+    expect(distanceAfter(before, 10)).toBe(expected)
+  })
+})

@@ -57,17 +57,17 @@ import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { CartridgePicker, DistancePicker, FacePicker, SessionDiscipline, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
-import { updateUnsaved, withUnsaved } from './save-unsaved.ts'
+import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { ShareSheet } from './share/ShareSheet.tsx'
+import { useStages } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import { faceOf, LookSwitches, Overlaid, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
 import { type Change, useUndo } from './undo.tsx'
 import {
   groupOf,
-  movedTo,
   type Start,
   sessionsOn,
   setUnsaved,
@@ -110,6 +110,8 @@ function useSuggested(session: Session, group: Group, isOpen: boolean) {
 function useResult(session: Session, group: Group, suggested: Setup, marks: MarksNow | undefined) {
   const { file } = useBook()
   const scoring = useScoring()
+  const t = useText()
+  const isAtSeveral = useStages()(session, group) !== undefined && group.leftOpen?.includes('distance')
   // a face to confirm gives no score yet either
   const lacksFace = group.shots.length > 0 && (group.faceId === undefined || suggested.faceId !== undefined)
   const score = lacksFace ? noFace : scoreOf(group, scoring)
@@ -121,6 +123,7 @@ function useResult(session: Session, group: Group, suggested: Setup, marks: Mark
     },
     score,
     countsTenths: countsTenths(group, scoring),
+    noAngles: isAtSeveral ? t('stat.severalDistances') : undefined,
     scores: score && !('issue' in score) ? score.score.shots : undefined,
     open: [
       ...(marks?.checkScale ? (['stat.scaleOpen'] as const) : []),
@@ -191,7 +194,7 @@ function ScoreMissing(props: {
         value={group.distance}
         suggestion={undefined}
         action={t('score.setDistance')}
-        onChange={(m) => set({ distance: si(m) })}
+        onChange={(m) => set({ distance: m === undefined ? undefined : si(m) })}
       />
     )
   if (faceId !== undefined)
@@ -396,9 +399,10 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
   const t = useText()
   const { file } = useBook()
   const disciplines = useDisciplines()
+  const hasStages = useStages()(session, group) !== undefined
   return (added: PhotoShots, toShare?: Offer, ends = false) => {
     const after = (g: Group) =>
-      withPhotoGaps({ file, session, disciplines }, withPhotoShots(g, added), suggest.suggested)
+      withPhotoGaps({ file, session, disciplines, hasStages }, withPhotoShots(g, added), suggest.suggested)
     const n = added.shots.length
     if (own) {
       const saved = open.saveOwn(after)
@@ -676,6 +680,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           <AllValues
             {...{ stats, score, countsTenths: tenths }}
             open={openPoints}
+            noAngles={result.noAngles}
             suggested={s.suggest.suggested}
             onTarget={!isOpen && (side ? <Overlaid {...shownOn} /> : <ShowOnTarget {...shownOn} />)}
           />

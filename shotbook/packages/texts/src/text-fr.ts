@@ -1194,4 +1194,13 @@ export const fr: Texts = {
   'guide.title.score': 'Compter les points d’une cible',
   'guide.title.data': 'Conserver vos données',
   'guide.scoring': 'Comment le score est calculé',
+  'setup.asSession': '{distance}, comme la séance',
+  'setup.onlyHere': '{distance}, cette cible seulement',
+  'setup.useSession': 'Reprendre celle de la séance ({distance})',
+  'setup.several': 'Plusieurs distances',
+  'setup.fromTo': '{from} à {to}',
+  'setup.ofDiscipline': 'Distances de la discipline',
+  'session.distanceChanged': 'Distance changée. Les cibles qui ont la leur la gardent.',
+  'undo.distance': 'Rétablir la distance',
+  'stat.severalDistances': 'Pas d’angles : cette cible a été tirée à plusieurs distances.',
 }

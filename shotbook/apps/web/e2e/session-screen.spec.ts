@@ -56,7 +56,7 @@ test('on a phone the groups come first, each a card that is a link, with the act
     await page.setViewportSize({ width, height: 760 })
     await page.evaluate(() => window.scrollTo(0, 0))
     const first = page.getByRole('link', {
-      name: /^Group 1 Score 48\s· 5\sshots\s· 811\sm\/s 308\sWin\.\s· 50m Rifle Target\s· 100\sm 12\.08\smm Extreme/,
+      name: /^Group 1 Score 48\s· 5\sshots\s· 811\sm\/s 308\sWin\.\s· 50m Rifle Target 12\.08\smm Extreme/,
     })
     await expect(first).toBeInViewport({ ratio: 1 })
     expect((await first.boundingBox())?.width).toBeGreaterThan(width - 50)
@@ -107,7 +107,7 @@ test('rows sum up place, weather and what the next target is offered, and Back c
   page,
 }) => {
   await openNovember(page)
-  await expect(page.getByRole('button', { name: /^Offered for the next target/ })).toHaveText(/308 Win\. · 100 m$/)
+  await expect(page.getByRole('button', { name: /^Offered for the next target/ })).toHaveText(/308 Win\.$/)
   await openDetails(page)
   await page.getByRole('radiogroup', { name: 'Wind', exact: true }).getByText('Strong').click()
   await page.getByRole('radiogroup', { name: 'Wind from' }).getByText('NE', { exact: true }).click()
@@ -161,9 +161,7 @@ for (const [what, set] of [
     'a confirmed suggestion',
     async (page: Page) => {
       await groupAction(page, 'Show session')
-      await openDetails(page, 'next')
       await page.getByRole('button', { name: /^Confirm Distance/ }).click()
-      await closeDetails(page)
     },
   ],
   [
@@ -570,34 +568,32 @@ test('on a phone a strip leads from group to group, with the one on the screen i
   await expect(strip.getByRole('link', { name: 'Group 2' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('what the next target is offered can be changed, and a group shot with something else changes it too', async ({
+test('the next target is offered the distance of the session, also after one with its own, and the cartridge shot last', async ({
   page,
 }) => {
   await openNovember(page)
   const row = page.getByRole('button', { name: /^Offered for the next target/ })
   const setup = page.getByRole('group', { name: 'Setup' })
   const pick = async (distance: string) => {
-    await setup.getByRole('button', { name: /^Distance/ }).click()
+    await page.getByRole('button', { name: /^Distance/ }).click()
     await readQuestion(page)
     await page.getByRole('button', { name: distance, exact: true }).click()
   }
-  await openDetails(page, 'next')
   await pick('300 m')
-  await closeDetails(page)
-  await expect(row).toHaveText(/308 Win\. · 300 m$/)
   await addGroup(page)
   await openSetup(page)
   await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(/300 m.*not set yet/)
   await pick('50 m')
+  await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText('Distance 50 m, this target only')
   await closeSetup(page)
   await page.getByRole('navigation', { name: 'Groups' }).getByRole('link', { name: 'All' }).click()
-  // the row names all that a new group is then offered, also what the last one has not set
-  const mark = 'From the target before, not set yet'
-  await expect(row).toHaveText(`Offered for the next target 50 m ${mark}: 308 Win.`)
+  await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText('Distance 300 m')
+  // the row names what a new group is then offered, also what the last one has not set
+  await expect(row).toHaveText('Offered for the next target 308 Win. From the target before, not set yet')
   await addGroup(page)
   await openSetup(page)
-  await expect(setup.getByRole('button', { name: /^Cartridge/ })).toHaveText(`Cartridge 308 Win. ${mark}`)
-  await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(`Distance 50 m ${mark}`)
+  await expect(setup.getByRole('button', { name: /^Cartridge/ })).toHaveText(/^Cartridge 308 Win\. /)
+  await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(/^Distance 300 m .*not set yet/)
   await expect(setup.getByRole('button', { name: /^Discipline/ })).toHaveText(/Choose/)
 })
 

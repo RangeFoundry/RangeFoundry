@@ -12,8 +12,8 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { updateUnsaved, withUnsaved } from '../src/save-unsaved.ts'
-import { groupOf, movedTo, setUnsaved, unsavedIn, unsavedNow } from '../src/unsaved.ts'
+import { movedTo, updateUnsaved, withUnsaved } from '../src/save-unsaved.ts'
+import { groupOf, setUnsaved, unsavedIn, unsavedNow } from '../src/unsaved.ts'
 
 const group = (id: string, over: Partial<Group> = {}): Group => ({ ...newGroup(id, id), ...over })
 const session = (id: string, over: Partial<Session>): Session => ({ ...newSession(id), ...over })

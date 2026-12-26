@@ -4,13 +4,16 @@ import { dayText } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { type Display, GroupList, SessionResult, useText, VelocityStats } from '@rangefoundry/range-ui'
 import {
+  distanceOf,
   findSession,
   maxNameLength,
   readName,
   type Session,
+  type Group as ShotGroup,
   shownName,
   withField,
   withSession,
+  withSetup,
 } from '@rangefoundry/session-model'
 import {
   cartridgeOpen,
@@ -31,10 +34,11 @@ import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { SessionActions } from '../SessionActions.tsx'
 import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
 import { SessionNote } from '../SessionNote.tsx'
-import { SessionDiscipline } from '../SetupBar.tsx'
+import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { useSetupText } from '../setup-text.ts'
+import { useDistanceText, useStages } from '../stages.ts'
 import { useSuggestions } from '../suggestions.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, PageHead } from '../ui.tsx'
@@ -146,15 +150,21 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
   const { file, update } = useBook()
   const records = useScoring()
   const { faces, disciplines } = records
+  const setup: Omit<SetupBarProps, 'group'> = {
+    session,
+    ...useSuggestions()(session),
+    change: (edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done),
+  }
   return (
     // beside each other on a computer: six groups and the note stay in view
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
-      <Box>
-        <SessionDiscipline
-          session={session}
-          {...useSuggestions()(session)}
-          change={(edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done)}
-        />
+      {/* dense: what the discipline offers goes below both */}
+      <Box
+        display="grid"
+        style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(7rem, 1fr)', gridAutoFlow: 'dense', columnGap: 4 }}
+      >
+        <SessionDiscipline {...setup} />
+        <SessionDistance {...setup} />
       </Box>
       {faces && disciplines && (
         <SessionResult
@@ -172,13 +182,21 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
 function Groups({ session, stats, d }: { session: Session; stats: SessionStats; d: Display }): ReactElement {
   const { file } = useBook()
   const scoring = useScoring()
+  const textOf = useSetupText()
+  const distanceText = useDistanceText()
+  const stagesOf = useStages()
+  // the distance of the session is said above the targets
+  const setupText = (g: ShotGroup) => {
+    if (stagesOf(session, g)) return textOf(g, undefined, distanceText(session, g))
+    return textOf(g.distance === distanceOf(session) ? withSetup(g, { distance: undefined }) : g)
+  }
   return (
     <GroupList
       session={session}
       stats={stats.groups}
       display={d}
       href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
-      setupText={useSetupText()}
+      setupText={setupText}
       score={(g) => groupTotal(g, scoring)}
       cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
       offFace={(g) => isOffFace(g, scoring)}

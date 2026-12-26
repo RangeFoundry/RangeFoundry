@@ -3,7 +3,7 @@ import { presetUnits } from '@rangefoundry/locale-format'
 import type { Session } from '@rangefoundry/session-model'
 import { readColumn, readVelocityText } from '@rangefoundry/velocity-import'
 import { expect, it } from 'vitest'
-import { csvText, parseShotbook, type ShotsCsvOptions, shotsCsv } from '../src/index.ts'
+import { csvText, parseShotbook, type ShotsCsvOptions, serialiseShotbook, shotsCsv } from '../src/index.ts'
 
 const file = parseShotbook(readFileSync(new URL('./fixtures/v1.shotbook.json', import.meta.url), 'utf8'))
 
@@ -57,6 +57,34 @@ it('has the columns of the step only when a group has one', () => {
     '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,shot,1,12,-4,,false,true,,,,,,false,12,-4',
   )
   expect(csvOf([], presetUnits('metric-grams')).split('\r\n')).toEqual([lines[0], ''])
+})
+
+/** A group with a shot in the middle at `distance`. */
+const target = (id: string, distance: number) => ({
+  id,
+  name: id,
+  distance,
+  aim: { x: 0, y: 0 },
+  shots: [{ x: 0, y: 0 }],
+})
+
+it('keeps a target at another distance than its session, in the file and in the table', () => {
+  const session = {
+    id: 's',
+    date: '2026-12-26',
+    distance: 25,
+    groups: [target('a', 25), target('b', 10), target('c', 25)],
+  }
+  const again = parseShotbook(
+    serialiseShotbook(parseShotbook(JSON.stringify({ format: 'shotbook', version: 5, sessions: [session] }))),
+  )
+  expect(again.sessions).toEqual([session])
+  const [, ...lines] = csvOf(again.sessions, presetUnits('metric-grams')).trim().split('\r\n')
+  expect(lines.map((line) => line.split(',').slice(3, 5))).toEqual([
+    ['a', '25'],
+    ['b', '10'],
+    ['c', '25'],
+  ])
 })
 
 it('leaves the distance of a group without one empty', () => {

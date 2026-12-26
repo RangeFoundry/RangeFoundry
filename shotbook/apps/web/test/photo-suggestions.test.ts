@@ -265,3 +265,12 @@ it('never suggests an own target from an earlier group, on the photo or after sa
   expect(laterOf({}, prone)).toEqual([undefined, undefined])
   expect(laterOf({ faceId: own.id })).toEqual([own.id, own.id])
 })
+
+it('offers beside a photo the distance of the next stage, and asks for it again once the shots are saved without', () => {
+  const photo: Group = { ...group, disciplineId: 'bds-1201' }
+  const now: Session = { ...empty, distance: si<'length'>(25), groups: [photo] }
+  expect(photoSuggestions(photo, now, {}, catalog).distance).toBe(5)
+  const book = { file: file([now]), session: now, disciplines: catalog.disciplines }
+  expect(withPhotoGaps({ ...book, hasStages: true }, photo, {}).leftOpen).not.toContain('distance')
+  expect(withPhotoGaps(book, photo, {}).leftOpen).toContain('distance')
+})

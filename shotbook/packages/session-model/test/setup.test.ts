@@ -199,7 +199,7 @@ describe('the face of a chosen discipline', () => {
   })
 })
 
-it('the last group takes the values of a group before it out of what is next, and not what was only said for the next', () => {
+it('the last group takes the values of a group before it out of what is next, but for the distance of the session, and not what was only said for the next', () => {
   const pistol = group('a', { cartridgeId: '9', distance: m(25), disciplineId: 'd' })
   const [empty, rifle] = [group('b'), group('b', { cartridgeId: '308' })]
   const after = (over: Partial<Session>) => {
@@ -207,7 +207,7 @@ it('the last group takes the values of a group before it out of what is next, an
     const { id: _, date: __, groups, ...next } = withNextSetup(before, { ...before, groups: [pistol, rifle] })
     return next
   }
-  expect(after({ cartridgeId: '9', distance: m(25), disciplineId: 'd' })).toEqual({ cartridgeId: '308' })
+  expect(after({ cartridgeId: '9', distance: m(25), disciplineId: 'd' })).toEqual({ cartridgeId: '308', distance: 25 })
   expect(after({ cartridgeId: '9', distance: m(300) })).toEqual({ cartridgeId: '308', distance: 300 })
 })
 
@@ -222,7 +222,7 @@ it('what the session says goes to the next group and the last one, and what the 
 
 it('a change of the last group is what the next one is offered; one of another group, a new or a removed group is not', () => {
   const [a, b] = [group('a'), group('b', { cartridgeId: 'c' })]
-  const before = session('s', '2026-07-01', { distance: m(50), groups: [a, b] })
+  const before = session('s', '2026-07-01', { groups: [a, b] })
   const next = (...groups: Group[]) => withNextSetup(before, { ...before, groups })
   expect(next(a, { ...b, distance: m(100) })).toMatchObject({ distance: 100, cartridgeId: 'c' })
   for (const groups of [

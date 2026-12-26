@@ -1186,4 +1186,13 @@ export const es: Texts = {
   'guide.title.score': 'Puntuar un blanco',
   'guide.title.data': 'Conservar tus datos',
   'guide.scoring': 'Cómo funciona la puntuación',
+  'setup.asSession': '{distance}, como la sesión',
+  'setup.onlyHere': '{distance}, solo este blanco',
+  'setup.useSession': 'Usar la de la sesión ({distance})',
+  'setup.several': 'Varias distancias',
+  'setup.fromTo': 'de {from} a {to}',
+  'setup.ofDiscipline': 'Distancias de la disciplina',
+  'session.distanceChanged': 'Distancia cambiada. Los blancos con una propia la conservan.',
+  'undo.distance': 'Deshacer distancia',
+  'stat.severalDistances': 'Sin ángulos: a este blanco se tiró a varias distancias.',
 }

@@ -8,15 +8,15 @@ import type { Suggested } from './suggestions.ts'
 const nameOf = (records: readonly { id: string; name: string }[] | undefined, id: string | undefined) =>
   id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
 
-/** Gives what a setup says in one line: cartridge, face, distance and discipline, as far as they are set; `noFace` stands for a face that is not. */
-export function useSetupText(): (setup: Setup, noFace?: string) => string {
+/** Gives what a setup says in one line: cartridge, face, distance and discipline, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
+export function useSetupText(): (setup: Setup, noFace?: string, distance?: string) => string {
   const { display } = useSettings()
   const [cartridges, faces, disciplines] = [useCartridges(), useTargetFaces(), useDisciplines()]
-  return (s, noFace) =>
+  return (s, noFace, distance) =>
     [
       nameOf(cartridges, s.cartridgeId),
       nameOf(faces, s.faceId) ?? noFace,
-      s.distance === undefined ? undefined : shown('range', display, s.distance),
+      distance ?? (s.distance === undefined ? undefined : shown('range', display, s.distance)),
       nameOf(disciplines, s.disciplineId),
     ]
       .filter(Boolean)

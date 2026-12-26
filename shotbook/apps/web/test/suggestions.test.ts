@@ -125,3 +125,14 @@ it('does not offer the face the user has cleared again', () => {
   const cleared = group('g', { suggestedFaceId: rifle.faceId, leftOpen: ['faceId'] })
   expect(suggest({ ...newSession('s'), ...at(300), groups: [cleared] }).suggested).toEqual(at(300))
 })
+
+it('offers the distance of the next stage of a discipline with several, not that of the session', () => {
+  const mehrdistanz = { disciplineId: 'bds-1201' }
+  const five = Array.from({ length: 5 }, () => ({ x: si<'length'>(0), y: si<'length'>(0) }))
+  const first = group('a', { ...mehrdistanz, ...at(5), shots: five })
+  const offered = (own: Partial<Group>) =>
+    suggest({ ...newSession('s'), ...mehrdistanz, ...at(25), groups: [first, group('b', { ...mehrdistanz, ...own })] })
+  expect(offered({})).toMatchObject({ suggested: at(10), from: { distance: 'discipline' } })
+  // the user has said that the target has several
+  expect(offered({ leftOpen: ['distance'] }).suggested).not.toHaveProperty('distance')
+})

@@ -21,8 +21,8 @@ import {
 } from './app.ts'
 
 const december = monthText(11, 'de')
-const setup = (page: Page, label: string) =>
-  page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
+/** That of the session on the screen. */
+const distance = (page: Page) => page.getByRole('button', { name: /^Distance/ })
 const chip = (page: Page, group: string, name: string) =>
   page.getByRole('radiogroup', { name: group, exact: true }).getByText(name, { exact: true })
 const radio = (page: Page, group: string, name: string) =>
@@ -144,8 +144,7 @@ test('the distance is stepped to or typed, the one of the discipline comes first
   await page.getByRole('searchbox').fill('m1 carbine 25m')
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: 'Use it' }).click()
-  await openDetails(page, 'next')
-  await setup(page, 'Distance').click()
+  await distance(page).click()
   const sheet = page.getByRole('dialog', { name: 'Distance' })
   await expect(sheet.getByRole('region', { name: /^Fits / }).getByRole('button')).toHaveText(['25 m'])
   const field = sheet.getByRole('textbox', { name: 'Another distance (m)' })
@@ -158,22 +157,21 @@ test('the distance is stepped to or typed, the one of the discipline comes first
   await sheet.getByRole('button', { name: 'Less: Another distance (m)' }).click()
   await expectAxe(page)
   await sheet.getByRole('button', { name: 'Set', exact: true }).click()
-  await expect(setup(page, 'Distance')).toHaveText(/50 m/)
+  await expect(distance(page)).toHaveText(/50 m/)
 })
 
 test('a typed distance is kept when its sheet closes, and one that cannot be read asks first', async ({ page }) => {
   await start(page)
   await startAtSession(page)
-  await openDetails(page, 'next')
-  await setup(page, 'Distance').click()
+  await distance(page).click()
   const sheet = page.getByRole('dialog', { name: 'Distance' })
   const field = sheet.getByRole('textbox', { name: 'Another distance (m)' })
   await field.fill('137')
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
-  await expect(setup(page, 'Distance')).toHaveText(/137 m/)
+  await expect(distance(page)).toHaveText(/137 m/)
 
-  await setup(page, 'Distance').click()
+  await distance(page).click()
   await field.fill('13x')
   await page.keyboard.press('Escape')
   await expect(unreadable(page)).toBeVisible()
@@ -185,7 +183,7 @@ test('a typed distance is kept when its sheet closes, and one that cannot be rea
   await readQuestion(page)
   await unreadable(page).getByRole('button', { name: 'Discard value' }).click()
   await expect(sheet).toHaveCount(0)
-  await expect(setup(page, 'Distance')).toHaveText(/137 m/)
+  await expect(distance(page)).toHaveText(/137 m/)
 })
 
 test('a distance may be typed with its unit, and a text that is none asks also where none was set', async ({
@@ -193,8 +191,7 @@ test('a distance may be typed with its unit, and a text that is none asks also w
 }) => {
   await start(page)
   await startAtSession(page)
-  await openDetails(page, 'next')
-  await setup(page, 'Distance').click()
+  await distance(page).click()
   const sheet = page.getByRole('dialog', { name: 'Distance' })
   const field = sheet.getByRole('textbox', { name: 'Another distance (m)' })
   await field.fill('abc')
@@ -213,11 +210,11 @@ test('a distance may be typed with its unit, and a text that is none asks also w
     ['50yd', /45\.7 m/],
     ['50 ft', /15\.2 m/],
   ] as const) {
-    if (!(await sheet.isVisible())) await setup(page, 'Distance').click()
+    if (!(await sheet.isVisible())) await distance(page).click()
     await field.fill(typed)
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
-    await expect(setup(page, 'Distance')).toHaveText(shown)
+    await expect(distance(page)).toHaveText(shown)
   }
 })
 
@@ -445,17 +442,15 @@ test('at 200 % text size the numbers between minus and plus are read, and nothin
     await temperature(page).fill('-12.5')
     expect(await cut(temperature(page))).toBe(0)
     await closeDetails(page)
-    await openDetails(page, 'next')
-    await setup(page, 'Distance').click()
+    await distance(page).click()
     const sheet = page.getByRole('dialog', { name: 'Distance' })
-    const distance = sheet.getByRole('textbox', { name: 'Another distance (m)' })
-    await distance.fill('1450')
+    const typed = sheet.getByRole('textbox', { name: 'Another distance (m)' })
+    await typed.fill('1450')
     const set = sheet.getByRole('button', { name: 'Set', exact: true })
     await set.scrollIntoViewIfNeeded()
-    expect([await cut(distance), await beyond(set)]).toEqual([0, 0])
+    expect([await cut(typed), await beyond(set)]).toEqual([0, 0])
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
-    await closeDetails(page)
     await openDetails(page)
     await page.getByRole('button', { name: /^Date: / }).click()
     await page.waitForTimeout(300)
