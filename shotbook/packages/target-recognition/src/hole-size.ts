@@ -41,9 +41,6 @@ export const isNear = (a: number, b: number): boolean => ratio(a, b) < SAME
 /** Whether holes of a `bullet` (m) speak against the stated one, not only for paper that closed behind it. */
 export const isAnother = (bullet: number, stated: number): boolean => ratio(bullet, stated) >= ANOTHER
 
-/** Whether holes of this `diameter` (m) are larger than any common bullet leaves, and the `stated` one too. */
-export const isTooLarge = (diameter: number, stated = 0): boolean => diameter >= ANOTHER * Math.max(...COMMON, stated)
-
 /** The sizes to compare with the `stated` one, the likeliest first: that bullet on another face of the same rings, then the common ones on the face at hand and on the others. None is on a face kept out of the automatic search. */
 function othersThan<F extends PrintedFace>(
   stated: number,

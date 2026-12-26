@@ -3,7 +3,7 @@ import { applyMatrix, type Ellipse, type FaceLength, type Matrix, mul3, type Poi
 import { MAYBE_BELOW } from './confidence-tier.ts'
 import { findFace } from './face-search.ts'
 import { type FaceLabel, type FlaggedRegion, type HoleProposal, HoleSizeError, searchArea } from './hole-detection.ts'
-import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother, isTooLarge } from './hole-size.ts'
+import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother } from './hole-size.ts'
 import type { RgbaImage } from './image.ts'
 import { holeDetector, type InferencePort, type ProposalRequest, type Proposals } from './inference-port.ts'
 import { learnedDetector, type RunModel, UntrainedScaleError } from './learned-detector.ts'
@@ -523,29 +523,27 @@ async function learnedHoles(
   }
 }
 
+type Search = (diameter: number) => Promise<Proposals | undefined>
+
 /** A mark this near the centre of a bull, as a share of its diameter, may be the ring printed there; on drawn sheets those lie within 0.08. */
 const ON_CENTRE = 0.25
 
-/** What a search at `diameter` (m) `found` without the marks that are rings printed in the middle of the bulls of a sheet of several: those on a centre, larger than any bullet leaves and smaller than the black. */
-function withoutRings(
-  found: Proposals | undefined,
-  diameter: number,
-  { fit, stated }: { fit: FaceFit | undefined; stated: number | undefined },
-): Proposals | undefined {
-  const mm = 1000 * diameter
-  if (!found || !fit || !isTooLarge(diameter, stated) || !isAnother(mm, fit.face.blackDiameter.value)) return found
-  const bulls = bullCentres(fit)
-  if (bulls.length < 2) return found
-  const isHole = (p: Point) => {
-    const q = applyMatrix(fit.toFace, edge(p))
-    return bulls.every((b) => Math.hypot(q.x - b.x, q.y - b.y) > ON_CENTRE * mm)
+/** `search` without the marks that are rings printed in the middle of the `bulls` (face mm): those on a centre, larger than the `stated` bullet (m) leaves and smaller than the black. */
+const withoutRings =
+  (search: Search, { toFace, face }: FaceFit, bulls: readonly Point[], stated: number): Search =>
+  async (diameter) => {
+    const found = await search(diameter)
+    const mm = 1000 * diameter
+    const mayBeRing = diameter > stated && isAnother(diameter, stated) && isAnother(mm, face.blackDiameter.value)
+    if (!found || !mayBeRing) return found
+    const isHole = (p: Point) => {
+      const q = applyMatrix(toFace, edge(p))
+      return bulls.every((b) => Math.hypot(q.x - b.x, q.y - b.y) > ON_CENTRE * mm)
+    }
+    return { ...found, proposals: found.proposals.filter(isHole), weak: found.weak?.filter(isHole) ?? [] }
   }
-  return { ...found, proposals: found.proposals.filter(isHole), weak: found.weak?.filter(isHole) ?? [] }
-}
 
-type Search = (diameter: number) => Promise<Proposals | undefined>
-
-/** The size of the holes by `onWhole`, and the search that gave it: without the printed rings where these are most of the marks at that size. Any other size stands, as a true hole may lie on a centre. */
+/** The size of the holes by `onWhole`, and the search that gave it: with a `stated` bullet on a sheet of several bulls without the printed rings, where these are most of the marks at that size. */
 async function measuredSize<F extends PrintedFace>(
   long: number,
   target: TargetScale<F>,
@@ -553,8 +551,9 @@ async function measuredSize<F extends PrintedFace>(
   stated: number | undefined,
 ): Promise<{ seen?: HoleSize<F> | undefined; search: Search }> {
   const seen = await holeSizeOn(long, target, onWhole, stated)
-  if (!seen) return { search: onWhole }
-  const search: Search = async (d) => withoutRings(await onWhole(d), d, { fit: target.fit, stated })
+  const bulls = target.fit ? bullCentres(target.fit) : []
+  if (!seen || !target.fit || stated === undefined || bulls.length < 2) return { seen, search: onWhole }
+  const search = withoutRings(onWhole, target.fit, bulls, stated)
   const [all, holes] = [await onWhole(seen.diameter), await search(seen.diameter)]
   if (!all || !holes || holes.proposals.length >= all.proposals.length / 2) return { seen, search: onWhole }
   return { seen: await holeSizeOn(long, target, search, stated), search }
