@@ -330,11 +330,10 @@ export function samePattern(a: PrintedFace, b: PrintedFace): boolean {
 
 const sameSize = (a: number, b: number) => Math.abs(a / b - 1) <= TOLERANCE
 
-/** Whether every ring of `part` is one of `whole` at the same size, as of a centre sheet pasted on another target, whose outer rings then show beside it. */
+/** Whether every ring of `part` is one of `whole` at the same size, as of a centre sheet pasted on another target, whose outer rings then show beside it. One bull of a sheet of several looks like one too: ask `isPlaced` whether the photo shows more of them. */
 export function isCentreOf(part: PrintedFace, whole: PrintedFace): boolean {
   const rings = faceRings(whole)
   return (
-    !part.bulls &&
     !whole.bulls &&
     sameSize(part.blackDiameter.value, whole.blackDiameter.value) &&
     faceRings(part).every((r) => rings.some((w) => sameSize(r.radius, w.radius)))
@@ -1006,7 +1005,7 @@ export function searchFaces<F extends PrintedFace = PrintedFace>(
 }
 
 /** Whether the bulls tell where the sheet lies, and the photo shows black areas where the sheet has the others: at most `MAX_MISSING` of those between the ones seen lack one. Outside them the sheet may be cut or covered. */
-function isPlaced({ face, bull, bullsSeen = [] }: FaceFit): boolean {
+export function isPlaced({ face, bull, bullsSeen = [] }: FaceFit): boolean {
   if (bull === undefined) return false
   return bullsSeen.length >= (1 - MAX_MISSING) * between(bullsOf(face), bullsSeen).length
 }

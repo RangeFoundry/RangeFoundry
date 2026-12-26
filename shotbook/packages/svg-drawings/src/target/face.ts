@@ -161,7 +161,7 @@ export function bullShapes(face: PrintedFace): BullShape[] {
   const inBlack = Math.abs(blackY?.value ?? 0) < (blackHeight ?? black).value / 2
   const lineOf = (r: FaceRing, i: number): FaceColour => {
     const around = rings[i - 1]?.fill ?? (inBlack && r.diameter.value <= black.value ? 'black' : 'white')
-    return r.line ?? (around === 'black' ? 'white' : 'black')
+    return r.line ?? (around === 'white' ? 'black' : 'white')
   }
   const lines: FaceRing[] = [...rings, ...(innerTen ? [{ value: 11, ...innerTen, ...oval }] : [])]
   const zones = rings.flatMap((r) => (r.fill ? [{ key: `f${r.value}`, ...outlineOf(r), fill: r.fill }] : []))

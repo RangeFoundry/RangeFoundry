@@ -686,6 +686,13 @@ describe('a centre sheet that ends at ring 6, on another target', () => {
         expect([target.face?.id, ...(ids(target.alternatives) ?? [])]).toEqual(expect.arrayContaining([issf, z21]))
       }
   })
+
+  it('is no centre sheet where the photo shows both bulls of its sheet', async () => {
+    const camera = { width: 1300, height: 1100, pxPerMm: 2, tilt: 4, roll: 2, depth: 5, at: { x: 375, y: 550 } }
+    const { image: photo } = render({ face: faceById(z21), bulls: true, camera, line: 0.5, noise: 2 })
+    const target = await detectTarget(photo, { faces, common })
+    expect([target.face?.id, target.fit?.bullsSeen]).toEqual([z21, [0, 1]])
+  })
 })
 
 describe('the preferred faces', () => {

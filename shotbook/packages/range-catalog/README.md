@@ -19,7 +19,7 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 | --------------- | ------- | ---------------------- | -------- |
 | Cartridges      | 573     | `cartridges.json`      | 31.2 KiB |
 | Cartridge rules | 569     | `cartridge-rules.json` | 28.9 KiB |
-| Target faces    | 291     | `target-faces.json`    | 59.6 KiB |
+| Target faces    | 293     | `target-faces.json`    | 59.6 KiB |
 | Disciplines     | 1841    | `disciplines.json`     | 55.1 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
 
@@ -60,6 +60,9 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - `shotsPerBull` is set only where the book states it for the sheet itself. Other events may use the same sheet.
 - The bulls of BDS Z 18 and BDMP Nr. 1, Nr. 3 and Nr. 6 were measured from the drawings, as the books give no numbers. Their `x` and `y` count from a bull near the middle. Do not move that origin: saved shots depend on it.
 - `bdmp-epp` and `bdmp-epp-small` are one sheet: 40 shots go on the oval, the 10 of station 6 on the two small targets above it (BDMP Sportordnung, 24 February 2026, B.11.15, C.17 and D.25). The book gives their sizes; their places were measured from its drawing on page 57 of part B.
+- `bds-z2-50m-zf` and `bds-z21-25m-buechse`: the places of the bulls were measured from the sheets on sale, with the printed ring sizes as the scale. Rule L 1.20 of the BDS Sporthandbuch allows two shots on each bull of Z 2.
+- `dsu-lper-3` is the sheet on sale with the DSU badge: four bulls for score and one marked "P" for sighters. The DSU handbook still prints an older sheet with six.
+- `mdlsz-m5` has the rings of BDS Z 21 and one bull, as we know of no proof that its sheet has two.
 - `dcra-tr-long-range`: a hit on the rest of the target counts 1, less a border of one inch (DCRA rules 2024, tables A and B, pages 9 and 10).
 - Dimensions without a name of their own are in `sheet.values` under their C.I.P. symbol. 18 cartridges have only a name, and the two air gun pellets only a diameter.
 

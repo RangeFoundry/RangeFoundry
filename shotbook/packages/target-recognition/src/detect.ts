@@ -21,6 +21,7 @@ import {
   fitPicked,
   hasOnlyBlack,
   isCentreOf,
+  isPlaced,
   isSheet,
   lightCentre,
   type PrintedFace,
@@ -215,16 +216,16 @@ function likeliestFirst<F extends PrintedFace>(
   }
 }
 
-/** The first of `prefer` among the `twins` of `face` and those of the `candidates` of which it is only the centre, else the first of `common` among it and the latter: a centre sheet has no rings beyond those of the smaller face. */
+/** The first of `prefer` among the `twins` of the face of `fit` and those of the `candidates` of which it is only the centre, else the first of `common` among it and the latter: a centre sheet has no rings beyond those of the smaller face. */
 function likeliest<F extends PrintedFace>(
-  face: F,
+  fit: FaceFit<F>,
   twins: readonly F[],
   candidates: readonly F[],
   { prefer = [], common = [] }: Likely,
 ): F | undefined {
-  const wholes = candidates.filter((f) => isWhole(f, face))
+  const wholes = candidates.filter((f) => isWhole(f, fit))
   const first = (ids: readonly string[], of: readonly F[]) => ids.flatMap((id) => of.filter((f) => f.id === id))[0]
-  return first(prefer, [...twins, ...wholes]) ?? first(wholes.length ? common : [], [face, ...wholes])
+  return first(prefer, [...twins, ...wholes]) ?? first(wholes.length ? common : [], [fit.face, ...wholes])
 }
 
 /** The fit of the `likeliest` of the guess `fit` and its `alternatives`, with the other faces; undefined when that is `fit` itself, or none. A face kept out of the automatic search stays an alternative. */
@@ -241,16 +242,16 @@ function preferred<F extends PrintedFace>(
   // no preference outweighs the light centre the photo shows, or lacks
   const shown = candidates.filter((f) => lightCentre(image, fit, f) >= lightCentre(image, fit))
   const twins = shown.filter((f) => f.photoSearch !== false && samePattern(f, fit.face) && (!sized || near(f)))
-  const face = likeliest(fit.face, twins, shown, ids)
+  const face = likeliest(fit, twins, shown, ids)
   if (!face || face.id === fit.face.id) return undefined
   const found = fitPicked(findFace(image, [face]), face)
   if (!found || found.approximate) return undefined
   return { fit: found, alternatives: candidates.filter((f) => f.id !== face.id) }
 }
 
-/** Whether `face` is a searched face of which `centre` has only the inner rings. */
-const isWhole = (face: PrintedFace, centre: PrintedFace): boolean =>
-  face.photoSearch !== false && face.id !== centre.id && isCentreOf(centre, face)
+/** Whether `face` is a searched face of which that of `centre` has only the inner rings, and the photo shows no more bulls of its sheet. */
+const isWhole = (face: PrintedFace, centre: FaceFit): boolean =>
+  face.photoSearch !== false && face.id !== centre.face.id && !isPlaced(centre) && isCentreOf(centre.face, face)
 
 /**
  * The faces of `search` that would set another scale than `fit`: more than 5 percent apart in size.
@@ -288,7 +289,7 @@ function alternativesOf<F extends PrintedFace>(
   const matched = (id: string) => all.ranked.find((r) => r.id === id)?.matched ?? 0
   const richer = all.fits.map((f) => f.face).filter((f) => matched(f.id) > matched(fit.face.id))
   const ids = new Set([...(twinsOf(fit, search) ?? []), ...(twinsOf(fit, all) ?? []), ...richer].map((f) => f.id))
-  const wholes = sameSize ? faces.filter((f) => isWhole(f, fit.face) && lightCentre(image, fit, f) >= 0) : []
+  const wholes = sameSize ? faces.filter((f) => isWhole(f, fit) && lightCentre(image, fit, f) >= 0) : []
   if (ids.size === 0 && wholes.length === 0) return undefined
   if (!sameSize) return faces.filter((f) => ids.has(f.id))
   const tied = all.fits.map((f) => f.face.id)
