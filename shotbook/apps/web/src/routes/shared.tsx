@@ -2,10 +2,11 @@
 import { Button, Group, Image, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { useText } from '@rangefoundry/range-ui'
-import { newestFirst, newId, newSession, shownName } from '@rangefoundry/session-model'
+import { findSession, newestFirst, newId, newSession, shownName } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useState } from 'react'
 import { useBook } from '../book.tsx'
+import { useDisciplines } from '../catalog.ts'
 import { dated } from '../PhotoWays.tsx'
 import { useSettings } from '../settings.tsx'
 import { dropSharedPhoto, sharedPhoto } from '../shared-photo.ts'
@@ -72,6 +73,7 @@ function DiscardPhoto(): ReactElement {
 function Shared(): ReactElement {
   const t = useText()
   const { file } = useBook()
+  const disciplines = useDisciplines()
   const open = useOpenUnsaved()
   const { display } = useSettings()
   const navigate = useNavigate()
@@ -97,7 +99,7 @@ function Shared(): ReactElement {
     const photo = await sharedPhoto()
     const [of] = photo ? await dated([new File([photo], 'shared')]) : []
     const own = unsavedIn(file, 'shared', nameOf, of && { day: of.day })
-    open(movedTo(own, newSession(newId(), own.day), nameOf), { replace: true })
+    open(movedTo(own, newSession(newId(), own.day), nameOf, findSession(file, own.session.id)), { replace: true })
   }
   return (
     <>
@@ -129,7 +131,9 @@ function Shared(): ReactElement {
                 ))}
                 <Button
                   variant="subtle"
-                  onClick={() => open(unsavedIn(file, 'shared', nameOf, { from: s.id }), { replace: true })}
+                  onClick={() =>
+                    open(unsavedIn(file, 'shared', nameOf, { from: s.id, disciplines }), { replace: true })
+                  }
                 >
                   {t('shared.newGroup')}
                 </Button>

@@ -12,7 +12,7 @@ import {
   useText,
   ValueButton,
 } from '@rangefoundry/range-ui'
-import { type Session, withField, withSetup } from '@rangefoundry/session-model'
+import { offered, type Session, withField, withSetup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { DateField } from './DateField.tsx'
 import { type Draft, useDraft } from './draft.tsx'
@@ -177,9 +177,12 @@ function useWeather({ conditions }: Session): string {
 export function NextSetup({ session, edit }: DetailsProps): ReactElement {
   const t = useText()
   const textOf = useSetupText()
-  const suggestions = useSuggestions()(session)
+  const { from, suggested: all } = useSuggestions()(session)
+  // the discipline is that of all targets, and set above them
+  const besides = { leftOpen: ['disciplineId' as const] }
+  const suggestions = { from, suggested: offered(all, besides) }
   const { suggested } = suggestions
-  const value = textOf(session)
+  const value = textOf(offered(session, besides))
   return (
     <DetailsRow
       label={t('session.next')}

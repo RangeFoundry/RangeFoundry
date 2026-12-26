@@ -36,6 +36,7 @@ export const score: Guide = {
       '**How large is the hole?** As large as the scoring gauge of the event if you chose a discipline, else as the bullet diameter of your cartridge. If one is unknown, Shotbook takes the other.',
       '**Several bulls?** Each one has its own centre and rings. Shots on a sighting bull and excluded shots count neither for the score nor for the group.',
       '**Whole rings or tenths?** The score counts the way your discipline does, mostly in whole rings. If the target face allows tenths too, their sum stands beside the score in small type. If your discipline counts tenths, you see only that sum. An inner ten adds no points.',
+      '**The score of a whole session?** Set the {setup.discipline} once, at the head of the session: it holds for all its targets. Below it stand the total out of the most there can be, each stage, and how many shots are missing or too many. For a combined match (Kombi) you also see the precision part as a score of its own.',
     ],
   },
   trouble: [

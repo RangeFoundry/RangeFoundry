@@ -1,10 +1,11 @@
 import { Box, Flex, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText, monthYearText } from '@rangefoundry/locale-format'
 import { newestOf, type Session, shownName } from '@rangefoundry/session-model'
-import { type Faces, faceOf, faceOpen, groupStats, type SessionScore, smallestOf } from '@rangefoundry/session-stats'
+import { type Faces, faceOf, faceOpen, groupStats, type SessionResults, smallestOf } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
 import { colon, type Display, forSizes, scoreTexts, shown, unbroken } from './format.ts'
+import { outOf, shotsOf } from './SessionResult.tsx'
 import { useText } from './text.ts'
 
 export interface SessionListProps {
@@ -18,10 +19,8 @@ export interface SessionListProps {
   cartridgeName?: (id: string) => string | undefined
   /** The discipline name of an id, once the catalogue is loaded. */
   disciplineName?: (id: string) => string | undefined
-  /** The ring score of a session, when it has one. `null` while it is not known yet, as its faces load: then its smallest group is not shown either. */
-  score?: (session: Session) => SessionScore | null | undefined
-  /** Whether that score is from the hole of an event while a cartridge waits to be confirmed. */
-  cartridgeOpen?: (session: Session) => boolean
+  /** The ring scores of a session by discipline. `null` while they are not known yet, as its faces load: then its smallest group is not shown either. */
+  results?: (session: Session) => SessionResults | null
   /** The faces of the groups, once they are loaded: on a sheet of several bulls a shot counts from its own. */
   faces?: Faces | undefined
   /** A heading over the sessions of each month. */
@@ -62,41 +61,40 @@ const setupLine = (s: Session, p: Pick<SessionListProps, 'display' | 'cartridgeN
     .filter(Boolean)
     .join(' · ')
 
-/** The disciplines of `s`. */
-const disciplineLine = (s: Session, p: Pick<SessionListProps, 'disciplineName'>): string =>
+/** The disciplines of `s` that have no score. */
+const disciplineLine = (s: Session, p: CardProps, { results }: SessionResults): string =>
   each(
-    s.groups.map((g) => g.disciplineId),
+    s.groups.map((g) => (results.some((r) => r.disciplineId === g.disciplineId) ? undefined : g.disciplineId)),
     (id) => p.disciplineName?.(id) ?? id,
   )
 
-/** "Score 26 (27.8 in tenths)", and "in 1 of 2 groups" where the others have none. */
-function scoreLine(score: SessionScore, all: number, d: Display, t: Translate): string {
-  const { counted, tenths } = scoreTexts(score, d)
-  const { scored: n } = score
-  return [
-    `${t('stat.score')} ${counted}`,
-    tenths && `(${tenths} ${t('score.inTenths')})`,
-    n < all && t('sessions.scoreIn', { n, all }),
-  ]
-    .filter(Boolean)
-    .join(' ')
-}
+/** "50m Rifle: 143 of 400 (150.2 in tenths) · 15 of 40 shots" for each discipline, "Score 26 of 30" without one. */
+const scoreLines = (p: CardProps, t: Translate, { results }: SessionResults): string[] =>
+  results.map((r) => {
+    const { disciplineId: id } = r
+    const tenths = r.score && scoreTexts(r.score, p.display).tenths
+    const name = id === undefined ? `${t('stat.score')} ` : `${p.disciplineName?.(id) ?? id}${colon(t)}`
+    const total = [outOf(r, p.display, t), tenths && `(${tenths} ${t('score.inTenths')})`].filter(Boolean).join(' ')
+    return [`${name}${total}`, r.state !== 'complete' && shotsOf(r, t)].filter(Boolean).join(' · ')
+  })
 
-type Score = SessionScore | null | undefined
+const noResults: SessionResults = { results: [], scored: 0, groups: 0 }
 
-/** What `s` was shot for, its score and what it holds, in one line. */
-function resultLine(s: Session, p: CardProps, t: Translate, score: Score): string {
+/** What `s` was shot for, its scores and what it holds: a line for each score but the last, which goes with the rest. */
+function resultLines(s: Session, p: CardProps, t: Translate, of: SessionResults): string[] {
+  const { scored, groups } = of
+  const scores = scoreLines(p, t, of)
   const shots = s.groups.reduce((n, g) => n + g.shots.length, 0)
   const velocities = s.groups.reduce((n, g) => n + (g.velocities?.length ?? 0), 0)
-  return [
-    disciplineLine(s, p),
-    score && scoreLine(score, s.groups.length, p.display, t),
+  const last = [
+    disciplineLine(s, p, of),
+    scores.at(-1),
+    scored > 0 && scored < groups && t('sessions.scoreIn', { n: scored, all: groups }),
     t('count.groups', { n: s.groups.length }),
     t('count.shots', { n: shots }),
     velocities > 0 && t('count.velocities', { n: velocities }),
   ]
-    .filter(Boolean)
-    .join(' · ')
+  return [...scores.slice(0, -1), last.filter(Boolean).join(' · ')]
 }
 
 /** The size of the smallest group, an angle where the distances differ; of a few shots only with their number. */
@@ -124,12 +122,12 @@ function cardLines(
   s: Session,
   p: CardProps,
   t: Translate,
-  of: { score: Score; open: boolean; failed: Session['groups'] },
+  of: { results: SessionResults; open: boolean; failed: Session['groups'] },
 ) {
   return [
     setupLine(s, p),
-    resultLine(s, p, t, of.score),
-    of.score && p.cartridgeOpen?.(s) && t('score.cartridgeOpen'),
+    ...resultLines(s, p, t, of.results),
+    of.results.results.some((r) => r.cartridgeOpen) && t('score.cartridgeOpen'),
     of.open && t('stat.faceOpen'),
     of.failed.length > 0 &&
       `${of.failed.map((g) => g.name || t('group.unnamed')).join(', ')}${colon(t)}${t('stat.failed')}`,
@@ -141,13 +139,13 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
   const t = useText()
   const { display } = props
   const { best: smallest, failed } = sizesOf(s, props.faces)
-  const score = props.score?.(s)
-  const best = score === null ? undefined : smallest
+  const results = props.results?.(s)
+  const best = results === null ? undefined : smallest
   const open = best !== undefined && s.groups.some((g) => faceOpen(g, props))
   const name = shownName(s)
   const day = dayText(s.date, display.language)
   const [note] = s.notes?.trim().split('\n') ?? []
-  const lines = cardLines(s, props, t, { score, open, failed })
+  const lines = cardLines(s, props, t, { results: results ?? noResults, open, failed })
   return (
     <Paper
       withBorder

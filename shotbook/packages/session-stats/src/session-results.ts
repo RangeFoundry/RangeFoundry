@@ -87,6 +87,15 @@ function faceOn(faceId: string, discipline: ScoredDiscipline, faces: readonly Sc
   return same?.id ?? earlier.find((t) => t.faceId === faceId)?.faceId
 }
 
+/** Whether the face of a group is one that its discipline is not shot on: its score then stands apart. */
+export function isOffFace(
+  { faceId, disciplineId }: Pick<Group, 'faceId' | 'disciplineId'>,
+  { faces = [], disciplines = [] }: ScoringRecords,
+): boolean {
+  const discipline = disciplines.find((d) => d.id === disciplineId)
+  return faceId !== undefined && discipline !== undefined && faceOn(faceId, discipline, faces) === undefined
+}
+
 /** `of` cut into parts of as many shots as `stages` have, in their order. Undefined where a group lies across two of them, or shots are missing or left over. */
 function inOrder(of: readonly Scored[], stages: readonly (number | undefined)[]): Scored[][] | undefined {
   const rest = [...of]
@@ -212,15 +221,11 @@ function resultsOf(by: ReadonlyMap<string, readonly Scored[]>, r: ScoringRecords
  * is not shot on, are a result of their own. Needs the faces and the disciplines of `r`.
  */
 export function sessionResults(file: ShotbookFile, session: Session, r: ScoringRecords): SessionResults {
-  const { faces = [], disciplines = [] } = r
   const scored = session.groups.flatMap((group): Scored[] => {
     const [score, { shotCount: shots }] = [groupTotal(group, r), statsOf(group, r)]
     return score && shots > 0 && group.faceId !== undefined ? [{ ...score, group, faceId: group.faceId, shots }] : []
   })
-  const by = Map.groupBy(scored, ({ group: { disciplineId }, faceId }) => {
-    const discipline = disciplines.find((d) => d.id === disciplineId)
-    return discipline && faceOn(faceId, discipline, faces) === undefined ? undefined : disciplineId
-  })
+  const by = Map.groupBy(scored, ({ group }) => (isOffFace(group, r) ? undefined : group.disciplineId))
   const named = new Map([...by].flatMap(([id, of]) => (id === undefined ? [] : [[id, of] as const])))
   const others = by.get(undefined)
   const built: Built[] = [...resultsOf(named, r), ...(others ? [resultOf(others, r)] : [])]

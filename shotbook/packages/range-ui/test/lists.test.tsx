@@ -1,5 +1,5 @@
 import type { Session } from '@rangefoundry/session-model'
-import type { Summary } from '@rangefoundry/session-stats'
+import type { DisciplineResult, SessionResults, Summary } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { cleanup, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
@@ -31,6 +31,15 @@ const shotAt = (id: string, metres: number): Session['groups'][number] => ({
   shots: [],
 })
 const at = (x: number) => ({ x: mm(x), y: mm(0) })
+/** Of one of two groups, with an open cartridge; of none without `one`. */
+const resultsOf = (one?: Partial<DisciplineResult>): SessionResults => {
+  const score = { rings: 17, tenths: 18.5, countsTenths: false }
+  return {
+    results: one ? [{ score, shots: 2, stages: [], cartridgeOpen: true, ...one }] : [],
+    scored: one ? 1 : 0,
+    groups: 2,
+  }
+}
 
 it('names what the groups were shot with, not what is only offered for the next target', () => {
   const groups = [{ ...shotAt('g', 100), shots: [at(0), at(20)] }]
@@ -97,14 +106,13 @@ describe('SessionList', () => {
         display={metric}
         href={({ id }) => id}
         disciplineName={() => '50m Rifle'}
-        score={(s) => (s.id === 'b' ? { rings: 17, tenths: 18.5, countsTenths: false, scored: 1 } : undefined)}
-        cartridgeOpen={(s) => s.id === 'b'}
+        results={(s) => (s.id === 'b' ? resultsOf({ disciplineId: 'd1', programme: 60, max: 600 }) : resultsOf())}
         actions={(s) => <button type="button">menu {s.id}</button>}
       />,
     )
     const [first, second] = screen.getAllByRole('link') as [HTMLElement, HTMLElement]
     expect(first.textContent).toMatch(
-      /Load A2 June 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm50m Rifle\s· Score 17 \(18\.5\sin tenths\) in 1\sof 2\sgroups\s· 2\sgroups\s· 4\sshotsThe cartridge is not confirmed\.$/,
+      /Load A2 June 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm50m Rifle: 17\sof 600 \(18\.5\sin tenths\)\s· 2\sof 60\sshots\s· in 1\sof 2\sgroups\s· 2\sgroups\s· 4\sshotsThe cartridge is not confirmed\.$/,
     )
     expect(second.textContent).not.toContain('not confirmed')
     expect(second.textContent).toMatch(/1 May 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm2\sgroups\s· 4\sshots$/)
@@ -120,7 +128,7 @@ describe('SessionList', () => {
         sessions={[session('a', '2026-05-01', { groups })]}
         display={metric}
         href={({ id }) => id}
-        score={() => null}
+        results={() => null}
       />,
     )
     expect(screen.getByRole('link').textContent).toMatch(/100\sm1\sgroup\s· 2\sshots$/)
@@ -138,13 +146,13 @@ it('shows the first line of the note of a session, without blanks around it', ()
 describe('SessionList of groups that differ', () => {
   it('says of a score nothing more where every group has one, and nothing of a cartridge without a score', () => {
     const groups = [{ ...shotAt('g', 100), shots: [at(0), at(20)] }]
-    const props = { sessions: [session('a', '2026-05-01', { groups })], display: metric, cartridgeOpen: () => true }
-    const score = { rings: 17, tenths: undefined, countsTenths: false, scored: 1 }
-    const { rerender } = render(<SessionList {...props} href={({ id }) => id} score={() => score} />)
+    const props = { sessions: [session('a', '2026-05-01', { groups })], display: metric }
+    const all = { ...resultsOf({ max: 20 }), groups: 1 }
+    const { rerender } = render(<SessionList {...props} href={({ id }) => id} results={() => all} />)
     expect(screen.getByRole('link').textContent).toMatch(
-      /Score 17\s· 1\sgroup\s· 2\sshotsThe cartridge is not confirmed/,
+      /Score 17\sof 20 \(18\.5\sin tenths\)\s· 1\sgroup\s· 2\sshotsThe cartridge is not confirmed/,
     )
-    rerender(<SessionList {...props} href={({ id }) => id} score={() => undefined} />)
+    rerender(<SessionList {...props} href={({ id }) => id} results={() => resultsOf()} />)
     expect(screen.getByRole('link').textContent).not.toMatch(/Score|not confirmed/)
   })
 
@@ -200,11 +208,11 @@ const shown = () => screen.queryAllByRole('link').map((l) => l.getAttribute('hre
 
 it('SessionList hides the cards and months a search did not find, and draws no card again for it', () => {
   const sessions = [session('a', '2026-05-01'), session('b', '2026-06-02'), session('c', '2026-06-03')]
-  const score = vi.fn<() => undefined>()
-  const props = { sessions, months: true, display: metric, href: ({ id }: Session) => id, score }
+  const results = vi.fn<() => SessionResults>(() => resultsOf())
+  const props = { sessions, months: true, display: metric, href: ({ id }: Session) => id, results }
   const { rerender } = render(<SessionList {...props} />)
   expect(shown()).toEqual(['c', 'b', 'a'])
-  score.mockClear()
+  results.mockClear()
   rerender(<SessionList {...props} found={sessions.slice(1, 2)} />)
   expect(shown()).toEqual(['b'])
   expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['June 2026'])
@@ -212,7 +220,7 @@ it('SessionList hides the cards and months a search did not find, and draws no c
   expect(shown()).toEqual([])
   rerender(<SessionList {...props} />)
   expect(shown()).toEqual(['c', 'b', 'a'])
-  expect(score).not.toHaveBeenCalled()
+  expect(results).not.toHaveBeenCalled()
 })
 
 it('SessionList puts the sessions of a month under its heading', () => {

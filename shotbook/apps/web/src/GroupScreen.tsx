@@ -18,6 +18,8 @@ import {
   today,
   withField,
   withGroupSetup,
+  withPhotoFace,
+  withSetupAt,
 } from '@rangefoundry/session-model'
 import {
   cartridgeOpen,
@@ -53,7 +55,7 @@ import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
 import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
-import { CartridgePicker, DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
+import { CartridgePicker, DistancePicker, FacePicker, SessionDiscipline, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
 import { updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useScoring } from './scoring.ts'
@@ -289,10 +291,11 @@ function useNextPhoto(): (own: Unsaved, replace: boolean) => void {
   const t = useText()
   const { file } = useBook()
   const openUnsaved = useOpenUnsaved()
+  const disciplines = useDisciplines()
   return ({ from, session, day, rest: [next, ...rest], of }, replace) => {
     if (!next) return
     const into = from ?? (next.day === day ? session.id : undefined)
-    const to = { ...next, from, rest, of, into }
+    const to = { ...next, from, rest, of, into, disciplines }
     openUnsaved(
       unsavedIn(file, next.start, (n) => t('group.defaultName', { n }), to),
       { replace, ignoreBlocker: true },
@@ -371,7 +374,7 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
     tool,
     setTool,
     suggest,
-    set: (values: SetupChange) => changeSetup((s) => inGroup(s, group.id, (g) => withGroupSetup(g, values))),
+    set: (values: SetupChange) => changeSetup((s) => withSetupAt(s, group.id, values)),
     look: { zoom, onPhoto, setOnPhoto },
     result: useResult(session, open.shown, suggest.suggested, open.marks),
     overlays: useOverlays(),
@@ -535,6 +538,9 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
   // turning the phone leaves an open list or sheet of the setup where it is
   const GroupsSetup = useSteady(side && !low) ? SetupBar : GroupSetup
   const offeredHere = useOffered()
+  // the photo says it only where one alone is shot on its face: then what was shot last, where that fits
+  const before = useSuggestions()(session, withPhotoFace(group, suggested.faceId))
+  const ofDiscipline = suggested.disciplineId === undefined ? before : { suggested, from }
   const t = useText()
   return (
     <div className="group-top">
@@ -547,6 +553,9 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
       )}
       <Stack gap={4}>
         {own && <SessionPicker own={own} onPick={(picked) => move(own, picked)} />}
+        {own && GroupsSetup === GroupSetup && session.groups.length === 1 && (
+          <SessionDiscipline {...{ session, group, ...ofDiscipline, change: changeSetup }} offered={offeredHere} />
+        )}
         <GroupsSetup
           // its sheet closes over the photo to measure again
           key={again ? 'again' : 'now'}

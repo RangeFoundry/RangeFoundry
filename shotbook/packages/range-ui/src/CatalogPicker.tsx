@@ -21,7 +21,7 @@ export interface ChoiceSection {
   note?: string | undefined
 }
 
-export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'> {
+export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id' | 'empty'> {
   label: string
   /** The records to pick from; undefined while they load. */
   records: readonly Choice[] | undefined
@@ -318,6 +318,7 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
           suggestion={nameOf(suggestion)}
           mark={props.mark}
           id={props.id}
+          empty={props.empty}
           // a long name of a target face is told from the next one by its end
           twoLines
           onConfirm={() => suggestion !== undefined && onConfirm(suggestion)}

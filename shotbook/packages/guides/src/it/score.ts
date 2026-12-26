@@ -39,6 +39,7 @@ export const score: Guide = {
       '**Quanto è grande il foro?** Come il calibro di controllo della gara se hai scelto una disciplina, altrimenti come il diametro della palla della tua cartuccia. Se uno non è noto, Shotbook prende l’altro.',
       '**Più visuali?** Ognuna ha il proprio centro e i propri anelli. I colpi su una visuale di prova e i colpi esclusi non contano né per il punteggio né per la rosata.',
       '**Punti interi o decimali?** Si conta come nella tua disciplina, quasi sempre in punti interi. Se il bersaglio permette anche i decimali, la somma in decimali sta in piccolo accanto al punteggio. Se la tua disciplina conta i decimali, vedi solo questa somma. Una mouche non aggiunge punti.',
+      '**Il punteggio di tutta una sessione?** Scegli la {setup.discipline} una volta sola, in alto nella sessione: vale per tutti i suoi bersagli. Sotto vedi il totale e il massimo possibile, ogni parte e quanti colpi mancano o sono di troppo. In una gara combinata (Kombi) vedi anche la parte di precisione come risultato a sé.',
     ],
   },
   trouble: [

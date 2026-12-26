@@ -1,6 +1,6 @@
 /** What a group is shot with, in one row that opens a sheet. */
 import { useText } from '@rangefoundry/range-ui'
-import { inGroup, type Setup, withGroupSetup } from '@rangefoundry/session-model'
+import { type Setup, withSetupAt } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { DetailsRow } from './SessionDetails.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
@@ -31,7 +31,7 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
       id="setup-row"
       // what is to be confirmed is shown in full
       twoLines={textOf(suggested) !== ''}
-      onConfirm={() => change((s) => inGroup(s, group.id, (g) => withGroupSetup(g, suggested)))}
+      onConfirm={() => change((s) => withSetupAt(s, group.id, suggested))}
     >
       <SetupBar {...props} column />
     </DetailsRow>

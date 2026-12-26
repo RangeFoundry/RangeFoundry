@@ -174,27 +174,6 @@ export function sumOf(scores: readonly Score[]): Score | undefined {
   }
 }
 
-/** The score of a session, and how many of its groups it is from: the others have none. */
-export interface SessionScore extends Score {
-  scored: number
-}
-
-/** The total of the scored groups of `session`. Undefined when none scores, and where they do not share face and discipline or another group names another discipline: such a sum is the score of nothing. */
-export function sessionScore({ groups }: Session, r: ScoringRecords): SessionScore | undefined {
-  const scored = groups.flatMap((group) => {
-    const total = groupTotal(group, r)
-    return total ? [{ group, total }] : []
-  })
-  const [first] = scored
-  const sum = sumOf(scored.map((s) => s.total))
-  if (!first || !sum) return undefined
-  const { faceId, disciplineId } = first.group
-  const isOne =
-    scored.every(({ group: g }) => g.faceId === faceId && g.disciplineId === disciplineId) &&
-    groups.every((g) => g.disciplineId === undefined || g.disciplineId === disciplineId)
-  return isOne ? { ...sum, scored: scored.length } : undefined
-}
-
 /** The points per shot over all scored ones of `groups`, as `compare` takes them: in whole rings, and in tenths where every scored group has them. */
 export function pointsPerShot(
   groups: readonly Group[],
