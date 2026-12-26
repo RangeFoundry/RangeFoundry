@@ -19,7 +19,7 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 | --------------- | ------- | ---------------------- | -------- |
 | Cartridges      | 573     | `cartridges.json`      | 31.2 KiB |
 | Cartridge rules | 569     | `cartridge-rules.json` | 28.9 KiB |
-| Target faces    | 293     | `target-faces.json`    | 61.5 KiB |
+| Target faces    | 294     | `target-faces.json`    | 61.6 KiB |
 | Disciplines     | 1841    | `disciplines.json`     | 55.0 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
 
@@ -67,7 +67,7 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - On those sheets small sighters with fewer rings than the bulls for score are left out. Shots count from the first bull of the record: do not change its place.
 - `oneOfSeveral`: the sheet has more targets, but we found no sure source for where they are. The face is one of them, and the app asks for a group for each.
 - `marks` are printed shapes that score nothing. The white lines of the rapid fire faces have their size from the rules, and end at the edge of the black as in the pictures (ISSF 6.3.4.4, page 198; CSS 1.3.8 and figure 1; USAS 6.3.4.4, pages 202 and 203; DSB Sportordnung 2027, part 0, page 67). The white inside the square of `era-d-scheibe-11-fzf-300m` was measured on the drawing (ERA-Sportordnung 8.11), as was its place.
-- The black of `knsa-militair-pistool` and `knsa-service-pistol-kk` ends about 1 cm before the edge of the sheet (KNSA part VI, pages 106 and 107); the sheet cuts ring 6 of the first.
+- The black of `knsa-militair-pistool` and `knsa-service-pistol-kk` ends about 1 cm before the edge of the sheet (KNSA part VI, pages 106 and 107); the sheet cuts ring 6 of the first. `ssv-ordonnanz-25m-pistole` has the same rings on a larger sheet: the black alone is 45 x 76 cm, with about 1 cm of white around it (SR 512.311, annex 2, no. 5, page 33).
 - `dcra-tr-long-range`: a hit on the rest of the target counts 1, less a border of one inch (DCRA rules 2024, tables A and B, pages 9 and 10).
 - Dimensions without a name of their own are in `sheet.values` under their C.I.P. symbol. 18 cartridges have only a name, and the two air gun pellets only a diameter.
 

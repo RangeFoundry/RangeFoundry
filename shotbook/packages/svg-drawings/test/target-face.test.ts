@@ -41,6 +41,7 @@ const cutByRule = [
   'nra-uk-tr-long-range',
   'nraa-f-class-long-range',
   'nranz-long-range',
+  'ssv-ordonnanz-25m-pistole',
 ]
 
 describe('every face of the catalogue', () => {

@@ -39,7 +39,7 @@ it('counts tenths only in disciplines whose faces can all do them', () => {
 
 describe('data', () => {
   it('loads every kind once', async () => {
-    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 293, 1841, 85])
+    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 294, 1841, 85])
     expect(await loadCartridges()).toBe(cartridges)
   })
 

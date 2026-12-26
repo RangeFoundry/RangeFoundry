@@ -71,7 +71,8 @@ export const sameRings = (a: Pick<ScoredFace, 'rings'>, b: Pick<ScoredFace, 'rin
 
 /**
  * The event the group's discipline shoots on `face`, and `face` with it. Where the discipline names only another face with
- * the same rings, that one's event counts on `face`: a group keeps its face when the catalogue learns of the right one.
+ * the same rings, that one's event and, on a face of one bull, its paper count on `face`: a group keeps its face when the
+ * catalogue learns of the right one.
  * With other rings, the discipline names the face among its `earlier` targets.
  */
 function eventOf(
@@ -83,7 +84,10 @@ function eventOf(
   const on = (id: string) => targets.find((t) => t.faceId === id)
   const named = on(face.id) ? face : faces.find((f) => on(f.id) && sameRings(f, face))
   const id = named && on(named.id)?.eventId
-  return named && id !== undefined ? { id, face: { ...face, events: named.events } } : undefined
+  if (!named || id === undefined) return undefined
+  // the bulls of a sheet lie where its own paper says
+  const { paper } = named.bulls || face.bulls ? face : named
+  return { id, face: { ...face, events: named.events, paper } }
 }
 
 /**

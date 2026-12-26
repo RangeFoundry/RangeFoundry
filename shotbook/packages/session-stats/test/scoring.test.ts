@@ -113,6 +113,21 @@ describe('an old group whose discipline moved to a new face with the same rings'
   })
 })
 
+describe('the Swiss service pistol sheet, wider than the Dutch one with the same rings', () => {
+  // ring 6 is 500 mm wide: the edge of the sheet decides
+  it.each([
+    ['ssv-feldschiessen-25m', 'ssv-ordonnanz-25m-pistole', 233, 6],
+    ['ssv-feldschiessen-25m', 'ssv-ordonnanz-25m-pistole', 241, 0],
+    // saved before it had a face of its own
+    ['ssv-feldschiessen-25m', 'knsa-militair-pistool', 233, 6],
+    ['ssv-feldschiessen-25m', 'knsa-militair-pistool', 241, 0],
+    ['knsa-militair-pistool-24', 'knsa-militair-pistool', 233, 0],
+  ])('%s on %s, %d mm to the side, scores %d', async (disciplineId, faceId, x, points) => {
+    const g: Group = { ...group, faceId, disciplineId, cartridgeId: '9-mm-luger', shots: [{ x: mm(x), y: mm(0) }] }
+    expect(total(g, { faces, disciplines: await loadDisciplines(), cartridges: await loadCartridges() })).toBe(points)
+  })
+})
+
 describe('the corrected targets', () => {
   // [discipline, its face, a cartridge, mm right of the centre, points]; the face of before gave the points in the comment
   it.each([
