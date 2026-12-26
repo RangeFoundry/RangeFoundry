@@ -25,13 +25,14 @@ import { type Group, type Session, shotFaceId, shownName } from '@rangefoundry/s
 import { bullOf, readsLow, sessionStats } from '@rangefoundry/session-stats'
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { useTargetFaces } from './catalog.ts'
+import { useCatalogueFailed, useTargetFaces } from './catalog.ts'
 import { useCompared } from './compared.ts'
 import type { GroupResult } from './group-result.ts'
 import { useShown } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
 import printCss from './print.css?inline'
 import { useGroupResult, useWeather } from './print.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
 import { useSuggestions } from './suggestions.ts'
@@ -461,12 +462,18 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
 function Pages({ of, onPhoto }: { of: Printed; onPhoto: boolean }): ReactElement {
   const t = useText()
   const { language } = useSettings().display
+  const { faces, disciplines, cartridges } = useScoring()
+  const failed = useCatalogueFailed()
   const day = 'session' in of ? dayText(of.session.date, language) : ''
   const title = 'session' in of ? (shownName(of.session) ?? day) : t('nav.compare')
   return createPortal(
     <div className="print-sheet">
       {/* here, so that it is for this page alone */}
       <style>{printCss + pageOf(title === day || day === '' ? title : `${day} · ${title}`)}</style>
+      {/* the browser prints without them too: then faces, scores and names are missing */}
+      {!(faces && disciplines && cartridges) && (
+        <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'loading.shown')}</Text>
+      )}
       {'chosen' in of && <ComparePages chosen={of.chosen} />}
       {'group' in of && <GroupPages {...of} title={title} photo={onPhoto ? of.photo : undefined} />}
       {'session' in of && !('group' in of) && <SessionPages session={of.session} title={title} />}
