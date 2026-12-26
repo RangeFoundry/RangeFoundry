@@ -37,16 +37,17 @@ it('writes what waits at the next save after the store once failed to load', asy
   await vi.waitFor(() => expect(settle).toHaveBeenCalledOnce())
 })
 
+const shot = { x: si<'length'>(0.01), y: si<'length'>(0) }
+const group = { ...newGroup('g', 'Group 1'), shots: [shot] }
+const empty = { ...group, shots: [] }
+const place = { left: 0, top: 0, width: 1, height: 1, places: [shot] }
+const photo: GroupPhoto = { id: 'p', sessionId: 's', groupId: 'g', picture: new ArrayBuffer(1), ...place }
+
 it('keeps the photo with its group when the last shot goes and the screen closes before the photo was found', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
-  const shot = { x: si<'length'>(0.01), y: si<'length'>(0) }
-  const group = { ...newGroup('g', 'Group 1'), shots: [shot] }
-  const place = { left: 0, top: 0, width: 1, height: 1, places: [shot] }
-  const photo: GroupPhoto = { id: 'p', sessionId: 's', groupId: 'g', picture: new ArrayBuffer(1), ...place }
   const found = Promise.withResolvers<GroupPhoto | undefined>()
   find.mockImplementationOnce(() => found.promise)
   const { rerender, unmount } = renderHook((props) => useGroupPhoto('s', props), { initialProps: group })
-  const empty = { ...group, shots: [] }
   rerender(empty)
   unmount()
   // the group is deleted right after: its photo is to be known by then
@@ -56,4 +57,24 @@ it('keeps the photo with its group when the last shot goes and the screen closes
   await vi.waitFor(() => expect(take).toHaveBeenCalledOnce())
   expect(follow.mock.calls).toEqual([[photo, []]])
   expect(follow.mock.invocationCallOrder[0]).toBeLessThan(take.mock.invocationCallOrder[0] ?? 0)
+})
+
+it('follows the shots once more when the last one goes while the photo waits for the sessions to be stored', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  follow.mockClear()
+  take.mockClear()
+  const stored = Promise.withResolvers<undefined>()
+  find.mockResolvedValueOnce(photo)
+  follow.mockImplementationOnce(() => stored.promise)
+  const { rerender, unmount } = renderHook((props) => useGroupPhoto('s', props), { initialProps: group })
+  await vi.waitFor(() => expect(follow).toHaveBeenCalledOnce())
+  rerender(empty)
+  unmount()
+  takePhotos('s', [empty])
+  stored.resolve(undefined)
+  await vi.waitFor(() => expect(take).toHaveBeenCalledOnce())
+  expect(follow.mock.calls).toEqual([
+    [photo, [shot]],
+    [photo, []],
+  ])
 })

@@ -158,6 +158,18 @@ let screen:
   | { group: string; shots: Group['shots']; show: (photo: GroupPhoto | undefined, notKept?: boolean) => void }
   | undefined
 
+/** Notes on `photo` where the shots `on` a screen are: they may have moved or gone since it was asked for, and may again while it is noted, and the screen closed. */
+async function followLast(
+  store: Photos['store'],
+  photo: GroupPhoto,
+  on: Pick<NonNullable<typeof screen>, 'shots'>,
+  isWanted: () => boolean,
+): Promise<void> {
+  const { shots } = on
+  await store.follow(photo, shots).catch(log)
+  if (isWanted() && on.shots !== shots) await followLast(store, photo, on, isWanted)
+}
+
 export function useGroupPhoto(
   sessionId: string,
   group: Group,
@@ -172,8 +184,7 @@ export function useGroupPhoto(
   const find = useEffectEvent((mine: NonNullable<typeof screen>, isWanted: () => boolean) =>
     inOrder(async ({ store }) => {
       const found = await store.find(sessionId, group)
-      // the shots may have moved or gone meanwhile, and the screen closed
-      if (found && isWanted()) await store.follow(found, mine.shots).catch(log)
+      if (found && isWanted()) await followLast(store, found, mine, isWanted)
       return found
     }),
   )
