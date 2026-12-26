@@ -23,7 +23,7 @@ export interface PrivacyPart {
   text: readonly string[]
 }
 
-/** `**` marks bold words. It names the host, where the email provider is, and by the authority the state who runs this copy lives in: another copy of the app needs other texts. */
+/** `**` marks bold words. It names the host, the email providers and, by the authority the state who runs this copy lives in: another copy of the app needs other texts. */
 export interface PrivacyPolicy {
   title: string
   scope: PrivacyPart

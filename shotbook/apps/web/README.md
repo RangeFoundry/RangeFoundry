@@ -25,7 +25,7 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 | `VITE_IMPRINT_NAME`, `VITE_IMPRINT_ADDRESS`, `VITE_IMPRINT_EMAIL` | Who runs this copy of the app: imprint and privacy policy; needed for sharing |
 | `VITE_IMPRINT_PHONE`, `VITE_IMPRINT_BUSINESS_ID`                  | Shown when set                                                                |
 
-**The privacy policy is written for one operator:** hosted on GitHub Pages, email provider in the EU or Switzerland, data protection authority of Rhineland-Palatinate. If any of this differs for your copy, change the `src/privacy-<language>.ts` of [`packages/texts`](../../packages/texts/README.md) before you set the imprint. It also says that the app sets no cookie and loads nothing from other servers; `e2e/privacy.spec.ts` checks that.
+**The privacy policy is written for one operator:** hosted on GitHub Pages, email with Proton and Hetzner, data protection authority of Rhineland-Palatinate. If any of this differs for your copy, change the `src/privacy-<language>.ts` of [`packages/texts`](../../packages/texts/README.md) before you set the imprint. It also says that the app sets no cookie and loads nothing from other servers; `e2e/privacy.spec.ts` checks that.
 
 **Sharing photos is off until the first two are set.** Without them the app offers no sharing and sends nothing. The build stops when only one of the two is set, or when a needed part of the imprint is missing.
 
