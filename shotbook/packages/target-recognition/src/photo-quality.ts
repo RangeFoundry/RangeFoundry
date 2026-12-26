@@ -117,9 +117,12 @@ const levelOf = (value: number, [fair, bad]: readonly [number, number]): Quality
   return past(fair) ? 'fair' : undefined
 }
 
+/** A typed array sorts numbers without a call per pair: the grid has up to half a million. */
+const sorted = (v: readonly number[]): Float64Array => Float64Array.from(v).toSorted()
+
 /** Median of the numbers in `v`, NaN when it has none (a bin no ray reached is NaN and left out). */
 function median(v: readonly number[]): number {
-  const s = v.filter((x) => !Number.isNaN(x)).toSorted((a, b) => a - b)
+  const s = sorted(v.filter((x) => !Number.isNaN(x)))
   return s.length ? nth(s, s.length >> 1) : Number.NaN
 }
 
@@ -130,15 +133,16 @@ function ellipseRadius(e: Ellipse, x: number, y: number): number {
   return Math.hypot((c * dx + s * dy) / e.semiMajor, (-s * dx + c * dy) / e.semiMinor)
 }
 
+/** The grey level of px `i`. */
+const lumaOf = (data: Uint8ClampedArray, i: number) =>
+  0.299 * nth(data, 4 * i) + 0.587 * nth(data, 4 * i + 1) + 0.114 * nth(data, 4 * i + 2)
+
 function lumaAt({ width, height, data }: RgbaImage, x: number, y: number): number {
   const [xc, yc] = [clamp(x, 0, width - 1), clamp(y, 0, height - 1)]
   const [i, j] = [Math.floor(xc), Math.floor(yc)]
   const [i1, j1] = [Math.min(width - 1, i + 1), Math.min(height - 1, j + 1)]
   const [fx, fy] = [xc - i, yc - j]
-  const at = (a: number, b: number) => {
-    const k = (b * width + a) * 4
-    return 0.299 * nth(data, k) + 0.587 * nth(data, k + 1) + 0.114 * nth(data, k + 2)
-  }
+  const at = (a: number, b: number) => lumaOf(data, b * width + a)
   return at(i, j) * (1 - fx) * (1 - fy) + at(i1, j) * fx * (1 - fy) + at(i, j1) * (1 - fx) * fy + at(i1, j1) * fx * fy
 }
 
@@ -250,7 +254,7 @@ function sidesDifference(levels: readonly number[]): number | undefined {
 }
 
 const quantileOf = (v: readonly number[], p: number) => {
-  const s = v.toSorted((a, b) => a - b)
+  const s = sorted(v)
   return s.length ? nth(s, Math.min(s.length - 1, Math.floor(p * s.length))) : Number.NaN
 }
 
@@ -315,10 +319,11 @@ function gridMeasures(image: RgbaImage, black: Ellipse | undefined, s: number) {
   }
 }
 
-/** The gradient of the grey levels at a px, and its size. */
-function slopeAt(image: RgbaImage, x: number, y: number): { gx: number; gy: number; g: number } {
-  const gx = (lumaAt(image, x + 1, y) - lumaAt(image, x - 1, y)) / 2
-  const gy = (lumaAt(image, x, y + 1) - lumaAt(image, x, y - 1)) / 2
+/** The gradient of the grey levels at a px not on the edge of the photo, and its size. */
+function slopeAt({ width, data }: RgbaImage, x: number, y: number): { gx: number; gy: number; g: number } {
+  const i = y * width + x
+  const gx = (lumaOf(data, i + 1) - lumaOf(data, i - 1)) / 2
+  const gy = (lumaOf(data, i + width) - lumaOf(data, i - width)) / 2
   return { gx, gy, g: Math.hypot(gx, gy) }
 }
 
@@ -391,8 +396,9 @@ function softEdge(image: RgbaImage, black: Ellipse): number {
   if (width <= limits.softEdge[0] || width < LEAST_SOFT * 2 * black.semiMajor) return 0
   let steeper = 0
   for (let y = 2; y < image.height - 2; y += 3)
-    for (let x = 2; x < image.width - 2; x += 3) if (slopeAt(image, x, y).g > STEEPER * slope) steeper++
-  return steeper < 20 ? width : 0
+    for (let x = 2; x < image.width - 2; x += 3)
+      if (slopeAt(image, x, y).g > STEEPER * slope && ++steeper === 20) return 0
+  return width
 }
 
 /** Soft edges and small holes. The size of a hole tells how soft an edge may be and whether a hole is small: without a face's scale only a photo that is bad for any hole is told. */

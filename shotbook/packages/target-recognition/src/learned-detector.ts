@@ -12,6 +12,8 @@ import { clamp } from './raster-ops.ts'
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop bounds keep the index in range
 const f32 = (a: Float32Array, i: number) => a[i] as number
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop bounds keep the index in range
+const f64 = (a: Float64Array, i: number) => a[i] as number
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop bounds keep the index in range
 const u8 = (a: Uint8ClampedArray, i: number) => a[i] as number
 
 /** A float tensor, dimensions in NCHW order, as a model runtime takes and returns it. */
@@ -44,20 +46,34 @@ export function learnedDetector(manifest: ModelManifest, run: RunModel): Inferen
     throw new ModelContractError(
       `The decoder reads 1 heatmap channel at a stride that divides the size multiple ${input.sizeMultiple}, not ${output.channels} at stride ${output.stride}`,
     )
-  return { propose: async (request) => propose(request, manifest, run) }
+  /** By photo, crop and working size: where the paper fills the photo, the searches of both ask for the same heatmap. */
+  const known = new WeakMap<RgbaImage, Map<string, Promise<ModelTensor>>>()
+  const heatOf = (image: RgbaImage, box: Box, size: Size): Promise<ModelTensor> => {
+    const heats = known.get(image) ?? new Map<string, Promise<ModelTensor>>()
+    known.set(image, heats)
+    const key = JSON.stringify([box, size])
+    const heat =
+      heats.get(key) ?? run({ data: tensor(resample(image, box, size), size, input), dims: [1, 3, size.ph, size.pw] })
+    heats.set(key, heat)
+    return heat
+  }
+  return { propose: async (request) => propose(request, manifest, heatOf) }
 }
 
 type Box = { x0: number; y0: number; x1: number; y1: number }
 type Size = { w: number; h: number; pw: number; ph: number }
 
 /** A plain run on the region, else the paper's outline with the face's black area; `at` and `auto` change nothing, as the scale comes from the expected hole diameter. */
-async function propose(r: ProposalRequest, { input, output }: ModelManifest, run: RunModel): Promise<Proposals> {
+async function propose(
+  r: ProposalRequest,
+  { input, output }: ModelManifest,
+  heatOf: (image: RgbaImage, box: Box, size: Size) => Promise<ModelTensor>,
+): Promise<Proposals> {
   const { holePx, within, box } = areaOf(r)
   const [cw, ch] = [box.x1 - box.x0, box.y1 - box.y0]
   if (cw < 1 || ch < 1) return { proposals: [], flagged: [] }
   const size = sizeOf(cw, ch, holePx, input)
-  const data = tensor(resample(r.image, box, size), size, input)
-  const heat = await run({ data, dims: [1, 3, size.ph, size.pw] })
+  const heat = await heatOf(r.image, box, size)
   const [gw, gh] = [size.pw / output.stride, size.ph / output.stride]
   const want = [1, 1, gh, gw]
   if (heat.dims.join() !== want.join() || heat.data.length !== gw * gh)
@@ -112,14 +128,14 @@ function padded(cw: number, ch: number, scale: number, multiple: number): Size {
 }
 
 /** Per working px of one axis, the first source px it covers and the shares of it each covered px gives. */
-function coverage(from: number, to: number): { first: number; shares: number[] }[] {
+function coverage(from: number, to: number): { first: number; shares: Float64Array }[] {
   const s = to / from
   return Array.from({ length: to }, (_, u) => {
     const [a, b] = [u / s, Math.min(from, (u + 1) / s)]
     const first = Math.floor(a)
     const shares: number[] = []
     for (let k = first; k < b; k++) shares.push((Math.min(b, k + 1) - Math.max(a, k)) * s)
-    return { first, shares }
+    return { first, shares: Float64Array.from(shares) }
   })
 }
 
@@ -133,7 +149,17 @@ function resample(image: RgbaImage, { x0, y0, x1, y1 }: Box, { w, h }: Size): Fl
     for (let u = 0; u < w; u++) {
       const { first, shares } = nth(cols, u)
       const start = ((y0 + y) * image.width + x0 + first) * 4
-      for (let c = 0; c < 3; c++) wide[(c * ch + y) * w + u] = mix(image.data, start + c, shares)
+      let [red, green, blue] = [0, 0, 0]
+      // counted, not iterated: this runs for each photo px of each size tried
+      for (let k = 0; k < shares.length; k++) {
+        const share = f64(shares, k)
+        red += share * u8(image.data, start + 4 * k)
+        green += share * u8(image.data, start + 4 * k + 1)
+        blue += share * u8(image.data, start + 4 * k + 2)
+      }
+      wide[y * w + u] = red
+      wide[(ch + y) * w + u] = green
+      wide[(2 * ch + y) * w + u] = blue
     }
   const out = new Float32Array(3 * w * h)
   for (let c = 0; c < 3; c++)
@@ -148,13 +174,6 @@ function resample(image: RgbaImage, { x0, y0, x1, y1 }: Box, { w, h }: Size): Fl
 /** Adds `share` times the first values of `from` to each value of `to`. */
 function addRow(to: Float32Array, from: Float32Array, share: number): void {
   for (let u = 0; u < to.length; u++) to[u] = f32(to, u) + share * f32(from, u)
-}
-
-/** The covered px of one channel from `at` (RGBA px apart), weighted by their shares. */
-function mix(data: Uint8ClampedArray, at: number, shares: readonly number[]): number {
-  let sum = 0
-  for (const [k, share] of shares.entries()) sum += share * u8(data, at + 4 * k)
-  return sum
 }
 
 /** The model input: channels in the manifest's order, values scaled to its range, the right and bottom padding repeating the edge px. */

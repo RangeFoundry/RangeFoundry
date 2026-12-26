@@ -8,18 +8,13 @@ export { modelUrl, wasmUrl }
 export const cacheName = 'shotbook-photo'
 
 /** Deletes the kept files of older versions of the app. */
-export async function dropOldPhotoFiles(): Promise<void> {
+async function dropOldPhotoFiles(): Promise<void> {
   if (!(await caches.has(cacheName))) return
   const cache = await caches.open(cacheName)
   const urls = [modelUrl, wasmUrl].map((url) => new URL(url, self.location.href).href)
   const older = (await cache.keys()).filter((r) => !urls.includes(r.url))
   await Promise.all(older.map((r) => cache.delete(r)))
 }
-
-const stop = new AbortController()
-
-/** Ends `keepPhotoFiles`: the photo worker, which shows its progress, loads what is missing. */
-export const stopKeeping = (): void => stop.abort()
 
 /** Whether the user asked the browser to save data; also in the photo worker. */
 export function savesData(): boolean {
@@ -28,12 +23,17 @@ export function savesData(): boolean {
   return connection?.saveData === true
 }
 
-/** Downloads the files not kept yet, in the background; the photo worker (model.ts) checks them before use. */
-export async function keepPhotoFiles(): Promise<void> {
+/** Downloads the files not kept yet, in the background: the photo worker does, and goes on with it when Photo opens. */
+async function keepPhotoFiles(): Promise<void> {
   if (savesData() || !('caches' in window)) return
   const cache = await caches.open(cacheName)
-  for (const url of [modelUrl, wasmUrl]) {
-    if (stop.signal.aborted) return
-    if (!(await cache.match(url))) await cache.add(new Request(url, { signal: stop.signal }))
-  }
+  if ((await cache.match(modelUrl)) && (await cache.match(wasmUrl))) return
+  const { startDetector } = await import('./detector.ts')
+  startDetector(() => undefined).close()
+}
+
+/** At a start of the app: only the files of this version stay, and with `all` those missing are downloaded. */
+export async function updatePhotoFiles(all: boolean): Promise<void> {
+  await dropOldPhotoFiles()
+  if (all) await keepPhotoFiles()
 }
