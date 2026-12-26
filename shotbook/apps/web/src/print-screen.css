@@ -1,0 +1,49 @@
+/* A screen that is made of text prints as it is, without what is to tap; see PrintPages.tsx, which holds these rules only while it prints. */
+@media screen {
+  .on-paper {
+    display: none;
+  }
+}
+
+@media print {
+  :root {
+    font-size: 13px;
+  }
+
+  .on-screen,
+  .link-line {
+    display: none !important;
+  }
+
+  .mantine-AppShell-main > * {
+    max-width: none;
+  }
+
+  /* the screen puts the focus on its title, which a keyboard makes visible */
+  main h1:focus-visible {
+    outline: none;
+  }
+
+  main :is(h1, h2, h3, summary) {
+    break-after: avoid;
+  }
+
+  main :is(li, tr, details, figure) {
+    break-inside: avoid;
+  }
+
+  /* where a link leads, which a page of paper does not tell */
+  main a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    overflow-wrap: anywhere;
+  }
+
+  main a[href^="http"] svg {
+    display: none;
+  }
+
+  /* the colours of a button and of a mark belong to the picture */
+  .guide-picture {
+    print-color-adjust: exact;
+  }
+}

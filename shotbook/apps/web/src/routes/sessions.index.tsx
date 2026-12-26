@@ -28,7 +28,7 @@ import { PhotoBar, PhotoField, PhotoWays, useStartPhoto } from '../PhotoWays.tsx
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
-import { MenuButton, NotLoaded, PageHead } from '../ui.tsx'
+import { canPrint, MenuButton, NotLoaded, PageHead, PrintButton } from '../ui.tsx'
 
 export const Route = createFileRoute('/sessions/')({ component: Sessions })
 
@@ -133,6 +133,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     found.length === 0 ? t('picker.nothingFound') : t('sessions.found', { n: found.length, all: sessions.length })
   return (
     <>
+      <PrintButton of={{ screen: t('nav.sessions'), query }} />
       {parts && parts !== 'failed' && <parts.InstallCard />}
       {parts === 'failed' && <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
@@ -191,6 +192,7 @@ function useFileActions(parts: ListActions): Action[] {
     { label: t('file.open'), run: () => void open() },
     { label: t('file.save'), run: () => void save() },
     { label: t('file.csv'), run: () => csv?.(), disabled: !csv },
+    ...(canPrint() ? [{ label: t('print'), run: () => window.print() }] : []),
   ]
 }
 

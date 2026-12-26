@@ -1698,11 +1698,19 @@ g:focus:not(:focus-visible) {
     --mantine-color-anchor: var(--mantine-color-blue-8);
     --mantine-color-gray-light: var(--mantine-color-gray-1);
     --mantine-color-blue-light: var(--mantine-color-blue-0);
+    --mantine-color-blue-light-color: var(--mantine-color-blue-8);
+    --mantine-color-default-hover: var(--mantine-color-gray-0);
   }
 
   /* a table over the end of a page grows by the head on the next one: the row of a grid does not, and what follows would lie over it */
   .mantine-SimpleGrid-root:has(table) {
     display: block;
+  }
+
+  /* chosen, which its ground does not show on paper */
+  .mantine-SegmentedControl-label[data-active] {
+    color: #000 !important;
+    text-decoration: underline;
   }
 
   /* nor is room left for them */

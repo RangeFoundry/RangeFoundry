@@ -1,5 +1,6 @@
 /** The English texts of a target face's page and of the user's own faces, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enFace = {
+  'face.notTrueSize': 'Not in true size: this page is no target to shoot at.',
   'face.ring': 'Ring',
   'face.ringWidth': 'Width',
   'face.ringHeight': 'Height',

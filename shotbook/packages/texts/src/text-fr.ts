@@ -650,6 +650,7 @@ export const fr: Texts = {
   'face.save': 'Enregistrer la cible',
   'face.disciplines': 'Disciplines tirées sur cette cible',
   'face.noDisciplines': 'Aucune discipline du catalogue n’est tirée sur cette cible.',
+  'face.notTrueSize': 'Pas en grandeur réelle : cette page n’est pas une cible de tir.',
   'face.ring': 'Zone',
   'face.ringWidth': 'Largeur',
   'face.ringHeight': 'Hauteur',
@@ -674,6 +675,7 @@ export const fr: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Aussi : {names}',
   'cartridge.sideView': 'Vue de côté de {name}',
+  'cartridge.cip': 'Dimensions de la fiche C.I.P., tableau {table}.',
   'cartridge.saami': 'Dimensions de la SAAMI, la norme américaine des cartouches.',
   'cartridge.maker': 'Une cartouche propre à un fabricant. Ses dimensions ne viennent pas d’une norme.',
   'cartridge.wildcat':
