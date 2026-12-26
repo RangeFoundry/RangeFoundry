@@ -141,7 +141,7 @@ export const de: Texts = {
   'install.first': 'Leg Shotbook am besten zuerst auf den Home-Bildschirm: Die App dort hat eigene Sitzungen.',
   'install.how': 'So geht’s',
   'install.title': 'Installieren',
-  'install.gain': 'Ein Tipp öffnet Shotbook, auch auf dem Schießstand ohne Netz.',
+  'install.gain': 'Mit einem Tippen öffnest du Shotbook, auch auf dem Schießstand ohne Netz.',
   'install.notNow': 'Nicht jetzt',
   'install.steps': 'Shotbook auf den Home-Bildschirm legen',
   'install.share': 'Tippe in Safari auf „Teilen“.',

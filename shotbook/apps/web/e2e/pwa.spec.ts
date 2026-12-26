@@ -58,8 +58,13 @@ test('the button in the header opens the dialog of the browser; the card comes w
   await expect(card(page)).toHaveCount(0)
   await replaceWith(page, fixture)
   await acceptLosses(page)
+  const other = await page.context().newPage()
+  await offerInstall(other)
+  await start(other)
+  await expect(card(other)).toBeVisible()
   await card(page).getByRole('button', { name: 'Not now' }).click()
   await expect(card(page)).toHaveCount(0)
+  await expect(card(other)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeFocused()
 
   await page.reload()
@@ -127,6 +132,10 @@ for (const [name, userAgent, shown] of [
       await expect(button(page)).toHaveCount(shown ? 1 : 0)
       await expect(page.getByText('the app there keeps its own sessions')).toHaveCount(0)
       if (!shown) return
+      // the steps read before the first session did not say so
+      await expect.poll(() => storedText(page)).toContain('2026-11-14')
+      await page.reload()
+      await expect(card(page)).toContainText('Safari can delete the sessions here')
       await button(page).click()
       await expect(sheet).toContainText('Safari can delete the sessions here')
       const download = page.waitForEvent('download')

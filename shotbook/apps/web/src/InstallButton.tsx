@@ -2,6 +2,7 @@
 import { ActionIcon, Button } from '@mantine/core'
 import { NameTip, useText } from '@rangefoundry/range-ui'
 import { type ReactElement, useState } from 'react'
+import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
 import { type InstallWay, install, markCardSeen, useInstallWay } from './install-way.ts'
 import { latePart } from './late.ts'
@@ -13,6 +14,7 @@ const useSteps = latePart(() => import('./InstallSteps.tsx'))
 export function useInstall(): { way: InstallWay | undefined; start: () => void; steps: ReactElement | null } {
   const t = useText()
   const way = useInstallWay()
+  const { file } = useBook()
   const [opened, setOpened] = useState(false)
   // there before a tap: a sheet that is open when it is first drawn does not give the focus back
   const part = useSteps(way === 'share-menu')
@@ -25,7 +27,8 @@ export function useInstall(): { way: InstallWay | undefined; start: () => void; 
         focusTitle()
         void install()
       } else {
-        markCardSeen()
+        // without a session the sheet does not say that Safari can delete them: then the card still has to
+        if (file.sessions.length > 0) markCardSeen()
         setOpened(true)
       }
     },

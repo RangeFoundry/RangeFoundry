@@ -57,6 +57,10 @@ window.addEventListener('appinstalled', () => {
   setOffer(undefined)
   endCard()
 })
+// "Not now" in another window
+window.addEventListener('storage', (e) => {
+  if (e.key === seenKey && e.newValue !== null) endCard()
+})
 
 /** The app runs from the Home Screen of an iPhone or iPad, whose storage is apart from the browser's. */
 export const isHomeScreenApp = (): boolean => navigator.standalone === true
