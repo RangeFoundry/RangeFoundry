@@ -4,34 +4,39 @@ export const data: Guide = {
   result: 'Dina pass finns i en fil, och du kan ta med dem till en annan enhet.',
   steps: [
     {
-      text: 'Dina pass finns i den här webbläsaren, på den här enheten. Det finns inget konto, så ingen annan har en kopia.',
-    },
-    {
-      text: 'Öppna {nav.sessions} och tryck på {file.save}. På en telefon finns det i menyn ⋮ bredvid rubriken. Gör det efter varje dag på skjutbanan.',
+      text: 'Öppna {nav.sessions} och tryck på {file.save}. Gör det efter varje dag på skjutbanan.',
+      note: 'Dina pass finns bara i den här webbläsaren, på den här enheten. Det finns inget konto, så ingen annan har en kopia. På en telefon finns {file.save} i menyn ⋮ bredvid rubriken.',
       see: 'en fil vars namn slutar på .shotbook.json.',
+      pictures: [{ name: 'menu' }],
     },
     {
-      text: 'På en annan enhet öppnar du Shotbook, trycker på {file.open} och väljer den filen. På en telefon som redan har pass finns även det i menyn ⋮. **En fil med flera pass ersätter dem på enheten,** så spara dem först.',
+      text: 'På en annan enhet öppnar du Shotbook, trycker på {file.open} och väljer den filen.',
+      note: '**En fil med flera pass ersätter passen på enheten,** så spara dem först. Har du redan pass på telefonen finns även {file.open} i menyn ⋮.',
+      pictures: [{ name: 'transfer' }],
     },
     {
-      text: 'För ett enda pass trycker du på ⋮ bredvid det och sedan på {session.saveFile}. På en dator är det pilen ↓ bredvid. {file.open} lägger till en fil med ett pass bland dem på den andra enheten.',
+      text: 'För ett enda pass trycker du på ⋮ bredvid det och sedan på {session.saveFile}.',
+      note: 'På en dator är det pilen ↓ bredvid passet. Öppnar du filen med {file.open} på den andra enheten läggs passet till bland dem som redan finns där.',
+      pictures: [{ name: 'session' }],
     },
     {
-      text: 'På en iPhone eller iPad lägger du Shotbook på hemskärmen: tryck på ”Dela” i Safari och sedan på ”Lägg till på hemskärmen”. **Safari kan ta bort dina pass om du inte är där på en vecka.** Det gör den inte med appen på hemskärmen. Den appen är tom från början, så öppna din fil där.',
+      text: 'På en iPhone eller iPad lägger du Shotbook på hemskärmen.',
+      note: '**Safari kan ta bort dina pass om du inte öppnar Shotbook på en vecka.** Det gör den inte med Shotbook på hemskärmen. Öppna Shotbook i Safari, tryck på {install.action} högst upp (telefonen med en pil) eller under {nav.settings} och följ stegen. På hemskärmen är Shotbook tomt från början, så öppna din fil där.',
+      pictures: [{ name: 'homeScreen' }],
     },
   ],
   more: {
     title: 'Bra att veta',
     points: [
-      '**Utan anslutning:** efter ditt första besök öppnas Shotbook utan anslutning. Träffsökningen för foton laddas en gång: av sig själv strax efter att appen har öppnats, eller med ditt första foto.',
+      '**Utan anslutning?** Efter ditt första besök öppnas Shotbook utan anslutning. Träffsökningen för foton laddas en gång: av sig själv strax efter att Shotbook har öppnats, eller med ditt första foto.',
       '**Vill du visa någon ett resultat?** Öppna träffbilden, tryck på ⋮ högst upp och sedan på {result.picture}.',
       '**Fotona finns inte i filen.** De stannar på enheten där du tog dem.',
-      '**Ett äldre Shotbook** ersätter alla sina pass, även med en fil med ett enda pass. Uppdatera det först.',
+      '**En äldre version av Shotbook** ersätter alla sina pass, även när filen bara har ett enda pass. Uppdatera den först.',
     ],
   },
   trouble: [
-    '{save.notSaved} **står högst upp:** tryck på {save.toFile} innan du stänger sidan.',
-    '**Ett privat fönster, eller en webbläsare som blockerar webbplatsdata,** behåller inget. Spara en fil innan du stänger det.',
-    '**Du rensar webbläsarens data:** då försvinner även dina pass. Spara en fil först.',
+    '{save.notSaved} **står högst upp.** Tryck på {save.toFile} innan du stänger sidan.',
+    '**Du använder ett privat fönster, eller en webbläsare som blockerar webbplatsdata.** Där sparas inget. Spara en fil innan du stänger det.',
+    '**Du vill rensa webbläsarens data.** Då försvinner även dina pass. Spara en fil först.',
   ],
 }

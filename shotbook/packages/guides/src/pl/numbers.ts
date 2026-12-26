@@ -5,34 +5,44 @@ export const numbers: Guide = {
   steps: [
     {
       text: 'Otwórz grupę ze strzałami, przewiń w dół i stuknij {group.statistics}.',
+      pictures: [{ name: 'values' }],
     },
     {
-      text: '**Żeby podać innym wielkość grupy,** odczytaj {stat.extremeSpread}: odległość między dwoma najdalszymi strzałami. Pozostałe strzały nie mają na nią wpływu.',
-      pictures: [{ name: 'spread', caption: 'Liczą się dwa strzały.' }],
+      text: 'Żeby podać innym wielkość grupy, odczytaj {stat.extremeSpread}.',
+      note: 'To odległość między dwoma najbardziej oddalonymi od siebie strzałami. Pozostałe strzały nie mają na nią wpływu.',
+      pictures: [{ name: 'spread' }],
     },
     {
-      text: '**Żeby ocenić zestaw,** odczytaj {stat.meanRadius}: jak daleko od środka grupy są średnio Twoje strzały.',
-      pictures: [{ name: 'radius', caption: 'Liczy się każdy strzał.' }],
+      text: 'Żeby ocenić zestaw, odczytaj {stat.meanRadius}.',
+      note: 'Mówi, jak daleko od środka grupy są średnio Twoje strzały. Liczy się więc każdy strzał.',
+      pictures: [{ name: 'radius' }],
     },
     {
-      text: '{stat.cep} jest podobne: mniej więcej połowa strzałów trafia nie dalej od środka niż ta odległość. Aplikacja porównuje według niego grupy.',
+      text: 'Żeby porównać grupy, odczytaj {stat.cep}.',
+      note: 'To podobna wartość: mniej więcej połowa Twoich strzałów trafia w tej odległości od środka lub bliżej. Shotbook też porównuje według niej grupy.',
+      pictures: [{ name: 'cep' }],
     },
     {
-      text: '**Aby zobaczyć wartość na tarczy,** stuknij ją w części {group.statistics}. Na telefonie najpierw stuknij {overlay.title}.',
+      text: 'Żeby zobaczyć wartość na tarczy, stuknij ją w części {group.statistics}.',
+      note: 'W telefonie najpierw stuknij {overlay.title}.',
+      pictures: [{ name: 'onTarget' }],
     },
     {
-      text: '**Przy prędkościach** odczytaj {stat.velocitySd}: jak bardzo różnią się od swojej średniej. Mniej znaczy równiej. {stat.velocityEs} to największa minus najmniejsza.',
+      text: 'Odczytaj {stat.velocitySd}, żeby ocenić prędkości.',
+      note: 'Mówi, jak bardzo prędkości różnią się od swojej średniej: im mniej, tym równiej. {stat.velocityEs} to największa prędkość minus najmniejsza.',
+      pictures: [{ name: 'evenness' }],
     },
   ],
   more: {
-    title: 'Jak bardzo im ufać',
+    title: 'Na ile można im ufać',
+    pictures: [{ name: 'ranges', caption: 'Co może oznaczać odchylenie standardowe 10.' }],
     points: [
-      '**Liczba strzałów ma znaczenie.** Z tym samym karabinem grupy z 10 strzałów wychodzą o mniej więcej jedną czwartą większe niż z 5. Zawsze podawaj, ile było strzałów.',
-      '**Mało strzałów, przybliżone wartości.** Odchylenie standardowe 10 z 5 strzałów może oznaczać wszystko od 6 do 29. Z 20 strzałów to od 8 do 15. Aplikacja pokazuje ten zakres pod odchyleniem.',
+      '**Mało strzałów daje przybliżone wartości.** Odchylenie standardowe 10 przy 5 strzałach może oznaczać wszystko od 6 do 29. Przy 20 strzałach to od 8 do 15. Shotbook pokazuje ten zakres pod odchyleniem.',
+      '**Zawsze podawaj, ile było strzałów.** Z tym samym karabinem grupy z 10 strzałów wychodzą mniej więcej o jedną czwartą większe niż z 5.',
     ],
   },
   trouble: [
-    '**Brak kątów:** ustaw na górze grupy wartość {setup.distance} albo potwierdź propozycję.',
-    '**Strzał, który ma się nie liczyć:** zaznacz przy nim {shots.flyer}. Rób to tylko wtedy, gdy wiesz, co poszło źle.',
+    '**Nie widzisz kątów.** Ustaw {setup.distance} na górze grupy albo potwierdź propozycję.',
+    '**Jeden strzał ma się nie liczyć.** Zaznacz przy nim {shots.flyer}. Rób to tylko wtedy, gdy wiesz, co poszło nie tak.',
   ],
 }

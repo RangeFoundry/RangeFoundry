@@ -1,39 +1,51 @@
 import type { Guide } from '../index.ts'
 
 export const compare: Guide = {
-  result: 'Vous apprenez si une configuration est meilleure, ou si cela peut être le hasard.',
+  result: 'Vous apprenez si une configuration est meilleure, ou si cela peut être dû au hasard.',
   steps: [
     {
-      text: 'Tirez un groupement avec chaque configuration, à la même distance et avec le même nombre de coups. Tirez au moins 15 coups avec chacune, mieux 20, et 35 si vous mesurez aussi les vitesses.',
+      text: 'Tirez un groupement avec chaque configuration.',
+      note: 'Gardez la même distance et le même nombre de coups. Tirez au moins 15 coups avec chacune, de préférence 20, et 35 si vous mesurez aussi les vitesses. Avec moins, le hasard peut cacher la différence.',
     },
     {
-      text: 'Dans la séance ou le groupement, sous {session.notes}, écrivez ce que vous avez changé ou touchez une note, par exemple {note.newScope}. Plus tard, vous saurez encore d’où vient la différence.',
+      text: 'Sous {session.notes}, écrivez ce que vous avez changé.',
+      note: 'Tapez-le ou touchez une suggestion, comme {note.newScope}. Plus tard, vous saurez encore d’où vient la différence. Vous retrouvez la note dans la séance et dans chacun de ses groupements.',
+      pictures: [{ name: 'note' }],
     },
     {
-      text: 'Indiquez la {setup.distance} en haut des deux groupements. Sans elle, l’app ne peut pas comparer les tailles.',
+      text: 'Indiquez la {setup.distance} en haut des deux groupements.',
+      note: 'Sans elle, Shotbook ne peut pas comparer leurs tailles.',
     },
     {
-      text: 'Ouvrez {nav.compare}, touchez {compare.add} et cochez les deux groupements. Le premier devient A. Sur un téléphone, touchez {nav.compare} sous la liste. L’app propose aussi des paires : touchez-en une pour la comparer tout de suite.',
-      see: 'une phrase avec la réponse, et un tableau en dessous.',
+      text: 'Ouvrez {nav.compare}, touchez {compare.add} et cochez les deux groupements.',
+      note: 'Le premier devient A. Sur un téléphone, touchez ensuite {nav.compare} sous la liste. Sur un grand écran, la liste est déjà ouverte. Shotbook propose aussi des paires : touchez-en une pour la comparer tout de suite.',
+      pictures: [{ name: 'picks' }],
     },
     {
-      text: 'Lisez la phrase. Elle nomme les valeurs qui diffèrent, ou dit qu’aucune différence n’est visible ou qu’il y a trop peu de coups pour conclure. Si une ligne en dessous nomme un seul coup très écarté, regardez-le d’abord. Sur l’image, il est entouré d’un cercle.',
+      text: 'Lisez la phrase qui donne la réponse.',
+      note: 'Elle nomme les valeurs qui diffèrent. Ou elle dit qu’aucune différence n’est visible, ou qu’il y a trop peu de coups pour conclure. Si une ligne en dessous signale un seul coup loin des autres, regardez-le d’abord. Sur l’image, il est entouré d’un cercle.',
+      pictures: [{ name: 'compared' }],
     },
     {
-      text: 'Cherchez dans le tableau les valeurs sur fond coloré. **Ce fond veut dire que la différence est plus grande que ce que le hasard donne le plus souvent.** L’app teste {stat.cep}, {stat.velocityMean} et {stat.velocitySd}. Les autres n’ont jamais ce fond.',
+      text: 'Cherchez les valeurs en couleur dans le tableau.',
+      note: '**En couleur veut dire : la différence est plus grande que ce que le hasard produit d’habitude.** Shotbook teste {stat.cep}, {stat.velocityMean} et {stat.velocitySd}. Les autres ne sont jamais en couleur.',
+      pictures: [{ name: 'table' }],
     },
   ],
   more: {
-    title: 'Combien de coups faut-il ?',
+    title: 'Combien de coups faut-il ?',
+    pictures: [
+      { name: 'tries', caption: 'Combien de fois sur 10 Shotbook montre qu’une configuration disperse plus.' },
+    ],
     points: [
-      '**Le hasard pèse lourd.** Tirez deux fois 5 coups avec la même carabine. Dans environ la moitié des essais, un groupement est au moins 1,3 fois aussi grand que l’autre.',
-      '**Une configuration disperse deux fois plus :** avec 5 coups chacune, l’app le montre dans environ 3 essais sur 10, avec 10 dans 7, avec 20 presque toujours.',
-      '**Une fois et demie plus :** avec 5 coups chacune dans environ 1 essai sur 10, avec 10 dans 3, avec 20 dans plus de la moitié. Avec des vitesses, il en faut un peu plus.',
+      '**Le hasard pèse lourd.** Tirez deux fois 5 coups avec la même carabine. Environ une fois sur deux, un groupement est au moins 1,3 fois aussi grand que l’autre.',
+      '**Une configuration disperse deux fois plus ?** Avec 5 coups chacune, Shotbook le montre environ 3 fois sur 10, avec 10 coups 7 fois sur 10, avec 20 presque toujours.',
+      '**Une fois et demie plus ?** Avec 5 coups chacune, environ 1 fois sur 10, avec 10 coups 3 fois sur 10, avec 20 plus d’une fois sur deux. Si vous mesurez aussi les vitesses, il faut un peu plus de coups.',
     ],
   },
   trouble: [
-    '**Trop peu de coups :** continuez à tirer avec les deux. Plusieurs groupements comptent ensemble si chaque configuration a sa propre séance : choisissez {nav.sessions} au-dessus de la liste.',
-    '**Une taille n’est pas comparée :** la distance d’un groupement manque, ou n’est que suggérée. Indiquez-la ou confirmez-la en haut de ce groupement. Au-dessus du tableau, l’app dit lequel.',
-    '**Rien n’a de fond coloré :** une petite différence peut quand même exister. Plus de coups peuvent la montrer.',
+    '**Il y a trop peu de coups pour conclure.** Continuez à tirer avec les deux. Plusieurs groupements comptent ensemble si chaque configuration a sa propre séance : choisissez {nav.sessions} au-dessus de la liste.',
+    '**Une taille n’est pas comparée.** La distance d’un groupement manque, ou n’est que suggérée. Indiquez-la ou confirmez-la en haut de ce groupement. Au-dessus du tableau, Shotbook dit lequel.',
+    '**Rien n’est en couleur.** Une petite différence peut quand même exister. Plus de coups peuvent la montrer.',
   ],
 }

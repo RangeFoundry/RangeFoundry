@@ -4,8 +4,8 @@ import { type Guide, guideIds, guides, isGuideId, textParts } from '../src/index
 
 const textsOf = (g: Guide): string[] => [
   g.result,
-  ...g.steps.flatMap((s) => [s.text, s.see ?? '', ...(s.pictures ?? []).map((p) => p.caption)]),
-  ...(g.more ? [g.more.title, ...(g.more.pictures ?? []).map((p) => p.caption), ...g.more.points] : []),
+  ...g.steps.flatMap((s) => [s.text, s.note ?? '', s.see ?? '', ...(s.pictures ?? []).map((p) => p.caption ?? '')]),
+  ...(g.more ? [g.more.title, ...(g.more.pictures ?? []).map((p) => p.caption ?? ''), ...g.more.points] : []),
   ...g.trouble,
 ]
 const appWords = (text: string) => (text.match(/\{[^}]+\}|[+⋮✕↓]/g) ?? []).toSorted()
@@ -31,6 +31,11 @@ describe.each(guideIds)('the guide %s', (id) => {
 })
 
 describe('the texts', () => {
+  it('start each problem with bold words, which the page shows as its row', () => {
+    const all = Object.values(guides).flatMap((l) => Object.values(l.guides).flatMap((g) => g.trouble))
+    expect(all.filter((text) => !/^(?:\{[^}]+\} )?\*\*/.test(text))).toEqual([])
+  })
+
   it('make nothing sound easier than it is', () => {
     const all = Object.values(guides).flatMap((l) => Object.values(l.guides).flatMap(textsOf))
     expect(all.filter((text) => /\b(simply|just|einfach)\b/i.test(text))).toEqual([])

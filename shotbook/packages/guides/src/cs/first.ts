@@ -1,33 +1,62 @@
 import type { Guide } from '../index.ts'
 
 export const first: Guide = {
-  result: 'Jedna fotka papírového terče vám dá velikost skupiny.',
+  result: 'Vyfoťte papírový terč, zkontrolujte značky a víte, jak velká je vaše skupina.',
   steps: [
     {
-      text: 'Otevřete {nav.sessions} a klepněte na {camera.take} nebo {photo.choose}. Poprvé aplikace vysvětlí fotoaparát: klepněte na {continue} a pak ho povolte. Na počítači vyberte soubor s fotkou nebo ho přetáhněte na stránku. Když vyberete více fotek, z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla pořízena.',
+      text: 'Otevřete {nav.sessions} a klepněte na {camera.take}.',
+      note: 'Už fotku máte, nebo sedíte u počítače? Klepněte na {photo.choose}. Při prvním focení Shotbook vysvětlí, k čemu fotoaparát potřebuje: klepněte na {continue} a pak přístup povolte.',
+      pictures: [{ name: 'start' }],
     },
     {
-      text: 'Držte telefon rovně před terčem. Umístěte celý terč do obrysu a klepněte na kulaté tlačítko.',
-      see: 'svou fotku s kroužkem kolem každého zásahu, který aplikace našla.',
+      text: 'Umístěte celý terč do obrysu a klepněte na kulaté tlačítko.',
+      note: 'Držte telefon rovně před terčem. Při focení ze strany mohou rozměry vyjít špatně.',
+      see: 'svou fotku se značkou na každém zásahu, který Shotbook našel.',
+      pictures: [
+        { name: 'camera', caption: '**✓** celý terč, přímo zepředu' },
+        { name: 'cut', caption: '**✗** oříznutý' },
+        { name: 'angle', caption: '**✗** šikmo' },
+      ],
     },
     {
-      text: 'Porovnejte fotku s papírem. **Hledání zásahy přehlíží.** Klepněte na každý zásah bez kroužku. Čárkovaný kroužek se zatím nepočítá: klepněte na něj a pak na {photo.isHole} nebo {photo.deleteMark}.',
+      text: 'Klepněte na každý zásah, který nemá značku.',
+      note: 'Shotbook zásahy označí, ale některé přehlédne. Mějte proto papír vedle sebe, projděte své rány jednu po druhé a doplňte, co chybí.',
+      pictures: [{ name: 'missed' }],
+    },
+    {
+      text: 'Je některá značka čárkovaná? Klepněte na ni a rozhodněte.',
+      note: 'U té si Shotbook není jistý, proto se zatím nepočítá. Klepněte na {photo.isHole} nebo {photo.deleteMark}.',
       see: 'tolik značek, kolik jste vystřelili ran.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Podívejte se, co je u {setup.face}. Pokud to není váš terč, klepněte tam a vyberte svůj. Závisí na tom velikost skupiny.',
+      text: 'Nahoře zkontrolujte {setup.face}.',
+      note: 'Není to ten, na který jste stříleli? Klepněte na něj a vyberte svůj. Závisí na tom velikost skupiny.',
+      pictures: [{ name: 'face' }],
     },
     {
-      text: 'Klepněte na {photo.addShots 5}, se svým počtem. Když se aplikace zeptá na terč nebo měřítko, zkontrolujte je a potvrďte.',
+      text: 'Klepněte na {photo.addShots 5}.',
+      note: 'Na tlačítku uvidíte svůj počet ran. Když se Shotbook zeptá na terč nebo měřítko, zkontrolujte je a potvrďte.',
       see: 'svou skupinu s číslem u každé rány.',
+      pictures: [{ name: 'save' }],
     },
     {
-      text: 'Nahoře si přečtěte {stat.extremeSpread}. To je velikost vaší skupiny: vzdálenost dvou nejvzdálenějších ran, od středu ke středu.',
+      text: 'Nahoře si přečtěte {stat.extremeSpread}.',
+      note: 'To je velikost vaší skupiny: vzdálenost mezi středy dvou ran, které jsou od sebe nejdál.',
+      pictures: [{ name: 'result' }],
     },
   ],
+  more: {
+    title: 'Dobré vědět',
+    points: [
+      '**Na počítači** můžete fotku také přetáhnout na stránku.',
+      '**Více fotek?** Vyberte je najednou. Z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla fotka pořízena.',
+    ],
+  },
   trouble: [
-    '**Kroužek tam, kde zásah není:** vyberte {delete} a klepněte na kroužek.',
-    '**Terč nenalezen:** klepněte na {setup.face}, vyberte svůj a klepněte na {scale.fitFace}. Nebo použijte {scale.twoPoints}: klepněte na oba konce vzdálenosti, kterou znáte, třeba okraje papíru, a pak na záměrný bod. Zadejte délku a klepněte na {scale.use}.',
-    '**Bez fotky:** klepněte na {sessions.withoutPhoto} a {session.addGroup}, pak na místo každé rány. Na telefonu se střelbami je první tlačítko v nabídce ⋮.',
+    '**Je tam značka, ale žádný zásah.** Vyberte {delete} a pak klepněte na značku.',
+    '**Terč se nenašel.** Klepněte na {setup.face}, vyberte svůj a klepněte na {scale.fitFace}.',
+    '**Váš terč nesedí, nebo není v seznamu.** Použijte {scale.twoPoints}: klepněte na oba konce vzdálenosti, kterou znáte, třeba okraje papíru, a pak na svůj záměrný bod. Zadejte vzdálenost a klepněte na {scale.use}.',
+    '**Nemáte fotku.** Klepněte na {sessions.withoutPhoto} a {session.addGroup}, pak na místo každé rány. Na telefonu, kde už střelby jsou, najdete {sessions.withoutPhoto} v nabídce ⋮.',
   ],
 }

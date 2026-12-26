@@ -8,6 +8,12 @@ import { score } from './score.ts'
 import { velocities } from './velocities.ts'
 
 export const es: Guides = {
-  labels: { see: 'Verás:', trouble: 'Si no funciona', next: 'Siguiente guía:' },
+  labels: {
+    see: 'Verás:',
+    trouble: 'Si no funciona',
+    next: 'Siguiente guía',
+    start: '¿Es tu primera vez? Empieza por esta.',
+    others: 'O elige la que necesites',
+  },
   guides: { first, photo, velocities, numbers, compare, score, data },
 }

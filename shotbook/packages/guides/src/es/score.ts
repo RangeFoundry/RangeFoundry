@@ -4,37 +4,47 @@ export const score: Guide = {
   result: 'Shotbook suma tus puntos según las reglas de tu disciplina. No es un resultado oficial.',
   steps: [
     {
-      text: 'Abre una agrupación con disparos. Arriba, toca el recuadro con {setup.cartridge}, {setup.face} y {setup.distance}.',
+      text: 'Abre una agrupación con disparos y toca el recuadro de arriba.',
+      note: 'Es el que tiene {setup.cartridge}, {setup.face} y {setup.distance}. En una pantalla ancha, cada uno tiene su propio recuadro: sigue con {setup.discipline}.',
+      pictures: [{ name: 'setup' }],
     },
     {
       text: 'Toca {setup.discipline}, busca la tuya y elígela.',
       see: 'la distancia y el blanco de esta disciplina.',
     },
     {
-      text: 'Si has tirado así, toca {setup.useBoth}. Si no, elige tú {setup.face} y {setup.distance}. Elige también tu {setup.cartridge}.',
+      text: '¿Has tirado así? Toca {setup.useBoth}.',
+      note: 'Si no, elige tú el {setup.face} y la {setup.distance}. Elige también tu {setup.cartridge}.',
+      pictures: [{ name: 'offer' }],
     },
     {
-      text: 'En un teléfono, toca {done}. Baja, toca {group.statistics} y lee {stat.score}.',
-      see: 'el total y cómo se ha puntuado. En la lista {shots.title} están los puntos de cada disparo.',
+      text: 'Baja, toca {group.statistics} y lee {stat.score}.',
+      note: 'En un teléfono, toca antes {done}.',
+      see: 'el total y cómo se ha puntuado. En la lista de {shots.title} están los puntos de cada disparo.',
+      pictures: [{ name: 'score' }],
     },
   ],
   more: {
     title: 'Cómo cuenta un impacto',
     pictures: [
-      { name: 'touch', caption: '**Tocar,** casi siempre: la mejor zona que toca el impacto. Aquí 10.' },
+      {
+        name: 'touch',
+        caption: '**Tocar,** en la mayoría de las pruebas: la mejor zona que toca el impacto. Aquí 10.',
+      },
       { name: 'centre', caption: '**Centro:** la zona donde está el centro del impacto. Aquí 9.' },
-      { name: 'outward', caption: '**Hacia fuera:** la mejor zona alrededor de todo el impacto. Aquí 8.' },
+      { name: 'outward', caption: '**Impacto entero:** la mejor zona que rodea todo el impacto. Aquí 8.' },
     ],
     points: [
-      '**Las reglas** son las de tu disciplina en este blanco. Sin disciplina, son las de la prueba con la distancia más cercana.',
-      '**El tamaño del impacto** es el calibrador de la prueba si has elegido una disciplina; si no, el diámetro de la bala de tu cartucho. Si uno no se conoce, la app toma el otro.',
-      '**Varias zonas negras:** cada una tiene su centro y sus zonas. Los disparos en una zona de prueba y los excluidos no cuentan ni para la puntuación ni para la agrupación.',
-      '**Puntos enteros o décimas:** se cuenta como en tu disciplina, casi siempre en puntos enteros. Si cuentan los puntos enteros y el blanco permite décimas, la suma en décimas aparece al lado en pequeño. Si tu disciplina cuenta décimas, solo aparece esa suma. Una mosca (diez interior) no suma puntos.',
+      '**¿Qué reglas?** Las de tu disciplina en este blanco. Sin disciplina, las de la prueba con la distancia más cercana a la tuya.',
+      '**¿Qué tamaño tiene el impacto?** El del calibre de comprobación de la prueba si has elegido una disciplina; si no, el diámetro de la bala de tu cartucho. Si uno no se conoce, Shotbook toma el otro.',
+      '**¿Varias zonas negras?** Cada una tiene su centro y sus zonas. Los disparos en una zona negra de prueba y los excluidos no cuentan ni para la puntuación ni para la agrupación.',
+      '**¿Puntos enteros o décimas?** Se cuenta como en tu disciplina, casi siempre en puntos enteros. Si el blanco permite también décimas, la suma con décimas aparece al lado en pequeño. Si tu disciplina cuenta décimas, solo ves esa suma. Una mosca (diez interior) no da puntos adicionales.',
     ],
   },
   trouble: [
-    '**Tu blanco no está en la lista:** toca {setup.face} y luego {face.add}. Escribe el diámetro del 10, el intervalo y la zona negra. La aplicación lo guarda en este dispositivo y lo incluye en los archivos que guardas.',
-    '**Sin puntuación:** elige un blanco o confirma el sugerido. Algunos blancos necesitan también la {setup.distance} o la {setup.discipline}, indicada o confirmada. Las velocidades solas no puntúan.',
-    '**No se conoce el tamaño del impacto:** elige tu balín, o un cartucho con diámetro de bala.',
+    '**Shotbook pregunta si debe medir de nuevo los disparos.** Has elegido un blanco distinto al de antes. Si los disparos se midieron en una foto con las zonas del anterior, la puntuación ya no es correcta: toca {photo.again.action}. Si la foto no está en este dispositivo, haz una nueva.',
+    '**Tu blanco no está en la lista.** Toca {setup.face} y después {face.add}. Escribe el diámetro del 10, el diámetro añadido por zona y el de la zona negra. Shotbook lo guarda en este dispositivo y lo incluye en los archivos que guardas.',
+    '**No hay puntuación.** Elige un blanco o confirma el sugerido. Algunos blancos necesitan también la {setup.distance} o la {setup.discipline}, indicada o confirmada. Las velocidades solas no puntúan.',
+    '**No se conoce el tamaño del impacto.** Elige tu balín, o un cartucho con diámetro de bala.',
   ],
 }

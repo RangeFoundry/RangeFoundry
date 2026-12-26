@@ -4,30 +4,39 @@ export const velocities: Guide = {
   result: 'Rychlosti z chronografu jsou ve vaší skupině, s průměrem a směrodatnou odchylkou.',
   steps: [
     {
-      text: 'Otevřete svou skupinu. Pokud ještě žádnou nemáte, klepněte na {sessions.withoutPhoto} a pak na {session.addGroup}. Na telefonu se střelbami je první tlačítko v nabídce ⋮.',
+      text: 'Otevřete svou skupinu.',
+      note: 'Ještě žádnou nemáte? Klepněte na {sessions.withoutPhoto} a pak na {session.addGroup}. Na telefonu, kde už střelby jsou, najdete {sessions.withoutPhoto} v nabídce ⋮.',
     },
     {
       text: 'Sjeďte dolů, klepněte na {velocities.title} a pak na {import.action}.',
+      pictures: [{ name: 'velocities' }],
     },
     {
-      text: 'Klepněte na {import.open} a vyberte soubor z chronografu. Nebo zkopírujte sloupec nebo řádek s rychlostmi a vložte ho pod {import.paste}.',
-      see: 'seznam rychlostí, každou se zaškrtnutím.',
+      text: 'Klepněte na {import.open} a vyberte soubor z chronografu.',
+      note: 'Nebo zkopírujte sloupec či řádek s rychlostmi a vložte ho pod {import.paste}.',
+      see: 'seznam rychlostí, u každé zaškrtnutí.',
+      pictures: [{ name: 'import' }],
     },
     {
-      text: 'Pokud u {import.unit} není nic vybráno, vyberte jednotku, kterou ukazuje chronograf.',
+      text: 'Zkontrolujte údaj {import.unit}.',
+      note: 'Pokud není vybraná žádná, vyberte tu, kterou ukazuje váš chronograf.',
     },
     {
-      text: 'Porovnejte průměr s chronografem. Zrušte zaškrtnutí u všeho, co nebyla vaše rána.',
+      text: 'Zrušte zaškrtnutí u všeho, co nebyla vaše rána.',
+      note: 'Pak porovnejte průměr s chronografem. Tak si ověříte, že se všechny rychlosti převzaly správně.',
       see: 'stejný průměr. Směrodatná odchylka může být o něco větší, protože ji některé přístroje počítají jinak.',
+      pictures: [{ name: 'ticks' }],
     },
     {
-      text: 'Klepněte na {import.add 5}, se svým počtem.',
+      text: 'Klepněte na {import.add 5}.',
+      note: 'Na tlačítku uvidíte svůj počet rychlostí.',
       see: 'seznam ve své skupině a hodnoty v části {group.statistics}.',
+      pictures: [{ name: 'mean' }],
     },
   ],
   trouble: [
-    '**Tabulku nebo soubor FIT** aplikace nepřečte. Uložte je jako CSV, nebo zkopírujte sloupec.',
-    '**Aplikace se ptá, co znamená čárka:** vyberte odpověď, která odpovídá displeji chronografu.',
-    '**Žádný soubor:** napište rychlosti do pole pod {velocities.title}, oddělené mezerou.',
+    '**Máte tabulku nebo soubor FIT.** Ty Shotbook nepřečte. Uložte je jako CSV, nebo zkopírujte sloupec.',
+    '**Shotbook se ptá, co znamená čárka.** Vyberte odpověď, která odpovídá displeji vašeho chronografu.',
+    '**Nemáte vůbec žádný soubor.** Napište rychlosti do pole pod {velocities.title} a oddělte je mezerou.',
   ],
 }

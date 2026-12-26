@@ -4,18 +4,24 @@ export const score: Guide = {
   result: 'Shotbook adds up your rings by the rules of your discipline. This is not an official result.',
   steps: [
     {
-      text: 'Open a group with shots. At the top, tap the box with {setup.cartridge}, {setup.face} and {setup.distance}.',
+      text: 'Open a group with shots and tap the box at the top.',
+      note: 'It is the one with {setup.cartridge}, {setup.face} and {setup.distance}. On a wide screen, each has a box of its own: go on with {setup.discipline}.',
+      pictures: [{ name: 'setup' }],
     },
     {
       text: 'Tap {setup.discipline}, search for yours and choose it.',
       see: 'the distance and the target face of this discipline.',
     },
     {
-      text: 'If that is what you shot, tap {setup.useBoth}. If not, choose {setup.face} and {setup.distance} yourself. Choose your {setup.cartridge} too.',
+      text: 'Is that what you shot? Tap {setup.useBoth}.',
+      note: 'If not, choose {setup.face} and {setup.distance} yourself. Choose your {setup.cartridge} too.',
+      pictures: [{ name: 'offer' }],
     },
     {
-      text: 'On a phone, tap {done}. Scroll down, tap {group.statistics} and read {stat.score}.',
+      text: 'Scroll down, tap {group.statistics} and read {stat.score}.',
+      note: 'On a phone, tap {done} first.',
       see: 'the total, and how it was scored. The list under {shots.title} has the rings of each shot.',
+      pictures: [{ name: 'score' }],
     },
   ],
   more: {
@@ -26,15 +32,16 @@ export const score: Guide = {
       { name: 'outward', caption: '**Outward:** the best ring around the whole hole. Here 8.' },
     ],
     points: [
-      '**The rules** are those of your discipline on this face. Without one, they are those of the event nearest to your distance.',
-      '**The hole size** is the scoring gauge of the event if you chose a discipline, else the bullet diameter of your cartridge. If one is unknown, the app takes the other.',
-      '**Several bulls:** each one has its own centre and rings. Shots on a sighting bull and excluded shots count neither for the score nor for the group.',
-      '**Whole rings or tenths:** the score counts the way your discipline does, mostly in whole rings. If whole rings count and the target face allows tenths, the sum in tenths stands beside the score in small type. If your discipline counts tenths, only that sum is shown. An inner ten adds no points.',
+      '**Which rules?** Those of your discipline on this face. Without a discipline, those of the event nearest to your distance.',
+      '**How large is the hole?** As large as the scoring gauge of the event if you chose a discipline, else as the bullet diameter of your cartridge. If one is unknown, Shotbook takes the other.',
+      '**Several bulls?** Each one has its own centre and rings. Shots on a sighting bull and excluded shots count neither for the score nor for the group.',
+      '**Whole rings or tenths?** The score counts the way your discipline does, mostly in whole rings. If the target face allows tenths too, their sum stands beside the score in small type. If your discipline counts tenths, you see only that sum. An inner ten adds no points.',
     ],
   },
   trouble: [
-    '**Your target is not in the list:** tap {setup.face}, then {face.add}. Enter the diameter of the 10, the step and the black. The app keeps it on this device and puts it in the files you save.',
-    '**No score:** choose a target face or confirm the suggested one. Some faces also need the {setup.distance} or the {setup.discipline}, set or confirmed. Velocities alone have no score.',
-    '**The hole size is unknown:** choose your air gun pellet, or a cartridge with a bullet diameter.',
+    '**Shotbook asks whether to measure the shots again.** You chose another target face than before. If the shots were measured on a photo by the rings of the old one, their score is now wrong: tap {photo.again.action}. If the photo is not on this device, take a new one.',
+    '**Your target is not in the list.** Tap {setup.face}, then {face.add}. Enter the diameter of the 10, the step and the black. Shotbook keeps it on this device and puts it in the files you save.',
+    '**There is no score.** Choose a target face or confirm the suggested one. Some faces also need the {setup.distance} or the {setup.discipline}, set or confirmed. Velocities alone have no score.',
+    '**The hole size is unknown.** Choose your air gun pellet, or a cartridge with a bullet diameter.',
   ],
 }

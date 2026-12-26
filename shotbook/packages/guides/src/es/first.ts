@@ -1,33 +1,62 @@
 import type { Guide } from '../index.ts'
 
 export const first: Guide = {
-  result: 'Una foto de tu blanco de papel te da el tamaño de tu agrupación.',
+  result: 'Fotografía tu blanco de papel, revisa las marcas y ya sabes el tamaño de tu agrupación.',
   steps: [
     {
-      text: 'Abre {nav.sessions} y toca {camera.take} o {photo.choose}. La primera vez, la app explica la cámara: toca {continue} y después permítela. En un ordenador, elige un archivo de foto o suéltalo en la página. Si eliges varias fotos, cada una se convierte en una agrupación, en la sesión del día en que se hizo.',
+      text: 'Abre {nav.sessions} y toca {camera.take}.',
+      note: '¿Ya tienes una foto o estás en un ordenador? Toca {photo.choose}. La primera vez, Shotbook explica para qué usa la cámara: toca {continue} y después da permiso.',
+      pictures: [{ name: 'start' }],
     },
     {
-      text: 'Sostén el teléfono recto delante del blanco. Encaja el blanco entero en el contorno y toca el botón redondo.',
-      see: 'tu foto, con un círculo alrededor de cada impacto que la app ha encontrado.',
+      text: 'Encaja el blanco entero en el contorno y toca el botón redondo.',
+      note: 'Sostén el teléfono recto delante del blanco. De lado, las medidas pueden salir mal.',
+      see: 'tu foto, con una marca en cada impacto que Shotbook ha encontrado.',
+      pictures: [
+        { name: 'camera', caption: '**✓** blanco entero, de frente' },
+        { name: 'cut', caption: '**✗** cortado' },
+        { name: 'angle', caption: '**✗** de lado' },
+      ],
     },
     {
-      text: 'Compara la foto con tu papel. **A la búsqueda se le escapan impactos.** Toca cada impacto sin círculo. Un círculo discontinuo aún no cuenta: tócalo y después {photo.isHole} o {photo.deleteMark}.',
+      text: 'Toca cada impacto que no tenga marca.',
+      note: 'Shotbook marca los impactos, pero se le escapan algunos. Así que ten el papel a tu lado, repasa tus disparos uno por uno y añade los que falten.',
+      pictures: [{ name: 'missed' }],
+    },
+    {
+      text: '¿Hay una marca con línea discontinua? Tócala y decide.',
+      note: 'Aquí Shotbook no está seguro, así que la marca aún no cuenta. Toca {photo.isHole} o {photo.deleteMark}.',
       see: 'tantas marcas como disparos has hecho.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Mira qué pone en {setup.face}. Si no es el blanco al que has tirado, tócalo y elige el tuyo. El tamaño de la agrupación depende de eso.',
+      text: 'Comprueba qué pone arriba en {setup.face}.',
+      note: '¿No es el blanco al que has tirado? Tócalo y elige el tuyo. El tamaño de tu agrupación depende de eso.',
+      pictures: [{ name: 'face' }],
     },
     {
-      text: 'Toca {photo.addShots 5}, con tu propio número. Si la app pregunta por el blanco o la escala, compruébalo y di que sí.',
+      text: 'Toca {photo.addShots 5}.',
+      note: 'En tu botón aparece tu propio número. Si Shotbook pregunta por el blanco o la escala, compruébalo y di que sí.',
       see: 'tu agrupación, con un número junto a cada disparo.',
+      pictures: [{ name: 'save' }],
     },
     {
-      text: 'Lee arriba {stat.extremeSpread}. Ese es el tamaño de tu agrupación: la distancia entre los dos disparos más alejados, de centro a centro.',
+      text: 'Lee {stat.extremeSpread} arriba.',
+      note: 'Ese es el tamaño de tu agrupación: la distancia entre los dos disparos más alejados, de centro a centro.',
+      pictures: [{ name: 'result' }],
     },
   ],
+  more: {
+    title: 'Conviene saberlo',
+    points: [
+      '**En un ordenador** también puedes soltar la foto en la página.',
+      '**¿Varias fotos?** Elígelas juntas. Cada una se convierte en una agrupación propia, en la sesión del día en que se hizo.',
+    ],
+  },
   trouble: [
-    '**Un círculo donde no hay impacto:** elige {delete} y toca el círculo.',
-    '**No se encuentra el blanco:** toca {setup.face}, elige el tuyo y toca {scale.fitFace}. O usa {scale.twoPoints}: toca los dos extremos de una distancia que conozcas, como un borde del papel, y después tu punto de puntería. Escribe la distancia y toca {scale.use}.',
-    '**Sin foto:** toca {sessions.withoutPhoto} y {session.addGroup}, y después el lugar de cada disparo. En un teléfono con sesiones, el primero está en el menú ⋮.',
+    '**Hay una marca, pero ningún impacto.** Elige {delete} y toca la marca.',
+    '**No se ha encontrado ningún blanco.** Toca {setup.face}, elige el tuyo y toca {scale.fitFace}.',
+    '**Tu blanco no encaja o no está en la lista.** Usa {scale.twoPoints}: toca los dos extremos de una distancia que conozcas, como un borde del papel, y después tu punto de puntería. Escribe la distancia y toca {scale.use}.',
+    '**No tienes ninguna foto.** Toca {sessions.withoutPhoto} y {session.addGroup}, y después el lugar de cada disparo. En un teléfono, si ya tienes sesiones, {sessions.withoutPhoto} está en el menú ⋮.',
   ],
 }

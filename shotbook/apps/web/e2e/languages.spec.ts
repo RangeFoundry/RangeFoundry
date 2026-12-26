@@ -8,6 +8,7 @@ import {
   loadFederations,
   loadTargetFaces,
 } from '@rangefoundry/range-catalog'
+import { guides } from '@rangefoundry/shotbook-guides'
 import { type Language, languageNames, loadTranslate, type Translate } from '@rangefoundry/shotbook-texts'
 import { privacyPolicies } from '@rangefoundry/shotbook-texts/privacy'
 import type { Texts } from '../../../packages/texts/src/text.ts'
@@ -80,9 +81,14 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
   const months = Array.from({ length: 12 }, (_, m) =>
     new Date(2026, m, 1).toLocaleDateString(language, { day: 'numeric', month: 'long' }).replace(/^1\.? /, ''),
   )
+  const { labels, guides: ofLanguage } = guides[language]
   const country = new Intl.DisplayNames([language], { type: 'region' })
   const countries = federations.flatMap((f) => (f.country === 'international' ? [] : [country.of(f.country) ?? '']))
   const data = [
+    // the words of the list of guides
+    labels.start,
+    labels.others,
+    ...Object.values(ofLanguage).map((g) => g.result),
     // before a number of the catalogue can match a part of them
     ...Object.values(imprint),
     '1.json',

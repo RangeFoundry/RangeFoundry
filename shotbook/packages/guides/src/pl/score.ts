@@ -4,37 +4,51 @@ export const score: Guide = {
   result: 'Shotbook sumuje Twoje punkty według zasad Twojej konkurencji. To nie jest oficjalny wynik.',
   steps: [
     {
-      text: 'Otwórz grupę ze strzałami. Na górze stuknij pole {setup.cartridge}, {setup.face} i {setup.distance}.',
+      text: 'Otwórz grupę ze strzałami i stuknij pole na górze.',
+      note: 'To pole z napisami {setup.cartridge}, {setup.face} i {setup.distance}. Na szerokim ekranie każda z tych wartości ma osobne pole: przejdź do pola {setup.discipline}.',
+      pictures: [{ name: 'setup' }],
     },
     {
       text: 'Stuknij {setup.discipline}, znajdź swoją i wybierz ją.',
       see: 'odległość i tarczę tej konkurencji.',
     },
     {
-      text: 'Jeśli tak było, stuknij {setup.useBoth}. Jeśli nie, wybierz {setup.face} i {setup.distance} samodzielnie. Wybierz też swój {setup.cartridge}.',
+      text: 'Zgadza się? Stuknij {setup.useBoth}.',
+      note: 'Jeśli nie, ustaw samodzielnie pola {setup.face} i {setup.distance}. Wybierz też swój {setup.cartridge}.',
+      pictures: [{ name: 'offer' }],
     },
     {
-      text: 'W telefonie stuknij {done}. Przewiń w dół, stuknij {group.statistics} i odczytaj {stat.score}.',
-      see: 'sumę i sposób liczenia. Lista {shots.title} podaje punkty każdego strzału.',
+      text: 'Przewiń w dół, stuknij {group.statistics} i odczytaj {stat.score}.',
+      note: 'W telefonie najpierw stuknij {done}.',
+      see: 'sumę i sposób liczenia. Lista pod {shots.title} podaje punkty każdego strzału.',
+      pictures: [{ name: 'score' }],
     },
   ],
   more: {
     title: 'Jak liczy się przestrzelina',
     pictures: [
-      { name: 'touch', caption: '**Dotknięcie,** zwykle: najlepszy pierścień, którego dotyka przestrzelina. Tu 10.' },
+      {
+        name: 'touch',
+        caption:
+          '**Dotknięcie,** w większości konkurencji: najwyżej punktowany pierścień, którego dotyka przestrzelina. Tu 10.',
+      },
       { name: 'centre', caption: '**Środek:** pierścień, w którym leży środek przestrzeliny. Tu 9.' },
-      { name: 'outward', caption: '**Na zewnątrz:** najlepszy pierścień wokół całej przestrzeliny. Tu 8.' },
+      {
+        name: 'outward',
+        caption: '**Cała przestrzelina:** najwyżej punktowany pierścień, który obejmuje ją w całości. Tu 8.',
+      },
     ],
     points: [
-      '**Zasady** to te, które Twoja konkurencja ma dla tej tarczy. Bez wybranej konkurencji obowiązuje ta o najbliższej odległości.',
-      '**Rozmiar przestrzeliny** to kalibromierz konkurencji, jeśli ją wybierzesz, a w innym razie średnica pocisku Twojego naboju. Gdy jedno nie jest znane, aplikacja bierze drugie.',
-      '**Kilka czarnych pól:** każde ma własny środek i pierścienie. Strzały na polu próbnym i strzały wykluczone nie liczą się ani do wyniku, ani do grupy.',
-      '**Pełne punkty czy dziesiętne:** liczy się tak jak w Twojej konkurencji, najczęściej w pełnych punktach. Jeśli liczą się pełne punkty, a tarcza pozwala na wartości dziesiętne, suma z dziesiętnymi jest podana obok małym drukiem. Jeśli Twoja konkurencja liczy wartości dziesiętne, podana jest tylko ta suma. Wewnętrzna dziesiątka nie dodaje punktów.',
+      '**Które zasady?** Zasady Twojej konkurencji dla tej tarczy. Bez wybranej konkurencji obowiązują zasady tej, której odległość jest najbliższa Twojej.',
+      '**Jak duża jest przestrzelina?** Taka jak kalibromierz konkurencji, jeśli ją wybierzesz, a w innym razie taka jak średnica pocisku Twojego naboju. Gdy jedno nie jest znane, Shotbook bierze drugie.',
+      '**Kilka czarnych pól?** Każde ma własny środek i pierścienie. Strzały na polu próbnym i strzały wykluczone nie liczą się ani do wyniku, ani do grupy.',
+      '**Pełne punkty czy dziesiętne?** Liczy się tak jak w Twojej konkurencji, najczęściej w pełnych punktach. Jeśli tarcza pozwala też na wartości dziesiętne, ich suma jest podana obok małym drukiem. Jeśli Twoja konkurencja liczy wartości dziesiętne, widzisz tylko tę sumę. Wewnętrzna dziesiątka nie dodaje punktów.',
     ],
   },
   trouble: [
-    '**Twojej tarczy nie ma na liście:** stuknij {setup.face}, potem {face.add}. Wpisz średnicę dziesiątki, odstęp i czarne pole. Aplikacja zachowa ją na tym urządzeniu i doda do zapisywanych plików.',
-    '**Brak punktów:** wybierz tarczę albo potwierdź sugerowaną. Niektóre tarcze wymagają też pola {setup.distance} lub {setup.discipline}, ustawionego lub potwierdzonego. Same prędkości nie dają punktów.',
-    '**Nieznany rozmiar przestrzeliny:** wybierz swój śrut albo nabój ze średnicą pocisku.',
+    '**Shotbook pyta, czy zmierzyć strzały ponownie.** Wybrana jest inna tarcza niż wcześniej. Jeśli strzały zmierzono na zdjęciu według pierścieni poprzedniej, punkty są teraz błędne: stuknij {photo.again.action}. Jeśli zdjęcia nie ma na tym urządzeniu, zrób nowe.',
+    '**Twojej tarczy nie ma na liście.** Stuknij {setup.face}, a potem {face.add}. Wpisz średnicę dziesiątki, o ile szerszy jest każdy pierścień, i średnicę czarnego pola. Shotbook zachowa ją na tym urządzeniu i doda do zapisywanych plików.',
+    '**Nie ma punktów.** Wybierz tarczę albo potwierdź proponowaną. Przy niektórych tarczach trzeba też ustawić lub potwierdzić pole {setup.distance} lub {setup.discipline}. Same prędkości nie dają punktów.',
+    '**Rozmiar przestrzeliny jest nieznany.** Wybierz swój śrut albo nabój ze średnicą pocisku.',
   ],
 }

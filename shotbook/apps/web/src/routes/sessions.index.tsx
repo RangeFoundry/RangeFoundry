@@ -1,4 +1,4 @@
-import { Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Anchor, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import { SessionList, useText } from '@rangefoundry/range-ui'
@@ -21,6 +21,7 @@ import type { Action } from '../ActionMenu.tsx'
 import { blankSession } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
+import { useInstall } from '../InstallButton.tsx'
 import { isHomeScreenApp } from '../install-way.ts'
 import { LegalLinks } from '../LegalLinks.tsx'
 import { type Late, latePart } from '../late.ts'
@@ -133,7 +134,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     found.length === 0 ? t('picker.nothingFound') : t('sessions.found', { n: found.length, all: sessions.length })
   return (
     <>
-      {parts && parts !== 'failed' && <parts.InstallHint />}
+      {parts && parts !== 'failed' && <parts.InstallCard />}
       {parts === 'failed' && <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
@@ -215,6 +216,26 @@ function PhoneHead({ parts, actions }: { parts: ListActions; actions: Action[] }
   )
 }
 
+/** On an iPhone or iPad before the first session: the app on the Home Screen starts empty, so it is best put there first. */
+function HomeScreenFirst(): ReactElement | null {
+  const t = useText()
+  const { way, start, steps } = useInstall()
+  if (way !== 'share-menu') return null
+  return (
+    <div>
+      <Text size="sm" c="dimmed">
+        {t('install.first')}
+      </Text>
+      <div className="link-line">
+        <Anchor component="button" type="button" size="sm" onClick={start}>
+          {t('install.how')}
+        </Anchor>
+      </div>
+      {steps}
+    </div>
+  )
+}
+
 /** Without a session: where to start, and what the app does. */
 function FirstStart(props: {
   onStart: ComponentProps<typeof PhotoField>['onStart']
@@ -229,6 +250,7 @@ function FirstStart(props: {
       <Text size="sm" c="dimmed">
         {t('sessions.photoStays')}
       </Text>
+      <HomeScreenFirst />
       <Group gap="xs">
         <Button variant="default" onClick={() => void open()}>
           {t('file.open')}

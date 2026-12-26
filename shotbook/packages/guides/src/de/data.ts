@@ -4,34 +4,39 @@ export const data: Guide = {
   result: 'Deine Sitzungen liegen in einer Datei, und du kannst sie auf ein anderes Gerät mitnehmen.',
   steps: [
     {
-      text: 'Deine Sitzungen sind in diesem Browser, auf diesem Gerät. Es gibt kein Konto, also hat auch niemand sonst eine Kopie.',
-    },
-    {
-      text: 'Öffne {nav.sessions} und tippe auf {file.save}. Am Telefon steht das im Menü ⋮ neben dem Titel. Mach das nach jedem Tag auf dem Schießstand.',
+      text: 'Öffne {nav.sessions} und tippe auf {file.save}. Mach das nach jedem Tag auf dem Schießstand.',
+      note: 'Deine Sitzungen sind nur in diesem Browser, auf diesem Gerät. Es gibt kein Konto, also hat auch niemand sonst eine Kopie. Auf dem Telefon findest du {file.save} im Menü ⋮ neben dem Titel.',
       see: 'eine Datei, deren Name auf .shotbook.json endet.',
+      pictures: [{ name: 'menu' }],
     },
     {
-      text: 'Öffne Shotbook auf dem anderen Gerät, tippe auf {file.open} und wähle diese Datei. Am Telefon mit Sitzungen steht auch das im Menü ⋮. **Eine Datei mit mehreren Sitzungen ersetzt die auf dem Gerät,** sichere diese also vorher.',
+      text: 'Öffne Shotbook auf einem anderen Gerät, tippe auf {file.open} und wähle diese Datei.',
+      note: '**Eine Datei mit mehreren Sitzungen ersetzt die auf dem Gerät,** sichere diese also vorher. Hast du auf dem Telefon schon Sitzungen, findest du auch {file.open} im Menü ⋮.',
+      pictures: [{ name: 'transfer' }],
     },
     {
-      text: 'Für eine einzelne Sitzung tippe daneben auf ⋮ und dann auf {session.saveFile}. Am Computer ist das der Pfeil ↓ daneben. {file.open} fügt eine Datei mit einer Sitzung zu denen auf dem anderen Gerät hinzu.',
+      text: 'Willst du nur eine Sitzung sichern, tippe daneben auf ⋮ und dann auf {session.saveFile}.',
+      note: 'Am Computer ist das der Pfeil ↓ daneben. Öffnest du auf dem anderen Gerät mit {file.open} eine Datei mit nur einer Sitzung, kommt sie zu den Sitzungen dort hinzu.',
+      pictures: [{ name: 'session' }],
     },
     {
-      text: 'Leg Shotbook auf dem iPhone oder iPad auf den Home-Bildschirm: Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“. **Safari kann deine Sitzungen löschen, wenn du eine Woche nicht da warst.** Bei der App auf dem Home-Bildschirm macht es das nicht. Sie ist am Anfang leer, öffne deine Datei also dort.',
+      text: 'Leg Shotbook auf dem iPhone oder iPad auf den Home-Bildschirm.',
+      note: '**Safari kann deine Sitzungen löschen, wenn du Shotbook eine Woche nicht besuchst.** Bei Shotbook auf dem Home-Bildschirm macht Safari das nicht. Öffne Shotbook in Safari, tippe oben (das Telefon mit dem Pfeil) oder unter {nav.settings} auf {install.action} und folge den Schritten. Auf dem Home-Bildschirm ist Shotbook am Anfang leer, öffne also deine Datei darin.',
+      pictures: [{ name: 'homeScreen' }],
     },
   ],
   more: {
     title: 'Gut zu wissen',
     points: [
-      '**Offline:** Nach deinem ersten Besuch öffnet sich Shotbook ohne Verbindung. Die Lochsuche für Fotos lädt einmal: von selbst, kurz nachdem die App offen ist, oder mit deinem ersten Foto.',
+      '**Offline?** Nach deinem ersten Besuch öffnet sich Shotbook auch ohne Verbindung. Die Lochsuche für Fotos wird einmal geladen: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto.',
       '**Willst du jemandem ein Ergebnis zeigen,** öffne die Gruppe, tippe oben auf ⋮ und dann auf {result.picture}.',
       '**Fotos sind nicht in der Datei.** Sie bleiben auf dem Gerät, auf dem du sie gemacht hast.',
-      '**Ein älteres Shotbook** ersetzt alle seine Sitzungen, auch durch eine Datei mit nur einer. Aktualisiere es vorher.',
+      '**Eine ältere Version von Shotbook** ersetzt alle ihre Sitzungen, auch wenn die Datei nur eine enthält. Aktualisiere Shotbook dort vorher.',
     ],
   },
   trouble: [
-    '{save.notSaved} **steht oben:** Tippe auf {save.toFile}, bevor du die Seite schließt.',
-    '**Ein privates Fenster oder ein Browser, der Websitedaten blockiert,** behält nichts. Sichere eine Datei, bevor du es schließt.',
-    '**Du löschst die Browserdaten:** Damit sind auch deine Sitzungen weg. Sichere vorher eine Datei.',
+    '{save.notSaved} **steht oben.** Tippe auf {save.toFile}, bevor du die Seite schließt.',
+    '**Du nutzt ein privates Fenster oder einen Browser, der Websitedaten blockiert.** Dort bleibt nichts gespeichert. Sichere eine Datei, bevor du das Fenster schließt.',
+    '**Du willst die Browserdaten löschen.** Damit sind auch deine Sitzungen weg. Sichere vorher eine Datei.',
   ],
 }
