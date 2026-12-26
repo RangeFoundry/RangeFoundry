@@ -193,11 +193,23 @@ for (const { name, faceId, shots, words, colours } of [
       { x: 0.186, y: -0.15 },
     ],
     words: 'Shots: 5. Extreme spread: 13.43 mm. Each shot is measured from its own bull. 14 November 2026.',
-    // of its 550 mm: the last shot, and a disc that has none
+    // 550 mm around its figures: the last shot, and a disc that has none
     colours: [
-      { x: 535, y: 479, blue: true },
-      { x: 229, y: 867, blue: false },
+      { x: 535, y: 493, blue: true },
+      { x: 229, y: 881, blue: false },
     ],
+  },
+  {
+    name: 'a sheet of several bulls with a shot beside it, which the picture names,',
+    faceId: 'wrabf-50m',
+    shots: [
+      { x: -0.09, y: 0.112 },
+      { x: -0.036, y: 0.109 },
+      { x: -0.0926, y: 0.25 },
+    ],
+    words:
+      'Shots: 3. Extreme spread: 141.01 mm. 1 shot lies outside the view. Under 5 shots: sizes are rough. Each shot is measured from its own bull. 14 November 2026.',
+    colours: [],
   },
   {
     name: 'a group without a target face',

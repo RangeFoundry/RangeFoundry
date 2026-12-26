@@ -1,8 +1,18 @@
 /** The result of a group as one picture, to show it to somebody: made on this device from what the screen shows, and passed on only by the user. */
 import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
-import type { TargetFace } from '@rangefoundry/range-catalog'
-import { forSizes, hasBulls, type OverlayKey, shown, TargetView, useTargetZoom, useText } from '@rangefoundry/range-ui'
+import {
+  forSizes,
+  hasBulls,
+  type OverlayKey,
+  shotsOutside,
+  shown,
+  TargetView,
+  type TargetViewProps,
+  useOncePressed,
+  useTargetZoom,
+  useText,
+} from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
 import type { GroupStats } from '@rangefoundry/session-stats'
 import { addEnglish, enResult } from '@rangefoundry/shotbook-texts'
@@ -44,18 +54,20 @@ const unseen: CSSProperties & Record<`--${string}`, string> = {
 }
 
 /** The words of the picture; the names, the place and the notes stay out of it. */
-function useWords({ session, group, stats, faceOpen }: ResultPictureProps, face: TargetFace | undefined): ResultWords {
+function useWords({ session, group, stats, faceOpen }: ResultPictureProps, target: TargetViewProps): ResultWords {
   const t = useText()
   const display = forSizes(useSettings().display)
   const setup = useSetupText()({
     ...(group.cartridgeId !== undefined && { cartridgeId: group.cartridgeId }),
     ...(group.distance !== undefined && { distance: group.distance }),
   })
+  const outside = shotsOutside(target)
   const { shotCount, excludedCount, sighterCount, extremeSpread: size, smallSample } = stats
   const shots = { label: t('stat.shots'), value: `${shotCount}` }
   const uncounted = [
     ...(excludedCount > 0 ? [t('stat.excludedCount', { n: excludedCount })] : []),
     ...(sighterCount > 0 ? [t('stat.sighters', { n: sighterCount })] : []),
+    ...(outside > 0 ? [t('target.outside', { n: outside })] : []),
   ]
   const about = [...(setup ? [setup] : []), dayText(session.date, display.language)]
   if (!size) return { values: [shots], marks: uncounted, about }
@@ -72,7 +84,7 @@ function useWords({ session, group, stats, faceOpen }: ResultPictureProps, face:
       ...uncounted,
       ...(smallSample ? [t('stat.smallSample')] : []),
       // else the shots on the picture lie further apart than it says
-      ...(hasBulls(face) ? [t(faceOpen ? 'stat.faceOpen' : 'result.ownBull')] : []),
+      ...(hasBulls(target.face) ? [t(faceOpen ? 'stat.faceOpen' : 'result.ownBull')] : []),
     ],
     about,
   }
@@ -157,9 +169,25 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
   const [whole, near] = [useTargetZoom([], face), useTargetZoom(group.shots, face)]
   // near its shots a drawn sheet of several bulls would be cut through them; a photo may show one bull alone
   const zoom = look.zoom.isWhole || (hasBulls(face) && !(photo && onPhoto)) ? whole : near
-  const words = useWords(props, face)
+  const target: TargetViewProps = {
+    label: '',
+    // the part that the screen of the group shows, not all of a large paper; nothing here takes a tap
+    mode: 'look',
+    display,
+    face,
+    photo: onPhoto ? photo : undefined,
+    // without the dot of a cold-bore shot, which nobody who gets the picture knows
+    shots: group.shots.map(({ coldBore: _, ...shot }) => shot),
+    aim: group.aim,
+    stats,
+    // who gets the picture has no words for the other lines; on several bulls each shot was aimed at its own
+    show: show.filter((key) => key === 'numbers' || key === 'extremeSpread' || (key === 'aim' && !hasBulls(face))),
+    zoom,
+  }
+  const words = useWords(props, target)
   const { ref, file, src, failed } = usePicture(words, `shotbook-${session.date}.jpg`)
   const { canShare, share, notShared } = useShare(file)
+  const { onClickCapture } = useOncePressed()
   return (
     <Stack gap="sm">
       {photo && (
@@ -179,7 +207,7 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
           {t('result.notShared')}
         </Text>
       )}
-      <Group gap="xs" grow preventGrowOverflow={false}>
+      <Group gap="xs" grow preventGrowOverflow={false} onClickCapture={onClickCapture}>
         {canShare && (
           <Button {...wrapping} onClick={() => void share()}>
             {t('result.share')}
@@ -189,6 +217,7 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
           {...wrapping}
           variant={canShare ? 'default' : 'filled'}
           disabled={!file}
+          data-once
           onClick={() => file && download(file, file.name, file.type)}
         >
           {t('result.save')}
@@ -198,19 +227,7 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
         {t('result.private')}
       </Text>
       <div ref={ref} style={unseen}>
-        <TargetView
-          label=""
-          display={display}
-          face={face}
-          photo={onPhoto ? photo : undefined}
-          // without the dot of a cold-bore shot, which nobody who gets the picture knows
-          shots={group.shots.map(({ coldBore: _, ...shot }) => shot)}
-          aim={group.aim}
-          stats={stats}
-          // who gets the picture has no words for the other lines
-          show={show.filter((key) => ['numbers', 'aim', 'extremeSpread'].includes(key))}
-          zoom={zoom}
-        />
+        <TargetView {...target} />
       </div>
     </Stack>
   )
