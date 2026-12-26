@@ -319,15 +319,30 @@ html {
 /* the target as high as the screen leaves it: all else on the first screen is about so high */
 .group-grid {
   --target-height: max(13rem, calc(100dvh - 36.25rem));
+  /* on a phone the photo comes first: over it stand the title, one to three lines and the tools */
+  --over-photo: 26rem;
 }
 
-/* on a phone the photo comes first: over it stand the title, one or two lines and the tools */
+/* a lower screen has the room of the way back for the third line */
+@media (max-width: 30em) and (min-height: 40.01em) {
+  .group-grid {
+    --over-photo: 27.25rem;
+  }
+}
+
+/* the title takes one more here */
+@media (max-width: 24em) and (min-height: 40.01em) {
+  .group-grid {
+    --over-photo: 29.25rem;
+  }
+}
+
 .group-grid:has(.photo-check) {
-  --target-height: max(13rem, calc(100dvh - 26rem));
+  --target-height: max(13rem, calc(100dvh - var(--over-photo)));
 }
 
 .group-grid:has(.photo-needs) {
-  --target-height: max(13rem, calc(100dvh - 29.75rem));
+  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 3.75rem));
 }
 
 .page-head-tight {
@@ -1371,12 +1386,8 @@ g:focus:not(:focus-visible) {
   pointer-events: auto;
 }
 
-/* over a corner of the photo, where it moves nothing */
 .photo-check-scale {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 1;
+  flex: none;
   border-color: currentColor;
   color: #b93a08;
 }
@@ -1388,6 +1399,25 @@ g:focus:not(:focus-visible) {
 /* one or two lines: the photo stays where it is once the search has ended */
 .photo-check-says {
   min-height: 2.875rem;
+}
+
+/* three beside a button, whose words take two */
+@media (max-width: 30em) {
+  .photo-check-says {
+    min-height: 4.125rem;
+  }
+
+  .photo-check-status .mantine-Button-root {
+    max-width: 8rem;
+    height: auto;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+
+  .photo-check-status .mantine-Button-label {
+    white-space: normal;
+    line-height: 1.2;
+  }
 }
 
 /* so much comes here with the end of the first search */

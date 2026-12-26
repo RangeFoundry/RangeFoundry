@@ -211,18 +211,22 @@ function MarkedPhoto(props: {
   )
 }
 
-/** One line: what a tap does now, or how many holes are marked and how many need a yes. */
+/** One line: what a tap does now, or how many holes are marked and how many need a yes, then whether the scale does. */
 function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing: Editing }): ReactElement {
   const t = useText()
+  const { side } = useGroupLayout()
   const { marks } = p.marking
   const i = marks.findIndex((m) => m.id === selected)
   const ids = marks.filter((m) => m.look === 'unsure').map((m) => m.id)
   const plain = i >= 0 ? t('photo.moveMark', { n: i + 1 }) : t(photoLabels[mode])
-  const counts = i < 0 && mode === 'add' && marks.length > 0
+  const rests = i < 0 && mode === 'add'
+  const counts = rests && marks.length > 0
+  const asks = counts && ids.length > 0
   const n = counted(marks).length
   return (
-    <Group className="photo-check-status" gap="xs" wrap="nowrap" justify="space-between">
-      <Text role="status" size="sm">
+    <Group className="photo-check-status" gap="xs" justify="space-between">
+      {/* with large text the button takes a line of its own */}
+      <Text role="status" size="sm" flex="1 1 7rem">
         {counts ? (
           <>
             <b>{t('photo.marked', { n })}</b>{' '}
@@ -232,7 +236,9 @@ function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing
           plain
         )}
       </Text>
-      {counts && ids.length > 0 && (
+      {/* beside the photo the values say so, on a phone they are below it */}
+      {!side && rests && !asks && needsScale(p) && <CheckScale className="photo-check-scale" />}
+      {asks && (
         <Group gap={4} wrap="nowrap" flex="none">
           <PhotoMarkIcon look="unsure" />
           <Button variant="default" px="sm" onClick={() => p.edit({ do: 'keep', ids })}>
@@ -441,7 +447,6 @@ function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void 
 /** The photo with its tools, or its scale to set by hand. */
 function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
   const { p, photo, session, group, editing, onRetake } = props
-  const { side } = useGroupLayout()
   if (p.byHand)
     return (
       <Stack className="photo-check-hand" gap="sm">
@@ -454,8 +459,6 @@ function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void
     <>
       <MarkTools p={p} editing={editing} />
       <div className="photo-check-view">
-        {/* beside the photo the values say so, on a phone they are below it */}
-        {!side && needsScale(p) && <CheckScale className="photo-check-scale" />}
         <MarkedPhoto p={p} photo={photo} group={group} editing={editing} onChange={onRetake} />
       </div>
     </>
