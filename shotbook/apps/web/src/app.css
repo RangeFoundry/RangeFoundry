@@ -1650,8 +1650,29 @@ g:focus:not(:focus-visible) {
   /* fixed, they would lie over the text of every page */
   .mantine-AppShell-header,
   .mantine-AppShell-navbar,
-  .mantine-AppShell-footer {
+  .mantine-AppShell-footer,
+  .action-bar,
+  .action-bar-room {
     display: none;
+  }
+
+  /* black on white from the dark theme too: a browser prints no background, and the letters would be white */
+  :root:root[data-mantine-color-scheme="dark"] {
+    color-scheme: light;
+    --mantine-color-text: #000;
+    --mantine-color-body: #fff;
+    --mantine-color-dimmed: var(--mantine-color-gray-7);
+    --mantine-color-default: #fff;
+    --mantine-color-default-color: #000;
+    --mantine-color-default-border: var(--mantine-color-gray-4);
+    --mantine-color-anchor: var(--mantine-color-blue-8);
+    --mantine-color-gray-light: var(--mantine-color-gray-1);
+    --mantine-color-blue-light: var(--mantine-color-blue-0);
+  }
+
+  /* a table over the end of a page grows by the head on the next one: the row of a grid does not, and what follows would lie over it */
+  .mantine-SimpleGrid-root:has(table) {
+    display: block;
   }
 
   /* nor is room left for them */

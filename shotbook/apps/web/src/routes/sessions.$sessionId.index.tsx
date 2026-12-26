@@ -20,6 +20,7 @@ import { useTargetFaces } from '../catalog.ts'
 import { GroupNav } from '../GroupNav.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
+import { usePrint } from '../print.tsx'
 import { SessionActions } from '../SessionActions.tsx'
 import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
 import { SessionNote } from '../SessionNote.tsx'
@@ -202,6 +203,7 @@ function SessionScreen(): ReactElement {
   // Mantine's `sm`, where the bottom bar goes
   const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false })
   const session = findSession(file, sessionId)
+  const print = usePrint(session && { session })
   if (!session) return <NotFound />
   const edit = (change: (s: Session) => Session) => update((f) => withSession(f, sessionId, change))
   const stats = sessionStats(session, undefined, faces)
@@ -218,7 +220,7 @@ function SessionScreen(): ReactElement {
               session={session}
               onRename={(name) => edit((s) => withField(s, 'name', name))}
             />
-            {phone && <SessionActions session={session} leave />}
+            {phone && <SessionActions session={session} leave print={print.action} />}
           </Group>
         }
         back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>}
@@ -227,7 +229,7 @@ function SessionScreen(): ReactElement {
             <>
               <PhotoWays many onStart={startPhoto} />
               {withoutPhoto}
-              <SessionActions session={session} leave />
+              <SessionActions session={session} leave print={print.action} />
             </>
           )
         }
@@ -251,6 +253,7 @@ function SessionScreen(): ReactElement {
       </div>
       {phone && <PhotoBar onStart={startPhoto} />}
       <UndoNotice undo={book} />
+      {print.sheet}
     </>
   )
 }

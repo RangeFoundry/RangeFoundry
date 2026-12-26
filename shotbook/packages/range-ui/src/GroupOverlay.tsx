@@ -81,6 +81,8 @@ export interface GroupOverlayProps {
     | Pick<GroupStats, 'shape' | 'cep' | 'meanRadius' | 'extremeSpread' | 'width' | 'height' | 'aimOffset'>
     | undefined
   show: readonly OverlayKey[]
+  /** Every shot has its number, however many there are: on paper nothing else tells which is which. */
+  numberAll?: boolean | undefined
   /** The centre of the bull that is shown, m; the middle of the target on a face with one. */
   bull: { x: number; y: number }
   view: View
@@ -423,16 +425,21 @@ interface GroupTextsProps extends GroupOverlayProps {
   }) => ReactElement
 }
 
+/** How far from a shot its number may stand, in letter heights. */
+const gaps = [0.05, 0.5, 1.2, 2, 3, 4]
+
 /** The numbers of the shots; that of the one picked out first, so that it has the best place, and with room for its frame. */
-function numbersOf({ show, view, marks, leastSize, picked }: GroupTextsProps): Label[] {
-  const size = Math.max(view.r * (marks.length <= 10 ? 0.08 : 0.06), leastSize)
+function numbersOf({ show, view, marks, leastSize, picked, numberAll }: GroupTextsProps): Label[] {
+  const isMany = marks.length > mostNumbers
+  const few = marks.length <= 10 ? 0.08 : 0.06
+  const size = Math.max(view.r * (isMany ? 0.04 : few), leastSize)
   const numberOf = (i: number, text: string, high = size): Label[] => {
     const from = marks[i]
-    const spots = from && around(from, { text, size: high }, [0.05, 0.5, 1.2, 2, 3, 4])
+    const spots = from && around(from, { text, size: high }, numberAll ? [...gaps, 6, 8, 11, 15, 20] : gaps)
     return spots ? [{ key: `n${i}`, text, size: high, from, spots }] : []
   }
   const first = picked ? [picked.index + 1, picked.score].filter(Boolean).join(' · ') : ''
-  const hasNumbers = show.includes('numbers') && marks.length <= mostNumbers
+  const hasNumbers = show.includes('numbers') && (numberAll || !isMany)
   return [
     ...(picked ? numberOf(picked.index, first, size * framed).map((label) => ({ ...label, always: true })) : []),
     ...(hasNumbers ? marks.flatMap((_, i) => (i === picked?.index ? [] : numberOf(i, `${i + 1}`))) : []),
