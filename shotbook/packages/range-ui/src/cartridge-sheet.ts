@@ -16,6 +16,7 @@ export function drawable(c: Cartridge): {
       : { L3: c.caseLength?.value, L6: c.overallLength?.value, G1: c.bulletDiameter?.value }
   return {
     id: c.id,
+    // the symbols and tables are those of C.I.P., also where the values are not
     standard: 'CIP',
     table,
     shoulder,

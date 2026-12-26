@@ -689,6 +689,16 @@ export const pl: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Także: {names}',
   'cartridge.sideView': 'Widok z boku: {name}',
+  'cartridge.saami': 'Wymiary według SAAMI, amerykańskiej normy dla nabojów.',
+  'cartridge.maker': 'Nabój jednego producenta. Jego wymiary nie pochodzą z normy.',
+  'cartridge.wildcat': 'Wildcat: jego łuska powstaje z łuski innego naboju. Żadna norma nie podaje jego wymiarów.',
+  'cartridge.fromCase': 'Odczytano je z rysunku łuski firmy oferującej rozwiertaki.',
+  'cartridge.fromChamber': 'Obliczono je z rysunku komory nabojowej producenta rozwiertaków.',
+  'cartridge.fromFigures':
+    'Jego producent podaje tylko kilka z nich i nie publikuje rysunku: ramię może leżeć do 1 mm dalej z przodu lub z tyłu.',
+  'cartridge.estimates':
+    'Wartości ze znakiem ≈ to szacunki: obliczone albo przejęte z naboju wyjściowego lub podobnego.',
+  'cartridge.noOverallLength': 'Brakuje długości całkowitej: nie znaleźliśmy źródła, które ją podaje.',
   'cartridge.proportions': 'Rzeczywiste proporcje, wymiary w {unit}.',
   'cartridge.tapDimension': 'Dotknij wymiaru, aby zobaczyć, co oznacza.',
   'cartridge.closedFront': 'Brak rysunku: przód tego naboju jest zamknięty, zaciśnięty lub schowany w łusce.',
@@ -772,7 +782,7 @@ export const pl: Texts = {
   'licences.info': 'Poniżej są licencje wszystkiego, co zawiera ta aplikacja, po angielsku.',
   'licences.notLoaded': 'Nie udało się wczytać licencji. Sprawdź połączenie i wczytaj aplikację ponownie.',
   'licences.notAffiliated':
-    'Shotbook nie jest powiązany z C.I.P. ani ze związkami i nie jest przez nie zatwierdzony ani polecany.',
+    'Shotbook nie jest powiązany z C.I.P., SAAMI ani ze związkami i nie jest przez nie zatwierdzony ani polecany.',
   'settings.source': 'Kod źródłowy',
   'settings.support': 'Wesprzyj projekt',
 

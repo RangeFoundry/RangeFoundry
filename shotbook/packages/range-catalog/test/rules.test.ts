@@ -115,6 +115,15 @@ const pairs: [string, string, Answer, string?][] = [
   ['bds-6481', '308-win', 'no', 'P 8, P 13'],
   ['bds-6481', '9-mm-luger', 'no', 'P 8, P 13'],
   ['bds-6481', '45-70-govt', 'limits', 'P 8, P 13'],
+  // sizes of SAAMI, a maker or a wildcat: only where the size is all that is asked, and never for the guns of old
+  ['issf-300m-rifle-prone', '6-mm-gt', 'allowed', '325, 328–330'],
+  ['issf-300m-rifle-prone', '338-edge', 'no', '325, 328–330'],
+  ['issf-25m-centre-fire-pistol', '327-federal-mag', 'no', '358'],
+  ['dsu-lel-2', '300-ham-r', 'no', '66–68, 74'],
+  ['bdmp-dg-2', '277-sig-fury', 'no', '277'],
+  ['bds-6181', '327-federal-mag', 'no', 'P 8, P 13'],
+  ['bds-6481', '450-alaskan', 'no', 'P 8, P 13'],
+  ['bds-6493', '460-rowland', 'no', 'P 8, P 13, P 23'],
   // other German books
   ['bsb-pistole-gk-1', '9-mm-luger', 'allowed', '41, 43, 146'],
   ['bsb-pistole-magnum-1', '6-35-browning', 'limits', '45, 47, 146'],
@@ -574,8 +583,8 @@ const lastOf: Record<string, string> = {
   'kyf-gk-k2-a': '.45',
 }
 
-/** The number in the name is above the calibre of the bullet, or is none (666T, 6.5 mm). */
-const sameBullet = ['7-21-firebird', '666t']
+/** The number in the name is above the calibre of the bullet, is none (666T, 6.5 mm), or is in hundredths of an inch before an x. */
+const sameBullet = ['7-21-firebird', '666t', '22-x-47-lapua', '25-x-47-lapua']
 
 /** The calibre in the name: `6,5 x 55`, `7 mm Rem. Mag.`, `45-70`, `500/416`: the latter of two. */
 function calibreOf(name: string): { mm?: number; inch?: number } {

@@ -8,7 +8,17 @@ export interface Length {
 /** `air` is the pellet of an air gun, which has a diameter but no case. */
 export type CartridgeKind = 'rifle' | 'handgun' | 'rimfire' | 'shot' | 'air'
 
-/** What the C.I.P. sheet of a cartridge gives for its case, by the symbols of the sheet; L3, L6 and G1 (a shotshell's l) are fields of the cartridge. */
+/** Where the sizes of a cartridge come from that C.I.P. does not list. */
+export interface CartridgeOrigin {
+  /** `saami`: the American standard; `maker`: one maker's cartridge; `wildcat`: made from the case of another, without a standard. */
+  by: 'saami' | 'maker' | 'wildcat'
+  /** What they were read from where no standard gives them: a drawing of the case, one of the chamber, or only the few figures its maker states. */
+  from?: 'case' | 'chamber' | 'figures'
+  /** The symbols of the sizes that no source gives: worked out, or taken from the parent or a like cartridge. */
+  estimates?: string[]
+}
+
+/** The dimensions of a case by the symbols of the C.I.P. sheets; L3, L6 and G1 (a shotshell's l) are fields of the cartridge. */
 export interface CartridgeSheet {
   /** The table of the sheet: I to V and VIII to X for rifles, handguns and rimfire, VII for shotshells, XI for caseless cartridges. */
   table: string
@@ -28,8 +38,10 @@ export interface Cartridge {
   name: string
   /** Other names and spellings; also those of a round fired from the same chamber, such as 5,56 x 45 for 223 Rem. */
   aliases?: string[]
-  /** By its C.I.P. table, or set by hand where that table mixes kinds; none where unknown. */
+  /** By the table of its sheet, or set by hand where that table mixes kinds; none where unknown. */
   kind?: CartridgeKind
+  /** None on a cartridge of C.I.P. */
+  origin?: CartridgeOrigin
   /** How common it is: 1 at most ranges, 2 often seen or in a calibre class disciplines name. */
   common?: 1 | 2
   bulletDiameter?: Length
@@ -206,6 +218,13 @@ export const cartridgeSchema: z.ZodType<Cartridge> = z.strictObject({
   name: text,
   aliases: z.array(text).min(1).exactOptional(),
   kind: kind.exactOptional(),
+  origin: z
+    .strictObject({
+      by: z.enum(['saami', 'maker', 'wildcat']),
+      from: z.enum(['case', 'chamber', 'figures']).exactOptional(),
+      estimates: z.array(text).min(1).exactOptional(),
+    })
+    .exactOptional(),
   common: z.union([z.literal(1), z.literal(2)]).exactOptional(),
   bulletDiameter: length.exactOptional(),
   caseLength: length.exactOptional(),

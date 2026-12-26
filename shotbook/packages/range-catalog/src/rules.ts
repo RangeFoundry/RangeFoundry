@@ -24,8 +24,13 @@ const matches = (c: Cartridge, s: CartridgeSelector): boolean =>
       inside(c.bulletDiameter, s.bullet) &&
       inside(c.caseLength, s.case)
 
-/** Whether `c` is within the calibre limits; false also where a size they ask about is unknown. */
-export const covers = (rule: CartridgeRule, c: Cartridge): boolean => rule.any.some((s) => matches(c, s))
+/** Whether the rule asks for certain guns: most are service or historic arms. */
+const asksForGuns = ({ conditions = [] }: CartridgeRule) =>
+  conditions.some((x) => x === 'original' || x === 'converted' || x === 'gun')
+
+/** Whether `c` is within the calibre limits; false also where a size they ask about is unknown, or where they ask for certain guns and only the size of a cartridge that C.I.P. does not list fits: nothing says that those guns shoot it. */
+export const covers = (rule: CartridgeRule, c: Cartridge): boolean =>
+  rule.any.some((s) => matches(c, s) && ('cartridges' in s || !c.origin || !asksForGuns(rule)))
 
 /** Whether a cartridge within the limits is allowed: they were read in a rule book and ask for nothing else. */
 export const settles = (rule: CartridgeRule): boolean => rule.read !== undefined && rule.conditions === undefined

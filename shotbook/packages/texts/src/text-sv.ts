@@ -637,6 +637,16 @@ export const sv: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Även: {names}',
   'cartridge.sideView': 'Sidovy av {name}',
+  'cartridge.saami': 'Mått från SAAMI, den amerikanska standarden för patroner.',
+  'cartridge.maker': 'En patron från en enda tillverkare. Måtten kommer inte från en standard.',
+  'cartridge.wildcat': 'En wildcat: hylsan görs av en annan patrons hylsa. Ingen standard anger måtten.',
+  'cartridge.fromCase': 'De är avlästa från en brotschfirmas ritning av hylsan.',
+  'cartridge.fromChamber': 'De är beräknade från en brotschtillverkares ritning av patronläget.',
+  'cartridge.fromFigures':
+    'Tillverkaren anger bara några av dem och publicerar ingen ritning: skuldran kan ligga upp till 1 mm längre fram eller bak.',
+  'cartridge.estimates':
+    'Värden med ≈ är uppskattningar: beräknade, eller hämtade från ursprungspatronen eller en liknande.',
+  'cartridge.noOverallLength': 'Totallängden saknas: vi har inte hittat någon källa som anger den.',
   'cartridge.proportions': 'Verkliga proportioner, mått i {unit}.',
   'cartridge.tapDimension': 'Tryck på ett mått för att se vad det är.',
   'cartridge.closedFront': 'Ingen ritning: patronens främre del är stängd, krimpad eller inne i hylsan.',
@@ -717,7 +727,7 @@ export const sv: Texts = {
   'licences.info': 'Nedan finns licenserna för allt som ingår i appen, på engelska.',
   'licences.notLoaded': 'Licenserna kunde inte läsas in. Kontrollera anslutningen och läs in appen igen.',
   'licences.notAffiliated':
-    'Shotbook har ingen koppling till C.I.P. eller förbunden och är varken godkänd eller rekommenderad av dem.',
+    'Shotbook har ingen koppling till C.I.P., SAAMI eller förbunden och är varken godkänd eller rekommenderad av dem.',
   'settings.source': 'Källkod',
   'settings.support': 'Stöd projektet',
 
