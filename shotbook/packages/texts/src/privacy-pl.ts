@@ -12,13 +12,13 @@ export const pl: PrivacyPolicy = {
       '**Twoje ustawienia:** na przykład język, jednostki i kolory oraz to, które wskazówki już znasz.',
       '**Sama aplikacja:** jej pliki i wyszukiwanie przestrzelin, żeby działała bez internetu.',
       'Bez tego aplikacja nie mogłaby robić tego, po co ją otwierasz. Dlatego nie pyta o zgodę (w prawie niemieckim: § 25 ust. 2 pkt 2 TDDDG).',
-      'Wszystko zostaje, dopóki tego nie usuniesz: w aplikacji albo z danymi witryn w przeglądarce. Niektóre przeglądarki usuwają to też same po dłuższej nieobecności.',
+      'Wszystko zostaje, dopóki tego nie usuniesz. Treningi, własne tarcze i zdjęcia możesz usunąć w aplikacji, a wszystko naraz, usuwając dane witryny w przeglądarce. Niektóre przeglądarki usuwają to też same po dłuższej nieobecności.',
     ],
   },
   photos: {
     title: 'Aparat i zdjęcia',
     text: [
-      'Aparat włącza się tylko wtedy, gdy tego chcesz, a przeglądarka najpierw Cię o to pyta. Zdjęcia i nachylenie telefonu aplikacja analizuje na Twoim urządzeniu, a nie na serwerze.',
+      'Aparat włącza się tylko wtedy, gdy tego chcesz, a przeglądarka pyta Cię o to za pierwszym razem. Zdjęcia i nachylenie telefonu aplikacja analizuje na Twoim urządzeniu, a nie na serwerze.',
       'Gdy zapisujesz plik lub udostępniasz wynik jako obraz, to Ty decydujesz, dokąd trafi.',
     ],
   },
@@ -27,8 +27,8 @@ export const pl: PrivacyPolicy = {
     text: [
       'Shotbook i strona startowa są umieszczone na GitHub Pages. Gdy je otwierasz albo gdy aplikacja się aktualizuje, GitHub otrzymuje Twój adres IP i zwykłe dane techniczne, na przykład godzinę, żądany plik i przeglądarkę. GitHub zapisuje adres IP ze względów bezpieczeństwa. My nie widzimy tych dzienników.',
       '**Dlaczego:** bez adresu IP żaden serwer nie może odpowiedzieć. Podstawą prawną jest nasz prawnie uzasadniony interes, czyli bezpieczne i niezawodne udostępnianie aplikacji (art. 6 ust. 1 lit. f RODO).',
-      '**Kto je otrzymuje:** GitHub B.V. w Holandii, GitHub, Inc. w USA i ich usługodawcy.',
-      '**USA:** GitHub podaje, że ma certyfikat Ram ochrony danych UE–USA. Komisja Europejska stwierdziła, że zapewniają one odpowiednią ochronę (art. 45 RODO). GitHub stosuje też standardowe klauzule umowne UE (art. 46 RODO). Oświadczenie GitHuba o ochronie prywatności zawiera linki do obu.',
+      '**Kto je otrzymuje:** GitHub B.V. w Niderlandach, GitHub, Inc. w USA, spółki powiązane, takie jak Microsoft, i ich usługodawcy.',
+      '**USA:** GitHub ma certyfikat Ram ochrony danych UE–USA. Komisja Europejska stwierdziła, że zapewniają one odpowiednią ochronę (art. 45 RODO). GitHub stosuje też standardowe klauzule umowne UE (art. 46 RODO). Oświadczenie GitHuba o ochronie prywatności zawiera linki do obu.',
       '**Jak długo:** GitHub nie podaje stałego okresu. Przechowuje dane tak długo, jak wymaga tego ich cel lub prawo.',
     ],
   },

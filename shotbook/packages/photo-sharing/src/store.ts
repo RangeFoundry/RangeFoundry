@@ -1,5 +1,5 @@
 /** The photos shared from this device, kept in the browser: without its delete secret nobody can delete a photo. */
-import { type DBSchema, type IDBPDatabase, openDB } from 'idb'
+import { type DBSchema, type IDBPDatabase, type OpenDBCallbacks, openDB } from 'idb'
 
 export interface SharedPhoto {
   id: string
@@ -32,14 +32,16 @@ export interface SharedStore {
   change: (id: string, edit: (photo: SharedPhoto) => SharedPhoto | undefined) => Promise<SharedPhoto | undefined>
 }
 
+type Upgrade = NonNullable<OpenDBCallbacks<Schema>['upgrade']>
+
+const create: Upgrade = (db) => {
+  db.createObjectStore('photos', { keyPath: 'id' })
+}
+
 export function sharedStore(name = 'shotbook-shared-photos'): SharedStore {
   // a connection for each call: a browser can drop one that stays open
-  const using = async <T>(run: (db: IDBPDatabase<Schema>) => Promise<T>): Promise<T> => {
-    const db = await openDB<Schema>(name, 1, {
-      upgrade: (database) => {
-        database.createObjectStore('photos', { keyPath: 'id' })
-      },
-    })
+  const using = async <T>(run: (db: IDBPDatabase<Schema>) => Promise<T>, upgrade = create): Promise<T> => {
+    const db = await openDB<Schema>(name, 1, { upgrade })
     try {
       return await run(db)
     } finally {
@@ -47,7 +49,23 @@ export function sharedStore(name = 'shotbook-shared-photos'): SharedStore {
     }
   }
   return {
-    all: async () => (await using((db) => db.getAll('photos'))).toSorted((a, b) => b.at - a.at),
+    all: async () => {
+      let isNew = false
+      const read = using(
+        (db) => db.getAll('photos'),
+        // no database yet: none is made to read it, so that who never shares gets none
+        (_db, _old, _new, tx) => {
+          isNew = true
+          tx.done.catch(() => {})
+          tx.abort()
+        },
+      )
+      const photos = await read.catch((error: unknown) => {
+        if (isNew) return []
+        throw error
+      })
+      return photos.toSorted((a, b) => b.at - a.at)
+    },
     add: async (photo) => {
       await using((db) => db.add('photos', photo))
     },

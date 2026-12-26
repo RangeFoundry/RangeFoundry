@@ -12,13 +12,13 @@ export const it: PrivacyPolicy = {
       '**Le tue impostazioni:** per esempio lingua, unità e colori, e quali avvisi hai già visto.',
       '**L’app stessa:** i suoi file e la ricerca dei fori, perché funzioni senza connessione.',
       'Senza tutto questo l’app non potrebbe fare ciò per cui la apri. Per questo non chiede il consenso (nel diritto tedesco: § 25, comma 2, n. 2 TDDDG).',
-      'Resta finché non lo elimini: nell’app o con i dati dei siti del browser. Alcuni browser lo eliminano anche da soli, se non torni per un po’.',
+      'Resta tutto finché non lo elimini. Nell’app puoi eliminare le sessioni, i tuoi bersagli e le foto; per eliminare tutto in una volta, cancella i dati del sito nel browser. Alcuni browser lo eliminano anche da soli, se non torni per un po’.',
     ],
   },
   photos: {
     title: 'Fotocamera e foto',
     text: [
-      'La fotocamera si accende solo se lo vuoi tu, e il browser te lo chiede prima. L’app elabora le foto e l’inclinazione del telefono sul tuo dispositivo, non su un server.',
+      'La fotocamera si accende solo se lo vuoi tu, e il browser te lo chiede la prima volta. L’app elabora le foto e l’inclinazione del telefono sul tuo dispositivo, non su un server.',
       'Quando salvi un file o condividi un risultato come immagine, decidi tu dove va.',
     ],
   },
@@ -27,8 +27,8 @@ export const it: PrivacyPolicy = {
     text: [
       'Shotbook e la pagina iniziale sono ospitati su GitHub Pages. Quando li apri, o quando l’app si aggiorna, GitHub riceve il tuo indirizzo IP e i soliti dati tecnici, per esempio l’ora, il file richiesto e il browser. GitHub salva l’indirizzo IP per motivi di sicurezza. Noi non vediamo questi registri.',
       '**Perché:** senza un indirizzo IP nessun server può rispondere. La base giuridica è il nostro legittimo interesse a offrire l’app in modo sicuro e affidabile (art. 6, par. 1, lett. f GDPR).',
-      '**Chi li riceve:** GitHub B.V. nei Paesi Bassi, GitHub, Inc. negli Stati Uniti e i loro fornitori.',
-      '**Stati Uniti:** GitHub dichiara di essere certificata secondo il quadro UE-USA per la protezione dei dati. La Commissione europea ha stabilito che questo quadro offre una protezione adeguata (art. 45 GDPR). GitHub usa anche le clausole contrattuali tipo dell’UE (art. 46 GDPR). L’informativa di GitHub contiene i link a entrambi.',
+      '**Chi li riceve:** GitHub B.V. nei Paesi Bassi, GitHub, Inc. negli Stati Uniti, società del gruppo come Microsoft e i loro fornitori.',
+      '**Stati Uniti:** GitHub è certificata secondo il quadro UE-USA per la protezione dei dati. La Commissione europea ha stabilito che questo quadro offre una protezione adeguata (art. 45 GDPR). GitHub usa anche le clausole contrattuali tipo dell’UE (art. 46 GDPR). L’informativa di GitHub contiene i link a entrambi.',
       '**Per quanto tempo:** GitHub non indica una durata fissa. Conserva i dati finché lo richiedono lo scopo o la legge.',
     ],
   },

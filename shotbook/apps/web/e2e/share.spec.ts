@@ -582,11 +582,14 @@ test('a build without an upload address still lists shared photos, and says that
   await start(page)
   await goTo(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'Theme' })).toBeVisible()
-  // as an earlier build with an address left it; Settings has made the empty store
+  // as an earlier build with an address left it
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const opened = indexedDB.open('shotbook-shared-photos')
+        const opened = indexedDB.open('shotbook-shared-photos', 1)
+        opened.addEventListener('upgradeneeded', () => {
+          opened.result.createObjectStore('photos', { keyPath: 'id' })
+        })
         opened.addEventListener('success', () => {
           const tx = opened.result.transaction('photos', 'readwrite')
           const held = { secret: 's', at: Date.now(), shots: 3, isPublic: false, open: 1 }

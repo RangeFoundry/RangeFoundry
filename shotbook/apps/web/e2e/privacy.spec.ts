@@ -45,6 +45,11 @@ test.describe('a build with an imprint', () => {
     await expect(main.getByText(/^As of \w+ \d+, \d{4}\. The German version counts\.$/)).toBeVisible()
     expect(await sideways(page)).toBeLessThanOrEqual(0)
     await expectAxe(page, 'privacy')
+    // on paper the fixed bars would hide lines of the text
+    await page.emulateMedia({ media: 'print' })
+    for (const bar of ['header', 'navbar', 'footer'])
+      await expect(page.locator(`.mantine-AppShell-${bar}`)).toBeHidden()
+    await page.emulateMedia({ media: null })
     await main.getByRole('link', { name: 'Settings' }).click()
     await link.click()
     await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible()

@@ -29,6 +29,7 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 
 **Sharing photos is off until the first two are set.** Without them the app offers no sharing and sends nothing. The build stops when only one of the two is set, or when a needed part of the imprint is missing.
 
+- Before you switch sharing on, complete the privacy policy: it does not yet say all the law asks about shared photos and the bot check.
 - To end sharing, set `VITE_SHARING_OFF=1` and keep the other values. Without the address nobody can delete a photo any more, and the app promised that they can.
 - `VITE_IMPRINT_NAME` goes with each photo as the one who gets the rights. The Worker takes only the name in its `RIGHTS_TO`, so change both together. Photos that wait with the old name are refused and stay on the device.
 - `consent/<version>.json` holds the texts a user agreed to, in every language. When one changes, raise `consentVersion` in `src/share/consent.ts` and run the tests, which write the new file. Never edit the file of a released version.

@@ -12,13 +12,13 @@ export const sv: PrivacyPolicy = {
       '**Dina inställningar:** till exempel språk, enheter och färger, och vilka tips du redan har sett.',
       '**Själva appen:** dess filer och träffsökningen, så att den fungerar utan anslutning.',
       'Utan detta kan appen inte göra det du öppnar den för. Därför frågar den inte om samtycke (i tysk lag: 25 § andra stycket 2 TDDDG).',
-      'Det finns kvar tills du tar bort det: i appen eller med webbläsarens webbplatsdata. Vissa webbläsare tar också bort det själva om du inte har varit där på ett tag.',
+      'Det finns kvar tills du tar bort det. Pass, egna tavlor och foton kan du ta bort i appen, och allt på en gång genom att rensa webbplatsdata i webbläsaren. Vissa webbläsare tar också bort det själva om du inte har varit där på ett tag.',
     ],
   },
   photos: {
     title: 'Kamera och foton',
     text: [
-      'Kameran startar bara när du vill, och webbläsaren frågar dig först. Appen bearbetar foton och hur du håller telefonen på din enhet, inte på en server.',
+      'Kameran startar bara när du vill, och webbläsaren frågar dig första gången. Appen bearbetar foton och hur du håller telefonen på din enhet, inte på en server.',
       'När du sparar en fil eller delar ett resultat som bild bestämmer du vart det tar vägen.',
     ],
   },
@@ -27,8 +27,8 @@ export const sv: PrivacyPolicy = {
     text: [
       'Shotbook och startsidan ligger på GitHub Pages. När du öppnar dem, eller när appen uppdateras, får GitHub din IP-adress och vanliga tekniska uppgifter, till exempel tidpunkt, begärd fil och webbläsare. GitHub sparar IP-adressen av säkerhetsskäl. Vi ser inte de loggarna.',
       '**Varför:** utan en IP-adress kan ingen server svara. Den rättsliga grunden är vårt berättigade intresse av att erbjuda appen säkert och tillförlitligt (artikel 6.1 f GDPR).',
-      '**Vilka får dem:** GitHub B.V. i Nederländerna, GitHub, Inc. i USA och deras tjänsteleverantörer.',
-      '**USA:** GitHub uppger att de är certifierade enligt ramverket för dataskydd mellan EU och USA. EU-kommissionen har slagit fast att det ger ett tillräckligt skydd (artikel 45 GDPR). GitHub använder också EU:s standardavtalsklausuler (artikel 46 GDPR). GitHubs integritetspolicy länkar till båda.',
+      '**Vilka får dem:** GitHub B.V. i Nederländerna, GitHub, Inc. i USA, koncernbolag som Microsoft och deras tjänsteleverantörer.',
+      '**USA:** GitHub är certifierat enligt ramen för dataskydd mellan EU och Förenta staterna. EU-kommissionen har slagit fast att den ger ett tillräckligt skydd (artikel 45 GDPR). GitHub använder också EU:s standardavtalsklausuler (artikel 46 GDPR). GitHubs integritetspolicy länkar till båda.',
       '**Hur länge:** GitHub anger ingen fast tid. De sparar uppgifterna så länge syftet eller lagen kräver det.',
     ],
   },
