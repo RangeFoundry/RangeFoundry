@@ -1,5 +1,6 @@
 /** What can be done with one session: save it to a file of its own, its shots to a table, duplicate it, delete it. */
 import { ActionIcon, Group } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import { NameTip, sessionLabel, useText } from '@rangefoundry/range-ui'
 import { sessionFileName, withAdded } from '@rangefoundry/session-file'
 import { newId, type Session } from '@rangefoundry/session-model'
@@ -32,6 +33,11 @@ export function SessionActions({ session, leave = false }: { session: Session; l
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
+  // only the ones shown: each card of a long list has them
+  const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false })
+  // once there the menu stays, hidden on a wide screen: a turned phone leaves its sheet open
+  const [menu, setMenu] = useState(phone)
+  if (phone && !menu) setMenu(true)
   const toList = async () => {
     if (leave) await navigate({ to: '/sessions' })
   }
@@ -69,16 +75,20 @@ export function SessionActions({ session, leave = false }: { session: Session; l
   const of = { session: sessionLabel(session, display.language) }
   return (
     <>
-      <Group gap={0} wrap="nowrap" visibleFrom="sm" role="group" aria-label={t('session.actions', of)}>
-        {actions.map((a) => (
-          <NameTip key={a.label} label={a.label}>
-            <ActionIcon {...quiet} aria-label={a.label} onClick={a.run} disabled={a.disabled ?? false}>
-              {a.icon}
-            </ActionIcon>
-          </NameTip>
-        ))}
-      </Group>
-      <ActionMenu ref={more} label={t('session.actions', of)} title={of.session} actions={actions} hiddenFrom="sm" />
+      {!phone && (
+        <Group gap={0} wrap="nowrap" role="group" aria-label={t('session.actions', of)}>
+          {actions.map((a) => (
+            <NameTip key={a.label} label={a.label}>
+              <ActionIcon {...quiet} aria-label={a.label} onClick={a.run} disabled={a.disabled ?? false}>
+                {a.icon}
+              </ActionIcon>
+            </NameTip>
+          ))}
+        </Group>
+      )}
+      {menu && (
+        <ActionMenu ref={more} label={t('session.actions', of)} title={of.session} actions={actions} hiddenFrom="sm" />
+      )}
       <Confirm
         opened={confirmDelete}
         title={t('session.delete.title')}

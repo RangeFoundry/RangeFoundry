@@ -1,5 +1,6 @@
-// Gzip size of the JavaScript the first screen (Sessions) loads: the entry, the screen's chunk and every chunk they
-// import, read from the Vite manifest; also the largest screen. Fails when the first screen is over the budget.
+// Gzip size of the JavaScript the first screen (Sessions) loads: the entry, which holds the screen, and
+// every chunk it imports, read from the Vite manifest; also the largest screen. Fails when the first screen is over the
+// budget.
 import { appendFileSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -8,7 +9,6 @@ import { gzipSync } from 'node:zlib'
 const budget = 235_000
 /** Loaded at every start too, but nothing waits for it to be drawn: the part that reads and writes files. */
 const rightAfter = '../../packages/session-file/dist/file.js'
-const firstScreen = 'src/routes/sessions.index.tsx?tsr-split=component'
 
 interface Chunk {
   file: string
@@ -33,11 +33,10 @@ function closure(keys: string[], seen = new Set<string>()): Set<string> {
 }
 
 const entry = Object.keys(manifest).find((k) => manifest[k]?.isEntry)
-if (!entry || !manifest[firstScreen] || !manifest[rightAfter])
-  throw new Error('no entry, Sessions chunk or file reader in the manifest: build the app first')
+if (!entry || !manifest[rightAfter]) throw new Error('no entry or file reader in the manifest: build the app first')
 const jsOf = (keys: string[]) => [...closure([entry, ...keys])].reduce((a, k) => a + gzip(manifest[k]?.file ?? ''), 0)
-const first = jsOf([firstScreen])
-const after = jsOf([firstScreen, rightAfter]) - first
+const first = jsOf([])
+const after = jsOf([rightAfter]) - first
 const screens = Object.keys(manifest).filter((k) => k.startsWith('src/routes/'))
 const largest = screens.map((k) => ({ k, bytes: jsOf([k]) })).toSorted((a, b) => b.bytes - a.bytes)[0]
 const css = (manifest[entry]?.css ?? []).reduce((a, f) => a + gzip(f), 0)

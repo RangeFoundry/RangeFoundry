@@ -343,16 +343,22 @@ function eigenvalues(c: GroupCovariance): [number, number] {
   return [half + root, Math.max(half - root, 0)]
 }
 
+// trapezoid rule on a smooth periodic integrand: below 1e-11 relative even for l2 = 0
+const steps = 64
+/** cos^2 and sin^2 of the angles `ellipticalCep` sums over, worked out once: a list of sessions asks for hundreds of groups. */
+const squares = Array.from({ length: steps + 1 }, (_, i) => {
+  const phi = (i * Math.PI) / (2 * steps)
+  return [Math.cos(phi) ** 2, Math.sin(phi) ** 2] as const
+})
+
 /** Holding half of a centered bivariate normal with principal variances l1 >= l2: the outside share in whitened polar coordinates, (2/pi) int_0^{pi/2} exp(-R^2 / (2 (l1 cos^2 phi + l2 sin^2 phi))) dphi, solved for 1/2 by bisection. */
 export function ellipticalCep(c: GroupCovariance): number {
   const [l1, l2] = eigenvalues(c)
   if (l1 === 0) return 0
-  const steps = 64 // trapezoid rule on a smooth periodic integrand: below 1e-11 relative even for l2 = 0
   const outside = (r: number) => {
     let sum = 0
-    for (let i = 0; i <= steps; i++) {
-      const phi = (i * Math.PI) / (2 * steps)
-      const term = Math.exp((-r * r) / (2 * (l1 * Math.cos(phi) ** 2 + l2 * Math.sin(phi) ** 2)))
+    for (const [i, [cos2, sin2]] of squares.entries()) {
+      const term = Math.exp((-r * r) / (2 * (l1 * cos2 + l2 * sin2)))
       sum += i === 0 || i === steps ? term / 2 : term
     }
     return sum / steps

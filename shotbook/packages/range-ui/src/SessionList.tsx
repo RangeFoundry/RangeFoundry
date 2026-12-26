@@ -82,9 +82,10 @@ function scoreLine(score: SessionScore, all: number, d: Display, t: Translate): 
     .join(' ')
 }
 
+type Score = SessionScore | null | undefined
+
 /** What `s` was shot for, its score and what it holds, in one line. */
-function resultLine(s: Session, p: CardProps, t: Translate): string {
-  const score = p.score?.(s)
+function resultLine(s: Session, p: CardProps, t: Translate, score: Score): string {
   const shots = s.groups.reduce((n, g) => n + g.shots.length, 0)
   const velocities = s.groups.reduce((n, g) => n + (g.velocities?.length ?? 0), 0)
   return [
@@ -114,15 +115,19 @@ function BestGroup({ size, display }: { size: NonNullable<ReturnType<typeof smal
 }
 
 /** The small lines of a card; `open`: any group may be the smallest once its face is another. */
-function cardLines(s: Session, p: CardProps, t: Translate, sizes: { open: boolean; failed: Session['groups'] }) {
+function cardLines(
+  s: Session,
+  p: CardProps,
+  t: Translate,
+  of: { score: Score; open: boolean; failed: Session['groups'] },
+) {
   return (
     [
       setupLine(s, p),
-      resultLine(s, p, t),
-      p.score?.(s) && p.cartridgeOpen?.(s) && t('score.cartridgeOpen'),
-      sizes.open && t('stat.faceOpen'),
-      sizes.failed.length > 0 &&
-        `${sizes.failed.map((g) => g.name || t('group.unnamed')).join(', ')}: ${t('stat.failed')}`,
+      resultLine(s, p, t, of.score),
+      of.score && p.cartridgeOpen?.(s) && t('score.cartridgeOpen'),
+      of.open && t('stat.faceOpen'),
+      of.failed.length > 0 && `${of.failed.map((g) => g.name || t('group.unnamed')).join(', ')}: ${t('stat.failed')}`,
     ]
       // a number stays beside its unit
       .flatMap((line) => (line ? line.replaceAll(/(?<=\d) (?=\p{L})/gu, '\u00a0') : []))
@@ -140,7 +145,7 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
   const name = shownName(s)
   const day = dayText(s.date, display.language)
   const [note] = s.notes?.trim().split('\n') ?? []
-  const lines = cardLines(s, props, t, { open, failed })
+  const lines = cardLines(s, props, t, { score, open, failed })
   return (
     <Paper
       withBorder
