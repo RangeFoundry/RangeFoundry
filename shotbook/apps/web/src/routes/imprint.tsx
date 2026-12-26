@@ -6,7 +6,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { owner, withOwner } from '../owner.ts'
 import { telOf } from '../phone.ts'
-import { AnchorLink, PageHead } from '../ui.tsx'
+import { AnchorLink, PageHead, PrintButton } from '../ui.tsx'
 
 export const Route = createFileRoute('/imprint')({
   beforeLoad: () => {
@@ -36,7 +36,11 @@ function Imprint(): ReactElement {
   const businessId = import.meta.env.VITE_IMPRINT_BUSINESS_ID
   return (
     <>
-      <PageHead title={t('imprint.title')} back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>} />
+      <PageHead
+        title={t('imprint.title')}
+        back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>}
+        actions={<PrintButton of={{ screen: t('imprint.title') }} />}
+      />
       <Paper withBorder p="sm">
         <Text fw={700} mb="sm">
           {owner}

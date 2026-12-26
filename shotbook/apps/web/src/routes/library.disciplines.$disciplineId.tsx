@@ -75,7 +75,13 @@ function DisciplineScreen(): ReactElement {
   const catalogue = useCatalogue()
   const record = catalogue && findById(catalogue.disciplines, disciplineId)
   return (
-    <RecordPage kind="disciplines" loaded={catalogue !== undefined} record={record} unknown={t('discipline.unknown')}>
+    <RecordPage
+      kind="disciplines"
+      loaded={catalogue !== undefined}
+      record={record}
+      unknown={t('discipline.unknown')}
+      print={(discipline) => ({ discipline })}
+    >
       {(discipline) =>
         catalogue && (
           <>

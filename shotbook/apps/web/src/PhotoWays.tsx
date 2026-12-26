@@ -124,12 +124,8 @@ export function PhotoBar({ onStart }: Pick<PhotoWaysProps, 'onStart'>): ReactEle
   // the next screen can have its own bar there: it takes no second tap of a double tap
   useSecondTap(true)
   return (
-    <>
-      {/* room for the bar under the last card */}
-      <div className="action-bar-room" />
-      <Group className="action-bar" gap="xs" wrap="nowrap">
-        <PhotoWays flex={1} many onStart={onStart} />
-      </Group>
-    </>
+    <Group className="action-bar" gap="xs" wrap="nowrap">
+      <PhotoWays flex={1} many onStart={onStart} />
+    </Group>
   )
 }

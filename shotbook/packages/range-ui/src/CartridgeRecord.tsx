@@ -1,4 +1,4 @@
-import { NativeSelect, SimpleGrid, Stack, Table, Text } from '@mantine/core'
+import { NativeSelect, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core'
 import type { Cartridge } from '@rangefoundry/range-catalog'
 import { addEnglish, enCartridge } from '@rangefoundry/shotbook-texts'
 import { greek } from '@rangefoundry/svg-drawings'
@@ -84,13 +84,13 @@ const valueText = ({ symbol, value, estimate }: Row, display: Display) => {
 function Values(props: {
   rows: readonly Row[]
   display: Display
-  marked: string | undefined
-  onMark: (symbol: string | undefined) => void
+  marked?: string | undefined
+  onMark?: (symbol: string | undefined) => void
 }): ReactElement {
   const t = useText()
   const { rows, display, marked, onMark } = props
   // a finger leaves a row as soon as it lifts: only a mouse takes the mark along
-  const leave = (e: PointerEvent) => e.pointerType === 'mouse' && onMark(undefined)
+  const leave = (e: PointerEvent) => e.pointerType === 'mouse' && onMark?.(undefined)
   return (
     <Table aria-label={t('cartridge.dimensions')} verticalSpacing={6} onPointerLeave={leave}>
       <Table.Thead>
@@ -108,7 +108,7 @@ function Values(props: {
           <Table.Tr
             key={row.symbol}
             bg={row.symbol === marked ? 'var(--mantine-color-default-hover)' : ''}
-            onPointerEnter={() => onMark(row.symbol)}
+            onPointerEnter={() => onMark?.(row.symbol)}
           >
             <Table.Td w="3rem" fw={700}>
               {symbolText(row.symbol)}
@@ -132,8 +132,9 @@ function Drawing(props: {
   figures: readonly Figure[]
   figure: Figure
   display: Display
-  row: Row | undefined
-  onMark: (symbol: string) => void
+  row?: Row | undefined
+  /** None on paper. */
+  onMark?: (symbol: string) => void
 }): ReactElement {
   const t = useText()
   const { cartridge, figures, figure, display, row, onMark } = props
@@ -148,9 +149,13 @@ function Drawing(props: {
         marked={row?.symbol}
         onMark={onMark}
       />
-      <Text size="sm" ta="center" fw={row && 700} aria-live="polite">
-        {row ? `${symbolText(row.symbol)}: ${t(row.meaning)}, ${valueText(row, display)}` : t('cartridge.tapDimension')}
-      </Text>
+      {onMark && (
+        <Text size="sm" ta="center" fw={row && 700} aria-live="polite">
+          {row
+            ? `${symbolText(row.symbol)}: ${t(row.meaning)}, ${valueText(row, display)}`
+            : t('cartridge.tapDimension')}
+        </Text>
+      )}
       <Text size="sm" c="dimmed">
         {t('cartridge.proportions', { unit: display.units.length.symbol })}
       </Text>
@@ -195,8 +200,8 @@ const fromTexts = {
 /** Where the dimensions of a cartridge that C.I.P. does not list come from, and which of them are estimates. */
 function Origin({ cartridge }: { cartridge: Cartridge }): ReactElement | null {
   const t = useText()
-  const { origin, kind, overallLength } = cartridge
-  if (!origin) return null
+  const { origin, kind, overallLength, sheet } = cartridge
+  if (!origin) return sheet ? <Text mb="md">{t('cartridge.cip', { table: sheet.table })}</Text> : null
   const says = [
     t(`cartridge.${origin.by}`),
     origin.from && t(fromTexts[origin.from]),
@@ -209,16 +214,40 @@ function Origin({ cartridge }: { cartridge: Cartridge }): ReactElement | null {
 /** The length most shells are sold in: 12/70, 16/70, 32/70 RUS. */
 const usualLength = /\/70\b/
 
+/** The figures of a cartridge whose front the drawing can show. */
+function figuresOf(cartridge: Cartridge) {
+  const spec = drawable(cartridge)
+  const all = recordFigures(spec)
+  const closed = cartridge.sheet?.closedFront === true || all.some((f) => f.notes.some((n) => n.code === 'closedFront'))
+  return { spec, closed, figures: closed ? [] : all.filter((f) => f.drawn.some((d) => d.side === 'cartridge')) }
+}
+
+/** A cartridge on paper: every length a shell is sold in, one after the other, with nothing to choose or to tap. */
+export function CartridgeSheets({ cartridge, display }: { cartridge: Cartridge; display: Display }): ReactElement {
+  const { spec, figures } = figuresOf(cartridge)
+  if (figures.length === 0) return <CartridgeRecord cartridge={cartridge} display={display} />
+  return (
+    <>
+      <Origin cartridge={cartridge} />
+      {figures.map((figure) => (
+        <section key={figure.variant ?? ''} className="print-figure">
+          {figure.variant && (
+            <Title order={2} size="h4">
+              {figure.variant}
+            </Title>
+          )}
+          <Drawing {...{ cartridge, figures, figure, display }} />
+          <Values rows={rowsOf(spec.values, figure.variant, cartridge.origin?.estimates)} display={display} />
+        </section>
+      ))}
+    </>
+  )
+}
+
 /** A cartridge of the catalogue: its technical drawing beside the values of its sheet; a dimension tapped or pointed at in one is marked in both. */
 export function CartridgeRecord({ cartridge, display }: { cartridge: Cartridge; display: Display }): ReactElement {
   const t = useText()
-  const spec = useMemo(() => drawable(cartridge), [cartridge])
-  const all = useMemo(() => recordFigures(spec), [spec])
-  const closed = cartridge.sheet?.closedFront === true || all.some((f) => f.notes.some((n) => n.code === 'closedFront'))
-  const figures = useMemo(
-    () => (closed ? [] : all.filter((f) => f.drawn.some((d) => d.side === 'cartridge'))),
-    [all, closed],
-  )
+  const { spec, closed, figures } = useMemo(() => figuresOf(cartridge), [cartridge])
   const [variant, setVariant] = useState<string>()
   const [marked, setMarked] = useState<string>()
   const figure =

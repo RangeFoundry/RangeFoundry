@@ -1,5 +1,6 @@
 /** The English texts of a cartridge's drawing and dimensions, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enCartridge = {
+  'cartridge.cip': 'Dimensions from the C.I.P. sheet, table {table}.',
   'cartridge.saami': 'Dimensions from SAAMI, the American standard for cartridges.',
   'cartridge.maker': 'A cartridge of one maker. Its dimensions are not from a standard.',
   'cartridge.wildcat': 'A wildcat: its case is made from that of another cartridge. No standard gives its dimensions.',

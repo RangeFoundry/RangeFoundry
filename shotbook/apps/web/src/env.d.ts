@@ -11,4 +11,6 @@ interface ImportMetaEnv {
   readonly VITE_IMPRINT_EMAIL?: string
   readonly VITE_IMPRINT_PHONE?: string
   readonly VITE_IMPRINT_BUSINESS_ID?: string
+  /** The commit of this repository that is built, for the link to the source; `main` without it. */
+  readonly VITE_SOURCE_COMMIT?: string
 }

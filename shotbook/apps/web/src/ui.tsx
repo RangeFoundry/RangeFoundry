@@ -1,4 +1,4 @@
-/** Pieces the screens share: the page head, a number field in display units, confirm dialog. */
+/** Pieces the screens share: the page head, a number field in display units, confirm dialog, Print. */
 import {
   ActionIcon,
   type ActionIconProps,
@@ -19,9 +19,11 @@ import { dropClick, readNumber, twoReadings, useSecondTap, useText, useWindow } 
 import { isEmptyFile } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { createLink, type LinkComponent } from '@tanstack/react-router'
-import { type ReactElement, type ReactNode, type Ref, useEffect, useRef, useState } from 'react'
+import { type ComponentProps, type ReactElement, type ReactNode, type Ref, useEffect, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
+import { latePart } from './late.ts'
+import type { PrintPages } from './PrintPages.tsx'
 import { useSettings } from './settings.tsx'
 
 /** For a button whose words may need a second line: a long name, or large text, where also one word may be too wide. */
@@ -59,6 +61,8 @@ export const Icon = ({ d, size = 22 }: { d: string; size?: number }): ReactEleme
   </svg>
 )
 
+export const maker = 'Shotbook by RangeFoundry'
+
 let firstScreen = true
 
 /** Title of a screen and of the browser tab, an optional link back, and its one or two actions. After a change of screen the title gets the focus, so a screen reader says where the user is. */
@@ -78,7 +82,7 @@ export function PageHead({
   tight?: boolean
 }): ReactElement {
   useEffect(() => {
-    document.title = `${title}, Shotbook by RangeFoundry`
+    document.title = `${title}, ${maker}`
   }, [title])
   useEffect(() => {
     // the router sets the scroll position
@@ -318,4 +322,23 @@ export function NotLoaded({ children, sayKept }: { children: string; sayKept?: b
       {question}
     </Alert>
   )
+}
+
+const usePages = latePart(() => import('./PrintPages.tsx'))
+
+/** In an app from the Home Screen of an iPhone, window.print() does nothing and says nothing. */
+export const canPrint = (): boolean => navigator.standalone !== true
+
+/** In place of Print, when its part did not load. */
+export function PrintFailed(): ReactElement {
+  const t = useText()
+  return <Text size="sm">{canPrint() && `${t('print')} · ${t('loading.failed')}`}</Text>
+}
+
+/** Print on this screen, and what the printer gets of it: both load after the screen. */
+export function PrintButton(props: ComponentProps<typeof PrintPages>): ReactElement | undefined {
+  const part = usePages(true)
+  // the list of sessions has Print in a menu, which prints the screen without it
+  if (part === 'failed') return 'query' in props.of ? undefined : <PrintFailed />
+  return part && <part.PrintPages {...props} />
 }

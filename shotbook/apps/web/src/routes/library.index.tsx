@@ -5,6 +5,7 @@ import {
   disciplineList,
   faceList,
   federationList,
+  foundRows,
   type Listed,
   type ListKind,
   type ListState,
@@ -21,12 +22,13 @@ import { recordLink } from '../library-links.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
 import { readAddress } from '../read-address.ts'
 import { useSettings } from '../settings.tsx'
-import { PageHead } from '../ui.tsx'
+import { PageHead, PrintButton } from '../ui.tsx'
 
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
 
 /** The list of one kind, once its records are loaded, in the state its address holds. */
 function List<T extends Listed>({ of, list }: { of: RecordKind; list: ListKind<T> | undefined }): ReactElement {
+  const t = useText()
   const address = Route.useSearch()
   const navigate = Route.useNavigate()
   const state = useMemo(() => stateOf(address), [address])
@@ -35,7 +37,15 @@ function List<T extends Listed>({ of, list }: { of: RecordKind; list: ListKind<T
   // a letter typed is no step to go back to; only another page starts at its top
   const change = (next: ListState, typing: boolean) =>
     void navigate({ search: addressOf(of, next), replace: typing, resetScroll: next.page !== state.page && !typing })
-  return <RecordList kind={list} state={state} onChange={change} link={(r) => recordLink(of, r)} />
+  return (
+    <RecordList
+      kind={list}
+      state={state}
+      onChange={change}
+      link={(r) => recordLink(of, r)}
+      action={<PrintButton of={{ list: list.label, found: () => foundRows(list, state, t) }} />}
+    />
+  )
 }
 
 function Cartridges(): ReactElement {

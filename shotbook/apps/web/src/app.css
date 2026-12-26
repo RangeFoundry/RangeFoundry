@@ -245,6 +245,36 @@ html {
   height: calc(var(--action-bar) + env(safe-area-inset-bottom, 0px));
 }
 
+/* beside the target the bar is in the page */
+:root:has([data-side]) .action-bar-room {
+  display: none;
+}
+
+/* the links to the imprint and the privacy policy at the foot of every screen, also of a short one */
+.mantine-AppShell-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.mantine-AppShell-main > :first-child {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+.legal-foot {
+  width: 100%;
+  max-width: 1100px;
+  margin: var(--mantine-spacing-lg) auto 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.legal-foot > a {
+  color: var(--mantine-color-dimmed);
+  font-size: inherit;
+  text-decoration: underline;
+}
+
 .action-bar {
   position: fixed;
   inset-inline: var(--app-shell-navbar-offset, 0px) 0;
@@ -1668,6 +1698,8 @@ g:focus:not(:focus-visible) {
     --mantine-color-anchor: var(--mantine-color-blue-8);
     --mantine-color-gray-light: var(--mantine-color-gray-1);
     --mantine-color-blue-light: var(--mantine-color-blue-0);
+    --mantine-color-blue-light-color: var(--mantine-color-blue-8);
+    --mantine-color-default-hover: var(--mantine-color-gray-0);
   }
 
   /* a table over the end of a page grows by the head on the next one: the row of a grid does not, and what follows would lie over it */
@@ -1675,9 +1707,21 @@ g:focus:not(:focus-visible) {
     display: block;
   }
 
+  /* chosen, which its ground does not show on paper */
+  .mantine-SegmentedControl-label[data-active] {
+    color: #000 !important;
+    text-decoration: underline;
+  }
+
   /* nor is room left for them */
   .mantine-AppShell-main {
     min-height: 0;
     padding: 0;
+    display: block;
+  }
+
+  /* links lead nowhere on paper */
+  .legal-foot {
+    display: none;
   }
 }
