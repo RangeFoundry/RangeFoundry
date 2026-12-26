@@ -339,7 +339,8 @@ function useGestures(props: GestureProps) {
   const down = (e: PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    if (gestureRef.current) {
+    // a first finger starts anew: the end of the one before is not told where the photo moved in the page, as when the phone is turned
+    if (gestureRef.current && !e.isPrimary) {
       begun.drop()
       gestureRef.current.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       return

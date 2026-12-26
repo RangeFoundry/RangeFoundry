@@ -187,20 +187,23 @@ for (const [what, file] of [
     }
   })
 
-test('on a small phone the photo and Save are in view, and a swipe under the photo brings the rest', async ({
+test('on a small phone the photo and Save are in view, and a swipe over the photo brings the rest', async ({
   page,
 }, info) => {
   test.skip(!isPhone(page), 'a phone')
   await page.setViewportSize({ width: 320, height: 568 })
-  // the page was scrolled down to New photo: the photo comes into view by itself, clear of the strip and the bar
+  // the page was scrolled down to New photo: the photo comes into view by itself, clear of the header and the bar
   await check(page, await facePhoto())
   const bar = await boxOf(page.locator('.photo-check-bar'))
   const view = await boxOf(photo(page))
   expect(view.bottom).toBeLessThanOrEqual(bar.y)
-  expect(view.y).toBeGreaterThan((await boxOf(page.getByRole('region', { name: 'Pinned statistics' }))).bottom)
+  const says = page.locator('.photo-check-says')
+  await expect(says).toBeInViewport({ ratio: 1 })
+  expect((await boxOf(says)).y).toBeGreaterThan((await boxOf(page.getByRole('banner'))).bottom)
+  expect(view.y).toBeGreaterThan((await boxOf(says)).bottom)
   await page.screenshot({ path: info.outputPath('small.png') })
   const touch = await fingersOf(page)
-  const from = await middleOf(page.getByRole('region', { name: 'Pinned statistics' }))
+  const from = await middleOf(says)
   await touch('touchStart', [from])
   for (const up of [30, 60, 90, 120]) await touch('touchMove', [{ x: from.x, y: from.y - up }])
   await touch('touchEnd', [])

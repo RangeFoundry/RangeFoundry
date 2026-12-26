@@ -2,6 +2,7 @@ import { ActionIcon, Box, Button, Group, Stack, Text, TextInput, UnstyledButton,
 import { useMediaQuery } from '@mantine/hooks'
 import { type Searchable, search } from '@rangefoundry/range-catalog'
 import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
+import { useMoreRows } from './more-rows.tsx'
 import { Sheet } from './Sheet.tsx'
 import { useText } from './text.ts'
 import { ValueButton, type ValueButtonProps } from './ValueButton.tsx'
@@ -47,9 +48,6 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   /** The text of a button that opens the list, in place of the chosen record. */
   action?: string | undefined
 }
-
-/** Choices a section lists at first, and adds when the user scrolls to its end. */
-const listed = 50
 
 /** The height of the head of a sheet, under which the search field stays in view, in px. */
 const sheetHead = 52
@@ -153,26 +151,13 @@ function Rows({
   choices: readonly Choice[]
   renderRow: (c: Choice) => ReactNode
 }): ReactElement {
-  const t = useText()
-  const [shownRows, setShownRows] = useState(listed)
-  // set anew at each render, so it also adds more when the end is still in view
-  const addAtEnd = (end: HTMLElement | null) => {
-    const observer = new IntersectionObserver((seen) => {
-      if (seen.some((e) => e.isIntersecting)) setShownRows((n) => n + listed)
-    })
-    if (end) observer.observe(end)
-    return () => observer.disconnect()
-  }
+  const [shown, end] = useMoreRows(choices.length)
   return (
     <>
       <Stack component="ul" gap={2} p={0} m={0} style={{ listStyle: 'none' }}>
-        {choices.slice(0, shownRows).map(renderRow)}
+        {choices.slice(0, shown).map(renderRow)}
       </Stack>
-      {choices.length > shownRows && (
-        <Text ref={addAtEnd} size="sm" c="dimmed" p="xs">
-          {t('picker.more', { n: choices.length - shownRows })}
-        </Text>
-      )}
+      {end}
     </>
   )
 }

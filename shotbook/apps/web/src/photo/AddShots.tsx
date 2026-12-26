@@ -4,10 +4,12 @@ import { correctionsOf, counted, foundNothing, type PhotoShots, shotsOf, shownOf
 import { marksOf, type Offer } from '@rangefoundry/photo-sharing'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { LineIcon, Sheet, useText } from '@rangefoundry/range-ui'
-import type { OwnFace, Session, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { OwnFace, Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { version as appVersion } from '../../package.json'
 import { useBook } from '../book.tsx'
+import { sameAsBefore } from '../photo-suggestions.ts'
+import { useSetupText } from '../setup-text.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
 import type { PhotoState } from './use-photo.ts'
@@ -92,20 +94,26 @@ export function SaveShots(props: {
   )
 }
 
-/** The one question before shots are saved by a scale that is a guess, or by another face than the group's. */
+/** The shots to save, and what the user has confirmed with them as it was for the target before. */
+export type SavedShots = PhotoShots & { same?: Setup | undefined }
+
+/** The one question before shots are saved by a scale that is a guess, by another face than the group's, or on the same target as before. */
 function ScaleQuestion(props: {
   p: PhotoState
   session: Session
   group: ShotGroup
   /** The shots to save. */
   n: number
+  /** What a yes confirms with the face, as it was for the target before. */
+  same: Setup | undefined
   opened: boolean
-  onYes: () => void
+  onYes: (same?: Setup) => void
   onPickFace: (face: TargetFace) => void
   onClose: () => void
 }): ReactElement {
-  const { p, session, group, n, opened, onYes, onPickFace, onClose } = props
+  const { p, session, group, n, same, opened, onYes, onPickFace, onClose } = props
   const t = useText()
+  const textOf = useSetupText()
   const faces = useTwoFaces(p.scale, group)
   const face = p.scale?.face
   const pick = (picked: TargetFace) => {
@@ -113,6 +121,7 @@ function ScaleQuestion(props: {
     onPickFace(picked)
   }
   let title = face ? t('photo.ask.face', { face: face.name }) : t('photo.ask.scale')
+  if (same) title = t('photo.ask.same', { what: textOf(same) })
   if (faces) title = t('photo.looksFace', { face: faces.shown.name })
   return (
     <Sheet title={title} opened={opened} onClose={onClose}>
@@ -123,17 +132,22 @@ function ScaleQuestion(props: {
         {faces ? (
           <TakeFace p={p} faces={faces} onPick={onPickFace} onDone={onClose} />
         ) : (
-          <Button onClick={onYes}>
+          <Button onClick={() => onYes(same)}>
             {group.shots.length > 0 ? t('photo.yesReplace', { n: group.shots.length }) : t('photo.yesAdd', { n })}
           </Button>
         )}
-        {!faces && p.scale?.alternatives && (
+        {same && (
+          <Button variant="default" onClick={() => onYes()}>
+            {t('photo.onlyFace')}
+          </Button>
+        )}
+        {!faces && (same || p.scale?.alternatives) && (
           <FaceList
             p={p}
             session={session}
             group={group}
             title={t('photo.faces.other')}
-            faces={p.scale.alternatives}
+            faces={p.scale?.alternatives ?? []}
             onPick={pick}
           />
         )}
@@ -202,7 +216,7 @@ export interface Saving {
   action: string
   /** What that replaces, where the group has shots or a photo. */
   warning: string | undefined
-  /** Saves them, after a question where the face or the scale is a guess. */
+  /** Saves them, after a question where the face or the scale is a guess, or the target is the same as before. */
   ask: () => void
   question: ReactElement
 }
@@ -211,12 +225,14 @@ export function useSaving(props: {
   p: PhotoState
   session: Session
   group: ShotGroup
+  /** What is suggested for the group. */
+  suggested: Setup
   /** The group has a photo, which goes too. */
   hasOld?: boolean | undefined
   /** The user may want to share the photo. */
   offered: boolean
   /** The user confirmed the marks: the shots to save, and the photo when they may want to share it. */
-  onConfirm: (added: PhotoShots, offer?: Offer) => void
+  onConfirm: (added: SavedShots, offer?: Offer) => void
   /** The shots are on their way to `onConfirm`. */
   onAdding: (work: Promise<void>) => void
   onPickFace: (face: TargetFace) => void
@@ -233,19 +249,24 @@ export function useSaving(props: {
   const [asking, setAsking] = useState(false)
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
   const now = scale && shotsOf(p.marking, scale, group)
-  const add = async (faceConfirmed: boolean) => {
+  const seenId = scale?.face?.id
+  const same = seenId === undefined ? undefined : sameAsBefore(session, group, seenId, props.suggested)
+  const add = async (faceConfirmed: boolean, confirmed?: Setup) => {
     if (!now) return
     const faceId = group.faceId === undefined ? scale?.face?.id : undefined
     // the worker, which has the photo, ends with this screen
     const picture = await p.straighten(group)
-    props.onConfirm({ ...now, faceId, faceConfirmed, picture }, offered ? offerOf(p, group, file.faces) : undefined)
+    props.onConfirm(
+      { ...now, faceId, faceConfirmed, picture, same: confirmed },
+      offered ? offerOf(p, group, file.faces) : undefined,
+    )
   }
-  const give = (faceConfirmed = false) => {
+  const give = (faceConfirmed = false, confirmed?: Setup) => {
     if (begun.current) return
     begun.current = true
     setAsking(false)
     setAdding(true)
-    props.onAdding(add(faceConfirmed))
+    props.onAdding(add(faceConfirmed, confirmed))
   }
   const differs = useTwoFaces(scale, group) !== undefined
   const n = counted(p.marking.marks).length
@@ -258,7 +279,7 @@ export function useSaving(props: {
     warning,
     ready: now !== undefined && n > 0 && p.busy === undefined && !adding,
     ask: () => {
-      if (differs || p.isGuess) setAsking(true)
+      if (differs || p.isGuess || same) setAsking(true)
       else give()
     },
     question: (
@@ -267,8 +288,9 @@ export function useSaving(props: {
         session={session}
         group={group}
         n={n}
+        same={same}
         opened={asking}
-        onYes={() => give(true)}
+        onYes={(confirmed) => give(true, confirmed)}
         onPickFace={props.onPickFace}
         onClose={() => {
           setAsking(false)

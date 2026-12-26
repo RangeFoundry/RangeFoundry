@@ -118,6 +118,23 @@ function NotFound(): ReactElement {
   return <PageHead title={t('app.notFound')} back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>} />
 }
 
+/** The logo for a light header and for a dark one; the one that does not show is not loaded. */
+const Logo = () =>
+  [
+    ['light', 'dark'],
+    ['dark', 'light'],
+  ].map(([on, not]) => (
+    <img
+      key={on}
+      loading="lazy"
+      src={`./brand/shotbook-${on}.svg`}
+      alt=""
+      height={30}
+      width={77}
+      className={`mantine-${not}-hidden`}
+    />
+  ))
+
 function Root(): ReactElement {
   const t = useText()
   const main = useRef<HTMLElement>(null)
@@ -146,8 +163,7 @@ function Root(): ReactElement {
             aria-label={t('app.home')}
             style={{ display: 'flex', minHeight: 44, alignItems: 'center' }}
           >
-            <img src="./brand/shotbook-light.svg" alt="" height={30} width={77} className="mantine-dark-hidden" />
-            <img src="./brand/shotbook-dark.svg" alt="" height={30} width={77} className="mantine-light-hidden" />
+            <Logo />
           </Link>
           {low && (
             <Box component="nav" aria-label={t('nav.places')} flex={1}>
