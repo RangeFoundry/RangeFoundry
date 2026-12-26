@@ -52,6 +52,8 @@ it('tells the search the favourites and the common faces, of two as common the o
   for (const region of ['DE', undefined]) {
     const said = await loadSaid({ group: group(), favourites: ['nra-a-51'], chosen: false, region })
     expect(said.prefer).toEqual(['nra-a-51'])
+    const next = await loadSaid({ group: group(), before: 'dsb', favourites: ['nra-a-51'], chosen: false, region })
+    expect(next.prefer).toEqual(['dsb', 'nra-a-51'])
     const alike = ['issf-25m-precision-50m-pistol', 'bds-z9-25m-kurzwaffe', 'bds-z21-25m-buechse']
     expect(said.common.filter((id) => alike.includes(id))).toEqual(alike)
   }

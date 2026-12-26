@@ -1,5 +1,5 @@
 /** Where a photo comes from, the first or another one, and what becomes of it. */
-import { Alert, Box, Group, Loader, Stack, Text } from '@mantine/core'
+import { Alert, Box, Group, Loader, Stack, Text, VisuallyHidden } from '@mantine/core'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import { type ReactElement, useState } from 'react'
@@ -83,8 +83,8 @@ export function ChangePhoto(props: {
   )
 }
 
-/** What is running, and what went wrong. */
-export function Status({ p }: { p: PhotoState }): ReactElement {
+/** What is running, and what went wrong; `brief`: in one line, as the sign on the photo has the rest. */
+export function Status({ p, brief = false }: { p: PhotoState; brief?: boolean }): ReactElement {
   const t = useText()
   const slow = useSlow(p.busy !== undefined)
   return (
@@ -96,7 +96,8 @@ export function Status({ p }: { p: PhotoState }): ReactElement {
             <Text size="sm">{t(p.busy === 'opening' ? 'photo.opening' : 'photo.searching')}</Text>
           </Group>
         )}
-        {slow && <Text size="sm">{t('photo.slow')}</Text>}
+        {slow &&
+          (brief ? <VisuallyHidden>{t('photo.slow')}</VisuallyHidden> : <Text size="sm">{t('photo.slow')}</Text>)}
         {p.error && (
           <Alert color="red" variant="outline" p="xs">
             {p.error}
@@ -104,7 +105,7 @@ export function Status({ p }: { p: PhotoState }): ReactElement {
         )}
       </Box>
       {/* outside the live area, which would read out every step */}
-      {p.model.downloaded !== undefined && (
+      {!brief && p.model.downloaded !== undefined && (
         <Text size="sm" c="dimmed">
           {downloadText(t, p.model.downloaded)}
         </Text>

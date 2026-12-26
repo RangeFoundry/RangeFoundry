@@ -1005,6 +1005,8 @@ export const de: Texts = {
   'photo.quality.photoSize': 'Das Foto ist nur {n} px lang. Nimm das Original, keine verkleinerte Kopie.',
   'photo.quality.framing': 'Der Spiegel ist abgeschnitten. Zeige ihn ganz.',
   'photo.ask.face': 'Ist das die Scheibe {face}?',
+  'photo.ask.same': 'Wie bei der Scheibe davor: {what}?',
+  'photo.onlyFace': 'Nur die Scheibe ist gleich',
   'photo.ask.scale': 'Stimmt dieser Maßstab?',
   'photo.ask.size': 'Davon hängt die Größe der Gruppe ab.',
   'photo.yesAdd': { one: 'Ja, {n} Schuss speichern', other: 'Ja, {n} Schüsse speichern' },

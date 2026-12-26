@@ -29,6 +29,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { CheckScale } from '../CheckScale.tsx'
 import { useGroupLayout } from '../layout.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { useSettings } from '../settings.tsx'
@@ -41,7 +42,7 @@ import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
 import { holePx, type PhotoState } from './use-photo.ts'
-import { Veil } from './Veil.tsx'
+import { useSlow, Veil } from './Veil.tsx'
 
 /** Why the model did not run; what became of a late one is told as it is now. */
 function modelProblem({ found, model }: PhotoState): Message | undefined {
@@ -210,18 +211,22 @@ function MarkedPhoto(props: {
   )
 }
 
-/** One line: what a tap does now, or how many holes are marked and how many need a yes. */
+/** One line: what a tap does now, or how many holes are marked and how many need a yes, then whether the scale does. */
 function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing: Editing }): ReactElement {
   const t = useText()
+  const { side } = useGroupLayout()
   const { marks } = p.marking
   const i = marks.findIndex((m) => m.id === selected)
   const ids = marks.filter((m) => m.look === 'unsure').map((m) => m.id)
   const plain = i >= 0 ? t('photo.moveMark', { n: i + 1 }) : t(photoLabels[mode])
-  const counts = i < 0 && mode === 'add' && marks.length > 0
+  const rests = i < 0 && mode === 'add'
+  const counts = rests && marks.length > 0
+  const asks = counts && ids.length > 0
   const n = counted(marks).length
   return (
-    <Group className="photo-check-status" gap="xs" wrap="nowrap" justify="space-between">
-      <Text role="status" size="sm">
+    <Group className="photo-check-status" gap="xs" justify="space-between">
+      {/* with large text the button takes a line of its own */}
+      <Text role="status" size="sm" flex="1 1 7rem">
         {counts ? (
           <>
             <b>{t('photo.marked', { n })}</b>{' '}
@@ -231,7 +236,9 @@ function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing
           plain
         )}
       </Text>
-      {counts && ids.length > 0 && (
+      {/* beside the photo the values say so, on a phone they are below it */}
+      {!side && rests && !asks && needsScale(p) && <CheckScale className="photo-check-scale" />}
+      {asks && (
         <Group gap={4} wrap="nowrap" flex="none">
           <PhotoMarkIcon look="unsure" />
           <Button variant="default" px="sm" onClick={() => p.edit({ do: 'keep', ids })}>
@@ -459,23 +466,26 @@ function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void
 }
 
 /** What the photo goes by and what the user is asked, under it or beside it. */
-function Beside(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
-  const { p, group, offered, setOffered } = props
+function Beside(props: CheckPhotoProps & { editing: Editing; waits: boolean; onRetake: () => void }): ReactElement {
+  const { p, group, waits, offered, setOffered } = props
   const t = useText()
   return (
-    <Stack className="photo-check-side" gap="xs">
+    <Stack className="photo-check-side" gap="xs" data-waits={waits || undefined}>
       {!p.byHand && (
         <>
+          <FasterSearch {...props} />
           <Asks {...props} />
-          <ScaleAndHoles {...props} />
+          {!waits && <ScaleAndHoles {...props} />}
           <FaceNote p={p} group={group} />
         </>
       )}
       {/* the photo itself was offered when it was new */}
-      {!p.marking.ofShots && <ShareChoice offered={offered} setOffered={setOffered} />}
-      <Text size="sm" c="dimmed">
-        {t(props.saved)} {props.rest}
-      </Text>
+      {!waits && !p.marking.ofShots && <ShareChoice offered={offered} setOffered={setOffered} />}
+      {!waits && (
+        <Text size="sm" c="dimmed">
+          {t(props.saved)} {props.rest}
+        </Text>
+      )}
     </Stack>
   )
 }
@@ -488,6 +498,10 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const onFocus = useKeptFocus(area)
   const { ask, question } = useChange(p, props.onOpen, () => editing.setMode('add'))
   const [changing, setChanging] = useState(false)
+  const slow = useSlow(p.busy !== undefined)
+  // the first search is still on its way: what depends on it comes once, in its place; a search that takes long can be helped with a scale by hand
+  const isFirst = !p.scale && p.busy !== undefined
+  const waits = isFirst && !slow
   useTold(props)
   // the page may be scrolled, or the screen too small for all above the photo
   useEffect(() => {
@@ -501,9 +515,9 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
         {/* a key: another photo starts with its own view and points */}
         <Fragment key={photo.src}>
           {!p.byHand && (
-            <Stack className="photo-check-says" gap={4}>
-              <Status p={p} />
-              {p.busy ? <FasterSearch {...props} /> : <StatusLine p={p} editing={editing} />}
+            <Stack key={isFirst ? 'waits' : 'says'} className="photo-check-says" gap={4} justify="center">
+              <Status p={p} brief />
+              {!p.busy && <StatusLine p={p} editing={editing} />}
             </Stack>
           )}
           <div
@@ -515,7 +529,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           >
             <Photo {...parts} />
           </div>
-          <Beside {...parts} />
+          <Beside {...parts} waits={waits} />
         </Fragment>
         <SaveShots
           {...props}
