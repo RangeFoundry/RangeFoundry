@@ -193,7 +193,6 @@ it('draws every record with the reviewed notes', () => {
     ['cip-10-x-22-t-2004-09-27', 'cartridge', 'grooveAngle'],
     ['cip-10-x-22-t-2004-09-27', 'cartridge', 'shoulderPartial'],
     ['cip-10-x-22-t-2004-09-27', 'cartridge', 'closedFront'],
-    ['cip-10-x-22-t-2004-09-27', 'chamber', 'missing:R1'],
     ['cip-11-5-fk-2021-04-07', 'chamber', 'headBelowP1'],
     ['cip-12-7-x-70-500-sch-ler-2002-05-15', 'chamber', 'headBelowP1'],
     ['cip-17-libra-2002-05-15', 'cartridge', 'grooveAngle'],
@@ -213,7 +212,6 @@ it('draws every record with the reviewed notes', () => {
     ['cip-333-riml-n-e-2002-05-15', 'chamber', 'headBelowP1'],
     ['cip-35-gr-1994-06-01', 'cartridge', 'grooveAngle'],
     ['cip-35-gr-1994-06-01', 'cartridge', 'closedFront'],
-    ['cip-35-gr-1994-06-01', 'chamber', 'missing:R1'],
     ['cip-35-r-gr-1994-03-01', 'cartridge', 'closedFront'],
     ['cip-357-magnum-carb-2005-11-02', 'cartridge', 'missing:R1,R,P1,L3,H2'],
     ['cip-375-h-lderlin-2007-05-14', 'chamber', 'headBelowP1'],
@@ -267,7 +265,6 @@ it('draws every record with the reviewed notes', () => {
     ['cip-8-5-x-68-fanzoj-2012-05-30', 'chamber', 'headBelowP1'],
     ['cip-8-mm-gr-1994-03-01', 'cartridge', 'grooveAngle'],
     ['cip-8-mm-gr-1994-03-01', 'cartridge', 'closedFront'],
-    ['cip-8-mm-gr-1994-03-01', 'chamber', 'missing:R1'],
     ['cip-8-x-60-2011-05-25', 'chamber', 'headBelowP1'],
     ['cip-8-x-60-s-2006-09-19', 'chamber', 'headBelowP1'],
     ['cip-8-x-68-s-2006-09-19', 'chamber', 'headBelowP1'],
@@ -303,10 +300,12 @@ function droppedFailures(record: SpecRecord, side: Side, symbol: string) {
   )
     failures.push(`${id} without ${side} ${symbol}: no shoulderPartial`)
   const codes = both[1]
+  // a chamber without R1, R, R3 and E has no rim recess
   const chamberRim = ['E', 'R'].some((s) => find(dropped, 'chamber', s) !== undefined)
   if (
     !codes[0]?.startsWith('missing') &&
     !chamberRim &&
+    ['R1', 'R3'].some((s) => find(dropped, 'chamber', s) !== undefined) &&
     find(dropped, 'cartridge', 'R') !== undefined &&
     !codes.includes('cartridgeR')
   )
@@ -640,6 +639,8 @@ interface Tally {
   longLeaders: string[]
   acrossAxis: string[]
   arrowheads: string[]
+  /** Angle texts without a leader that stand nearer to the arc of another angle. */
+  misread: string[]
 }
 
 /** One drawn side in one medium: how to name a failure, whether a point lies in the frame. */
@@ -729,19 +730,26 @@ function radiusLeaderChecks({ layout, p, what, model, tally }: LayerCtx) {
   }
 }
 
-/** An angle text without a leader lies within 2 em of its arc. */
+/** How far a text is from an arc. */
+const arcDistance = (l: Label, a: Layout['arcs'][number]) =>
+  Math.min(
+    ...Array.from({ length: 49 }, (_, k) =>
+      boxDistance(l, [
+        a.c[0] + a.r * Math.cos(a.from + ((a.to - a.from) * k) / 48),
+        a.c[1] + a.r * Math.sin(a.from + ((a.to - a.from) * k) / 48),
+      ]),
+    ),
+  )
+
+/** An angle text without a leader lies within 2 em of its arc, and nearer to it than to another's, else it is listed. */
 function arcTextChecks({ layout, what, model, tally }: LayerCtx) {
   for (const a of layout.arcs) {
-    if (layout.segs.some((x) => x.leader && x.owner === a.owner)) continue
     const l = layout.labels.find((x) => x.owner === a.owner) as Label
-    const off = Math.min(
-      ...Array.from({ length: 49 }, (_, k) =>
-        boxDistance(l, [
-          a.c[0] + a.r * Math.cos(a.from + ((a.to - a.from) * k) / 48),
-          a.c[1] + a.r * Math.sin(a.from + ((a.to - a.from) * k) / 48),
-        ]),
-      ),
-    )
+    const off = arcDistance(l, a)
+    // a leader ties a text to its arc wherever it stands
+    if (layout.segs.some((x) => x.leader && x.owner === a.owner)) continue
+    for (const b of layout.arcs)
+      if (b.owner !== a.owner && arcDistance(l, b) < off) tally.misread.push(what(`${a.owner} at ${b.owner}`))
     if (off > face.nearArc * model.em + 1e-9)
       tally.failures.push(what(`${a.owner} text ${off / model.em} em off its arc, no leader`))
   }
@@ -907,6 +915,7 @@ it('lays out every layer of every figure in both media clear of overlaps, inside
     longLeaders: [],
     acrossAxis: [],
     arrowheads: [],
+    misread: [],
   }
   const reference = allFigures.find((f) => f.name === 'cip-308-win-2008-09-23') as Figure
   const referencePx = pxPerMm((models.get(reference) as { screen: FigureModel }).screen, 358)
@@ -918,6 +927,11 @@ it('lays out every layer of every figure in both media clear of overlaps, inside
   expect(longLeaders).toHaveLength(14)
   expect(acrossAxis).toHaveLength(16)
   expect(new Set(arrowheads).size).toBe(18)
+  // where no clear place is left
+  expect(tally.misread).toEqual([
+    'cip-500-al-sharqi-2021-11-09 chamber screen alpha1 at i',
+    'cip-6-5-x-63-messner-mag-2002-05-15 chamber print alpha1 at i',
+  ])
   expect({ longLeaders, acrossAxis, arrowheads: [...new Set(arrowheads)] }).toMatchSnapshot()
 })
 
@@ -1064,16 +1078,16 @@ it('counts the drawn sides per table and bounds text size, scale and frame', () 
     return [defined(sorted[0]), defined(sorted[sorted.length - 1])].map((s) => [s.name, s[key]])
   }
   expect({ figures: sizes.length, tables }).toEqual({
-    figures: 588,
+    figures: 591,
     // chamber only: a closed front, or a cartridge without its base values; cartridge only: a chamber without them
     tables: {
       I: { both: 215 },
       II: { both: 144, chamber: 2 },
       III: { both: 39, cartridge: 1 },
-      IV: { both: 89, chamber: 6 },
+      IV: { both: 89, chamber: 7 },
       V: { both: 23, chamber: 6 },
       VII: { both: 55 },
-      IX: { chamber: 4 },
+      IX: { chamber: 6 },
       X: { both: 3 },
       XI: { cartridge: 1 },
     },

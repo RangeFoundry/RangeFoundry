@@ -586,6 +586,7 @@ export const es: Texts = {
   'face.unknown': 'Este blanco no está en el catálogo.',
   'face.own': 'Blanco propio',
   'face.yours': 'Blancos propios',
+  'face.several': 'Esta hoja tiene varios blancos. Introduce cada blanco como una agrupación propia.',
   'face.add': 'Añadir un blanco propio',
   'face.edit': 'Editar blanco',
   'face.edit.note':

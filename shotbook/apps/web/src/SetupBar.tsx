@@ -442,6 +442,17 @@ function RulesNote({ now }: { now: Setup }): ReactElement | null {
   )
 }
 
+/** How to enter a face whose sheet has several, where the rules do not say how they lie. */
+function SeveralNote({ faceId }: { faceId: string | undefined }): ReactElement | null {
+  const t = useText()
+  if (!findById(useTargetFaces() ?? [], faceId ?? '')?.oneOfSeveral) return null
+  return (
+    <Text size="sm" px={4} mt={4}>
+      {t('face.several')}
+    </Text>
+  )
+}
+
 /** What there is to say of the setup `now`; a live area, as the note and the offer come after the picker has closed. */
 function LiveNotes(props: {
   now: Setup
@@ -454,6 +465,7 @@ function LiveNotes(props: {
   return (
     <Box aria-live="polite">
       <RulesNote now={now} />
+      <SeveralNote faceId={now.faceId} />
       {offer && <OfferNote offer={offer} onUse={() => onAnswer(offer)} onKeep={() => onAnswer()} />}
       {children}
     </Box>

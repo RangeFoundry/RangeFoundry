@@ -16,8 +16,8 @@ export interface CartridgeSheet {
   values: Record<string, number>
   /** The case lengths l of a shotshell sold in several, mm by name. */
   lengths?: Record<string, number>
-  /** The points of a curved shoulder, where the sheet lists them: length from the head and diameter, mm. */
-  shoulder?: [length: number, diameter: number][]
+  /** The points of a curved shoulder on each side, where the sheet lists them: length from the head and diameter, mm. */
+  shoulder?: Record<'cartridge' | 'chamber', [length: number, diameter: number][]>
   /** The front is closed or crimped past the case length, such as a shot cartridge's. */
   closedFront?: true
 }
@@ -40,12 +40,12 @@ export interface Cartridge {
   sheet?: CartridgeSheet
 }
 
-/** A ring of a face, outer to inner; `height` for an oval, a stadium or a rectangle (`square` with a height). */
+/** A ring of a face, outer to inner; `height` for an oval, a stadium, a rectangle (`square` with a height) or an `arch`: a rectangle whose top is a half circle over its whole width. */
 export interface FaceRing {
   value: number
   diameter: Length
   height?: Length
-  shape?: 'circle' | 'square' | 'stadium'
+  shape?: 'circle' | 'square' | 'stadium' | 'arch'
   fill?: 'black' | 'white' | 'green'
   line?: 'white' | 'green'
   /** Counts only where the hole covers it whole, whatever the event says. */
@@ -71,6 +71,16 @@ export interface FaceBull {
   sighter?: true
 }
 
+/** A printed shape that scores nothing, such as an aiming mark: a disc, or a rectangle; `x` and `y` are its centre from the point shots count from (x right, y up). */
+export interface FaceMark {
+  x: Length
+  y: Length
+  width: Length
+  height?: Length
+  shape?: 'square'
+  fill: 'black' | 'white' | 'green'
+}
+
 export interface TargetFace {
   id: string
   name: string
@@ -79,7 +89,8 @@ export interface TargetFace {
   federation: string
   rings: FaceRing[]
   /** Without a `rule` it is read as the event reads the rings. */
-  innerTen?: { diameter: Length; height?: Length; rule?: 'touch' | 'cover' }
+  innerTen?: { diameter: Length; height?: Length; rule?: 'touch' | 'cover'; fill?: 'white' }
+  /** 0 on a face without a black. */
   blackDiameter: Length
   blackHeight?: Length
   /** A rectangle; without it the black is an oval, or a stadium like the rings. */
@@ -93,8 +104,12 @@ export interface TargetFace {
   /** False: the photo search skips the face, which it cannot tell from another. */
   photoSearch?: boolean
   bulls?: FaceBull[]
+  /** Painted after the bulls. */
+  marks?: FaceMark[]
   /** The most shots the rule book allows on one of the bulls, sighting shots apart; only where it states a number for the sheet. */
   shotsPerBull?: number
+  /** The sheet has several targets, but the rules do not say where: the face is one of them, without `paper`. */
+  oneOfSeveral?: true
   /** The sheet; `x` and `y` are its middle where the bulls do not count from it, default 0. */
   paper?: { format?: 'A3' | 'A4' | 'A5' | 'other'; width: Length; height: Length; x?: Length; y?: Length }
   events: FaceEvent[]
@@ -197,7 +212,9 @@ export const cartridgeSchema: z.ZodType<Cartridge> = z.strictObject({
       table: text,
       values: z.record(text, z.number().nonnegative()),
       lengths: z.record(text, z.number().positive()).exactOptional(),
-      shoulder: z.array(z.tuple([z.number().positive(), z.number().positive()])).exactOptional(),
+      shoulder: z
+        .record(z.enum(['cartridge', 'chamber']), z.array(z.tuple([z.number().positive(), z.number().positive()])))
+        .exactOptional(),
       closedFront: z.literal(true).exactOptional(),
     })
     .exactOptional(),
@@ -214,7 +231,7 @@ export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
         value: z.number(),
         diameter: length,
         height: length.exactOptional(),
-        shape: z.enum(['circle', 'square', 'stadium']).exactOptional(),
+        shape: z.enum(['circle', 'square', 'stadium', 'arch']).exactOptional(),
         fill: z.enum(['black', 'white', 'green']).exactOptional(),
         line: z.enum(['white', 'green']).exactOptional(),
         rule: z.literal('cover').exactOptional(),
@@ -226,6 +243,7 @@ export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
       diameter: length,
       height: length.exactOptional(),
       rule: z.enum(['touch', 'cover']).exactOptional(),
+      fill: z.literal('white').exactOptional(),
     })
     .exactOptional(),
   blackDiameter: length,
@@ -240,7 +258,21 @@ export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
       z.strictObject({ x: offset, y: offset, zone: text.exactOptional(), sighter: z.literal(true).exactOptional() }),
     )
     .exactOptional(),
+  marks: z
+    .array(
+      z.strictObject({
+        x: offset,
+        y: offset,
+        width: length,
+        height: length.exactOptional(),
+        shape: z.literal('square').exactOptional(),
+        fill: z.enum(['black', 'white', 'green']),
+      }),
+    )
+    .min(1)
+    .exactOptional(),
   shotsPerBull: count.exactOptional(),
+  oneOfSeveral: z.literal(true).exactOptional(),
   paper: z
     .strictObject({
       format: z.enum(['A3', 'A4', 'A5', 'other']).exactOptional(),

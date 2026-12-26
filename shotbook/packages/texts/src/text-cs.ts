@@ -616,6 +616,7 @@ export const cs: Texts = {
   'face.unknown': 'Tento terč není v katalogu.',
   'face.own': 'Vlastní terč',
   'face.yours': 'Vlastní terče',
+  'face.several': 'Na tomto listu je více terčů. Každý terč zadejte jako samostatnou skupinu.',
   'face.add': 'Přidat vlastní terč',
   'face.edit': 'Upravit terč',
   'face.edit.note':

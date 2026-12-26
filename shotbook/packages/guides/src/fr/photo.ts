@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'Un impact n’a pas encore de cercle : touchez-le.' }],
     },
     {
-      text: 'Un cercle en pointillé avec un point d’interrogation est incertain. Touchez-le, puis {photo.isHole} ou {photo.deleteMark}.',
+      text: 'Un cercle en pointillé est incertain. Touchez-le, puis {photo.isHole} ou {photo.deleteMark}.',
     },
     {
       text: 'Comptez encore une fois, puis touchez {photo.addShots 5}.',

@@ -75,7 +75,14 @@ interface OverlayValuesProps {
   /** The least height of the letters that can be read, mm. */
   leastSize: number
   /** A text in the drawing. */
-  letters: (props: { x: number; y: number; size: number; anchor: 'middle'; children: ReactNode }) => ReactElement
+  letters: (props: {
+    x: number
+    y: number
+    size: number
+    anchor: 'middle'
+    colour: string | undefined
+    children: ReactNode
+  }) => ReactElement
 }
 
 /** The centre, the rings and the texts of `overlays`, over their shots. */
@@ -98,10 +105,11 @@ export function OverlayValues(props: OverlayValuesProps): ReactElement | null {
       size,
       spots: around({ x, y, r: ring }, { text, size }, [0.1, 0.35, 0.6, 0.9, 1.2]),
     })),
-    ...ceps.map(({ cep, letter }) => {
+    ...ceps.map(({ cep, letter, i }) => {
       const text = `${t('stat.cep')} ${letter} ${sizeText(cep)}`
       const gaps = [0.15, 0.6, 1.2, 1.6, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10, 12]
-      return { key: letter, text, size, spots: around({ x: 0, y: 0, r: cep * 1000 }, { text, size }, gaps) }
+      const spots = around({ x: 0, y: 0, r: cep * 1000 }, { text, size }, gaps)
+      return { key: letter, text, size, colour: overlayColours[i % 4] ?? '', spots }
     }),
   ]
   const marks = [
@@ -123,9 +131,9 @@ export function OverlayValues(props: OverlayValuesProps): ReactElement | null {
           <circle data-stray cx={x} cy={y} r={ring} {...line} stroke="#212529" strokeWidth={2.5} />
         </g>
       ))}
-      {placed(labels, marks, area).map(({ key, text, at }) => (
+      {placed(labels, marks, area).map(({ key, text, at, colour }) => (
         // the letters stand on their base line, about a third of their height under the middle
-        <Letters key={key} anchor="middle" x={at.x} y={at.y + size * 0.36} size={size}>
+        <Letters key={key} anchor="middle" x={at.x} y={at.y + size * 0.36} size={size} colour={colour}>
           {text}
         </Letters>
       ))}

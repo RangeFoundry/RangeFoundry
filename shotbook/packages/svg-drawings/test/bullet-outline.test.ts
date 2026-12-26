@@ -161,7 +161,7 @@ describe('nose forms', () => {
     expect(Math.abs(o.volume / exact - 1)).toBeLessThan(2e-3)
   })
 
-  it('flat nose: a quarter ellipse to a meplat of 0.6 d unless given', () => {
+  it('flat nose: a cone to a meplat of 0.6 d unless given', () => {
     const o = drawn({
       diameter: d,
       length: 20,
@@ -170,6 +170,8 @@ describe('nose forms', () => {
       ogive: { form: 'flat-nose' },
     })
     expect(o.points.at(-2)).toEqual([0.3 * d, 20])
+    const middle = defined(o.points.find(([, z]) => Math.abs(z - 18) < 1e-9))
+    expect(middle[0]).toBeCloseTo(0.4 * d, 9)
     expect(o.notes.join(' ')).toMatch(/meplat is assumed: 0.6 d/)
   })
 })
@@ -389,6 +391,8 @@ describe('lengths, tips and cannelure', () => {
     ])
     expect(o.tags.at(-3)).toBe('approximate')
     expect(o.tags.at(-2)).toBe('sourced')
+    // no stroke closes the mouth
+    expect(defined(o.segments.at(-1)).points.at(-1)).toEqual([0.4, 32.69])
   })
 
   it('cannelure: a groove on the shank takes out an annulus', () => {

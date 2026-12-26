@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'Jedna przestrzelina nie ma jeszcze kółka: stuknij ją.' }],
     },
     {
-      text: 'Przerywane kółko ze znakiem zapytania jest niepewne. Stuknij je, a potem {photo.isHole} lub {photo.deleteMark}.',
+      text: 'Przerywane kółko jest niepewne. Stuknij je, a potem {photo.isHole} lub {photo.deleteMark}.',
     },
     {
       text: 'Policz jeszcze raz i stuknij {photo.addShots 5}.',

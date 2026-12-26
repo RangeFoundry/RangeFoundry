@@ -73,6 +73,12 @@ export function bulletFigureModel(
       .map((s) => svgPath(toFrame(s.points)) + svgPath(toFrame(s.points, -1)))
       .join('')
   const rMax = Math.max(...p.points.map(([r]) => r))
+  const lines = (edges: number[]) =>
+    edgeLines(edges, rMax)
+      .map((l) => svgPath(l))
+      .join('')
+  const { noseAssumed, noseLength, points } = p.outline
+  const shankEnd = noseAssumed ? [Math.max(...points.map(([, z]) => z)) - noseLength] : []
   return {
     medium,
     em,
@@ -80,10 +86,8 @@ export function bulletFigureModel(
     bullet: {
       section: svgPath(fullSection(p.points), true),
       outline: strokes(false),
-      approximate: strokes(true),
-      edges: edgeLines(p.annotation.edges, rMax)
-        .map((l) => svgPath(l))
-        .join(''),
+      approximate: strokes(true) + lines(shankEnd),
+      edges: lines(p.annotation.edges),
     },
     axis: { bullet: axis },
     layers: { bullet: layout },

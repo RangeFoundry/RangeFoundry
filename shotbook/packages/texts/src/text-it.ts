@@ -584,6 +584,7 @@ export const it: Texts = {
   'face.unknown': 'Questo bersaglio non è nel catalogo.',
   'face.own': 'Bersaglio personale',
   'face.yours': 'Bersagli personali',
+  'face.several': 'Questo foglio ha più bersagli. Inserisci ogni bersaglio come rosata a sé.',
   'face.add': 'Aggiungi un tuo bersaglio',
   'face.edit': 'Modifica bersaglio',
   'face.edit.note':

@@ -6,6 +6,7 @@ import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type TargetMode, TargetView, type TargetViewProps } from '../src/index.ts'
 import { textBox } from '../src/label-places.ts'
+import { TargetThumb } from '../src/TargetView.tsx'
 import { metric, mm, render, TargetScreen, us } from './render.tsx'
 
 // a 100 mm face: rings 100, 50 and 20 mm, the black 50 mm, an inner ten of 10 mm
@@ -1198,4 +1199,16 @@ describe('the drawn face', () => {
     const rings = [...svg.querySelectorAll('g > rect')].slice(1).map((r) => Number(r.getAttribute('rx')))
     expect(rings).toEqual([100, 75, 50, 25, 13.5])
   })
+})
+
+it('shows every bull in the small picture of a sheet whose shots count from one of them', async () => {
+  const sheet = findById(await loadTargetFaces(), 'bdmp-nr1-50m')
+  if (!sheet?.bulls) throw new Error('no sheet of several bulls')
+  const { container } = render(<TargetThumb face={sheet} shots={[]} />)
+  const [x = 0, y = 0, w = 0, h = 0] = numbers(container.querySelector('svg')?.getAttribute('viewBox') ?? null)
+  const r = (sheet.rings[0]?.diameter.value ?? 0) / 2
+  for (const b of sheet.bulls) {
+    expect([b.x.value - r >= x, b.x.value + r <= x + w]).toEqual([true, true])
+    expect([-b.y.value - r >= y, -b.y.value + r <= y + h]).toEqual([true, true])
+  }
 })

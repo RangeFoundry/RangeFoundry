@@ -60,23 +60,41 @@ const symbols = [
 const shotshellSymbols = ['g', 't', 'd', 'h', 'l1', 'l2', 'd2', 'alpha']
 
 /** Shoulders the sheet lists point by point beside its drawing, which the records lack: length from the head and diameter, mm. */
-const shoulders: Record<string, [number, number][]> = {
-  '5-mm-35-smc': [
-    [27.51, 11.6],
-    [27.99, 11.15],
-    [28.52, 10.62],
-    [29.03, 10.02],
-    [29.54, 9.23],
-    [30.05, 8.6],
-    [30.56, 7.73],
-    [31.06, 6.66],
-    [31.57, 5.97],
-    [31.72, 5.92],
-  ],
+const shoulders: Record<string, Record<'cartridge' | 'chamber', [number, number][]>> = {
+  '5-mm-35-smc': {
+    cartridge: [
+      [27.51, 11.6],
+      [27.99, 11.15],
+      [28.52, 10.62],
+      [29.03, 10.02],
+      [29.54, 9.23],
+      [30.05, 8.6],
+      [30.56, 7.73],
+      [31.06, 6.66],
+      [31.57, 5.97],
+      [31.72, 5.92],
+    ],
+    chamber: [
+      [27.51, 11.63],
+      [27.99, 11.15],
+      [28.52, 10.62],
+      [29.03, 10.02],
+      [29.54, 9.23],
+      [30.05, 8.6],
+      [30.56, 7.73],
+      [31.06, 6.66],
+      [31.57, 5.97],
+      [31.72, 5.95],
+    ],
+  },
 }
+
+/** Shot cartridges whose sheets draw an open, square mouth, though the case is longer than the chamber. */
+const openFronts: readonly string[] = ['9mm-flobert-plombs-carton', '9mm-flobert-plombs-metal']
 
 /** Whether the case ends over 0.3 mm past the chamber's mouth: its front is closed or crimped. */
 function closedFront(r: Source): true | undefined {
+  if (openFronts.includes(r.id)) return undefined
   const [own, chamber] = [dimension(r, 'L3'), dimension(r, 'L3', 'chamber')]
   const end = (chamber?.value ?? Infinity) + (dimension(r, 'h', 'chamber')?.value ?? 0)
   return own && own.value > end + 0.3 ? true : undefined
@@ -131,14 +149,28 @@ const targetFace = (r: Source) => ({
     fill: g.fill,
     line: g.line,
   })),
-  innerTen: r.innerTen && { diameter: len(r.innerTen.diameter), height: len(r.innerTen.height), rule: r.innerTen.rule },
+  innerTen: r.innerTen && {
+    diameter: len(r.innerTen.diameter),
+    height: len(r.innerTen.height),
+    rule: r.innerTen.rule,
+    fill: r.innerTen.fill,
+  },
   blackDiameter: len(r.blackDiameter),
   blackHeight: len(r.blackHeight),
   decimal: r.decimal,
   numerals: r.numerals,
   photoSearch: r.photoSearch,
   bulls: r.bulls?.map((b: Source) => ({ x: len(b.x), y: len(b.y), zone: b.zone, sighter: b.sighter })),
+  marks: r.marks?.map((m: Source) => ({
+    x: len(m.x),
+    y: len(m.y),
+    width: len(m.width),
+    height: len(m.height),
+    shape: m.shape,
+    fill: m.fill,
+  })),
   shotsPerBull: r.shotsPerBull,
+  oneOfSeveral: r.oneOfSeveral,
   paper: r.paper && {
     format: r.paper.format,
     width: len(r.paper.width),

@@ -391,12 +391,27 @@ describe('groupScore on every catalogue face with several bulls', () => {
       'bdmp-nr6',
       'bds-z18-pg',
       'bds-z19-300m-pg',
+      'bds-z2-50m-zf',
+      'bds-z21-25m-buechse',
+      'dsu-lper-3',
+      'ibs-rimfire-100yd',
       'ibs-rimfire-50yd',
+      'ibs-rimfire-50yd-green',
       'ibu-paper-rings-50m',
       'issf-10m-moving-target',
       'issf-50m-moving-target',
+      'knsa-dbrsa-kk-25m',
+      'rfedeto-fclass-rimfire-100m',
+      'rfedeto-fclass-rimfire-200m',
+      'rfedeto-fclass-rimfire-50m',
+      'sfc-rif-135',
+      'sfc-rif-153',
+      'ssaa-benchrest-score-100-yd',
+      'ssaa-benchrest-score-200-yd',
+      'ssaa-rimfire',
       'tsnz-indoor-20-yd',
       'tsnz-indoor-25-yd',
+      'uits-hunter-300m',
       'wbsf-rimfire',
       'wrabf-25m',
       'wrabf-50m',
@@ -477,10 +492,11 @@ describe('groupStats on every catalogue face with several bulls', () => {
 
   it.each(sheets)('lays the shots of all bulls of $id over each other, also in the pooled groups', (face) => {
     const off = [-3, 3]
-    const hits = (face.bulls ?? []).map((b, i) => ({ x: mm(b.x.value + (off[i % 2] ?? 0)), y: mm(b.y.value) }))
+    // two on each, as a sheet may have a single bull that counts
+    const hits = (face.bulls ?? []).flatMap((b) => off.map((dx) => ({ x: mm(b.x.value + dx), y: mm(b.y.value) })))
     const g: Group = { id: 'g', name: 'g', distance: m100, faceId: face.id, aim: { x: mm(0), y: mm(0) }, shots: hits }
     expect(groupStats(g, undefined, face).extremeSpread?.length).toBeCloseTo(0.006, 12)
-    const counted = hits.flatMap((_, i) => (face.bulls?.[i]?.sighter ? [] : [{ x: mm(off[i % 2] ?? 0), y: mm(0) }]))
+    const counted = (face.bulls ?? []).flatMap((b) => (b.sighter ? [] : off.map((dx) => ({ x: mm(dx), y: mm(0) }))))
     const one: Group = { ...g, shots: counted }
     expect(spread([g], faces)).toHaveLength(counted.length)
     expect(Math.max(...spread([g], faces).map((p) => Math.abs(p.x)))).toBeLessThan(0.006)

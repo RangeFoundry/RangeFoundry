@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'la tua foto, con un cerchio intorno a ogni foro che l’app ha trovato.',
     },
     {
-      text: 'Confronta la foto con la tua carta. **Alla ricerca sfuggono dei fori.** Tocca ogni foro senza cerchio. Un cerchio tratteggiato con un punto interrogativo non conta ancora: toccalo, poi tocca {photo.isHole} o {photo.deleteMark}.',
+      text: 'Confronta la foto con la tua carta. **Alla ricerca sfuggono dei fori.** Tocca ogni foro senza cerchio. Un cerchio tratteggiato non conta ancora: toccalo, poi tocca {photo.isHole} o {photo.deleteMark}.',
       see: 'tanti segni quanti colpi hai sparato.',
     },
     {

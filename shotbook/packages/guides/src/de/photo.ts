@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'Ein Loch hat noch keinen Ring: Tippe darauf.' }],
     },
     {
-      text: 'Ein gestrichelter Ring mit Fragezeichen ist unsicher. Tippe darauf, dann auf {photo.isHole} oder {photo.deleteMark}.',
+      text: 'Ein gestrichelter Ring ist unsicher. Tippe darauf, dann auf {photo.isHole} oder {photo.deleteMark}.',
     },
     {
       text: 'Zähl noch einmal nach und tippe auf {photo.addShots 5}.',

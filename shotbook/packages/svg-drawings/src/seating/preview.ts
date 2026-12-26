@@ -1,5 +1,5 @@
 import type { Side } from '../cartridge/figures.ts'
-import { cipProfile, type Profile } from '../cartridge/profile.ts'
+import { cipProfile, type Profile, type ShoulderCurve } from '../cartridge/profile.ts'
 import type { Drawn } from '../core/layout.ts'
 import type { SpecValue } from '../core/types.ts'
 
@@ -18,9 +18,10 @@ export function previewDrawn(
   values: SpecValue[],
   table: string | undefined,
   tip: number,
+  shoulder?: Partial<Record<Side, ShoulderCurve | undefined>> | undefined,
 ): Drawn<Side, Profile> | { missing: string[] } {
-  const cartridge = cipProfile(values, 'cartridge', table)
-  const chamber = cipProfile(values, 'chamber', table)
+  const cartridge = cipProfile(values, 'cartridge', table, shoulder?.cartridge)
+  const chamber = cipProfile(values, 'chamber', table, shoulder?.chamber)
   const missing = [
     ...('missing' in cartridge ? cartridge.missing.map((m) => `cartridge ${m}`) : []),
     ...('missing' in chamber ? chamber.missing.map((m) => `chamber ${m}`) : []),

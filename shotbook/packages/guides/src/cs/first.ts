@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'svou fotku s kroužkem kolem každého zásahu, který aplikace našla.',
     },
     {
-      text: 'Porovnejte fotku s papírem. **Hledání zásahy přehlíží.** Klepněte na každý zásah bez kroužku. Čárkovaný kroužek s otazníkem se zatím nepočítá: klepněte na něj a pak na {photo.isHole} nebo {photo.deleteMark}.',
+      text: 'Porovnejte fotku s papírem. **Hledání zásahy přehlíží.** Klepněte na každý zásah bez kroužku. Čárkovaný kroužek se zatím nepočítá: klepněte na něj a pak na {photo.isHole} nebo {photo.deleteMark}.',
       see: 'tolik značek, kolik jste vystřelili ran.',
     },
     {

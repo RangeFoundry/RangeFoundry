@@ -30,7 +30,7 @@ export const smallFlank = 7.5
 /** A multiple of the vertex distance from L1, shortened where the flanks would reach the texts of lane 0 or the arc's middle come nearer the head than 0.35 zMax. */
 export const alphaArc = 1.6
 /** In em: the farthest an angle text without a leader sits from its arc. */
-export const nearArc = 3
+export const nearArc = 2
 /** Space between the annotation box and the figure frame, mm. */
 export const frameMargin = 4
 /** Width of the steel band around the chamber cavity, mm: a drawing convention, not a barrel wall thickness. */

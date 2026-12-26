@@ -362,7 +362,7 @@ interface Intrusion {
   depth: number
   /** Bullet volume below the case mouth, cm³. */
   volume: Tagged
-  /** Bounds of `volume` for the length tolerance of the source, cm³. */
+  /** Bounds of `volume`, cm³: for the length tolerance of the source, or with an assumed nose from the least volume its mass allows to the full cylinder. */
   low: number
   high: number
   notes: string[]
@@ -386,12 +386,22 @@ export function intrusion({ bullet, caseLength, coal, lengthSource, unit = 'mm' 
   const assumed = assumedBelow(outline, cut)
   const value = revolutionVolume(outline.points, cut) / 1000
   const dL = estimated ? bulletLengthTolerance.estimated * bullet.length : bulletLengthTolerance.measured
-  const band = ((Math.PI / 4) * bullet.diameter ** 2 * dL) / 1000
+  const area = (Math.PI / 4) * bullet.diameter ** 2
+  const band = (area * dL) / 1000
+  // an assumed nose leaves the volume open: at least what the mass needs less a full front, at most the cylinder
+  const noseBelow = cut > bullet.length - outline.noseLength
+  const assumedNose = outline.approximate.some(([, z]) => z === bullet.length)
+  const bounds =
+    outline.noseAssumed || (assumedNose && noseBelow)
+      ? {
+          low: Math.min(Math.max((bullet.leastVolume ?? 0) - area * (bullet.length - cut), 0) / 1000, value),
+          high: (area * cut) / 1000 + (estimated ? band : 0),
+        }
+      : { low: Math.max(value - band, 0), high: value + band }
   return {
     depth,
     volume: { value, tag: estimated || assumed ? 'approximate' : 'derived' },
-    low: Math.max(value - band, 0),
-    high: value + band,
+    ...bounds,
     notes,
   }
 }
@@ -463,11 +473,15 @@ export function jumpNote(jump: Seating['jump']): string {
 }
 
 /**
- * Slider range of COAL, mm: from a quarter of the bullet out of the case to a tenth of the bullet
- * length past the larger of L6 and the COAL of leade contact (mouth plus bullet length without L6).
+ * Slider range of COAL, mm: from the bullet flush with the mouth (a wadcutter), or at an L6 inside the
+ * case (7,62 Nagant), down to a tenth, so a rounded inch value fits, its base never behind the head, to a tenth of the bullet length past the larger of L6 and the COAL of leade contact,
+ * its base never in front of the mouth.
  */
 export function coalRange(chamber: SeatingValues, bullet: BulletDimensions, contactCoal?: number): [number, number] {
-  const lo = chamber.caseLength + 0.25 * bullet.length
-  const top = Math.max(chamber.cartridgeL6 ?? chamber.caseLength + bullet.length, contactCoal ?? 0)
-  return [Math.floor(lo * 10) / 10, Math.ceil((top + 0.1 * bullet.length) * 10) / 10]
+  const seated = Math.min(chamber.caseLength, chamber.cartridgeL6 ?? chamber.caseLength)
+  const lo = Math.max(Math.floor(seated * 10) / 10, bullet.length)
+  const out = chamber.caseLength + bullet.length
+  const top = Math.max(chamber.cartridgeL6 ?? out, contactCoal ?? 0)
+  const hi = Math.min(Math.ceil((top + 0.1 * bullet.length) * 10) / 10, out)
+  return [lo, Math.max(lo, hi)]
 }

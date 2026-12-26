@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'En träff har ingen cirkel än: tryck på den.' }],
     },
     {
-      text: 'En streckad cirkel med frågetecken är osäker. Tryck på den och sedan på {photo.isHole} eller {photo.deleteMark}.',
+      text: 'En streckad cirkel är osäker. Tryck på den och sedan på {photo.isHole} eller {photo.deleteMark}.',
     },
     {
       text: 'Räkna en gång till och tryck på {photo.addShots 5}.',

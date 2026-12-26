@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'dein Foto, mit einem Ring um jedes Loch, das die App gefunden hat.',
     },
     {
-      text: 'Vergleiche das Foto mit deinem Papier. **Die Suche übersieht Löcher.** Tippe auf jedes Loch, das keinen Ring hat. Ein gestrichelter Ring mit Fragezeichen zählt noch nicht: Tippe darauf, dann auf {photo.isHole} oder {photo.deleteMark}.',
+      text: 'Vergleiche das Foto mit deinem Papier. **Die Suche übersieht Löcher.** Tippe auf jedes Loch, das keinen Ring hat. Ein gestrichelter Ring zählt noch nicht: Tippe darauf, dann auf {photo.isHole} oder {photo.deleteMark}.',
       see: 'so viele Markierungen, wie du Schüsse abgegeben hast.',
     },
     {

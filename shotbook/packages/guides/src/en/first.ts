@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'your photo, with a ring around each hole the app found.',
     },
     {
-      text: 'Compare the photo with your paper. **The search misses holes.** Tap each hole that has no ring. A dashed ring with a question mark does not count yet: tap it, then {photo.isHole} or {photo.deleteMark}.',
+      text: 'Compare the photo with your paper. **The search misses holes.** Tap each hole that has no ring. A dashed ring does not count yet: tap it, then {photo.isHole} or {photo.deleteMark}.',
       see: 'as many marks as you fired shots.',
     },
     {

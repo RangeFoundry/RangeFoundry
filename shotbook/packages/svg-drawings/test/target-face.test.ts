@@ -1,6 +1,15 @@
 import { findById, loadTargetFaces } from '@rangefoundry/range-catalog'
 import { describe, expect, it } from 'vitest'
-import { type Area, areaOf, bullShapes, centresOf, type PrintedFace, sheetOf, viewOf } from '../src/target/index.ts'
+import {
+  type Area,
+  areaOf,
+  bullShapes,
+  centresOf,
+  markShapes,
+  type PrintedFace,
+  sheetOf,
+  viewOf,
+} from '../src/target/index.ts'
 
 const faces = await loadTargetFaces()
 const faceOf = (id: string): PrintedFace => {
@@ -27,10 +36,12 @@ const cutByRule = [
   'dcra-f-class-long-range',
   'dcra-tr-long-range',
   'icfra-tr-long-range',
+  'knsa-militair-pistool',
   'nra-uk-hbsa-historic-500-600yd',
   'nra-uk-tr-long-range',
   'nraa-f-class-long-range',
   'nranz-long-range',
+  'ssv-ordonnanz-25m-pistole',
 ]
 
 describe('every face of the catalogue', () => {
@@ -42,6 +53,13 @@ describe('every face of the catalogue', () => {
     expect(holds(sheet, face)).toBe(!cutByRule.includes(face.id))
     // to place shots the view may leave out blank paper, never print
     expect(holds(areaOf(face, undefined, true), face)).toBe(!cutByRule.includes(face.id))
+  })
+
+  it('shows the aiming marks beside the rings', () => {
+    const sheet = sheetOf(faceOf('dsb-nr13-50m-running-target'))
+    const [mark] = markShapes(faceOf('dsb-nr13-50m-running-target'))
+    expect(mark).toEqual({ key: 'm0', w: 94, h: 94, x: 453, y: 0, fill: 'black' })
+    expect([sheet.cx - sheet.w / 2 < -183, sheet.cx + sheet.w / 2 > 500]).toEqual([true, true])
   })
 
   it.each(['bdmp-pp1', 'bdmp-npa', 'bdmp-long-range-palma', 'dcra-tr-long-range'])(

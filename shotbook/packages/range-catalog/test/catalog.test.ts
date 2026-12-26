@@ -39,7 +39,7 @@ it('counts tenths only in disciplines whose faces can all do them', () => {
 
 describe('data', () => {
   it('loads every kind once', async () => {
-    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 291, 1841, 85])
+    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 294, 1841, 85])
     expect(await loadCartridges()).toBe(cartridges)
   })
 
@@ -218,7 +218,7 @@ describe('the sizes of the corrected faces in their rule books', () => {
     ['wa1500-27e', '570x990', '550x720 at -57', '400x600 300x450 200x300 100x150 50x75'],
     ['bdmp-epp', '450x760', '370x590 at 0', '370x590 270x445 180x300 85x150'],
     ['bdmp-pp1', '450x770', '450x760 at 0', '450x770 450x760 360x607.5 270x455 180x302.5 90x150 50x50'],
-    ['bdmp-npa', '435x770', '300x300 at 0', '435x770 300x300 160x160 80x80 50x50'],
+    ['bdmp-npa', '435x770', '0x0 at 0', '435x770 300x300 160x160 80x80 50x50'],
     [
       'bdmp-long-range-palma',
       '3048x1828.8',
@@ -271,6 +271,12 @@ describe('the faces whose lowest zone is the rest of the sheet', () => {
     ['dcra-tr-long-range', 1210, 0, 2],
     ['dcra-tr-long-range', 0, 905, 3],
     ['dcra-tr-long-range', 1210, 905, 0],
+    // its outer zone is the board: a half circle on top, square below
+    ['bdmp-bc-1', 0, 376, 5],
+    ['bdmp-bc-1', 158, 310, 5],
+    ['bdmp-bc-1', 215, 368, 0],
+    ['bdmp-bc-1', 215, -368, 5],
+    ['bdmp-bc-1', 235, 0, 0],
   ])('scores a 9 mm hole on %s at %d, %d as %d', (id, x, y, value) => {
     const face = findById(faces, id)
     if (!face) throw new Error(`no face ${id}`)

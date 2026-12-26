@@ -7,7 +7,7 @@ Shotbook is a logbook for sport shooters. Take a photo of your target, check the
 - It runs in the browser on a phone or a computer, installs as an app and works offline.
 - Your sessions stay on your device. There is no account, and you can save everything to a file.
 - It speaks English, German, French, Italian, Spanish, Czech, Polish and Swedish.
-- It knows 291 target faces, 573 cartridges and 1841 disciplines, and you can add round targets of your own.
+- It knows 294 target faces, 573 cartridges and 1841 disciplines, and you can add round targets of your own.
 
 On 193 test photos, which we do not publish, the search found 80 of 100 holes, with or without a bullet stated, and fewer where holes touch; about 9 of 10 marks were right (code of 25 December 2026, with the common bullet that fits best). The same photos helped us to pick the best of three trainings, which on average found 77 of 100 holes without a bullet and 78 with one. Language models made the labels, so you may see less. The figures were measured before the last update of the target catalogue. With it, those of the model we ship lie within 1 of 100.
 

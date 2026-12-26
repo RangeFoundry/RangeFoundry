@@ -32,6 +32,7 @@ export interface PrintedFace {
   /** `fill` where a ring is printed in another colour than the black or the paper around it. */
   readonly rings: readonly (PrintedRing & { readonly fill?: 'black' | 'white' | 'green' | undefined })[]
   readonly innerTen?: { readonly diameter: FaceLength } | undefined
+  /** 0 on a face without a black, which no photo search finds. */
   readonly blackDiameter: FaceLength
   /** That of a black area that is no circle, which the search does not find. */
   readonly blackHeight?: FaceLength | undefined
@@ -330,11 +331,10 @@ export function samePattern(a: PrintedFace, b: PrintedFace): boolean {
 
 const sameSize = (a: number, b: number) => Math.abs(a / b - 1) <= TOLERANCE
 
-/** Whether every ring of `part` is one of `whole` at the same size, as of a centre sheet pasted on another target, whose outer rings then show beside it. */
+/** Whether every ring of `part` is one of `whole` at the same size, as of a centre sheet pasted on another target, whose outer rings then show beside it. One bull of a sheet of several looks like one too: ask `isPlaced` whether the photo shows more of them. */
 export function isCentreOf(part: PrintedFace, whole: PrintedFace): boolean {
   const rings = faceRings(whole)
   return (
-    !part.bulls &&
     !whole.bulls &&
     sameSize(part.blackDiameter.value, whole.blackDiameter.value) &&
     faceRings(part).every((r) => rings.some((w) => sameSize(r.radius, w.radius)))
@@ -360,7 +360,7 @@ export function matchFaces<F extends PrintedFace = PrintedFace>(
   const found = concentric(black, rings)
   const out: FaceMatch<F>[] = []
   for (const face of faces) {
-    if (face.photoSearch === false) continue
+    if (face.photoSearch === false || face.blackDiameter.value === 0) continue
     const s = rho / (face.blackDiameter.value / 2)
     if (scale && Math.abs(black.semiMajor / (face.blackDiameter.value / 2) / scale - 1) > SCALE_TOLERANCE) continue
     const list = faceRings(face)
@@ -1028,7 +1028,7 @@ export function searchFaces<F extends PrintedFace = PrintedFace>(
 }
 
 /** Whether the bulls tell where the sheet lies, and the photo shows black areas where the sheet has the others: at most `MAX_MISSING` of those between the ones seen lack one. Outside them the sheet may be cut or covered. */
-function isPlaced({ face, bull, bullsSeen = [] }: FaceFit): boolean {
+export function isPlaced({ face, bull, bullsSeen = [] }: FaceFit): boolean {
   if (bull === undefined) return false
   return bullsSeen.length >= (1 - MAX_MISSING) * between(bullsOf(face), bullsSeen).length
 }
@@ -1077,9 +1077,9 @@ function unfitted<F extends PrintedFace = PrintedFace>(
 /** Whether the best match is applied without a question when its face is the only one of the `fits`. */
 const isSure = (top: FaceMatch): boolean => top.matched.length >= SURE_RINGS && top.score >= SURE_SCORE
 
-/** With `MIN_RINGS` matched rings the pencil gives the plane, else the edge of a round black alone (approximate). */
+/** With `MIN_RINGS` matched rings the pencil gives the plane, else the edge of a round black alone (approximate). None for a face without a black. */
 export function fitPicked<F extends PrintedFace = PrintedFace>(search: FaceSearch<F>, face: F): FaceFit<F> | undefined {
-  if (!search.black) return undefined
+  if (!search.black || face.blackDiameter.value === 0) return undefined
   const match = nth(matchFaces(search.black, search.rings, [face]), 0)
   const full = match.matched.length >= MIN_RINGS ? fitFace(search.black, match, search.blacks) : undefined
   if (full) return full

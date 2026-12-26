@@ -1,5 +1,13 @@
 import * as face from './face.ts'
-import { arrowheadCorners, boxesOverlap, labelCorners, polygonsOverlap, segHitsBox, segsCross } from './geometry.ts'
+import {
+  arrowheadCorners,
+  boxDistance,
+  boxesOverlap,
+  labelCorners,
+  polygonsOverlap,
+  segHitsBox,
+  segsCross,
+} from './geometry.ts'
 import { headFace, type PartPoint, radiusAt, steelBand } from './section.ts'
 import { textWidth } from './text.ts'
 import type { Arc, Arrowhead, Label, Layout, LineSegment, Part } from './types.ts'
@@ -184,6 +192,27 @@ export function createPlacer(
     }
     return ownTips.some((t) => polygonsOverlap(corners(t), box, gap / 2) && hit())
   }
+  const isArc = (s: LineSegment) => s.kind === 'rule' && angleSymbols.has(s.owner)
+  /** How far a text is from the arc made up of `arc`. */
+  const arcDistance = (l: Label, arc: readonly LineSegment[]) => Math.min(...arc.map((s) => boxDistance(l, s.a)))
+  // a reader takes an angle text for that of the nearest arc
+  const hitsNearerArc = (l: Label, own: LineSegment[], hit: Hit) => {
+    const ownArc = own.filter(isArc)
+    const others = segs.filter((s) => isArc(s) && s.owner !== l.owner)
+    if (others.length === 0) return false
+    if (arcDistance(l, others) < arcDistance(l, ownArc) && hit(0.5)) return true
+    return labels.some(
+      (m) =>
+        m.owner !== l.owner &&
+        angleSymbols.has(m.owner) &&
+        arcDistance(m, ownArc) <
+          arcDistance(
+            m,
+            others.filter((s) => s.owner === m.owner),
+          ) &&
+        hit(0.5),
+    )
+  }
   const hitsOwnTips = (ownTips: Arrowhead[], hit: Hit) =>
     ownTips.some((t) => {
       const tri = corners(t)
@@ -209,6 +238,7 @@ export function createPlacer(
       () => hitsTips(l, box, hit),
       () => angleSymbols.has(l.owner) && hitsAngle(l, own, ownTips, box, hit),
       () => hitsOwnTips(ownTips, hit),
+      () => angleSymbols.has(l.owner) && hitsNearerArc(l, own, hit),
     ]
     stages.some((stage) => stage())
     return n

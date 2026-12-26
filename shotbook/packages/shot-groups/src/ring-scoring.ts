@@ -10,12 +10,12 @@ export interface FaceLength {
   readonly value: number
 }
 
-/** A ring of a face, outer to inner: its value, its width and, for an oval, a stadium or a rectangle (`square` with a height), its height; `cover` for one that counts only where the hole covers it whole, whatever the event. */
+/** A ring of a face, outer to inner: its value, its width and, for an oval, a stadium, a rectangle (`square` with a height) or an `arch` (a rectangle whose top is a half circle), its height; `cover` for one that counts only where the hole covers it whole, whatever the event. */
 export interface FaceRing {
   readonly value: number
   readonly diameter: FaceLength
   readonly height?: FaceLength | undefined
-  readonly shape?: 'circle' | 'square' | 'stadium' | undefined
+  readonly shape?: 'circle' | 'square' | 'stadium' | 'arch' | undefined
   readonly rule?: 'cover' | undefined
 }
 
@@ -125,12 +125,18 @@ function ellipseGap(a: number, b: number, x: number, y: number): number {
   return Math.hypot((r0 * y0) / (t + r0) - y0, y1 / (t + 1) - y1)
 }
 
-/** Whether the hole of radius `g` (m), centered at `p` in m from the area's center, touches the area a ring line bounds: a circle by the center distance, an oval by the distance to its ellipse, a square or, with a height, a rectangle by the distance to it (rounded at the corners), a stadium by the distance to the segment between its end circles' centers, less their radius. */
+/** Whether the hole of radius `g` (m), centered at `p` in m from the area's center, touches the area a ring line bounds: a circle by the center distance, an oval by the distance to its ellipse, a square or, with a height, a rectangle by the distance to it (rounded at the corners), a stadium by the distance to the segment between its end circles' centers, less their radius, an arch by the distance to its half circle above that circle's center and to its rectangle below. */
 function touches(ring: Shape, p: Point, g: number): boolean {
   const w = radius(ring.diameter)
   if (ring.shape === 'square') {
     const h = radius(ring.height ?? ring.diameter)
     return Math.hypot(Math.max(Math.abs(p.x) - w, 0), Math.max(Math.abs(p.y) - h, 0)) <= g + touch
+  }
+  if (ring.shape === 'arch') {
+    const h = radius(ring.height ?? ring.diameter)
+    const up = p.y - (h - w)
+    const gap = up > 0 ? Math.hypot(p.x, up) - w : Math.hypot(Math.max(Math.abs(p.x) - w, 0), Math.max(-h - p.y, 0))
+    return gap <= g + touch
   }
   if (ring.shape === 'stadium' && ring.height) {
     const reach = Math.max(radius(ring.height) - w, 0)
