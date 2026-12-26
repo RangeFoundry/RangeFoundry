@@ -44,7 +44,7 @@ describe('every face of the catalogue', () => {
     expect(holds(areaOf(face, undefined, true), face)).toBe(!cutByRule.includes(face.id))
   })
 
-  it.each(['bdmp-pp1', 'bdmp-npa', 'bdmp-long-range-palma'])(
+  it.each(['bdmp-pp1', 'bdmp-npa', 'bdmp-long-range-palma', 'dcra-tr-long-range'])(
     'shows the whole sheet of %s to place shots, as all of it scores',
     (id) => {
       const face = faceOf(id)

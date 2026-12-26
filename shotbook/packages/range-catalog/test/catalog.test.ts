@@ -73,6 +73,8 @@ describe('data', () => {
         const outer = rings[i - 1]
         if (!outer) continue
         expect(ring.value, id).toBeGreaterThan(outer.value)
+        // as wide as the target, while the 1 ends an inch before its edge
+        if (id === 'dcra-tr-long-range' && ring.value === 2) continue
         // a ring may be as wide as its sheet, and a long range one is higher than its sheet
         expect(ring.diameter.value, id).toBeLessThanOrEqual(outer.diameter.value)
         const shares = [ring.diameter.value / outer.diameter.value, heightOf(ring) / heightOf(outer)]
@@ -246,7 +248,7 @@ describe('the BDMP faces with a square black', () => {
   )
 })
 
-describe('the BDMP faces whose lowest zone is the rest of the sheet', () => {
+describe('the faces whose lowest zone is the rest of the sheet', () => {
   // mm from the centre
   it.each([
     ['bdmp-pp1', 0, 0, 10],
@@ -264,6 +266,11 @@ describe('the BDMP faces whose lowest zone is the rest of the sheet', () => {
     ['bdmp-long-range-palma', 1200, 0, 5],
     ['bdmp-long-range-palma', 1500, 900, 5],
     ['bdmp-long-range-palma', 0, 940, 0],
+    // its 1 ends an inch before the edge of the target, its rings 2 and 3 do not
+    ['dcra-tr-long-range', 1150, 850, 1],
+    ['dcra-tr-long-range', 1210, 0, 2],
+    ['dcra-tr-long-range', 0, 905, 3],
+    ['dcra-tr-long-range', 1210, 905, 0],
   ])('scores a 9 mm hole on %s at %d, %d as %d', (id, x, y, value) => {
     const face = findById(faces, id)
     if (!face) throw new Error(`no face ${id}`)
