@@ -674,6 +674,7 @@ export const cs: Texts = {
   'face.save': 'Uložit terč',
   'face.disciplines': 'Disciplíny střílené na tento terč',
   'face.noDisciplines': 'Žádná disciplína v katalogu se na tento terč nestřílí.',
+  'face.notTrueSize': 'Není ve skutečné velikosti: tato stránka není terč ke střelbě.',
   'face.ring': 'Kruh',
   'face.ringWidth': 'Šířka',
   'face.ringHeight': 'Výška',
@@ -698,6 +699,7 @@ export const cs: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Také: {names}',
   'cartridge.sideView': 'Boční pohled na {name}',
+  'cartridge.cip': 'Rozměry z listu C.I.P., tabulka {table}.',
   'cartridge.saami': 'Rozměry podle SAAMI, americké normy pro náboje.',
   'cartridge.maker': 'Náboj jednoho výrobce. Jeho rozměry nepocházejí z normy.',
   'cartridge.wildcat': 'Wildcat: jeho nábojnice se vyrábí z nábojnice jiného náboje. Žádná norma jeho rozměry neuvádí.',

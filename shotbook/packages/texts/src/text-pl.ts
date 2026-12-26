@@ -687,6 +687,7 @@ export const pl: Texts = {
   'face.save': 'Zapisz tarczę',
   'face.disciplines': 'Konkurencje na tej tarczy',
   'face.noDisciplines': 'Żadna konkurencja w katalogu nie używa tej tarczy.',
+  'face.notTrueSize': 'Nie w rzeczywistym rozmiarze: ta strona nie jest tarczą do strzelania.',
   'face.ring': 'Pierścień',
   'face.ringWidth': 'Szerokość',
   'face.ringHeight': 'Wysokość',
@@ -711,6 +712,7 @@ export const pl: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Także: {names}',
   'cartridge.sideView': 'Widok z boku: {name}',
+  'cartridge.cip': 'Wymiary z arkusza C.I.P., tabela {table}.',
   'cartridge.saami': 'Wymiary według SAAMI, amerykańskiej normy dla nabojów.',
   'cartridge.maker': 'Nabój jednego producenta. Jego wymiary nie pochodzą z normy.',
   'cartridge.wildcat': 'Wildcat: jego łuska powstaje z łuski innego naboju. Żadna norma nie podaje jego wymiarów.',

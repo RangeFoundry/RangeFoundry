@@ -635,6 +635,7 @@ export const sv: Texts = {
   'face.save': 'Spara tavlan',
   'face.disciplines': 'Grenar som skjuts på tavlan',
   'face.noDisciplines': 'Ingen gren i katalogen skjuts på tavlan.',
+  'face.notTrueSize': 'Inte i verklig storlek: den här sidan är ingen tavla att skjuta på.',
   'face.ring': 'Ring',
   'face.ringWidth': 'Bredd',
   'face.ringHeight': 'Höjd',
@@ -659,6 +660,7 @@ export const sv: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Även: {names}',
   'cartridge.sideView': 'Sidovy av {name}',
+  'cartridge.cip': 'Mått från C.I.P.-bladet, tabell {table}.',
   'cartridge.saami': 'Mått från SAAMI, den amerikanska standarden för patroner.',
   'cartridge.maker': 'En patron från en enda tillverkare. Måtten kommer inte från en standard.',
   'cartridge.wildcat': 'En wildcat: hylsan görs av en annan patrons hylsa. Ingen standard anger måtten.',

@@ -25,15 +25,14 @@ import {
 import type { CompareItem } from '@rangefoundry/session-compare'
 import { type Group, type Session, shotFaceId, shownName } from '@rangefoundry/session-model'
 import { bullOf, readsLow, sessionStats } from '@rangefoundry/session-stats'
-import { type ReactElement, type ReactNode, useEffect, useState } from 'react'
-import { createPortal, flushSync } from 'react-dom'
+import type { ReactElement, ReactNode } from 'react'
 import { useCatalogueFailed, useTargetFaces } from './catalog.ts'
 import { useCompared } from './compared.ts'
 import type { GroupResult } from './group-result.ts'
 import { useShown } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
-import printCss from './print.css?inline'
 import { useGroupResult, useWeather } from './print.tsx'
+import { PrintPage, useOnPaper } from './print-page.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
@@ -44,25 +43,6 @@ export type Printed =
   | { session: Session }
   | { session: Session; group: Group; photo: PhotoOfGroup['photo'] }
   | { chosen: readonly CompareItem[] }
-
-const maker = 'Shotbook by RangeFoundry'
-
-/** The margins, with room for the holes of a folder at the left, and at the top of a page that lies across. In them on every page, where the browser can: whose it is and the number of the page. The other browsers put a head of their own there. */
-const pageOf = (text: string) => `@page {
-  margin: 20mm 12mm 16mm 22mm;
-  font: 8pt system-ui, sans-serif;
-  color: #495057;
-  @bottom-left { content: ${cssText(text)} }
-  @bottom-center { content: ${cssText(maker)} }
-  @bottom-right { content: counter(page) " / " counter(pages) }
-}`
-
-/** `text` as a string of CSS inside a style element; a long name ends early. */
-const cssText = (text: string) =>
-  `"${(text.length > 60 ? `${text.slice(0, 60)}…` : text).replaceAll(
-    /["\\<\n\r\f]/g,
-    (c) => `\\${c.codePointAt(0)?.toString(16)} `,
-  )}"`
 
 const none = '–'
 const onlyTexts = (all: readonly (string | false | undefined)[]) => all.filter((x) => typeof x === 'string' && x !== '')
@@ -483,41 +463,14 @@ function Pages({ of, onPhoto }: { of: Printed; onPhoto: boolean }): ReactElement
   const { language } = useSettings().display
   const day = 'session' in of ? dayText(of.session.date, language) : ''
   const title = 'session' in of ? (shownName(of.session) ?? day) : t('nav.compare')
-  return createPortal(
-    <div className="print-sheet">
-      {/* here, so that it is for this page alone */}
-      <style>{printCss + pageOf(title === day || day === '' ? title : `${day} · ${title}`)}</style>
+  return (
+    <PrintPage foot={title === day || day === '' ? title : `${day} · ${title}`}>
       <CatalogueMissing />
       {'chosen' in of && <ComparePages chosen={of.chosen} />}
       {'group' in of && <GroupPages {...of} title={title} photo={onPhoto ? of.photo : undefined} />}
       {'session' in of && !('group' in of) && <SessionPages session={of.session} title={title} />}
-      {!('CSSMarginRule' in window) && (
-        <Text size="xs" c="dimmed" mt="sm">
-          {maker}
-        </Text>
-      )}
-    </div>,
-    document.body,
+    </PrintPage>
   )
-}
-
-/** Whether the page to print is there: from just before the browser takes it to the next touch or key. */
-function useOnPaper(): boolean {
-  const [isOn, setOn] = useState(false)
-  useEffect(() => {
-    const before = () => flushSync(() => setOn(true))
-    // not `afterprint`: an iPhone fires it while its print window is still open (WebKit bug 245171)
-    const after = () => setOn(false)
-    window.addEventListener('beforeprint', before)
-    window.addEventListener('pointerdown', after)
-    window.addEventListener('keydown', after)
-    return () => {
-      window.removeEventListener('beforeprint', before)
-      window.removeEventListener('pointerdown', after)
-      window.removeEventListener('keydown', after)
-    }
-  }, [])
-  return isOn
 }
 
 /** The pages of `of` while they are printed, and the question whether its photo goes with them. */

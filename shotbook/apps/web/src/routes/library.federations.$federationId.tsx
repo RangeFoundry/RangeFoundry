@@ -13,7 +13,13 @@ function FederationScreen(): ReactElement {
   const catalogue = useCatalogue()
   const record = catalogue && findById(catalogue.federations, federationId)
   return (
-    <RecordPage kind="federations" loaded={catalogue !== undefined} record={record} unknown={t('federation.unknown')}>
+    <RecordPage
+      kind="federations"
+      loaded={catalogue !== undefined}
+      record={record}
+      unknown={t('federation.unknown')}
+      print={(federation) => ({ federation })}
+    >
       {(federation) => {
         if (!catalogue) return null
         const { disciplines, faces } = catalogue
