@@ -42,9 +42,15 @@
   }
 
   .print-sheet tr,
+  .print-sheet details,
   .print-meaning,
   .print-whole {
     break-inside: avoid;
+  }
+
+  /* no table starts with a row or two at the foot of a page */
+  .print-sheet tr:nth-child(-n + 3):not(:last-child) {
+    break-after: avoid;
   }
 
   .print-note {
@@ -92,7 +98,7 @@
   }
 
   .print-large {
-    --target-height: 108mm;
+    --target-height: 102mm;
   }
 
   .print-large .print-beside {

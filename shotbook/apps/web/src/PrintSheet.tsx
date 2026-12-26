@@ -4,6 +4,7 @@ import { dayText, formatQuantity } from '@rangefoundry/locale-format'
 import {
   bullName,
   CompareGrid,
+  ellipseText,
   forSizes,
   GroupStats,
   hasBulls,
@@ -119,10 +120,16 @@ function Values({ group, result }: { group: Group; result: GroupResult }): React
   // on screen the words for these ask for a value
   const asks = result.score && 'issue' in result.score && !['no-rings', 'ring-marks'].includes(result.score.issue.code)
   const score = asks ? undefined : result.score
+  const ellipse = ellipseText(stats, display, t)
   return (
     <div className="print-values">
       {group.shots.length === 0 && !group.velocities?.length && <Text size="sm">{t('shots.none')}</Text>}
       {group.shots.length > 0 && <GroupStats {...{ stats, score, countsTenths, open, display }} />}
+      {ellipse && (
+        <Text size="sm">
+          {t('overlay.sd', { n: 1 })} <b>{ellipse}</b>
+        </Text>
+      )}
       {group.velocities?.length ? <VelocityStats stats={stats} display={display} /> : null}
     </div>
   )

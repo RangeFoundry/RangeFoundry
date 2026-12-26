@@ -27,13 +27,25 @@ const Sample = ({ of }: { of: keyof typeof overlayLines }): ReactElement => (
 const lines: Partial<Record<OverlayKey, { colour: string }>> = overlayLines
 const colourOf = (key: OverlayKey) => lines[key]?.colour ?? 'var(--mantine-primary-color-filled)'
 
+/** The size of the ellipse of 1 SD: along the group and across it, however it lies, so no width and height. */
+export function ellipseText(g: GroupStats, display: Display, t: Translate): string | undefined {
+  const d = forSizes(display)
+  const e = g.shape?.ellipse
+  return (
+    e &&
+    t('overlay.axes', {
+      long: formatQuantity('length', d.units, e.semiMajor, d.language),
+      short: shown('length', d, e.semiMinor),
+    })
+  )
+}
+
 /** The values that have a line, in the units of the user. */
 function valuesOf(g: GroupStats, display: Display, t: Translate) {
   const d = forSizes(display)
   const length = (size: { length: number } | undefined) => (size ? shown('length', d, size.length) : '–')
   const pair = (a: number | undefined, b: number | undefined) =>
     a === undefined || b === undefined ? '–' : shownPair('length', d, a, b)
-  const e = g.shape?.ellipse
   const place = g.aimOffset && g.aimOffset.compass !== 'centre' ? ` ${t(`compass.${g.aimOffset.compass}`)}` : ''
   return [
     ['extremeSpread', t('stat.extremeSpread'), length(g.extremeSpread)],
@@ -41,17 +53,7 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
     ['cep', t('stat.cep'), length(g.cep)],
     ['meanRadius', t('stat.meanRadius'), length(g.meanRadius)],
     ['size', t('stat.size'), pair(g.width?.length, g.height?.length)],
-    // along the group and across it, however it lies: no width and height
-    [
-      'sd1',
-      t('overlay.sd', { n: 1 }),
-      e
-        ? t('overlay.axes', {
-            long: formatQuantity('length', d.units, e.semiMajor, d.language),
-            short: shown('length', d, e.semiMinor),
-          })
-        : '–',
-    ],
+    ['sd1', t('overlay.sd', { n: 1 }), ellipseText(g, display, t) ?? '–'],
   ] as const
 }
 

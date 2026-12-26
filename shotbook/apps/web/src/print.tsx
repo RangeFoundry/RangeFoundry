@@ -27,7 +27,7 @@ export function usePrint(of: Printed | undefined): { action: Action | undefined;
     action:
       of && canPrint()
         ? {
-            label: t('print'),
+            label: part === 'failed' ? `${t('print')} · ${t('loading.failed')}` : t('print'),
             icon: printIcon,
             run: () => ('group' in of && of.photo ? setAsking(true) : window.print()),
             disabled: !(isReady && faces && disciplines && cartridges),

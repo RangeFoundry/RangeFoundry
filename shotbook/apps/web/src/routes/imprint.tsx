@@ -1,6 +1,7 @@
 /** The imprint: who runs this copy of the app and how to reach them, from the build (README.md). */
 import { Anchor, Box, Paper, Stack, Text } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
+import { imprintScope } from '@rangefoundry/shotbook-texts/imprint'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { owner, withOwner } from '../owner.ts'
@@ -64,7 +65,8 @@ function Imprint(): ReactElement {
           </Entry>
           {businessId && <Entry label={t('imprint.businessId')}>{businessId}</Entry>}
         </Stack>
-        <Text>{t('imprint.content', withOwner)}</Text>
+        <Text mb="sm">{t('imprint.content', withOwner)}</Text>
+        <Text>{imprintScope[t.language]}</Text>
       </Paper>
     </>
   )

@@ -8,6 +8,7 @@ import type { PrintableRecord } from './PrintRecord.tsx'
 import listCss from './print-list.css?inline'
 import { PrintFoot, PrintNow, useOnPaper } from './print-page.tsx'
 import screenCss from './print-screen.css?inline'
+import { PrintFailed } from './ui.tsx'
 
 /** The screen itself under its title. That of the sessions is a list, with what it is searched for; its Print stands in a menu. */
 type PrintableScreen = { screen: string; query?: undefined } | { screen: string; query: string }
@@ -44,7 +45,8 @@ export function PrintPages({ of }: { of: PrintablePage }): ReactElement | null {
   const isScreen = 'screen' in of
   const record = useRecord(!isScreen)
   const isOn = useOnPaper()
-  if (!isScreen) return record && record !== 'failed' ? <record.PrintRecord of={of} /> : null
+  if (record === 'failed') return <PrintFailed />
+  if (!isScreen) return record ? <record.PrintRecord of={of} /> : null
   return (
     <>
       {of.query === undefined && <PrintNow />}

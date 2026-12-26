@@ -329,8 +329,16 @@ const usePages = latePart(() => import('./PrintPages.tsx'))
 /** In an app from the Home Screen of an iPhone, window.print() does nothing and says nothing. */
 export const canPrint = (): boolean => navigator.standalone !== true
 
+/** In place of Print, when its part did not load. */
+export function PrintFailed(): ReactElement {
+  const t = useText()
+  return <Text size="sm">{canPrint() && `${t('print')} · ${t('loading.failed')}`}</Text>
+}
+
 /** Print on this screen, and what the printer gets of it: both load after the screen. */
 export function PrintButton(props: ComponentProps<typeof PrintPages>): ReactElement | undefined {
   const part = usePages(true)
-  return part && part !== 'failed' ? <part.PrintPages {...props} /> : undefined
+  // the list of sessions has Print in a menu, which prints the screen without it
+  if (part === 'failed') return 'query' in props.of ? undefined : <PrintFailed />
+  return part && <part.PrintPages {...props} />
 }
