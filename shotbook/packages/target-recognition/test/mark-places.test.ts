@@ -57,7 +57,7 @@ async function marksOn(image: RgbaImage, d: number): Promise<Mark[]> {
   })
 }
 
-it.each([16, 40])('puts the marks on the centres of %i px holes, within 0.022 diameters on average', async (d) => {
+it.each([16, 40])('puts the marks on the centres of %i px holes, within 0.012 diameters on average', async (d) => {
   const centres = grid(8, 3.5 * d, d)
   const marks = await marksOn(
     sheet(Math.round(31.5 * d), d, centres, () => 228),
@@ -69,7 +69,7 @@ it.each([16, 40])('puts the marks on the centres of %i px holes, within 0.022 di
   })
   expect(off.length).toBeGreaterThanOrEqual(60)
   for (const axis of ['x', 'y'] as const)
-    expect(Math.abs(off.reduce((sum, o) => sum + o[axis], 0) / off.length / d)).toBeLessThan(0.022)
+    expect(Math.abs(off.reduce((sum, o) => sum + o[axis], 0) / off.length / d)).toBeLessThan(0.012)
 })
 
 it('falls back to the classical detector for holes the pixel cap shrinks too far for the model', async () => {
