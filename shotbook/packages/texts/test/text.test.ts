@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addEnglish, english, isLanguage, languageNames, loadTranslate, message, pickLanguage } from '../src/index.ts'
+import { type PrivacyPart, type PrivacyPolicy, privacyPolicies } from '../src/privacy.ts'
 import type { Plural, Texts } from '../src/text.ts'
 import { cs } from '../src/text-cs.ts'
 import { de } from '../src/text-de.ts'
@@ -123,4 +124,24 @@ describe('the language of the device', () => {
   ])('%j gives %s', (preferred, language) => {
     expect(pickLanguage(preferred)).toBe(language)
   })
+})
+
+/** The bold words, the placeholders and the articles of the law in each paragraph of `policy`. */
+const partsOf = (policy: PrivacyPolicy) =>
+  Object.entries<string | PrivacyPart>({ ...policy }).map(([key, part]) => [
+    key,
+    (typeof part === 'string' ? [part] : part.text).map((text) => [
+      boldMarks(text),
+      placeholders(text),
+      ...(text.match(/\b(?:6|15|20|21|25|45|46|77)\b/g) ?? []),
+    ]),
+  ])
+
+describe('the privacy policy', () => {
+  it.each(Object.entries(privacyPolicies))(
+    'says in %s as much as in German, on the same articles of the law',
+    (_, policy) => {
+      expect(partsOf(policy)).toEqual(partsOf(privacyPolicies.de))
+    },
+  )
 })

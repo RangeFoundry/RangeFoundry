@@ -1570,3 +1570,18 @@ g:focus:not(:focus-visible) {
     overflow-wrap: anywhere;
   }
 }
+
+@media print {
+  /* fixed, they would lie over the text of every page */
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar,
+  .mantine-AppShell-footer {
+    display: none;
+  }
+
+  /* nor is room left for them */
+  .mantine-AppShell-main {
+    min-height: 0;
+    padding: 0;
+  }
+}

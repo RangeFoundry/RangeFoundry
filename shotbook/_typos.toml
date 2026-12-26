@@ -11,9 +11,11 @@ extend-exclude = [
   # texts and shooting terms in other languages; the English file is checked
   "packages/texts/glossary/",
   "packages/texts/src/text-??.ts",
+  "packages/texts/src/privacy-??.ts",
   "packages/guides/src/??/",
   "!packages/guides/src/en/",
   "!packages/texts/src/text-en.ts",
+  "!packages/texts/src/privacy-en.ts",
   "!packages/texts/src/text-en-sharing.ts",
   "apps/web/public/manifest.webmanifest",
   "apps/web/consent/",

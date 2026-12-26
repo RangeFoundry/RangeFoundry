@@ -1132,6 +1132,7 @@ export const sv: Texts = {
     '**Vi behåller ett foto** tills du tar bort det här eller vi inte längre behöver det. Bara den här enheten kan ta bort det: om du rensar webbläsarens data försvinner listan. Skriv upp ett fotos id, så kan du skriva till oss om det även efteråt. Ett offentligt foto försvinner från fotosidan vid dess nästa uppdatering. Kopior som andra har gjort går inte att kalla tillbaka. Efter en borttagning finns bara fotots id, en hash av borttagningsnyckeln och en notering om borttagningen kvar på servern. Du kan också klaga hos en dataskyddsmyndighet.',
 
   'imprint.title': 'Utgivare',
+  'privacy.title': 'Integritet',
   'imprint.address': 'Adress',
   'imprint.phone': 'Telefon',
   'imprint.email': 'E-post',

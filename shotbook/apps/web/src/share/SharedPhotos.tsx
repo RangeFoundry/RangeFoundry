@@ -95,6 +95,23 @@ function Limits({ connected }: { connected: boolean }): ReactElement {
   )
 }
 
+/** The privacy note on shared photos, also a part of the privacy policy. */
+export function SharingPrivacy({ size }: { size: 'sm' | 'md' }): ReactElement {
+  const t = useText()
+  // only texts that are kept by version
+  const say = (key: ConsentKey) => t.message({ key, values: withOwner })
+  return (
+    <>
+      {owner !== undefined && <Text size={size}>{withContact(say('share.responsible'))}</Text>}
+      {(['share.privacy', 'share.check', 'share.privacy.kept'] as const).map((key) => (
+        <Text key={key} size={size}>
+          {withBold(say(key))}
+        </Text>
+      ))}
+    </>
+  )
+}
+
 export function SharedPhotos({ sharing }: { sharing: Sharing }): ReactElement | null {
   const t = useText()
   const { photos, busy } = useSyncExternalStore(sharing.subscribe, sharing.now)
@@ -131,12 +148,7 @@ export function SharedPhotos({ sharing }: { sharing: Sharing }): ReactElement | 
         </Text>
       )}
       <Stack gap="xs">
-        {owner !== undefined && <Text size="sm">{withContact(say('share.responsible'))}</Text>}
-        {(['share.privacy', 'share.check', 'share.privacy.kept'] as const).map((key) => (
-          <Text key={key} size="sm">
-            {withBold(say(key))}
-          </Text>
-        ))}
+        <SharingPrivacy size="sm" />
       </Stack>
       <Confirm
         opened={asked !== undefined}

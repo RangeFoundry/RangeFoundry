@@ -1180,6 +1180,7 @@ export const de: Texts = {
     '**Wir behalten ein Foto,** bis du es hier löschst oder wir es nicht mehr brauchen. Nur dieses Gerät kann es löschen: Wenn du die Browserdaten löschst, geht diese Liste verloren. Notiere dir die Kennung eines Fotos, dann kannst du uns auch danach noch dazu schreiben. Ein öffentliches Foto verschwindet mit der nächsten Aktualisierung von der Fotoseite. Kopien, die andere gemacht haben, lassen sich nicht zurückholen. Nach dem Löschen bleiben auf dem Server nur die Kennung des Fotos, ein Hash des Löschschlüssels und ein Vermerk über das Löschen. Du kannst dich auch bei einer Datenschutzbehörde beschweren.',
 
   'imprint.title': 'Impressum',
+  'privacy.title': 'Datenschutz',
   'imprint.address': 'Anschrift',
   'imprint.phone': 'Telefon',
   'imprint.email': 'E-Mail',

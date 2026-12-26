@@ -182,12 +182,6 @@
 }
 
 @media print {
-  /* on the first page only: on each it would lie over the first lines */
-  .mantine-AppShell-header,
-  .mantine-AppShell-navbar {
-    position: absolute;
-  }
-
   .guide-problem::details-content {
     content-visibility: visible;
   }

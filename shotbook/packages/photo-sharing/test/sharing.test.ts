@@ -32,6 +32,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const names = async () => (await indexedDB.databases()).map((db) => db.name)
 const states = () => sharing.now().photos?.map((p) => p.state)
 const methods = () => server.mock.calls.map(([, init]) => init?.method)
 const add = () => sharing.add(new Blob(['body']), { shots: 3, name: 'Zoë', isPublic: true })
@@ -51,6 +52,14 @@ it('stores the photo with its secret first, and sends nothing and runs no bot ch
   await sharing.retryDeletes()
   expect(server).not.toHaveBeenCalled()
   expect(token).not.toHaveBeenCalled()
+})
+
+it('makes no database until there is a photo to keep', async () => {
+  await sharing.retryDeletes()
+  expect(states()).toEqual([])
+  expect(await names()).not.toContain(`test-${databases}`)
+  await add()
+  expect(await names()).toContain(`test-${databases}`)
 })
 
 it('sends the photo to its address with its secret and the token, then keeps no copy of it', async () => {

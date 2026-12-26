@@ -1158,6 +1158,7 @@ export const it: Texts = {
     '**Conserviamo una foto** finché non la elimini qui o non ci serve più. Solo questo dispositivo può eliminarla: se cancelli i dati del browser, questo elenco va perso. Annota il codice di una foto per poterci scrivere anche dopo. Una foto pubblica lascia la pagina delle foto al suo prossimo aggiornamento. Le copie fatte da altri non si possono richiamare. Dopo un’eliminazione restano sul server solo il codice della foto, un hash della chiave di eliminazione e una nota dell’eliminazione. Puoi anche presentare un reclamo a un’autorità per la protezione dei dati.',
 
   'imprint.title': 'Note legali',
+  'privacy.title': 'Privacy',
   'imprint.address': 'Indirizzo',
   'imprint.phone': 'Telefono',
   'imprint.email': 'E-mail',

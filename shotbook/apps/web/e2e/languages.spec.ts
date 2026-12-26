@@ -10,6 +10,7 @@ import {
 } from '@rangefoundry/range-catalog'
 import { guides } from '@rangefoundry/shotbook-guides'
 import { type Language, languageNames, loadTranslate, type Translate } from '@rangefoundry/shotbook-texts'
+import { privacyPolicies } from '@rangefoundry/shotbook-texts/privacy'
 import type { Texts } from '../../../packages/texts/src/text.ts'
 import { cs } from '../../../packages/texts/src/text-cs.ts'
 import { de } from '../../../packages/texts/src/text-de.ts'
@@ -50,9 +51,13 @@ const plainSpaces = (text: string) => text.replaceAll('\u00a0', ' ')
 const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 
 /** Each text of a language as a pattern, whole and for each part between bold marks and links; a placeholder is a group. */
-const patternsOf = (texts: Texts): RegExp[] =>
-  Object.values(texts)
-    .flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text)))
+const patternsOf = (texts: Texts, language: Language): RegExp[] =>
+  [
+    ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))),
+    ...Object.values(privacyPolicies[language]).flatMap((part) =>
+      typeof part === 'string' ? [part] : [part.title, ...part.text],
+    ),
+  ]
     .flatMap((text) => [text, ...text.split(/\*\*|\{owner\}/)])
     .map((part) => plainSpaces(part).trim())
     .filter((part) => /\p{L}{2}/u.test(part))
@@ -72,7 +77,7 @@ const isPlain = (text: string) => !/\p{L}{3}/u.test(text.replaceAll(/(?<!\p{L})(
 
 /** A check of one text: from the language's file, whose placeholder values are checked too, or data. */
 function checkerOf(texts: Texts, language: Language): (text: string) => boolean {
-  const patterns = patternsOf(texts)
+  const patterns = patternsOf(texts, language)
   const months = Array.from({ length: 12 }, (_, m) =>
     new Date(2026, m, 1).toLocaleDateString(language, { day: 'numeric', month: 'long' }).replace(/^1\.? /, ''),
   )
@@ -538,6 +543,12 @@ async function otherPlaces(walk: Walk): Promise<void> {
   if (!size) throw new Error('the page has no size')
   await page.setViewportSize({ width: 320, height: size.height })
   await check('imprint')
+  await page.setViewportSize(size)
+  await place(walk, 'nav.settings')
+  await page.getByRole('link', { name: t('privacy.title'), exact: true }).click()
+  await expect(page.getByRole('heading', { name: t('privacy.title'), level: 1 })).toBeVisible()
+  await page.setViewportSize({ width: 320, height: size.height })
+  await check('privacy')
   await page.setViewportSize(size)
   await place(walk, 'nav.guide')
   await expect(page.getByRole('heading', { name: t('guide.title'), level: 1 })).toBeVisible()

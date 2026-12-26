@@ -807,6 +807,7 @@ export const en = {
 
   // the help page
   'imprint.title': 'Imprint',
+  'privacy.title': 'Privacy',
   'imprint.address': 'Address',
   'imprint.phone': 'Phone',
   'imprint.email': 'Email',

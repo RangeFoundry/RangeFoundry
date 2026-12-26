@@ -23,6 +23,7 @@ import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { useInstall } from '../InstallButton.tsx'
 import { isHomeScreenApp } from '../install-way.ts'
+import { LegalLinks } from '../LegalLinks.tsx'
 import { type Late, latePart } from '../late.ts'
 import { PhotoBar, PhotoField, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { useScoring } from '../scoring.ts'
@@ -264,6 +265,7 @@ function FirstStart(props: {
           {t('sessions.withoutPhoto')}
         </Button>
       </Group>
+      <LegalLinks />
     </Stack>
   )
 }

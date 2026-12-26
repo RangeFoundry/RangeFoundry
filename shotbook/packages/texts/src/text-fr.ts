@@ -1166,6 +1166,7 @@ export const fr: Texts = {
     '**Nous gardons une photo** jusqu’à ce que vous la supprimiez ici ou que nous n’en ayons plus besoin. Seul cet appareil peut la supprimer : si vous effacez les données du navigateur, cette liste est perdue. Notez l’identifiant d’une photo pour pouvoir nous écrire à son sujet même après. Une photo publique quitte la page de photos à sa prochaine mise à jour. Les copies faites par d’autres ne peuvent pas être récupérées. Après une suppression, il ne reste sur le serveur que l’identifiant de la photo, une empreinte de la clé de suppression et une note de la suppression. Vous pouvez aussi saisir une autorité de protection des données.',
 
   'imprint.title': 'Mentions légales',
+  'privacy.title': 'Confidentialité',
   'imprint.address': 'Adresse',
   'imprint.phone': 'Téléphone',
   'imprint.email': 'E-mail',
