@@ -6,8 +6,10 @@ import {
   fixture,
   goTo,
   newPhoto,
+  offerInstall,
   openOldFile,
   readQuestion,
+  replaceWith,
   start,
   startSession,
   storedText,
@@ -15,7 +17,8 @@ import {
 import { expectScale, leaving, openScale, searched } from './photo-screen.ts'
 import { facePhoto } from './photos.ts'
 
-const hint = (page: Page) => page.getByRole('note', { name: 'Install the app' })
+const card = (page: Page) => page.getByRole('note', { name: 'Install app' })
+const button = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Install app' })
 
 /** The service worker has precached the app and taken over this page. */
 const controlled = (page: Page) =>
@@ -23,19 +26,6 @@ const controlled = (page: Page) =>
     await navigator.serviceWorker.ready
     if (!navigator.serviceWorker.controller)
       await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve))
-  })
-
-/** Chromium's offer to install; `window.asked` counts the dialogs. */
-const offerInstall = (page: Page) =>
-  page.evaluate(() => {
-    const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
-      prompt: () => {
-        Reflect.set(window, 'asked', Number(Reflect.get(window, 'asked') ?? 0) + 1)
-        return Promise.resolve({ outcome: 'accepted' })
-      },
-    })
-    window.dispatchEvent(offer)
-    return offer.defaultPrevented
   })
 
 /** Runs the page as the installed app. */
@@ -53,37 +43,48 @@ test('Chromium finds the manifest without fault and the app installable', async 
   expect(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito')).toEqual([])
 })
 
-test('offers to install once there is a session, once, and always in Settings', async ({ page }) => {
+test('the button in the header opens the dialog of the browser; the card comes with the first shots, until "Not now"', async ({
+  page,
+}) => {
+  await offerInstall(page)
   await start(page)
-  expect(await offerInstall(page)).toBe(true)
-  await expect(hint(page)).toHaveCount(0)
-  await openOldFile(page, fixture)
-  await hint(page).getByRole('button', { name: 'Close' }).click()
-  await expect(hint(page)).toHaveCount(0)
+  await expect(button(page)).toBeVisible()
+  await startSession(page)
+  await page.getByRole('button', { name: 'Add group' }).click()
+  await goTo(page, 'Sessions')
+  await expect(page.getByRole('main').getByRole('link', { name: /1 group/ })).toBeVisible()
+  // as long as the card would take to load
+  await page.waitForTimeout(500)
+  await expect(card(page)).toHaveCount(0)
+  await replaceWith(page, fixture)
+  await acceptLosses(page)
+  await card(page).getByRole('button', { name: 'Not now' }).click()
+  await expect(card(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeFocused()
 
   await page.reload()
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
-  await offerInstall(page)
+  await expect(button(page)).toBeVisible()
+  await expect(card(page)).toHaveCount(0)
   await goTo(page, 'Settings')
-  await page.getByRole('button', { name: 'Install app' }).click()
+  await expect(page.getByRole('main').getByRole('button', { name: 'Install app' })).toBeVisible()
+  await button(page).click()
   expect(await page.evaluate(() => Reflect.get(window, 'asked'))).toBe(1)
   // an offer works once
   await expect(page.getByRole('button', { name: 'Install app' })).toHaveCount(0)
-  await goTo(page, 'Sessions')
-  await expect(hint(page)).toHaveCount(0)
 })
 
 test('the installed app and a browser that cannot install offer nothing', async ({ page }) => {
   await start(page)
   await openOldFile(page, fixture)
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
-  await expect(hint(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Install app' })).toHaveCount(0)
   await expect.poll(() => storedText(page)).toContain('2026-11-14')
   await asInstalled(page)
+  await offerInstall(page)
   await page.reload()
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
-  await offerInstall(page)
-  await expect(hint(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Install app' })).toHaveCount(0)
   await goTo(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'Install' })).toHaveCount(0)
 })
@@ -93,47 +94,46 @@ for (const [name, userAgent, shown] of [
   [
     'Safari on an iPhone',
     `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ${safari} Mobile/15E148 Safari/604.1`,
-    1,
+    true,
   ],
-  ['Safari on an iPad', `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${safari} Safari/605.1.15`, 1],
+  ['Safari on an iPad', `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${safari} Safari/605.1.15`, true],
   [
     'another browser on an iPhone',
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Mobile/15E148 Safari/604.1',
-    0,
+    false,
   ],
 ] as const)
   test.describe(name, () => {
     test.use({ userAgent, hasTouch: true })
 
-    test(`${shown ? 'shows' : 'does not show'} the way over the Share menu`, async ({ page }) => {
+    test(`${shown ? 'shows' : 'does not show'} the way over the Share menu, before the first session and after`, async ({
+      page,
+    }) => {
       // Chromium's touch screen has one point, an iPad's five
       await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }))
+      const sheet = page.getByRole('dialog', { name: 'Put Shotbook on the Home Screen' })
       await start(page)
+      await expect(page.getByText('the app there keeps its own sessions')).toHaveCount(shown ? 1 : 0)
+      if (shown) {
+        await page.getByRole('button', { name: 'Show how' }).click()
+        await expect(sheet.getByRole('listitem')).toHaveCount(3)
+        // nothing to take along yet
+        await expect(sheet).not.toContainText('Safari can delete')
+        await sheet.getByRole('button', { name: 'Close' }).click()
+        await expect(sheet).toHaveCount(0)
+      }
       await openOldFile(page, fixture)
       await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
-      await expect(hint(page).filter({ hasText: 'tap Share, then Add to Home Screen' })).toHaveCount(shown)
-      await expect(hint(page).filter({ hasText: 'Safari can delete the sessions here' })).toHaveCount(shown)
+      await expect(button(page)).toHaveCount(shown ? 1 : 0)
+      await expect(page.getByText('the app there keeps its own sessions')).toHaveCount(0)
+      if (!shown) return
+      await button(page).click()
+      await expect(sheet).toContainText('Safari can delete the sessions here')
+      const download = page.waitForEvent('download')
+      await sheet.getByRole('button', { name: 'Save to a file' }).click()
+      await download
     })
   })
-
-test.describe('the install hint', () => {
-  test.use({ userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ${safari} Mobile/15E148 Safari/604.1` })
-
-  test('is not used up by the blink before a new session opens, and stays until it is closed', async ({ page }) => {
-    await start(page)
-    await startSession(page)
-    await page.getByRole('button', { name: 'Add group' }).click()
-    await goTo(page, 'Sessions')
-    await expect(hint(page)).toBeVisible()
-    await page.waitForTimeout(1000)
-    await page.reload()
-    await hint(page).getByRole('button', { name: 'Close' }).click()
-    await expect(hint(page)).toHaveCount(0)
-    await page.reload()
-    await expect(page.getByRole('main').getByRole('link', { name: /1 group/ })).toBeVisible()
-    await expect(hint(page)).toHaveCount(0)
-  })
-})
 
 test('the empty Home Screen app of an iPhone says how to bring the sessions from Safari, until it has some', async ({
   page,

@@ -2,7 +2,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
-import { doubleText, fillPlace, goTo, openDetails, start, startSession } from './app.ts'
+import { doubleText, fillPlace, goTo, offerInstall, openDetails, start, startSession } from './app.ts'
 
 const header = (page: Page) => page.getByRole('banner')
 const scheme = (page: Page) => page.locator('html').getAttribute('data-mantine-color-scheme')
@@ -221,6 +221,8 @@ test('while the stored sessions are being read, the header claims no save', asyn
 })
 
 test('every place and the save status have room in every language, also at 320 px', async ({ page }, info) => {
+  // its button takes room too
+  await offerInstall(page)
   await start(page)
   await startSession(page)
   const status = header(page).getByRole('button').first()
@@ -280,6 +282,8 @@ test('at 200 % text size the save status has room beside the places of a phone h
 }, info) => {
   test.skip(info.project.name !== 'phone', 'a phone')
   await page.setViewportSize({ width: 640, height: 360 })
+  // its button takes room too
+  await offerInstall(page)
   await start(page)
   await startSession(page)
   await doubleText(page)

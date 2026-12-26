@@ -12,6 +12,21 @@ export const withoutPickers = (page: Page): Promise<unknown> =>
     Object.defineProperty(window, 'showSaveFilePicker', { value: undefined })
   })
 
+/** Makes Chromium's offer to install the app at each load, which its private windows never do; `window.asked` counts the dialogs. */
+export const offerInstall = (page: Page): Promise<unknown> =>
+  page.addInitScript(() =>
+    window.addEventListener('load', () =>
+      window.dispatchEvent(
+        Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: () => {
+            Reflect.set(window, 'asked', Number(Reflect.get(window, 'asked') ?? 0) + 1)
+            return Promise.resolve({ outcome: 'accepted' })
+          },
+        }),
+      ),
+    ),
+  )
+
 /** Opens the app without the File System Access pickers. */
 export async function start(page: Page): Promise<void> {
   await withoutPickers(page)
