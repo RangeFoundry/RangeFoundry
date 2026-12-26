@@ -6,7 +6,7 @@
     "packages/units": { "entry": ["src/index.ts"] },
     "packages/statistics": { "entry": ["src/index.ts"] },
     "packages/locale-format": { "entry": ["src/index.ts"] },
-    "packages/texts": { "entry": ["src/index.ts", "src/privacy.ts"] },
+    "packages/texts": { "entry": ["src/index.ts", "src/imprint.ts", "src/privacy.ts"] },
     "packages/guides": { "entry": ["src/index.ts"] },
     "packages/shot-groups": { "entry": ["src/index.ts", "scripts/*.mts"] },
     "packages/session-model": { "entry": ["src/index.ts"] },

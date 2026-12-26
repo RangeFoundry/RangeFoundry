@@ -11,7 +11,6 @@ import { useSettings } from '../settings.tsx'
 import { scaleText } from './Faces.tsx'
 import { aboutSize, HoleSize, sizeToTell } from './HoleSize.tsx'
 import { bulletOf, type PhotoState } from './use-photo.ts'
-import { useSlow } from './Veil.tsx'
 
 export interface CheckRowsProps {
   p: PhotoState
@@ -26,7 +25,8 @@ export interface CheckRowsProps {
 export function FasterSearch(props: CheckRowsProps): ReactElement | null {
   const { p, session, group, onCartridge } = props
   const t = useText()
-  if (p.busy !== 'searching' || group.cartridgeId !== undefined) return null
+  // a search again is over before the list is read, and would move what is below
+  if (p.busy !== 'searching' || p.scale || group.cartridgeId !== undefined) return null
   return (
     <div>
       <CartridgePicker
@@ -64,15 +64,12 @@ export const needsScale = ({ scale, busy, isGuess }: PhotoState): boolean =>
   scale ? foundNothing(scale) || isGuess : busy === undefined
 
 /** The scale and the holes. Without a scale, or with a guess, no value is right: the row then stands open and says so. */
-export function ScaleAndHoles(props: CheckRowsProps): ReactElement | null {
+export function ScaleAndHoles(props: CheckRowsProps): ReactElement {
   const { p, session, group, cartridge, onOtherCartridge } = props
   const { scale } = p
   const t = useText()
   const value = [useSource(scale), useSize(props)].filter(Boolean).join(' · ')
-  const slow = useSlow(p.busy !== undefined)
-  // the first search is still on its way; one that takes long can be helped with a scale by hand
   const isSearching = !scale && p.busy !== undefined
-  if (isSearching && !slow) return null
   const isOpen = needsScale(p)
   return (
     <Fold

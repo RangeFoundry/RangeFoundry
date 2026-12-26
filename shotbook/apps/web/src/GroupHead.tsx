@@ -4,6 +4,7 @@ import { dayText, localeOf } from '@rangefoundry/locale-format'
 import { UndoButtons, useText } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shownName } from '@rangefoundry/session-model'
 import type { ReactElement, ReactNode } from 'react'
+import type { Action } from './ActionMenu.tsx'
 import { GroupMenu } from './GroupMenu.tsx'
 import { GroupNav } from './GroupNav.tsx'
 import { useGroupLayout } from './layout.ts'
@@ -84,6 +85,7 @@ export function GroupHead(props: {
   undo: Undo
   onRemovePhoto: (() => void) | undefined
   picture: ReactElement | undefined
+  print: Action | undefined
   /** It is in no file yet. */
   own: Unsaved | undefined
   /** The marks of a photo are to save. */
@@ -91,7 +93,7 @@ export function GroupHead(props: {
   /** What the target shows, where that fits beside the title. */
   look: ReactNode
 }): ReactElement {
-  const { session, group, change, edit, undo, onRemovePhoto, picture, own, isOpen, look } = props
+  const { session, group, change, edit, undo, onRemovePhoto, picture, print, own, isOpen, look } = props
   const t = useText()
   const { display } = useSettings()
   const { side, low } = useGroupLayout()
@@ -131,6 +133,7 @@ export function GroupHead(props: {
                 {...{ session, group, change, edit }}
                 onRemovePhoto={onRemovePhoto}
                 picture={picture}
+                print={print}
                 isUnsaved={own !== undefined}
               />
             </Group>

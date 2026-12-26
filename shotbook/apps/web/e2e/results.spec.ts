@@ -47,7 +47,7 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await page.getByRole('link', { name: 'Großkaliberpistole .38' }).click()
 
   const main = page.getByRole('main')
-  await expect(main.getByRole('alert')).toContainText('Higher than before.')
+  await expect(main).toContainText('Higher than before.')
   await expect(main.getByRole('img', { name: 'Points per shot of 10 sessions' })).toBeVisible()
   await expect(main).toContainText('Best complete: 400 of 400')
   const table = main.getByRole('table').last()
@@ -63,4 +63,20 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await table.getByRole('link').first().click()
   await main.getByRole('link', { name: 'Results over time' }).click()
   await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
+})
+
+test('the paper has every result, also those the screen leaves out at first', async ({ page }) => {
+  const all = Array.from({ length: 41 }, (_, i) => ({ ...session(1 + (i % 12), 0), id: `n${i}` }))
+  await open(page, all)
+  await page.goto('./#/sessions/results/dsb-25m-grosskaliber-38')
+  await expect(page.getByRole('button', { name: 'Show all 41' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
+  // both ways to the print window start with this event
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.setViewportSize({ width: 665, height: 985 })
+  await page.emulateMedia({ media: 'print' })
+  const list = page.getByRole('table').filter({ hasText: 'Cartridge' })
+  await expect(list.getByRole('row')).toHaveCount(42)
+  await expect(page.getByText('Not a certificate.')).toBeVisible()
+  expect(await list.evaluate((e) => e.getBoundingClientRect().right - innerWidth)).toBeLessThanOrEqual(0)
 })

@@ -31,5 +31,6 @@ export const enProgress = {
   'results.tooMany': 'too many shots',
   'results.lastLine': 'last {n}: {mean}',
   'results.beforeLine': '{n} before: {mean}',
+  'results.own': 'The shooter’s own entries. Not a certificate.',
   'results.empty': 'No results in this discipline yet.',
 } as const

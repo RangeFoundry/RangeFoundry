@@ -28,8 +28,8 @@ self.addEventListener('install', (event) => {
         const hashed = file.startsWith('assets/')
         const kept = hashed && (await caches.match(file, { ignoreVary: true }))
         if (kept) await cache.put(file, kept)
-        // the others from the server, not the browser's own cache: that may still hold the start page of an older version
-        else missing.push(new Request(file, { cache: hashed ? 'default' : 'reload' }))
+        // the others only once the server has said that they are the newest: the browser's own cache may still hold the start page of an older version
+        else missing.push(new Request(file, { cache: hashed ? 'default' : 'no-cache' }))
       }
       await cache.addAll(missing)
       await updatePhotoFiles().catch((e) => console.error(e))

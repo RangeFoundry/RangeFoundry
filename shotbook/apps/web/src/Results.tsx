@@ -1,5 +1,5 @@
 /** The results over all sessions: an overview, and a page for each discipline. */
-import { Alert, Button, Stack, Table, Text, Title } from '@mantine/core'
+import { Button, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { type Display, forSizes, outOf, shown, stateText, useText } from '@rangefoundry/range-ui'
@@ -18,6 +18,7 @@ import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
 import { ProgressChart } from './ProgressChart.tsx'
+import { PrintButton } from './print.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { AnchorLink, PageHead } from './ui.tsx'
@@ -213,20 +214,20 @@ function Statement({ progress, display }: { progress: Progress; display: Display
   const text = (x: number) => formatNumber(x, 2, display.language)
   if (!compared)
     return (
-      <Alert variant="default">
+      <Paper withBorder p="md">
         {mean !== undefined && <Text fw={700}>{t('results.average', { n: counted, mean: text(mean) })}</Text>}
         <Text>{t('results.tooFew', { n: changeFrom })}</Text>
-      </Alert>
+      </Paper>
     )
   const { n, last, before, change } = compared
   return (
-    <Alert variant="default">
+    <Paper withBorder p="md">
       <Text fw={700}>{t(change === 'none' ? 'results.same' : `results.${change}`)}</Text>
       <Text>{t('results.means', { n, last: text(last), before: text(before) })}</Text>
       <Text size="sm" c="dimmed">
         {t(change === 'none' ? 'results.chance' : 'results.rare')}
       </Text>
-    </Alert>
+    </Paper>
   )
 }
 
@@ -325,6 +326,54 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
   )
 }
 
+/** What goes on paper: all results, with where and with what they were shot. */
+function OnPaper(props: Results & { all: readonly PastResult[]; name: string; children: ReactNode }): ReactElement {
+  const { all, name, children, records } = props
+  const t = useText()
+  const { display } = useSettings()
+  const cartridges = ({ session, stageOf, disciplineId }: PastResult) => {
+    const own = session.groups.filter((g) => g.disciplineId === (stageOf ?? disciplineId))
+    return [...new Set(own.flatMap((g) => (g.cartridgeId === undefined ? [] : [g.cartridgeId])))]
+      .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
+      .join(', ')
+  }
+  const heads = [t('session.date'), t('session.place'), t('setup.cartridge'), t('stat.shots'), t('stat.score')]
+  return (
+    <>
+      <Title order={1} size="h2">
+        {name}
+      </Title>
+      <Text size="sm">{t('results.own')}</Text>
+      <Stack gap="md" mt="md">
+        {children}
+        {/* no word is cut, as the rest of the paper would */}
+        <Table verticalSpacing={3} horizontalSpacing={6} style={{ overflowWrap: 'break-word' }}>
+          <Table.Thead>
+            <Table.Tr>
+              {heads.map((head) => (
+                <Table.Th key={head} ta={head === heads.at(-1) ? 'right' : undefined}>
+                  {head}
+                </Table.Th>
+              ))}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {all.map((r) => (
+              <Table.Tr key={r.session.id}>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>{dayText(r.session.date, display.language)}</Table.Td>
+                <Table.Td>{r.session.place}</Table.Td>
+                <Table.Td>{cartridges(r)}</Table.Td>
+                <Table.Td>{stateText(r, t) ?? formatNumber(r.shots, 0, display.language)}</Table.Td>
+                <Table.Td {...numbers}>{outOf(r, display, t)}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Stack>
+    </>
+  )
+}
+
 /** One discipline: its chart, whether the last results differ from those before, and all of them. */
 export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }): ReactElement {
   const t = useText()
@@ -334,10 +383,18 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
   const own = results.by.get(disciplineId) ?? []
   const progress = progressOf(own)
   const some = all ? own : own.slice(0, firstShown)
+  const name = nameIn(results.records.disciplines, disciplineId)
+  const inTime = <InTime {...results} of={some} progress={progress} />
+  const pages = (
+    <OnPaper {...results} all={own} name={name}>
+      {inTime}
+    </OnPaper>
+  )
   return (
     <>
       <PageHead
-        title={nameIn(results.records.disciplines, disciplineId)}
+        title={name}
+        actions={own.length > 0 && <PrintButton of={{ title: name, pages }} />}
         back={
           <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
             {t('results.title')}
@@ -348,7 +405,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
         <Text>{t('results.empty')}</Text>
       ) : (
         <Stack gap="md">
-          <InTime {...results} of={some} progress={progress} />
+          {inTime}
           <ResultRows {...results} of={some} progress={progress} />
           {own.length > firstShown && (
             <Button variant="default" style={{ alignSelf: 'start' }} aria-expanded={all} onClick={() => setAll(!all)}>

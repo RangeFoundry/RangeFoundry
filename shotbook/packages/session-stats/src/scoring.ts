@@ -131,6 +131,20 @@ function scoreByDistance(group: Group, face: ScoredFace, bullet: ReturnType<type
   return others.every((other) => sameScore(first, other)) ? first : { issue: { code: 'no-distance', params: {} } }
 }
 
+/** The score of {@link scoreOf}. */
+function freshScore(group: Group, r: ScoringRecords): GroupScoreResult | undefined {
+  const face = r.faces?.find((f) => f.id === group.faceId)
+  if (!face || group.shots.length === 0) return undefined
+  const chosen = eventOf(group, face, r)
+  const bullet = bulletOf(group, r)
+  return chosen
+    ? groupScore(group, onItsSheet(chosen.face, group, r), { event: chosen.id, bullet })
+    : scoreByDistance(group, face, bullet)
+}
+
+// kept by group, which like a list of records is never changed but replaced: the list of sessions asks again each time it opens
+const known = new WeakMap<Group, ScoringRecords & { score: GroupScoreResult | undefined }>()
+
 /**
  * The ring score of `group` on its face: the event the group's discipline shoots on that face or one with the same rings, else the face's
  * event nearest the group's distance that can score it, of events about as near one of the face's own federation where the
@@ -139,14 +153,16 @@ function scoreByDistance(group: Group, face: ScoredFace, bullet: ReturnType<type
  * Without a discipline or a distance, a face has a score only where all its events give the same.
  * Undefined without a face or a shot, or while the faces load.
  */
-export function scoreOf(group: Group, r: ScoringRecords): GroupScoreResult | undefined {
-  const face = r.faces?.find((f) => f.id === group.faceId)
-  if (!face || group.shots.length === 0) return undefined
-  const chosen = eventOf(group, face, r)
-  const bullet = bulletOf(group, r)
-  return chosen
-    ? groupScore(group, onItsSheet(chosen.face, group, r), { event: chosen.id, bullet })
-    : scoreByDistance(group, face, bullet)
+export function scoreOf(
+  group: Group,
+  { faces, disciplines, cartridges }: ScoringRecords,
+): GroupScoreResult | undefined {
+  const last = known.get(group)
+  if (last && last.faces === faces && last.disciplines === disciplines && last.cartridges === cartridges)
+    return last.score
+  const score = freshScore(group, { faces, disciplines, cartridges })
+  known.set(group, { faces, disciplines, cartridges, score })
+  return score
 }
 
 /** The statistics of `group`, each shot from its bull of the face once the faces load. */

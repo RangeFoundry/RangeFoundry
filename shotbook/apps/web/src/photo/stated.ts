@@ -84,10 +84,11 @@ const ifLoaded = <T>(records: Promise<readonly T[]>) =>
     return []
   })
 
-/** `own` are the targets the user entered; `favourites` are face ids; `chosen`: the user chose the group's face with the photo in view. */
+/** `own` are the targets the user entered; `before` is the face of the target before in the session; `favourites` are face ids; `chosen`: the user chose the group's face with the photo in view. */
 export async function loadSaid(from: {
   group: Group
   own?: readonly OwnFace[] | undefined
+  before?: string | undefined
   favourites: readonly string[]
   chosen: boolean
   region: string | undefined
@@ -104,8 +105,8 @@ export async function loadSaid(from: {
   return {
     faces,
     stated: statedFaces(from.group, catalog),
-    // not what earlier groups had: the photo tells its face
-    prefer: from.favourites,
+    // they only order faces that look the same: the photo tells its face
+    prefer: [...(from.before === undefined ? [] : [from.before]), ...from.favourites],
     // of two that as many shoot the one with more rings: its shots outside those of the other count
     common: offeredFaces(
       faces.toSorted((a, b) => b.rings.length - a.rings.length),

@@ -202,6 +202,7 @@ export const cs: Texts = {
   'results.tooMany': 'příliš mnoho ran',
   'results.lastLine': 'posledních {n}: {mean}',
   'results.beforeLine': '{n} předchozích: {mean}',
+  'results.own': 'Vlastní záznamy střelce. Není to potvrzení.',
   'results.empty': 'V této disciplíně zatím nejsou výsledky.',
   'results.over': 'Vývoj výsledků',
   'sessions.searchNotLoaded': 'Hledání se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
@@ -358,6 +359,8 @@ export const cs: Texts = {
   'group.statistics': 'Všechny hodnoty',
 
   'result.picture': 'Výsledek jako obrázek',
+  print: 'Vytisknout',
+  'print.photo': 'Také vaše fotka se značkami',
   'result.show': 'Zobrazit na obrázku',
   'result.share': 'Sdílet výsledek',
   'result.save': 'Uložit obrázek',
@@ -435,8 +438,8 @@ export const cs: Texts = {
 
   'place.left': '{length} vlevo',
   'place.right': '{length} vpravo',
-  'place.up': '{length} nahoru',
-  'place.down': '{length} dolů',
+  'place.up': '{length} vysoko',
+  'place.down': '{length} nízko',
 
   'shots.title': 'Rány',
   'shots.none': 'Zatím žádné rány',
@@ -1098,6 +1101,8 @@ export const cs: Texts = {
   'photo.quality.photoSize': 'Fotka má na délku jen {n} px. Použijte originál, ne zmenšenou kopii.',
   'photo.quality.framing': 'Černý střed terče je oříznutý. Vyfoťte ho celý.',
   'photo.ask.face': 'Je to terč {face}?',
+  'photo.ask.same': 'Stejně jako předchozí terč: {what}?',
+  'photo.onlyFace': 'Stejný je jen terč',
   'photo.ask.scale': 'Je toto měřítko správné?',
   'photo.ask.size': 'Závisí na tom velikost skupiny.',
   'photo.yesAdd': {

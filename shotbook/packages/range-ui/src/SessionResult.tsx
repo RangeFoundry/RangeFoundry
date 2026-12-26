@@ -55,7 +55,6 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
   const tenths = score && scoreTexts(score, display).tenths
   const notes = [
     stateText(result, t),
-    state === 'tooMany' && t('score.sighters', { flyer: t('shots.flyer') }),
     result.stageOf !== undefined && t('score.alsoOwn'),
     result.cartridgeOpen && t('score.cartridgeOpen'),
   ].filter((note) => typeof note === 'string')
@@ -76,6 +75,12 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
           {note}
         </Text>
       ))}
+      {/* asks for a tap: not on paper */}
+      {state === 'tooMany' && (
+        <Text size="sm" c="dimmed" lh={1.35} className="on-screen">
+          {t('score.sighters', { flyer: t('shots.flyer') })}
+        </Text>
+      )}
     </Box>
   )
 }

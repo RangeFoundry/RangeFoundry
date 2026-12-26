@@ -305,6 +305,8 @@ export const en = {
   'group.chooseValues': 'Choose values',
   'group.statistics': 'All values',
   'result.picture': 'Result as picture',
+  print: 'Print',
+  'print.photo': 'Also your photo with the marks',
 
   'entry.photo': 'Photo',
   'entry.photoNotLoaded': 'Photo could not be loaded. Check the connection, then reload the app. Your shots are kept.',
@@ -743,6 +745,8 @@ export const en = {
   'photo.quality.photoSize': 'The photo is only {n} px long. Use the original, not a smaller copy.',
   'photo.quality.framing': 'The black area is cut off. Show all of it.',
   'photo.ask.face': 'Is this the {face}?',
+  'photo.ask.same': 'Same as before: {what}?',
+  'photo.onlyFace': 'Only the target is the same',
   'photo.ask.scale': 'Is this scale right?',
   'photo.ask.size': 'The group size depends on it.',
   'photo.yesAdd': { one: 'Yes, save {n} shot', other: 'Yes, save {n} shots' },

@@ -179,6 +179,7 @@ export async function groupAction(
   action:
     | 'Show session'
     | 'Result as picture'
+    | 'Print'
     | 'Rename group'
     | 'Rename session'
     | 'Add group'
