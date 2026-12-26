@@ -10,7 +10,8 @@ import {
 } from '@rangefoundry/range-catalog'
 import { guides } from '@rangefoundry/shotbook-guides'
 import { type Language, languageNames, loadTranslate, type Translate } from '@rangefoundry/shotbook-texts'
-import { privacyPolicies } from '@rangefoundry/shotbook-texts/privacy'
+import { imprintScope } from '@rangefoundry/shotbook-texts/imprint'
+import { authority, privacyPolicies } from '@rangefoundry/shotbook-texts/privacy'
 import type { Texts } from '../../../packages/texts/src/text.ts'
 import { cs } from '../../../packages/texts/src/text-cs.ts'
 import { de } from '../../../packages/texts/src/text-de.ts'
@@ -54,6 +55,7 @@ const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.
 const patternsOf = (texts: Texts, language: Language): RegExp[] =>
   [
     ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))),
+    imprintScope[language],
     ...Object.values(privacyPolicies[language]).flatMap((part) =>
       typeof part === 'string' ? [part] : [part.title, ...part.text],
     ),
@@ -91,6 +93,7 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
     ...Object.values(ofLanguage).map((g) => g.result),
     // before a number of the catalogue can match a part of them
     ...Object.values(imprint),
+    authority,
     '1.json',
     ...catalogue,
     ...months,
@@ -546,7 +549,7 @@ async function otherPlaces(walk: Walk): Promise<void> {
   await page.setViewportSize(size)
   await place(walk, 'nav.settings')
   await page.getByRole('link', { name: t('privacy.title'), exact: true }).click()
-  await expect(page.getByRole('heading', { name: t('privacy.title'), level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: privacyPolicies[t.language].title, level: 1 })).toBeVisible()
   await page.setViewportSize({ width: 320, height: size.height })
   await check('privacy')
   await page.setViewportSize(size)
