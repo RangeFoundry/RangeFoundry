@@ -144,7 +144,7 @@ const supportAlone = (found: Proposals | undefined): number =>
   [...(found?.proposals ?? []), ...(found?.weak ?? [])].reduce((sum, p) => sum + p.confidence - EVEN_ALONE, 0)
 
 /** Where the highest of three values one apart lies, -1 to 1, between them by a parabola. */
-function peakOf([a, b, c]: readonly [number, number, number]): number {
+export function peakOf([a, b, c]: readonly [number, number, number]): number {
   if (b < a || b < c) return a >= c ? -1 : 1
   const bend = a - 2 * b + c
   return bend < 0 ? (0.5 * (a - c)) / bend : 0

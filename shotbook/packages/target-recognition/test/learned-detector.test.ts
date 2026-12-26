@@ -13,6 +13,7 @@ import {
   UntrainedScaleError,
 } from '../src/learned-detector.ts'
 import { type ModelManifest, modelManifest } from '../src/model-manifest.ts'
+import { defined } from './defined.ts'
 
 // threshold 0.35, sure 0.6, working hole 16 px, size multiple 16, stride 2
 const manifest = modelManifest.parse(
@@ -274,7 +275,8 @@ describe('learnedDetector on the fixture photos', () => {
       const s = 16 / f.visibleDiameterPx
       const data = new Float32Array(gw * gh)
       for (const hole of f.holes) {
-        const [cx, cy] = [((hole.x + 0.5) * s) / 2 - 0.5, ((hole.y + 0.5) * s) / 2 - 0.5]
+        // cell i lies on the middle of working px 2i
+        const [cx, cy] = [((hole.x + 0.5) * s - 0.5) / 2, ((hole.y + 0.5) * s - 0.5) / 2]
         for (let y = 0; y < gh; y++)
           for (let x = 0; x < gw; x++) {
             const v = 0.9 * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 2)
@@ -285,7 +287,7 @@ describe('learnedDetector on the fixture photos', () => {
     }
 
   for (const [file, f] of fixtures)
-    it(`finds each hole of ${file} once at the sure tier, with no false proposal`, async () => {
+    it(`finds each hole of ${file} once at the sure tier, within 1/20 of its diameter, with no false proposal`, async () => {
       const { data, info } = await sharp(join(dir, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
       const photo = {
         width: info.width,
@@ -299,7 +301,12 @@ describe('learnedDetector on the fixture photos', () => {
         expectedHoleDiameter: f.visibleDiameterPx / pxPerM,
       })
       const sure = proposals.filter((p) => tier(p) === 'sure')
-      const m = matchHoles(sure, f.holes, f.visibleDiameterPx)
+      // a hole is 8 cells wide, so the middle of a cell alone can lie farther off than 1/20 of it
+      const m = matchHoles(
+        sure.map((p) => defined(p.centre)),
+        f.holes,
+        f.visibleDiameterPx / 10,
+      )
       expect({ proposals: proposals.length, matched: m.matched, false: m.false }).toEqual({
         proposals: f.holes.length,
         matched: f.holes.length,
