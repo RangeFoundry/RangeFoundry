@@ -50,8 +50,13 @@
 [role="tooltip"]::after {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: -8px 0;
   z-index: -1;
+}
+
+/* large text: it wraps rather than widen the page */
+[role="tooltip"] {
+  max-width: calc(100vw - 16px);
 }
 
 /* a long name or id without a space breaks rather than widen the page */
