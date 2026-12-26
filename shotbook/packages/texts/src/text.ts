@@ -4,6 +4,7 @@ import type { enCartridge } from './text-en-cartridge.ts'
 import type { enCompare } from './text-en-compare.ts'
 import type { enFace } from './text-en-face.ts'
 import type { enImport } from './text-en-import.ts'
+import type { enInstall } from './text-en-install.ts'
 import type { enLicences } from './text-en-licences.ts'
 import type { enResult } from './text-en-result.ts'
 import type { enScale } from './text-en-scale.ts'
@@ -36,6 +37,7 @@ type English = typeof en &
   typeof enCompare &
   typeof enFace &
   typeof enImport &
+  typeof enInstall &
   typeof enLicences &
   typeof enResult &
   typeof enScale &

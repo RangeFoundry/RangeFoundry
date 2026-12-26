@@ -20,8 +20,8 @@ export const data: Guide = {
       pictures: [{ name: 'session' }],
     },
     {
-      text: 'Na iPhonie lub iPadzie umieść Shotbook na ekranie początkowym.',
-      note: '**Safari może usunąć Twoje treningi, jeśli nie zajrzysz przez tydzień.** Z Shotbookiem na ekranie początkowym tego nie robi. W Safari stuknij „Udostępnij”, a potem „Do ekranu początkowego”. Tam Shotbook jest na początku pusty, więc otwórz w nim swój plik.',
+      text: 'Na iPhonie lub iPadzie umieść Shotbook na ekranie głównym.',
+      note: '**Safari może usunąć Twoje treningi, jeśli nie zajrzysz przez tydzień.** Z Shotbookiem na ekranie głównym tego nie robi. W Safari stuknij „Udostępnij”, a potem „Do ekranu głównego”. Tam Shotbook jest na początku pusty, więc otwórz w nim swój plik.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

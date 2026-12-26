@@ -139,12 +139,22 @@ export const fr: Texts = {
   'file.badField': 'une valeur manque ou est fausse. Les données sont peut-être endommagées.',
   'file.failed': 'le navigateur n’a pas pu le lire ou l’écrire.',
 
-  'install.title': 'Installer',
   'install.action': 'Installer l’app',
-  'install.hint': 'Installer l’app',
-  'install.dialog': 'Shotbook s’ouvre comme une app, même sans connexion.',
-  'install.shareMenu':
-    'Mettez Shotbook sur l’écran d’accueil : touchez Partager, puis « Sur l’écran d’accueil ». L’app y garde ses propres séances : enregistrez d’abord celles-ci dans un fichier, puis ouvrez ce fichier dans l’app. Safari peut supprimer les séances ici si vous n’ouvrez pas Shotbook pendant une semaine.',
+  'install.first': 'Mettez de préférence Shotbook d’abord sur l’écran d’accueil : l’app y garde ses propres séances.',
+  'install.how': 'Voir comment faire',
+  'install.title': 'Installer',
+  'install.gain': 'Shotbook s’ouvre d’un geste, même au stand sans réseau.',
+  'install.notNow': 'Pas maintenant',
+  'install.steps': 'Mettre Shotbook sur l’écran d’accueil',
+  'install.share': 'Dans Safari, touchez « Partager ».',
+  'install.share.menu': 'Pas de signe de partage dans la barre ? Touchez d’abord « Plus » ou « Menu de la page » :',
+  'install.add': 'Faites défiler vers le bas et touchez « Sur l’écran d’accueil ».',
+  'install.add.more': 'Absent de la liste ? Touchez « En voir plus » ou, en bas de la liste, « Modifier les actions ».',
+  'install.open': 'Activez « Ouvrir comme app web » si vous le voyez, puis touchez « Ajouter ».',
+  'install.move.title': 'Emporter vos séances',
+  'install.move':
+    'L’app de l’écran d’accueil garde ses propres séances. Enregistrez celles-ci dans un fichier, puis ouvrez-le dans l’app.',
+  'install.safari': 'Safari peut supprimer les séances ici si vous n’ouvrez pas Shotbook pendant une semaine.',
   'install.carryOver.label': 'Séances du navigateur',
   'install.carryOver.title': 'Vous utilisiez Shotbook dans Safari ? Vos séances y sont encore.',
   'install.carryOver':
