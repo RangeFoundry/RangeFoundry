@@ -350,6 +350,7 @@ function SessionPages({ session, title }: { session: Session; title: string }): 
   return (
     <>
       <Head session={session} title={title} />
+      {/* the score of the whole session has its place here */}
       {groups.length > 0 && <Overview groups={groups} results={results} />}
       <Meaning results={results} />
       {groups.filter((g) => g.velocities?.length).length > 1 && (

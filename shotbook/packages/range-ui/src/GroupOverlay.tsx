@@ -425,6 +425,9 @@ interface GroupTextsProps extends GroupOverlayProps {
   }) => ReactElement
 }
 
+/** How far from a shot its number may stand, in letter heights. */
+const gaps = [0.05, 0.5, 1.2, 2, 3, 4]
+
 /** The numbers of the shots; that of the one picked out first, so that it has the best place, and with room for its frame. */
 function numbersOf({ show, view, marks, leastSize, picked, numberAll }: GroupTextsProps): Label[] {
   const isMany = marks.length > mostNumbers
@@ -432,7 +435,7 @@ function numbersOf({ show, view, marks, leastSize, picked, numberAll }: GroupTex
   const size = Math.max(view.r * (isMany ? 0.04 : few), leastSize)
   const numberOf = (i: number, text: string, high = size): Label[] => {
     const from = marks[i]
-    const spots = from && around(from, { text, size: high }, [0.05, 0.5, 1.2, 2, 3, 4])
+    const spots = from && around(from, { text, size: high }, numberAll ? [...gaps, 6, 8, 11, 15, 20] : gaps)
     return spots ? [{ key: `n${i}`, text, size: high, from, spots }] : []
   }
   const first = picked ? [picked.index + 1, picked.score].filter(Boolean).join(' · ') : ''
