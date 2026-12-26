@@ -307,6 +307,16 @@ export const fr: Texts = {
   'group.chooseValues': 'Choisir les valeurs',
   'group.statistics': 'Toutes les valeurs',
 
+  'result.picture': 'Résultat en image',
+  'result.show': 'Montrer sur l’image',
+  'result.share': 'Partager le résultat',
+  'result.save': 'Enregistrer l’image',
+  'result.private':
+    'Faite sur cet appareil ; Shotbook n’envoie rien. Le lieu et la note de la séance ne sont pas dans l’image.',
+  'result.ownBull': 'Chaque coup est mesuré à partir de son visuel.',
+  'result.failed': 'L’image n’a pas pu être faite. Fermez cette fenêtre et réessayez.',
+  'result.notShared': 'Le partage n’a pas marché ici. Enregistrez plutôt l’image.',
+
   'entry.photo': 'Photo',
   'entry.photoNotLoaded':
     'La photo n’a pas pu être chargée. Vérifiez la connexion, puis rechargez l’app. Vos coups sont conservés.',

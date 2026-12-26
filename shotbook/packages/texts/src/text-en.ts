@@ -299,6 +299,7 @@ export const en = {
   'group.pinHint': 'Choose values under All values to keep them here.',
   'group.chooseValues': 'Choose values',
   'group.statistics': 'All values',
+  'result.picture': 'Result as picture',
 
   'entry.photo': 'Photo',
   'entry.photoNotLoaded': 'Photo could not be loaded. Check the connection, then reload the app. Your shots are kept.',

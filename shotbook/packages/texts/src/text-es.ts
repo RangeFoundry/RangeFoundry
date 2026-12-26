@@ -302,6 +302,16 @@ export const es: Texts = {
   'group.chooseValues': 'Elegir valores',
   'group.statistics': 'Todos los valores',
 
+  'result.picture': 'Resultado como imagen',
+  'result.show': 'Mostrar en la imagen',
+  'result.share': 'Compartir resultado',
+  'result.save': 'Guardar imagen',
+  'result.private':
+    'Hecha en este dispositivo; Shotbook no sube nada. El lugar y la nota de la sesión no están en la imagen.',
+  'result.ownBull': 'Cada disparo se mide desde su zona negra.',
+  'result.failed': 'No se ha podido crear la imagen. Cierra esto e inténtalo de nuevo.',
+  'result.notShared': 'Aquí no se ha podido compartir. Guarda la imagen en su lugar.',
+
   'entry.photo': 'Foto',
   'entry.photoNotLoaded':
     'No se ha podido cargar la foto. Comprueba la conexión y recarga la app. Tus disparos se conservan.',

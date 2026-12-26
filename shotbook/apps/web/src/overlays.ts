@@ -2,25 +2,28 @@ import { defaultOverlays, type OverlayKey, overlayKeys } from '@rangefoundry/ran
 import { useState } from 'react'
 import { readStored, writeStored } from './stored.ts'
 
-const key = 'shotbook.target-overlays'
-
-export interface Overlays {
-  show: readonly OverlayKey[]
-  onToggle: (key: OverlayKey) => void
+export interface Shown<K extends string> {
+  show: readonly K[]
+  onToggle: (key: K) => void
 }
 
-/** What of the values of a group is drawn on its target, remembered on the device. */
-export function useOverlays(): Overlays {
-  const [show, setShow] = useState<readonly OverlayKey[]>(() => {
-    const kept = readStored(key)?.split(' ')
-    return kept ? overlayKeys.filter((k) => kept.includes(k)) : defaultOverlays
+export type Overlays = Shown<OverlayKey>
+
+/** Which of `keys` to show, remembered on the device under `name`; `start` until the user chooses. */
+export function useShown<K extends string>(name: string, keys: readonly K[], start: readonly K[]): Shown<K> {
+  const [show, setShow] = useState<readonly K[]>(() => {
+    const kept = readStored(name)?.split(' ')
+    return kept ? keys.filter((k) => kept.includes(k)) : start
   })
   return {
     show,
     onToggle: (k) => {
       const next = show.includes(k) ? show.filter((o) => o !== k) : [...show, k]
       setShow(next)
-      writeStored(key, next.join(' '))
+      writeStored(name, next.join(' '))
     },
   }
 }
+
+/** What of the values of a group is drawn on its target. */
+export const useOverlays = (): Overlays => useShown('shotbook.target-overlays', overlayKeys, defaultOverlays)

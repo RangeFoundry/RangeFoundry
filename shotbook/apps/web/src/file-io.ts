@@ -38,7 +38,8 @@ export const nameFor = (opened?: SavedAs): string =>
     ? opened.name
     : `shotbook-${today()}.shotbook.json`
 
-const cancelled = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
+/** The user closed a dialog of the system. */
+export const cancelled = (error: unknown): boolean => error instanceof DOMException && error.name === 'AbortError'
 
 /** The file picked with an input element, of the types `accept` or any; undefined when the user cancels. */
 export function pickWithInput(accept = ''): Promise<File | undefined> {
@@ -80,7 +81,7 @@ export async function openFile(kind: string): Promise<Opened | undefined> {
 }
 
 /** Starts a download of `data` as the file `name`. */
-export function download(data: string | ArrayBuffer, name: string, type = 'application/json'): void {
+export function download(data: string | ArrayBuffer | Blob, name: string, type = 'application/json'): void {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([data], { type }))
   link.download = name

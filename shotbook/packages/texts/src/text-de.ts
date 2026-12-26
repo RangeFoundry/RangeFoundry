@@ -304,6 +304,16 @@ export const de: Texts = {
   'group.chooseValues': 'Werte wählen',
   'group.statistics': 'Alle Werte',
 
+  'result.picture': 'Ergebnis als Bild',
+  'result.show': 'Auf dem Bild zeigen',
+  'result.share': 'Ergebnis teilen',
+  'result.save': 'Bild sichern',
+  'result.private':
+    'Auf diesem Gerät gemacht; Shotbook lädt nichts hoch. Ort und Notiz zur Sitzung sind nicht im Bild.',
+  'result.ownBull': 'Jeder Schuss ist von seinem Spiegel aus gemessen.',
+  'result.failed': 'Das Bild konnte nicht gemacht werden. Schließe das Fenster und versuche es noch einmal.',
+  'result.notShared': 'Teilen geht hier nicht. Sichere stattdessen das Bild.',
+
   'entry.photo': 'Foto',
   'entry.photoNotLoaded':
     'Foto konnte nicht geladen werden. Prüfe die Verbindung und lade die App neu. Deine Schüsse bleiben erhalten.',

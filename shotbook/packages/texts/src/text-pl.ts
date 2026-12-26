@@ -312,6 +312,16 @@ export const pl: Texts = {
   'group.chooseValues': 'Wybierz wartości',
   'group.statistics': 'Wszystkie wartości',
 
+  'result.picture': 'Wynik jako obraz',
+  'result.show': 'Pokaż na obrazie',
+  'result.share': 'Udostępnij wynik',
+  'result.save': 'Zapisz obraz',
+  'result.private':
+    'Powstaje na tym urządzeniu; Shotbook niczego nie wysyła. Miejsca i notatki do treningu nie ma na obrazie.',
+  'result.ownBull': 'Każdy strzał mierzy się od swojego czarnego pola.',
+  'result.failed': 'Nie udało się utworzyć obrazu. Zamknij okno i spróbuj ponownie.',
+  'result.notShared': 'Udostępnianie tu nie działa. Zapisz zamiast tego obraz.',
+
   'entry.photo': 'Zdjęcie',
   'entry.photoNotLoaded':
     'Nie udało się wczytać zdjęcia. Sprawdź połączenie i wczytaj aplikację ponownie. Twoje strzały są zachowane.',
