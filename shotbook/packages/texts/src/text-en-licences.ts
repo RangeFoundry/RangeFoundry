@@ -5,6 +5,6 @@ export const enLicences = {
   'licences.notAffiliated': 'Shotbook is not affiliated with or endorsed by the C.I.P., SAAMI or the federations.',
   'settings.searchReady': 'The hole search is on this device and works offline.',
   'settings.searchNotReady':
-    'The hole search is not on this device yet. It loads once, about {mb} MB, at the latest with your first photo.',
+    'The hole search is not on this device yet. It loads once, about {mb} MB, at the latest with your next photo.',
   'settings.source': 'Source code',
 } as const

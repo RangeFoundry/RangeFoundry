@@ -744,7 +744,7 @@ export const it: Texts = {
   'settings.photosInfo': 'Una foto resta su questo dispositivo e non è mai nel file di sessioni.',
   'settings.searchReady': 'La ricerca dei fori è su questo dispositivo e funziona offline.',
   'settings.searchNotReady':
-    'La ricerca dei fori non è ancora su questo dispositivo. Si carica una volta, circa {mb} MB, al più tardi con la tua prima foto.',
+    'La ricerca dei fori non è ancora su questo dispositivo. Si carica una volta, circa {mb} MB, al più tardi con la tua prossima foto.',
   'settings.deletePhotos': 'Elimina tutte le foto',
   'settings.deletePhotos.title': 'Eliminare tutte le foto?',
   'settings.deletePhotos.text': 'Vengono eliminate per sempre da questo dispositivo. I colpi restano.',
@@ -868,7 +868,7 @@ export const it: Texts = {
   'photo.notDeleted':
     'Il browser non ha eliminato le foto. Una foto di ciò che hai eliminato può essere ancora su questo dispositivo. Prova «Elimina tutte le foto» nelle impostazioni.',
   'photo.privacy':
-    'La foto viene conservata solo su questo dispositivo e non è mai nel file di sessioni. La posizione e i dati della fotocamera vengono tolti. Puoi eliminarla nel menu della sua rosata o nelle impostazioni. L’app carica una volta il modello dei fori, circa {mb} MB, al più tardi con la tua prima foto; poi funziona offline.',
+    'La foto viene conservata solo su questo dispositivo e non è mai nel file di sessioni. La posizione e i dati della fotocamera vengono tolti. Puoi eliminarla nel menu della sua rosata o nelle impostazioni. L’app carica una volta il modello dei fori, circa {mb} MB, al più tardi con la tua prossima foto; poi funziona offline.',
   'photo.opening': 'Apertura della foto…',
   'photo.searching': 'Ricerca del bersaglio e dei fori…',
   'photo.slow': 'Su un dispositivo lento può volerci un po’.',

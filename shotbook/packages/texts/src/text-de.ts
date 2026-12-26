@@ -756,7 +756,7 @@ export const de: Texts = {
   'settings.photosInfo': 'Ein Foto bleibt auf diesem Gerät und steht nie in der Sitzungsdatei.',
   'settings.searchReady': 'Die Lochsuche ist auf diesem Gerät und läuft offline.',
   'settings.searchNotReady':
-    'Die Lochsuche ist noch nicht auf diesem Gerät. Sie lädt einmal, etwa {mb} MB, spätestens mit deinem ersten Foto.',
+    'Die Lochsuche ist noch nicht auf diesem Gerät. Sie lädt einmal, etwa {mb} MB, spätestens mit deinem nächsten Foto.',
   'settings.deletePhotos': 'Alle Fotos löschen',
   'settings.deletePhotos.title': 'Alle Fotos löschen?',
   'settings.deletePhotos.text': 'Sie werden endgültig von diesem Gerät gelöscht. Die Schüsse bleiben.',
@@ -883,7 +883,7 @@ export const de: Texts = {
   'photo.notDeleted':
     'Der Browser hat die Fotos nicht gelöscht. Ein Foto von dem, was du gelöscht hast, liegt vielleicht noch auf diesem Gerät. Versuche „Alle Fotos löschen“ in den Einstellungen.',
   'photo.privacy':
-    'Das Foto bleibt nur auf diesem Gerät und steht nie in der Sitzungsdatei. Standort und Kameradaten werden daraus entfernt. Löschen kannst du es im Menü seiner Gruppe oder in den Einstellungen. Die App lädt ihr Lochmodell einmal, etwa {mb} MB, spätestens mit deinem ersten Foto; danach läuft es offline.',
+    'Das Foto bleibt nur auf diesem Gerät und steht nie in der Sitzungsdatei. Standort und Kameradaten werden daraus entfernt. Löschen kannst du es im Menü seiner Gruppe oder in den Einstellungen. Die App lädt ihr Lochmodell einmal, etwa {mb} MB, spätestens mit deinem nächsten Foto; danach läuft es offline.',
   'photo.opening': 'Foto wird geöffnet…',
   'photo.searching': 'Scheibe und Schusslöcher werden gesucht…',
   'photo.slow': 'Auf einem langsamen Gerät kann das etwas dauern.',

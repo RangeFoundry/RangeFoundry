@@ -729,7 +729,7 @@ export const sv: Texts = {
   'settings.photosInfo': 'Ett foto stannar på den här enheten och finns aldrig i passfilen.',
   'settings.searchReady': 'Träffsökningen finns på den här enheten och fungerar offline.',
   'settings.searchNotReady':
-    'Träffsökningen finns inte på den här enheten än. Den laddas en gång, omkring {mb} MB, senast med ditt första foto.',
+    'Träffsökningen finns inte på den här enheten än. Den laddas en gång, omkring {mb} MB, senast med ditt nästa foto.',
   'settings.deletePhotos': 'Ta bort alla foton',
   'settings.deletePhotos.title': 'Ta bort alla foton?',
   'settings.deletePhotos.text': 'De tas bort från den här enheten för gott. Skotten finns kvar.',
@@ -849,7 +849,7 @@ export const sv: Texts = {
   'photo.notDeleted':
     'Webbläsaren tog inte bort fotona. Ett foto av det du tog bort kan finnas kvar på den här enheten. Prova ”Ta bort alla foton” i inställningarna.',
   'photo.privacy':
-    'Fotot sparas bara på den här enheten och finns aldrig i passfilen. Plats och kameradata tas bort ur det. Du kan ta bort fotot i träffbildens meny eller i inställningarna. Appen hämtar sin träffmodell en gång, omkring {mb} MB, senast med ditt första foto; sedan fungerar det offline.',
+    'Fotot sparas bara på den här enheten och finns aldrig i passfilen. Plats och kameradata tas bort ur det. Du kan ta bort fotot i träffbildens meny eller i inställningarna. Appen hämtar sin träffmodell en gång, omkring {mb} MB, senast med ditt nästa foto; sedan fungerar det offline.',
   'photo.opening': 'Öppnar fotot…',
   'photo.searching': 'Söker efter tavlan och träffarna…',
   'photo.slow': 'På en långsam enhet kan det ta en stund.',

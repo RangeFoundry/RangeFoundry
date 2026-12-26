@@ -769,7 +769,7 @@ export const cs: Texts = {
   'settings.photosInfo': 'Fotka zůstává v tomto zařízení a nikdy není v souboru se střelbami.',
   'settings.searchReady': 'Hledání zásahů je v tomto zařízení a funguje offline.',
   'settings.searchNotReady':
-    'Hledání zásahů v tomto zařízení ještě není. Načte se jednou, asi {mb} MB, nejpozději s první fotkou.',
+    'Hledání zásahů v tomto zařízení ještě není. Načte se jednou, asi {mb} MB, nejpozději s příští fotkou.',
   'settings.deletePhotos': 'Smazat všechny fotky',
   'settings.deletePhotos.title': 'Smazat všechny fotky?',
   'settings.deletePhotos.text': 'Budou z tohoto zařízení natrvalo smazány. Rány zůstanou.',
@@ -913,7 +913,7 @@ export const cs: Texts = {
   'photo.notDeleted':
     'Prohlížeč fotky nesmazal. Fotka toho, co jste smazali, může být stále v tomto zařízení. Zkuste „Smazat všechny fotky“ v nastavení.',
   'photo.privacy':
-    'Fotka se uchovává jen v tomto zařízení a nikdy není v souboru se střelbami. Poloha a údaje fotoaparátu se z ní odstraní. Smazat ji můžete v nabídce její skupiny nebo v nastavení. Aplikace jednou stáhne model zásahů, asi {mb} MB, nejpozději s první fotkou; pak to funguje offline.',
+    'Fotka se uchovává jen v tomto zařízení a nikdy není v souboru se střelbami. Poloha a údaje fotoaparátu se z ní odstraní. Smazat ji můžete v nabídce její skupiny nebo v nastavení. Aplikace jednou stáhne model zásahů, asi {mb} MB, nejpozději s příští fotkou; pak to funguje offline.',
   'photo.opening': 'Otevírání fotky…',
   'photo.searching': 'Hledání terče a zásahů…',
   'photo.slow': 'Na pomalém zařízení to může chvíli trvat.',

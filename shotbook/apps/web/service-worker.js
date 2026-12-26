@@ -1,10 +1,22 @@
 // The Shotbook service worker: keeps the app and the catalogue on the device, so the app opens offline. A new version
 // takes over at once but keeps the older copies, which a page open since before still reads; the app's next start
 // loads the new version, and that page has the older copies dropped (src/offline.ts).
-// The build (vite.config.ts) puts `files`, the app's files but the hole model of Photo and its engine (src/photo/files.ts), and `version`, their hash, in front of this text.
+// The build (vite.config.ts) puts in front of this text: `photoFiles`, the hole model of Photo and its engine (src/photo/files.ts), `files`, the app's other files, and `version`, the hash of all.
 
-/* global files, version */
+/* global files, photoFiles, version */
 const cacheName = `shotbook-app-${version}`
+
+/**
+ * Where an older hole model or engine is kept, the new one comes with the update: the first start after it may have no
+ * connection. A download that fails stops the update, so the older version stays with the search it has. Not with a
+ * data saver on or over 2G, as in src/photo/files.ts.
+ */
+async function updatePhotoFiles() {
+  const cache = await caches.open('shotbook-photo')
+  const kept = (await cache.keys()).map((r) => r.url)
+  if (kept.length === 0 || navigator.connection?.saveData || navigator.connection?.effectiveType?.endsWith('2g')) return
+  await cache.addAll(photoFiles.filter((f) => !kept.includes(new URL(f, self.location.href).href)))
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,6 +32,7 @@ self.addEventListener('install', (event) => {
         else missing.push(new Request(file, { cache: hashed ? 'default' : 'reload' }))
       }
       await cache.addAll(missing)
+      await updatePhotoFiles()
       await self.skipWaiting()
     })(),
   )

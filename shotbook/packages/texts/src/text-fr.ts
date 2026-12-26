@@ -750,7 +750,7 @@ export const fr: Texts = {
   'settings.photosInfo': 'Une photo reste sur cet appareil et n’est jamais dans le fichier de séances.',
   'settings.searchReady': 'La recherche d’impacts est sur cet appareil et fonctionne hors ligne.',
   'settings.searchNotReady':
-    'La recherche d’impacts n’est pas encore sur cet appareil. Elle se charge une fois, environ {mb} Mo, au plus tard avec votre première photo.',
+    'La recherche d’impacts n’est pas encore sur cet appareil. Elle se charge une fois, environ {mb} Mo, au plus tard avec votre prochaine photo.',
   'settings.deletePhotos': 'Supprimer toutes les photos',
   'settings.deletePhotos.title': 'Supprimer toutes les photos ?',
   'settings.deletePhotos.text': 'Elles sont supprimées définitivement de cet appareil. Les coups restent.',
@@ -874,7 +874,7 @@ export const fr: Texts = {
   'photo.notDeleted':
     'Le navigateur n’a pas supprimé les photos. Une photo de ce que vous avez supprimé est peut-être encore sur cet appareil. Essayez « Supprimer toutes les photos » dans les réglages.',
   'photo.privacy':
-    'La photo est gardée sur cet appareil seulement et n’est jamais dans le fichier de séances. Le lieu et les données de l’appareil photo en sont retirés. Vous pouvez la supprimer dans le menu de son groupement ou dans les réglages. L’app charge son modèle d’impacts une fois, environ {mb} Mo, au plus tard avec votre première photo ; ensuite, tout fonctionne hors ligne.',
+    'La photo est gardée sur cet appareil seulement et n’est jamais dans le fichier de séances. Le lieu et les données de l’appareil photo en sont retirés. Vous pouvez la supprimer dans le menu de son groupement ou dans les réglages. L’app charge son modèle d’impacts une fois, environ {mb} Mo, au plus tard avec votre prochaine photo ; ensuite, tout fonctionne hors ligne.',
   'photo.opening': 'Ouverture de la photo…',
   'photo.searching': 'Recherche de la cible et des impacts…',
   'photo.slow': 'Sur un appareil lent, cela peut prendre un moment.',

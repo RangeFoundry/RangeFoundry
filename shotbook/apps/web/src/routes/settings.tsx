@@ -171,8 +171,14 @@ function Photos(): ReactElement {
   const [isReady, setReady] = useState<boolean>()
   useEffect(() => {
     photosUsed().then(setUsed, (e: unknown) => console.error(e))
-    searchesOffline().then(setReady, (e: unknown) => console.error(e))
   }, [])
+  useEffect(() => {
+    const ask = () => searchesOffline().then(setReady, (e: unknown) => console.error(e))
+    void ask()
+    // it may still be loading
+    const timer = isReady ? undefined : setInterval(ask, 2000)
+    return () => clearInterval(timer)
+  }, [isReady])
   const deleteAll = async () => {
     try {
       await deleteAllPhotos()

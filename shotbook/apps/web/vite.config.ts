@@ -7,10 +7,10 @@ import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-/** The hole model of the photo screen and its engine: its worker (src/photo/model.ts) loads and keeps them once the app is idle (src/photo/files.ts), or on first use. */
+/** The hole model of the photo screen and its engine: its worker (src/photo/model.ts) loads and keeps them once the app is idle (src/photo/files.ts), or on first use; an update brings new ones along. */
 const onFirstUse = /\.(?:wasm|onnx)$/
 
-/** Emits sw.js: service-worker.js with the list of every built and public file to precache but those, and a version from them. */
+/** Emits sw.js: service-worker.js with the list of every built and public file to precache but those, the list of those, and a version from all. */
 function serviceWorker(): Plugin {
   let publicDir = ''
   return {
@@ -43,7 +43,7 @@ function serviceWorker(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: `const files = ${JSON.stringify(files)}\nconst version = '${hash.digest('hex').slice(0, 16)}'\n${source}`,
+        source: `const files = ${JSON.stringify(files)}\nconst photoFiles = ${JSON.stringify(built.filter((f) => onFirstUse.test(f)))}\nconst version = '${hash.digest('hex').slice(0, 16)}'\n${source}`,
       })
     },
   }
