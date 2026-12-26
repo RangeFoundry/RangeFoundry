@@ -5,6 +5,7 @@ import type { enCompare } from './text-en-compare.ts'
 import type { enFace } from './text-en-face.ts'
 import type { enImport } from './text-en-import.ts'
 import type { enLicences } from './text-en-licences.ts'
+import type { enScale } from './text-en-scale.ts'
 import type { enSharing } from './text-en-sharing.ts'
 
 /** The languages of the screen text, each by its own name; every one but English is loaded on use. */
@@ -35,6 +36,7 @@ type English = typeof en &
   typeof enFace &
   typeof enImport &
   typeof enLicences &
+  typeof enScale &
   typeof enSharing
 export type TextKey = keyof English
 
