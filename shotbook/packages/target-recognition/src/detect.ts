@@ -648,7 +648,7 @@ async function classicalHoles(request: ProposalRequest): Promise<Proposals> {
 }
 
 function markOf(m: HoleProposal & { sure: boolean }, { toTarget, pxPerM }: TargetScale): Mark {
-  const at = applyMatrix(toTarget, m)
+  const at = applyMatrix(toTarget, m.centre ? edge(m.centre) : m)
   return { x: at.x, y: at.y, diameter: m.diameter / pxPerM, confidence: m.confidence, sure: m.sure }
 }
 

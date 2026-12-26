@@ -53,8 +53,10 @@ function shownArea(image: RgbaImage, toTarget: Matrix, pxPerM: number) {
 function sample({ data, width: w, height: h }: RgbaImage, { x, y }: Point, out: Uint8ClampedArray, o: number): void {
   const xc = Math.min(w - 1, Math.max(0, x - 0.5))
   const yc = Math.min(h - 1, Math.max(0, y - 0.5))
-  const [i, j] = [Math.floor(xc), Math.floor(yc)]
-  const [fx, fy] = [xc - i, yc - j]
+  const i = Math.floor(xc)
+  const j = Math.floor(yc)
+  const fx = xc - i
+  const fy = yc - j
   const a = (j * w + i) * 4
   const right = i + 1 < w ? 4 : 0
   const below = j + 1 < h ? w * 4 : 0
@@ -81,12 +83,14 @@ export function straightened(image: RgbaImage, toTarget: Matrix, pxPerM: number,
   const height = Math.max(1, Math.round(high * scale))
   const shown = onPhoto(image, toTarget)
   const data = new Uint8ClampedArray(width * height * 4).fill(255)
-  for (let i = 0; i < width * height; i++) {
-    const x = area.left + (((i % width) + 0.5) / width) * wide
-    const y = area.top - ((Math.floor(i / width) + 0.5) / height) * high
-    const p = applyMatrix(toImage, { x, y })
-    if (shown(p)) sample(image, p, data, i * 4)
-    else data.fill(outside, i * 4, i * 4 + 3)
+  for (let row = 0; row < height; row++) {
+    const y = area.top - ((row + 0.5) / height) * high
+    for (let column = 0; column < width; column++) {
+      const p = applyMatrix(toImage, { x: area.left + ((column + 0.5) / width) * wide, y })
+      const o = (row * width + column) * 4
+      if (shown(p)) sample(image, p, data, o)
+      else data.fill(outside, o, o + 3)
+    }
   }
   return { image: { width, height, data }, left: area.left, top: area.top, width: wide, height: high }
 }
