@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { onKeys, UndoButtons, undoKeys } from '../src/index.ts'
 import { render } from './render.tsx'
@@ -43,12 +43,18 @@ it('keeps the focus, and with it the keys, when the last step is undone; and say
   expect(screen.getByText('Undone.')).not.toBe(first)
 })
 
-it('says what a step takes back in its description and its tooltip, and keeps its name', () => {
+it('says what a step takes back in its description and its tooltip, and keeps its name', async () => {
   const history = { undo: vi.fn<() => void>(), canUndo: true, redo: vi.fn<() => void>(), canRedo: false }
   render(<UndoButtons history={{ ...history, undoes: 'move shot' }} />)
   const undo = screen.getByRole('button', { name: 'Undo' })
   expect(undo.getAttribute('aria-description')).toBe('move shot')
   fireEvent.pointerEnter(undo, { pointerType: 'mouse' })
-  expect(screen.getByRole('tooltip').textContent).toBe('Undo: move shot (Ctrl+Z)')
+  const tip = screen.getByRole('tooltip')
+  expect(tip.textContent).toBe('Undo: move shot (Ctrl+Z)')
   expect(screen.getByRole('button', { name: 'Redo' }).hasAttribute('aria-description')).toBe(false)
+  // the mouse goes onto it, and a key without the focus closes it
+  fireEvent.pointerLeave(undo, { relatedTarget: tip })
+  expect(screen.queryByRole('tooltip')).not.toBeNull()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
 })

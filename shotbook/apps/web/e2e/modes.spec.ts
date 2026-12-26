@@ -244,20 +244,30 @@ test('marks of a photo are deleted by tap and by box, moved and added before the
   }
 })
 
-test('keys switch the mode, delete the selected shot and undo; the tooltips name them', async ({ page }) => {
+test('keys switch the mode on the target, delete the selected shot and undo; the tooltips name them', async ({
+  page,
+}) => {
   test.skip(isPhone(page), 'a phone has no keyboard')
   await openTarget(page)
   await tool(page, 'Delete').hover()
-  await expect(page.getByRole('tooltip')).toHaveText('Delete (D)')
+  await expect(page.getByRole('tooltip')).toHaveText('Delete (D on the target)')
   await tool(page, 'Set aim').hover()
   await expect(page.getByRole('tooltip')).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo', exact: true }).hover()
   await expect(page.getByRole('tooltip')).toHaveText('Undo (Ctrl+Z)')
-  await page.getByRole('button', { name: 'Whole target' }).focus()
+  const on = page.locator('.mode-switch [aria-pressed="true"]')
+  const whole = page.getByRole('button', { name: 'Whole target' })
+  // elsewhere a letter may be a spoken word
+  await whole.focus()
+  await page.keyboard.press('d')
+  await page.getByRole('button', { name: /^Shot 1: / }).focus()
+  await expect(on).toHaveAccessibleName('Add')
   await page.keyboard.press('d')
   await expect(tool(page, 'Delete')).toHaveAttribute('aria-pressed', 'true')
+  await whole.focus()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.mode-switch [aria-pressed="true"]')).toHaveCount(0)
+  await expect(on).toHaveCount(0)
+  await page.getByRole('button', { name: /^Shot 1: / }).focus()
   await page.keyboard.press('m')
   const third = page.getByRole('button', { name: /^Shot 3: / })
   const from = await middle(third)
@@ -312,7 +322,9 @@ test('on a photo without a face Undo takes back a drag of the point of aim, and 
   await expect(marks(page)).toHaveCount(count + 1)
 })
 
-test('on the photo the keys go on after the last Undo by button, and each step is said', async ({ page }) => {
+test('after the last Undo by button Redo works by key, on the photo the tools too, and each step is said', async ({
+  page,
+}) => {
   test.skip(isPhone(page), 'a phone has no keyboard')
   const count = await openPhoto(page)
   await tap(page, await onScreen(page, { x: 0.5, y: 0.5 }))
@@ -323,6 +335,9 @@ test('on the photo the keys go on after the last Undo by button, and each step i
   await page.keyboard.press('ControlOrMeta+Shift+z')
   await expect(marks(page)).toHaveCount(count + 1)
   await expect(page.getByRole('status').filter({ hasText: 'Redone.' })).toBeAttached()
+  await tool(page, 'Delete').hover()
+  await expect(page.getByRole('tooltip')).toHaveText('Delete (D on the photo)')
+  await photo(page).focus()
   await page.keyboard.press('d')
   await expect(page.getByRole('status').filter({ hasText: 'Photo: tap a mark to delete it' })).toBeVisible()
 })

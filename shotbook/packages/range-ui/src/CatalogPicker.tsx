@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Stack, Text, TextInput, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { type Searchable, search } from '@rangefoundry/range-catalog'
 import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
@@ -178,12 +178,10 @@ function AddButton({ add, onDone }: { add: NonNullable<CatalogPickerProps['add']
   )
 }
 
-/** `isAnswer`: it says what a search found. */
-function SectionHead(props: { title: string; note: string | undefined; isAnswer: boolean }): ReactElement {
-  const { title, note, isAnswer } = props
+function SectionHead({ title, note }: { title: string; note: string | undefined }): ReactElement {
   return (
     <>
-      <Text size="sm" fw={700} c="dimmed" px="xs" role={isAnswer ? 'status' : undefined}>
+      <Text size="sm" fw={700} c="dimmed" px="xs">
         {title}
       </Text>
       {note && (
@@ -207,9 +205,8 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
   const favourite = { title: t('picker.favourites'), ids: starred }
   const all = sectionsOf(records, [...(top ? [top] : []), favourite, ...first], t('picker.all'))
   const found = foundIn(all, query)
-  const sections = found
-    ? [{ title: t(found.length === 0 ? 'picker.nothingFound' : 'picker.found'), note: undefined, choices: found }]
-    : all
+  const answer = t(found?.length === 0 ? 'picker.nothingFound' : 'picker.found')
+  const sections = found ? [{ title: answer, note: undefined, choices: found }] : all
   // a record is listed once: its row names the other section it belongs to
   const reasonsOf = (id: string, listedUnder: string) =>
     [top, first.find((s) => s.ids.includes(id))]
@@ -247,11 +244,16 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
           </Button>
         )}
       </Group>
+      {/* there before its text, else a screen reader does not say it */}
+      <VisuallyHidden role="status">
+        {/* a new one for each search: the same text again would not be said */}
+        {found && <span key={query}>{found.length > 0 ? `${answer}: ${found.length}` : answer}</span>}
+      </VisuallyHidden>
       {note && <Text size="sm">{note}</Text>}
       {add && <AddButton add={add} onDone={props.onDone} />}
       {sections.map(({ title, note: below, choices }) => (
         <Box key={title} component="section" aria-label={title}>
-          <SectionHead title={title} note={below} isAnswer={found !== undefined} />
+          <SectionHead title={title} note={below} />
           {/* a new search starts at the top of its list */}
           <Rows
             key={query}

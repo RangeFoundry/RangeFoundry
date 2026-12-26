@@ -101,8 +101,12 @@ function CellValue({ row, d, cell }: { row: Row; d: Display; cell: Cell }): Reac
   )
 }
 
+/** A line at its start too, so that a meaningful difference shows without the colour. */
 const shadeOf = (cell: Cell | undefined) => ({
-  background: cell?.meaningful ? 'var(--mantine-primary-color-light)' : undefined,
+  ...(cell?.meaningful && {
+    background: 'var(--mantine-primary-color-light)',
+    borderInlineStart: '3px solid var(--mantine-primary-color-filled)',
+  }),
   fontVariantNumeric: 'tabular-nums',
   whiteSpace: 'nowrap' as const,
 })
