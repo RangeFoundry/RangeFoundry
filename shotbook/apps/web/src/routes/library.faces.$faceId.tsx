@@ -64,7 +64,13 @@ function FaceScreen(): ReactElement {
   const catalogue = useCatalogue()
   const record = catalogue && findById(catalogue.faces, faceId)
   return (
-    <RecordPage kind="faces" loaded={catalogue !== undefined} record={record} unknown={t('face.unknown')}>
+    <RecordPage
+      kind="faces"
+      loaded={catalogue !== undefined}
+      record={record}
+      unknown={t('face.unknown')}
+      print={(face) => ({ face })}
+    >
       {(face) =>
         catalogue && (
           <>

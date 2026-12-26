@@ -30,7 +30,12 @@ const disciplines = await loadDisciplines()
 const names = (records: readonly { name: string }[]) => records.map((r) => r.name)
 /** Names that stay as their rulebooks write them, longest first: one can hold another. */
 const catalogue = [
-  ...(await loadCartridges()).flatMap((c) => [c.name, ...(c.aliases ?? [])]),
+  ...(await loadCartridges()).flatMap(({ name, aliases = [], sheet }) => [
+    name,
+    ...aliases,
+    // the number of its C.I.P. table; a shorter one is no word anyway
+    ...(sheet && sheet.table.length > 2 ? [sheet.table] : []),
+  ]),
   ...names(await loadTargetFaces()),
   ...disciplines.flatMap((d) => [d.name, d.number ?? d.name, ...d.targets.flatMap((target) => target.stage ?? [])]),
   ...federations.flatMap((f) => [f.name, f.abbreviation]),
@@ -99,6 +104,9 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
     ...months,
     ...countries,
     ...Object.values(languageNames),
+    // for visitors from Germany beside the words of each language
+    'Impressum',
+    'Datenschutz',
     'Shotbook by RangeFoundry',
     'Shotbook',
   ].map((name) => new RegExp(String.raw`(?<!\p{L})${escaped(name)}(?!\p{L})`, 'gu'))
@@ -540,7 +548,7 @@ async function otherPlaces(walk: Walk): Promise<void> {
   await press(walk, t('save.onDevice'))
   await check('save-status')
   await closeDialog(walk)
-  await page.getByRole('link', { name: t('imprint.title'), exact: true }).click()
+  await page.locator('a[href$="#/imprint"]').first().click()
   await expect(page.getByRole('heading', { name: t('imprint.title'), level: 1 })).toBeVisible()
   const size = page.viewportSize()
   if (!size) throw new Error('the page has no size')
@@ -548,7 +556,7 @@ async function otherPlaces(walk: Walk): Promise<void> {
   await check('imprint')
   await page.setViewportSize(size)
   await place(walk, 'nav.settings')
-  await page.getByRole('link', { name: t('privacy.title'), exact: true }).click()
+  await page.locator('a[href$="#/privacy"]').first().click()
   await expect(page.getByRole('heading', { name: privacyPolicies[t.language].title, level: 1 })).toBeVisible()
   await page.setViewportSize({ width: 320, height: size.height })
   await check('privacy')

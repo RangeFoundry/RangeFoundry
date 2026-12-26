@@ -3,7 +3,8 @@ import { type RecordKind, type RecordLink, useText } from '@rangefoundry/range-u
 import type { ReactElement, ReactNode } from 'react'
 import { CatalogueLoading } from './CatalogueState.tsx'
 import { addressOf, listBefore } from './library-address.ts'
-import { AnchorLink, PageHead } from './ui.tsx'
+import type { PrintablePage } from './PrintPages.tsx'
+import { AnchorLink, PageHead, PrintButton } from './ui.tsx'
 
 /** The page of a record. */
 export const recordLink: RecordLink = (kind, { id, name }) => {
@@ -50,9 +51,11 @@ export function RecordPage<T extends { name: string }>(props: {
   record: T | undefined
   unknown: string
   children: (record: T) => ReactNode
+  /** What the printer gets of it. */
+  print: (record: T) => PrintablePage
 }): ReactElement {
   const t = useText()
-  const { kind, loaded, record, unknown, children } = props
+  const { kind, loaded, record, unknown, children, print } = props
   if (!loaded) return <CatalogueLoading />
   const back = (
     <AnchorLink to="/library" search={listBefore(kind)}>
@@ -61,7 +64,7 @@ export function RecordPage<T extends { name: string }>(props: {
   )
   return (
     <>
-      <PageHead title={record?.name ?? unknown} back={back} />
+      <PageHead title={record?.name ?? unknown} back={back} actions={record && <PrintButton of={print(record)} />} />
       {record && children(record)}
     </>
   )
