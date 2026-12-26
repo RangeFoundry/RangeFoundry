@@ -54,12 +54,24 @@ test('every screen has both links, an open photo stays, and so do they when the 
 
   await goTo(page, 'Sessions')
   await openPhoto(page)
+  const { promise: held, resolve: release } = Promise.withResolvers<undefined>()
+  await page.route('**/assets/PhotoEntry-*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  const openImprint = async () => {
+    const tab = page.waitForEvent('popup')
+    await page.getByRole('link', { name: 'Imprint / Impressum' }).click()
+    await expect((await tab).getByRole('heading', { name: 'Imprint', level: 1 })).toBeVisible()
+  }
   await pick(page, await facePhoto())
+  // the code of the photo screen is still on its way
+  await expect(page.getByLabel('Loading')).toBeVisible()
+  await openImprint()
+  release(undefined)
   await expect(photo(page)).toBeVisible({ timeout: 30_000 })
   await expectLinks(page, 'photo')
-  const tab = page.waitForEvent('popup')
-  await page.getByRole('link', { name: 'Imprint / Impressum' }).click()
-  await expect((await tab).getByRole('heading', { name: 'Imprint', level: 1 })).toBeVisible()
+  await openImprint()
   await expect(photo(page)).toBeVisible()
 
   const broken = await page.context().newPage()
