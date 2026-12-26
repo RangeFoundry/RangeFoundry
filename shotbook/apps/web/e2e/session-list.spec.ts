@@ -210,7 +210,7 @@ test('at 320 px a long place wraps, and the best group stays on the right', asyn
   const card = cards(page).nth(1)
   const place = card.getByText(/behind the old quarry in the north\s· 100\sm/)
   expect(await place.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
-  const [title, size] = [card.getByText('6 December 2026'), card.getByText(/^12\.1\smm$/)]
+  const [title, size] = [card.getByText('6 December 2026'), card.getByText(/^12\.10\smm$/)]
   const [left, right] = [await title.boundingBox(), await size.boundingBox()]
   expect(right?.x).toBeGreaterThanOrEqual((left?.x ?? 0) + (left?.width ?? 0))
   expect(right?.y).toBe(left?.y)
