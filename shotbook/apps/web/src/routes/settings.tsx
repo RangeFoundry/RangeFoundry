@@ -10,28 +10,26 @@ import {
   withQuantity,
 } from '@rangefoundry/locale-format'
 import { ExternalLink, useText } from '@rangefoundry/range-ui'
-import { addEnglish, enLicences, isLanguage, languageNames, type TextKey } from '@rangefoundry/shotbook-texts'
+import { isLanguage, languageNames, type TextKey } from '@rangefoundry/shotbook-texts'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { InstallSettings } from '../Install.tsx'
-import { owner } from '../owner.ts'
+import { LegalLinks } from '../LegalLinks.tsx'
 import { searchesOffline } from '../photo/files.ts'
 import { modelMb } from '../photo/Veil.tsx'
 import { sayNotDeleted } from '../photo-failure.ts'
 import { deleteAllPhotos, photosUsed } from '../photos.ts'
 import { useSettings } from '../settings.tsx'
+import { sourceUrl } from '../settings-late.ts'
 import { offersSharing, sharing } from '../share/index.ts'
 import { SharedPhotos } from '../share/SharedPhotos.tsx'
 import { ThemeChoice } from '../Theme.tsx'
 import { AnchorLink, Confirm, Icon, PageHead } from '../ui.tsx'
 
-addEnglish(enLicences)
-
 export const Route = createFileRoute('/settings')({ component: SettingsScreen })
 
 const heart = 'M12 20C5 15 3 12 3 8.5a4.5 4.5 0 0 1 9-1.5a4.5 4.5 0 0 1 9 1.5C21 12 19 15 12 20z'
 const supportUrl = 'https://github.com/sponsors/eikelandin'
-const sourceUrl = 'https://github.com/RangeFoundry/RangeFoundry/tree/main/shotbook'
 
 /** The quantities the app shows, each with a unit to choose apart from the preset. */
 const quantities: readonly { q: Quantity; label: TextKey }[] = [
@@ -250,11 +248,7 @@ function SettingsScreen(): ReactElement {
         <Text className="link-line">
           <AnchorLink to="/guide">{t('guide.title')}</AnchorLink>
         </Text>
-        {owner !== undefined && (
-          <Text py={10}>
-            <AnchorLink to="/imprint">{t('imprint.title')}</AnchorLink>
-          </Text>
-        )}
+        <LegalLinks />
       </Paper>
       <Stack gap={4}>
         <Text size="sm" c="dimmed">

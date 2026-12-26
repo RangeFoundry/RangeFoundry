@@ -1242,6 +1242,7 @@ export const pl: Texts = {
     '**Przechowujemy zdjęcie,** dopóki nie usuniesz go tutaj lub dopóki jest nam potrzebne. Usunąć je może tylko to urządzenie: jeśli wyczyścisz dane przeglądarki, ta lista przepadnie. Zanotuj kod zdjęcia, aby móc do nas napisać także później. Publiczne zdjęcie znika ze strony ze zdjęciami przy jej następnej aktualizacji. Kopii wykonanych przez innych nie da się wycofać. Po usunięciu na serwerze zostają tylko kod zdjęcia, skrót klucza do usuwania i wpis o usunięciu. Możesz też złożyć skargę do organu ochrony danych.',
 
   'imprint.title': 'Nota prawna',
+  'privacy.title': 'Prywatność',
   'imprint.address': 'Adres',
   'imprint.phone': 'Telefon',
   'imprint.email': 'E-mail',

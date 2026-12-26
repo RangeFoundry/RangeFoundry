@@ -1218,6 +1218,7 @@ export const cs: Texts = {
     '**Fotku uchováváme,** dokud ji tady nesmažete nebo dokud ji potřebujeme. Smazat ji může jen toto zařízení: když vymažete data prohlížeče, o tento seznam přijdete. Kód fotky si poznamenejte, abyste nám o ní mohli napsat i potom. Veřejná fotka zmizí ze stránky s fotkami při její příští aktualizaci. Kopie, které si pořídili jiní, nelze vzít zpět. Po smazání na serveru zůstane jen kód fotky, otisk klíče ke smazání a záznam o smazání. Můžete si také stěžovat u úřadu pro ochranu osobních údajů.',
 
   'imprint.title': 'Provozovatel',
+  'privacy.title': 'Ochrana soukromí',
   'imprint.address': 'Adresa',
   'imprint.phone': 'Telefon',
   'imprint.email': 'E-mail',

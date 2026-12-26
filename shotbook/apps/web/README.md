@@ -17,13 +17,15 @@ pnpm run size     # the first screen may load 235 kB of JavaScript, gzip
 
 All are optional. Set them in the environment or in `.env.local`, which git ignores.
 
-| Variable                                                          | Value                                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| `VITE_INTAKE_URL`                                                 | The https origin of the [upload Worker](../intake/README.md) |
-| `VITE_BOT_CHECK_KEY`                                              | The public site key of its bot check, Cloudflare Turnstile   |
-| `VITE_SHARING_OFF`                                                | `1` stops sending; users can still delete what they shared   |
-| `VITE_IMPRINT_NAME`, `VITE_IMPRINT_ADDRESS`, `VITE_IMPRINT_EMAIL` | Who runs this copy of the app; needed for sharing            |
-| `VITE_IMPRINT_PHONE`, `VITE_IMPRINT_BUSINESS_ID`                  | Shown when set                                               |
+| Variable                                                          | Value                                                                         |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `VITE_INTAKE_URL`                                                 | The https origin of the [upload Worker](../intake/README.md)                  |
+| `VITE_BOT_CHECK_KEY`                                              | The public site key of its bot check, Cloudflare Turnstile                    |
+| `VITE_SHARING_OFF`                                                | `1` stops sending; users can still delete what they shared                    |
+| `VITE_IMPRINT_NAME`, `VITE_IMPRINT_ADDRESS`, `VITE_IMPRINT_EMAIL` | Who runs this copy of the app: imprint and privacy policy; needed for sharing |
+| `VITE_IMPRINT_PHONE`, `VITE_IMPRINT_BUSINESS_ID`                  | Shown when set                                                                |
+
+**The privacy policy names GitHub Pages as the host.** If you host the app elsewhere, change the `src/privacy-<language>.ts` of [`packages/texts`](../../packages/texts/README.md) before you set the imprint. It also promises that the app sets no cookie and asks no other server; `e2e/privacy.spec.ts` checks that.
 
 **Sharing photos is off until the first two are set.** Without them the app offers no sharing and sends nothing. The build stops when only one of the two is set, or when a needed part of the imprint is missing.
 
