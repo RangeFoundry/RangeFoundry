@@ -321,11 +321,14 @@ function titleOf(of: PrintableRecord): string {
 /** Print, once all that goes on the page is loaded, and the page while it is printed. */
 export function PrintRecord({ of }: { of: PrintableRecord }): ReactElement {
   const catalogue = useCatalogue()
-  const cartridges = useCartridges()
-  const rules = useCartridgeRules()
+  // 66 kB, gzip, that the other pages have no use for
+  const needs = 'cartridge' in of || 'discipline' in of
+  const cartridges = useCartridges(needs)
+  const rules = useCartridgeRules(needs)
   const isOn = useOnPaper()
   const title = titleOf(of)
-  const from = catalogue && cartridges && rules && { catalogue, cartridges, rules }
+  const isThere = !needs || (cartridges && rules)
+  const from = catalogue && isThere && { catalogue, cartridges: cartridges ?? [], rules: rules ?? [] }
   return (
     <>
       <PrintNow disabled={!from} />
