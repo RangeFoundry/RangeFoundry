@@ -1,5 +1,5 @@
 /** The one screen of a group: its target with the result, and in the same place a photo whose holes are to check. A group from a photo is on it before it is in a file. */
-import { Alert, Button, Stack, Text } from '@mantine/core'
+import { Alert, Button, SimpleGrid, Stack, Text } from '@mantine/core'
 import { type PhotoShots, withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import { type EditMode, shown, useSteady, useTargetZoom, useText, useUndoKeys } from '@rangefoundry/range-ui'
@@ -538,6 +538,7 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
   // turning the phone leaves an open list or sheet of the setup where it is
   const GroupsSetup = useSteady(side && !low) ? SetupBar : GroupSetup
   const offeredHere = useOffered()
+  const hasDiscipline = GroupsSetup === GroupSetup && session.groups.length === 1
   // the photo says it only where one alone is shot on its face: then what was shot last, where that fits
   const before = useSuggestions()(session, withPhotoFace(group, suggested.faceId))
   const ofDiscipline = suggested.disciplineId === undefined ? before : { suggested, from }
@@ -552,9 +553,14 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
         </Alert>
       )}
       <Stack gap={4}>
-        {own && <SessionPicker own={own} onPick={(picked) => move(own, picked)} />}
-        {own && GroupsSetup === GroupSetup && session.groups.length === 1 && (
-          <SessionDiscipline {...{ session, group, ...ofDiscipline, change: changeSetup }} offered={offeredHere} />
+        {own && (
+          // side by side: the photo stays in view
+          <SimpleGrid cols={hasDiscipline ? 2 : 1} spacing={4} verticalSpacing={0}>
+            <SessionPicker own={own} onPick={(picked) => move(own, picked)} />
+            {hasDiscipline && (
+              <SessionDiscipline {...{ session, group, ...ofDiscipline, change: changeSetup }} offered={offeredHere} />
+            )}
+          </SimpleGrid>
         )}
         <GroupsSetup
           // its sheet closes over the photo to measure again

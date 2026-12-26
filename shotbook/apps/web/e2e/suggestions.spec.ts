@@ -105,17 +105,15 @@ test('a new group shows the values of its session as suggestions, takes shots, a
 test('the discipline of a session gives its groups the target face; one shot on several asks which', async ({
   page,
 }) => {
-  const picks = async (name: string) => {
-    await setup(page, 'Discipline').click()
+  const choose = async (name: string) => {
     await page.getByRole('searchbox').fill(name)
     await page.getByRole('searchbox').press('Enter')
     await expect(page.getByRole('searchbox')).toHaveCount(0)
   }
   // what the discipline is shot with: else neither it nor its face is offered
   await openSession(page, [], [], { cartridgeId: '22-long-rifle', distance: 50 })
-  await openDetails(page, 'next')
-  await picks('issf 50m rifle prone')
-  await closeDetails(page)
+  await page.getByRole('button', { name: /^Discipline/ }).click()
+  await choose('issf 50m rifle prone')
   await addGroup(page)
   await openSetup(page)
   await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*not set yet/)
@@ -124,7 +122,8 @@ test('the discipline of a session gives its groups the target face; one shot on 
 
   await addGroup(page)
   await openSetup(page)
-  await picks('issf 25m centre fire pistol')
+  await setup(page, 'Discipline').click()
+  await choose('issf 25m centre fire pistol')
   await closeSetup(page)
   if ((page.viewportSize()?.width ?? 0) < 992) await expect(setupRow(page)).toContainText('no target face')
   await openSetup(page)
@@ -209,7 +208,9 @@ test('the next group is suggested the present target of a discipline that moved'
   await addGroup(page)
   await openSetup(page)
   await expect(setup(page, 'Target face')).toHaveText(/Pistolskive nr\. 32.*not set yet/)
-  await expect(setup(page, 'Discipline')).toHaveText(/not set yet/)
+  // the discipline is that of the session
+  await expect(setup(page, 'Discipline')).toHaveText(/GK-L4/)
+  await expect(setup(page, 'Discipline')).not.toHaveText(/not set yet/)
 })
 
 test('Use all confirms them together; two groups keep different cartridges, saved and opened again', async ({

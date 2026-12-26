@@ -511,26 +511,16 @@ async function searchHeld(page: Page, info: TestInfo, disciplineId: string): Pro
   await scaleByPoints(page)
 }
 
-/** Sets the discipline of the group on the screen, whose setup is open. */
-async function pickDiscipline(page: Page, name: string): Promise<void> {
-  await setup(page, 'Discipline').click()
-  await page.getByRole('searchbox').fill(name)
-  await page.getByRole('searchbox').press('Enter')
-  await expect(page.getByRole('searchbox')).toHaveCount(0)
-}
-
 test.describe('a photo without a target face, in a session with a discipline', () => {
   test.use({ serviceWorkers: 'block' })
 
-  test('neither the discipline nor its face is suggested, until the group has the discipline', async ({
+  test('the target has the discipline, and its only face is suggested once the search has ended', async ({
     page,
   }, info) => {
     await searchHeld(page, info, 'issf-50m-rifle-prone')
     await inSetup(page, async () => {
-      await expect(setup(page, 'Target face')).toHaveText(/Choose/)
-      await expect(setup(page, 'Discipline')).toHaveText(/Choose/)
+      await expect(setup(page, 'Discipline')).toHaveText(/50m Rifle Prone$/i)
       await page.screenshot({ path: info.outputPath('after.png') })
-      await pickDiscipline(page, 'issf 50m rifle prone')
       await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*From the discipline, not set yet/)
       await expect(whichFace(page)).toHaveCount(0)
     })
@@ -547,8 +537,6 @@ test.describe('a photo without a target face, in a session with a discipline', (
     await searchHeld(page, info, 'issf-25m-centre-fire-pistol')
     await inSetup(page, async () => {
       await expect(setup(page, 'Target face')).toHaveText(/Choose/)
-      await expect(whichFace(page)).toHaveCount(0)
-      await pickDiscipline(page, 'issf 25m centre fire pistol')
       await expect(whichFace(page)).toBeVisible()
       await page.screenshot({ path: info.outputPath('after.png') })
     })
@@ -633,7 +621,7 @@ test('a photo without a face in place of one with a face to confirm asks for it,
   expect(groups[1]).not.toHaveProperty('suggestedFaceId')
 })
 
-test('the cartridge and the distance of a session are suggested on a photo, its discipline is not, nor once it is saved', async ({
+test('the cartridge and the distance of a session are suggested on a photo and once it is saved, its discipline is taken over', async ({
   page,
 }, info) => {
   const values = { cartridgeId: '9-mm-luger', distance: 25, disciplineId: 'bdmp-dp-1' }
@@ -642,7 +630,7 @@ test('the cartridge and the distance of a session are suggested on a photo, its 
     await openSetup(page)
     await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger.*not set yet/)
     await expect(distance(page)).toHaveText(/25 m.*not set yet/)
-    await expect(setup(page, 'Discipline')).toHaveText(/Choose/)
+    await expect(setup(page, 'Discipline')).toHaveText(/Dienstpistole 1$/)
   }
   await expectOffered()
   await closeSetup(page)
@@ -659,7 +647,7 @@ test('the cartridge and the distance of a session are suggested on a photo, its 
 test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({
   page,
 }, info) => {
-  const values = { cartridgeId: '4-5-mm-diabolo', distance: 50, disciplineId: 'bdmp-dp-1' }
+  const values = { cartridgeId: '4-5-mm-diabolo', distance: 50 }
   await photoIn(page, info, values, await facePhoto())
   // the size of the holes is sure once the face is
   await confirmFace(page)
