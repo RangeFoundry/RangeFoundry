@@ -463,7 +463,7 @@ test('a score says that its cartridge is not confirmed, wherever it stands, and 
   // beside the pinned score, and with all values
   await expect(note).toHaveCount(2)
   await groupAction(page, 'Show session')
-  await expect(page.getByText(/^Score( |$)/).first()).toBeVisible()
+  await expect(page.getByText(/^Score(\s|$)/).first()).toBeVisible()
   await expect(page.getByText('Group 1: The cartridge is not confirmed.')).toBeVisible()
   await goTo(page, 'Sessions')
   await expect(link(page, /14 November 2026/)).toContainText(/Score .*The cartridge is not confirmed\./)
