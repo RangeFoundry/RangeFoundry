@@ -24,6 +24,7 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 | `VITE_SHARING_OFF`                                                | `1` stops sending; users can still delete what they shared                    |
 | `VITE_IMPRINT_NAME`, `VITE_IMPRINT_ADDRESS`, `VITE_IMPRINT_EMAIL` | Who runs this copy of the app: imprint and privacy policy; needed for sharing |
 | `VITE_IMPRINT_PHONE`, `VITE_IMPRINT_BUSINESS_ID`                  | Shown when set                                                                |
+| `VITE_SOURCE_COMMIT`                                              | The commit that is built: Settings links to its source, else to `main`        |
 
 **The privacy policy is written for one operator:** hosted on GitHub Pages, email with Proton and Hetzner, own pages at GitHub, Discord and YouTube, data protection authority of Rhineland-Palatinate. If any of this differs for your copy, change these before you set the imprint:
 

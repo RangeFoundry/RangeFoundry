@@ -637,8 +637,6 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           />
         </Stack>
       </div>
-      {/* room for the bar under the last row, also for the one of an open photo */}
-      {!side && <div className="action-bar-room" />}
       {!side && switches && (
         <div className="action-bar look-bar" role="presentation" onKeyDown={toolKeys}>
           {switches}

@@ -13,7 +13,7 @@ On 193 test photos, which we do not publish, the search found 80 of 100 holes, w
 
 You check the marks before they count. You can also tap or type each shot.
 
-Shotbook is not affiliated with or endorsed by the C.I.P., SAAMI or the federations.
+Shotbook is not affiliated with or endorsed by the C.I.P., SAAMI, the cartridge makers or the federations.
 
 ## Start it
 
