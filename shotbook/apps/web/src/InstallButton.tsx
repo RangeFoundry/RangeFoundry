@@ -27,8 +27,8 @@ export function useInstall(): { way: InstallWay | undefined; start: () => void; 
         focusTitle()
         void install()
       } else {
-        // without a session the sheet does not say that Safari can delete them: then the card still has to
-        if (file.sessions.length > 0) markCardSeen()
+        // only the sheet, and only with sessions, says that Safari can delete them: else the card still has to
+        if (part && part !== 'failed' && file.sessions.length > 0) markCardSeen()
         setOpened(true)
       }
     },
