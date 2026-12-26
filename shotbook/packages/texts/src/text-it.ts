@@ -386,6 +386,8 @@ export const it: Texts = {
   'mode.label': 'Modalità di modifica',
   'mode.add': 'Aggiungi',
   'mode.move': 'Sposta',
+  'mode.key': '{mode} ({key} sul bersaglio)',
+  'mode.keyPhoto': '{mode} ({key} sulla foto)',
   'target.setAim': 'Mira',
   'target.label.place': 'Bersaglio: tocca per aggiungere un colpo',
   'target.label.look': 'Bersaglio: tocca un colpo per evidenziarlo',
@@ -396,6 +398,8 @@ export const it: Texts = {
   'target.keys':
     'Le frecce passano da un colpo all’altro. Alt e una freccia spostano un colpo di 0,1 mm, con Maiusc di 1 mm.',
   'target.keysLook': 'Le frecce passano da un colpo all’altro.',
+  'target.bullKeys':
+    'Le frecce passano da una visuale all’altra. Invio ne ingrandisce una e, premuto di nuovo, mostra il bersaglio intero.',
   'target.aimKeys': 'Le frecce spostano il punto mirato di 0,1 mm, con Maiusc di 1 mm. Invio termina.',
   'target.background': 'Dietro i colpi',
   'target.drawn': 'Bersaglio disegnato',
@@ -602,7 +606,7 @@ export const it: Texts = {
   'compare.whyUntested':
     'La dispersione massima e il raggio medio non vengono verificati: il CEP verifica già la dimensione della rosata, e ogni verifica in più renderebbe più difficile trovare le differenze reali. Inoltre la dispersione massima dipende da due soli colpi.',
   'compare.shaded':
-    'In colore: la differenza è più grande di quella che di solito produce il caso. Può essere reale anche se gli intervalli sotto la deviazione standard delle due rosate si sovrappongono. Il limite vale per tutti i valori verificati insieme: quando nulla è diverso, al massimo 5 confronti su 100 mostrano un valore in colore. Per il CEP e la deviazione standard della velocità, l’app verifica quanto distano in media i colpi dal loro centro, o le velocità dalla loro media. Un valore più grande solo per un colpo anomalo è quindi raramente in colore.',
+    'In colore, con una linea a sinistra: la differenza è più grande di quella che di solito produce il caso. Può essere reale anche se gli intervalli sotto la deviazione standard delle due rosate si sovrappongono. Il limite vale per tutti i valori verificati insieme: quando nulla è diverso, al massimo 5 confronti su 100 mostrano un valore in colore. Per il CEP e la deviazione standard della velocità, l’app verifica quanto distano in media i colpi dal loro centro, o le velocità dalla loro media. Un valore più grande solo per un colpo anomalo è quindi raramente in colore.',
 
   'library.cartridges': 'Cartucce',
   'library.faces': 'Bersagli',
@@ -1109,6 +1113,7 @@ export const it: Texts = {
   'scale.askAim': '3 di 3: tocca il punto mirato.',
   'scale.movePoint': 'Tocca un punto, poi la foto, per spostarlo.',
   'scale.placePoint': 'Metti punto',
+  'scale.taken': 'Lì c’è già un punto. Spostalo con Alt e una freccia, poi metti il successivo.',
   'scale.distance': 'Distanza tra i punti',
   'scale.squareOn': 'La foto viene considerata frontale e diritta: una foto inclinata dà posizioni sbagliate.',
   'scale.tooClose': 'I due punti sono troppo vicini. Spostane uno.',

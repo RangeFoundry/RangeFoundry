@@ -63,5 +63,5 @@ export const enCompare = {
   'compare.whyUntested':
     'Extreme spread and mean radius are not tested: the CEP already tests the group size, and each further test would make real differences harder to find. Extreme spread also depends on only two shots.',
   'compare.shaded':
-    'Shaded: the difference is larger than chance usually makes it. It can be real although the ranges below the SD of the two groups overlap. The limit holds for all tested values together: where nothing differs, at most 5 of 100 comparisons shade anything. For the CEP and the velocity SD, the app tests how far the shots lie from their centre, or the velocities from their mean, on average. A value that is larger only because of one stray shot is therefore rarely shaded.',
+    'Shaded, with a line on the left: the difference is larger than chance usually makes it. It can be real although the ranges below the SD of the two groups overlap. The limit holds for all tested values together: where nothing differs, at most 5 of 100 comparisons shade anything. For the CEP and the velocity SD, the app tests how far the shots lie from their centre, or the velocities from their mean, on average. A value that is larger only because of one stray shot is therefore rarely shaded.',
 } as const
