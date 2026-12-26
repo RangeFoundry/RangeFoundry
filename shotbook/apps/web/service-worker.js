@@ -8,8 +8,8 @@ const cacheName = `shotbook-app-${version}`
 
 /**
  * Where an older hole model or engine is kept, the new one comes with the update: the first start after it may have no
- * connection. A download that fails stops the update, so the older version stays with the search it has. Not with a
- * data saver on or over 2G, as in src/photo/files.ts.
+ * connection. Not with a data saver on or over 2G, as in src/photo/files.ts. A download that fails does not hold the
+ * update back: the room for the new model may be missing until the new version deletes the old one.
  */
 async function updatePhotoFiles() {
   const cache = await caches.open('shotbook-photo')
@@ -32,7 +32,7 @@ self.addEventListener('install', (event) => {
         else missing.push(new Request(file, { cache: hashed ? 'default' : 'reload' }))
       }
       await cache.addAll(missing)
-      await updatePhotoFiles()
+      await updatePhotoFiles().catch((e) => console.error(e))
       await self.skipWaiting()
     })(),
   )
