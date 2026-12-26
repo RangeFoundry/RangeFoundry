@@ -481,6 +481,9 @@ function Bulls(props: {
     .flatMap((c) => bullOf(face, { x: si(c.x / 1000), y: si(c.y / 1000) }) ?? [])
     // as they are numbered
     .toSorted((a, b) => b.centre.y - a.centre.y || a.centre.x - b.centre.x)
+  const shows = (b: NamedBull | undefined) => !!b && isIn({ x: si(b.centre.x), y: si(b.centre.y) }, view)
+  // Tab goes to one that shows, and moves no view
+  const stop = shows(bulls[last]) ? last : Math.max(bulls.findIndex(shows), 0)
   const press = (bull: NamedBull) => onShow(bull.index === shown?.index ? undefined : bull)
   const keys = (e: KeyboardEvent, bull: NamedBull, i: number) => {
     if (isBrowserKey(e)) return
@@ -513,7 +516,7 @@ function Bulls(props: {
               marks.current[i] = mark
             }}
             role="button"
-            tabIndex={i === last ? 0 : -1}
+            tabIndex={i === stop ? 0 : -1}
             aria-label={bullName(bull, t)}
             aria-pressed={bull.index === shown?.index}
             data-bull={bull.index}
@@ -529,6 +532,7 @@ function Bulls(props: {
             onFocus={() => {
               setLast(i)
               setFocused(true)
+              if (!shows(bull)) onShow(undefined)
             }}
             onBlur={() => setFocused(false)}
           >

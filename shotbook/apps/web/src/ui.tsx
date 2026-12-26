@@ -175,7 +175,7 @@ export function UnitField(props: {
       })}
       inputMode="decimal"
       autoComplete="off"
-      error={error ?? props.wrong}
+      error={[error, props.wrong].filter(Boolean).join(' ') || undefined}
       onFocus={() => {
         before.current = value
       }}

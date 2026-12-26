@@ -246,7 +246,8 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
       </Group>
       {/* there before its text, else a screen reader does not say it */}
       <VisuallyHidden role="status">
-        {found && (found.length > 0 ? `${answer}: ${found.length}` : answer)}
+        {/* a new one for each search: the same text again would not be said */}
+        {found && <span key={query}>{found.length > 0 ? `${answer}: ${found.length}` : answer}</span>}
       </VisuallyHidden>
       {note && <Text size="sm">{note}</Text>}
       {add && <AddButton add={add} onDone={props.onDone} />}

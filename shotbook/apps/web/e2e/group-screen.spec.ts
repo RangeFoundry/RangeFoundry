@@ -106,7 +106,7 @@ for (const px of [12, 24, 32])
     }
   })
 
-test('a place keeps the focus when the phone is turned', async ({ page }, info) => {
+test('a place and the setup keep the focus when the phone is turned', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', 'a phone')
   await openGroup(page, info)
   await page.setViewportSize({ width: 640, height: 360 })
@@ -124,6 +124,14 @@ test('a place keeps the focus when the phone is turned', async ({ page }, info) 
     await expect(page.getByRole('banner').getByRole('navigation')).toHaveCount(width > height ? 1 : 0)
     await expect(library, `${width} × ${height}`).toBeFocused()
   }
+  // sideways also as wide as a window with the setup in a bar
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(page.locator('.group-grid[data-side]')).toHaveCount(1)
+  const choices = page.locator('.group-top').getByRole('button', { name: /^Cartridge, / })
+  await choices.focus()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.group-grid[data-side]')).toHaveCount(0)
+  await expect(choices).toBeFocused()
 })
 
 test('the notice with an Undo stands in the page, covers no button, and can be closed', async ({ page }, info) => {

@@ -1159,7 +1159,27 @@ describe('the bulls of the TargetView', () => {
   })
 })
 
+/** The target of the result, whose view starts fitted to the shots. */
+const resultOf = (on: TargetFace | undefined, held: readonly Shot[]) => (
+  <TargetScreen label="Target" display={metric} face={on} shots={held} mode="look" />
+)
+
 describe('the view of a bull', () => {
+  it('stops Tab at a bull that shows, and shows the sheet once the keys go to one that does not', () => {
+    const { container, rerender } = render(resultOf(z18, three.slice(2)))
+    const stop = () => container.querySelector<SVGElement>('[data-bull][tabindex="0"]')
+    const fitted = viewBox()
+    stop()?.focus()
+    expect(document.activeElement?.getAttribute('data-bull')).not.toBeNull()
+    expect(viewBox()).toEqual(fitted)
+    press('End')
+    expect(viewBox()[2]).toBeGreaterThan(200)
+    expect(document.activeElement).toBe(stop())
+    // a sheet of fewer bulls
+    rerender(resultOf(findById(faces, 'bdmp-nr1-50m'), []))
+    expect(stop()).not.toBeNull()
+  })
+
   it('shows the bull under a tap whole, also after two fingers enlarged the sheet', () => {
     render(<TargetView label="Target" display={metric} face={z18} shots={three} mode="add" {...spies} />)
     for (let i = 0; i < 4; i++) {
