@@ -84,12 +84,23 @@ const changeTexts = {
   step: undefined,
 } as const satisfies Record<GroupChange, TextKey | undefined>
 
-/** What `step` changed in its group or the note of the session, in words, from or to `other`; only a photo has a `flip`, with or without its shots. */
+/** The words for what the session itself says. */
+const sessionTexts = [
+  ['session.notes', (s) => s.notes],
+  ['session.rename', (s) => s.name],
+  ['session.date', (s) => s.date],
+  ['session.place', (s) => s.place],
+  ['session.temperature', (s) => s.conditions?.temperature],
+  ['session.light', (s) => s.conditions?.light],
+  ['session.wind', (s) => s.conditions?.wind],
+] as const satisfies readonly [TextKey, (s: Session) => unknown][]
+
+/** What `step` changed in its group or its session, in words, from or to `other`; only a photo has a `flip`, with or without its shots. */
 function changeText({ session, groupId, flip }: Omit<Step, 'at'>, other: Session, t: Translate): string | undefined {
   if (session.id !== other.id) return t('setup.session')
   if (flip) return t('entry.photo')
-  if (session.notes !== other.notes) return t('session.notes')
-  if (session.name !== other.name) return t('session.rename')
+  const [ofSession] = sessionTexts.find(([, of]) => of(session) !== of(other)) ?? []
+  if (ofSession) return t(ofSession)
   const [from, to] = [session, other].map((s) => s.groups.find((g) => g.id === groupId))
   const what = from && to && changeOf(from, to)
   const key = what && changeTexts[what]
