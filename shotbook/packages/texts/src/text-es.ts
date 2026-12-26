@@ -658,6 +658,17 @@ export const es: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'También: {names}',
   'cartridge.sideView': 'Vista lateral de {name}',
+  'cartridge.saami': 'Dimensiones de la SAAMI, la norma estadounidense de cartuchos.',
+  'cartridge.maker': 'Un cartucho de un solo fabricante. Sus dimensiones no proceden de una norma.',
+  'cartridge.wildcat':
+    'Un wildcat: su vaina se hace a partir de la de otro cartucho. Ninguna norma da sus dimensiones.',
+  'cartridge.fromCase': 'Se leyeron en el dibujo de la vaina de una empresa de escariadores.',
+  'cartridge.fromChamber': 'Se calcularon a partir del dibujo de la recámara de un fabricante de escariadores.',
+  'cartridge.fromFigures':
+    'Su fabricante solo indica algunas y no publica ningún dibujo: el hombro puede estar hasta 1 mm más adelante o más atrás.',
+  'cartridge.estimates':
+    'Los valores con ≈ son estimaciones: calculados, o tomados del cartucho de origen o de uno parecido.',
+  'cartridge.noOverallLength': 'Falta la longitud total: no encontramos ninguna fuente que la indique.',
   'cartridge.proportions': 'Proporciones reales, dimensiones en {unit}.',
   'cartridge.tapDimension': 'Toca una dimensión para ver qué es.',
   'cartridge.closedFront':
@@ -743,7 +754,8 @@ export const es: Texts = {
   'licences.title': 'Todas las licencias',
   'licences.info': 'Abajo están las licencias de todo lo que contiene esta app, en inglés.',
   'licences.notLoaded': 'No se han podido cargar las licencias. Comprueba la conexión y recarga la app.',
-  'licences.notAffiliated': 'Shotbook no está afiliado a la C.I.P. ni a las federaciones, ni cuenta con su respaldo.',
+  'licences.notAffiliated':
+    'Shotbook no está afiliado a la C.I.P., a la SAAMI ni a las federaciones, ni cuenta con su respaldo.',
   'settings.source': 'Código fuente',
   'settings.support': 'Apoya el proyecto',
 

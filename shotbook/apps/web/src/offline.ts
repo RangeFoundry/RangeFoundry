@@ -14,7 +14,7 @@ async function start(): Promise<boolean> {
   // a shared photo nobody took is not kept
   if (!location.hash.includes('shared')) await dropSharedPhoto()
   await navigator.serviceWorker.register('./sw.js')
-  // whoever installs the app expects all of it at a range without a connection; a visit in a tab does not load 16 MB unasked
+  // whoever installs the app expects all of it at a range without a connection; a visit in a tab does not load 0.8 MB unasked
   import('./photo/files.ts')
     .then(({ updatePhotoFiles }) => updatePhotoFiles(isInstalled()))
     .catch((e: unknown) => console.error(e))

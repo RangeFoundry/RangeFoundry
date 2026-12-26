@@ -686,6 +686,15 @@ export const cs: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Také: {names}',
   'cartridge.sideView': 'Boční pohled na {name}',
+  'cartridge.saami': 'Rozměry podle SAAMI, americké normy pro náboje.',
+  'cartridge.maker': 'Náboj jednoho výrobce. Jeho rozměry nepocházejí z normy.',
+  'cartridge.wildcat': 'Wildcat: jeho nábojnice se vyrábí z nábojnice jiného náboje. Žádná norma jeho rozměry neuvádí.',
+  'cartridge.fromCase': 'Jsou odečtené z výkresu nábojnice od firmy s výstružníky.',
+  'cartridge.fromChamber': 'Jsou vypočtené z výkresu nábojové komory od výrobce výstružníků.',
+  'cartridge.fromFigures':
+    'Jeho výrobce uvádí jen některé a výkres nezveřejňuje: rameno může ležet až o 1 mm dál dopředu nebo dozadu.',
+  'cartridge.estimates': 'Hodnoty se znakem ≈ jsou odhady: vypočtené, nebo převzaté z výchozího či podobného náboje.',
+  'cartridge.noOverallLength': 'Celková délka chybí: nenašli jsme žádný zdroj, který ji uvádí.',
   'cartridge.proportions': 'Skutečné proporce, rozměry v {unit}.',
   'cartridge.tapDimension': 'Klepněte na rozměr a uvidíte, co znamená.',
   'cartridge.closedFront': 'Bez výkresu: přední část tohoto náboje je uzavřená, zalemovaná nebo uvnitř nábojnice.',
@@ -767,7 +776,8 @@ export const cs: Texts = {
   'licences.title': 'Všechny licence',
   'licences.info': 'Níže jsou licence všeho, co tato aplikace obsahuje, v angličtině.',
   'licences.notLoaded': 'Licence se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
-  'licences.notAffiliated': 'Shotbook není nijak spojen s C.I.P. ani se svazy a není jimi schválen ani doporučen.',
+  'licences.notAffiliated':
+    'Shotbook není nijak spojen s C.I.P., SAAMI ani se svazy a není jimi schválen ani doporučen.',
   'settings.source': 'Zdrojový kód',
   'settings.support': 'Podpořit projekt',
 

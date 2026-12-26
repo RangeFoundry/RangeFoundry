@@ -10,6 +10,7 @@ import { gzipSync } from 'node:zlib'
 import { z } from 'zod'
 import {
   type CartridgeKind,
+  type CartridgeOrigin,
   cartridgeSchema,
   disciplineSchema,
   federationSchema,
@@ -89,8 +90,13 @@ const shoulders: Record<string, Record<'cartridge' | 'chamber', [number, number]
   },
 }
 
-/** Shot cartridges whose sheets draw an open, square mouth, though the case is longer than the chamber. */
-const openFronts: readonly string[] = ['9mm-flobert-plombs-carton', '9mm-flobert-plombs-metal']
+/** Cartridges whose sheets draw an open mouth, though the case is longer than the chamber. */
+const openFronts: readonly string[] = [
+  '9mm-flobert-plombs-carton',
+  '9mm-flobert-plombs-metal',
+  // a polymer case, 0.33 mm longer than the chamber's shoulder in SAAMI's own drawings
+  '6-8-true-velocity-composite',
+]
 
 /** Whether the case ends over 0.3 mm past the chamber's mouth: its front is closed or crimped. */
 function closedFront(r: Source): true | undefined {
@@ -116,7 +122,7 @@ function sheet(r: Source) {
   }
 }
 
-/** The kind of cartridge by its C.I.P. table; the others mix kinds, so `src/data/` has theirs set by hand. */
+/** The kind of cartridge by the table of its sheet; the others mix kinds, so `src/data/` has theirs set by hand. */
 const kindOfTable: Record<string, CartridgeKind> = {
   I: 'rifle',
   II: 'rifle',
@@ -126,11 +132,33 @@ const kindOfTable: Record<string, CartridgeKind> = {
   VII: 'shot',
 }
 
+/** The words a record uses for a size that no source gives for the cartridge itself. */
+const estimated = new Set(['chamber print less clearance', 'parent', 'our record', 'computed', 'estimate'])
+
+/** What the sizes of a maker's cartridge or a wildcat were read from. */
+function drawnFrom(bases: string[]) {
+  if (bases.includes('maker drawing')) return 'case'
+  return bases.some((b) => b.startsWith('chamber print')) ? 'chamber' : 'figures'
+}
+
+/** Where the sizes come from, on a record that is not of C.I.P. */
+function origin(r: Source): Partial<CartridgeOrigin> | undefined {
+  if (!['saami', 'maker', 'wildcat'].includes(r.kind)) return undefined
+  const own = r.values.filter((v: Source) => v.side === 'cartridge')
+  const estimates = own.filter((v: Source) => estimated.has(v.basis)).map((v: Source) => v.symbol)
+  return {
+    by: r.kind,
+    ...(r.kind !== 'saami' && { from: drawnFrom(own.map((v: Source) => v.basis)) }),
+    ...(estimates.length > 0 && { estimates }),
+  }
+}
+
 const cartridge = (r: Source) => ({
   id: r.id,
   name: r.name,
   aliases: r.aliases?.length ? r.aliases : undefined,
   kind: kindOfTable[r.table],
+  origin: origin(r),
   bulletDiameter: dimension(r, 'G1'),
   caseLength: dimension(r, r.table === 'VII' ? 'l' : 'L3'),
   overallLength: dimension(r, 'L6'),
@@ -251,7 +279,7 @@ export function merged(now: readonly Row[], next: readonly Row[], update = (_: R
 }
 
 const isDimension = ([key, v]: [string, unknown]) =>
-  key === 'sheet' || (typeof v === 'object' && v !== null && 'value' in v)
+  key === 'sheet' || key === 'origin' || (typeof v === 'object' && v !== null && 'value' in v)
 
 /** `now` with the dimensions of `next`: the names and other marks of a cartridge are kept here, not in the source. */
 export function withDimensions(now: Row, next: Row): Row {

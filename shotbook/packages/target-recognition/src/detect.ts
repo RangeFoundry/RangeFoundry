@@ -114,7 +114,7 @@ export type DetectedHoles<F extends PrintedFace = PrintedFace> = {
   target?: TargetScale<F> | undefined
 }
 
-/** The hole model and its runtime, which the caller loads: the package runs no I/O and names no runtime. */
+/** The hole model and what runs it, `holeNet` or a runtime of the caller, who loads both: the package runs no I/O. */
 export type HoleModel = { manifest: ModelManifest; run: RunModel }
 
 /** `holeDiameter` m, the bullet's, only when it is known: the model measures the holes on the photo, and the bullet names them. With `exact` it is the size of the holes on this very photo, as labels give it, and nothing is measured. With `model` the learned detector runs, else (or when the holes are too small for it) the classical one. */

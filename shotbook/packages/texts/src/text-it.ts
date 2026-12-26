@@ -656,6 +656,17 @@ export const it: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Anche: {names}',
   'cartridge.sideView': 'Vista laterale di {name}',
+  'cartridge.saami': 'Dimensioni della SAAMI, la norma americana per le cartucce.',
+  'cartridge.maker': 'Una cartuccia di un solo produttore. Le sue dimensioni non vengono da una norma.',
+  'cartridge.wildcat':
+    'Una wildcat: il suo bossolo è ricavato da quello di un’altra cartuccia. Nessuna norma ne dà le dimensioni.',
+  'cartridge.fromCase': 'Sono lette dal disegno del bossolo di una ditta di alesatori.',
+  'cartridge.fromChamber': 'Sono calcolate dal disegno della camera di un produttore di alesatori.',
+  'cartridge.fromFigures':
+    'Il suo produttore ne indica solo alcune e non pubblica disegni: la spalla può trovarsi fino a 1 mm più avanti o più indietro.',
+  'cartridge.estimates':
+    'I valori con ≈ sono stime: calcolati, oppure presi dalla cartuccia di origine o da una simile.',
+  'cartridge.noOverallLength': 'Manca la lunghezza totale: non abbiamo trovato fonti che la indichino.',
   'cartridge.proportions': 'Proporzioni reali, dimensioni in {unit}.',
   'cartridge.tapDimension': 'Tocca una dimensione per vedere che cos’è.',
   'cartridge.closedFront':
@@ -742,7 +753,8 @@ export const it: Texts = {
   'licences.title': 'Tutte le licenze',
   'licences.info': 'Qui sotto trovi le licenze di tutto ciò che contiene questa app, in inglese.',
   'licences.notLoaded': 'Non è stato possibile caricare le licenze. Controlla la connessione, poi ricarica l’app.',
-  'licences.notAffiliated': 'Shotbook non ha legami con la C.I.P. o con le federazioni e non è approvato da loro.',
+  'licences.notAffiliated':
+    'Shotbook non ha legami con la C.I.P., la SAAMI o le federazioni e non è approvato da loro.',
   'settings.source': 'Codice sorgente',
   'settings.support': 'Sostieni il progetto',
 

@@ -1,9 +1,8 @@
-/** The hole model and its runtime: downloaded on first use, checked, and kept on the device for offline use. */
+/** The hole model and the engine that runs it: downloaded on first use, checked, and kept on the device for offline use. */
 
 import { message } from '@rangefoundry/shotbook-texts'
-import { type HoleModel, modelManifest } from '@rangefoundry/target-recognition'
+import { type HoleModel, holeNet, modelManifest } from '@rangefoundry/target-recognition'
 import manifestJson from '@rangefoundry/target-recognition/model/hole-model-0.2.0.json'
-import { env, InferenceSession, Tensor } from 'onnxruntime-web/wasm'
 import { cacheName, modelUrl, wasmUrl } from './files.ts'
 import { PhotoError } from './protocol.ts'
 
@@ -20,7 +19,7 @@ async function openCache(): Promise<Cache | undefined> {
   }
 }
 
-/** The files at `urls`, from the kept copies or the network; `onProgress` gets the whole MB downloaded, then undefined at the end. */
+/** The files at `urls`, from the kept copies or the network; `onProgress` gets the MB downloaded in steps of 0.1, then undefined at the end. */
 async function filesAt(
   urls: readonly [string, string],
   cache: Cache | undefined,
@@ -36,7 +35,7 @@ async function filesAt(
     clearTimeout(timer)
     timer = setTimeout(giveUp, stalledAfter)
     bytes += n
-    const mb = Math.floor(bytes / 1e6)
+    const mb = Math.floor(bytes / 1e5) / 10
     if (mb !== shown) onProgress(mb)
     shown = mb
   }
@@ -84,11 +83,8 @@ export async function loadHoleModel(onProgress: (mb: number | undefined) => void
     await cache?.delete(modelUrl)
     throw new PhotoError(message('model.wrongFile'))
   }
-  // one thread: more need response headers a plain static host does not send
-  env.wasm.numThreads = 1
-  env.wasm.wasmBinary = wasm
-  const session = await InferenceSession.create(model).catch(async (cause: unknown) => {
-    // the kept runtime may be the cause: the next try downloads it again
+  const run = await holeNet(wasm, new Uint8Array(model)).catch(async (cause: unknown) => {
+    // the kept engine may be the cause: the next try downloads it again
     await cache?.delete(wasmUrl)
     throw new PhotoError(message('model.notStarted'), { cause })
   })
@@ -98,12 +94,5 @@ export async function loadHoleModel(onProgress: (mb: number | undefined) => void
   ] as const
   // no room to keep them: Photo works now, and loads them again next time
   if (cache) await keep(cache, files).catch((e: unknown) => console.error(e))
-  return {
-    manifest,
-    run: async ({ data, dims }) => {
-      const { heat } = await session.run({ image: new Tensor('float32', data, dims) })
-      if (!heat || !(heat.data instanceof Float32Array)) throw new Error('The model has no float32 output named heat')
-      return { data: heat.data, dims: heat.dims }
-    },
-  }
+  return { manifest, run }
 }

@@ -11,11 +11,11 @@ const isInstalled = (file: string) => file.includes('/node_modules/')
 
 /** The files of npm packages among `sources`, and the notices for them; throws when one cannot ship. */
 export function noticesFor(sources: Iterable<string>, named: readonly Notice[] = []): Omit<Notices, 'own'> {
-  const { shipped, documents } = packageNotices(new Set([...sources].filter(isInstalled)))
+  const shipped = packageNotices(new Set([...sources].filter(isInstalled)))
   const all = [...shipped, ...named]
   const problems = all.map(problemOf).filter((problem) => problem !== undefined)
   if (problems.length > 0) throw new Error(`Licenses:\n${problems.join('\n')}`)
-  return { shipped: all, documents }
+  return { shipped: all }
 }
 
 export interface Options {

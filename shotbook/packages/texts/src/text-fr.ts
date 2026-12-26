@@ -662,6 +662,17 @@ export const fr: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Aussi : {names}',
   'cartridge.sideView': 'Vue de côté de {name}',
+  'cartridge.saami': 'Dimensions de la SAAMI, la norme américaine des cartouches.',
+  'cartridge.maker': 'Une cartouche propre à un fabricant. Ses dimensions ne viennent pas d’une norme.',
+  'cartridge.wildcat':
+    'Une wildcat : son étui est fait à partir de celui d’une autre cartouche. Aucune norme ne donne ses dimensions.',
+  'cartridge.fromCase': 'Elles sont lues sur le dessin de l’étui d’une société d’alésoirs.',
+  'cartridge.fromChamber': 'Elles sont calculées à partir du dessin de la chambre d’un fabricant d’alésoirs.',
+  'cartridge.fromFigures':
+    'Son fabricant n’en donne que quelques-unes et ne publie pas de dessin : l’épaulement peut se trouver jusqu’à 1 mm plus en avant ou en arrière.',
+  'cartridge.estimates':
+    'Les valeurs avec ≈ sont des estimations : calculées, ou reprises de la cartouche d’origine ou d’une cartouche semblable.',
+  'cartridge.noOverallLength': 'La longueur totale manque : nous n’avons trouvé aucune source qui la donne.',
   'cartridge.proportions': 'Proportions exactes, dimensions en {unit}.',
   'cartridge.tapDimension': 'Touchez une dimension pour voir ce qu’elle désigne.',
   'cartridge.closedFront': 'Pas de dessin : l’avant de cette cartouche est fermé, serti ou à l’intérieur de l’étui.',
@@ -748,7 +759,8 @@ export const fr: Texts = {
   'licences.title': 'Toutes les licences',
   'licences.info': 'Voici les licences de tout ce que contient cette app, en anglais.',
   'licences.notLoaded': 'Les licences n’ont pas pu être chargées. Vérifiez la connexion, puis rechargez l’app.',
-  'licences.notAffiliated': 'Shotbook n’est ni affilié à la C.I.P. ou aux fédérations, ni approuvé par elles.',
+  'licences.notAffiliated':
+    'Shotbook n’est ni affilié à la C.I.P., à la SAAMI ou aux fédérations, ni approuvé par elles.',
   'settings.source': 'Code source',
   'settings.support': 'Soutenir le projet',
 

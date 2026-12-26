@@ -1,5 +1,15 @@
 /** The English texts of a cartridge's drawing and dimensions, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enCartridge = {
+  'cartridge.saami': 'Dimensions from SAAMI, the American standard for cartridges.',
+  'cartridge.maker': 'A cartridge of one maker. Its dimensions are not from a standard.',
+  'cartridge.wildcat': 'A wildcat: its case is made from that of another cartridge. No standard gives its dimensions.',
+  'cartridge.fromCase': 'They were read from a reamer firm’s drawing of the case.',
+  'cartridge.fromChamber': 'They were worked out from a reamer maker’s drawing of the chamber.',
+  'cartridge.fromFigures':
+    'Its maker states only a few of them and publishes no drawing: the shoulder may be up to 1 mm further forward or back.',
+  'cartridge.estimates':
+    'Values with ≈ are estimates: worked out, or taken from the parent cartridge or a similar one.',
+  'cartridge.noOverallLength': 'The overall length is missing: no source we found gives it.',
   'cartridge.proportions': 'True proportions, dimensions in {unit}.',
   'cartridge.tapDimension': 'Tap a dimension to see what it is.',
   'cartridge.closedFront': 'No drawing: the front of this cartridge is closed, crimped or inside the case.',

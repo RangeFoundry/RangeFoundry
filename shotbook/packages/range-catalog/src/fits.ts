@@ -125,10 +125,10 @@ function entriesOf(
   // a cartridge is shot at many distances: that alone links it to none
   if (!rule || by.every((p) => p === 'distance')) return []
   const chosen = by.includes('disciplineId')
-  const why: Fit['reason'] = settles(rule) ? 'rules' : 'limits'
+  const why = (c: Cartridge): Fit['reason'] => (settles(rule, c) ? 'rules' : 'limits')
   return cartridges
     .filter((c) => covers(rule, c))
-    .map((c) => ({ value: c.id, reason: chosen ? why : 'fits', named: names(rule, c) ? 1 : 0 }))
+    .map((c) => ({ value: c.id, reason: chosen ? why(c) : 'fits', named: names(rule, c) ? 1 : 0 }))
 }
 
 /** What two rows say about one entry: the one that fits more, or the earlier. What the rules say stays, also where it was shot before with more of the set values. */

@@ -10,7 +10,7 @@ export type ModelManifest = {
   version: string
   /** The model file: `path` relative to the base path of the app edition that serves the manifest, `bytes` and `sha256` checked after the download. */
   file: { name: string; path: string; sha256: string; bytes: number }
-  /** The npm runtime package, the exact version the app pins, and the ONNX opset. */
+  /** The npm runtime package and its exact version that the model was measured with, and the ONNX opset. */
   runtime: { package: string; version: string; opset: number }
   /** `holePx` the working hole diameter in px, `range` the pixel values' minimum and maximum, `sizeMultiple` what width and height are padded to. */
   input: { holePx: number; channels: 'rgb' | 'bgr'; range: [number, number]; sizeMultiple: number }

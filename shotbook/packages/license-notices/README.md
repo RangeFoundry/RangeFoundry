@@ -29,7 +29,6 @@ For another bundler, `noticesFor(paths)` finds the packages of source files and 
 | no notice for the font                       | Add it to `files`                                                                                                                |
 | … holds a font as text                       | Keep fonts out with `build.assetsInlineLimit`, so that they stay files with a name                                               |
 | nobody knows which package … comes from      | The bundler added code of its own. Add its package to `fileOf` in `src/index.ts`                                                 |
-| … says what is in another version            | Check `texts/onnxruntime-web` as below                                                                                           |
 
 It notices files in this repository that others made only when they are fonts. Name any other file in `files` when you add it.
 
@@ -38,14 +37,6 @@ It finds the packages behind a style sheet with a PostCSS plugin of its own, whi
 ## What a package holds beyond its own license
 
 `texts/<package>/contents.json` lists parts by others that the package does not name, with their license texts copied from their repositories.
-
-**onnxruntime-web** comes without a license text, and its WebAssembly file holds C++ libraries its npm license does not name. After an update:
-
-1. Take `LICENSE` and `ThirdPartyNotices.txt` from the tag of that version in `microsoft/onnxruntime`. Look for a `NOTICE` file too.
-2. Compare the versions in its `cmake/deps.txt`, and the Emscripten version in `tools/ci_build/github/azure-pipelines/templates/linux-wasm-ci.yml`, with `contents.json`. The build is the one without JSEP and WebGPU.
-3. Look for new libraries in `cmake/onnxruntime_webassembly.cmake` and in the paths `strings` finds in the file.
-4. Look for a `NOTICE` file at the tag of each library: Apache-2.0 asks to pass it on. Only ONNX has one so far. Name it in `notices`.
-5. Copy the texts that changed, then raise `version` and the versions in `notices`.
 
 **@tanstack/router-core** holds a rewrite of qss, which it names only in its source.
 

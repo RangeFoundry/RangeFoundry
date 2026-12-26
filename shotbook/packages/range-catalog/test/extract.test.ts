@@ -171,6 +171,24 @@ it('keeps the lengths of a shotshell by name and marks a front closed past the c
   ])
 })
 
+const value = (symbol: string, basis: string) => ({ side: 'cartridge', symbol, value: 9, basis })
+
+it('says where the sizes of a cartridge come from that is not of C.I.P., and which no source gives', () => {
+  const { cartridges } = extract(
+    folderWith({
+      ...none,
+      cartridges: [
+        { ...sheet('a', 'I', {}), kind: 'saami', values: [value('R1', 'saami drawing')] },
+        { ...sheet('b', 'I', {}), kind: 'wildcat', values: [value('P1', 'parent'), value('alpha', 'chamber print')] },
+      ],
+    }),
+  )
+  expect(cartridges.map((c) => c.origin)).toEqual([
+    { by: 'saami' },
+    { by: 'wildcat', from: 'chamber', estimates: ['P1'] },
+  ])
+})
+
 it('replaces records by id and keeps those the source lacks', () => {
   const now = [
     { id: 'a', n: 1 },

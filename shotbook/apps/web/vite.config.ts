@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-/** The runtime and the model of the photo screen: its worker (src/photo/model.ts) loads and keeps them on first use, the installed app at its start (src/photo/files.ts). */
+/** The hole model of the photo screen and its engine: its worker (src/photo/model.ts) loads and keeps them on first use, the installed app at its start (src/photo/files.ts). */
 const onFirstUse = /\.(?:wasm|onnx)$/
 
 /** Emits sw.js: service-worker.js with the list of every built and public file to precache but those, and a version from them. */

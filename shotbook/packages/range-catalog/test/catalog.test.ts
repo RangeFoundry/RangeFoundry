@@ -37,16 +37,24 @@ it('counts tenths only in disciplines whose faces can all do them', () => {
     for (const t of targets) expect(findById(faces, t.faceId)?.decimal, id).toBe(true)
 })
 
+it('marks as estimates only sizes the cartridge has', () => {
+  for (const { id, origin, sheet, caseLength, overallLength, bulletDiameter } of cartridges) {
+    const own = { ...sheet?.values, L3: caseLength, L6: overallLength, G1: bulletDiameter }
+    const sizes = Object.entries(own).flatMap(([symbol, value]) => (value === undefined ? [] : [symbol]))
+    expect(sizes, id).toEqual(expect.arrayContaining(origin?.estimates ?? []))
+  }
+})
+
 describe('data', () => {
   it('loads every kind once', async () => {
-    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 295, 1886, 85])
+    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([661, 295, 1886, 85])
     expect(await loadCartridges()).toBe(cartridges)
   })
 
   it('keeps the kind, the mark of a common one and the aliases of the cartridges', () => {
     const of = (key: 'kind' | 'common' | 'aliases') => cartridges.filter((c) => c[key] !== undefined).length
     expect([of('kind'), of('common'), of('aliases'), cartridges.flatMap((c) => c.aliases ?? []).length]).toEqual([
-      561, 86, 268, 430,
+      649, 86, 333, 524,
     ])
   })
 
@@ -402,6 +410,11 @@ describe('disciplinesFor', () => {
     expect(allowed.length).toBeGreaterThan(50)
     expect(fits.length - allowed.length).toBeGreaterThan(50)
     expect(allowed.every((f) => f.rule?.read && !f.rule.conditions)).toBe(true)
+  })
+
+  it('calls one that C.I.P. does not list nowhere allowed where nobody has read what cases the book asks for', () => {
+    expect(cartridgesFor('nsf-200m-2x20').filter((c) => c.origin)).toEqual([])
+    expect(fitsOf('6-mm-gt').find((f) => f.discipline.id === 'nsf-200m-2x20')?.allowed).toBe(false)
   })
 
   it('orders by place, then those that name the cartridge, then those for its usual firearm', () => {

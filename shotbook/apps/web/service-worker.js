@@ -1,7 +1,7 @@
 // The Shotbook service worker: keeps the app and the catalogue on the device, so the app opens offline. A new version
 // takes over at once but keeps the older copies, which a page open since before still reads; the app's next start
 // loads the new version, and that page has the older copies dropped (src/offline.ts).
-// The build (vite.config.ts) puts `files`, the app's files but the runtime and model of Photo (src/photo/files.ts), and `version`, their hash, in front of this text.
+// The build (vite.config.ts) puts `files`, the app's files but the hole model of Photo and its engine (src/photo/files.ts), and `version`, their hash, in front of this text.
 
 /* global files, version */
 const cacheName = `shotbook-app-${version}`

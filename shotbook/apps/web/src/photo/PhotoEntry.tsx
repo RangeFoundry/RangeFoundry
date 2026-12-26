@@ -87,7 +87,7 @@ function PickPhoto(props: {
         </AnchorLink>
       </Text>
       <Text size="sm" c="dimmed">
-        {t('photo.privacy', { mb: modelMb })} {offersSharing && t('share.only')}
+        {t('photo.privacy', { mb: modelMb(t) })} {offersSharing && t('share.only')}
       </Text>
       <Group gap="xs">
         {onSkip && <Button onClick={onSkip}>{t('photo.batch.skip')}</Button>}

@@ -670,6 +670,16 @@ export const de: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Auch: {names}',
   'cartridge.sideView': 'Seitenansicht von {name}',
+  'cartridge.saami': 'Maße von SAAMI, der amerikanischen Norm für Patronen.',
+  'cartridge.maker': 'Eine Patrone eines einzelnen Herstellers. Ihre Maße stammen nicht aus einer Norm.',
+  'cartridge.wildcat': 'Eine Wildcat: Ihre Hülse entsteht aus der einer anderen Patrone. Keine Norm nennt ihre Maße.',
+  'cartridge.fromCase': 'Sie sind aus der Hülsenzeichnung einer Firma für Reibahlen abgelesen.',
+  'cartridge.fromChamber': 'Sie sind aus der Zeichnung des Patronenlagers eines Reibahlenherstellers berechnet.',
+  'cartridge.fromFigures':
+    'Ihr Hersteller nennt nur wenige davon und veröffentlicht keine Zeichnung: Die Schulter kann bis zu 1 mm weiter vorn oder hinten liegen.',
+  'cartridge.estimates':
+    'Werte mit ≈ sind Schätzungen: berechnet oder von der Ausgangspatrone oder einer ähnlichen übernommen.',
+  'cartridge.noOverallLength': 'Die Patronenlänge fehlt: Wir haben keine Quelle gefunden, die sie nennt.',
   'cartridge.proportions': 'Maßstäbliche Proportionen, Maße in {unit}.',
   'cartridge.tapDimension': 'Tippe auf ein Maß, um zu sehen, was es ist.',
   'cartridge.closedFront': 'Keine Zeichnung: Diese Patrone ist vorn geschlossen, gecrimpt oder endet in der Hülse.',
@@ -756,7 +766,7 @@ export const de: Texts = {
   'licences.info': 'Unten stehen die Lizenzen von allem, was in dieser App steckt, auf Englisch.',
   'licences.notLoaded': 'Die Lizenzen konnten nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   'licences.notAffiliated':
-    'Shotbook steht in keiner Verbindung zur C.I.P. oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
+    'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
   'settings.source': 'Quellcode',
   'settings.support': 'Projekt unterstützen',
 
