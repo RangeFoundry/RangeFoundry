@@ -511,6 +511,8 @@ export interface SetupBarProps extends Suggested {
   column?: boolean
   /** Off while a photo is searched: it may show the face. */
   asksFace?: boolean
+  /** The discipline set stands beside it already. */
+  hasDiscipline?: boolean
   /** The cartridges to list first. */
   cartridges?: CatalogPickerProps['top']
   /** The faces to list first. */
