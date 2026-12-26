@@ -1223,4 +1223,8 @@ export const de: Texts = {
   'session.distanceChanged': 'Entfernung geändert. Scheiben mit eigener behalten sie.',
   'undo.distance': 'Entfernung zurücknehmen',
   'stat.noSingle': 'Keine Winkel: Für diese Scheibe ist keine einzelne Entfernung angegeben.',
+  'setup.goWithAll': 'Passen zu allen Scheiben: {n}',
+  'setup.goWithBut': 'Passen zu allen Scheiben außer {names}: {n}',
+  'setup.from.targets': 'Passt zu allen Scheiben, noch nicht bestätigt',
+  'setup.from.targetsBut': 'Passt zu allen Scheiben außer {names}, noch nicht bestätigt',
 }

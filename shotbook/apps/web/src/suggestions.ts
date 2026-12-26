@@ -1,6 +1,7 @@
 /** Which suggestions go together: each value may come from another group, the session or the photo. */
-import { excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
+import { type Discipline, excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
 import {
+  disciplinesIn,
   type Group,
   offered,
   type Session,
@@ -12,6 +13,7 @@ import {
   setupKeys,
   suggestionSources,
   suggestionsFor,
+  withSetup,
 } from '@rangefoundry/session-model'
 import { sameRings, stageDistances } from '@rangefoundry/session-stats'
 import { useBook } from './book.tsx'
@@ -72,6 +74,36 @@ function isOtherDistance(setup: Setup, catalog: FitCatalog): boolean {
   const all = [own, ...(distance.unit === 'm/yd' ? [own * 0.9144] : []), ...stages]
   return !all.some((m) => Math.abs(m - (setup.distance ?? 0)) < 0.05)
 }
+
+/** Gives those of `groups` that a discipline of the catalogue is shot with: on their face or one with the same rings, at their distance and with their cartridge. The user has said all three: what a photo only suggests says nothing here. */
+export function goingWith(groups: readonly Group[], catalog: FitCatalog): (d: Discipline) => Group[] {
+  // asked of every discipline: what is the same for all targets is worked out once
+  const kinds = [...Map.groupBy(groups, (g) => [g.faceId, g.cartridgeId, g.distance].join(' ')).values()].map((of) => {
+    const { faceId, cartridgeId, distance }: Setup = of[0] ?? {}
+    const face = findById(catalog.faces, faceId ?? '')
+    const alike = catalog.faces.filter((f) => face && f.rings.length > 0 && sameRings(f, face)).map((f) => f.id)
+    return { of, faces: new Set([faceId, ...alike]), set: withSetup<Setup>({}, { cartridgeId, distance }) }
+  })
+  return (d) => {
+    const only = { ...catalog, disciplines: [d] }
+    const goes = ({ faces, set }: (typeof kinds)[number]) => {
+      const setup = { ...set, disciplineId: d.id }
+      return (
+        [...d.targets, ...(d.earlier ?? [])].some((t) => faces.has(t.faceId)) &&
+        !(set.cartridgeId !== undefined && isOtherCartridge(setup, only)) &&
+        !(set.distance !== undefined && isOtherDistance(setup, only))
+      )
+    }
+    const its = new Set(kinds.filter(goes).flatMap((k) => k.of))
+    return groups.filter((g) => its.has(g))
+  }
+}
+
+/** The targets of `session`, but for `group`, that say which discipline it was: those whose face the user has set, and none once a discipline is set. */
+export const targetsOf = (session: Session, group?: Group): Group[] =>
+  session.disciplineId === undefined && disciplinesIn(session).length === 0
+    ? session.groups.filter((g) => g.faceId !== undefined && g.id !== group?.id)
+    : []
 
 /** A face is on nearly every range somewhere: one use in ten or fewer does not make a value likely. */
 const isRare = (uses: readonly boolean[]) => uses.length > 0 && uses.filter(Boolean).length <= uses.length / 10
@@ -166,7 +198,10 @@ export function suggestionsIn(
   const { suggested: staged, isStage } = withNextStage(found.suggested, session, group, catalog)
   const first: Suggested = isStage ? { suggested: staged, from: { ...found.from, distance: 'discipline' } } : found
   const { disciplineId } = all
-  if (disciplineId === undefined || first.suggested.disciplineId !== undefined) return first
+  const discipline = findById(catalog.disciplines, disciplineId ?? '')
+  const others = targetsOf(session, group)
+  const isOfAll = !discipline || goingWith(others, catalog)(discipline).length === others.length
+  if (disciplineId === undefined || (first.suggested.disciplineId !== undefined && isOfAll)) return first
   // as if the discipline that does not fit was never said
   const { from, suggested } = read({ ...group, leftOpen: [...(group.leftOpen ?? []), 'disciplineId'] })
   const { faceId, ...rest } = suggested

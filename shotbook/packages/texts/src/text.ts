@@ -10,6 +10,7 @@ import type { enLicences } from './text-en-licences.ts'
 import type { enResult } from './text-en-result.ts'
 import type { enScale } from './text-en-scale.ts'
 import type { enSharing } from './text-en-sharing.ts'
+import type { enTargets } from './text-en-targets.ts'
 
 /** The languages of the screen text, each by its own name; every one but English is loaded on use. */
 export const languageNames = {
@@ -37,6 +38,7 @@ type English = typeof en &
   typeof enCartridge &
   typeof enCompare &
   typeof enDistance &
+  typeof enTargets &
   typeof enFace &
   typeof enImport &
   typeof enInstall &

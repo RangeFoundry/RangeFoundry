@@ -19,7 +19,7 @@ import { isAnother } from '@rangefoundry/target-recognition'
 import { si } from '@rangefoundry/units'
 import { useFitCatalog } from './catalog.ts'
 import { withNextStage } from './stages.ts'
-import { fitting, type Sources, type Suggested } from './suggestions.ts'
+import { fitting, goingWith, type Sources, type Suggested, targetsOf } from './suggestions.ts'
 
 /** What a search of the photo gave. */
 export interface Seen {
@@ -50,12 +50,14 @@ function ofSession(session: Session, seen: Seen, catalog: FitCatalog): Setup {
   }
 }
 
-/** The distance when the face `faceId` is shot at one only, and the discipline when one alone is shot on it with what `set` says. */
-function ofFace(faceId: string, set: Setup, all: FitCatalog): Setup {
+/** The distance when the face `faceId` is shot at one only, and the discipline when one alone is shot on it with what `set` says, and goes with the `others` of the session. */
+function ofFace(faceId: string, set: Setup, all: FitCatalog, others: readonly Group[]): Setup {
   const catalog = { ...all, disciplines: all.disciplines.filter((d) => !d.hidden) }
+  const itsOthers = goingWith(others, all)
   const distance = only('distance', { faceId }, catalog)
   const at = set.distance === undefined ? {} : { distance: set.distance }
-  const disciplineId = only('disciplineId', { faceId, ...at }, catalog)
+  const ofAll = catalog.disciplines.filter((d) => itsOthers(d).length === others.length)
+  const disciplineId = only('disciplineId', { faceId, ...at }, { ...catalog, disciplines: ofAll })
   return {
     ...(distance !== undefined && { distance: si<'length'>(Number(distance)) }),
     ...(disciplineId !== undefined && { disciplineId }),
@@ -80,7 +82,11 @@ export function photoSuggestions(group: Group, session: Session, seen: Seen | un
   const own = seen ? fit({ ...ofSession(session, seen, catalog), ...face }) : {}
   // the group may keep another face than the photo shows
   const shown = seen && faceId !== undefined && faceId === seen.faceId
-  const all = fit({ ...(shown && ofFace(faceId, { ...own, ...group }, catalog)), ...own, ...face })
+  const all = fit({
+    ...(shown && ofFace(faceId, { ...own, ...group }, catalog, targetsOf(session, group))),
+    ...own,
+    ...face,
+  })
   return seen ? withNextStage(all, session, { ...group, ...face }, catalog).suggested : all
 }
 

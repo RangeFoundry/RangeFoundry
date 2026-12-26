@@ -1,0 +1,38 @@
+/** The discipline of a session, as all its targets together say. */
+import { expect, type Page, test } from '@playwright/test'
+import { readQuestion } from './app.ts'
+import { expectAxe, group, openSession } from './one-session.ts'
+
+const cartridgeId = '38-special'
+const precision = [1, 2, 3, 4].map((n) => group(n, 25, { faceId: 'issf-25m-precision-50m-pistol', cartridgeId }))
+const rapid = [5, 6].map((n) => group(n, 25, { faceId: 'issf-25m-rapid-fire-pistol', cartridgeId }))
+const discipline = (page: Page) => page.getByRole('button', { name: /^Discipline / })
+
+test('four precision and two rapid fire targets suggest their discipline, which counts once it is confirmed', async ({
+  page,
+}, info) => {
+  const last = { id: 'last', date: '2026-12-20', groups: [group(1, 25, { disciplineId: 'dsb-25m-grosskaliber-38' })] }
+  await openSession(page, info, [...precision, ...rapid], { before: [last] })
+  await expect(discipline(page)).toHaveText('Discipline Großkaliberpistole .38 Goes with all targets, not set yet')
+  await expect(page.getByText('30 of 40 shots')).toHaveCount(0)
+  await expectAxe(page)
+  await page.getByRole('button', { name: /^Confirm Discipline/ }).press('Enter')
+  await expect(discipline(page)).toHaveText('Discipline Großkaliberpistole .38')
+  await expect(page.getByText('30 of 40 shots')).toBeVisible()
+})
+
+test('a target that goes with no discipline of the others is named, and the list starts with those of the others', async ({
+  page,
+}, info) => {
+  await openSession(page, info, [...precision, group(5, 25, { faceId: 'issf-50m-rifle', cartridgeId })])
+  const words = /Go with all targets but Group 5: \d+/
+  await expect(discipline(page)).toHaveText(words)
+  await discipline(page).press('Enter')
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  await expect(sheet.getByRole('region').first()).toHaveAccessibleName(words)
+  await expectAxe(page)
+  await sheet.getByRole('region').first().getByRole('listitem').first().getByRole('button').first().press('Enter')
+  await expect(discipline(page)).not.toHaveText(words)
+  await expect(discipline(page)).toBeFocused()
+})

@@ -1200,4 +1200,8 @@ export const it: Texts = {
   'session.distanceChanged': 'Distanza cambiata. I bersagli con una propria la mantengono.',
   'undo.distance': 'Annulla distanza',
   'stat.noSingle': 'Nessun angolo: questo bersaglio non ha una distanza unica.',
+  'setup.goWithAll': 'Vanno con tutti i bersagli: {n}',
+  'setup.goWithBut': 'Vanno con tutti i bersagli tranne {names}: {n}',
+  'setup.from.targets': 'Va con tutti i bersagli, non ancora confermato',
+  'setup.from.targetsBut': 'Va con tutti i bersagli tranne {names}, non ancora confermato',
 }

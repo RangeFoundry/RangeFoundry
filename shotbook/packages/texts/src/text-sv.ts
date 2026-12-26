@@ -1174,4 +1174,8 @@ export const sv: Texts = {
   'session.distanceChanged': 'Avståndet ändrat. Tavlor med ett eget behåller det.',
   'undo.distance': 'Ångra avstånd',
   'stat.noSingle': 'Inga vinklar: den här tavlan har inget enskilt avstånd.',
+  'setup.goWithAll': 'Hör till alla tavlor: {n}',
+  'setup.goWithBut': 'Hör till alla tavlor utom {names}: {n}',
+  'setup.from.targets': 'Hör till alla tavlor, inte bekräftat än',
+  'setup.from.targetsBut': 'Hör till alla tavlor utom {names}, inte bekräftat än',
 }

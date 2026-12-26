@@ -1,0 +1,85 @@
+import { loadCartridgeRules, loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
+import {
+  emptyShotbookFile,
+  type Group,
+  newGroup,
+  newSession,
+  type Session,
+  type Setup,
+} from '@rangefoundry/session-model'
+import { si } from '@rangefoundry/units'
+import { expect, it } from 'vitest'
+import { disciplineOfTargets } from '../src/session-discipline.ts'
+import { suggestionsIn } from '../src/suggestions.ts'
+
+const catalog = {
+  cartridges: await loadCartridges(),
+  faces: await loadTargetFaces(),
+  disciplines: await loadDisciplines(),
+  rules: await loadCartridgeRules(),
+}
+const [precision, rapid] = ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fire-pistol']
+const shots = Array.from({ length: 5 }, (_, i) => ({ x: si<'length'>(i / 100), y: si<'length'>(0) }))
+const revolver = { cartridgeId: '38-special', distance: si<'length'>(25) }
+let made = 0
+const targets = (n: number, faceId: string, own: Setup = revolver): Group[] =>
+  Array.from({ length: n }, () => ({ ...newGroup(`g${++made}`, 'Group'), shots, faceId, ...own }))
+const session = (id: string, groups: Group[]): Session => ({ ...newSession(id), groups })
+const fileOf = (now: Session, before: Session[] = []) => ({ ...emptyShotbookFile(), sessions: [...before, now] })
+const of = (groups: Group[], ...before: Session[]) => {
+  const now = session('now', groups)
+  return disciplineOfTargets(fileOf(now, before), now, catalog, (f) => ['dsb', 'bds', 'bdmp'].includes(f))
+}
+const shotAs = (disciplineId: string) => session('before', targets(1, precision, { disciplineId }))
+const facesOf = (id: string) => catalog.disciplines.find((d) => d.id === id)?.targets.map((t) => t.faceId)
+
+it('finds the discipline that has all targets, not one of the most only', () => {
+  const found = of([...targets(4, precision), ...targets(2, rapid)])
+  expect(found).toMatchObject({ isClear: true, without: [] })
+  expect(found?.ids[0]).toBe('dsb-25m-grosskaliber-38')
+  // one for precision targets alone, or for another cartridge
+  expect(found?.ids).not.toContain('bdmp-sp-1')
+  expect(found?.ids).not.toContain('dsb-25m-pistole')
+})
+
+it('leaves it open where several go with precision targets alone', () => {
+  const found = of(targets(4, precision))
+  expect(found).toMatchObject({ isClear: false, without: [] })
+  expect(found?.ids.length).toBeGreaterThan(100)
+})
+
+it('puts first what was shot before, then the federation shot most', () => {
+  const six = [...targets(4, precision), ...targets(2, rapid)]
+  expect(of(six, shotAs('dsb-25m-zentralfeuerpistole'))).toMatchObject({ isClear: true })
+  expect(of(six, shotAs('dsb-25m-zentralfeuerpistole'))?.ids[0]).toBe('dsb-25m-zentralfeuerpistole')
+  // another discipline of the federation, with another face
+  const [first = ''] = of(six, shotAs('bds-1201'))?.ids ?? []
+  expect(catalog.disciplines.find((d) => d.id === first)?.federation).toBe('bds')
+})
+
+it('names the target that goes with no discipline of the others, but none for two that have nothing in common', () => {
+  const odd = targets(1, 'issf-50m-rifle')
+  const found = of([...targets(4, precision), ...odd])
+  expect(found?.without).toEqual(odd)
+  expect(facesOf(found?.ids[0] ?? '')).toContain(precision)
+  expect(of([...targets(1, precision), ...odd])).toMatchObject({ ids: [], isClear: false })
+})
+
+it('asks nothing before a face is confirmed, nor once a discipline is set', () => {
+  const [recognised] = targets(1, precision)
+  if (!recognised) throw new Error('no target')
+  const { faceId, ...unconfirmed } = recognised
+  expect(of([{ ...unconfirmed, suggestedFaceId: precision }])).toBeUndefined()
+  expect(of([...targets(4, precision), ...targets(1, rapid, { disciplineId: 'bds-1201' })])).toBeUndefined()
+})
+
+it('takes over no earlier discipline that the other targets do not go with', () => {
+  const next = newGroup('next', 'Group')
+  const lists = { disciplines: catalog.disciplines, catalog }
+  const suggested = (others: Group[]) => {
+    const now = session('now', [...others, next])
+    return suggestionsIn(fileOf(now, [shotAs('dsb-25m-standardpistole')]), now, next, lists).suggested.disciplineId
+  }
+  expect(suggested(targets(1, precision, {}))).toBe('dsb-25m-standardpistole')
+  expect(suggested(targets(1, rapid, {}))).toBeUndefined()
+})

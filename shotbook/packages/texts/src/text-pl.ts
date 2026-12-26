@@ -1294,4 +1294,8 @@ export const pl: Texts = {
   'session.distanceChanged': 'Zmieniono odległość. Tarcze z własną ją zachowują.',
   'undo.distance': 'Przywróć odległość',
   'stat.noSingle': 'Brak kątów: ta tarcza nie ma jednej odległości.',
+  'setup.goWithAll': 'Pasują do wszystkich tarcz: {n}',
+  'setup.goWithBut': 'Pasują do wszystkich tarcz oprócz {names}: {n}',
+  'setup.from.targets': 'Pasuje do wszystkich tarcz, jeszcze niepotwierdzone',
+  'setup.from.targetsBut': 'Pasuje do wszystkich tarcz oprócz: {names}, jeszcze niepotwierdzone',
 }
