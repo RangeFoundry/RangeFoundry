@@ -204,7 +204,6 @@ test('a new group of a session, also of a new one, has nothing to undo, and Undo
 
   await goTo(page, 'Sessions')
   await startSession(page)
-  await page.getByRole('button', { name: 'Add group' }).click()
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
   await expectUndoKeepsGroup(page)
   await undo(page).click()
@@ -407,7 +406,7 @@ test('the photo screen names the session and its setup, and changes both before 
   await closeSetup(page)
   // scored with the gauge of the event, as nobody said the cartridge
   await openValues(page)
-  await expect(page.getByText('The cartridge is not confirmed.', { exact: true })).toBeVisible()
+  await expect(page.getByText('The cartridge is not confirmed.', { exact: true })).toHaveCount(2)
   await back(page, 'Sessions').click()
   await expect(page.getByRole('main').getByRole('link', { name: /The cartridge is not confirmed\./ })).toHaveCount(1)
   const sessions = await saved(page)

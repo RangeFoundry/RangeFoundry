@@ -11,7 +11,7 @@ import {
   withField,
   withSession,
 } from '@rangefoundry/session-model'
-import { type SessionStats, sessionStats } from '@rangefoundry/session-stats'
+import { cartridgeOpen, groupTotal, type SessionStats, sessionStats } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { useAddGroup } from '../add-group.ts'
@@ -23,6 +23,7 @@ import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { SessionActions } from '../SessionActions.tsx'
 import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
 import { SessionNote } from '../SessionNote.tsx'
+import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { useSetupText } from '../setup-text.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
@@ -132,7 +133,8 @@ function SessionTitle({
 
 /** The groups, each with what it was shot with as far as that is set. */
 function Groups({ session, stats, d }: { session: Session; stats: SessionStats; d: Display }): ReactElement {
-  const faces = useTargetFaces()
+  const { file } = useBook()
+  const scoring = useScoring()
   return (
     <GroupList
       session={session}
@@ -140,7 +142,9 @@ function Groups({ session, stats, d }: { session: Session; stats: SessionStats; 
       display={d}
       href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
       setupText={useSetupText()}
-      faces={faces}
+      score={(g) => groupTotal(g, scoring)}
+      cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
+      faces={scoring.faces}
     />
   )
 }

@@ -38,7 +38,7 @@ it('names what the groups were shot with, not what is only offered for the next 
   const sessions = [{ ...session('a', '2026-05-01', { groups }), ...offer }]
   const names = { disciplineName: (id: string) => id, cartridgeName: (id: string) => id }
   render(<SessionList sessions={sessions} display={metric} href={({ id }) => id} {...names} />)
-  expect(screen.getByRole('link').textContent).toMatch(/c1 · 100\sm/)
+  expect(screen.getByRole('link').textContent).toMatch(/c1\s· 100\sm/)
   expect(screen.getByRole('link').textContent).not.toMatch(/c2|300|d2/)
 })
 
@@ -104,10 +104,10 @@ describe('SessionList', () => {
     )
     const [first, second] = screen.getAllByRole('link') as [HTMLElement, HTMLElement]
     expect(first.textContent).toMatch(
-      /Load A2 June 202620\.00 mmBest groupc1 · 100\sm50m Rifle · Score 17 \(18\.5\sin tenths\) in 1\sof 2\sgroups · 2\sgroups · 4\sshotsThe cartridge is not confirmed\.$/,
+      /Load A2 June 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm50m Rifle\s· Score 17 \(18\.5\sin tenths\) in 1\sof 2\sgroups\s· 2\sgroups\s· 4\sshotsThe cartridge is not confirmed\.$/,
     )
     expect(second.textContent).not.toContain('not confirmed')
-    expect(second.textContent).toMatch(/1 May 202620\.00 mmBest groupc1 · 100\sm2\sgroups · 4\sshots$/)
+    expect(second.textContent).toMatch(/1 May 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm2\sgroups\s· 4\sshots$/)
     // no button inside a link
     expect(within(first).queryByRole('button')).toBeNull()
     expect(screen.getByRole('button', { name: 'menu b' })).toBeTruthy()
@@ -123,7 +123,7 @@ describe('SessionList', () => {
         score={() => null}
       />,
     )
-    expect(screen.getByRole('link').textContent).toMatch(/100\sm1\sgroup · 2\sshots$/)
+    expect(screen.getByRole('link').textContent).toMatch(/100\sm1\sgroup\s· 2\sshots$/)
   })
 })
 
@@ -141,7 +141,9 @@ describe('SessionList of groups that differ', () => {
     const props = { sessions: [session('a', '2026-05-01', { groups })], display: metric, cartridgeOpen: () => true }
     const score = { rings: 17, tenths: undefined, countsTenths: false, scored: 1 }
     const { rerender } = render(<SessionList {...props} href={({ id }) => id} score={() => score} />)
-    expect(screen.getByRole('link').textContent).toMatch(/Score 17 · 1\sgroup · 2\sshotsThe cartridge is not confirmed/)
+    expect(screen.getByRole('link').textContent).toMatch(
+      /Score 17\s· 1\sgroup\s· 2\sshotsThe cartridge is not confirmed/,
+    )
     rerender(<SessionList {...props} href={({ id }) => id} score={() => undefined} />)
     expect(screen.getByRole('link').textContent).not.toMatch(/Score|not confirmed/)
   })

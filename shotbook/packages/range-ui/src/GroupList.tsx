@@ -2,10 +2,10 @@ import { Anchor, Box, Paper, Group as Row, Stack, Table, Text } from '@mantine/c
 import { useMediaQuery } from '@mantine/hooks'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import type { Group, Session } from '@rangefoundry/session-model'
-import { faceOpen, type GroupStats } from '@rangefoundry/session-stats'
+import { faceOpen, type GroupStats, type Score, type Size } from '@rangefoundry/session-stats'
 import type { ReactElement } from 'react'
 import { fixedColumn } from './fixed-column.ts'
-import { type Display, forSizes, shown, shownTo } from './format.ts'
+import { colon, type Display, forSizes, scoreTexts, shown, shownTo } from './format.ts'
 import { TargetThumb } from './TargetView.tsx'
 import { useText } from './text.ts'
 
@@ -21,18 +21,23 @@ export interface GroupListProps {
   href: (id: string) => string
   /** What a group is shot with, as far as it is set. */
   setupText: (group: Group) => string
+  /** The ring score of a group, when it has one. */
+  score: (group: Group) => Score | undefined
+  /** Whether that score is from the hole of an event while nobody has said the cartridge. */
+  cartridgeOpen: (group: Group) => boolean
   /** The faces of the groups, once they are loaded. */
   faces?: readonly TargetFace[] | undefined
 }
 
 /** The groups as cards for a phone: each a link with its shots, its velocity, what it was shot with and its size. */
-function Cards({ session, stats, display: d, href, setupText, faces }: GroupListProps): ReactElement {
+function Cards({ session, stats, display: d, href, setupText, score, faces }: GroupListProps): ReactElement {
   const t = useText()
   return (
     <Box component="section" aria-label={t('session.groups')}>
       <Stack gap="xs" component="ul" p={0} m={0} style={{ listStyle: 'none' }}>
         {session.groups.map((g, i) => {
-          const { shotCount = 0, extremeSpread, velocity } = stats[i] ?? {}
+          const { shotCount = 0, extremeSpread, measured, velocity } = stats[i] ?? {}
+          const total = score(g)
           const count =
             shotCount === 0 && velocity
               ? t('count.velocities', { n: velocity.count })
@@ -60,7 +65,11 @@ function Cards({ session, stats, display: d, href, setupText, faces }: GroupList
                       {g.name || t('group.unnamed')}
                     </Text>
                     <Text size="sm" c="dimmed" lh={1.3}>
-                      {[count, velocity && shown('velocity', d, velocity.mean)]
+                      {[
+                        total && `${t('stat.score')} ${scoreTexts(total, d).counted}`,
+                        count,
+                        velocity && shown('velocity', d, velocity.mean),
+                      ]
                         .filter(Boolean)
                         // a value stays beside its unit
                         .map((text) => text?.replaceAll(' ', '\u00a0'))
@@ -73,7 +82,7 @@ function Cards({ session, stats, display: d, href, setupText, faces }: GroupList
                   {extremeSpread && (
                     <Box flex="none" ta="right">
                       <Text fw={700} lh={1.3} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {shown('length', forSizes(d), extremeSpread.length)}
+                        {shown('length', forSizes(d, measured), extremeSpread.length)}
                       </Text>
                       <Text size="xs" c="dimmed" lh={1.3}>
                         {t('stat.extremeSpread')}
@@ -90,9 +99,13 @@ function Cards({ session, stats, display: d, href, setupText, faces }: GroupList
   )
 }
 
+const sizeText = (size: Size | undefined, d: Display) => (size ? shown('length', d, size.length) : '–')
+
 /** One row per group, the strings table: shots, sizes and velocities. */
-function Strings({ session, stats, display: d, href, setupText }: GroupListProps): ReactElement {
+function Strings({ session, stats, display: d, href, setupText, score }: GroupListProps): ReactElement {
   const t = useText()
+  const scores = session.groups.map(score)
+  const hasScore = scores.some(Boolean)
   return (
     <Table.ScrollContainer
       pos="relative"
@@ -109,6 +122,7 @@ function Strings({ session, stats, display: d, href, setupText }: GroupListProps
               {t('group.title')}
             </Table.Th>
             <Table.Th scope="col">{t('stat.shots')}</Table.Th>
+            {hasScore && <Table.Th scope="col">{t('stat.score')}</Table.Th>}
             <Table.Th scope="col">{t('stat.extremeSpread')}</Table.Th>
             <Table.Th scope="col">{t('stat.meanRadius')}</Table.Th>
             <Table.Th scope="col">{t('stat.velocity')}</Table.Th>
@@ -118,6 +132,8 @@ function Strings({ session, stats, display: d, href, setupText }: GroupListProps
         <Table.Tbody>
           {session.groups.map((g, i) => {
             const st = stats[i]
+            const total = scores[i]
+            const sizes = forSizes(d, st?.measured)
             return (
               <Table.Tr key={g.id}>
                 <Table.Th scope="row" className="link-line" style={fixedColumn}>
@@ -129,12 +145,9 @@ function Strings({ session, stats, display: d, href, setupText }: GroupListProps
                   </Text>
                 </Table.Th>
                 <Table.Td style={whole}>{st?.shotCount ?? 0}</Table.Td>
-                <Table.Td style={whole}>
-                  {st?.extremeSpread ? shown('length', forSizes(d), st.extremeSpread.length) : '–'}
-                </Table.Td>
-                <Table.Td style={whole}>
-                  {st?.meanRadius ? shown('length', forSizes(d), st.meanRadius.length) : '–'}
-                </Table.Td>
+                {hasScore && <Table.Td style={whole}>{total ? scoreTexts(total, d).counted : '–'}</Table.Td>}
+                <Table.Td style={whole}>{sizeText(st?.extremeSpread, sizes)}</Table.Td>
+                <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes)}</Table.Td>
                 <Table.Td style={whole}>{st?.velocity ? shown('velocity', d, st.velocity.mean) : '–'}</Table.Td>
                 <Table.Td style={whole}>
                   {st?.velocity?.standardDeviation === undefined
@@ -158,20 +171,21 @@ export function GroupList(props: GroupListProps): ReactElement {
   const { groups } = props.session
   if (groups.length === 0) return <Text c="dimmed">{t('session.noGroups')}</Text>
   const namesOf = (of: readonly Group[]) => of.map((g) => g.name || t('group.unnamed')).join(', ')
-  const failed = groups.filter((_, i) => props.stats[i]?.failed)
-  const open = groups.filter((g) => faceOpen(g, props))
+  const notes = [
+    [groups.filter((_, i) => props.stats[i]?.failed), t('stat.failed')],
+    [groups.filter((g) => faceOpen(g, props)), t('stat.faceOpen')],
+    [groups.filter(props.cartridgeOpen), t('score.cartridgeOpen')],
+  ] as const
   return (
     <>
       {wide ? <Strings {...props} /> : <Cards {...props} />}
-      {failed.length > 0 && (
-        <Text size="sm" fw={700}>
-          {namesOf(failed)}: {t('stat.failed')}
-        </Text>
-      )}
-      {open.length > 0 && (
-        <Text size="sm">
-          {namesOf(open)}: {t('stat.faceOpen')}
-        </Text>
+      {notes.map(
+        ([of, says], i) =>
+          of.length > 0 && (
+            <Text key={says} size="sm" {...(i === 0 && { fw: 700 })}>
+              {`${namesOf(of)}${colon(t)}${says}`}
+            </Text>
+          ),
       )}
     </>
   )

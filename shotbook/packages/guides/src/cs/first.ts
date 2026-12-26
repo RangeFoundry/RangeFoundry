@@ -57,6 +57,6 @@ export const first: Guide = {
     '**Je tam značka, ale žádný zásah.** Vyberte {delete} a pak klepněte na značku.',
     '**Terč se nenašel.** Klepněte na {setup.face}, vyberte svůj a klepněte na {scale.fitFace}.',
     '**Váš terč nesedí, nebo není v seznamu.** Použijte {scale.twoPoints}: klepněte na oba konce vzdálenosti, kterou znáte, třeba okraje papíru, a pak na svůj záměrný bod. Zadejte vzdálenost a klepněte na {scale.use}.',
-    '**Nemáte fotku.** Klepněte na {sessions.withoutPhoto} a {session.addGroup}, pak na místo každé rány. Na telefonu, kde už střelby jsou, najdete {sessions.withoutPhoto} v nabídce ⋮.',
+    '**Nemáte fotku.** Klepněte na {sessions.withoutPhoto}, pak na místo každé rány. Na telefonu, kde už střelby jsou, najdete {sessions.withoutPhoto} v nabídce ⋮.',
   ],
 }

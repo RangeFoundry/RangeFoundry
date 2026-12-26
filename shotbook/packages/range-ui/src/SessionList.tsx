@@ -4,7 +4,7 @@ import { newestOf, type Session, shownName } from '@rangefoundry/session-model'
 import { type Faces, faceOf, faceOpen, groupStats, type SessionScore, smallestOf } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
-import { type Display, forSizes, scoreTexts, shown } from './format.ts'
+import { colon, type Display, forSizes, scoreTexts, shown, unbroken } from './format.ts'
 import { useText } from './text.ts'
 
 export interface SessionListProps {
@@ -99,16 +99,21 @@ function resultLine(s: Session, p: CardProps, t: Translate, score: Score): strin
     .join(' · ')
 }
 
-/** The size of the smallest group, an angle where the distances differ. */
-function BestGroup({ size, display }: { size: NonNullable<ReturnType<typeof smallestOf>>; display: Display }) {
+/** The size of the smallest group, an angle where the distances differ; of a few shots only with their number. */
+function BestGroup({ best, display }: { best: NonNullable<ReturnType<typeof smallestOf>>; display: Display }) {
   const t = useText()
+  const { by, group } = best
+  const { length = 0, angle = 0 } = group.extremeSpread ?? {}
   return (
     <Box flex="none" ta="right">
       <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
-        {'angle' in size ? shown('correction', display, size.angle) : shown('length', forSizes(display), size.length)}
+        {by === 'angle'
+          ? shown('correction', display, angle)
+          : shown('length', forSizes(display, group.measured), length)}
       </Text>
       <Text size="xs" c="dimmed">
         {t('sessions.bestGroup')}
+        {group.smallSample && ` (${t('count.shots', { n: group.shotCount })})`}
       </Text>
     </Box>
   )
@@ -121,17 +126,14 @@ function cardLines(
   t: Translate,
   of: { score: Score; open: boolean; failed: Session['groups'] },
 ) {
-  return (
-    [
-      setupLine(s, p),
-      resultLine(s, p, t, of.score),
-      of.score && p.cartridgeOpen?.(s) && t('score.cartridgeOpen'),
-      of.open && t('stat.faceOpen'),
-      of.failed.length > 0 && `${of.failed.map((g) => g.name || t('group.unnamed')).join(', ')}: ${t('stat.failed')}`,
-    ]
-      // a number stays beside its unit
-      .flatMap((line) => (line ? line.replaceAll(/(?<=\d) (?=\p{L})/gu, '\u00a0') : []))
-  )
+  return [
+    setupLine(s, p),
+    resultLine(s, p, t, of.score),
+    of.score && p.cartridgeOpen?.(s) && t('score.cartridgeOpen'),
+    of.open && t('stat.faceOpen'),
+    of.failed.length > 0 &&
+      `${of.failed.map((g) => g.name || t('group.unnamed')).join(', ')}${colon(t)}${t('stat.failed')}`,
+  ].flatMap((line) => (line ? unbroken(line) : []))
 }
 
 /** One session: a link over the whole card. */
@@ -169,7 +171,7 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
           </Text>
           {name && <Text size="sm">{day}</Text>}
         </Box>
-        {best !== undefined && <BestGroup size={best} display={display} />}
+        {best !== undefined && <BestGroup best={best} display={display} />}
       </Flex>
       {lines.map((line) => (
         <Text key={line} size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>

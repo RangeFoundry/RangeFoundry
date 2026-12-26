@@ -51,7 +51,7 @@ describe('GroupStats', () => {
     expect(screen.getByText('1 excluded')).toBeTruthy()
     expect(screen.getByText('10.00 × 10.00 mm')).toBeTruthy()
     expect(screen.getByText('0.10 × 0.10 mrad')).toBeTruthy()
-    expect(screen.getByText('7.07 mm NE')).toBeTruthy()
+    expect(screen.getByText('5.00 mm high, 5.00 mm right')).toBeTruthy()
     expect(screen.getByText('Under 5 shots: sizes are rough.')).toBeTruthy()
   })
 
@@ -133,7 +133,7 @@ describe('VelocityStats', () => {
     expect(screen.getByText('10 m/s')).toBeTruthy()
     expect(screen.getByText('Cold bore, not in the string: 790 m/s')).toBeTruthy()
     // the SD interval with the unit once
-    expect(screen.getByText(/^\d+\.\d to \d+\.\d m\/s$/)).toBeTruthy()
+    expect(screen.getByText(/^likely \d+\.\d to \d+\.\d m\/s$/)).toBeTruthy()
   })
 
   it('has no spread from one velocity', () => {

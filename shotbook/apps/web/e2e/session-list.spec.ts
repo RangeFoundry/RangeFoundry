@@ -1,7 +1,7 @@
 /** The list of sessions: empty on the first start, and with a search and months once it is long. */
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { fileAction, goTo, readQuestion, saveFile, sessionAction, start, startSession } from './app.ts'
+import { fileAction, fillPlace, goTo, readQuestion, saveFile, sessionAction, start, startSession } from './app.ts'
 
 /** The cards that show: those a search did not find are only hidden. */
 const cards = (page: Page) => page.locator('main a[href^="#/sessions/"]').filter({ visible: true })
@@ -208,9 +208,9 @@ test('at 320 px a long place wraps, and the best group stays on the right', asyn
   await page.setViewportSize({ width: 320, height: 700 })
   await openSessions(page, 2)
   const card = cards(page).nth(1)
-  const place = card.getByText(/behind the old quarry in the north · 100\sm/)
+  const place = card.getByText(/behind the old quarry in the north\s· 100\sm/)
   expect(await place.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0)
-  const [title, size] = [card.getByText('6 December 2026'), card.getByText(/^12\.10? mm$/)]
+  const [title, size] = [card.getByText('6 December 2026'), card.getByText(/^12\.1\smm$/)]
   const [left, right] = [await title.boundingBox(), await size.boundingBox()]
   expect(right?.x).toBeGreaterThanOrEqual((left?.x ?? 0) + (left?.width ?? 0))
   expect(right?.y).toBe(left?.y)
@@ -253,7 +253,7 @@ test.describe('while the late parts of the list load, or do not', () => {
     await page.route(/assets\/(list-actions|file)-[^/]*\.js$/, (route) => route.abort())
     await start(page)
     await startSession(page)
-    await page.getByRole('button', { name: 'Add group' }).click()
+    await fillPlace(page, 'North range')
     await goTo(page, 'Sessions')
     const notice = page.getByRole('alert').filter({ hasText: 'The buttons on the sessions could not be loaded' })
     await expect(notice).toBeVisible()

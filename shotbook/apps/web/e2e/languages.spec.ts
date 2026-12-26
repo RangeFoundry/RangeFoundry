@@ -206,8 +206,6 @@ async function newGroup(walk: Walk): Promise<void> {
   const { page, t, check } = walk
   await check('sessions-empty')
   await press(walk, t('sessions.withoutPhoto'))
-  await check('session')
-  await press(walk, t('session.addGroup'))
   await expect(page.getByRole('heading', { name: t('group.defaultName', { n: 1 }), level: 1 })).toBeVisible()
   await check('group-empty')
   await openSetup(walk)
@@ -475,6 +473,8 @@ async function sharePhoto({ page, t, check }: Walk): Promise<void> {
 async function suggestions(walk: Walk): Promise<void> {
   const { page, t, check } = walk
   await fileAction(page, t('sessions.withoutPhoto'), t('session.actions', { session: t('nav.sessions') }))
+  await page.getByRole('button', { name: t('session.actions', { session: '' }).trim() }).click()
+  await press(walk, t('session.show'))
   await check('session-suggestions')
   const row = (name: 'session.placeAndWeather' | 'session.next') =>
     page.getByRole('main').getByRole('button', { name: `${t(name)} ` })

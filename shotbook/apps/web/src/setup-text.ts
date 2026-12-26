@@ -1,5 +1,5 @@
 /** A setup in words. */
-import { shown, useText } from '@rangefoundry/range-ui'
+import { colon, shown, useText } from '@rangefoundry/range-ui'
 import { type Setup, setupKeys } from '@rangefoundry/session-model'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
 import { useSettings } from './settings.tsx'
@@ -35,7 +35,9 @@ export function useSetupMarks(): (from: Suggested, isAlone: boolean) => string {
     const marks = [...sources].map(([mark, keys]) => {
       const values = textOf(Object.fromEntries(keys.map((key) => [key, suggested[key]])))
       // the unit stays on the line of its number
-      return isAlone && sources.size === 1 ? mark : `${mark}: ${values.replaceAll(/(\d) (?=\S+(?: ·|$))/g, '$1\u00A0')}`
+      return isAlone && sources.size === 1
+        ? mark
+        : `${mark}${colon(t)}${values.replaceAll(/(\d) (?=\S+(?: ·|$))/g, '$1\u00A0')}`
     })
     return marks.join('\n')
   }

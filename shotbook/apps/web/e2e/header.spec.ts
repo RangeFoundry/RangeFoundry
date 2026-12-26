@@ -2,7 +2,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
-import { doubleText, fillPlace, goTo, offerInstall, openDetails, start, startSession } from './app.ts'
+import { doubleText, fillPlace, goTo, offerInstall, openDetails, start, startAtSession, startSession } from './app.ts'
 
 const header = (page: Page) => page.getByRole('banner')
 const scheme = (page: Page) => page.locator('html').getAttribute('data-mantine-color-scheme')
@@ -25,8 +25,7 @@ test('the save status says where the sessions are and when they were saved, and 
   // without a session nothing was saved
   await expect(header(page).getByText(/saved|saving/i)).toHaveCount(0)
 
-  await startSession(page)
-  await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible()
+  await startAtSession(page)
   await status.click()
   await expect(more).toContainText('in this browser. There is no account, and your sessions are not uploaded.')
   await expect(more).toContainText(/Last saved here: .*\d:\d\d/)

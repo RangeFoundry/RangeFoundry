@@ -24,7 +24,7 @@ const wrapper = ({ children }: { children: ReactNode }) => <BookProvider store={
 
 /** Makes a session, goes to it and leaves it; `edits`: a field of its screen says its value only as it is left. */
 async function leaveNew(edits: boolean) {
-  const session = blankSession()
+  const session = blankSession('Group 1')
   const { result, rerender } = renderHook(
     ({ path }) => {
       at.path = path

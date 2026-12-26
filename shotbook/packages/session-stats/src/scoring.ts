@@ -207,14 +207,19 @@ export function pointsPerShot(
   }
 }
 
-/** Whether `group` of `session` has no cartridge and the one used before would score it with another hole: also where it is not offered, as beside a photo, since the score then rests on a hole nobody said. */
+/** The pellet of an air gun, whose events need no word on it. */
+const pellet = { id: 'pellet', bulletDiameter: { value: 4.5, unit: 'mm' } } as const
+
+/** Whether the score of `group` rests on a hole nobody said: it has no cartridge, and the pellet of an air gun or the one used before would score with another hole than the event does. That one counts also where it is not offered, as beside a photo. The hole that the discipline of the group rules is no guess. */
 export function cartridgeOpen(file: ShotbookFile, session: Session, group: Group, r: ScoringRecords): boolean {
   if (group.cartridgeId !== undefined) return false
   const now = scoreOf(group, r)
   if (!now || 'issue' in now) return false
-  const { cartridgeId } = suggestionsFor(file, session, group)
-  const confirmed = cartridgeId === undefined ? undefined : scoreOf({ ...group, cartridgeId }, r)
-  return confirmed !== undefined && !('issue' in confirmed) && Math.abs(confirmed.hole - now.hole) > 1e-9
+  const isOther = (cartridgeId: string | undefined, cartridges = r.cartridges) => {
+    const next = cartridgeId === undefined ? undefined : scoreOf({ ...group, cartridgeId }, { ...r, cartridges })
+    return next !== undefined && !('issue' in next) && Math.abs(next.hole - now.hole) > 1e-9
+  }
+  return isOther(pellet.id, [pellet]) || isOther(suggestionsFor(file, session, group).cartridgeId)
 }
 
 /** Whether the sizes of `group` rest on a face nobody confirmed: a sheet of several bulls that a photo search recognised. */

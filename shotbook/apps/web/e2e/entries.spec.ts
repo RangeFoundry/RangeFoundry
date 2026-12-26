@@ -2,7 +2,6 @@ import { writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import {
-  addGroup,
   closeDetails,
   editEntry,
   fillPlace,
@@ -24,7 +23,6 @@ import {
 async function newGroup(page: Page, place: string): Promise<void> {
   await startSession(page)
   await fillPlace(page, place)
-  await addGroup(page)
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
 }
 

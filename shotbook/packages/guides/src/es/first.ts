@@ -57,6 +57,6 @@ export const first: Guide = {
     '**Hay una marca, pero ningún impacto.** Elige {delete} y toca la marca.',
     '**No se ha encontrado ningún blanco.** Toca {setup.face}, elige el tuyo y toca {scale.fitFace}.',
     '**Tu blanco no encaja o no está en la lista.** Usa {scale.twoPoints}: toca los dos extremos de una distancia que conozcas, como un borde del papel, y después tu punto de puntería. Escribe la distancia y toca {scale.use}.',
-    '**No tienes ninguna foto.** Toca {sessions.withoutPhoto} y {session.addGroup}, y después el lugar de cada disparo. En un teléfono, si ya tienes sesiones, {sessions.withoutPhoto} está en el menú ⋮.',
+    '**No tienes ninguna foto.** Toca {sessions.withoutPhoto} y después el lugar de cada disparo. En un teléfono, si ya tienes sesiones, {sessions.withoutPhoto} está en el menú ⋮.',
   ],
 }

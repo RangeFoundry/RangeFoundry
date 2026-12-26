@@ -1,6 +1,6 @@
 /** The one range session that all pictures of the guides show, so that a hole, a line and a number belong together. */
 import { type Group, type Session, today } from '@rangefoundry/session-model'
-import { groupStats } from '@rangefoundry/session-stats'
+import { type GroupStats, groupStats } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 
 /** Where the shots are, mm from the middle of a 50 m rifle target. */
@@ -38,7 +38,8 @@ const group: Group = {
   shots: placed.map(inMetres),
   velocities: speeds.map((v) => ({ velocity: si<'velocity'>(v) })),
 }
-export const stats = groupStats(group)
+/** Shown as the app shows shots of a photo, though these lie on whole steps. */
+export const stats: GroupStats = { ...groupStats(group), measured: true }
 
 /** The middle of the holes on the sheet, and their mean distance from it. */
 export const centre = onSheet({ x: mean(placed.map((p) => p.x)), y: mean(placed.map((p) => p.y)) })

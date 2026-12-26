@@ -24,9 +24,14 @@ interface ValuesProps extends Pick<GroupStatsProps, 'score' | 'countsTenths'> {
 
 /** The chosen values, which stay in view while the page scrolls; dashed while they are of a photo not saved yet. */
 export function PinnedStats(
-  props: ValuesProps & Pick<GroupStatsProps, 'scoreMissing' | 'sizesMissing'> & { isDraft: boolean },
+  props: ValuesProps &
+    Pick<GroupStatsProps, 'scoreMissing' | 'sizesMissing'> & {
+      isDraft: boolean
+      /** While the score rests on a hole nobody said: the way to say it. */
+      chooseCartridge: ReactNode
+    },
 ): ReactElement {
-  const { stats, isDraft, ...ofScore } = props
+  const { stats, isDraft, chooseCartridge, ...ofScore } = props
   const t = useText()
   const { display, pins } = useSettings()
   return (
@@ -45,6 +50,14 @@ export function PinnedStats(
         <GroupStats stats={stats} display={display} {...ofScore} show={pins.filter(isGroupKey)} />
         <VelocityStats stats={stats} display={display} show={pins.filter(isVelocityKey)} />
       </Box>
+      {chooseCartridge && pins.includes('score') && (
+        <div className="stats-strip-note">
+          <Text span size="xs">
+            {t('score.cartridgeOpen')}
+          </Text>
+          {chooseCartridge}
+        </div>
+      )}
       {stats.failed && (
         <Text size="sm" fw={700}>
           {t('stat.failed')}

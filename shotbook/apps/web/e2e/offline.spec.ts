@@ -45,7 +45,7 @@ test('works offline right after the first visit: a first session, another langua
   await expect(page.getByRole('heading', { name: 'Sitzungen', level: 1 })).toBeVisible()
   await expect(page.getByRole('main').getByRole('link')).toHaveCount(1)
   const download = page.waitForEvent('download')
-  await fileAction(page, 'Datei sichern', 'Aktionen: Sitzungen')
+  await fileAction(page, 'Datei speichern', 'Aktionen: Sitzungen')
   expect((await download).suggestedFilename()).toMatch(/\.shotbook\.json$/)
 })
 

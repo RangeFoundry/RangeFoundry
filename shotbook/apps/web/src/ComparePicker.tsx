@@ -1,7 +1,7 @@
 import { Button, Checkbox, Group, Paper, SegmentedControl, Text, TextInput } from '@mantine/core'
 import { dayText, dayWords } from '@rangefoundry/locale-format'
 import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
-import { type Display, forSizes, Sheet, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
+import { colon, type Display, forSizes, Sheet, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
 import {
   type CompareItem,
   type CompareKind,
@@ -43,9 +43,12 @@ function contentText(item: CompareItem, faces: Faces | undefined, t: Translate, 
       .filter(Boolean)
       .join(' · ')
   }
-  const { shotCount, extremeSpread, velocity } = groupStatsOf(group, faces)
+  const { shotCount, extremeSpread, measured, velocity } = groupStatsOf(group, faces)
   if (shotCount === 0 && velocity) return t('count.velocities', { n: velocity.count })
-  return [t('count.shots', { n: shotCount }), extremeSpread && shown('length', forSizes(d), extremeSpread.length)]
+  return [
+    t('count.shots', { n: shotCount }),
+    extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length),
+  ]
     .filter(Boolean)
     .join(' · ')
 }
@@ -91,7 +94,7 @@ const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowPr
           <TargetThumb face={face} shots={item.group?.shots.filter((s) => !s.excluded) ?? spread(item.groups, faces)} />
           <div style={{ minWidth: 0 }}>
             <Text component="span" display="block" fw={700} lh={1.3}>
-              {letter ? `${letter}: ${name}` : name}
+              {letter ? `${letter}${colon(t)}${name}` : name}
             </Text>{' '}
             <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
               {contentText(item, faces, t, display)}

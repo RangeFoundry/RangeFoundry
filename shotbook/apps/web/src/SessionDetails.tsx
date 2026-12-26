@@ -2,6 +2,7 @@
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import {
   ConditionField,
+  colon,
   conditionText,
   type Display,
   rounded,
@@ -165,7 +166,7 @@ function useWeather({ conditions }: Session): string {
   const windText = conditionText('wind', wind, t)
   return [
     temperature !== undefined && temperatureText(temperature, display),
-    windText && `${t('session.wind')}: ${windText}`,
+    windText && `${t('session.wind')}${colon(t)}${windText}`,
     conditionText('light', light, t),
   ]
     .filter(Boolean)

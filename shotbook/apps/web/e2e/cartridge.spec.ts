@@ -2,7 +2,6 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { loadTranslate, pickLanguage } from '@rangefoundry/shotbook-texts'
 import {
-  addGroup,
   fixture,
   goTo,
   openDetails,
@@ -11,6 +10,7 @@ import {
   openSetup,
   readQuestion,
   start,
+  startAtSession,
   startSession,
 } from './app.ts'
 
@@ -146,7 +146,7 @@ test('a cartridge without dimensions or an unknown one says so', async ({ page }
 
 test('the cartridge picker links to the page of the chosen cartridge', async ({ page }) => {
   await start(page)
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await page.getByRole('button', { name: /^Cartridge/ }).click()
   await page.getByRole('searchbox', { name: 'Search cartridge' }).fill('308 win')
@@ -241,7 +241,6 @@ test('a discipline for loose powder asks for a cartridge of the size of the ball
 }) => {
   await start(page)
   await startSession(page)
-  await addGroup(page)
   await openSetup(page)
   const note = page.getByText(
     'Shot with loose powder and ball. For the score, pick a cartridge with the bullet diameter of your ball.',

@@ -264,7 +264,7 @@ function OnTarget(): ReactElement {
               {t('stat.extremeSpread')}
             </Text>
             <Text component="span" fw={700} size="sm" lh={1.25}>
-              {shown('length', forSizes(display), stats.extremeSpread?.length ?? 0)}
+              {shown('length', forSizes(display, stats.measured), stats.extremeSpread?.length ?? 0)}
             </Text>
           </span>
         </OptionButton>
@@ -361,7 +361,7 @@ function Compared(): ReactElement {
 function CompareTable(): ReactElement {
   const t = useText()
   const { display } = useSettings()
-  const { units, language } = forSizes(display)
+  const { units, language } = forSizes(display, stats.measured)
   const text = (metres: number) => formatQuantity('length', units, metres, language)
   const [a, b] = setups
   return (

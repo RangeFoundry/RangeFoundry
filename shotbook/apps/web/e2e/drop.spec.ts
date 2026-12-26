@@ -1,7 +1,17 @@
 /** Photos dropped on the window, and the field that picks one. */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { type CDPSession, expect, type Page, type TestInfo, test } from '@playwright/test'
-import { fixture, goTo, openOldFile, openSetup, openShotForm, readQuestion, start, startSession } from './app.ts'
+import {
+  fillPlace,
+  fixture,
+  goTo,
+  openOldFile,
+  openSetup,
+  openShotForm,
+  readQuestion,
+  start,
+  startSession,
+} from './app.ts'
 import { facePhoto } from './photos.ts'
 
 const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
@@ -48,7 +58,6 @@ function textFile(info: TestInfo): string {
 async function openEmptyGroup(page: Page): Promise<void> {
   await start(page)
   await startSession(page)
-  await page.getByRole('button', { name: 'Add group' }).click()
   // the session has that button too
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible()
@@ -87,7 +96,6 @@ test('a mouse is told that a photo can be dropped, at the start and for another 
   await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible()
   await expect(page.getByText('or drop it here')).toHaveCount(mouse ? 1 : 0)
   await startSession(page)
-  await page.getByRole('button', { name: 'Add group' }).click()
   // the session has that button too
   await expect(page.getByRole('heading', { name: / Group \d+$/, level: 1 })).toBeVisible()
   const chooser = page.waitForEvent('filechooser')
@@ -129,6 +137,8 @@ test('a wrong file or several get a message, and no drop leaves the app', async 
   await expect(page.getByText('Drop one photo at a time.')).toBeVisible()
   await expect(page.getByText(/^This file is no photo/)).toHaveCount(0)
   expect(page.url()).toBe(group)
+  // one with nothing in it would go
+  await fillPlace(page, 'North range')
   // a session file on the Sessions screen is no photo either, and other screens take nothing
   await goTo(page, 'Sessions')
   await dropHere(page, fixture)

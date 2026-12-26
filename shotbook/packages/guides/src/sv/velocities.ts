@@ -5,7 +5,7 @@ export const velocities: Guide = {
   steps: [
     {
       text: 'Öppna din träffbild.',
-      note: 'Har du ingen än? Tryck på {sessions.withoutPhoto} och sedan på {session.addGroup}. Har du redan pass på telefonen finns {sessions.withoutPhoto} i menyn ⋮.',
+      note: 'Har du ingen än? Tryck på {sessions.withoutPhoto}. Har du redan pass på telefonen finns {sessions.withoutPhoto} i menyn ⋮.',
     },
     {
       text: 'Rulla ner, tryck på {velocities.title} och sedan på {import.action}.',

@@ -13,16 +13,16 @@ import { VelocityImport } from './VelocityImport.tsx'
 
 const adding = (added: readonly Reading[]) => (g: Group) => withVelocities(g, [...(g.velocities ?? []), ...added])
 
-/** How many there are, their mean and their spread. */
+/** How many count, their mean and their spread; while none does, how many there are. */
 function useLine(velocities: readonly Reading[], { velocity: v }: GroupStats): string {
   const t = useText()
   const { display } = useSettings()
   if (velocities.length === 0) return ''
   if (!v) return t('count.velocities', { n: velocities.length })
   const mean = shown('velocity', display, v.mean)
-  if (v.standardDeviation === undefined) return `${t('count.velocities', { n: velocities.length })} · ${mean}`
+  if (v.standardDeviation === undefined) return `${t('count.velocities', { n: v.count })} · ${mean}`
   const sd = shownTo('velocity', display, v.standardDeviation, 1)
-  return t('velocities.line', { n: velocities.length, mean, sd })
+  return t('velocities.line', { n: v.count, mean, sd })
 }
 
 export function Velocities(props: {

@@ -6,7 +6,7 @@ import {
   type Quantity,
   type UnitSystem,
 } from '@rangefoundry/locale-format'
-import type { RingScore, Score } from '@rangefoundry/session-stats'
+import { isMeasured, type RingScore, type Score } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { parseNumber } from '@rangefoundry/units'
 
@@ -33,11 +33,23 @@ export const shownPair = (q: Quantity, d: Display, a: number, b: number): string
 export const shownTo = (q: Quantity, d: Display, si: number, digits: number): string =>
   `${formatNumber(d.units[q].fromSi(si), digits, d.language)} ${d.units[q].symbol}`
 
-/** `d` for the size of a group: inches to 3 decimals, as holes cannot be measured finer. */
-export const forSizes = (d: Display): Display => ({
+/** `d` for the size of a group: inches to 3 decimals, as holes cannot be measured finer; with `measured` shots one decimal less, 0.1 mm or 0.01 in, as a photo or a tap gives no more. */
+export const forSizes = (d: Display, measured = false): Display => ({
   ...d,
-  units: { ...d.units, length: { ...d.units.length, decimals: Math.min(3, d.units.length.decimals) } },
+  units: {
+    ...d.units,
+    length: { ...d.units.length, decimals: Math.min(3, d.units.length.decimals) - (measured ? 1 : 0) },
+  },
 })
+
+/** `d` for the place `p` of a shot: a typed one as it was typed. */
+export const forPlace = (d: Display, p: { x: number; y: number }): Display => (isMeasured(p) ? forSizes(d, true) : d)
+
+/** `text` with each unit beside its number and each dot beside what it follows, where the line breaks. */
+export const unbroken = (text: string): string => text.replaceAll(/(?<=\d) (?=\p{L})| (?=·)/gu, '\u00a0')
+
+/** What parts a name from what is said of it: in French with a space before it. */
+export const colon = ({ language }: Pick<Translate, 'language'>): string => (language === 'fr' ? '\u00a0: ' : ': ')
 
 /** The text of a change with its sign: "+1.20", "−0.50", "0.00". */
 export const signed = (text: string): string =>
@@ -51,10 +63,26 @@ export const bullName = ({ number, sighter }: { number: number; sighter: boolean
 export const shownAngle = (degrees: number, language: string): string =>
   `${plainNumber(Number(degrees.toFixed(1)), language)}°`.replace('-', '−')
 
-/** Where a point is from the centre, in words: "4.00 mm right, 6.00 mm up". */
-export function shownPlace(p: { x: number; y: number }, d: Display, t: Translate): string {
+/** Where a point is from the centre, in words: "4.00 mm right, 6.00 mm high". */
+export function shownPlace(p: { x: number; y: number }, display: Display, t: Translate): string {
+  const d = forPlace(display, p)
   const side = t(p.x < 0 ? 'place.left' : 'place.right', { length: shown('length', d, Math.abs(p.x)) })
   return `${side}, ${t(p.y < 0 ? 'place.down' : 'place.up', { length: shown('length', d, Math.abs(p.y)) })}`
+}
+
+/** How far a group lies from its aim, in words, without a side that shows as nothing: "6.9 mm high, 2.1 mm left". */
+export function shownOffset(
+  q: 'length' | 'correction',
+  d: Display,
+  at: { x: number; y: number },
+  t: Translate,
+): string {
+  const side = (x: number, less: 'place.down' | 'place.left', more: 'place.up' | 'place.right') => {
+    const length = shown(q, d, Math.abs(x))
+    return /[1-9]/.test(length) ? [t(x < 0 ? less : more, { length })] : []
+  }
+  const sides = [...side(at.y, 'place.down', 'place.up'), ...side(at.x, 'place.left', 'place.right')]
+  return sides.join(', ') || shown(q, d, 0)
 }
 
 /** A score: with its tenth on a decimal face (`tenths`), else whole. */

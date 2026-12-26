@@ -3,7 +3,7 @@ import { formatQuantity } from '@rangefoundry/locale-format'
 import { fewForEllipse, type GroupStats } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
-import { type Display, forSizes, shown, shownPair } from './format.ts'
+import { type Display, forSizes, shown, shownOffset, shownPair, unbroken } from './format.ts'
 import { Cased, type OverlayKey, overlayLines } from './GroupOverlay.tsx'
 import { useText } from './text.ts'
 
@@ -29,15 +29,15 @@ const colourOf = (key: OverlayKey) => lines[key]?.colour ?? 'var(--mantine-prima
 
 /** The values that have a line, in the units of the user. */
 function valuesOf(g: GroupStats, display: Display, t: Translate) {
-  const d = forSizes(display)
+  const d = forSizes(display, g.measured)
   const length = (size: { length: number } | undefined) => (size ? shown('length', d, size.length) : '–')
   const pair = (a: number | undefined, b: number | undefined) =>
     a === undefined || b === undefined ? '–' : shownPair('length', d, a, b)
   const e = g.shape?.ellipse
-  const place = g.aimOffset && g.aimOffset.compass !== 'centre' ? ` ${t(`compass.${g.aimOffset.compass}`)}` : ''
+  const { dx, dy } = g.aimOffset ?? {}
   return [
     ['extremeSpread', t('stat.extremeSpread'), length(g.extremeSpread)],
-    ['offset', t('stat.offset'), `${length(g.aimOffset?.distance)}${place}`],
+    ['offset', t('stat.offset'), dx && dy ? shownOffset('length', d, { x: dx.length, y: dy.length }, t) : '–'],
     ['cep', t('stat.cep'), length(g.cep)],
     ['meanRadius', t('stat.meanRadius'), length(g.meanRadius)],
     ['size', t('stat.size'), pair(g.width?.length, g.height?.length)],
@@ -137,7 +137,7 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
                 <Sample of={key} />
               </span>
               <Text component="span" display="block" fw={700} size="sm" lh={1.25} data-stat-value>
-                {value}
+                {unbroken(value)}
               </Text>
             </span>
           </OptionButton>

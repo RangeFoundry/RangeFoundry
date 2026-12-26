@@ -86,8 +86,8 @@ describe('TargetView', () => {
     const { container } = render(<TargetView label="Target" display={metric} face={face} shots={shots} />)
     // black, three ring lines and the inner ten
     expect(container.querySelectorAll('ellipse')).toHaveLength(5)
-    expect(screen.getByRole('img', { name: 'Shot 1: 5.00 mm right, 3.00 mm down' })).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Shot 2: 2.00 mm left, 4.00 mm up, excluded, cold bore' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Shot 1: 5.00 mm right, 3.00 mm low' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Shot 2: 2.00 mm left, 4.00 mm high, excluded, cold bore' })).toBeTruthy()
     expect(screen.queryAllByRole('button', { name: /^Shot/ })).toHaveLength(0)
   })
 
@@ -256,8 +256,8 @@ describe('a shot on the TargetView', () => {
     )
     const { rerender } = render(view('add'))
     expect(screen.getAllByRole('button', { name: /^Shot/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Shot 1: 5.00 mm right, 3.00 mm down',
-      'Shot 2: 2.00 mm left, 4.00 mm up, excluded, cold bore',
+      'Shot 1: 5.00 mm right, 3.00 mm low',
+      'Shot 2: 2.00 mm left, 4.00 mm high, excluded, cold bore',
     ])
     // the marks are at (109.3, 105.6) and (96.3, 92.6) px, 2.5 px in radius
     tap(111, 106)
@@ -647,7 +647,7 @@ describe('the keys of the TargetView', () => {
       <TargetView label="Target" display={metric} face={face} shots={shots} aim={aim} mode="aim" onSetAim={onSetAim} />,
     )
     expect(container.querySelectorAll('svg [tabindex="0"]')).toHaveLength(1)
-    screen.getByRole('button', { name: 'Point of aim: 2.00 mm right, 0.00 mm up' }).focus()
+    screen.getByRole('button', { name: 'Point of aim: 2.00 mm right, 0.00 mm high' }).focus()
     press('ArrowLeft')
     expect(onSetAim.mock.lastCall?.[0].x).toBeCloseTo(0.0019, 12)
     press('ArrowUp', { shiftKey: true })
@@ -1086,9 +1086,9 @@ describe('the bulls of the TargetView', () => {
   it('names the bull of each shot and counts from its middle', () => {
     render(<TargetView label="Target" display={metric} face={z18} shots={three} />)
     expect(screen.getAllByRole('img', { name: /^Shot/ }).map((s) => s.getAttribute('aria-label'))).toEqual([
-      'Shot 1 on bull 3: 2.00 mm right, 3.00 mm down',
-      'Shot 2 on sighting bull 1: 0.00 mm right, 0.00 mm up, sighter',
-      'Shot 3 on bull 17: 1.00 mm right, 1.00 mm up',
+      'Shot 1 on bull 3: 2.00 mm right, 3.00 mm low',
+      'Shot 2 on sighting bull 1: 0.00 mm right, 0.00 mm high, sighter',
+      'Shot 3 on bull 17: 1.00 mm right, 1.00 mm high',
     ])
   })
 

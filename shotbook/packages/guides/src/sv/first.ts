@@ -57,6 +57,6 @@ export const first: Guide = {
     '**Det finns en markering men ingen träff.** Välj {delete} och tryck sedan på markeringen.',
     '**Ingen tavla hittades.** Tryck på {setup.face}, välj din och tryck på {scale.fitFace}.',
     '**Din tavla passar inte, eller finns inte i listan.** Använd {scale.twoPoints}: tryck på båda ändarna av en sträcka du känner till, till exempel en papperskant, och sedan på din riktpunkt. Skriv avståndet och tryck på {scale.use}.',
-    '**Du har inget foto.** Tryck på {sessions.withoutPhoto} och {session.addGroup}, sedan på platsen för varje skott. Har du redan pass på telefonen finns {sessions.withoutPhoto} i menyn ⋮.',
+    '**Du har inget foto.** Tryck på {sessions.withoutPhoto}, sedan på platsen för varje skott. Har du redan pass på telefonen finns {sessions.withoutPhoto} i menyn ⋮.',
   ],
 }

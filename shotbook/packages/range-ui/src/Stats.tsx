@@ -12,16 +12,9 @@ import {
 } from '@rangefoundry/session-stats'
 import type { TextKey, Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
-import { type Display, forSizes, isX, scoreTexts, shown, shownPair, shownTo } from './format.ts'
+import { type Display, forSizes, isX, scoreTexts, shown, shownOffset, shownPair, shownTo, unbroken } from './format.ts'
+import type { GroupStatKey, VelocityStatKey } from './stat-keys.ts'
 import { useText } from './text.ts'
-
-/** The values of {@link GroupStats}, in order. */
-export const groupStatKeys = ['shots', 'score', 'extremeSpread', 'meanRadius', 'cep', 'size', 'offset'] as const
-export type GroupStatKey = (typeof groupStatKeys)[number]
-
-/** The values of {@link VelocityStats}, in order. */
-export const velocityStatKeys = ['velocityMean', 'velocitySd', 'velocityEs'] as const
-export type VelocityStatKey = (typeof velocityStatKeys)[number]
 
 /** Which values to show, and the pins that choose them for a strip. */
 export interface PinProps<K extends string> {
@@ -42,6 +35,8 @@ interface CellData<K extends string> {
   /** Small and in brackets beside the value, also in the strip. */
   beside?: string | undefined
   sub?: ReactNode
+  /** Its text takes two columns of the grid. */
+  wide?: boolean
 }
 
 const pinIcon = (
@@ -50,12 +45,21 @@ const pinIcon = (
   </svg>
 )
 
+/** A text with its units kept beside their numbers. */
+const lined = (text: ReactNode) => (typeof text === 'string' ? unbroken(text) : text)
+
 /** One value: a small label, the value, and a second line; a pin toggle when pins are on. */
 function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinProps<K> }): ReactElement {
   const t = useText()
   const on = pins.pinned?.includes(cell.key) ?? false
   return (
-    <Group gap={4} wrap="nowrap" align="start" {...(!pins.show && { miw: 0 })}>
+    <Group
+      gap={4}
+      wrap="nowrap"
+      align="start"
+      {...(!pins.show && { miw: 0 })}
+      {...(cell.wide && { style: { gridColumn: 'span 2' } })}
+    >
       {pins.onPin && !pins.show && (
         <ActionIcon
           variant={on ? 'light' : 'subtle'}
@@ -81,7 +85,7 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
             ...(pins.show ? { whiteSpace: 'nowrap' } : { overflowWrap: 'anywhere' }),
           }}
         >
-          {cell.value}
+          {lined(cell.value)}
           {cell.beside && (
             <Text span size="xs" fw={400} c="dimmed" display="inline-block">
               {`\u00a0(${cell.beside})`}
@@ -90,7 +94,7 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
         </Text>
         {!pins.show && cell.sub && (
           <Text data-stat-value size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-            {cell.sub}
+            {lined(cell.sub)}
           </Text>
         )}
       </Box>
@@ -248,11 +252,13 @@ function groupCells(
     },
     {
       key: 'offset',
+      wide: true,
       label: t('stat.offset'),
-      value: offset
-        ? `${length(offset.distance, d)} ${offset.compass === 'centre' ? '' : t(`compass.${offset.compass}`)}`
-        : none,
-      sub: angle(offset?.distance, d),
+      value: offset ? shownOffset('length', d, { x: offset.dx.length, y: offset.dy.length }, t) : none,
+      sub:
+        offset?.dx.angle !== undefined && offset.dy.angle !== undefined
+          ? shownOffset('correction', d, { x: offset.dx.angle, y: offset.dy.angle }, t)
+          : undefined,
     },
   ]
 }
@@ -285,7 +291,7 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
     ...pins
   } = props
   const t = useText()
-  const cells = groupCells(g, forSizes(d), t, score && scoreCell(score, props, t))
+  const cells = groupCells(g, forSizes(d, g.measured), t, score && scoreCell(score, props, t))
   if (pins.show) {
     const first = sizesMissing && cells.find((c) => c.key !== 'shots' && pins.show?.includes(c.key))
     return <Cells cells={cells.map((c) => (c === first ? { ...c, value: sizesMissing } : c))} pins={pins} />

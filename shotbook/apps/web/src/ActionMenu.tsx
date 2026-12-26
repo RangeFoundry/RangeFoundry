@@ -2,7 +2,7 @@
 import { type ActionIconProps, Button, Stack } from '@mantine/core'
 import { Sheet } from '@rangefoundry/range-ui'
 import { type ReactElement, type ReactNode, type Ref, useState } from 'react'
-import { MenuButton } from './ui.tsx'
+import { MenuButton, wrapping } from './ui.tsx'
 
 export interface Action {
   label: string
@@ -26,8 +26,10 @@ export function ActionSheet(props: {
         {actions.map((a) => (
           <Button
             key={a.label}
+            {...wrapping}
             variant="default"
             justify="flex-start"
+            ta="start"
             leftSection={a.icon}
             disabled={a.disabled ?? false}
             onClick={() => {

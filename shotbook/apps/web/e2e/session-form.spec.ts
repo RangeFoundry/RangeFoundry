@@ -9,12 +9,14 @@ import {
   fileAction,
   fixture,
   goTo,
+  groupAction,
   openDetails,
   openOldFile,
   pickList,
   readQuestion,
   saveFile,
   start,
+  startAtSession,
   startSession,
 } from './app.ts'
 
@@ -57,8 +59,7 @@ const small = (page: Page) =>
 
 test('a session without velocities shows no card for them', async ({ page }) => {
   await start(page)
-  await startSession(page)
-  await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible()
+  await startAtSession(page)
   await expect(page.getByText('All velocities')).toHaveCount(0)
 })
 
@@ -138,7 +139,7 @@ test('minus and plus, chips and the calendar fill in a session, all 44 px and by
 
 test('the distance is stepped to or typed, the one of the discipline comes first', async ({ page }) => {
   await start(page)
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await setup(page, 'Discipline').click()
   await page.getByRole('searchbox').fill('m1 carbine 25m')
@@ -162,7 +163,7 @@ test('the distance is stepped to or typed, the one of the discipline comes first
 
 test('a typed distance is kept when its sheet closes, and one that cannot be read asks first', async ({ page }) => {
   await start(page)
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await setup(page, 'Distance').click()
   const sheet = page.getByRole('dialog', { name: 'Distance' })
@@ -191,7 +192,7 @@ test('a distance may be typed with its unit, and a text that is none asks also w
   page,
 }) => {
   await start(page)
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await setup(page, 'Distance').click()
   const sheet = page.getByRole('dialog', { name: 'Distance' })
@@ -347,13 +348,13 @@ const storedNames = (page: Page) =>
 for (const way of ['Back', 'a reload', 'a hidden page'] as const)
   test(`a name that is still being typed survives ${way}`, async ({ page }) => {
     await start(page)
-    await startSession(page)
+    await startAtSession(page)
     await page.getByRole('button', { name: 'Rename session' }).click()
     const field = page.getByRole('textbox', { name: 'Name', exact: true })
     await field.pressSequentially('Club final')
     if (way === 'Back') {
       await page.goBack()
-      await page.getByRole('link', { name: /Club final/ }).click()
+      await groupAction(page, 'Show session')
     } else {
       // the field keeps the focus: what is stored was stored while it was typed
       await expect(field).toBeFocused()
@@ -410,7 +411,7 @@ test('a name shows in the list, the group, Compare and beside its date, a long o
   await page.keyboard.press('Escape')
   await goTo(page, 'Sessions')
   expect(JSON.parse(await saveFile(page)).sessions[0].name).toBe(long)
-  await startSession(page)
+  await startAtSession(page)
   await page.getByRole('button', { name: 'Rename session' }).click()
   await field.pressSequentially('m'.repeat(105))
   await expect(field).toHaveValue('m'.repeat(100))
@@ -437,7 +438,7 @@ test('at 200 % text size the numbers between minus and plus are read, and nothin
 }) => {
   await start(page)
   await doubleText(page)
-  await startSession(page)
+  await startAtSession(page)
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 })
     await openDetails(page)

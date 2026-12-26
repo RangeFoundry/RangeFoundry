@@ -503,7 +503,7 @@ test('a hole on a bull of a moving target lies on the drawn bull, on aim', async
   expect(shot.x).toBeGreaterThan(face.x)
   expect(shot.x + shot.width).toBeLessThan(face.x + face.width / 2)
   const values = await openValues(page)
-  await expect(values.getByText('From aim').first().locator('..')).toContainText(/From aim\s*0\.\d\d mm/)
+  await expect(values.getByText('From aim').first().locator('..')).toContainText(/From aim\s*0\.\d mm/)
   const [saved] = await savedShots(page)
   expect(Math.hypot((saved?.x ?? 0) + 70, saved?.y ?? 0)).toBeLessThan(1)
 })

@@ -1,7 +1,16 @@
 import { ActionIcon, Box, Button, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
-import { CompareGrid, type Overlay, type Subject, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
+import {
+  CompareGrid,
+  colon,
+  forCompared,
+  type Overlay,
+  type Subject,
+  SubjectMark,
+  TargetView,
+  useText,
+} from '@rangefoundry/range-ui'
 import {
   type CompareItem,
   type CompareKind,
@@ -34,7 +43,7 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
     <SimpleGrid component="ul" cols={{ base: 1, sm: 2 }} spacing={4} p={0} m={0} style={{ listStyle: 'none' }}>
       {chosen.map((item, i) => {
         const { name, where } = itemText(item, t)
-        const label = `${letters[i]}: ${name}`
+        const label = `${letters[i]}${colon(t)}${name}`
         return (
           <Paper key={item.id} component="li" withBorder radius="md" pl="sm" className="compare-pick">
             <SubjectMark index={i} />
@@ -93,7 +102,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
   const overlays: Overlay[] = chosen.map((c, i) => {
     const { name, where } = itemText(c, t)
     return {
-      label: `${letters[i]}: ${[name, where].filter(Boolean).join(' · ')}`,
+      label: `${letters[i]}${colon(t)}${[name, where].filter(Boolean).join(' · ')}`,
       letter: letters[i],
       shots: [],
       ...parts[i],
@@ -104,7 +113,12 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
       <Title order={2} size="h4" mb="xs">
         {t('compare.aboutCentre')}
       </Title>
-      <TargetView label={t('compare.target')} display={display} overlays={overlays} angleAt={distance} />
+      <TargetView
+        label={t('compare.target')}
+        display={forCompared(display, subjects)}
+        overlays={overlays}
+        angleAt={distance}
+      />
     </>
   )
   return (
@@ -121,7 +135,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
           (groups, i) =>
             groups.length > 0 && (
               <Text key={letters[i]} fw={700} mb="xs">
-                {letters[i]}, {groups.map((g) => g.name || t('group.unnamed')).join(', ')}: {t('stat.failed')}
+                {`${letters[i]}, ${groups.map((g) => g.name || t('group.unnamed')).join(', ')}${colon(t)}${t('stat.failed')}`}
               </Text>
             ),
         )}
@@ -160,20 +174,15 @@ function Pairs({ pairs, onPick }: { pairs: readonly Pair[]; onPick: (ids: string
             {items.map((item, i) => {
               const { name } = itemText(item, t)
               const [day, title] = [itemDay(item, t), shownName(item.session)]
-              const more = [item.group && title, item.session.place].filter(Boolean)
+              const more = [!isOneSession && name !== day && day, item.group && title, item.session.place]
               return (
                 <span key={item.id} className="compare-pair-side">
                   <SubjectMark index={i} />
-                  <Text component="span" truncate lh={1.3} fw={700}>
-                    {`${letters[i]}: ${name}`}
+                  {/* the day tells the two apart, so so the text breaks; only what stands last is cut */}
+                  <Text component="span" lineClamp={3} lh={1.3}>
+                    <b>{`${letters[i]}${colon(t)}${name}`}</b>
+                    {more.map((part) => part && `, ${part}`)}
                   </Text>
-                  {/* the day tells the two apart, so it is never cut; what follows gives way first. The spaces are for who hears or copies the line */}{' '}
-                  {!isOneSession && name !== day && <span className="compare-pair-day">· {day}</span>}{' '}
-                  {more.length > 0 && (
-                    <Text component="span" truncate lh={1.3} className="compare-pair-more">
-                      · {more.join(' · ')}
-                    </Text>
-                  )}
                 </span>
               )
             })}

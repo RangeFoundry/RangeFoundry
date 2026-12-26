@@ -11,11 +11,11 @@ export const data: Guide = {
     },
     {
       text: 'Öffne Shotbook auf einem anderen Gerät, tippe auf {file.open} und wähle diese Datei.',
-      note: '**Eine Datei mit mehreren Sitzungen ersetzt die auf dem Gerät,** sichere diese also vorher. Hast du auf dem Telefon schon Sitzungen, findest du auch {file.open} im Menü ⋮.',
+      note: '**Eine Datei mit mehreren Sitzungen ersetzt die auf dem Gerät,** speichere diese also vorher. Hast du auf dem Telefon schon Sitzungen, findest du auch {file.open} im Menü ⋮.',
       pictures: [{ name: 'transfer' }],
     },
     {
-      text: 'Willst du nur eine Sitzung sichern, tippe daneben auf ⋮ und dann auf {session.saveFile}.',
+      text: 'Willst du nur eine Sitzung speichern, tippe daneben auf ⋮ und dann auf {session.saveFile}.',
       note: 'Am Computer ist das der Pfeil ↓ daneben. Öffnest du auf dem anderen Gerät mit {file.open} eine Datei mit nur einer Sitzung, kommt sie zu den Sitzungen dort hinzu.',
       pictures: [{ name: 'session' }],
     },
@@ -36,7 +36,7 @@ export const data: Guide = {
   },
   trouble: [
     '{save.notSaved} **steht oben.** Tippe auf {save.toFile}, bevor du die Seite schließt.',
-    '**Du nutzt ein privates Fenster oder einen Browser, der Websitedaten blockiert.** Dort bleibt nichts gespeichert. Sichere eine Datei, bevor du das Fenster schließt.',
-    '**Du willst die Browserdaten löschen.** Damit sind auch deine Sitzungen weg. Sichere vorher eine Datei.',
+    '**Du nutzt ein privates Fenster oder einen Browser, der Websitedaten blockiert.** Dort bleibt nichts gespeichert. Speichere eine Datei, bevor du das Fenster schließt.',
+    '**Du willst die Browserdaten löschen.** Damit sind auch deine Sitzungen weg. Speichere vorher eine Datei.',
   ],
 }

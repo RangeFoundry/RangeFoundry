@@ -60,7 +60,6 @@ test('the guide to velocities leads from a pasted column to mean and SD', async 
   await start(page)
   const { named, press } = await follow(page, 'Bring in velocities from your chronograph')
   await press('Start without a photo')
-  await press('Add group')
   named('Velocities')
   await openVelocities(page)
   await press('Import')

@@ -57,6 +57,6 @@ export const first: Guide = {
     '**Da ist eine Markierung, aber kein Loch.** Wähle {delete} und tippe auf die Markierung.',
     '**Es wurde keine Scheibe gefunden.** Tippe auf {setup.face}, wähle deine und tippe auf {scale.fitFace}.',
     '**Deine Scheibe passt nicht oder fehlt in der Liste.** Nimm {scale.twoPoints}: Tippe auf beide Enden einer Strecke, die du kennst, etwa einer Papierkante, dann auf deinen Haltepunkt. Gib den Abstand der Punkte ein und tippe auf {scale.use}.',
-    '**Du hast kein Foto.** Tippe auf {sessions.withoutPhoto} und {session.addGroup}, dann auf die Stelle jedes Schusses. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
+    '**Du hast kein Foto.** Tippe auf {sessions.withoutPhoto}, dann auf die Stelle jedes Schusses. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
   ],
 }

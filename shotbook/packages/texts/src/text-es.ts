@@ -444,7 +444,7 @@ export const es: Texts = {
   'stat.innerTens': { one: '{n} mosca', other: '{n} moscas' },
   'stat.innerHits': '{n} en la zona interior (*)',
   'stat.noVelocities': 'Sin velocidades',
-  'stat.range': '{low} a {high}',
+  'stat.range': 'probablemente de {low} a {high}',
   'stat.smallSample': 'Menos de 5 disparos: los tamaños son aproximados.',
   'stat.failed': 'Un valor es demasiado grande para calcular nada. Corrígelo o elimínalo.',
   'stat.readsLow':
@@ -456,6 +456,7 @@ export const es: Texts = {
   'stat.coldBore': 'Cañón frío, fuera de la serie: {velocities}',
   'score.none': 'Sin puntuación',
   'score.chooseFace': 'Elegir blanco',
+  'score.chooseCartridge': 'Elegir cartucho',
   'score.confirmFace': 'Confirmar blanco',
   'score.setDistance': 'Indicar distancia',
   'score.confirmDistance': 'Confirmar {distance}',

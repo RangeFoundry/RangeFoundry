@@ -119,6 +119,8 @@ export interface GroupStats extends VelocityPart {
   sighterCount: number
   /** Fewer than `smallSampleShots` included shots. */
   smallSample: boolean
+  /** Some included shot is {@link isMeasured}: the sizes are no finer than that one. */
+  measured?: boolean | undefined
   confidenceLevel: number
   extremeSpread?: Size | undefined
   meanRadius?: Size | undefined
@@ -166,6 +168,13 @@ export interface SessionStats extends VelocityPart {
   groups: GroupStats[]
   pooled: PooledStats
 }
+
+/** The steps in which a place is typed: 0.001 mm and 0.0001 in, m. */
+const typedSteps = [1e-6, 2.54e-6]
+
+/** Whether the place of a shot was measured on a photo or tapped, not typed: then it lies between the steps of a typed one. The file does not say it, and so groups of older files tell it too. */
+export const isMeasured = ({ x, y }: { x: number; y: number }): boolean =>
+  ![x, y].every((m) => typedSteps.some((step) => Math.abs(m / step - Math.round(m / step)) < 1e-3))
 
 const angular = (angle: number): Angular => ({
   angle: si(angle),
@@ -273,6 +282,7 @@ function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace
     excludedCount: g.excludedCount,
     sighterCount: group.shots.length - counted.shots.length,
     smallSample: g.shotCount < smallSampleShots,
+    measured: group.shots.some((s) => !s.excluded && isMeasured(s)),
     confidenceLevel,
     extremeSpread: at(g.extremeSpread),
     meanRadius: at(g.meanRadius),

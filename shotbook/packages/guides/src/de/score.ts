@@ -43,7 +43,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Shotbook fragt, ob es die Schüsse neu messen soll.** Du hast eine andere Scheibe gewählt als vorher. Wurden die Schüsse auf einem Foto nach den Ringen der alten Scheibe gemessen, stimmt die Wertung nicht mehr: Tippe auf {photo.again.action}. Ist das Foto nicht auf diesem Gerät, mach ein neues.',
-    '**Deine Scheibe fehlt in der Liste.** Tippe auf {setup.face}, dann auf {face.add}. Gib den Durchmesser der 10 ein, um wie viel er je Ring wächst, und den Durchmesser des Spiegels. Shotbook behält sie auf diesem Gerät und nimmt sie in die Dateien auf, die du sicherst.',
+    '**Deine Scheibe fehlt in der Liste.** Tippe auf {setup.face}, dann auf {face.add}. Gib den Durchmesser der 10 ein, um wie viel er je Ring wächst, und den Durchmesser des Spiegels. Shotbook behält sie auf diesem Gerät und nimmt sie in die Dateien auf, die du speicherst.',
     '**Shotbook zeigt keine Ringe.** Wähle eine Scheibe oder bestätige die vorgeschlagene. Bei manchen Scheiben musst du auch die {setup.distance} oder die {setup.discipline} angeben oder bestätigen. Für Geschwindigkeiten allein gibt es keine Ringe.',
     '**Die Lochgröße ist unbekannt.** Wähle dein Diabolo oder eine Patrone mit Geschossdurchmesser.',
   ],

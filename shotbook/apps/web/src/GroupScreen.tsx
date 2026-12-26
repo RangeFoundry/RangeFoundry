@@ -25,6 +25,7 @@ import {
   faceOpen,
   type GroupScoreResult,
   scoreOf,
+  smallSampleShots,
   statsOf,
 } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
@@ -52,7 +53,7 @@ import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
 import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
-import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
+import { CartridgePicker, DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
 import { updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useScoring } from './scoring.ts'
@@ -112,7 +113,10 @@ function useResult(session: Session, group: Group, suggested: Setup, marks: Mark
   const score = lacksFace ? noFace : scoreOf(group, scoring)
   return {
     // marks without a sure scale are counted, not measured
-    stats: { ...statsOf(group, scoring), ...(marks && { shotCount: marks.n }) },
+    stats: {
+      ...statsOf(group, scoring),
+      ...(marks && { shotCount: marks.n, smallSample: marks.n < smallSampleShots }),
+    },
     score,
     countsTenths: countsTenths(group, scoring),
     scores: score && !('issue' in score) ? score.score.shots : undefined,
@@ -490,16 +494,48 @@ function Replaces({ group, hasPhoto }: { group: Group; hasPhoto: boolean }): Rea
   )
 }
 
+/** The pinned values, with what the score lacks. */
+function Pinned({ s }: { s: ScreenState }): ReactElement {
+  const { session, group, open, set, result } = s
+  const { suggested } = s.suggest
+  const { stats, score, countsTenths: tenths, open: openPoints } = result
+  const t = useText()
+  return (
+    <PinnedStats
+      {...{ stats, score, countsTenths: tenths }}
+      isDraft={open.isOpen}
+      sizesMissing={open.marks?.checkScale && <CheckScale />}
+      scoreMissing={
+        <ScoreMissing {...{ session, group, suggested, set }} hasFace={score !== noFace} top={open.marks?.faces} />
+      }
+      chooseCartridge={
+        openPoints.includes('score.cartridgeOpen') && (
+          <CartridgePicker
+            place={{ session, group }}
+            value={undefined}
+            action={t('score.chooseCartridge')}
+            top={open.marks?.cartridges}
+            onChange={(id) => {
+              set({ cartridgeId: id })
+              // the button that opened it is gone
+              focusTitle()
+            }}
+          />
+        )
+      }
+    />
+  )
+}
+
 /** What the group was shot with, and its values. */
 function GroupTop({ s }: { s: ScreenState }): ReactElement {
-  const { session, group, own, open, again, changeSetup, kept, move, set, suggest, result } = s
+  const { session, group, own, open, again, changeSetup, kept, move, suggest } = s
   const { suggested, from, asksFace } = suggest
   const { side, low } = useGroupLayout()
   // turning the phone leaves an open list or sheet of the setup where it is
   const GroupsSetup = useSteady(side && !low) ? SetupBar : GroupSetup
   const offeredHere = useOffered()
   const t = useText()
-  const { stats, score, countsTenths: tenths } = result
   return (
     <div className="group-top">
       {side && <GroupNav session={session} groupId={group.id} />}
@@ -520,14 +556,7 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
           offered={offeredHere}
         />
       </Stack>
-      <PinnedStats
-        {...{ stats, score, countsTenths: tenths }}
-        isDraft={open.isOpen}
-        sizesMissing={open.marks?.checkScale && <CheckScale />}
-        scoreMissing={
-          <ScoreMissing {...{ session, group, suggested, set }} hasFace={score !== noFace} top={open.marks?.faces} />
-        }
-      />
+      <Pinned s={s} />
     </div>
   )
 }

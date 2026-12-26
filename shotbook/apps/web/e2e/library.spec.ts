@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { goTo, openDetails, start, startSession } from './app.ts'
+import { goTo, openDetails, start, startAtSession } from './app.ts'
 
 /** The filters: beside the list on the desktop, in a sheet on the phone. */
 async function openFilters(page: Page) {
@@ -138,7 +138,7 @@ test('says that the catalogue did not load, and loads it on a second try', async
   await expect(notice).toHaveCount(0)
 
   await goTo(page, 'Sessions')
-  await startSession(page)
+  await startAtSession(page)
   await expect(notice).toContainText('Your sessions are still on this device.')
   await openDetails(page, 'next')
   await expect(page.getByRole('button', { name: /^Cartridge.*Not loaded/ })).toBeDisabled()

@@ -3,7 +3,6 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
 import {
-  addGroup,
   chooseTool,
   closeSetup,
   doubleText,
@@ -226,7 +225,6 @@ test('what was typed for the session goes along to another one, in one step of U
 test('a photo in place of the shots starts with nothing to redo', async ({ page }) => {
   await start(page)
   await startSession(page)
-  await addGroup(page)
   await typeShots(page, ['3', '1'], ['4', '1'])
   await undo(page).click()
   await expect(redo(page)).toBeEnabled()
@@ -321,7 +319,6 @@ for (const engine of ['', ' @webkit'])
 
     await goTo(page, 'Sessions')
     await startSession(page)
-    await addGroup(page)
     await chooseTool(page, 'Add')
     await page.evaluate(() => scrollTo(0, 100))
     await page.waitForTimeout(300)
