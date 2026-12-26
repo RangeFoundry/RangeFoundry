@@ -10,6 +10,8 @@ describe('readVelocityList', () => {
     ['810, 815, 808', 'de', [810, 815, 808]],
     ['810,815,808', 'de', [810, 815, 808]],
     ['810,5;815.5', 'de', [810.5, 815.5]],
+    ['810 m/s\n815.5 m/s', 'en', [810, 815.5]],
+    ['810 M/S, 815,5 m/s; 808', 'de', [810, 815.5, 808]],
     [' \n', 'en', []],
   ])('reads %j in %s, in order', (text, language, values) => {
     expect(readVelocityList(text, language, 'm/s')).toEqual({ values })
@@ -31,6 +33,7 @@ describe('readVelocityList', () => {
     ['810815', 'en', '810815'],
     ['810 fast', 'en', 'fast'],
     ['810 2660fps', 'en', '2660fps'],
+    ['810 2660 fps', 'en', '2660fps'],
     ['810 -815', 'en', '-815'],
     ['0', 'en', '0'],
   ])('refuses %j in %s and names what it cannot read', (text, language, unread) => {

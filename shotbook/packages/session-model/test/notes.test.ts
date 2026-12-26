@@ -41,6 +41,11 @@ describe('the notes used before', () => {
     expect(usedNotes([session('2026-01-01', `${longest}; ${longer}`)])).toEqual([longest])
   })
 
+  it('come back as written in the session of a day that was made last', () => {
+    const [first, last] = [session('2026-01-01', 'warm barrel'), session('2026-01-01', 'Warm barrel')]
+    expect(usedNotes([first, last])).toEqual(['Warm barrel'])
+  })
+
   it('count less the longer ago they were used', () => {
     const between = Array.from({ length: 30 }, (_, i) => session(`2024-01-${String(i + 1).padStart(2, '0')}`))
     const old = ['2020-01-01', '2020-01-02'].map((d) => session(d, 'Old mount'))

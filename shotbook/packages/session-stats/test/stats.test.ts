@@ -508,6 +508,25 @@ describe('groupStats on every catalogue face with several bulls', () => {
   })
 })
 
+describe('groupStats on a sheet without a bull in its middle', () => {
+  // the middle of these sheets lies inside the rings of the bulls beside it
+  it.each(['wbsf-rimfire', 'wrabf-50m', 'wrabf-25m'])('measures shots of %s from the bull they score on', (id) => {
+    const face = findById(faces, id)
+    const [bull] = (face?.bulls ?? []).toSorted(
+      (a, b) => Math.hypot(a.x.value, a.y.value) - Math.hypot(b.x.value, b.y.value),
+    )
+    if (!face || !bull) throw new Error(`no bulls on ${id}`)
+    const from = (part: number) => ({ x: mm(bull.x.value * part), y: mm(bull.y.value * part) })
+    const g: Group = { id: 'g', name: 'g', faceId: id, aim: from(0), shots: [from(1), from(0.4)] }
+    const scored = groupScore(g, face, { bullet: mm(5.6) })
+    if ('issue' in scored) throw new Error(scored.issue.code)
+    expect(scored.score.shots[1]?.value).toBeGreaterThan(0)
+    expect(scored.score.shots[1]?.bull).toBe(scored.score.shots[0]?.bull)
+    const { extremeSpread } = groupStats(g, undefined, face)
+    expect(extremeSpread?.length).toBeCloseTo(mm(0.6 * Math.hypot(bull.x.value, bull.y.value)), 12)
+  })
+})
+
 describe('groupScore', () => {
   const face = findById(faces, 'issf-10m-air-rifle')
   if (!face) throw new Error('face issf-10m-air-rifle missing from the catalogue')

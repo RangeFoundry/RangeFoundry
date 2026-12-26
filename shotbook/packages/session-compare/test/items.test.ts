@@ -49,7 +49,7 @@ it('numbers the sessions that would read the same: one day, one name, one place'
     sameDay('5', { name: ' ' }),
   ]
   const nthOf = (kind: 'groups' | 'sessions') => itemsOf({ ...file, sessions }, kind).map((i) => i.nth)
-  expect(nthOf('sessions')).toEqual([1, undefined, 2, undefined, 3])
+  expect(nthOf('sessions')).toEqual([3, undefined, 2, undefined, 1])
   expect(nthOf('groups')).toEqual(nthOf('sessions'))
   expect(itemsOf(file, 'groups').map((i) => i.nth)).toEqual([undefined, undefined, undefined])
 })

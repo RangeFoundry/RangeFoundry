@@ -59,6 +59,12 @@ describe('SessionList', () => {
     expect(within(links[1] as HTMLElement).getByText('1 group · 1 shot')).toBeTruthy()
   })
 
+  it('lists of one day the session made last first', () => {
+    const sessions = [session('first', '2026-05-01'), session('last', '2026-05-01'), session('older', '2026-04-01')]
+    render(<SessionList sessions={sessions} display={metric} href={({ id }) => id} />)
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['last', 'first', 'older'])
+  })
+
   it('counts velocities apart from shots', () => {
     const groups = [
       {
