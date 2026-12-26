@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { type Setup, shares } from './simulation.ts'
 
-vi.setConfig({ testTimeout: 30_000 })
+// the sessions of 4 groups take over 30 s on a shared runner
+vi.setConfig({ testTimeout: 120_000 })
 
 const setups = (counts: readonly number[], all: Partial<Setup> = {}): Setup[] =>
   counts.map((shots) => ({ shots, ...all }))
