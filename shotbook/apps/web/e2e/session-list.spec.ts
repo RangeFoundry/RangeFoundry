@@ -78,6 +78,7 @@ test('on a phone the other actions are in a menu, and the first session is near 
     'Open file',
     'Save file',
     'Save shots as CSV',
+    'Print',
   ])
   // once it has faded in
   await readQuestion(page)

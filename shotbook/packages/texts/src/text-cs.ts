@@ -315,6 +315,8 @@ export const cs: Texts = {
   'group.statistics': 'Všechny hodnoty',
 
   'result.picture': 'Výsledek jako obrázek',
+  print: 'Vytisknout',
+  'print.photo': 'Také vaše fotka se značkami',
   'result.show': 'Zobrazit na obrázku',
   'result.share': 'Sdílet výsledek',
   'result.save': 'Uložit obrázek',
@@ -671,6 +673,7 @@ export const cs: Texts = {
   'face.save': 'Uložit terč',
   'face.disciplines': 'Disciplíny střílené na tento terč',
   'face.noDisciplines': 'Žádná disciplína v katalogu se na tento terč nestřílí.',
+  'face.notTrueSize': 'Není ve skutečné velikosti: tato stránka není terč ke střelbě.',
   'face.ring': 'Kruh',
   'face.ringWidth': 'Šířka',
   'face.ringHeight': 'Výška',
@@ -695,6 +698,7 @@ export const cs: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Také: {names}',
   'cartridge.sideView': 'Boční pohled na {name}',
+  'cartridge.cip': 'Rozměry z listu C.I.P., tabulka {table}.',
   'cartridge.saami': 'Rozměry podle SAAMI, americké normy pro náboje.',
   'cartridge.maker': 'Náboj jednoho výrobce. Jeho rozměry nepocházejí z normy.',
   'cartridge.wildcat': 'Wildcat: jeho nábojnice se vyrábí z nábojnice jiného náboje. Žádná norma jeho rozměry neuvádí.',
@@ -789,7 +793,7 @@ export const cs: Texts = {
   'licences.info': 'Níže jsou licence všeho, co tato aplikace obsahuje, v angličtině.',
   'licences.notLoaded': 'Licence se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
   'licences.notAffiliated':
-    'Shotbook není nijak spojen s C.I.P., SAAMI ani se svazy a není jimi schválen ani doporučen.',
+    'Shotbook není nijak spojen s C.I.P., SAAMI, výrobci nábojů ani se svazy a není jimi schválen ani doporučen.',
   'settings.source': 'Zdrojový kód',
   'settings.support': 'Podpořit projekt',
 

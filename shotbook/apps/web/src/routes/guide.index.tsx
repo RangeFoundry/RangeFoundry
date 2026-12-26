@@ -6,7 +6,7 @@ import { createFileRoute, Link, Navigate, useLocation } from '@tanstack/react-ro
 import type { ReactElement } from 'react'
 import { GuideCard } from '../guide-parts.tsx'
 import { Drawn } from '../guide-pictures.tsx'
-import { Icon, PageHead } from '../ui.tsx'
+import { Icon, PageHead, PrintButton } from '../ui.tsx'
 
 export const Route = createFileRoute('/guide/')({ component: GuideList })
 
@@ -33,7 +33,7 @@ function GuideList(): ReactElement {
   if (guide) return <Navigate to="/guide/$guide" params={{ guide }} replace />
   return (
     <Box maw={1000}>
-      <PageHead title={t('guide.title')} />
+      <PageHead title={t('guide.title')} actions={<PrintButton of={{ screen: t('guide.title') }} />} />
       <Title order={2} size="h4" mb="xs">
         {labels.start}
       </Title>

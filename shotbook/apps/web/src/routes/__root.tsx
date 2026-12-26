@@ -5,7 +5,9 @@ import { type ReactElement, useEffect, useLayoutEffect, useRef, useState } from 
 import { useBlankSessions } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
 import { CatalogueNotice } from '../CatalogueState.tsx'
+import { ErrorPage } from '../ErrorPage.tsx'
 import { InstallButton } from '../InstallButton.tsx'
+import { LegalLinks } from '../LegalLinks.tsx'
 import { useLow } from '../layout.ts'
 import { LaunchedFile, OpenQuestion } from '../OpenFile.tsx'
 import { startOffline } from '../offline.ts'
@@ -13,7 +15,16 @@ import { SaveNotices, SaveStatus } from '../SaveNotices.tsx'
 import { ThemeSwitch } from '../Theme.tsx'
 import { AnchorLink, Icon, PageHead } from '../ui.tsx'
 
-export const Route = createRootRoute({ component: Root, notFoundComponent: NotFound })
+export const Route = createRootRoute({
+  component: Root,
+  notFoundComponent: NotFound,
+  // in place of the frame, whose links are gone with it
+  errorComponent: (props) => (
+    <ErrorPage {...props}>
+      <LegalLinks />
+    </ErrorPage>
+  ),
+})
 
 const places = [
   {
@@ -198,6 +209,9 @@ function Root(): ReactElement {
             </Center>
           )}
         </Box>
+        <LegalLinks className="legal-foot" />
+        {/* for the bar of a screen, over the bottom one */}
+        <div className="action-bar-room" />
       </AppShell.Main>
       {!low && (
         <AppShell.Footer hiddenFrom="sm">

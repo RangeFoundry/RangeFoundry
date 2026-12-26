@@ -314,6 +314,8 @@ export const es: Texts = {
   'group.statistics': 'Todos los valores',
 
   'result.picture': 'Resultado como imagen',
+  print: 'Imprimir',
+  'print.photo': 'También tu foto con las marcas',
   'result.show': 'Mostrar en la imagen',
   'result.share': 'Compartir resultado',
   'result.save': 'Guardar imagen',
@@ -645,6 +647,7 @@ export const es: Texts = {
   'face.save': 'Guardar blanco',
   'face.disciplines': 'Disciplinas con este blanco',
   'face.noDisciplines': 'Ninguna disciplina del catálogo usa este blanco.',
+  'face.notTrueSize': 'No está a tamaño real: esta página no es un blanco para disparar.',
   'face.ring': 'Zona',
   'face.ringWidth': 'Anchura',
   'face.ringHeight': 'Altura',
@@ -669,6 +672,7 @@ export const es: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'También: {names}',
   'cartridge.sideView': 'Vista lateral de {name}',
+  'cartridge.cip': 'Dimensiones de la ficha C.I.P., tabla {table}.',
   'cartridge.saami': 'Dimensiones de la SAAMI, la norma estadounidense de cartuchos.',
   'cartridge.maker': 'Un cartucho de un solo fabricante. Sus dimensiones no proceden de una norma.',
   'cartridge.wildcat':
@@ -769,7 +773,7 @@ export const es: Texts = {
   'licences.info': 'Abajo están las licencias de todo lo que contiene esta app, en inglés.',
   'licences.notLoaded': 'No se han podido cargar las licencias. Comprueba la conexión y recarga la app.',
   'licences.notAffiliated':
-    'Shotbook no está afiliado a la C.I.P., a la SAAMI ni a las federaciones, ni cuenta con su respaldo.',
+    'Shotbook no está afiliado a la C.I.P., a la SAAMI, a los fabricantes de cartuchos ni a las federaciones, ni cuenta con su respaldo.',
   'settings.source': 'Código fuente',
   'settings.support': 'Apoya el proyecto',
 

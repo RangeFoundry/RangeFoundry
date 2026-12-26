@@ -318,6 +318,8 @@ export const fr: Texts = {
   'group.statistics': 'Toutes les valeurs',
 
   'result.picture': 'Résultat en image',
+  print: 'Imprimer',
+  'print.photo': 'Aussi votre photo avec les repères',
   'result.show': 'Montrer sur l’image',
   'result.share': 'Partager le résultat',
   'result.save': 'Enregistrer l’image',
@@ -648,6 +650,7 @@ export const fr: Texts = {
   'face.save': 'Enregistrer la cible',
   'face.disciplines': 'Disciplines tirées sur cette cible',
   'face.noDisciplines': 'Aucune discipline du catalogue n’est tirée sur cette cible.',
+  'face.notTrueSize': 'Pas en grandeur réelle : cette page n’est pas une cible de tir.',
   'face.ring': 'Zone',
   'face.ringWidth': 'Largeur',
   'face.ringHeight': 'Hauteur',
@@ -672,6 +675,7 @@ export const fr: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Aussi : {names}',
   'cartridge.sideView': 'Vue de côté de {name}',
+  'cartridge.cip': 'Dimensions de la fiche C.I.P., tableau {table}.',
   'cartridge.saami': 'Dimensions de la SAAMI, la norme américaine des cartouches.',
   'cartridge.maker': 'Une cartouche propre à un fabricant. Ses dimensions ne viennent pas d’une norme.',
   'cartridge.wildcat':
@@ -773,7 +777,7 @@ export const fr: Texts = {
   'licences.info': 'Voici les licences de tout ce que contient cette app, en anglais.',
   'licences.notLoaded': 'Les licences n’ont pas pu être chargées. Vérifiez la connexion, puis rechargez l’app.',
   'licences.notAffiliated':
-    'Shotbook n’est ni affilié à la C.I.P., à la SAAMI ou aux fédérations, ni approuvé par elles.',
+    'Shotbook n’est ni affilié à la C.I.P., à la SAAMI, aux fabricants de cartouches ou aux fédérations, ni approuvé par eux.',
   'settings.source': 'Code source',
   'settings.support': 'Soutenir le projet',
 

@@ -315,6 +315,8 @@ export const de: Texts = {
   'group.statistics': 'Alle Werte',
 
   'result.picture': 'Ergebnis als Bild',
+  print: 'Drucken',
+  'print.photo': 'Auch dein Foto mit den Markierungen',
   'result.show': 'Auf dem Bild zeigen',
   'result.share': 'Ergebnis teilen',
   'result.save': 'Bild sichern',
@@ -656,6 +658,7 @@ export const de: Texts = {
   'face.save': 'Scheibe sichern',
   'face.disciplines': 'Disziplinen auf dieser Scheibe',
   'face.noDisciplines': 'Keine Disziplin im Katalog wird auf diese Scheibe geschossen.',
+  'face.notTrueSize': 'Nicht in wahrer Größe: Diese Seite ist keine Scheibe zum Schießen.',
   'face.ring': 'Ring',
   'face.ringWidth': 'Breite',
   'face.ringHeight': 'Höhe',
@@ -680,6 +683,7 @@ export const de: Texts = {
   // the page of a cartridge
   'cartridge.otherNames': 'Auch: {names}',
   'cartridge.sideView': 'Seitenansicht von {name}',
+  'cartridge.cip': 'Maße vom C.I.P.-Blatt, Tabelle {table}.',
   'cartridge.saami': 'Maße von SAAMI, der amerikanischen Norm für Patronen.',
   'cartridge.maker': 'Eine Patrone eines einzelnen Herstellers. Ihre Maße stammen nicht aus einer Norm.',
   'cartridge.wildcat': 'Eine Wildcat: Ihre Hülse entsteht aus der einer anderen Patrone. Keine Norm nennt ihre Maße.',
@@ -779,7 +783,7 @@ export const de: Texts = {
   'licences.info': 'Unten stehen die Lizenzen von allem, was in dieser App steckt, auf Englisch.',
   'licences.notLoaded': 'Die Lizenzen konnten nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   'licences.notAffiliated':
-    'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
+    'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI, zu den Patronenherstellern oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
   'settings.source': 'Quellcode',
   'settings.support': 'Projekt unterstützen',
 

@@ -8,6 +8,7 @@ import {
   type Searchable,
   search,
 } from '@rangefoundry/range-catalog'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { RecordRows } from './RecordParts.tsx'
 import { Sheet } from './Sheet.tsx'
@@ -47,6 +48,31 @@ function useRows<T extends Listed>({ records, facets, sorts }: ListKind<T>, { qu
     const compare = sorts.find((s) => s.value === sort)?.compare
     return { rows: compare ? rows.toSorted(compare) : rows, options: facetOptions(records, found, facets, chosen) }
   }, [records, found, facets, sorts, sort, chosen])
+}
+
+/** All rows of a list as it stands, not only a page of them, and in words what it is searched, filtered and ordered by: for paper. */
+export interface FoundRows {
+  rows: { id: string; name: string; facts: string }[]
+  words: string[]
+}
+
+export function foundRows<T extends Listed>(kind: ListKind<T>, state: ListState, t: Translate): FoundRows {
+  const { query, sort, chosen } = state
+  const found = query.trim() === '' ? kind.records : search(kind.records, query)
+  const rows = facetRows(found, kind.facets, chosen)
+  const order = kind.sorts.find((s) => s.value === sort)
+  const words = kind.facets.map(({ key, label, text }) => {
+    const on = chosen[key] ?? []
+    return on.length > 0 && `${label}: ${on.map((v) => text?.(v) ?? v).join(', ')}`
+  })
+  return {
+    rows: (order ? rows.toSorted(order.compare) : rows).map((r) => ({ id: r.id, name: r.name, facts: kind.facts(r) })),
+    words: [
+      query.trim() !== '' && `${t('picker.searchIn', { what: kind.label })}: ${query.trim()}`,
+      ...words,
+      order !== undefined && `${t('library.sort')}: ${order.text}`,
+    ].filter((line) => line !== false),
+  }
 }
 
 /** One filter: its options with the rows each would leave, folded until it is opened or set. */
@@ -184,9 +210,11 @@ export function RecordList<T extends Listed>(props: {
   onChange: (state: ListState, typing: boolean) => void
   /** The name of a record as a link to its page. */
   link: (record: T) => ReactNode
+  /** Stands beside how many there are. */
+  action?: ReactNode
 }): ReactElement {
   const t = useText()
-  const { kind, state, onChange, link } = props
+  const { kind, state, onChange, link, action } = props
   const [filtering, setFiltering] = useState(false)
   const { rows, options } = useRows(kind, state)
   const pages = Math.max(1, Math.ceil(rows.length / pageSize))
@@ -225,11 +253,14 @@ export function RecordList<T extends Listed>(props: {
             ]}
           />
         </Group>
-        <Text size="sm" c="dimmed" mb="xs" aria-live="polite">
-          {rows.length > pageSize
-            ? t('library.shown', { from: from + 1, to: from + shown.length, n: rows.length })
-            : t('library.found', { n: rows.length })}
-        </Text>
+        <Group justify="space-between" gap="xs" mb="xs">
+          <Text size="sm" c="dimmed" aria-live="polite">
+            {rows.length > pageSize
+              ? t('library.shown', { from: from + 1, to: from + shown.length, n: rows.length })
+              : t('library.found', { n: rows.length })}
+          </Text>
+          {action}
+        </Group>
         {rows.length === 0 && <Text>{t('library.none')}</Text>}
         <RecordRows
           label={t('library.foundIn', { what: kind.label })}

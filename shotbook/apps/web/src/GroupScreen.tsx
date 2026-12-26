@@ -19,14 +19,6 @@ import {
   withField,
   withGroupSetup,
 } from '@rangefoundry/session-model'
-import {
-  cartridgeOpen,
-  countsTenths,
-  faceOpen,
-  type GroupScoreResult,
-  scoreOf,
-  statsOf,
-} from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Fragment, type ReactElement, useEffect, useEffectEvent, useState } from 'react'
@@ -41,6 +33,7 @@ import { GroupHead } from './GroupHead.tsx'
 import { GroupNav } from './GroupNav.tsx'
 import { GroupSetup } from './GroupSetup.tsx'
 import { AllValues, PinnedStats } from './GroupValues.tsx'
+import { noFace, useGroupResult } from './group-result.ts'
 import { PhotoEntry } from './LazyPhotoEntry.tsx'
 import { ResultPicture } from './LazyResultPicture.tsx'
 import { useGroupLayout } from './layout.ts'
@@ -51,13 +44,13 @@ import type { SavedShots } from './photo/AddShots.tsx'
 import type { MarksNow } from './photo/CheckPhoto.tsx'
 import { type Seen, usePhotoSuggestions, withPhotoGaps } from './photo-suggestions.ts'
 import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
+import { usePrint } from './print.tsx'
 import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
 import { updateUnsaved, withUnsaved } from './save-unsaved.ts'
-import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { ShareSheet } from './share/ShareSheet.tsx'
 import { useSuggestions } from './suggestions.ts'
@@ -76,8 +69,6 @@ import {
   useOpenUnsaved,
 } from './unsaved.ts'
 import { Velocities } from './Velocities.tsx'
-
-const noFace: GroupScoreResult = { issue: { code: 'no-face', params: {} } }
 
 /** The photo of the group; its removal is a step of Undo. */
 function useKeptPhoto(
@@ -105,24 +96,13 @@ function useSuggested(session: Session, group: Group, isOpen: boolean) {
   return { ...(isOpen ? ofPhoto : suggestions(session, group)), asksFace, onSeen }
 }
 
-/** The values of the group, its score, and what they rest on that the user has not confirmed. */
+/** The result of the group; marks without a sure scale are counted, not measured. */
 function useResult(session: Session, group: Group, suggested: Setup, marks: MarksNow | undefined) {
-  const { file } = useBook()
-  const scoring = useScoring()
-  // a face to confirm gives no score yet either
-  const lacksFace = group.shots.length > 0 && (group.faceId === undefined || suggested.faceId !== undefined)
-  const score = lacksFace ? noFace : scoreOf(group, scoring)
+  const { stats, open, ...result } = useGroupResult()(session, group, suggested)
   return {
-    // marks without a sure scale are counted, not measured
-    stats: { ...statsOf(group, scoring), ...(marks && { shotCount: marks.n }) },
-    score,
-    countsTenths: countsTenths(group, scoring),
-    scores: score && !('issue' in score) ? score.score.shots : undefined,
-    open: [
-      ...(marks?.checkScale ? (['stat.scaleOpen'] as const) : []),
-      ...(cartridgeOpen(file, session, group, scoring) ? (['score.cartridgeOpen'] as const) : []),
-      ...(faceOpen(group, scoring) ? (['stat.faceOpen'] as const) : []),
-    ],
+    ...result,
+    stats: { ...stats, ...(marks && { shotCount: marks.n }) },
+    open: [...(marks?.checkScale ? (['stat.scaleOpen'] as const) : []), ...open],
   }
 }
 
@@ -568,6 +548,10 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
   return <ResultPicture {...{ session, group, look }} {...result} photo={kept.photo} overlays={overlays.show} />
 }
 
+/** Print, but not beside an open photo: it stands in place of the target, and its marks are not saved. */
+const useGroupPrint = ({ session, group, open, kept }: ScreenState) =>
+  usePrint(open.isOpen ? undefined : { session, group, photo: kept.photo })
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
@@ -583,6 +567,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const { isOpen } = open
   const switches = switchesOf(s)
   const { stats, score, countsTenths: tenths, open: openPoints } = result
+  const print = useGroupPrint(s)
   const shownOn = { group, stats, overlays }
   const top = <GroupTop key="top" s={s} />
   // with keys: turning the phone changes the order, and the open photo stays
@@ -604,6 +589,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         {...{ session, group, change, edit, undo, own, isOpen }}
         onRemovePhoto={kept.photo && !isOpen ? kept.remove : undefined}
         picture={pictureOf(s)}
+        print={print.action}
         look={side && switches}
       />
       <div className="group-grid" data-side={side || undefined}>
@@ -625,14 +611,13 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           />
         </Stack>
       </div>
-      {/* room for the bar under the last row, also for the one of an open photo */}
-      {!side && <div className="action-bar-room" />}
       {!side && switches && (
         <div className="action-bar look-bar" role="presentation" onKeyDown={toolKeys}>
           {switches}
         </div>
       )}
       {question}
+      {print.sheet}
       {offer && <ShareSheet offer={offer} onClose={() => setThen({ saved })} />}
     </>
   )

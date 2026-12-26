@@ -40,6 +40,8 @@ export interface CompareGridProps {
   note?: string | undefined
   /** Stands between what the shots can tell and the values. */
   picture?: ReactNode
+  /** On paper: how it is worked out is open, and there is no switch. */
+  onPaper?: boolean
 }
 
 const names = {
@@ -423,8 +425,25 @@ const Of = ({ subjects, says }: { subjects: readonly Subject[]; says: string }) 
     </Text>
   )
 
+/** The switch that leaves out the rows without a difference. */
+function OnlyDifferences(props: { checked: boolean; onChange: (checked: boolean) => void }): ReactElement {
+  const t = useText()
+  return (
+    <Switch
+      size="md"
+      mt="sm"
+      // the hidden input lies over the whole line, so all of its 44 px is the target
+      styles={{ body: { minHeight: 'calc(44px)', alignItems: 'center' }, input: { zIndex: 1, cursor: 'pointer' } }}
+      label={t('compare.onlyDifferences')}
+      checked={props.checked}
+      onChange={(e) => props.onChange(e.currentTarget.checked)}
+    />
+  )
+}
+
 /** 2 to 4 groups or sessions against baseline A: first what the shots can tell, then the values with their differences, shaded where a test finds one; how it is worked out is folded away. */
-export function CompareGrid({ subjects, display, strays = [], note, picture }: CompareGridProps): ReactElement {
+export function CompareGrid(props: CompareGridProps): ReactElement {
+  const { subjects, display, strays = [], note, picture, onPaper = false } = props
   const t = useText()
   const [differencesOnly, setDifferencesOnly] = useState(false)
   const { all, inTenths } = rowsOf(subjects)
@@ -477,16 +496,8 @@ export function CompareGrid({ subjects, display, strays = [], note, picture }: C
       </Table.ScrollContainer>
       <Of subjects={subjects.filter((s) => s.cartridgeOpen)} says={t('score.cartridgeOpen')} />
       <Of subjects={subjects.filter((s) => s.summary.mixedCartridges)} says={t('stat.mixedCartridges')} />
-      <Switch
-        size="md"
-        mt="sm"
-        // the hidden input lies over the whole line, so all of its 44 px is the target
-        styles={{ body: { minHeight: 'calc(44px)', alignItems: 'center' }, input: { zIndex: 1, cursor: 'pointer' } }}
-        label={t('compare.onlyDifferences')}
-        checked={differencesOnly}
-        onChange={(e) => setDifferencesOnly(e.currentTarget.checked)}
-      />
-      <details>
+      {!onPaper && <OnlyDifferences checked={differencesOnly} onChange={setDifferencesOnly} />}
+      <details open={onPaper}>
         <summary style={{ padding: '12px 0', cursor: 'pointer' }}>{t('compare.how')}</summary>
         <Notes rows={all} subjects={subjects} d={display} />
         {all.some((r) => r.metric === 'cep' && r.cells.some((c) => c.value !== undefined)) && (

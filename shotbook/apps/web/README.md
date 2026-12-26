@@ -24,6 +24,7 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 | `VITE_SHARING_OFF`                                                | `1` stops sending; users can still delete what they shared                    |
 | `VITE_IMPRINT_NAME`, `VITE_IMPRINT_ADDRESS`, `VITE_IMPRINT_EMAIL` | Who runs this copy of the app: imprint and privacy policy; needed for sharing |
 | `VITE_IMPRINT_PHONE`, `VITE_IMPRINT_BUSINESS_ID`                  | Shown when set                                                                |
+| `VITE_SOURCE_COMMIT`                                              | The commit that is built: Settings links to its source, else to `main`        |
 
 **The privacy policy is written for one operator:** hosted on GitHub Pages, email with Proton and Hetzner, own pages at GitHub, Discord and YouTube, data protection authority of Rhineland-Palatinate. If any of this differs for your copy, change these before you set the imprint:
 
@@ -75,6 +76,13 @@ The policy also says that the app sets no cookie and loads nothing from other se
 - The build writes `sw.js` from `service-worker.js` with the list of its files. A new version takes over at the next start.
 - The hole model (0.8 MB) and the engine that runs it (9 kB) are not in that list. They load in the background once the app itself is on the device and idle, or when a photo entry first opens. With a data saver on or over a 2G connection only the photo entry loads them. They have a cache of their own, so an app update loads them again only when they changed: then it brings them along. If that fails, the update goes on, and the next start with a connection loads them.
 - A search waits 10 seconds for the model. Then a simpler search answers, and the screen says so.
+
+**Printing**
+
+- `src/PrintSheet.tsx` takes the place of the screen on paper. It is drawn in `beforeprint`, which waits for nothing, so it loads once a session, a group or a comparison is on the screen.
+- `src/PrintRecord.tsx` does the same for the pages and lists of the Library, with every row and nothing folded. Guides, legal texts and the list of sessions print as they are, with `src/print-screen.css`. All share the margins and the foot of `src/print-page.tsx`.
+- In a Home Screen app on an iPhone, `window.print()` does nothing and says nothing: the app shows no Print there.
+- Only Chromium puts our page numbers in the margins. Firefox and Safari print a head of their own.
 
 **Touch**
 

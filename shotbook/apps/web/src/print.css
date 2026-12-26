@@ -1,0 +1,262 @@
+/* The page to print, see PrintSheet.tsx, which holds these rules only while it is there. */
+@media screen {
+  .print-sheet {
+    display: none;
+  }
+}
+
+@media print {
+  body > :not(.print-sheet),
+  .on-screen {
+    display: none !important;
+  }
+
+  /* the sizes of Mantine follow it */
+  :root {
+    font-size: 13px;
+  }
+
+  .print-sheet {
+    --target-height: 62mm;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    /* the shade of a difference that a test finds */
+    print-color-adjust: exact;
+  }
+
+  .print-sheet table {
+    --table-border-color: #adb5bd !important;
+  }
+
+  /* ink for the target alone, not for what is around it */
+  .print-sheet svg[role="group"] {
+    background: none !important;
+  }
+
+  .print-sheet section {
+    margin-top: 5mm;
+  }
+
+  .print-sheet :is(h1, h2) {
+    break-after: avoid;
+  }
+
+  .print-sheet tr,
+  .print-sheet details,
+  .print-meaning,
+  .print-whole {
+    break-inside: avoid;
+  }
+
+  /* no table starts with a row or two at the foot of a page */
+  .print-sheet tr:nth-child(-n + 3):not(:last-child) {
+    break-after: avoid;
+  }
+
+  .print-note {
+    margin-top: 2mm;
+    white-space: pre-wrap;
+  }
+
+  .print-overview {
+    margin-top: 5mm;
+  }
+
+  .print-overview :is(td, thead th:not(:first-child)) {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .print-meaning {
+    margin-top: 2mm;
+  }
+
+  .print-beside {
+    display: grid;
+    grid-template-columns: 66mm minmax(0, 1fr);
+    gap: 5mm;
+    margin-top: 2mm;
+  }
+
+  .print-values {
+    display: grid;
+    gap: 2mm;
+    align-content: start;
+  }
+
+  /* without a target */
+  .print-values:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .print-values .mantine-SimpleGrid-root {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr) !important;
+  }
+
+  .print-values [data-size="lg"] {
+    font-size: 10pt;
+  }
+
+  .print-large {
+    --target-height: 102mm;
+  }
+
+  .print-large .print-beside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3mm;
+  }
+
+  .print-compared {
+    --target-height: 90mm;
+    margin-bottom: 3mm;
+  }
+
+  /* what each mark stands for is said at the top */
+  .print-compared svg + div {
+    display: none;
+  }
+
+  .print-columns {
+    /* the marks of a shot between their words alone */
+    overflow-wrap: break-word;
+    display: flex;
+    gap: 8mm;
+    align-items: flex-start;
+  }
+
+  .print-columns :is(td, th) {
+    white-space: nowrap;
+  }
+
+  .print-words {
+    white-space: normal;
+  }
+
+  /* a record of the Library: its drawing large, and what is said of it close together */
+  .print-record {
+    --target-height: 100mm;
+    margin-top: 3mm;
+  }
+
+  :is(.print-record, .print-figure) :is(td, th) {
+    padding-block: 0.6mm;
+  }
+
+  .print-record .mantine-SimpleGrid-root > div:last-child:not(.mantine-Paper-root) {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 8mm;
+    align-items: start;
+    margin-top: 3mm;
+  }
+
+  .print-record .mantine-SimpleGrid-root > div:last-child:not(.mantine-Paper-root) > * {
+    break-inside: avoid;
+    margin-bottom: 0;
+  }
+
+  /* the stages of a discipline */
+  .print-record .mantine-SimpleGrid-root:has(> .mantine-Paper-root) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm;
+  }
+
+  .print-record .mantine-SimpleGrid-root > .mantine-Paper-root {
+    display: block;
+    margin: 0;
+    padding: 1mm 2mm;
+    break-inside: avoid;
+  }
+
+  .print-figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 1mm 6mm;
+    align-items: start;
+    break-inside: avoid;
+  }
+
+  .print-figure h2 {
+    grid-column: 1 / -1;
+  }
+
+  .print-figure svg[role="img"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-height: 140mm;
+    background: none !important;
+  }
+
+  /* a shell in each of its lengths: two to a page */
+  .print-figure:has(h2) svg[role="img"] {
+    max-height: 95mm;
+  }
+
+  .print-rows {
+    overflow-wrap: break-word;
+  }
+
+  .print-rows :is(td, th) {
+    vertical-align: top;
+  }
+
+  .print-rows tbody th {
+    min-width: 40mm;
+  }
+
+  /* a number needs no more room than it is wide: the rest is for the names */
+  .print-rows thead th:not(:first-child, :last-child),
+  .print-rows thead ~ tbody td:not(:last-child) {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .print-faces {
+    --target-height: 50mm;
+    margin: 3mm 0;
+  }
+
+  .print-faces figure {
+    display: inline-block;
+    width: 52mm;
+    margin: 0 4mm 2mm 0;
+    /* else the frame of a figure for the next page draws a line at the end of this one */
+    padding-top: 1mm;
+    vertical-align: top;
+    break-inside: avoid;
+  }
+
+  /* where a link leads, which a page of paper does not tell */
+  .print-sheet a[href^="http"]::after {
+    content: " (" attr(href) ")";
+  }
+
+  .print-sheet a svg {
+    display: none;
+  }
+
+  .print-sheet summary {
+    padding-bottom: 1mm !important;
+    font-weight: 700;
+    list-style: none;
+  }
+}
+
+@media print and (orientation: portrait) {
+  /* four beside each other leave room for the tables on the same page */
+  .print-large .print-values .mantine-SimpleGrid-root {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media print and (orientation: landscape) {
+  .print-figure svg[role="img"] {
+    max-height: 115mm;
+  }
+
+  .print-large .print-beside {
+    grid-template-columns: 120mm minmax(0, 1fr);
+    gap: 6mm;
+  }
+}
