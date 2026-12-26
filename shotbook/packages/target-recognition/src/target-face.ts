@@ -964,15 +964,37 @@ function fittedOf<F extends PrintedFace>(
   }
 }
 
+/** The black areas of a photo and the ring lines around them. */
+type Areas = { areas: Ellipse[]; linesAt: (area: Ellipse) => ReturnType<typeof ringLines> }
+
+/** By photo: one search asks for them up to four times, with other faces or another scale. */
+const areasByPhoto = new WeakMap<RgbaImage, Areas>()
+
+function areasOf(image: RgbaImage): Areas {
+  const known = areasByPhoto.get(image)
+  if (known) return known
+  const s0 = Math.max(1, Math.ceil(Math.max(image.width, image.height) / COARSE))
+  const coarse = grayGrid(image, s0)
+  const lines = new Map<Ellipse, ReturnType<typeof ringLines>>()
+  const found: Areas = {
+    areas: blackAreas(coarse).map((a) => toImageEllipse(coarse, a.ellipse)),
+    linesAt: (area) => {
+      const at = lines.get(area) ?? ringLines(image, area)
+      lines.set(area, at)
+      return at
+    },
+  }
+  areasByPhoto.set(image, found)
+  return found
+}
+
 /** The face search of `findFace` (`face-search.ts`) at one scale, or none. */
 export function searchFaces<F extends PrintedFace = PrintedFace>(
   image: RgbaImage,
   faces: readonly F[],
   scale: number | undefined,
 ): FaceSearch<F> {
-  const s0 = Math.max(1, Math.ceil(Math.max(image.width, image.height) / COARSE))
-  const coarse = grayGrid(image, s0)
-  const areas = blackAreas(coarse).map((a) => toImageEllipse(coarse, a.ellipse))
+  const { areas, linesAt } = areasOf(image)
   const blacks = areas.map((e) => ({ x: e.centreX, y: e.centreY }))
   let result: FaceSearch<F> = {
     ellipses: [],
@@ -986,7 +1008,7 @@ export function searchFaces<F extends PrintedFace = PrintedFace>(
   let bestScore = Number.NEGATIVE_INFINITY
   // the face is one of the two best black areas
   for (const cand of areas.slice(0, 2)) {
-    const { black, rings: lines } = ringLines(image, cand)
+    const { black, rings: lines } = linesAt(cand)
     const rings = clearOf(black, areas, lines)
     const ranked = matchFaces(black, rings, faces, { frame: image, scale })
     const search = unfitted(black, rings, blacks, ranked)

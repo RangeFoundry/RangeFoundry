@@ -1,5 +1,4 @@
 import { isInstalled } from './install-way.ts'
-import { dropOldPhotoFiles, keepPhotoFiles } from './photo/files.ts'
 import { dropSharedPhoto } from './shared-photo.ts'
 
 /** Offline use: registers the service worker of the build (service-worker.js), and tells it when a page started. */
@@ -14,10 +13,11 @@ async function start(): Promise<boolean> {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return false
   // a shared photo nobody took is not kept
   if (!location.hash.includes('shared')) await dropSharedPhoto()
-  dropOldPhotoFiles().catch((e: unknown) => console.error(e))
   await navigator.serviceWorker.register('./sw.js')
   // whoever installs the app expects all of it at a range without a connection; a visit in a tab does not load 16 MB unasked
-  if (isInstalled()) keepPhotoFiles().catch((e: unknown) => console.error(e))
+  import('./photo/files.ts')
+    .then(({ updatePhotoFiles }) => updatePhotoFiles(isInstalled()))
+    .catch((e: unknown) => console.error(e))
   const worker = navigator.serviceWorker.controller
   // a first visit has nothing older to drop
   if (!worker) return false

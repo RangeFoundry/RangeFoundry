@@ -47,3 +47,37 @@ it('waits on while the worker reports a download, and while there is nothing to 
   await expect(opened).resolves.toBe('photo')
   expect(onModel.mock.calls).toEqual([[{ loading: true, downloaded: 3 }]])
 })
+
+it('goes on with a download of the model after the screen closed, and the next screen takes it over', async () => {
+  const first = startDetector(() => undefined)
+  const [worker, n] = [workers.at(-1), workers.length]
+  void first.open(new File([], 'a.jpg'))
+  worker?.say({ loading: true, downloaded: 3 })
+  first.close()
+  expect(worker?.terminate).not.toHaveBeenCalled()
+  worker?.say({ loading: true, downloaded: 4 })
+
+  const onModel = vi.fn<(state: ModelState) => void>()
+  const second = startDetector(onModel)
+  expect(workers).toHaveLength(n)
+  expect(onModel.mock.calls).toEqual([[{ loading: true, downloaded: 4 }]])
+  // the screen before may still ask for a search: under the number the open() below gets
+  void first.open(new File([], 'c.jpg'))
+  expect(worker?.postMessage).toHaveBeenCalledTimes(1)
+  const opened = second.open(new File([], 'b.jpg'))
+  // the answer to the screen before is not taken for this one's
+  const [old, own] = (worker?.postMessage.mock.calls ?? []).map(([m]) => Reflect.get(Object(m), 'id'))
+  worker?.say({ id: old, result: 'a' })
+  worker?.say({ id: own, result: 'b' })
+  await expect(opened).resolves.toBe('b')
+  second.close()
+  worker?.say({ loading: false })
+  expect(worker?.terminate).toHaveBeenCalledTimes(1)
+})
+
+it('ends the worker with its screen once the model is there', () => {
+  const detector = startDetector(() => undefined)
+  workers.at(-1)?.say({ loading: false })
+  detector.close()
+  expect(workers.at(-1)?.terminate).toHaveBeenCalledTimes(1)
+})

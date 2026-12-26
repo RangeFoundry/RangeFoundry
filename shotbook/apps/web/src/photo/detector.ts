@@ -2,7 +2,7 @@
 
 import type { StraightPicture } from '@rangefoundry/photo-marks'
 import { message } from '@rangefoundry/shotbook-texts'
-import { stopKeeping } from './files.ts'
+import { savesData } from './files.ts'
 import {
   type Answer,
   type Detection,
@@ -21,19 +21,44 @@ export interface Detector {
   detect: (request: DetectRequest) => Promise<Detection>
   /** The photo opened last as if taken square on, to keep it with the group. */
   straighten: (request: StraightenRequest) => Promise<StraightPicture>
-  /** Ends the worker and frees the photo; calls still running stay unanswered. */
+  /** Ends the worker and frees the photo, once the model is there or cannot come; calls still running, and later ones, stay unanswered. */
   close: () => void
 }
 
 /** The system can end a worker without a word, as when memory runs out: after this many seconds with no message a call fails. */
 export const silentFor = 90
 
+/** A worker whose screen closed while it loads the model: the next screen takes it, so that the download goes on. */
+let spare: { worker: Worker; state: ModelState; last: number } | undefined
+
+/** Keeps `worker` until it has the model or cannot get it, or a screen takes it. */
+function keepLoading(worker: Worker, state: ModelState, last: number): void {
+  const own = { worker, state, last }
+  spare = own
+  const end = () => {
+    if (spare !== own) return
+    worker.terminate()
+    spare = undefined
+  }
+  worker.addEventListener('message', ({ data }: MessageEvent<Answer | ModelState>) => {
+    if (!('loading' in data)) return
+    own.state = data
+    if (!data.loading) end()
+  })
+  worker.addEventListener('error', end)
+}
+
 export function startDetector(onModel: (state: ModelState) => void): Detector {
-  stopKeeping()
-  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  const worker = spare?.worker ?? new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  // with a data saver on the model waits for the first search
+  let state: ModelState = spare?.state ?? { loading: !savesData() }
+  // counted on: a worker taken again may still answer a call of the screen before
+  let last = spare?.last ?? 0
+  if (spare) onModel(state)
+  spare = undefined
   const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>()
-  let last = 0
   let stopped: Error | undefined
+  let closed = false
   let silent = 0
   const stop = () => {
     worker.terminate()
@@ -51,6 +76,7 @@ export function startDetector(onModel: (state: ModelState) => void): Detector {
   worker.addEventListener('message', ({ data }: MessageEvent<Answer | ModelState>) => {
     silent = 0
     if ('loading' in data) {
+      state = data
       onModel(data)
       return
     }
@@ -67,6 +93,8 @@ export function startDetector(onModel: (state: ModelState) => void): Detector {
         reject(stopped)
         return
       }
+      // its worker may be the next screen's, which counts on from the same number
+      if (closed) return
       last += 1
       waiting.set(last, { resolve, reject })
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage has no target origin
@@ -78,8 +106,10 @@ export function startDetector(onModel: (state: ModelState) => void): Detector {
     detect: (request) => ask({ detect: request }) as Promise<Detection>,
     straighten: (request) => ask({ straighten: request }) as Promise<StraightPicture>,
     close: () => {
+      closed = true
       clearInterval(clock)
-      worker.terminate()
+      if (state.loading && !stopped && !spare) keepLoading(worker, state, last)
+      else worker.terminate()
     },
   }
   // oxlint-enable typescript/no-unsafe-type-assertion

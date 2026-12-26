@@ -12,8 +12,17 @@ const f64 = (a: Float64Array, i: number) => a[i] as number
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop bounds keep the index in range
 const u8 = (a: Uint8Array | Uint8ClampedArray, i: number) => a[i] as number
 
+/** By photo: the search for the target and each run for the holes ask for it. */
+const outlines = new WeakMap<RgbaImage, Point[]>()
+
 /** Own rule: the hull of the largest light area, or the whole photo when that is under a tenth or the two tones differ by less than 40. */
 export function paperOutline(image: RgbaImage): Point[] {
+  const outline = outlines.get(image) ?? searchedOutline(image)
+  outlines.set(image, outline)
+  return outline
+}
+
+function searchedOutline(image: RgbaImage): Point[] {
   const { width: W, height: H } = image
   const whole = rectangle({ x: 0, y: 0, width: W, height: H })
   const s = Math.max(1, Math.ceil(Math.max(W, H) / 256))
