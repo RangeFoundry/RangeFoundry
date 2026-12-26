@@ -459,21 +459,25 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   )
 }
 
+/** The browser prints without the catalogue too: then faces, scores and names are missing. */
+function CatalogueMissing(): ReactElement | null {
+  const t = useText()
+  const { faces, disciplines, cartridges } = useScoring()
+  const failed = useCatalogueFailed()
+  if (faces && disciplines && cartridges) return null
+  return <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'loading.shown')}</Text>
+}
+
 function Pages({ of, onPhoto }: { of: Printed; onPhoto: boolean }): ReactElement {
   const t = useText()
   const { language } = useSettings().display
-  const { faces, disciplines, cartridges } = useScoring()
-  const failed = useCatalogueFailed()
   const day = 'session' in of ? dayText(of.session.date, language) : ''
   const title = 'session' in of ? (shownName(of.session) ?? day) : t('nav.compare')
   return createPortal(
     <div className="print-sheet">
       {/* here, so that it is for this page alone */}
       <style>{printCss + pageOf(title === day || day === '' ? title : `${day} · ${title}`)}</style>
-      {/* the browser prints without them too: then faces, scores and names are missing */}
-      {!(faces && disciplines && cartridges) && (
-        <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'loading.shown')}</Text>
-      )}
+      <CatalogueMissing />
       {'chosen' in of && <ComparePages chosen={of.chosen} />}
       {'group' in of && <GroupPages {...of} title={title} photo={onPhoto ? of.photo : undefined} />}
       {'session' in of && !('group' in of) && <SessionPages session={of.session} title={title} />}
