@@ -3,4 +3,5 @@ import { addEnglish, enLicences } from '@rangefoundry/shotbook-texts'
 
 addEnglish(enLicences)
 
-export const sourceUrl = 'https://github.com/RangeFoundry/RangeFoundry/tree/main/shotbook'
+/** Of the very commit this copy was built from, as the AGPL asks. */
+export const sourceUrl = `https://github.com/RangeFoundry/RangeFoundry/tree/${import.meta.env.VITE_SOURCE_COMMIT || 'main'}/shotbook`

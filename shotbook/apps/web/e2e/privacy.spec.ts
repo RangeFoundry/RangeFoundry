@@ -29,7 +29,7 @@ test.describe('a build with an imprint', () => {
 
   test('shows it from the empty first screen and from Settings, with the part on shared photos', async ({ page }) => {
     await start(page)
-    const link = page.getByRole('main').getByRole('link', { name: 'Privacy', exact: true })
+    const link = page.getByRole('link', { name: 'Privacy / Datenschutz' }).first()
     await link.click()
     await expect(page).toHaveURL(/#\/privacy$/)
     await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible()
