@@ -93,7 +93,7 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
           )}
         </Text>
         {!pins.show && cell.sub && (
-          <Text data-stat-value size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+          <Text data-stat-value size="xs" c="dimmed" style={{ overflowWrap: 'anywhere', hyphens: 'auto' }}>
             {lined(cell.sub)}
           </Text>
         )}
