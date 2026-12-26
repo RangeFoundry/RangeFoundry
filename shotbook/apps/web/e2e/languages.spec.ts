@@ -10,6 +10,7 @@ import {
 } from '@rangefoundry/range-catalog'
 import { guides } from '@rangefoundry/shotbook-guides'
 import { type Language, languageNames, loadTranslate, type Translate } from '@rangefoundry/shotbook-texts'
+import { imprintScope } from '@rangefoundry/shotbook-texts/imprint'
 import { authority, privacyPolicies } from '@rangefoundry/shotbook-texts/privacy'
 import type { Texts } from '../../../packages/texts/src/text.ts'
 import { cs } from '../../../packages/texts/src/text-cs.ts'
@@ -54,6 +55,7 @@ const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.
 const patternsOf = (texts: Texts, language: Language): RegExp[] =>
   [
     ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))),
+    imprintScope[language],
     ...Object.values(privacyPolicies[language]).flatMap((part) =>
       typeof part === 'string' ? [part] : [part.title, ...part.text],
     ),
