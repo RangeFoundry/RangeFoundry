@@ -38,7 +38,7 @@ import { SessionScore } from './SessionScore.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useGroupText, useSetupText } from './setup-text.ts'
-import { useSessionDistance, useSeveralText } from './stages.ts'
+import { useNoSingleText, useSessionDistance } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import { faceOf } from './TargetPanel.tsx'
 
@@ -101,12 +101,12 @@ function Head({
 /** Gives what a group was shot with, and says where shots have no face, so no score; `isAlone`: with its distance, which else stands above all groups. */
 function useGroupSetup(): (session: Session, group: Group, isAlone?: boolean) => string {
   const t = useText()
-  const [setupText, groupText, several] = [useSetupText(), useGroupText(), useSeveralText()]
+  const [setupText, groupText, noSingle] = [useSetupText(), useGroupText(), useNoSingleText()]
   const faces = useTargetFaces()
   // a sheet of several bulls is drawn before it is confirmed, which the words beside it say
   return (session, group, isAlone = false) => {
     const noFace = group.shots.length > 0 && !hasBulls(faceOf(shotFaceId(group), faces)) ? t('setup.noFace') : undefined
-    return isAlone ? setupText(group, noFace, several(session, group)) : groupText(session, group, noFace)
+    return isAlone ? setupText(group, noFace, noSingle(session, group)) : groupText(session, group, noFace)
   }
 }
 

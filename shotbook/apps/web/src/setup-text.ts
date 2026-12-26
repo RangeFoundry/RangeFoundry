@@ -3,7 +3,7 @@ import { colon, shown, useText } from '@rangefoundry/range-ui'
 import { type Group, type Session, type Setup, setupKeys, withSetup } from '@rangefoundry/session-model'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
 import { useSettings } from './settings.tsx'
-import { useFollows, useSeveralText } from './stages.ts'
+import { useFollows, useNoSingleText } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
 
 const nameOf = (records: readonly { id: string; name: string }[] | undefined, id: string | undefined) =>
@@ -27,9 +27,13 @@ export function useSetupText(): (setup: Setup, noFace?: string, distance?: strin
 /** Gives what a group was shot with, below the distance of its session: that is not said again. */
 export function useGroupText(): (session: Session, group: Group, noFace?: string) => string {
   const textOf = useSetupText()
-  const [several, follows] = [useSeveralText(), useFollows()]
+  const [noSingle, follows] = [useNoSingleText(), useFollows()]
   return (session, group, noFace) =>
-    textOf(follows(session, group) ? withSetup(group, { distance: undefined }) : group, noFace, several(session, group))
+    textOf(
+      follows(session, group) ? withSetup(group, { distance: undefined }) : group,
+      noFace,
+      noSingle(session, group),
+    )
 }
 
 /** Gives where the suggested values come from, a line for each source; it names its values unless they are all that the row shows, `isAlone`. */

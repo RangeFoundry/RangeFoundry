@@ -1262,10 +1262,10 @@ export const cs: Texts = {
   'setup.asSession': '{distance}, jako střelba',
   'setup.onlyHere': '{distance}, jen tento terč',
   'setup.useSession': 'Použít vzdálenost střelby ({distance})',
-  'setup.several': 'Více vzdáleností',
+  'setup.noSingle': 'Bez jednotné vzdálenosti',
   'setup.fromTo': '{from} až {to}',
   'setup.ofDiscipline': 'Vzdálenosti disciplíny',
   'session.distanceChanged': 'Vzdálenost se změnila. Terče s vlastní vzdáleností si ji ponechají.',
   'undo.distance': 'Vrátit vzdálenost',
-  'stat.severalDistances': 'Bez úhlů: na tento terč se střílelo z více vzdáleností.',
+  'stat.noSingle': 'Bez úhlů: tento terč nemá jednotnou vzdálenost.',
 }

@@ -101,9 +101,9 @@ test('a discipline with several distances offers them at each target, the next s
     '20 m',
   ])
   await expectAxe(page)
-  await sheet.getByRole('button', { name: 'Several distances' }).press('Enter')
-  await expect(distance(page)).toHaveText('Distance Several distances')
+  await sheet.getByRole('button', { name: 'No single distance' }).press('Enter')
+  await expect(distance(page)).toHaveText('Distance No single distance')
   await closeSetup(page)
   const values = await openValues(page)
-  await expect(values).toContainText('No angles: this target was shot at several distances.')
+  await expect(values).toContainText('No angles: this target has no single distance.')
 })

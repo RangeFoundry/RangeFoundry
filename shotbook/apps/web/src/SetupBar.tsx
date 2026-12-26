@@ -309,7 +309,7 @@ function useDistances(place: Place, name: (m: number) => string) {
   }))
 }
 
-/** The distances to tap: back to that of the session, those listed, and several for a discipline that has them. */
+/** The distances to tap: back to that of the session, those listed, and no single one for a discipline with several. */
 function DistanceChoices(props: {
   place: Place
   value: number | undefined
@@ -325,7 +325,7 @@ function DistanceChoices(props: {
   const ofSession = distanceOf(session)
   const isOwn = group && !stages && value !== undefined && ofSession !== undefined && value !== ofSession
   const isNow = (m: number) => value !== undefined && name(m) === name(value)
-  const isSeveral = value === undefined && group?.leftOpen?.includes('distance')
+  const isLeftOpen = value === undefined && group?.leftOpen?.includes('distance')
   return (
     <>
       {isOwn && (
@@ -355,11 +355,11 @@ function DistanceChoices(props: {
       ))}
       {group && stages && stages.distances.length > 1 && (
         <Button
-          variant={isSeveral ? 'filled' : 'default'}
-          aria-current={isSeveral || undefined}
+          variant={isLeftOpen ? 'filled' : 'default'}
+          aria-current={isLeftOpen || undefined}
           onClick={() => onPick(undefined)}
         >
-          {t('setup.several')}
+          {t('setup.noSingle')}
         </Button>
       )}
     </>

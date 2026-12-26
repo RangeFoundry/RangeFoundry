@@ -1286,10 +1286,10 @@ export const pl: Texts = {
   'setup.asSession': '{distance}, jak trening',
   'setup.onlyHere': '{distance}, tylko ta tarcza',
   'setup.useSession': 'Użyj odległości treningu ({distance})',
-  'setup.several': 'Kilka odległości',
+  'setup.noSingle': 'Brak jednej odległości',
   'setup.fromTo': 'od {from} do {to}',
   'setup.ofDiscipline': 'Odległości konkurencji',
   'session.distanceChanged': 'Zmieniono odległość. Tarcze z własną ją zachowują.',
   'undo.distance': 'Przywróć odległość',
-  'stat.severalDistances': 'Brak kątów: do tej tarczy strzelano z kilku odległości.',
+  'stat.noSingle': 'Brak kątów: ta tarcza nie ma jednej odległości.',
 }

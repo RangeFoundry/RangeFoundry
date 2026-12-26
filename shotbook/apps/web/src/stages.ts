@@ -72,13 +72,13 @@ export function useSessionDistance(): (session: Session) => string | undefined {
   }
 }
 
-/** Gives the words for a group that is shot at several distances; undefined for others. */
-export function useSeveralText(): (session: Session, group: Group) => string | undefined {
+/** Gives the words for a group whose distance was left open in a discipline with several: shot at more than one, or none given. Undefined for others. */
+export function useNoSingleText(): (session: Session, group: Group) => string | undefined {
   const t = useText()
   const stagesOf = useStages()
   return (session, group) => {
     const isOpen = group.distance === undefined && group.leftOpen?.includes('distance')
-    return isOpen && stagesOf(session, group) ? t('setup.several') : undefined
+    return isOpen && stagesOf(session, group) ? t('setup.noSingle') : undefined
   }
 }
 
@@ -88,15 +88,15 @@ export function useFollows(): (session: Session, group: Group) => boolean {
   return (session, group) => group.distance === distanceOf(session) && !stagesOf(session, group)
 }
 
-/** Gives the distance of a group in words: as the session, its own, or several; undefined where nothing is to be said besides the distance. */
+/** Gives the distance of a group in words: as the session, its own, or no single one; undefined where nothing is to be said besides the distance. */
 export function useDistanceText(): (session: Session, group: Group) => string | undefined {
   const t = useText()
   const { display } = useSettings()
-  const [stagesOf, several, follows] = [useStages(), useSeveralText(), useFollows()]
+  const [stagesOf, noSingle, follows] = [useStages(), useNoSingleText(), useFollows()]
   return (session, group) => {
     const { distance } = group
     const isAlone = session.groups.every((g) => g.id === group.id)
-    if (distance === undefined || isAlone || stagesOf(session, group)) return several(session, group)
+    if (distance === undefined || isAlone || stagesOf(session, group)) return noSingle(session, group)
     const key = follows(session, group) ? 'setup.asSession' : 'setup.onlyHere'
     return t(key, { distance: shown('range', display, distance) })
   }

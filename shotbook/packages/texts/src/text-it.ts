@@ -1192,10 +1192,10 @@ export const it: Texts = {
   'setup.asSession': '{distance}, come la sessione',
   'setup.onlyHere': '{distance}, solo questo bersaglio',
   'setup.useSession': 'Usa quella della sessione ({distance})',
-  'setup.several': 'Più distanze',
+  'setup.noSingle': 'Nessuna distanza unica',
   'setup.fromTo': 'da {from} a {to}',
   'setup.ofDiscipline': 'Distanze della disciplina',
   'session.distanceChanged': 'Distanza cambiata. I bersagli con una propria la mantengono.',
   'undo.distance': 'Annulla distanza',
-  'stat.severalDistances': 'Nessun angolo: a questo bersaglio si è sparato da più distanze.',
+  'stat.noSingle': 'Nessun angolo: questo bersaglio non ha una distanza unica.',
 }

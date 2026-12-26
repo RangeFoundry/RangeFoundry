@@ -56,7 +56,7 @@ import { ShotList } from './ShotList.tsx'
 import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useSettings } from './settings.tsx'
 import { ShareSheet } from './share/ShareSheet.tsx'
-import { useSeveralText, useStages } from './stages.ts'
+import { useNoSingleText, useStages } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import { faceOf, LookSwitches, Overlaid, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
@@ -103,10 +103,10 @@ function useSuggested(session: Session, group: Group, isOpen: boolean) {
 function useResult(session: Session, group: Group, suggested: Setup, marks: MarksNow | undefined) {
   const { stats, open, ...result } = useGroupResult()(session, group, suggested)
   const t = useText()
-  const isAtSeveral = useSeveralText()(session, group) !== undefined
+  const hasNoSingle = useNoSingleText()(session, group) !== undefined
   return {
     ...result,
-    noAngles: isAtSeveral ? t('stat.severalDistances') : undefined,
+    noAngles: hasNoSingle ? t('stat.noSingle') : undefined,
     stats: { ...stats, ...(marks && { shotCount: marks.n, smallSample: marks.n < smallSampleShots }) },
     open: [...(marks?.checkScale ? (['stat.scaleOpen'] as const) : []), ...open],
   }

@@ -1166,10 +1166,10 @@ export const sv: Texts = {
   'setup.asSession': '{distance}, som passet',
   'setup.onlyHere': '{distance}, bara den här tavlan',
   'setup.useSession': 'Använd passets ({distance})',
-  'setup.several': 'Flera avstånd',
+  'setup.noSingle': 'Inget enskilt avstånd',
   'setup.fromTo': '{from} till {to}',
   'setup.ofDiscipline': 'Grenens avstånd',
   'session.distanceChanged': 'Avståndet ändrat. Tavlor med ett eget behåller det.',
   'undo.distance': 'Ångra avstånd',
-  'stat.severalDistances': 'Inga vinklar: den här tavlan sköts på flera avstånd.',
+  'stat.noSingle': 'Inga vinklar: den här tavlan har inget enskilt avstånd.',
 }

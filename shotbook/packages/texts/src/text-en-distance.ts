@@ -3,10 +3,10 @@ export const enDistance = {
   'setup.asSession': '{distance}, as the session',
   'setup.onlyHere': '{distance}, this target only',
   'setup.useSession': 'Use the session’s ({distance})',
-  'setup.several': 'Several distances',
+  'setup.noSingle': 'No single distance',
   'setup.fromTo': '{from} to {to}',
   'setup.ofDiscipline': 'Distances of the discipline',
   'session.distanceChanged': 'Distance changed. Targets with their own keep it.',
   'undo.distance': 'Undo distance',
-  'stat.severalDistances': 'No angles: this target was shot at several distances.',
+  'stat.noSingle': 'No angles: this target has no single distance.',
 } as const

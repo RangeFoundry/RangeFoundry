@@ -1193,10 +1193,10 @@ export const es: Texts = {
   'setup.asSession': '{distance}, como la sesión',
   'setup.onlyHere': '{distance}, solo este blanco',
   'setup.useSession': 'Usar la de la sesión ({distance})',
-  'setup.several': 'Varias distancias',
+  'setup.noSingle': 'Sin distancia única',
   'setup.fromTo': 'de {from} a {to}',
   'setup.ofDiscipline': 'Distancias de la disciplina',
   'session.distanceChanged': 'Distancia cambiada. Los blancos con una propia la conservan.',
   'undo.distance': 'Deshacer distancia',
-  'stat.severalDistances': 'Sin ángulos: a este blanco se tiró a varias distancias.',
+  'stat.noSingle': 'Sin ángulos: este blanco no tiene una distancia única.',
 }
