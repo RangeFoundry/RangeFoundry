@@ -5,7 +5,7 @@ export const pl: PrivacyPolicy = {
   scope: {
     title: '1. Zakres stosowania',
     text: [
-      'Niniejsza polityka informuje zgodnie z art. 13 ogólnego rozporządzenia o ochronie danych (RODO) o przetwarzaniu danych osobowych podczas korzystania z aplikacji Shotbook i strony startowej RangeFoundry oraz w przypadku kontaktu.',
+      'Niniejsza polityka informuje zgodnie z art. 13 i 14 ogólnego rozporządzenia o ochronie danych (RODO) o przetwarzaniu danych osobowych podczas korzystania z aplikacji Shotbook i strony startowej RangeFoundry oraz w przypadku kontaktu, korzystania z profili RangeFoundry u innych dostawców i wsparcia finansowego.',
     ],
   },
   controller: {
@@ -64,9 +64,11 @@ export const pl: PrivacyPolicy = {
     ],
   },
   links: {
-    title: '7. Linki do innych dostawców',
+    title: '7. Linki do innych dostawców i własne profile',
     text: [
-      'Aplikacja i strona startowa zawierają linki do stron innych dostawców, na przykład GitHub, Discord, YouTube i związków strzeleckich. Dopiero po otwarciu linku przeglądarka nawiązuje połączenie z danym dostawcą i przesyła mu w szczególności adres IP użytkownika. Przetwarzanie przez tych dostawców podlega ich zasadom ochrony danych. W zakresie, w jakim RangeFoundry prowadzi tam własne profile, a użytkownik kontaktuje się za ich pośrednictwem z administratorem, administrator przetwarza jego wiadomość w celu wskazanym w punkcie 6 i na podanej tam podstawie prawnej.',
+      'Aplikacja i strona startowa zawierają linki do stron innych dostawców, na przykład GitHub, Discord, YouTube i związków strzeleckich. Dopiero po otwarciu linku przeglądarka nawiązuje połączenie z danym dostawcą i przesyła mu w szczególności adres IP użytkownika. Przetwarzanie przez tych dostawców podlega ich zasadom ochrony danych.',
+      '**Własne profile:** RangeFoundry prowadzi profile w serwisach GitHub (adresy w punkcie 3), Discord (Discord Netherlands BV, Schiphol Boulevard 195, 1118 BG Schiphol, Niderlandy) i YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlandia). Jeżeli użytkownik bierze w nich udział lub kontaktuje się za ich pośrednictwem z administratorem, administrator przetwarza jego nazwę użytkownika, publiczne dane profilu oraz treść i czas jego wpisów i wiadomości. Celami są rozpatrzenie sprawy, dalszy rozwój oprogramowania i moderacja; podstawą prawną jest art. 6 ust. 1 lit. f) RODO, a prawnie uzasadniony interes polega na realizacji tych celów. Wpisy publiczne, na przykład zgłoszenia błędów w serwisie GitHub, może przeglądać każdy, a wpisy na serwerze Discord jego członkowie. W drodze odstępstwa od punktu 6 wpisy te pozostają przechowywane, dopóki są potrzebne do odtworzenia przebiegu rozwoju lub wymiany informacji; prawo do usunięcia danych (art. 17 RODO) pozostaje nienaruszone. Do wiadomości niepublicznych stosuje się okres przechowywania określony w punkcie 6, o ile administrator może je usunąć u dostawcy.',
+      '**Wsparcie przez GitHub Sponsors:** Jeżeli użytkownik wspiera projekt finansowo, administrator otrzymuje od GitHub dane o tym wsparciu, w szczególności nazwę użytkownika, kwotę i czas oraz, o ile GitHub je przekazuje, imię i nazwisko oraz adres e-mail. Celami są obsługa i udokumentowanie wsparcia. Podstawą prawną jest art. 6 ust. 1 lit. f) RODO, a prawnie uzasadniony interes polega na realizacji tych celów; w zakresie, w jakim istnieją obowiązki podatkowe, podstawą prawną jest art. 6 ust. 1 lit. c) RODO. Dane są usuwane, gdy nie są już do tego potrzebne i upłynęły ustawowe okresy przechowywania.',
     ],
   },
   automated: {

@@ -5,7 +5,7 @@ export const de: PrivacyPolicy = {
   scope: {
     title: '1. Geltungsbereich',
     text: [
-      'Diese Erklärung unterrichtet nach Art. 13 der Datenschutz-Grundverordnung (DSGVO) über die Verarbeitung personenbezogener Daten bei der Nutzung der App Shotbook und der Startseite von RangeFoundry sowie bei einer Kontaktaufnahme.',
+      'Diese Erklärung unterrichtet nach Art. 13 und 14 der Datenschutz-Grundverordnung (DSGVO) über die Verarbeitung personenbezogener Daten bei der Nutzung der App Shotbook und der Startseite von RangeFoundry sowie bei einer Kontaktaufnahme, bei der Nutzung der Auftritte von RangeFoundry bei anderen Anbietern und bei einer Förderung.',
     ],
   },
   controller: {
@@ -64,9 +64,11 @@ export const de: PrivacyPolicy = {
     ],
   },
   links: {
-    title: '7. Links zu anderen Anbietern',
+    title: '7. Links zu anderen Anbietern und eigene Auftritte',
     text: [
-      'Die App und die Startseite enthalten Links zu Seiten anderer Anbieter, etwa zu GitHub, Discord, YouTube und Schießsportverbänden. Erst wenn Sie einen Link öffnen, stellt Ihr Browser eine Verbindung zu dem jeweiligen Anbieter her und übermittelt ihm dabei insbesondere Ihre IP-Adresse. Die Verarbeitung durch diese Anbieter richtet sich nach deren Datenschutzbestimmungen. Soweit RangeFoundry dort eigene Auftritte unterhält und Sie sich über diese an den Verantwortlichen wenden, verarbeitet er Ihre Mitteilung zu dem in Abschnitt 6 genannten Zweck und auf der dort genannten Rechtsgrundlage.',
+      'Die App und die Startseite enthalten Links zu Seiten anderer Anbieter, etwa zu GitHub, Discord, YouTube und Schießsportverbänden. Erst wenn Sie einen Link öffnen, stellt Ihr Browser eine Verbindung zu dem jeweiligen Anbieter her und übermittelt ihm dabei insbesondere Ihre IP-Adresse. Die Verarbeitung durch diese Anbieter richtet sich nach deren Datenschutzbestimmungen.',
+      '**Eigene Auftritte:** RangeFoundry unterhält Auftritte bei GitHub (Anschriften in Abschnitt 3), Discord (Discord Netherlands BV, Schiphol Boulevard 195, 1118 BG Schiphol, Niederlande) und YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Beteiligen Sie sich dort oder wenden Sie sich darüber an den Verantwortlichen, verarbeitet er Ihren Benutzernamen, Ihre öffentlichen Profilangaben sowie Inhalt und Zeitpunkt Ihrer Beiträge und Mitteilungen. Zwecke sind die Bearbeitung Ihres Anliegens, die Weiterentwicklung der Software und die Moderation; Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. f DSGVO, das berechtigte Interesse besteht in diesen Zwecken. Öffentliche Beiträge, etwa Fehlermeldungen bei GitHub, kann jedermann einsehen, Beiträge auf dem Discord-Server dessen Mitglieder. Diese Beiträge bleiben abweichend von Abschnitt 6 gespeichert, solange sie für die Nachvollziehbarkeit der Entwicklung oder des Austauschs benötigt werden; Ihr Recht auf Löschung (Art. 17 DSGVO) bleibt unberührt. Für nicht öffentliche Mitteilungen gilt die Speicherdauer nach Abschnitt 6, soweit der Verantwortliche sie bei dem Anbieter löschen kann.',
+      '**Förderung über GitHub Sponsors:** Fördern Sie das Projekt, erhält der Verantwortliche von GitHub Angaben zu Ihrer Förderung, insbesondere Benutzername, Betrag und Zeitpunkt sowie, soweit GitHub sie mitteilt, Name und E-Mail-Adresse. Zwecke sind die Abwicklung und der Nachweis der Förderung. Rechtsgrundlage ist Art. 6 Abs. 1 Buchst. f DSGVO, das berechtigte Interesse besteht in diesen Zwecken; soweit steuerliche Pflichten bestehen, ist Rechtsgrundlage Art. 6 Abs. 1 Buchst. c DSGVO. Die Angaben werden gelöscht, sobald sie dafür nicht mehr benötigt werden und gesetzliche Aufbewahrungsfristen abgelaufen sind.',
     ],
   },
   automated: {

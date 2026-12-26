@@ -5,7 +5,7 @@ export const fr: PrivacyPolicy = {
   scope: {
     title: '1. Champ d’application',
     text: [
-      'La présente politique informe, conformément à l’art. 13 du règlement général sur la protection des données (RGPD), du traitement des données à caractère personnel lors de l’utilisation de l’app Shotbook et de la page d’accueil de RangeFoundry ainsi que lors d’une prise de contact.',
+      'La présente politique informe, conformément aux art. 13 et 14 du règlement général sur la protection des données (RGPD), du traitement des données à caractère personnel lors de l’utilisation de l’app Shotbook et de la page d’accueil de RangeFoundry ainsi que lors d’une prise de contact, de l’utilisation des présences de RangeFoundry chez d’autres fournisseurs et d’un parrainage.',
     ],
   },
   controller: {
@@ -64,9 +64,11 @@ export const fr: PrivacyPolicy = {
     ],
   },
   links: {
-    title: '7. Liens vers d’autres fournisseurs',
+    title: '7. Liens vers d’autres fournisseurs et présences propres',
     text: [
-      'L’app et la page d’accueil contiennent des liens vers des pages d’autres fournisseurs, par exemple GitHub, Discord, YouTube et des fédérations de tir sportif. Ce n’est que lorsque vous ouvrez un lien que votre navigateur établit une connexion avec le fournisseur concerné et lui transmet notamment votre adresse IP. Le traitement par ces fournisseurs est régi par leurs dispositions relatives à la protection des données. Dans la mesure où RangeFoundry y dispose de ses propres présences et où vous vous adressez par leur intermédiaire au responsable du traitement, celui-ci traite votre message aux fins indiquées à la section 6 et sur la base juridique qui y est indiquée.',
+      'L’app et la page d’accueil contiennent des liens vers des pages d’autres fournisseurs, par exemple GitHub, Discord, YouTube et des fédérations de tir sportif. Ce n’est que lorsque vous ouvrez un lien que votre navigateur établit une connexion avec le fournisseur concerné et lui transmet notamment votre adresse IP. Le traitement par ces fournisseurs est régi par leurs dispositions relatives à la protection des données.',
+      '**Présences propres :** RangeFoundry dispose de présences chez GitHub (adresses à la section 3), Discord (Discord Netherlands BV, Schiphol Boulevard 195, 1118 BG Schiphol, Pays-Bas) et YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlande). Si vous y participez ou vous adressez par leur intermédiaire au responsable du traitement, celui-ci traite votre nom d’utilisateur, les informations publiques de votre profil ainsi que le contenu et le moment de vos contributions et messages. Les finalités sont le traitement de votre demande, le développement du logiciel et la modération ; la base juridique est l’art. 6, par. 1, point f), du RGPD, l’intérêt légitime réside dans ces finalités. Les contributions publiques, par exemple les rapports d’erreur sur GitHub, peuvent être consultées par tous, celles du serveur Discord par ses membres. Par dérogation à la section 6, ces contributions restent conservées tant qu’elles sont nécessaires à la traçabilité du développement ou des échanges ; votre droit à l’effacement (art. 17 du RGPD) n’est pas affecté. Pour les messages non publics, la durée de conservation indiquée à la section 6 s’applique dans la mesure où le responsable du traitement peut les effacer chez le fournisseur.',
+      '**Parrainage via GitHub Sponsors :** si vous parrainez le projet, le responsable du traitement reçoit de GitHub des informations sur votre parrainage, notamment le nom d’utilisateur, le montant et le moment ainsi que, dans la mesure où GitHub les communique, le nom et l’adresse e-mail. Les finalités sont la gestion et la justification du parrainage. La base juridique est l’art. 6, par. 1, point f), du RGPD, l’intérêt légitime réside dans ces finalités ; dans la mesure où il existe des obligations fiscales, la base juridique est l’art. 6, par. 1, point c), du RGPD. Les informations sont effacées dès qu’elles ne sont plus nécessaires à ces fins et que les délais légaux de conservation ont expiré.',
     ],
   },
   automated: {

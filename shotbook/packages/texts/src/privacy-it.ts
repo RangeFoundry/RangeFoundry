@@ -5,7 +5,7 @@ export const it: PrivacyPolicy = {
   scope: {
     title: '1. Ambito di applicazione',
     text: [
-      'La presente informativa fornisce, ai sensi dell’art. 13 del regolamento generale sulla protezione dei dati (GDPR), le informazioni sul trattamento dei dati personali nell’uso dell’app Shotbook e della pagina iniziale di RangeFoundry nonché in caso di contatto.',
+      'La presente informativa fornisce, ai sensi degli art. 13 e 14 del regolamento generale sulla protezione dei dati (GDPR), le informazioni sul trattamento dei dati personali nell’uso dell’app Shotbook e della pagina iniziale di RangeFoundry nonché in caso di contatto, di utilizzo delle presenze di RangeFoundry presso altri fornitori e di sponsorizzazione.',
     ],
   },
   controller: {
@@ -64,9 +64,11 @@ export const it: PrivacyPolicy = {
     ],
   },
   links: {
-    title: '7. Link ad altri fornitori',
+    title: '7. Link ad altri fornitori e presenze proprie',
     text: [
-      'L’app e la pagina iniziale contengono link a pagine di altri fornitori, ad esempio GitHub, Discord, YouTube e federazioni di tiro sportivo. Solo quando Lei apre un link il Suo browser stabilisce una connessione con il relativo fornitore e gli trasmette in particolare il Suo indirizzo IP. Il trattamento da parte di tali fornitori è disciplinato dalle rispettive informative sulla privacy. Nella misura in cui RangeFoundry vi gestisca presenze proprie e Lei si rivolga tramite queste al titolare del trattamento, quest’ultimo tratta la Sua comunicazione per la finalità indicata nella sezione 6 e sulla base giuridica ivi indicata.',
+      'L’app e la pagina iniziale contengono link a pagine di altri fornitori, ad esempio GitHub, Discord, YouTube e federazioni di tiro sportivo. Solo quando Lei apre un link il Suo browser stabilisce una connessione con il relativo fornitore e gli trasmette in particolare il Suo indirizzo IP. Il trattamento da parte di tali fornitori è disciplinato dalle rispettive informative sulla privacy.',
+      '**Presenze proprie:** RangeFoundry gestisce presenze presso GitHub (indirizzi nella sezione 3), Discord (Discord Netherlands BV, Schiphol Boulevard 195, 1118 BG Schiphol, Paesi Bassi) e YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlanda). Se Lei vi partecipa o si rivolge tramite queste al titolare del trattamento, quest’ultimo tratta il Suo nome utente, i dati pubblici del Suo profilo nonché il contenuto e il momento dei Suoi contributi e delle Sue comunicazioni. Le finalità sono la gestione della Sua richiesta, lo sviluppo del software e la moderazione; la base giuridica è l’art. 6, par. 1, lett. f), del GDPR, il legittimo interesse consiste in tali finalità. I contributi pubblici, ad esempio le segnalazioni di errori su GitHub, sono consultabili da chiunque, quelli sul server Discord dai suoi membri. In deroga alla sezione 6, tali contributi restano conservati finché sono necessari per la tracciabilità dello sviluppo o dello scambio; resta impregiudicato il Suo diritto alla cancellazione (art. 17 del GDPR). Per le comunicazioni non pubbliche si applica il periodo di conservazione di cui alla sezione 6, nella misura in cui il titolare del trattamento possa cancellarle presso il fornitore.',
+      '**Sponsorizzazione tramite GitHub Sponsors:** se Lei sponsorizza il progetto, il titolare del trattamento riceve da GitHub informazioni sulla Sua sponsorizzazione, in particolare nome utente, importo e momento nonché, nella misura in cui GitHub li comunichi, nome e indirizzo e-mail. Le finalità sono la gestione e la documentazione della sponsorizzazione. La base giuridica è l’art. 6, par. 1, lett. f), del GDPR, il legittimo interesse consiste in tali finalità; nella misura in cui sussistano obblighi fiscali, la base giuridica è l’art. 6, par. 1, lett. c), del GDPR. Le informazioni sono cancellate non appena non sono più necessarie a tal fine e i termini legali di conservazione sono scaduti.',
     ],
   },
   automated: {

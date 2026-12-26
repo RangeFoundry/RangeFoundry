@@ -5,7 +5,7 @@ export const sv: PrivacyPolicy = {
   scope: {
     title: '1. Tillämpningsområde',
     text: [
-      'Denna policy informerar enligt artikel 13 i den allmänna dataskyddsförordningen (GDPR) om behandlingen av personuppgifter vid användning av appen Shotbook och RangeFoundrys startsida samt vid kontakt.',
+      'Denna policy informerar enligt artiklarna 13 och 14 i den allmänna dataskyddsförordningen (GDPR) om behandlingen av personuppgifter vid användning av appen Shotbook och RangeFoundrys startsida samt vid kontakt, vid användning av RangeFoundrys sidor hos andra leverantörer och vid sponsring.',
     ],
   },
   controller: {
@@ -64,9 +64,11 @@ export const sv: PrivacyPolicy = {
     ],
   },
   links: {
-    title: '7. Länkar till andra leverantörer',
+    title: '7. Länkar till andra leverantörer och egna sidor',
     text: [
-      'Appen och startsidan innehåller länkar till andra leverantörers sidor, till exempel GitHub, Discord, YouTube och skyttesportförbund. Först när du öppnar en länk upprättar din webbläsare en anslutning till leverantören i fråga och överför då särskilt din IP-adress. Dessa leverantörers behandling regleras av deras egna dataskyddsbestämmelser. I den mån RangeFoundry har egna sidor där och du via dessa vänder dig till den personuppgiftsansvarige, behandlar denne ditt meddelande för det ändamål som anges i avsnitt 6 och på den rättsliga grund som anges där.',
+      'Appen och startsidan innehåller länkar till andra leverantörers sidor, till exempel GitHub, Discord, YouTube och skyttesportförbund. Först när du öppnar en länk upprättar din webbläsare en anslutning till leverantören i fråga och överför då särskilt din IP-adress. Dessa leverantörers behandling regleras av deras egna dataskyddsbestämmelser.',
+      '**Egna sidor:** RangeFoundry har sidor hos GitHub (adresser i avsnitt 3), Discord (Discord Netherlands BV, Schiphol Boulevard 195, 1118 BG Schiphol, Nederländerna) och YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Om du deltar där eller via dessa vänder dig till den personuppgiftsansvarige, behandlar denne ditt användarnamn, dina offentliga profiluppgifter samt innehållet i och tidpunkten för dina inlägg och meddelanden. Ändamålen är att handlägga ditt ärende, att vidareutveckla programvaran och att moderera; den rättsliga grunden är artikel 6.1 f GDPR, och det berättigade intresset består i dessa ändamål. Offentliga inlägg, till exempel felrapporter på GitHub, kan läsas av alla, inlägg på Discord-servern av dess medlemmar. Med avvikelse från avsnitt 6 lagras dessa inlägg så länge de behövs för att utvecklingen eller utbytet ska kunna följas i efterhand; din rätt till radering (artikel 17 GDPR) påverkas inte. För meddelanden som inte är offentliga gäller lagringstiden enligt avsnitt 6, i den mån den personuppgiftsansvarige kan radera dem hos leverantören.',
+      '**Sponsring via GitHub Sponsors:** Om du sponsrar projektet får den personuppgiftsansvarige uppgifter om din sponsring från GitHub, särskilt användarnamn, belopp och tidpunkt samt, i den mån GitHub lämnar ut dem, namn och e-postadress. Ändamålen är att hantera och dokumentera sponsringen. Den rättsliga grunden är artikel 6.1 f GDPR, och det berättigade intresset består i dessa ändamål; i den mån det finns skatterättsliga skyldigheter är den rättsliga grunden artikel 6.1 c GDPR. Uppgifterna raderas så snart de inte längre behövs för detta och lagstadgade bevarandetider har löpt ut.',
     ],
   },
   automated: {

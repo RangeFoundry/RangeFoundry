@@ -5,7 +5,7 @@ export const cs: PrivacyPolicy = {
   scope: {
     title: '1. Oblast působnosti',
     text: [
-      'Tyto zásady informují podle čl. 13 obecného nařízení o ochraně osobních údajů (GDPR) o zpracování osobních údajů při používání aplikace Shotbook a úvodní stránky RangeFoundry a při navázání kontaktu.',
+      'Tyto zásady informují podle čl. 13 a 14 obecného nařízení o ochraně osobních údajů (GDPR) o zpracování osobních údajů při používání aplikace Shotbook a úvodní stránky RangeFoundry, při navázání kontaktu, při používání prezentací RangeFoundry u jiných poskytovatelů a při finanční podpoře.',
     ],
   },
   controller: {
@@ -64,9 +64,11 @@ export const cs: PrivacyPolicy = {
     ],
   },
   links: {
-    title: '7. Odkazy na jiné poskytovatele',
+    title: '7. Odkazy na jiné poskytovatele a vlastní prezentace',
     text: [
-      'Aplikace a úvodní stránka obsahují odkazy na stránky jiných poskytovatelů, například GitHub, Discord, YouTube a střelecké svazy. Teprve když odkaz otevřete, naváže váš prohlížeč spojení s příslušným poskytovatelem a předá mu zejména vaši IP adresu. Zpracování těmito poskytovateli se řídí jejich zásadami ochrany údajů. Pokud tam má RangeFoundry vlastní prezentace a vy se jejich prostřednictvím obrátíte na správce, zpracovává správce vaše sdělení za účelem uvedeným v oddílu 6 a na právním základě tam uvedeném.',
+      'Aplikace a úvodní stránka obsahují odkazy na stránky jiných poskytovatelů, například GitHub, Discord, YouTube a střelecké svazy. Teprve když odkaz otevřete, naváže váš prohlížeč spojení s příslušným poskytovatelem a předá mu zejména vaši IP adresu. Zpracování těmito poskytovateli se řídí jejich zásadami ochrany údajů.',
+      '**Vlastní prezentace:** RangeFoundry má prezentace u poskytovatelů GitHub (adresy v oddílu 3), Discord (Discord Netherlands BV, Schiphol Boulevard 195, 1118 BG Schiphol, Nizozemsko) a YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irsko). Pokud se tam zapojíte nebo se jejich prostřednictvím obrátíte na správce, zpracovává správce vaše uživatelské jméno, veřejné údaje vašeho profilu a obsah a čas vašich příspěvků a sdělení. Účelem je vyřízení vaší žádosti, další vývoj softwaru a moderování; právním základem je čl. 6 odst. 1 písm. f) GDPR, oprávněný zájem spočívá v těchto účelech. Veřejné příspěvky, například hlášení chyb na GitHubu, si může prohlížet kdokoli, příspěvky na serveru Discord jeho členové. Odchylně od oddílu 6 zůstávají tyto příspěvky uloženy, dokud jsou potřebné pro doložení průběhu vývoje nebo výměny názorů; vaše právo na výmaz (čl. 17 GDPR) tím není dotčeno. Pro neveřejná sdělení platí doba uložení podle oddílu 6, pokud je správce může u poskytovatele vymazat.',
+      '**Podpora přes GitHub Sponsors:** Pokud projekt finančně podpoříte, obdrží správce od společnosti GitHub údaje o vaší podpoře, zejména uživatelské jméno, částku a čas a, pokud je GitHub sdělí, také jméno a e-mailovou adresu. Účelem je vyřízení a doložení podpory. Právním základem je čl. 6 odst. 1 písm. f) GDPR, oprávněný zájem spočívá v těchto účelech; pokud existují daňové povinnosti, je právním základem čl. 6 odst. 1 písm. c) GDPR. Údaje se vymažou, jakmile k tomu již nejsou potřebné a uplynuly zákonné lhůty pro uchovávání.',
     ],
   },
   automated: {

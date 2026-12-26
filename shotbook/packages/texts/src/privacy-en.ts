@@ -5,7 +5,7 @@ export const en: PrivacyPolicy = {
   scope: {
     title: '1. Scope',
     text: [
-      'This policy provides information pursuant to Art. 13 of the General Data Protection Regulation (GDPR) on the processing of personal data when the app Shotbook and the start page of RangeFoundry are used and when the controller is contacted.',
+      'This policy provides information pursuant to Art. 13 and 14 of the General Data Protection Regulation (GDPR) on the processing of personal data when the app Shotbook and the start page of RangeFoundry are used, when the controller is contacted, when the presences of RangeFoundry at other providers are used and when the project is sponsored.',
     ],
   },
   controller: {
@@ -64,9 +64,11 @@ export const en: PrivacyPolicy = {
     ],
   },
   links: {
-    title: '7. Links to other providers',
+    title: '7. Links to other providers and own presences',
     text: [
-      'The app and the start page contain links to pages of other providers, such as GitHub, Discord, YouTube and shooting sports federations. Only when you open a link does your browser connect to the provider concerned and transmit to it, in particular, your IP address. The processing by those providers is governed by their privacy policies. In so far as RangeFoundry maintains presences of its own there and you contact the controller through them, the controller processes your message for the purpose stated in section 6 and on the legal basis stated there.',
+      'The app and the start page contain links to pages of other providers, such as GitHub, Discord, YouTube and shooting sports federations. Only when you open a link does your browser connect to the provider concerned and transmit to it, in particular, your IP address. The processing by those providers is governed by their privacy policies.',
+      '**Own presences:** RangeFoundry maintains presences at GitHub (addresses in section 3), Discord (Discord Netherlands BV, Schiphol Boulevard 195, 1118 BG Schiphol, Netherlands) and YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). If you take part there or contact the controller through them, the controller processes your user name, your public profile details and the content and time of your contributions and messages. The purposes are handling your request, the further development of the software and moderation; the legal basis is Art. 6(1)(f) GDPR, and the legitimate interest lies in these purposes. Public contributions, such as bug reports at GitHub, can be viewed by anyone, contributions on the Discord server by its members. By way of derogation from section 6, these contributions remain stored for as long as they are needed to keep the development or the exchange traceable; your right to erasure (Art. 17 GDPR) remains unaffected. For messages that are not public, the storage period in section 6 applies in so far as the controller is able to erase them at the provider.',
+      '**Sponsorship through GitHub Sponsors:** If you sponsor the project, the controller receives from GitHub details of your sponsorship, in particular user name, amount and time and, in so far as GitHub discloses them, name and email address. The purposes are the handling and the documentation of the sponsorship. The legal basis is Art. 6(1)(f) GDPR, and the legitimate interest lies in these purposes; in so far as tax obligations exist, the legal basis is Art. 6(1)(c) GDPR. The details are erased as soon as they are no longer needed for this and statutory retention periods have expired.',
     ],
   },
   automated: {
