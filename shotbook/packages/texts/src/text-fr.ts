@@ -954,8 +954,8 @@ export const fr: Texts = {
   'photo.size.guess': 'Cette taille repose sur une échelle estimée.',
   'photo.shots': 'Coups sur cette cible',
   'photo.leftOut': {
-    one: '{n} repère à côté du papier est laissé de côté.',
-    other: '{n} repères à côté du papier sont laissés de côté.',
+    one: '{n} repère hors des zones est laissé de côté.',
+    other: '{n} repères hors des zones sont laissés de côté.',
   },
   'photo.showLeftOut': 'Afficher pour vérifier',
   'photo.allHoles': 'Les {n} sont des impacts',

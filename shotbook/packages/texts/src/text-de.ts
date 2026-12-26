@@ -963,8 +963,8 @@ export const de: Texts = {
   'photo.size.guess': 'Diese Größe beruht auf einem geschätzten Maßstab.',
   'photo.shots': 'Schüsse auf dieser Scheibe',
   'photo.leftOut': {
-    one: '{n} Markierung neben dem Papier ist weggelassen.',
-    other: '{n} Markierungen neben dem Papier sind weggelassen.',
+    one: '{n} Markierung außerhalb der Ringe ist weggelassen.',
+    other: '{n} Markierungen außerhalb der Ringe sind weggelassen.',
   },
   'photo.showLeftOut': 'Zum Prüfen zeigen',
   'photo.allHoles': 'Alle {n} sind Schusslöcher',

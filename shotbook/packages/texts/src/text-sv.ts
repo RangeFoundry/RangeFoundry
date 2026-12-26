@@ -928,8 +928,8 @@ export const sv: Texts = {
   'photo.size.guess': 'Storleken bygger på en gissad skala.',
   'photo.shots': 'Skott på den här tavlan',
   'photo.leftOut': {
-    one: '{n} markering bredvid papperet är utelämnad.',
-    other: '{n} markeringar bredvid papperet är utelämnade.',
+    one: '{n} markering utanför ringarna är utelämnad.',
+    other: '{n} markeringar utanför ringarna är utelämnade.',
   },
   'photo.showLeftOut': 'Visa för kontroll',
   'photo.allHoles': 'Alla {n} är träffar',

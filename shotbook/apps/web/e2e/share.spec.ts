@@ -284,7 +284,7 @@ test.describe('the marks of the search', () => {
     await openPhoto(page)
     await pick(page, await pistolPhoto())
     await searched(page)
-    await expect(page.getByText('5 marks beside the paper are left out.')).toBeVisible()
+    await expect(page.getByText('5 marks outside the rings are left out.')).toBeVisible()
     await page.getByRole('checkbox', { name: offer }).check()
     await add(page).click()
     await sayYes(page)

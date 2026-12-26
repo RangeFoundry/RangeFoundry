@@ -679,10 +679,10 @@ for (const [faceId, scale, note] of [
 
 test('marks beside the paper are told, and a tap shows them to check', async ({ page }, info) => {
   await openPistol(page, info.outputPath('beside.shotbook.json'), '4-6-x-30')
-  const line = page.getByText('5 marks beside the paper are left out.')
+  const line = page.getByText('5 marks outside the rings are left out.')
   await expect(line).toBeVisible()
   await page.getByRole('button', { name: 'Show to check' }).click()
-  await expect(page.getByText(/ beside the paper /)).toHaveCount(0)
+  await expect(page.getByText(/ outside the rings /)).toHaveCount(0)
   for (const p of pistolSheet.backstop) await expect.poll(() => marksAt(page, p)).toEqual(['to check'])
   await expect(add(page)).toHaveText('Save 5 shots')
   await expectAxe(page, 'marks beside the paper')

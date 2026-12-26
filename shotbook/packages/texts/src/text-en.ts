@@ -685,8 +685,8 @@ export const en = {
   'photo.size.guess': 'This size rests on a guessed scale.',
   'photo.shots': 'Shots on this target',
   'photo.leftOut': {
-    one: '{n} mark beside the paper is left out.',
-    other: '{n} marks beside the paper are left out.',
+    one: '{n} mark outside the rings is left out.',
+    other: '{n} marks outside the rings are left out.',
   },
   'photo.showLeftOut': 'Show to check',
   'photo.allHoles': 'All {n} are holes',

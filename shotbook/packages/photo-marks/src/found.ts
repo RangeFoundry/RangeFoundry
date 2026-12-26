@@ -32,7 +32,7 @@ export interface FoundMarks {
   marks: FoundMark[]
   /** Where the hole model most likely missed a hole, the likeliest first. */
   missed: FoundMark[]
-  /** What was left out of the marks and of `missed`, as it lies past the edge of the paper. */
+  /** What was left out of the marks and of `missed`, as it lies past the edge of the paper or, not clear, off the rings. */
   beside: Pick<FoundMarks, 'marks' | 'missed'>
 }
 

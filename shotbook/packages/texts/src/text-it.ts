@@ -947,8 +947,8 @@ export const it: Texts = {
   'photo.size.guess': 'Questa misura si basa su una scala stimata.',
   'photo.shots': 'Colpi su questo bersaglio',
   'photo.leftOut': {
-    one: '{n} segno fuori dalla carta è escluso.',
-    other: '{n} segni fuori dalla carta sono esclusi.',
+    one: '{n} segno fuori dagli anelli è escluso.',
+    other: '{n} segni fuori dagli anelli sono esclusi.',
   },
   'photo.showLeftOut': 'Mostra da controllare',
   'photo.allHoles': 'Tutti e {n} sono fori',

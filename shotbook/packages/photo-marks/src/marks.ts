@@ -37,7 +37,7 @@ interface Marks {
   marks: readonly HoleMark[]
   aim?: Point | undefined
   deleted: readonly OldPlace[]
-  /** Marks past the edge of the paper, left out until the user asks for them. */
+  /** Marks past the edge of the paper or off the rings, left out until the user asks for them. */
   beside: readonly HoleMark[]
 }
 
