@@ -30,6 +30,7 @@ export const data: Guide = {
     points: [
       '**Bez připojení?** Po první návštěvě se Shotbook otevře i bez připojení. Hledání zásahů na fotkách se načte jednou: samo, krátce po otevření Shotbooku, nebo s první fotkou.',
       '**Chcete někomu ukázat výsledek?** Otevřete skupinu, klepněte nahoře na ⋮ a pak na {result.picture}.',
+      '**Na papír nebo do PDF:** otevřete střelbu, skupinu nebo porovnání a klepněte na {print}. U střelby a skupiny to může být v nabídce ⋮. V okně tisku můžete uložit i PDF. Shotbook na ploše iPhonu nebo iPadu tisknout neumí. Uložte tam soubor, otevřete ho v Safari nebo na počítači a vytiskněte ho odtud.',
       '**Fotky v souboru nejsou.** Zůstávají v zařízení, kterým jste je vyfotili.',
       '**Starší verze Shotbooku** nahradí všechny své střelby, i když je v souboru jen jedna. Nejdřív ji aktualizujte.',
     ],

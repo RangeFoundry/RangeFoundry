@@ -1,0 +1,71 @@
+/** What comes out of the printer: the paper is complete, whatever the screen folds away. */
+import { writeFileSync } from 'node:fs'
+import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
+import { groupAction, openFile, start } from './app.ts'
+
+const count = 60
+const at = (i: number) => ({ x: (i - 30) / 1000, y: (i % 7) / 1000 })
+const names = Array.from({ length: 15 }, (_, i) => `Group ${i + 1}`)
+
+/** A session of 15 groups, the first with 60 shots and as many velocities. */
+async function openSession(page: Page, info: TestInfo): Promise<void> {
+  const groups = names.map((name, g) => ({
+    id: `g${g}`,
+    name,
+    aim: { x: 0, y: 0 },
+    shots: Array.from({ length: g === 0 ? count : 5 }, (_, i) => at(i)),
+    ...(g === 0 && { velocities: Array.from({ length: count }, (_, i) => ({ velocity: 700 + i })) }),
+  }))
+  const path = info.outputPath('many.shotbook.json')
+  const sessions = [{ id: 's', date: '2026-11-14', place: 'Club range', notes: 'my note', groups }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions }))
+  // the print window itself is not for a test; both ways to it start with this event
+  await page.addInitScript(() => {
+    window.print = () => void window.dispatchEvent(new Event('beforeprint'))
+  })
+  await start(page)
+  await openFile(page, path)
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  await expect(page.getByRole('heading', { name: /14 November 2026/, level: 1 })).toBeVisible()
+}
+
+/** The words of `all` that are on paper, whole: neither hidden nor cut off by what is around them. */
+const onPaper = (all: Locator) =>
+  all.evaluateAll((elements) =>
+    elements
+      .filter((e) => {
+        const box = e.getBoundingClientRect()
+        const isCut = (around: Element | null): boolean => {
+          if (!around) return false
+          const [style, { left, right, top, bottom }] = [getComputedStyle(around), around.getBoundingClientRect()]
+          const isOut = box.left < left - 1 || box.right > right + 1 || box.top < top - 1 || box.bottom > bottom + 1
+          return (style.overflow !== 'visible' && isOut) || isCut(around.parentElement)
+        }
+        return box.width > 0 && e.checkVisibility({ visibilityProperty: true }) && !isCut(e.parentElement)
+      })
+      .map((e) => e.textContent?.trim()),
+  )
+
+test('every group and every shot reaches the paper', async ({ page }, info) => {
+  await openSession(page, info)
+  const print = page.getByRole('button', { name: 'Print', exact: true })
+  if (info.project.name !== 'desktop') await page.getByRole('button', { name: /^Actions: / }).click()
+  await expect(print).toBeEnabled()
+  await print.click()
+  await page.emulateMedia({ media: 'print' })
+  expect(await onPaper(page.getByRole('heading', { level: 2 }))).toEqual(names)
+  expect(await onPaper(page.getByRole('rowheader'))).toEqual(names)
+  expect(await onPaper(page.locator('.print-target [data-numbers] text'))).toHaveLength(count + 14 * 5)
+
+  await page.emulateMedia({ media: null })
+  await page.keyboard.press('Escape')
+  await page.goto('./#/sessions/s/groups/g0')
+  await groupAction(page, 'Print')
+  await page.emulateMedia({ media: 'print' })
+  const numbers = Array.from({ length: count }, (_, i) => `${i + 1}`)
+  const table = (name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
+  expect(await onPaper(table('Shots').locator('td:first-child'))).toEqual(numbers)
+  expect(await onPaper(table('Velocities').locator('td:first-child'))).toEqual(numbers)
+  // nothing of the screen beside it
+  expect(await onPaper(page.locator('button'))).toEqual([])
+})

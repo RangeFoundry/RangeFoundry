@@ -1,0 +1,148 @@
+/* The page to print, see PrintSheet.tsx, which holds these rules only while it is there. */
+@media screen {
+  .print-sheet {
+    display: none;
+  }
+}
+
+@media print {
+  body > :not(.print-sheet),
+  .on-screen {
+    display: none !important;
+  }
+
+  /* the sizes of Mantine follow it */
+  :root {
+    font-size: 13px;
+  }
+
+  .print-sheet {
+    --target-height: 62mm;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    /* the shade of a difference that a test finds */
+    print-color-adjust: exact;
+  }
+
+  .print-sheet table {
+    --table-border-color: #adb5bd !important;
+  }
+
+  /* ink for the target alone, not for what is around it */
+  .print-sheet svg[role="group"] {
+    background: none !important;
+  }
+
+  .print-sheet section {
+    margin-top: 5mm;
+  }
+
+  .print-sheet :is(h1, h2) {
+    break-after: avoid;
+  }
+
+  .print-sheet tr,
+  .print-meaning,
+  .print-whole {
+    break-inside: avoid;
+  }
+
+  .print-note {
+    margin-top: 2mm;
+    white-space: pre-wrap;
+  }
+
+  .print-overview {
+    margin-top: 5mm;
+  }
+
+  .print-overview :is(td, thead th:not(:first-child)) {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .print-meaning {
+    margin-top: 2mm;
+  }
+
+  .print-beside {
+    display: grid;
+    grid-template-columns: 66mm minmax(0, 1fr);
+    gap: 5mm;
+    margin-top: 2mm;
+  }
+
+  .print-values {
+    display: grid;
+    gap: 2mm;
+    align-content: start;
+  }
+
+  /* without a target */
+  .print-values:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .print-values .mantine-SimpleGrid-root {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr) !important;
+  }
+
+  .print-values [data-size="lg"] {
+    font-size: 10pt;
+  }
+
+  .print-large {
+    --target-height: 108mm;
+  }
+
+  .print-large .print-beside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3mm;
+  }
+
+  .print-compared {
+    --target-height: 90mm;
+    margin-bottom: 3mm;
+  }
+
+  /* what each mark stands for is said at the top */
+  .print-compared svg + div {
+    display: none;
+  }
+
+  .print-columns {
+    /* the marks of a shot between their words alone */
+    overflow-wrap: break-word;
+    display: flex;
+    gap: 8mm;
+    align-items: flex-start;
+  }
+
+  .print-columns :is(td, th) {
+    white-space: nowrap;
+  }
+
+  .print-words {
+    white-space: normal;
+  }
+
+  .print-sheet summary {
+    padding-bottom: 1mm !important;
+    font-weight: 700;
+    list-style: none;
+  }
+}
+
+@media print and (orientation: portrait) {
+  /* four beside each other leave room for the tables on the same page */
+  .print-large .print-values .mantine-SimpleGrid-root {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media print and (orientation: landscape) {
+  .print-large .print-beside {
+    grid-template-columns: 120mm minmax(0, 1fr);
+    gap: 6mm;
+  }
+}

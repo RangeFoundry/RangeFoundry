@@ -70,6 +70,12 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 - The hole model (0.8 MB) and the engine that runs it (9 kB) are not in that list. They load in the background once the app itself is on the device and idle, or when a photo entry first opens. With a data saver on or over a 2G connection only the photo entry loads them. They have a cache of their own, so an app update loads them again only when they changed: then it brings them along. If that fails, the update goes on, and the next start with a connection loads them.
 - A search waits 10 seconds for the model. Then a simpler search answers, and the screen says so.
 
+**Printing**
+
+- `src/PrintSheet.tsx` takes the place of the screen on paper. It is drawn in `beforeprint`, which waits for nothing, so it loads once a session, a group or a comparison is on the screen.
+- In a Home Screen app on an iPhone, `window.print()` does nothing and says nothing: the app shows no Print there.
+- Only Chromium puts our page numbers in the margins. Firefox and Safari print a head of their own.
+
 **Touch**
 
 - A finger that moves at once on the target scrolls the page. One that rests gets a magnifier and sets a shot. Holes overlap, so only a finger that lifts without sliding opens the shot below it.

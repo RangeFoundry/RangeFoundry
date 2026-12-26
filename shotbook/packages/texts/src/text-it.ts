@@ -313,6 +313,8 @@ export const it: Texts = {
   'group.statistics': 'Tutti i valori',
 
   'result.picture': 'Risultato come immagine',
+  print: 'Stampa',
+  'print.photo': 'Anche la tua foto con i segni',
   'result.show': 'Mostra sull’immagine',
   'result.share': 'Condividi risultato',
   'result.save': 'Salva immagine',
