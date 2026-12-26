@@ -204,10 +204,11 @@ describe('a match at several distances on one face', () => {
     ])
   })
 
-  it('stays complete where all targets have the distance of the session, as in an older file', () => {
-    expect(resultsOf(sheet(20, 20), sheet(20, 20)).results).toMatchObject([
-      { shots: 40, state: 'complete', stages: [{}] },
-    ])
+  it.each([
+    ['all targets have', [sheet(20, 20), sheet(20, 20)]],
+    ['one of them has none and the others have', [sheet(20, 30), sheet(undefined, 10)]],
+  ])('stays complete where %s the distance of the session, as in an older file', (_, sheets) => {
+    expect(resultsOf(...sheets).results).toMatchObject([{ shots: 40, state: 'complete', max: 400, stages: [{}] }])
   })
 })
 

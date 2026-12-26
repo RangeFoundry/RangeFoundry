@@ -82,6 +82,18 @@ test('a target keeps its own distance when that of the session changes, until it
   await expect(distance(page)).toHaveText('Distance 50 m, as the session')
 })
 
+test('beside a target without a distance the others say theirs, in the list and on paper', async ({ page }, info) => {
+  await openSession(page, info, [group(1, 25), group(2, 10), group(3, undefined)], { distance: 25 })
+  const list = page.getByRole('region', { name: 'Groups' })
+  await expect(list).toContainText('25 m')
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await expect(page.locator('.print-sheet').getByRole('rowheader', { includeHidden: true })).toHaveText([
+    'Group 125 m',
+    'Group 210 m',
+    'Group 3',
+  ])
+})
+
 test('a discipline with several distances offers them at each target, the next stage first', async ({ page }, info) => {
   const own = { disciplineId: 'bds-1201', cartridgeId: '9-mm-luger' }
   await openSession(page, info, [group(1, 5, own), group(2, undefined, own)], { disciplineId: 'bds-1201' })

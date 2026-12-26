@@ -24,16 +24,14 @@ export function useSetupText(): (setup: Setup, noFace?: string, distance?: strin
       .join(' · ')
 }
 
-/** Gives what a group was shot with, below the distance of its session: that is not said again. */
+/** Gives what a group was shot with, below the distance of its session: that is not said again, unless a group has none: it would look as if it had that one too. */
 export function useGroupText(): (session: Session, group: Group, noFace?: string) => string {
   const textOf = useSetupText()
   const [noSingle, follows] = [useNoSingleText(), useFollows()]
-  return (session, group, noFace) =>
-    textOf(
-      follows(session, group) ? withSetup(group, { distance: undefined }) : group,
-      noFace,
-      noSingle(session, group),
-    )
+  return (session, group, noFace) => {
+    const isSaidAbove = follows(session, group) && session.groups.every((g) => g.distance !== undefined)
+    return textOf(isSaidAbove ? withSetup(group, { distance: undefined }) : group, noFace, noSingle(session, group))
+  }
 }
 
 /** Gives where the suggested values come from, a line for each source; it names its values unless they are all that the row shows, `isAlone`. */

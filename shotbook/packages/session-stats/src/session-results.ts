@@ -187,8 +187,9 @@ function byDistance(whole: Part, faces: readonly ScoredFace[]): Part[] {
   const on = Map.groupBy(of, (s) => distanceAmong(distances, s.group.distance))
   const parts = [...Map.groupBy(its, far)].map(([m, at]): Part => ({ its: at, of: on.get(m) ?? [] }))
   const lacks = (p: Part) => count(p.of) < (programmeOf(p.its) ?? Number.POSITIVE_INFINITY)
-  // all at one distance, and more than is shot there: it was said of the session, not of each target
-  if (on.size === 1 && parts.some((p) => p.of.length > 0 && !lacks(p) && count(p.of) !== programmeOf(p.its)))
+  const said = [...on.keys()].filter((m) => m !== undefined)
+  // all that have one at one distance, and more than is shot there: it was said of the session, not of each target
+  if (said.length === 1 && parts.some((p) => p.of.length > 0 && !lacks(p) && count(p.of) !== programmeOf(p.its)))
     return [whole]
   if (!on.has(undefined)) return parts
   const full = parts.filter((p) => !lacks(p))
