@@ -73,7 +73,7 @@ test('a start that runs a new version says so once', async ({ page }) => {
       await new Promise((resolve) => active.addEventListener('statechange', resolve, { once: true }))
     // a copy of an older version, as the worker finds it when it takes over: the next start is the first of a new one
     await caches.open('shotbook-app-older')
-    const own = (await caches.keys()).find((k) => k !== 'shotbook-app-older') ?? ''
+    const own = (await caches.keys()).find((k) => k.startsWith('shotbook-app-') && k !== 'shotbook-app-older') ?? ''
     await (await caches.open(own)).put('./older-copies', Response.json(['shotbook-app-older']))
   })
   await page.reload()
@@ -84,5 +84,7 @@ test('a start that runs a new version says so once', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
   await expect(notice).toHaveCount(0)
-  expect(await page.evaluate(() => caches.keys())).toHaveLength(1)
+  expect(
+    await page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('shotbook-app-'))),
+  ).toHaveLength(1)
 })

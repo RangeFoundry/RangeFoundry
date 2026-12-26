@@ -438,8 +438,12 @@ test('a start deletes the hole model files of an older version, also when Photo 
   )
   await page.reload()
   await expect
-    .poll(() => page.evaluate(async () => (await (await caches.open('shotbook-photo')).keys()).length))
-    .toBe(0)
+    .poll(() =>
+      page.evaluate(
+        async () => (await (await caches.open('shotbook-photo')).match('./assets/hole-model-old.onnx')) === undefined,
+      ),
+    )
+    .toBe(true)
 })
 
 test('the system bars follow the theme of the app', async ({ page }) => {
@@ -459,11 +463,10 @@ test('the system bars follow the theme of the app', async ({ page }) => {
   expect(header).toBe('rgb(36, 36, 36)')
 })
 
-test('the installed app has all of Photo without a connection, although Photo was never opened', async ({
+test('after a first visit without a photo the holes are found with the model without a connection', async ({
   page,
   context,
 }) => {
-  await asInstalled(page)
   await start(page)
   await openOldFile(page, fixture)
   await controlled(page)
@@ -486,10 +489,48 @@ test('the installed app has all of Photo without a connection, although Photo wa
   await context.setOffline(false)
 })
 
-test('a visit in a browser tab does not download the hole model unasked', async ({ page }) => {
+test('an update with a new hole model finds the holes with it at a first start without a connection', async ({
+  page,
+  context,
+}) => {
+  // the page leaves the model to the service worker, which this does not reach
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
+  await context.route('**/sw.js', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace(/const version = '\w+'/, "const version = 'older'")
+    await route.fulfill({ response, body })
+  })
+  await start(page)
+  await openOldFile(page, fixture)
+  await controlled(page)
+  await context.unroute('**/sw.js')
+  await page.evaluate(async () => {
+    if (!(await caches.has('shotbook-app-older'))) throw new Error('The older version is not installed.')
+    await (await caches.open('shotbook-photo')).put('./assets/hole-model-old.onnx', new Response('old'))
+    const updated = new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve))
+    await (await navigator.serviceWorker.ready).update()
+    await updated
+  })
+  await page.waitForTimeout(1000)
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  await page.getByRole('link', { name: 'Group 1' }).first().click()
+  await newPhoto(page)
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose photo' }).click()
+  await (await chooser).setFiles(await facePhoto())
+  await expect(page.getByRole('button', { name: /^Mark \d+, / }).first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('Simpler search used')).toHaveCount(0)
+  await context.setOffline(false)
+})
+
+test('with a data saver on the hole model is not downloaded unasked', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
   await start(page)
   await controlled(page)
   await page.reload()
   await page.waitForLoadState('networkidle')
-  expect(await page.evaluate(() => caches.has('shotbook-photo'))).toBe(false)
+  await page.waitForTimeout(2000)
+  expect(await page.evaluate(async () => (await (await caches.open('shotbook-photo')).keys()).length)).toBe(0)
 })

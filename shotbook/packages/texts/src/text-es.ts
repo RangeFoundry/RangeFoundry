@@ -743,6 +743,9 @@ export const es: Texts = {
   },
   'settings.noPhotos': 'No hay ninguna foto en este dispositivo.',
   'settings.photosInfo': 'Una foto se queda en este dispositivo y nunca está en el archivo de sesiones.',
+  'settings.searchReady': 'La búsqueda de impactos está en este dispositivo y funciona sin conexión.',
+  'settings.searchNotReady':
+    'La búsqueda de impactos aún no está en este dispositivo. Se carga una vez, unos {mb} MB, como muy tarde con tu próxima foto.',
   'settings.deletePhotos': 'Eliminar todas las fotos',
   'settings.deletePhotos.title': '¿Eliminar todas las fotos?',
   'settings.deletePhotos.text': 'Se eliminan para siempre de este dispositivo. Los disparos se conservan.',
@@ -868,7 +871,7 @@ export const es: Texts = {
   'photo.notDeleted':
     'El navegador no ha eliminado las fotos. Una foto de lo que has eliminado puede seguir en este dispositivo. Prueba «Eliminar todas las fotos» en los ajustes.',
   'photo.privacy':
-    'La foto se conserva solo en este dispositivo y nunca está en el archivo de sesiones. Se eliminan de ella la ubicación y los datos de la cámara. Puedes eliminarla en el menú de su agrupación o en los ajustes. El primer uso descarga el modelo de impactos, unos {mb} MB; después funciona sin conexión.',
+    'La foto se conserva solo en este dispositivo y nunca está en el archivo de sesiones. Se eliminan de ella la ubicación y los datos de la cámara. Puedes eliminarla en el menú de su agrupación o en los ajustes. La app carga una vez su modelo de impactos, unos {mb} MB, como muy tarde con tu próxima foto; después funciona sin conexión.',
   'photo.opening': 'Abriendo la foto…',
   'photo.searching': 'Buscando el blanco y los impactos…',
   'photo.slow': 'En un dispositivo lento puede tardar un poco.',

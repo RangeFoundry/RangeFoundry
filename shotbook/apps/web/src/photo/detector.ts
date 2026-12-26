@@ -48,6 +48,14 @@ function keepLoading(worker: Worker, state: ModelState, last: number): void {
   worker.addEventListener('error', end)
 }
 
+/** How many screens have a detector. */
+let inUse = 0
+
+/** Downloads the model in the background, unless a screen does; Photo goes on with it when it opens. */
+export function loadAhead(): void {
+  if (inUse === 0 && !spare) startDetector(() => undefined).close()
+}
+
 export function startDetector(onModel: (state: ModelState) => void): Detector {
   const worker = spare?.worker ?? new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   // with a data saver on the model waits for the first search
@@ -60,6 +68,7 @@ export function startDetector(onModel: (state: ModelState) => void): Detector {
   let stopped: Error | undefined
   let closed = false
   let silent = 0
+  inUse += 1
   const stop = () => {
     worker.terminate()
     clearInterval(clock)
@@ -107,6 +116,7 @@ export function startDetector(onModel: (state: ModelState) => void): Detector {
     straighten: (request) => ask({ straighten: request }) as Promise<StraightPicture>,
     close: () => {
       closed = true
+      inUse -= 1
       clearInterval(clock)
       if (state.loading && !stopped && !spare) keepLoading(worker, state, last)
       else worker.terminate()

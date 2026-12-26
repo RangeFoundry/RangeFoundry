@@ -17,7 +17,13 @@ it("installs from the server, not from the browser's own cache, but for the file
       }
     },
     caches: {
-      open: () => Promise.resolve({ put, addAll: (requests: unknown) => Promise.resolve((added = requests)) }),
+      open: () =>
+        Promise.resolve({
+          put,
+          addAll: (requests: unknown) => Promise.resolve((added = requests)),
+          // no hole model is kept
+          keys: () => Promise.resolve([]),
+        }),
       // the copies of an older version
       match: (file: string) => Promise.resolve(['./', 'assets/react.js'].includes(file) ? `old ${file}` : undefined),
     },

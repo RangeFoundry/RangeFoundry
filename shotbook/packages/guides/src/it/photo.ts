@@ -36,6 +36,6 @@ export const photo: Guide = {
     '**I fori che si toccano** possono avere un solo cerchio o nessuno. Tocca {photo.scaleAndHoles}, scrivi quanti colpi ci sono e tocca {photo.searchAgain}. Una nuova ricerca conserva i segni che hai messo, spostato o confermato.',
     '**Due colpi in un solo foro:** tocca il cerchio di quel foro, poi {photo.markAgain}.',
     '**Alcuni bersagli hanno gli stessi anelli in un’altra misura.** Tocca {setup.face}, poi quello su cui hai sparato. Se i colpi sono già salvati, l’app chiede se misurarli di nuovo sulla loro foto.',
-    '**La prima foto richiede un po’ più di tempo:** l’app carica una volta la ricerca dei fori, circa 0,8 MB. Dopo, le foto funzionano anche senza connessione.',
+    '**La ricerca dei fori si carica una volta,** circa 0,8 MB: da sola, poco dopo l’apertura dell’app, o con la tua prima foto, che allora richiede un po’ più di tempo. Dopo, le foto funzionano anche senza connessione.',
   ],
 }

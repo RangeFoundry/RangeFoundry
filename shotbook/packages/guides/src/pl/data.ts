@@ -23,7 +23,7 @@ export const data: Guide = {
   more: {
     title: 'Warto wiedzieć',
     points: [
-      '**Bez połączenia:** po pierwszej wizycie Shotbook otwiera się bez połączenia. Wyszukiwanie przestrzelin na zdjęciach pobiera się raz, przy pierwszym zdjęciu.',
+      '**Bez połączenia:** po pierwszej wizycie Shotbook otwiera się bez połączenia. Wyszukiwanie przestrzelin na zdjęciach pobiera się raz: samo, krótko po otwarciu aplikacji, albo przy pierwszym zdjęciu.',
       '**Aby pokazać komuś wynik,** otwórz grupę, stuknij ⋮ u góry, a potem {result.picture}.',
       '**Zdjęć nie ma w pliku.** Zostają na urządzeniu, którym je zrobiono.',
       '**Starszy Shotbook** zastępuje wszystkie swoje treningi, nawet plikiem z jednym treningiem. Najpierw go zaktualizuj.',

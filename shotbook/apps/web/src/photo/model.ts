@@ -1,4 +1,4 @@
-/** The hole model and the engine that runs it: downloaded on first use, checked, and kept on the device for offline use. */
+/** The hole model and the engine that runs it: downloaded ahead or on first use, checked, and kept on the device for offline use. */
 
 import { message } from '@rangefoundry/shotbook-texts'
 import { type HoleModel, holeNet, modelManifest } from '@rangefoundry/target-recognition'

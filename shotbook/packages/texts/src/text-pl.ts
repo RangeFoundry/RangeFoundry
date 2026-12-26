@@ -781,6 +781,9 @@ export const pl: Texts = {
   },
   'settings.noPhotos': 'Na tym urządzeniu nie ma żadnego zdjęcia.',
   'settings.photosInfo': 'Zdjęcie zostaje na tym urządzeniu i nigdy nie trafia do pliku z treningami.',
+  'settings.searchReady': 'Wyszukiwanie przestrzelin jest na tym urządzeniu i działa bez internetu.',
+  'settings.searchNotReady':
+    'Wyszukiwania przestrzelin nie ma jeszcze na tym urządzeniu. Pobiera się raz, około {mb} MB, najpóźniej przy następnym zdjęciu.',
   'settings.deletePhotos': 'Usuń wszystkie zdjęcia',
   'settings.deletePhotos.title': 'Usunąć wszystkie zdjęcia?',
   'settings.deletePhotos.text': 'Zostaną na stałe usunięte z tego urządzenia. Strzały zostają.',
@@ -926,7 +929,7 @@ export const pl: Texts = {
   'photo.notDeleted':
     'Przeglądarka nie usunęła zdjęć. Zdjęcie tego, co usunięto, może nadal być na tym urządzeniu. Spróbuj „Usuń wszystkie zdjęcia” w ustawieniach.',
   'photo.privacy':
-    'Zdjęcie jest przechowywane tylko na tym urządzeniu i nigdy nie trafia do pliku z treningami. Lokalizacja i dane aparatu są z niego usuwane. Możesz je usunąć w menu jego grupy albo w ustawieniach. Pierwsze użycie pobiera model przestrzelin, około {mb} MB; potem działa bez internetu.',
+    'Zdjęcie jest przechowywane tylko na tym urządzeniu i nigdy nie trafia do pliku z treningami. Lokalizacja i dane aparatu są z niego usuwane. Możesz je usunąć w menu jego grupy albo w ustawieniach. Aplikacja raz pobiera model przestrzelin, około {mb} MB, najpóźniej przy następnym zdjęciu; potem działa bez internetu.',
   'photo.opening': 'Otwieranie zdjęcia…',
   'photo.searching': 'Szukanie tarczy i przestrzelin…',
   'photo.slow': 'Na wolnym urządzeniu może to chwilę potrwać.',

@@ -36,6 +36,6 @@ export const photo: Guide = {
     '**Los impactos que se tocan** pueden compartir un círculo o no tener ninguno. Toca {photo.scaleAndHoles}, escribe cuántos disparos hay y toca {photo.searchAgain}. Una búsqueda nueva conserva las marcas que has colocado, movido o confirmado.',
     '**Dos disparos por el mismo agujero:** toca el círculo de ese impacto y luego {photo.markAgain}.',
     '**Algunos blancos tienen las mismas zonas en otro tamaño.** Toca {setup.face} y después el blanco al que has tirado. Si los disparos ya están guardados, la app pregunta si debe medirlos de nuevo en su foto.',
-    '**La primera foto tarda un poco más:** la app carga una vez su búsqueda de impactos, unos 0,8 MB. Después, las fotos funcionan también sin conexión.',
+    '**La búsqueda de impactos se carga una vez,** unos 0,8 MB: por sí sola, poco después de abrir la app, o con tu primera foto, que entonces tarda un poco más. Después, las fotos funcionan también sin conexión.',
   ],
 }

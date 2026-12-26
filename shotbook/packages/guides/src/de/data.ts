@@ -23,7 +23,7 @@ export const data: Guide = {
   more: {
     title: 'Gut zu wissen',
     points: [
-      '**Offline:** Nach deinem ersten Besuch öffnet sich Shotbook ohne Verbindung. Die Lochsuche für Fotos lädt einmal, mit deinem ersten Foto.',
+      '**Offline:** Nach deinem ersten Besuch öffnet sich Shotbook ohne Verbindung. Die Lochsuche für Fotos lädt einmal: von selbst, kurz nachdem die App offen ist, oder mit deinem ersten Foto.',
       '**Willst du jemandem ein Ergebnis zeigen,** öffne die Gruppe, tippe oben auf ⋮ und dann auf {result.picture}.',
       '**Fotos sind nicht in der Datei.** Sie bleiben auf dem Gerät, auf dem du sie gemacht hast.',
       '**Ein älteres Shotbook** ersetzt alle seine Sitzungen, auch durch eine Datei mit nur einer. Aktualisiere es vorher.',

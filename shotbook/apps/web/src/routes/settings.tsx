@@ -15,6 +15,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { InstallSettings } from '../Install.tsx'
 import { owner } from '../owner.ts'
+import { searchesOffline } from '../photo/files.ts'
+import { modelMb } from '../photo/Veil.tsx'
 import { sayNotDeleted } from '../photo-failure.ts'
 import { deleteAllPhotos, photosUsed } from '../photos.ts'
 import { useSettings } from '../settings.tsx'
@@ -166,9 +168,17 @@ function Photos(): ReactElement {
   const [used, setUsed] = useState<Awaited<ReturnType<typeof photosUsed>>>()
   const [asking, setAsking] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [isReady, setReady] = useState<boolean>()
   useEffect(() => {
     photosUsed().then(setUsed, (e: unknown) => console.error(e))
   }, [])
+  useEffect(() => {
+    const ask = () => searchesOffline().then(setReady, (e: unknown) => console.error(e))
+    void ask()
+    // it may still be loading
+    const timer = isReady ? undefined : setInterval(ask, 2000)
+    return () => clearInterval(timer)
+  }, [isReady])
   const deleteAll = async () => {
     try {
       await deleteAllPhotos()
@@ -190,6 +200,11 @@ function Photos(): ReactElement {
         {used && (used.count > 0 ? t('settings.photosUsed', { n: used.count, mb }) : t('settings.noPhotos'))}{' '}
         {t('settings.photosInfo')} {offersSharing && t('share.only')}
       </Text>
+      {isReady !== undefined && (
+        <Text size="sm" mb="xs">
+          {isReady ? t('settings.searchReady') : t('settings.searchNotReady', { mb: modelMb(t) })}
+        </Text>
+      )}
       {used !== undefined && used.count > 0 && (
         <Button variant="default" color="red" onClick={() => setAsking(true)}>
           {t('settings.deletePhotos')}

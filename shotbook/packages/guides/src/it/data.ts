@@ -23,7 +23,7 @@ export const data: Guide = {
   more: {
     title: 'Buono a sapersi',
     points: [
-      '**Senza connessione:** dopo la prima visita, Shotbook si apre anche offline. La ricerca dei fori nelle foto si carica una volta, con la tua prima foto.',
+      '**Senza connessione:** dopo la prima visita, Shotbook si apre anche offline. La ricerca dei fori nelle foto si carica una volta: da sola, poco dopo l’apertura dell’app, o con la tua prima foto.',
       '**Per mostrare un risultato a qualcuno,** apri la rosata, tocca ⋮ in alto e poi {result.picture}.',
       '**Le foto non sono nel file.** Restano sul dispositivo con cui le hai scattate.',
       '**Uno Shotbook più vecchio** sostituisce tutte le sue sessioni, anche con un file di una sola sessione. Aggiornalo prima.',

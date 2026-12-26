@@ -23,7 +23,7 @@ export const data: Guide = {
   more: {
     title: 'Good to know',
     points: [
-      '**Offline:** after your first visit, Shotbook opens without a connection. The hole search for photos loads once, with your first photo.',
+      '**Offline:** after your first visit, Shotbook opens without a connection. The hole search for photos loads once: by itself soon after the app opens, or with your first photo.',
       '**To show somebody a result,** open the group, tap ⋮ at the top and then {result.picture}.',
       '**Photos are not in the file.** They stay on the device where you took them.',
       '**An older Shotbook** replaces all its sessions, even with a file of one session. Update it first.',
