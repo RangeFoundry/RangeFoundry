@@ -79,4 +79,15 @@ test('the paper has every result, also those the screen leaves out at first', as
   await expect(list.getByRole('row')).toHaveCount(42)
   await expect(page.getByText('Not a certificate.')).toBeVisible()
   expect(await list.evaluate((e) => e.getBoundingClientRect().right - innerWidth)).toBeLessThanOrEqual(0)
+
+  await page.emulateMedia({ media: 'screen' })
+  await page.goto('./#/sessions/results')
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText('Not a certificate.')).toBeVisible()
+  const overview = page.getByRole('region', { name: 'By discipline' })
+  await expect(overview).toContainText('Großkaliberpistole .38')
+  // what scrolls would end with the page
+  await expect(overview).toHaveCSS('overflow-x', 'visible')
 })

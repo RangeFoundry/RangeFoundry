@@ -30,7 +30,7 @@ export const data: Guide = {
     points: [
       '**Brak połączenia?** Po pierwszej wizycie Shotbook otwiera się też bez niego. Model do wyszukiwania przestrzelin na zdjęciach pobiera się raz: sam, krótko po otwarciu Shotbooka, albo przy pierwszym zdjęciu.',
       '**Żeby pokazać komuś wynik,** otwórz grupę, stuknij ⋮ u góry, a potem {result.picture}.',
-      '**Na papierze albo jako PDF:** otwórz trening, grupę, porównanie albo wyniki konkurencji i stuknij {print}. Przy treningu i grupie może to być w menu ⋮. W oknie drukowania można też zapisać PDF. Shotbook na ekranie początkowym iPhone’a lub iPada nie może drukować. Zapisz tam plik, otwórz go w Safari albo na komputerze i wydrukuj stamtąd.',
+      '**Na papierze albo jako PDF:** otwórz trening, grupę, porównanie albo wyniki i stuknij {print}. Przy treningu i grupie może to być w menu ⋮. W oknie drukowania można też zapisać PDF. Shotbook na ekranie początkowym iPhone’a lub iPada nie może drukować. Zapisz tam plik, otwórz go w Safari albo na komputerze i wydrukuj stamtąd.',
       '**Zdjęć nie ma w pliku.** Zostają na urządzeniu, którym je zrobiono.',
       '**Starsza wersja Shotbooka** zastępuje wszystkie swoje treningi, nawet plikiem z jednym treningiem. Najpierw ją zaktualizuj.',
     ],

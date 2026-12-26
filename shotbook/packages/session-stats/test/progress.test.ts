@@ -88,6 +88,9 @@ describe('the points per shot', () => {
   })
 })
 
+/** The change after complete results of 40 shots with these sums, the oldest first. */
+const changeOf = (...rings: number[]) => progressOf(sums(rings)).compared?.change
+
 describe('a change', () => {
   const last = [370, 371, 372, 373, 374]
 
@@ -106,13 +109,21 @@ describe('a change', () => {
     expect(progress.mean).toBeCloseTo((806 + 1860) / 9 / 40, 9)
   })
 
+  it('is told where one side or both have equal results, as at the maximum', () => {
+    const full = Array.from({ length: 10 }, () => 400)
+    expect(changeOf(320, 368, 336, 360, 344, 352, 328, 344, 360, 336, ...full)).toBe('higher')
+    expect(changeOf(...full, 390, 390, 390, 390, 390, 390, 390, 390, 390, 390)).toBe('lower')
+    expect(changeOf(...full)).toBe('none')
+    // one shot less on one day is no change
+    expect(changeOf(399, ...full.slice(1))).toBe('none')
+  })
+
   it('leaves out the results without points per shot, and all before the last 20', () => {
     const [short] = sums([10], { shots: 1, state: 'incomplete' })
     const twenty = sums([...Array.from({ length: 10 }, () => 360), ...Array.from({ length: 10 }, () => 380)])
     const { counted, compared } = progressOf([...(short ? [short] : []), ...twenty, ...sums([100, 100, 100])])
     expect(counted).toBe(23)
-    // equal results on each side: nothing to test against
-    expect(compared).toEqual({ n: 10, last: 9.5, before: 9, change: 'none' })
+    expect(compared).toEqual({ n: 10, last: 9.5, before: 9, change: 'higher' })
   })
 })
 

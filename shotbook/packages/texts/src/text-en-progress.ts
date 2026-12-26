@@ -13,7 +13,8 @@ export const enProgress = {
   'results.lower': 'Lower than before.',
   'results.same': 'No clear change.',
   'results.means': 'Last {n} sessions: {last} per shot. The {n} before: {before}.',
-  'results.rare': 'Chance alone rarely makes a difference this large.',
+  'results.rare':
+    'Even without a real change, about 1 in 10 shooters see this within 30 sessions, and more of them later.',
   'results.chance': 'Chance alone can make a difference like this. A real change may still be too small to show.',
   'results.average': 'Average per shot, {n} sessions: {mean}.',
   'results.tooFew': 'Too few sessions to tell a change from chance: that takes {n}.',
@@ -31,6 +32,7 @@ export const enProgress = {
   'results.tooMany': 'too many shots',
   'results.lastLine': 'last {n}: {mean}',
   'results.beforeLine': '{n} before: {mean}',
+  'results.averageLine': 'average: {mean}',
   'results.own': 'The shooter’s own entries. Not a certificate.',
   'results.empty': 'No results in this discipline yet.',
 } as const

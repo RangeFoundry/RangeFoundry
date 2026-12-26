@@ -188,7 +188,7 @@ export const fr: Texts = {
   'results.lower': 'Plus bas qu’avant.',
   'results.same': 'Pas de changement net.',
   'results.means': '{n} dernières séances : {last} par coup. Les {n} d’avant : {before}.',
-  'results.rare': 'Le hasard seul fait rarement une différence aussi grande.',
+  'results.rare': 'Même sans vrai changement, environ 1 tireur sur 10 voit cela en 30 séances, et davantage ensuite.',
   'results.chance':
     'Le hasard seul peut faire une telle différence. Un vrai changement peut être encore trop petit pour se voir.',
   'results.average': 'Moyenne par coup, {n} séances : {mean}.',
@@ -208,6 +208,7 @@ export const fr: Texts = {
   'results.tooMany': 'trop de coups',
   'results.lastLine': '{n} dernières : {mean}',
   'results.beforeLine': '{n} d’avant : {mean}',
+  'results.averageLine': 'moyenne : {mean}',
   'results.own': 'Notes personnelles du tireur. Pas une attestation.',
   'results.empty': 'Pas encore de résultat dans cette discipline.',
   'results.over': 'Résultats au fil du temps',

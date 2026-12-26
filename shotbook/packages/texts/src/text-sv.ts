@@ -180,7 +180,7 @@ export const sv: Texts = {
   'results.lower': 'Lägre än förut.',
   'results.same': 'Ingen tydlig förändring.',
   'results.means': 'Senaste {n} passen: {last} per skott. De {n} före: {before}.',
-  'results.rare': 'Slumpen ensam ger sällan en så stor skillnad.',
+  'results.rare': 'Även utan verklig förändring ser ungefär 1 av 10 skyttar detta inom 30 pass, och fler senare.',
   'results.chance':
     'Slumpen ensam kan ge en sådan skillnad. En verklig förändring kan ännu vara för liten för att synas.',
   'results.average': 'Medelvärde per skott, {n} pass: {mean}.',
@@ -199,6 +199,7 @@ export const sv: Texts = {
   'results.tooMany': 'för många skott',
   'results.lastLine': 'senaste {n}: {mean}',
   'results.beforeLine': '{n} före: {mean}',
+  'results.averageLine': 'medelvärde: {mean}',
   'results.own': 'Skyttens egna anteckningar. Inget intyg.',
   'results.empty': 'Inga resultat i den här grenen än.',
   'results.over': 'Resultat över tid',

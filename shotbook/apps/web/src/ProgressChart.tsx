@@ -63,10 +63,11 @@ export interface ProgressChartProps {
 /** The words for the marks and lines that are in the chart. */
 function Legend(props: {
   points: ProgressChartProps['points']
-  compared: Progress['compared']
+  progress: Progress
   shown: (value: number) => string
 }): ReactElement {
-  const { points, compared, shown } = props
+  const { points, shown } = props
+  const { compared, mean } = props.progress
   const t = useText()
   const marks = (['complete', 'incomplete', 'tooMany'] as const).filter((m) => points.some((p) => p.result.state === m))
   return (
@@ -85,6 +86,9 @@ function Legend(props: {
             {t('results.beforeLine', { n: compared.n, mean: shown(compared.before) })}
           </Key>
         </>
+      )}
+      {mean !== undefined && (
+        <Key sample={<path d="M0 6H20" {...line} />}>{t('results.averageLine', { mean: shown(mean) })}</Key>
       )}
     </Group>
   )
@@ -158,7 +162,7 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
           </g>
         ))}
       </svg>
-      <Legend points={points} compared={compared} shown={shown} />
+      <Legend points={points} progress={progress} shown={shown} />
     </Box>
   )
 }

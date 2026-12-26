@@ -183,7 +183,8 @@ export const it: Texts = {
   'results.lower': 'Più basso di prima.',
   'results.same': 'Nessun cambiamento chiaro.',
   'results.means': 'Ultime {n} sessioni: {last} per colpo. Le {n} precedenti: {before}.',
-  'results.rare': 'Il caso da solo fa raramente una differenza così grande.',
+  'results.rare':
+    'Anche senza un cambiamento vero, circa 1 tiratore su 10 lo vede entro 30 sessioni, e di più in seguito.',
   'results.chance':
     'Il caso da solo può fare una differenza così. Un cambiamento vero può essere ancora troppo piccolo per vedersi.',
   'results.average': 'Media per colpo, {n} sessioni: {mean}.',
@@ -202,6 +203,7 @@ export const it: Texts = {
   'results.tooMany': 'troppi colpi',
   'results.lastLine': 'ultime {n}: {mean}',
   'results.beforeLine': '{n} precedenti: {mean}',
+  'results.averageLine': 'media: {mean}',
   'results.own': 'Annotazioni personali del tiratore. Non è un attestato.',
   'results.empty': 'Ancora nessun risultato in questa disciplina.',
   'results.over': 'Risultati nel tempo',

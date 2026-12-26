@@ -1,6 +1,6 @@
 /** The results of one discipline over all sessions, and whether they changed. */
 import { type Group, newestOf, type Session, type ShotbookFile } from '@rangefoundry/session-model'
-import { meanChance, type Tested, testableMeans } from './difference-test.ts'
+import { meanChance, type Tested } from './difference-test.ts'
 import type { ScoringRecords } from './scoring.ts'
 import { type DisciplineResult, type StageResult, sessionResults } from './session-results.ts'
 import { type PooledStats, sessionStats } from './stats.ts'
@@ -27,7 +27,8 @@ const mostCompared = 10
 
 /**
  * The chance below which a difference is shown as a change. Small, since the test is repeated after every session: with
- * 0.01, 10 of 100 shooters who do not change are told of a change at least once in 30 sessions, with 0.05 it is 36.
+ * 0.01, up to 11 of 100 shooters who do not change are told of a change at least once in 30 sessions, with 0.05 it is
+ * 36. The texts name this rate.
  */
 const changeLimit = 0.01
 
@@ -82,9 +83,10 @@ function comparedOf(values: readonly number[]): Progress['compared'] {
   const n = Math.min(mostCompared, Math.floor(values.length / 2))
   const [now, then] = [values.slice(0, n), values.slice(n, 2 * n)]
   const [last, before] = [mean(now), mean(then)]
-  // equal results have no spread to test against
-  const tested = testableMeans(testedOf(now), testedOf(then))
-  const isShown = tested !== undefined && meanChance(...tested, last - before) < changeLimit
+  const [a, b] = [testedOf(now), testedOf(then)]
+  // equal results on both sides have no spread for a t: 5 against 5 others come in this order by chance in 1 of 126 cases
+  const isFlat = Math.max(a.variance, b.variance) < 1e-18
+  const isShown = isFlat ? Math.abs(last - before) > 1e-9 : meanChance(a, b, last - before) < changeLimit
   const change = last > before ? 'higher' : 'lower'
   return { n, last, before, change: isShown ? change : 'none' }
 }

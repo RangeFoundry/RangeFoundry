@@ -148,7 +148,9 @@ function Result({ session }: { session: Session }): ReactElement {
   const { file, update } = useBook()
   const records = useScoring()
   const { faces, disciplines } = records
-  const disciplineId = faces && disciplines && sessionResults(file, session, records).results[0]?.disciplineId
+  const results = faces && disciplines ? sessionResults(file, session, records).results : []
+  // that of a stage has the page of the whole beside it
+  const own = results.flatMap((r) => (r.stageOf === undefined && r.disciplineId !== undefined ? [r.disciplineId] : []))
   return (
     // beside each other on a computer: six groups and the note stay in view
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
@@ -158,9 +160,12 @@ function Result({ session }: { session: Session }): ReactElement {
           {...useSuggestions()(session)}
           change={(edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done)}
         />
-        {disciplineId !== undefined && file.sessions.length > 1 && (
+        {own.length > 0 && file.sessions.length > 1 && (
           <Text size="sm" className="link-line">
-            <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId }}>
+            <AnchorLink
+              to="/sessions/results/{-$disciplineId}"
+              params={{ disciplineId: own.length > 1 ? undefined : own[0] }}
+            >
               {t('results.over')}
             </AnchorLink>
           </Text>

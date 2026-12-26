@@ -1,4 +1,4 @@
-/** Printing a session, a group, a comparison or the results of a discipline: pages of its own take the place of the screen on paper, also for the print command of the browser. */
+/** Printing a session, a group, a comparison or the results: pages of its own take the place of the screen on paper, also for the print command of the browser. */
 import { Button } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { type ReactElement, useState } from 'react'

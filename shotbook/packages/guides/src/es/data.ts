@@ -30,7 +30,7 @@ export const data: Guide = {
     points: [
       '**¿Sin conexión?** Después de tu primera visita, Shotbook se abre sin conexión. La búsqueda de impactos en fotos se carga una vez: por sí sola, poco después de abrir Shotbook, o con tu primera foto.',
       '**Para enseñar un resultado a alguien,** abre la agrupación, toca ⋮ arriba y después {result.picture}.',
-      '**En papel o en PDF:** abre una sesión, una agrupación, una comparación o los resultados de una disciplina y toca {print}. En una sesión o una agrupación puede estar en el menú ⋮. En la ventana de impresión también puedes guardar un PDF. Shotbook en la pantalla de inicio de un iPhone o iPad no puede imprimir. Guarda ahí un archivo, ábrelo en Safari o en un ordenador e imprime desde ahí.',
+      '**En papel o en PDF:** abre una sesión, una agrupación, una comparación o los resultados y toca {print}. En una sesión o una agrupación puede estar en el menú ⋮. En la ventana de impresión también puedes guardar un PDF. Shotbook en la pantalla de inicio de un iPhone o iPad no puede imprimir. Guarda ahí un archivo, ábrelo en Safari o en un ordenador e imprime desde ahí.',
       '**Las fotos no están en el archivo.** Se quedan en el dispositivo con el que las hiciste.',
       '**Un Shotbook más antiguo** sustituye todas sus sesiones, incluso con un archivo de una sola sesión. Actualízalo antes.',
     ],

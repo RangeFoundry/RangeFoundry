@@ -185,7 +185,8 @@ export const es: Texts = {
   'results.lower': 'Más bajo que antes.',
   'results.same': 'Sin cambio claro.',
   'results.means': 'Últimas {n} sesiones: {last} por disparo. Las {n} anteriores: {before}.',
-  'results.rare': 'El azar por sí solo rara vez da una diferencia tan grande.',
+  'results.rare':
+    'Incluso sin un cambio real, cerca de 1 de cada 10 tiradores ve esto en 30 sesiones, y más con el tiempo.',
   'results.chance':
     'El azar por sí solo puede dar una diferencia así. Un cambio real puede ser aún demasiado pequeño para verse.',
   'results.average': 'Media por disparo, {n} sesiones: {mean}.',
@@ -205,6 +206,7 @@ export const es: Texts = {
   'results.tooMany': 'demasiados disparos',
   'results.lastLine': 'últimas {n}: {mean}',
   'results.beforeLine': '{n} anteriores: {mean}',
+  'results.averageLine': 'media: {mean}',
   'results.own': 'Anotaciones propias del tirador. No es un certificado.',
   'results.empty': 'Aún no hay resultados en esta disciplina.',
   'results.over': 'Resultados a lo largo del tiempo',

@@ -30,7 +30,7 @@ export const data: Guide = {
     points: [
       '**Hors connexion ?** Après votre première visite, Shotbook s’ouvre sans connexion. La recherche d’impacts pour les photos se charge une fois : d’elle-même peu après l’ouverture de Shotbook, ou avec votre première photo.',
       '**Pour montrer un résultat à quelqu’un,** ouvrez le groupement, touchez ⋮ en haut, puis {result.picture}.',
-      '**Sur papier ou en PDF :** ouvrez une séance, un groupement, une comparaison ou les résultats d’une discipline et touchez {print}. Pour une séance ou un groupement, il peut être dans le menu ⋮. La fenêtre d’impression permet aussi d’enregistrer un PDF. Sur l’écran d’accueil d’un iPhone ou d’un iPad, Shotbook ne peut pas imprimer. Enregistrez-y un fichier, ouvrez-le dans Safari ou sur un ordinateur, et imprimez de là.',
+      '**Sur papier ou en PDF :** ouvrez une séance, un groupement, une comparaison ou les résultats et touchez {print}. Pour une séance ou un groupement, il peut être dans le menu ⋮. La fenêtre d’impression permet aussi d’enregistrer un PDF. Sur l’écran d’accueil d’un iPhone ou d’un iPad, Shotbook ne peut pas imprimer. Enregistrez-y un fichier, ouvrez-le dans Safari ou sur un ordinateur, et imprimez de là.',
       '**Les photos ne sont pas dans le fichier.** Elles restent sur l’appareil où vous les avez prises.',
       '**Une version plus ancienne de Shotbook** remplace toutes ses séances, même avec un fichier d’une seule séance. Mettez-la d’abord à jour.',
     ],

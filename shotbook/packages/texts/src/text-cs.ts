@@ -181,7 +181,7 @@ export const cs: Texts = {
   'results.lower': 'Nižší než předtím.',
   'results.same': 'Žádná jasná změna.',
   'results.means': 'Posledních {n} střeleb: {last} na ránu. {n} předchozích: {before}.',
-  'results.rare': 'Samotná náhoda udělá tak velký rozdíl jen zřídka.',
+  'results.rare': 'I bez skutečné změny to během 30 střeleb uvidí asi 1 střelec z 10, později jich je víc.',
   'results.chance':
     'Takový rozdíl může udělat i samotná náhoda. Skutečná změna může být zatím příliš malá, aby se ukázala.',
   'results.average': 'Průměr na ránu, počet střeleb {n}: {mean}.',
@@ -202,6 +202,7 @@ export const cs: Texts = {
   'results.tooMany': 'příliš mnoho ran',
   'results.lastLine': 'posledních {n}: {mean}',
   'results.beforeLine': '{n} předchozích: {mean}',
+  'results.averageLine': 'průměr: {mean}',
   'results.own': 'Vlastní záznamy střelce. Není to potvrzení.',
   'results.empty': 'V této disciplíně zatím nejsou výsledky.',
   'results.over': 'Vývoj výsledků',

@@ -187,7 +187,8 @@ export const pl: Texts = {
   'results.lower': 'Niżej niż wcześniej.',
   'results.same': 'Brak wyraźnej zmiany.',
   'results.means': 'Ostatnie treningi ({n}): {last} na strzał. Poprzednie ({n}): {before}.',
-  'results.rare': 'Sam przypadek rzadko daje tak dużą różnicę.',
+  'results.rare':
+    'Nawet bez prawdziwej zmiany około 1 na 10 strzelców zobaczy to w ciągu 30 treningów, a później więcej.',
   'results.chance':
     'Taką różnicę może dać sam przypadek. Prawdziwa zmiana może być jeszcze za mała, żeby było ją widać.',
   'results.average': 'Średnia na strzał, liczba treningów {n}: {mean}.',
@@ -208,6 +209,7 @@ export const pl: Texts = {
   'results.tooMany': 'za dużo strzałów',
   'results.lastLine': 'ostatnie {n}: {mean}',
   'results.beforeLine': 'poprzednie {n}: {mean}',
+  'results.averageLine': 'średnia: {mean}',
   'results.own': 'Własne zapisy strzelca. To nie jest zaświadczenie.',
   'results.empty': 'W tej konkurencji nie ma jeszcze wyników.',
   'results.over': 'Wyniki w czasie',

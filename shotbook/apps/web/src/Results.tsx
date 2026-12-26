@@ -13,7 +13,7 @@ import {
   resultsByDiscipline,
   sizesByCartridge,
 } from '@rangefoundry/session-stats'
-import { addEnglish, enProgress } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
@@ -187,22 +187,43 @@ function Sizes({ sizes, records }: Results): ReactElement | null {
   )
 }
 
+/** What every page of results has on paper: its title, and whose entries it is made of. */
+function Paged({ title, children }: { title: string; children: ReactNode }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      <Title order={1} size="h2">
+        {title}
+      </Title>
+      <Text size="sm">{t('results.own')}</Text>
+      <Stack gap="md" mt="md">
+        {children}
+      </Stack>
+    </>
+  )
+}
+
 /** All disciplines, how much was shot, and the sizes of the groups without a discipline. */
 export function ResultsPage(): ReactElement {
   const t = useText()
   const results = useResults()
+  const title = t('results.title')
+  const parts = results && (
+    <>
+      {results.by.size > 0 ? <ByDiscipline {...results} /> : <Text>{t('results.none')}</Text>}
+      {results.file.sessions.length > 0 && <Totals sessions={results.file.sessions} />}
+      <Sizes {...results} />
+    </>
+  )
+  const canPrint = results !== null && results.file.sessions.length > 0
   return (
     <>
-      <PageHead title={t('results.title')} back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>} />
-      {results ? (
-        <Stack gap="xl">
-          {results.by.size > 0 ? <ByDiscipline {...results} /> : <Text>{t('results.none')}</Text>}
-          {results.file.sessions.length > 0 && <Totals sessions={results.file.sessions} />}
-          <Sizes {...results} />
-        </Stack>
-      ) : (
-        <CatalogueLoading />
-      )}
+      <PageHead
+        title={title}
+        actions={canPrint && <PrintButton of={{ title, pages: <Paged title={title}>{parts}</Paged> }} />}
+        back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>}
+      />
+      {parts ? <Stack gap="xl">{parts}</Stack> : <CatalogueLoading />}
     </>
   )
 }
@@ -220,16 +241,24 @@ function Statement({ progress, display }: { progress: Progress; display: Display
       </Paper>
     )
   const { n, last, before, change } = compared
+  const chance = text(last) === text(before) ? undefined : t('results.chance')
+  const note = change === 'none' ? chance : t('results.rare')
   return (
     <Paper withBorder p="md">
       <Text fw={700}>{t(change === 'none' ? 'results.same' : `results.${change}`)}</Text>
       <Text>{t('results.means', { n, last: text(last), before: text(before) })}</Text>
-      <Text size="sm" c="dimmed">
-        {t(change === 'none' ? 'results.chance' : 'results.rare')}
-      </Text>
+      {note && (
+        <Text size="sm" c="dimmed">
+          {note}
+        </Text>
+      )}
     </Paper>
   )
 }
+
+/** The discipline whose stage a result is, as that of a Kombi. */
+const fromText = ({ stageOf }: PastResult, records: Results['records'], t: Translate) =>
+  stageOf === undefined ? undefined : t('results.from', { name: nameIn(records.disciplines, stageOf) })
 
 /** The results of a discipline, newest first, with the values of the chart. */
 function ResultRows(props: Results & { of: readonly PastResult[]; progress: Progress }): ReactElement {
@@ -240,11 +269,7 @@ function ResultRows(props: Results & { of: readonly PastResult[]; progress: Prog
     <Section title={t('results.title')} heads={[t('nav.sessions'), t('stat.score'), t('stat.pointsPerShot')]}>
       {of.map((r, i) => {
         const perShot = progress.perShot[i]
-        const notes = [
-          stateText(r, t),
-          r.stageOf !== undefined && t('results.from', { name: nameIn(records.disciplines, r.stageOf) }),
-          r.cartridgeOpen && t('score.cartridgeOpen'),
-        ].filter((note) => typeof note === 'string')
+        const notes = [stateText(r, t), fromText(r, records, t)].filter((note) => note !== undefined)
         return (
           <Table.Tr key={r.session.id}>
             <Table.Td className="link-line">
@@ -339,38 +364,35 @@ function OnPaper(props: Results & { all: readonly PastResult[]; name: string; ch
   }
   const heads = [t('session.date'), t('session.place'), t('setup.cartridge'), t('stat.shots'), t('stat.score')]
   return (
-    <>
-      <Title order={1} size="h2">
-        {name}
-      </Title>
-      <Text size="sm">{t('results.own')}</Text>
-      <Stack gap="md" mt="md">
-        {children}
-        {/* no word is cut, as the rest of the paper would */}
-        <Table verticalSpacing={3} horizontalSpacing={6} style={{ overflowWrap: 'break-word' }}>
-          <Table.Thead>
-            <Table.Tr>
-              {heads.map((head) => (
-                <Table.Th key={head} ta={head === heads.at(-1) ? 'right' : undefined}>
-                  {head}
-                </Table.Th>
-              ))}
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {all.map((r) => (
-              <Table.Tr key={r.session.id}>
-                <Table.Td style={{ whiteSpace: 'nowrap' }}>{dayText(r.session.date, display.language)}</Table.Td>
-                <Table.Td>{r.session.place}</Table.Td>
-                <Table.Td>{cartridges(r)}</Table.Td>
-                <Table.Td>{stateText(r, t) ?? formatNumber(r.shots, 0, display.language)}</Table.Td>
-                <Table.Td {...numbers}>{outOf(r, display, t)}</Table.Td>
-              </Table.Tr>
+    <Paged title={name}>
+      {children}
+      {/* no word is cut, as the rest of the paper would */}
+      <Table verticalSpacing={3} horizontalSpacing={6} style={{ overflowWrap: 'break-word' }}>
+        <Table.Thead>
+          <Table.Tr>
+            {heads.map((head) => (
+              <Table.Th key={head} ta={head === heads.at(-1) ? 'right' : undefined}>
+                {head}
+              </Table.Th>
             ))}
-          </Table.Tbody>
-        </Table>
-      </Stack>
-    </>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {all.map((r) => (
+            <Table.Tr key={r.session.id}>
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>{dayText(r.session.date, display.language)}</Table.Td>
+              <Table.Td>{r.session.place}</Table.Td>
+              <Table.Td>{cartridges(r)}</Table.Td>
+              <Table.Td>
+                {stateText(r, t) ?? formatNumber(r.shots, 0, display.language)}
+                {r.stageOf !== undefined && <Text size="sm">{fromText(r, records, t)}</Text>}
+              </Table.Td>
+              <Table.Td {...numbers}>{outOf(r, display, t)}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Paged>
   )
 }
 

@@ -30,7 +30,7 @@ export const data: Guide = {
     points: [
       '**Utan anslutning?** Efter ditt första besök öppnas Shotbook utan anslutning. Träffsökningen för foton laddas en gång: av sig själv strax efter att Shotbook har öppnats, eller med ditt första foto.',
       '**Vill du visa någon ett resultat?** Öppna träffbilden, tryck på ⋮ högst upp och sedan på {result.picture}.',
-      '**På papper eller som PDF:** öppna ett pass, en träffbild, en jämförelse eller resultaten i en gren och tryck på {print}. För ett pass eller en träffbild kan det finnas i menyn ⋮. I utskriftsfönstret kan du också spara en PDF. Shotbook på hemskärmen på en iPhone eller iPad kan inte skriva ut. Spara en fil där, öppna den i Safari eller på en dator och skriv ut därifrån.',
+      '**På papper eller som PDF:** öppna ett pass, en träffbild, en jämförelse eller resultaten och tryck på {print}. För ett pass eller en träffbild kan det finnas i menyn ⋮. I utskriftsfönstret kan du också spara en PDF. Shotbook på hemskärmen på en iPhone eller iPad kan inte skriva ut. Spara en fil där, öppna den i Safari eller på en dator och skriv ut därifrån.',
       '**Fotona finns inte i filen.** De stannar på enheten där du tog dem.',
       '**En äldre version av Shotbook** ersätter alla sina pass, även när filen bara har ett enda pass. Uppdatera den först.',
     ],

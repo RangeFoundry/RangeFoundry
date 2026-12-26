@@ -186,7 +186,8 @@ export const de: Texts = {
   'results.lower': 'Niedriger als davor.',
   'results.same': 'Keine klare Veränderung.',
   'results.means': 'Letzte {n} Sitzungen: {last} je Schuss. Die {n} davor: {before}.',
-  'results.rare': 'Zufall allein macht selten einen so großen Unterschied.',
+  'results.rare':
+    'Auch ohne echte Veränderung sehen das innerhalb von 30 Sitzungen etwa 1 von 10 Schützen, später mehr.',
   'results.chance':
     'So ein Unterschied kann auch Zufall sein. Eine echte Veränderung kann noch zu klein sein, um sich zu zeigen.',
   'results.average': 'Durchschnitt je Schuss, {n} Sitzungen: {mean}.',
@@ -206,6 +207,7 @@ export const de: Texts = {
   'results.tooMany': 'zu viele Schüsse',
   'results.lastLine': 'letzte {n}: {mean}',
   'results.beforeLine': '{n} davor: {mean}',
+  'results.averageLine': 'Durchschnitt: {mean}',
   'results.own': 'Selbst eingetragen. Keine Bescheinigung.',
   'results.empty': 'Noch keine Ergebnisse in dieser Disziplin.',
   'results.over': 'Ergebnisse im Verlauf',
