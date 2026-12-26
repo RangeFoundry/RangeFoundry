@@ -31,7 +31,7 @@ export const de: PrivacyPolicy = {
     title: '4. Speicherung auf Ihrem Endgerät',
     text: [
       'Die App speichert die folgenden Informationen in den dafür vorgesehenen Speichern Ihres Browsers (IndexedDB, Local Storage, Session Storage, Cache Storage). Cookies setzen die App und die Startseite nicht.',
-      '**Aufzeichnungen:** Sitzungen mit Ihren Angaben, etwa Datum, Ort, Bedingungen, Treffern, Geschwindigkeiten und Notizen, eigene Scheiben sowie die Fotos Ihrer Gruppen. Zweck ist die Führung Ihrer Aufzeichnungen.',
+      '**Aufzeichnungen:** Sitzungen mit Ihren Angaben, etwa zu Datum, Ort, Bedingungen, Treffern, Geschwindigkeiten und Notizen, eigene Scheiben sowie die Fotos Ihrer Gruppen. Zweck ist die Führung Ihrer Aufzeichnungen.',
       '**Einstellungen:** gewählte Sprache, Einheiten, Darstellung und Favoriten, bereits gelesene oder geschlossene Hinweise, der Zeitpunkt der letzten Speicherung sowie, bis zum Schließen des Tabs, die Bildlaufpositionen der geöffneten Ansichten. Zweck ist die Bereitstellung der App in dem von Ihnen gewählten Zustand.',
       '**Programmdateien:** die Dateien der App einschließlich der Lochsuche. Zweck ist die Nutzung der App ohne Internetverbindung.',
       '**Zugriff auf Angaben des Browsers:** Die App fragt Angaben Ihres Browsers ab, etwa die bevorzugte Sprache, die Art des Browsers, das Vorhandensein einer Kamera und die Art der Internetverbindung. Zweck ist die Anpassung der App an Ihr Endgerät. Die App speichert und übermittelt diese Angaben nicht; was der Browser beim Abruf von Dateien selbst mitsendet, ist in Abschnitt 3 beschrieben.',
