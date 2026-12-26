@@ -23,7 +23,11 @@
         // storage is blocked: the system's theme
       }
       const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-      document.documentElement.dataset.mantineColorScheme = theme === 'light' || theme === 'dark' ? theme : system
+      const chosen = theme === 'light' || theme === 'dark' ? theme : system
+      document.documentElement.dataset.mantineColorScheme = chosen
+      // the logo of the header, which is else asked for only once the app runs
+      const logo = { rel: 'preload', as: 'image', href: `./brand/shotbook-${chosen}.svg` }
+      document.head.append(Object.assign(document.createElement('link'), logo))
     </script>
     <script>
       // a file of the first screen that does not load: nothing of the app is there to say so (LastResort in src/ErrorPage.tsx)

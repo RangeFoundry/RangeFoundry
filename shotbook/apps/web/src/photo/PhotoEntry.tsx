@@ -1,10 +1,10 @@
 /** Shot entry from a photo: take or pick one, check and correct the marks, then save them to the group. */
 import { Box, Button, Group, Stack, Text } from '@mantine/core'
-import { isStep, type PhotoShots } from '@rangefoundry/photo-marks'
+import { isStep } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
 import { type TargetPhoto, useText } from '@rangefoundry/range-ui'
-import type { Point, Session, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { Point, Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { fallbackHole } from '@rangefoundry/target-recognition'
 import { useNavigate } from '@tanstack/react-router'
@@ -13,13 +13,13 @@ import { useBook } from '../book.tsx'
 import { regionOf, useCartridges, useTargetFaces } from '../catalog.ts'
 import { useLeaving } from '../leaving.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
-import type { Seen } from '../photo-suggestions.ts'
+import { type Seen, targetBefore } from '../photo-suggestions.ts'
 import { useFavourites } from '../SetupBar.tsx'
 import { offersSharing } from '../share/index.ts'
 import { dropSharedPhoto, sharedPhoto } from '../shared-photo.ts'
 import { AnchorLink, Question } from '../ui.tsx'
 import type { Start, Unsaved } from '../unsaved.ts'
-import { type SavedSoFar, type Saving, useSaving } from './AddShots.tsx'
+import { type SavedShots, type SavedSoFar, type Saving, useSaving } from './AddShots.tsx'
 import { CheckPhoto, type CheckPhotoProps } from './CheckPhoto.tsx'
 import { ChoosePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { silentFor } from './detector.ts'
@@ -41,6 +41,8 @@ export interface PhotoEntryProps {
   again?: Omit<TargetPhoto, 'src'> | undefined
   /** The session and the group are in no file yet; `isChanged` once the user set something for them. */
   unsaved?: Pick<Unsaved, 'isChanged' | 'rest' | 'of'> | undefined
+  /** What is suggested for the group. */
+  suggested: Setup
   /** Another photo was opened than the first. */
   onOther: OnPhoto
   /** Goes on to the next of several photos without this one. */
@@ -53,7 +55,7 @@ export interface PhotoEntryProps {
   /** What the photo shows, to suggest for the group; undefined until it is searched, and once it is gone. */
   onSeen: (seen: Seen | undefined) => void
   /** `ends`: the user leaves, also the photos that were to come. */
-  onConfirm: (added: PhotoShots, offer?: Offer, ends?: boolean) => void
+  onConfirm: (added: SavedShots, offer?: Offer, ends?: boolean) => void
   /** The user says yes to the face the photo looks like. */
   onSameFace: (faceId: string) => void
   /** The user says the group was shot on another face. */
@@ -101,7 +103,13 @@ function PickPhoto(props: {
 
 /** The photo, searched for what the sessions say, and again when the group's face changes, as its scale and the scores go by one face, or its cartridge, as the holes have its size. */
 function usePhotoOf(
-  { group, again, unsaved, onSameFace }: Pick<PhotoEntryProps, 'group' | 'again' | 'unsaved' | 'onSameFace'>,
+  {
+    session,
+    group,
+    again,
+    unsaved,
+    onSameFace,
+  }: Pick<PhotoEntryProps, 'session' | 'group' | 'again' | 'unsaved' | 'onSameFace'>,
   cartridge: Cartridge | undefined,
 ): { p: PhotoState; saved: SavedSoFar } {
   const { file } = useBook()
@@ -117,6 +125,7 @@ function usePhotoOf(
     return loadSaid({
       group,
       own: file.faces,
+      before: targetBefore(session, group)?.faceId,
       favourites,
       chosen: faceChanged || again !== undefined,
       region: regionOf(language),
@@ -389,7 +398,7 @@ const restText = (own: PhotoEntryProps['unsaved'], t: Translate): string | undef
   own && own.rest.length > 0 ? t('photo.batch.rest', { n: own.rest.length }) : undefined
 
 export function PhotoEntry(props: PhotoEntryProps): ReactElement {
-  const { session, group, hasOld, start, again, unsaved, onOther, onSeen, onStep, onFace, onConfirm } = props
+  const { session, group, suggested, hasOld, start, again, unsaved, onOther, onSeen, onStep, onFace, onConfirm } = props
   const t = useText()
   const cartridges = useCartridges()
   const cartridge = group.cartridgeId === undefined || !cartridges ? undefined : findById(cartridges, group.cartridgeId)
@@ -410,7 +419,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   useSeen(p, onSeen)
   const { pick: pickFace, question: faceQuestion } = useFacePick(group.shots.length > 0 && !again, onFace)
   const [offered, setOffered] = useState(false)
-  const toSave = { session, group, hasOld, offered, onConfirm, onPickFace: pickFace }
+  const toSave = { session, group, suggested, hasOld, offered, onConfirm, onPickFace: pickFace }
   const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props)
   const rest = restText(unsaved, t)
   const onSkip = rest ? skip : undefined

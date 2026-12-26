@@ -1063,6 +1063,8 @@ export const pl: Texts = {
   'photo.quality.photoSize': 'Zdjęcie ma tylko {n} px długości. Użyj oryginału, a nie zmniejszonej kopii.',
   'photo.quality.framing': 'Czarne pole jest ucięte. Pokaż je całe.',
   'photo.ask.face': 'Czy to tarcza {face}?',
+  'photo.ask.same': 'Tak samo jak poprzednia tarcza: {what}?',
+  'photo.onlyFace': 'Tylko tarcza jest ta sama',
   'photo.ask.scale': 'Czy ta skala jest dobra?',
   'photo.ask.size': 'Zależy od tego wielkość grupy.',
   'photo.yesAdd': {

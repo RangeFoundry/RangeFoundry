@@ -107,6 +107,24 @@ export function usePhotoSuggestions(group: Group, session: Session, seen: Seen |
   return { suggested, from: photoSources(suggested, group, session, seen) }
 }
 
+/** The last target before `group` in `session` whose face the user has confirmed. */
+export const targetBefore = ({ groups }: Session, { id }: Group): Group | undefined => {
+  const at = groups.findIndex((g) => g.id === id)
+  return groups.slice(0, at < 0 ? undefined : at).findLast((g) => g.faceId !== undefined)
+}
+
+/** What one yes confirms for `group` as it was for the target before: the face `faceId` its photo shows, with the distance and the cartridge as far as they are `suggested`. Undefined where the photo shows another face, or nothing goes with it. */
+export function sameAsBefore(session: Session, group: Group, faceId: string, suggested: Setup): Setup | undefined {
+  const before = targetBefore(session, group)
+  if (group.faceId !== undefined || before?.faceId !== faceId) return undefined
+  const [cartridgeId, distance] = [suggested.cartridgeId, suggested.distance]
+  const same: Setup = {
+    ...(cartridgeId !== undefined && cartridgeId === before.cartridgeId && { cartridgeId }),
+    ...(distance !== undefined && distance === before.distance && { distance }),
+  }
+  return Object.keys(same).length > 0 ? { ...same, faceId } : undefined
+}
+
 /** `group`, a group of `session` with the shots of its photo, with the values left open that nobody set and the photo did not suggest: an earlier group or an older session may say one later. Of those it `suggested`, one that would now come from an earlier group with another value is left open too. The face is left open only where no discipline is set to suggest it or to ask for it. */
 export function withPhotoGaps(
   {
