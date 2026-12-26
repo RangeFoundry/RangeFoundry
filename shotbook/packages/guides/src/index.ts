@@ -15,8 +15,36 @@ export type GuideId = (typeof guideIds)[number]
 
 export const isGuideId = (x: string): x is GuideId => (guideIds as readonly string[]).includes(x)
 
-/** A drawing the page has to supply. */
+/** A picture the page has to supply: a drawing, or a part of the app as it looks at that step. */
 export type PictureName =
+  | 'start'
+  | 'camera'
+  | 'unsure'
+  | 'face'
+  | 'save'
+  | 'result'
+  | 'cartridge'
+  | 'velocities'
+  | 'import'
+  | 'ticks'
+  | 'mean'
+  | 'values'
+  | 'cep'
+  | 'onTarget'
+  | 'evenness'
+  | 'ranges'
+  | 'note'
+  | 'picks'
+  | 'compared'
+  | 'table'
+  | 'tries'
+  | 'setup'
+  | 'offer'
+  | 'score'
+  | 'menu'
+  | 'transfer'
+  | 'session'
+  | 'homeScreen'
   | 'good'
   | 'cut'
   | 'angle'
@@ -30,15 +58,17 @@ export type PictureName =
   | 'centre'
   | 'outward'
 
-/** A drawing with the text below it. */
+/** A picture, with a text below it where the step does not say what it shows. */
 export interface Picture {
   name: PictureName
-  caption: string
+  caption?: string
 }
 
-/** What to do, and what the user sees then. */
+/** One thing to do, and what the user sees then. */
 export interface Step {
   text: string
+  /** Why, or what to do in other cases. */
+  note?: string
   see?: string
   pictures?: readonly Picture[]
 }
@@ -52,17 +82,25 @@ export interface Part {
 
 /** One guide. In its texts `**` marks bold words, and `{key}` or `{key 5}` stands for a text of the app, the latter for a count: see {@link textParts}. */
 export interface Guide {
-  /** What the reader has at the end. */
+  /** What the reader has at the end, in plain words. */
   result: string
   steps: readonly Step[]
   more?: Part
-  /** What to do when it does not work. */
+  /** What to do when it does not work: each starts with the problem in bold words. */
   trouble: readonly string[]
 }
 
 /** The guides of a language, with the words around them. */
 export interface Guides {
-  labels: { see: string; trouble: string; next: string }
+  labels: {
+    see: string
+    trouble: string
+    next: string
+    /** Over the first guide in the list. */
+    start: string
+    /** Over the others. */
+    others: string
+  }
   guides: Readonly<Record<GuideId, Guide>>
 }
 

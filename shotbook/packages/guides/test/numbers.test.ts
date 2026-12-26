@@ -67,8 +67,10 @@ it('with velocities too, 35 shots each are not too few for any value, with 30 th
     return compare([same, same]).flatMap((r) => (r.cells[1]?.tooFew ? [r.metric] : []))
   })
   expect(tooFew).toEqual([['velocitySd'], []])
-  for (const { guides: own } of Object.values(guides))
-    expect(own.compare.steps[0]?.text.match(/\d+/g)).toEqual(['15', '20', '35'])
+  for (const { guides: own } of Object.values(guides)) {
+    const [step] = own.compare.steps
+    expect(`${step?.text} ${step?.note ?? ''}`.match(/\d+/g)).toEqual(['15', '20', '35'])
+  }
 })
 
 /** The range the app shows for `n` velocities with an SD of 10. */

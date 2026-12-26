@@ -1,7 +1,8 @@
-/** One guide: what the reader has at the end, the steps, what to do when it does not work, and the next guide. */
-import { Anchor, Box, List, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+/** One guide: what the reader has at the end, the steps with their pictures, what to do when it does not work, and the way on. */
+import { Anchor, Box, List, Stack, Text, Title } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import {
+  type Guide,
   type GuideId,
   guideIds,
   guides,
@@ -12,65 +13,98 @@ import {
 } from '@rangefoundry/shotbook-guides'
 import { createFileRoute, Navigate, useCanGoBack, useRouter } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { GuidePicture } from '../guide-pictures.tsx'
-import { AnchorLink, PageHead } from '../ui.tsx'
+import { Fold } from '../Fold.tsx'
+import { GuideCard, Words } from '../guide-parts.tsx'
+import { GuidePicture } from '../guide-scenes.tsx'
+import { AnchorLink, Icon, PageHead } from '../ui.tsx'
 
 export const Route = createFileRoute('/guide/$guide')({ component: GuideScreen })
 
-/** A text of a guide, with its bold words and those of the app. */
-function Words({ children }: { children: string }): ReactElement[] {
-  const t = useText()
-  return textParts(children, t).map(({ kind, text }, i) => {
-    const key = `${i} ${text}`
-    if (kind === 'plain') return <span key={key}>{text}</span>
-    return (
-      <b key={key} {...(kind === 'app' && { lang: t.language })}>
-        {text}
-      </b>
-    )
-  })
+function Say({ children }: { children: string }): ReactElement {
+  return <Words parts={textParts(children, useText())} />
 }
 
-function Pictures({ of: pictures }: { of: readonly Picture[] }): ReactElement {
-  return (
-    <SimpleGrid cols={3} spacing="sm" my="xs" maw={480}>
-      {pictures.map(({ name, caption }) => (
-        <Box component="figure" m={0} key={name}>
-          <GuidePicture name={name} />
-          <Text component="figcaption" size="sm" mt={4} style={{ overflowWrap: 'anywhere', hyphens: 'auto' }}>
-            <Words>{caption}</Words>
-          </Text>
-        </Box>
-      ))}
-    </SimpleGrid>
-  )
-}
+/** The pictures of a step on one ground, side by side where there are several. */
+const Pictures = ({ of: pictures, rows = '' }: { of: readonly Picture[]; rows?: string }): ReactElement => (
+  <div className={pictures.length > 1 ? `guide-picture guide-pictures ${rows}` : 'guide-picture'}>
+    {pictures.map(({ name, caption }) => (
+      <Box component="figure" m={0} key={name}>
+        <GuidePicture name={name} />
+        {caption && (
+          <figcaption>
+            <Say>{caption}</Say>
+          </figcaption>
+        )}
+      </Box>
+    ))}
+  </div>
+)
 
-function StepItem({ step, see }: { step: Step; see: string }): ReactElement {
+function StepItem({ step, n, see }: { step: Step; n: number; see: string }): ReactElement {
   return (
-    <List.Item>
-      <Text>
-        <Words>{step.text}</Words>
-      </Text>
-      {step.pictures && <Pictures of={step.pictures} />}
-      {step.see && (
-        <Text c="dimmed">
-          {see} <Words>{step.see}</Words>
+    <li>
+      <span className="guide-number">{n}</span>
+      <Stack gap={6}>
+        <Text size="lg" fw={600} lh={1.5}>
+          <Say>{step.text}</Say>
         </Text>
-      )}
-    </List.Item>
+        {step.note && (
+          <Text>
+            <Say>{step.note}</Say>
+          </Text>
+        )}
+        {step.see && (
+          <Text c="dimmed" className="guide-see">
+            <Icon d="M5 12.5l4.5 4.5L19 7.5" size={20} />
+            <span>
+              {see} <Say>{step.see}</Say>
+            </span>
+          </Text>
+        )}
+      </Stack>
+      {step.pictures && <Pictures of={step.pictures} />}
+    </li>
   )
 }
 
-function Points({ of: points }: { of: readonly string[] }): ReactElement {
+function More({ of: { title, pictures, points } }: { of: NonNullable<Guide['more']> }): ReactElement {
   return (
-    <List spacing="xs" pr="md">
-      {points.map((point) => (
-        <List.Item key={point}>
-          <Words>{point}</Words>
-        </List.Item>
-      ))}
-    </List>
+    <section>
+      <Title order={2} size="h3" mb="sm">
+        {title}
+      </Title>
+      {pictures && (
+        <Box mb="sm" maw={pictures.length > 1 ? 680 : 480}>
+          <Pictures of={pictures} rows="guide-rows" />
+        </Box>
+      )}
+      <List spacing="xs" pr="md" maw={680}>
+        {points.map((point) => (
+          <List.Item key={point}>
+            <Say>{point}</Say>
+          </List.Item>
+        ))}
+      </List>
+    </section>
+  )
+}
+
+/** A problem as a row; a tap shows what to do. */
+function Problem({ children }: { children: string }): ReactElement {
+  const parts = textParts(children, useText())
+  const end = parts.findIndex((p) => p.kind === 'bold') + 1
+  return (
+    <Fold
+      head={
+        <Text component="span" ta="start" flex={1}>
+          <Words parts={parts.slice(0, end)} />
+        </Text>
+      }
+    >
+      <Text>
+        <Words parts={parts.slice(end)} />
+      </Text>
+    </Fold>
   )
 }
 
@@ -82,7 +116,7 @@ function GuidePage({ id }: { id: GuideId }): ReactElement {
   const { result, steps, more, trouble } = all[id]
   const next = guideIds[guideIds.indexOf(id) + 1]
   return (
-    <Box maw={640}>
+    <Box maw={1000}>
       <PageHead
         title={t(`guide.title.${id}`)}
         back={
@@ -95,36 +129,34 @@ function GuidePage({ id }: { id: GuideId }): ReactElement {
           )
         }
       />
-      <Stack gap="md">
-        <Text fw={700}>
-          <Words>{result}</Words>
-        </Text>
-        <List type="ordered" spacing="sm" pr="md">
-          {steps.map((step) => (
-            <StepItem key={step.text} step={step} see={labels.see} />
+      <Stack gap="xl">
+        <Text size="lg">{result}</Text>
+        <ol className="guide-steps">
+          {steps.map((step, i) => (
+            <StepItem key={step.text} step={step} n={i + 1} see={labels.see} />
           ))}
-        </List>
-        {more && (
-          <Box component="section">
-            <Title order={2} size="h4" mb={4}>
-              {more.title}
-            </Title>
-            {more.pictures && <Pictures of={more.pictures} />}
-            <Points of={more.points} />
-          </Box>
-        )}
-        <Box component="section">
-          <Title order={2} size="h4" mb={4}>
+        </ol>
+        {more && <More of={more} />}
+        <section>
+          <Title order={2} size="h3" mb="sm">
             {labels.trouble}
           </Title>
-          <Points of={trouble} />
-        </Box>
-        {next && (
+          <Stack gap="xs" maw={680}>
+            {trouble.map((problem) => (
+              <Problem key={problem}>{problem}</Problem>
+            ))}
+          </Stack>
+        </section>
+        {next ? (
+          <Box component="section" maw={480}>
+            <Title order={2} size="h3" mb="sm">
+              {labels.next}
+            </Title>
+            <GuideCard id={next} />
+          </Box>
+        ) : (
           <Text className="link-line">
-            {labels.next}{' '}
-            <AnchorLink to="/guide/$guide" params={{ guide: next }}>
-              {t(`guide.title.${next}`)}
-            </AnchorLink>
+            <AnchorLink to="/guide">{t('guide.title')}</AnchorLink>
           </Text>
         )}
       </Stack>

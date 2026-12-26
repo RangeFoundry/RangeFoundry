@@ -1,33 +1,62 @@
 import type { Guide } from '../index.ts'
 
 export const first: Guide = {
-  result: 'One photo of your paper target gives you the size of your group.',
+  result: 'Photograph your paper target, check the marks, and you know the size of your group.',
   steps: [
     {
-      text: 'Open {nav.sessions} and tap {camera.take} or {photo.choose}. The first time, the app explains the camera: tap {continue}, then allow it. On a computer, choose a photo file or drop it on the page. Choose several photos, and each becomes a group of its own, in the session of the day it was taken.',
+      text: 'Open {nav.sessions} and tap {camera.take}.',
+      note: 'Got a photo already, or sitting at a computer? Tap {photo.choose}. The first time, Shotbook explains the camera: tap {continue}, then allow it.',
+      pictures: [{ name: 'start' }],
     },
     {
-      text: 'Hold the phone straight in front of the target. Fit the whole target into the outline and tap the round button.',
-      see: 'your photo, with a ring around each hole the app found.',
+      text: 'Fit the whole target into the outline, then tap the round button.',
+      note: 'Hold the phone straight in front of the target. From the side, the sizes can come out wrong.',
+      see: 'your photo, with a mark on each hole Shotbook found.',
+      pictures: [
+        { name: 'camera', caption: '**✓** whole target, straight on' },
+        { name: 'cut', caption: '**✗** cut off' },
+        { name: 'angle', caption: '**✗** at an angle' },
+      ],
     },
     {
-      text: 'Compare the photo with your paper. **The search misses holes.** Tap each hole that has no ring. A dashed ring does not count yet: tap it, then {photo.isHole} or {photo.deleteMark}.',
+      text: 'Tap each hole that has no mark.',
+      note: 'Shotbook marks the holes, but it misses some. So go through your shots one by one, with the paper beside you, and add any it missed.',
+      pictures: [{ name: 'missed' }],
+    },
+    {
+      text: 'Is a mark dashed? Tap it and decide.',
+      note: 'Shotbook is not sure about this one, so it does not count yet. Tap {photo.isHole} or {photo.deleteMark}.',
       see: 'as many marks as you fired shots.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Look at {setup.face}. If it is not the target you shot, tap it and choose yours. The group size depends on it.',
+      text: 'Check the {setup.face} at the top.',
+      note: 'Is it not the one you shot? Tap it and choose yours. The size of your group depends on it.',
+      pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tap {photo.addShots 5}, with your own number. If the app asks about the target face or the scale, check it and say yes.',
+      text: 'Tap {photo.addShots 5}.',
+      note: 'Your button shows your own number. If Shotbook asks about the target face or the scale, check it and say yes.',
       see: 'your group, with a number beside each shot.',
+      pictures: [{ name: 'save' }],
     },
     {
-      text: 'Read {stat.extremeSpread} at the top. That is your group size: the distance between the two shots farthest apart, from centre to centre.',
+      text: 'Read {stat.extremeSpread} at the top.',
+      note: 'That is your group size: the distance between the two shots farthest apart, from centre to centre.',
+      pictures: [{ name: 'result' }],
     },
   ],
+  more: {
+    title: 'Good to know',
+    points: [
+      '**On a computer,** you can also drop the photo on the page.',
+      '**Several photos?** Choose them together. Each becomes a group of its own, in the session of the day it was taken.',
+    ],
+  },
   trouble: [
-    '**A ring where there is no hole:** choose {delete}, then tap the ring.',
-    '**No target face found:** tap {setup.face}, choose yours and tap {scale.fitFace}. Or use {scale.twoPoints}: tap both ends of a distance you know, such as an edge of the paper, then your point of aim. Type the distance and tap {scale.use}.',
-    '**No photo:** tap {sessions.withoutPhoto} and {session.addGroup}, then the place of each shot. On a phone with sessions, the first one is in the ⋮ menu.',
+    '**There is a mark, but no hole.** Choose {delete}, then tap the mark.',
+    '**No target face was found.** Tap {setup.face}, choose yours and tap {scale.fitFace}.',
+    '**Your target face does not fit, or is not in the list.** Use {scale.twoPoints}: tap both ends of a distance you know, such as an edge of the paper, then your point of aim. Type the distance and tap {scale.use}.',
+    '**You have no photo.** Tap {sessions.withoutPhoto} and {session.addGroup}, then the place of each shot. On a phone with sessions, you find {sessions.withoutPhoto} in the ⋮ menu.',
   ],
 }

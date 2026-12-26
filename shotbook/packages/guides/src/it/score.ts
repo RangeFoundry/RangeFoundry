@@ -4,37 +4,47 @@ export const score: Guide = {
   result: 'Shotbook somma i tuoi punti secondo le regole della tua disciplina. Non è un risultato ufficiale.',
   steps: [
     {
-      text: 'Apri una rosata con dei colpi. In alto tocca il riquadro con {setup.cartridge}, {setup.face} e {setup.distance}.',
+      text: 'Apri una rosata con dei colpi e tocca il riquadro in alto.',
+      note: 'È quello con {setup.cartridge}, {setup.face} e {setup.distance}.',
+      pictures: [{ name: 'setup' }],
     },
     {
       text: 'Tocca {setup.discipline}, cerca la tua e sceglila.',
       see: 'la distanza e il bersaglio di questa disciplina.',
     },
     {
-      text: 'Se hai sparato così, tocca {setup.useBoth}. Se no, scegli tu {setup.face} e {setup.distance}. Scegli anche la tua {setup.cartridge}.',
+      text: 'Hai sparato così? Tocca {setup.useBoth}.',
+      note: 'Se no, scegli tu {setup.face} e {setup.distance}. Scegli anche la tua {setup.cartridge}.',
+      pictures: [{ name: 'offer' }],
     },
     {
-      text: 'Su un telefono tocca {done}. Scorri in basso, tocca {group.statistics} e leggi {stat.score}.',
-      see: 'il totale e come è stato calcolato. Nell’elenco {shots.title} ci sono i punti di ogni colpo.',
+      text: 'Scorri in basso, tocca {group.statistics} e leggi {stat.score}.',
+      note: 'Sul telefono, tocca prima {done}.',
+      see: 'il totale e come è stato calcolato. Nell’elenco sotto {shots.title} ci sono i punti di ogni colpo.',
+      pictures: [{ name: 'score' }],
     },
   ],
   more: {
     title: 'Come conta un foro',
     pictures: [
-      { name: 'touch', caption: '**Tangenza,** quasi sempre: l’anello migliore che il foro tocca. Qui 10.' },
+      {
+        name: 'touch',
+        caption: '**Tangenza,** nella maggior parte delle gare: l’anello migliore che il foro tocca. Qui 10.',
+      },
       { name: 'centre', caption: '**Centro:** l’anello in cui si trova il centro del foro. Qui 9.' },
-      { name: 'outward', caption: '**Verso l’esterno:** l’anello migliore intorno a tutto il foro. Qui 8.' },
+      { name: 'outward', caption: '**Foro intero:** l’anello migliore intorno a tutto il foro. Qui 8.' },
     ],
     points: [
-      '**Le regole** sono quelle della tua disciplina su questo bersaglio. Senza disciplina, sono quelle della gara con la distanza più vicina.',
-      '**La misura del foro** è il calibro di controllo della gara se hai scelto una disciplina, altrimenti il diametro della palla della tua cartuccia. Se uno non è noto, l’app prende l’altro.',
-      '**Più visuali:** ognuna ha il proprio centro e i propri anelli. I colpi su una visuale di prova e i colpi esclusi non contano né per il punteggio né per la rosata.',
-      '**Punti interi o decimali:** si conta come nella tua disciplina, quasi sempre in punti interi. Se contano i punti interi e il bersaglio permette i decimali, la somma in decimali sta accanto in piccolo. Se la tua disciplina conta i decimali, compare solo questa somma. Una mouche non aggiunge punti.',
+      '**Quali regole?** Quelle della tua disciplina su questo bersaglio. Senza disciplina, quelle della gara con la distanza più vicina alla tua.',
+      '**Quanto è grande il foro?** Come il calibro di controllo della gara se hai scelto una disciplina, altrimenti come il diametro della palla della tua cartuccia. Se uno non è noto, Shotbook prende l’altro.',
+      '**Più visuali?** Ognuna ha il proprio centro e i propri anelli. I colpi su una visuale di prova e i colpi esclusi non contano né per il punteggio né per la rosata.',
+      '**Punti interi o decimali?** Si conta come nella tua disciplina, quasi sempre in punti interi. Se il bersaglio permette anche i decimali, la somma in decimali sta in piccolo accanto al punteggio. Se la tua disciplina conta i decimali, vedi solo questa somma. Una mouche non aggiunge punti.',
     ],
   },
   trouble: [
-    '**Il tuo bersaglio non è nell’elenco:** tocca {setup.face}, poi {face.add}. Inserisci il diametro del 10, l’intervallo e la visuale nera. L’app lo tiene su questo dispositivo e lo mette nei file che salvi.',
-    '**Nessun punteggio:** scegli un bersaglio o conferma quello suggerito. Alcuni bersagli richiedono anche la {setup.distance} o la {setup.discipline}, impostata o confermata. Le sole velocità non hanno punteggio.',
-    '**La misura del foro è sconosciuta:** scegli il tuo piombino, o una cartuccia con il diametro della palla.',
+    '**Shotbook chiede se misurare di nuovo i colpi.** Hai scelto un bersaglio diverso da prima. Se i tuoi colpi vengono da una foto, tocca {photo.again.action}: sono stati misurati con gli anelli del vecchio bersaglio, quindi il punteggio sarebbe sbagliato.',
+    '**Il tuo bersaglio non è nell’elenco.** Tocca {setup.face}, poi {face.add}. Inserisci il diametro del 10, il diametro in più per anello e quello della visuale nera. Shotbook lo tiene su questo dispositivo e lo mette nei file che salvi.',
+    '**Non c’è nessun punteggio.** Scegli un bersaglio o conferma quello suggerito. Alcuni bersagli richiedono anche la {setup.distance} o la {setup.discipline}, impostata o confermata. Le sole velocità non hanno punteggio.',
+    '**La misura del foro è sconosciuta.** Scegli il tuo piombino, o una cartuccia con il diametro della palla.',
   ],
 }

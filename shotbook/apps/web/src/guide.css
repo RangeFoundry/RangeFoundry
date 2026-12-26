@@ -1,0 +1,311 @@
+/* The guides; loaded with them. */
+
+/* the ground of every picture, so that nobody takes a button on it for a real one */
+.guide-picture {
+  margin: 0;
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default-hover);
+}
+
+.guide-picture figcaption {
+  margin-top: 0.25rem;
+  font-size: var(--mantine-font-size-sm);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+.guide-drawing {
+  display: block;
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* a drawing alone needs less room than the buttons of the app */
+.guide-picture:not(.guide-pictures) > figure > .guide-drawing,
+.guide-scene > .guide-drawing {
+  max-width: 18rem;
+  margin-inline: auto;
+}
+
+/* a part of the app, a little smaller than it is there */
+.guide-scene {
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+  user-select: none;
+  zoom: 0.85;
+}
+
+.guide-tap {
+  position: relative;
+}
+
+.guide-tap:has(> .target-option) {
+  width: fit-content;
+}
+
+/* three buttons in the width of a picture */
+.guide-tools .mantine-Button-root {
+  padding-inline: 4px;
+}
+
+.guide-tap > svg:last-child {
+  position: absolute;
+  top: 55%;
+  left: calc(100% - 2.75rem);
+  z-index: 1;
+  width: 2.5rem;
+}
+
+.guide-tap:has(> .camera-shutter, > .mantine-ActionIcon-root) > svg:last-child {
+  left: 45%;
+}
+
+/* room for one button, on a wide screen too */
+.guide-session .session-card {
+  padding-inline-end: 56px;
+}
+
+.guide-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--mantine-spacing-lg);
+}
+
+.guide-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* what a colour of a drawing stands for */
+.guide-key::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 2px;
+  background: var(--key);
+}
+
+.guide-range {
+  position: relative;
+  height: 1.75rem;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+}
+
+.guide-range > div {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.375rem;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-primary-color-light);
+}
+
+/* the SD of 10 itself */
+.guide-range > span {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  background: var(--mantine-primary-color-filled);
+}
+
+.guide-home {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--mantine-spacing-sm);
+}
+
+.guide-home > * {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: var(--mantine-color-default-hover);
+}
+
+.guide-home > img {
+  background: #fff;
+}
+
+/* a word that stands on the screen of the app */
+.guide-word {
+  margin-inline: -0.05em;
+  padding: 0.05em 0.2em;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-primary-color-light);
+  box-decoration-break: clone;
+  font-weight: 600;
+}
+
+.guide-steps {
+  display: grid;
+  gap: 2.25rem;
+  margin: 0;
+  padding: 0;
+  /* not none: Safari would no longer call it a list */
+  list-style-type: "";
+}
+
+.guide-see {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.guide-see > svg {
+  margin-top: 0.15em;
+  color: var(--mantine-color-anchor);
+}
+
+/* the number, the words, and the picture below them */
+.guide-steps > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  align-items: start;
+}
+
+.guide-number {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: 1rem;
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-color-white);
+  font-weight: 700;
+}
+
+.guide-steps > li > :nth-child(3) {
+  grid-column: 1 / -1;
+  width: min(100%, 24rem);
+}
+
+.guide-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+/* the camera large, and beside it how not to */
+.guide-pictures:has(.camera-shutter) {
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.guide-pictures > :has(.camera-shutter) {
+  grid-row: span 2;
+}
+
+/* a long caption stands beside its picture where three do not fit side by side */
+@media (max-width: 47.99em) {
+  .guide-rows {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-rows figure {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--mantine-spacing-sm);
+    align-items: center;
+  }
+}
+
+/* beside the words where there is room */
+@media (min-width: 48em) {
+  .guide-steps {
+    gap: 2.5rem;
+  }
+
+  .guide-steps > li {
+    grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 22rem);
+    column-gap: var(--mantine-spacing-md);
+  }
+
+  .guide-steps > li > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+/* a card with a small picture: a link to a guide */
+.guide-card {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  height: 100%;
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  color: inherit;
+}
+
+.guide-card,
+.guide-card:hover {
+  text-decoration: none;
+}
+
+.guide-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style-type: "";
+}
+
+/* the first guide: from the paper to the size, on the blue of the field for a photo */
+.guide-first {
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+  padding: var(--mantine-spacing-md);
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
+}
+
+.guide-way {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+@media (min-width: 48em) {
+  .guide-first {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--mantine-spacing-lg);
+    padding: var(--mantine-spacing-lg);
+  }
+
+  .guide-first > .guide-way {
+    order: 1;
+  }
+}
+
+/* large text on a small phone: one column, and the pictures no larger than with normal text */
+@media (max-width: 17em) {
+  .guide-steps > li,
+  .guide-card,
+  .guide-rows figure,
+  .guide-pictures:has(.camera-shutter) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guide-number {
+    justify-self: start;
+  }
+
+  .guide-card > .guide-drawing,
+  .guide-rows .guide-drawing {
+    max-width: 5.5rem;
+  }
+
+  .guide-scene {
+    zoom: 0.45;
+  }
+}
