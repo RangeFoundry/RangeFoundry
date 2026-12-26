@@ -1107,6 +1107,28 @@ describe('the bulls of the TargetView', () => {
     expect(screen.getByText('1 shot lies outside the view.')).toBeTruthy()
   })
 
+  it('shows a bull by key, the next one by an arrow, and once more the whole sheet; Tab stops at one', () => {
+    const { container } = render(
+      <TargetView label="Target" display={metric} face={z18} shots={[]} mode="add" {...spies} />,
+    )
+    const whole = viewBox()
+    expect(container.querySelectorAll('svg [tabindex="0"]')).toHaveLength(1)
+    container.querySelector<SVGElement>('svg [tabindex="0"]')?.focus()
+    press('End')
+    press('Home')
+    expect(viewBox()).toEqual(whole)
+    press('Enter')
+    const first = viewBox()
+    expect(first[2]).toBeCloseTo(57.15, 9)
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true')
+    press('ArrowRight')
+    expect(viewBox()[2]).toBeCloseTo(57.15, 9)
+    expect(viewBox()).not.toEqual(first)
+    press(' ')
+    expect(viewBox()).toEqual(whole)
+    expect(spies.onAddShot).not.toHaveBeenCalled()
+  })
+
   it('deletes by a tap only on one bull, by a box on the whole sheet too', () => {
     render(<TargetView label="Target" display={metric} face={z18} shots={three} mode="delete" {...spies} />)
     const [left = 0, top = 0, width = 1] = viewBox()

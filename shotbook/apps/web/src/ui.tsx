@@ -113,6 +113,8 @@ export function UnitField(props: {
   positive?: boolean
   /** SI */
   max?: number
+  /** What is wrong with the value where it stands. */
+  wrong?: string | undefined
   /** Shown while the field is empty, with a button that confirms it. */
   suggestion?: number | undefined
 }): ReactElement {
@@ -173,7 +175,7 @@ export function UnitField(props: {
       })}
       inputMode="decimal"
       autoComplete="off"
-      error={error}
+      error={error ?? props.wrong}
       onFocus={() => {
         before.current = value
       }}

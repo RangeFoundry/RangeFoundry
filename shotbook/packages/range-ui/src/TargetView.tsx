@@ -405,7 +405,7 @@ function PickedRing({ x, y, mark, r }: { x: number; y: number; mark: number; r: 
   )
 }
 
-/** The shot that a key takes the focus to from shot `i`; undefined for another key. */
+/** The shot or the bull that a key takes the focus to from the one at `i`; undefined for another key. */
 function goneTo(key: string, i: number): number | undefined {
   if (key === 'Home') return 0
   if (key === 'End') return Number.POSITIVE_INFINITY
@@ -460,6 +460,89 @@ function ShotMark(props: ShotMarkProps): ReactElement {
       {props.picked && focused !== 'key' && <PickedRing x={mm(s).x} y={-mm(s).y} mark={markOf(s, view.r)} r={view.r} />}
       {focused === 'key' && <FocusRing x={mm(s).x} y={-mm(s).y} mark={markOf(s, view.r)} r={view.r} />}
     </g>
+  )
+}
+
+/** The bulls of a sheet as buttons for the keys, one of them in the tab order: Enter shows the bull, and once more the whole sheet; the arrows, Home and End go to another. A pointer goes through them to the target. */
+function Bulls(props: {
+  face: TargetFace
+  view: View
+  /** The one that shows, if any. */
+  shown: NamedBull | undefined
+  /** Shows a bull, or without one the whole sheet. */
+  onShow: (bull: NamedBull | undefined) => void
+}): ReactElement {
+  const { face, view, shown, onShow } = props
+  const t = useText()
+  const [last, setLast] = useState(0)
+  const [focused, setFocused] = useState(false)
+  const marks = useRef<(SVGGElement | null)[]>([])
+  const bulls = centresOf(face)
+    .flatMap((c) => bullOf(face, { x: si(c.x / 1000), y: si(c.y / 1000) }) ?? [])
+    // as they are numbered
+    .toSorted((a, b) => b.centre.y - a.centre.y || a.centre.x - b.centre.x)
+  const press = (bull: NamedBull) => onShow(bull.index === shown?.index ? undefined : bull)
+  const keys = (e: KeyboardEvent, bull: NamedBull, i: number) => {
+    if (isBrowserKey(e)) return
+    const to = goneTo(e.key, i)
+    if (to !== undefined) {
+      const at = Math.min(Math.max(to, 0), bulls.length - 1)
+      marks.current[at]?.focus({ preventScroll: true })
+      if (shown) onShow(bulls[at])
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      if (!e.repeat) press(bull)
+    } else return
+    e.preventDefault()
+  }
+  return (
+    <>
+      {bulls.map((bull, i) => {
+        const { w, h, cx, cy } = areaOf(face, bull, true)
+        // a little inside the view, which may cut a bull at the edge of the sheet
+        const x = Math.max(cx - w * 0.48, view.cx - view.w * 0.48)
+        const y = Math.max(-cy - h * 0.48, -view.cy - view.h * 0.48)
+        const width = Math.min(cx + w * 0.48, view.cx + view.w * 0.48) - x
+        const height = Math.min(-cy + h * 0.48, -view.cy + view.h * 0.48) - y
+        // another bull while one shows
+        const box = { x, y, width: Math.max(width, 0), height: Math.max(height, 0) }
+        const ring = { ...box, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
+        return (
+          <g
+            key={bull.index}
+            ref={(mark) => {
+              marks.current[i] = mark
+            }}
+            role="button"
+            tabIndex={i === last ? 0 : -1}
+            aria-label={bullName(bull, t)}
+            aria-pressed={bull.index === shown?.index}
+            data-bull={bull.index}
+            pointerEvents="none"
+            style={{ outline: 'none' }}
+            onKeyDown={(e) => keys(e, bull, i)}
+            // a screen reader clicks without a pointer
+            onClick={(e) => {
+              if (e.detail > 0) return
+              e.stopPropagation()
+              press(bull)
+            }}
+            onFocus={() => {
+              setLast(i)
+              setFocused(true)
+            }}
+            onBlur={() => setFocused(false)}
+          >
+            <rect {...box} fill="transparent" />
+            {focused && i === last && (
+              <g data-key-focus>
+                <rect {...ring} stroke="#fff" strokeWidth={5} />
+                <rect {...ring} stroke={ink} strokeWidth={2} />
+              </g>
+            )}
+          </g>
+        )
+      })}
+    </>
   )
 }
 
@@ -767,6 +850,8 @@ function useZoom(
       zoom({ ...zoomed, part: at.w > whole.w * 0.999 ? undefined : { face, at } })
     },
     tapZooms,
+    isSheet,
+    showBull: (to: NamedBull | undefined) => zoom(face && to ? { near: { face, bull: to } } : {}),
     /** On the whole sheet a tap at `p` shows its bull, and does no more: true. */
     toBull: (p: Point) => {
       if (tapZooms) show(p)
@@ -955,6 +1040,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
         <Overlays overlays={overlays} r={view.r * 0.025} />
         <OverlayValues {...{ overlays, view, angleAt, leastSize }} display={props.display} letters={Lettering} />
         <GroupLines {...group} view={view} shots={editing.shown} />
+        {face && zoom.isSheet && <Bulls face={face} view={view} shown={zoom.bull} onShow={zoom.showBull} />}
         {shownAim && <Aim {...props} aim={shownAim} r={view.r} follow={follow} />}
         <ShotMarks {...props} editing={editing} view={view} follow={follow} />
         <GroupTexts

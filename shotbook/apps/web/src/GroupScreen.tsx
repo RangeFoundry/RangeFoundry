@@ -502,7 +502,6 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
   const { stats, score, countsTenths: tenths } = result
   return (
     <div className="group-top">
-      {side && <GroupNav session={session} groupId={group.id} />}
       {open.isOpen && !own && <Replaces group={group} hasPhoto={Boolean(kept.photo)} />}
       {kept.notKept && (
         <Alert color="orange" variant="outline" p="xs" role="status">
@@ -543,7 +542,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement) {
   const ofShots = { group, edit, scores, countsTenths: result.countsTenths, selected, onSelectShot }
   return {
     target: (
-      <div className="group-left">
+      <div key="target" className="group-left">
         <TargetPanel
           {...ofShots}
           {...{ look, tool, setTool, low, stats, overlays }}
@@ -582,6 +581,21 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
   return <ResultPicture {...{ session, group, look }} {...result} photo={kept.photo} overlays={overlays.show} />
 }
 
+/** The groups, the setup with the values, and the target or the photo that is open; Tab goes from column to column where they stand beside each other. */
+function Upper(props: { s: ScreenState; target: ReactElement; setThen: (then: Then) => void }): ReactElement {
+  const { s, target, setThen } = props
+  const { side } = useGroupLayout()
+  const { isOpen } = s.open
+  // the keys keep both as the phone is turned
+  const parts = [<GroupTop key="top" s={s} />, isOpen ? <OpenPhoto key="photo" s={s} setThen={setThen} /> : target]
+  return (
+    <>
+      {side && <GroupNav session={s.session} groupId={s.group.id} />}
+      {side && !isOpen ? parts.toReversed() : parts}
+    </>
+  )
+}
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
@@ -607,8 +621,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         look={side && switches}
       />
       <div className="group-grid" data-side={side || undefined}>
-        <GroupTop s={s} />
-        {isOpen ? <OpenPhoto s={s} setThen={setThen} /> : target}
+        <Upper {...{ s, target, setThen }} />
         {isOpen && notice}
         <Stack className="group-rest" gap="xs">
           <SessionNote

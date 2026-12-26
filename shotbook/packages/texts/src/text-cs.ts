@@ -346,6 +346,7 @@ export const cs: Texts = {
   'mode.label': 'Režim úprav',
   'mode.add': 'Přidat',
   'mode.move': 'Přesunout',
+  'mode.key': '{mode} ({key} na terči)',
   'target.setAim': 'Zamíření',
   'target.label.place': 'Terč: klepnutím přidáte ránu',
   'target.label.look': 'Terč: klepnutím ránu zvýrazníte',
@@ -580,7 +581,7 @@ export const cs: Texts = {
   'compare.whyUntested':
     'Maximální rozptyl a střední poloměr se neověřují: velikost skupiny už ověřuje CEP a každé další ověření by ztížilo nalezení skutečných rozdílů. Maximální rozptyl navíc závisí jen na dvou ranách.',
   'compare.shaded':
-    'Podbarveno: rozdíl je větší, než jaký obvykle způsobí náhoda. Může být skutečný, i když se rozsahy pod směrodatnou odchylkou obou skupin překrývají. Hranice platí pro všechny ověřované hodnoty dohromady: kde se nic neliší, podbarví se něco nejvýše v 5 ze 100 porovnání. U CEP a směrodatné odchylky rychlosti aplikace ověřuje, jak daleko jsou v průměru rány od svého středu nebo rychlosti od svého průměru. Hodnota, která je větší jen kvůli jediné ulétlé ráně, proto bývá podbarvená zřídka.',
+    'Podbarveno, s čárou vlevo: rozdíl je větší, než jaký obvykle způsobí náhoda. Může být skutečný, i když se rozsahy pod směrodatnou odchylkou obou skupin překrývají. Hranice platí pro všechny ověřované hodnoty dohromady: kde se nic neliší, podbarví se něco nejvýše v 5 ze 100 porovnání. U CEP a směrodatné odchylky rychlosti aplikace ověřuje, jak daleko jsou v průměru rány od svého středu nebo rychlosti od svého průměru. Hodnota, která je větší jen kvůli jediné ulétlé ráně, proto bývá podbarvená zřídka.',
 
   'library.cartridges': 'Náboje',
   'library.faces': 'Terče',
@@ -1127,6 +1128,7 @@ export const cs: Texts = {
   'scale.askAim': '3 ze 3: klepněte na svůj záměrný bod.',
   'scale.movePoint': 'Klepněte na bod a pak na fotku, tím ho přesunete.',
   'scale.placePoint': 'Umístit bod',
+  'scale.taken': 'Tam už bod je. Posuňte ho klávesou Alt a šipkou a pak umístěte další.',
   'scale.distance': 'Vzdálenost mezi body',
   'scale.squareOn': 'Fotka se bere jako pořízená přímo zepředu a rovně: šikmá fotka dá špatné polohy.',
   'scale.tooClose': 'Oba body jsou příliš blízko u sebe. Jeden přesuňte.',

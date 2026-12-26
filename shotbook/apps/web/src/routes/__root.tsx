@@ -131,7 +131,7 @@ function Root(): ReactElement {
       // in calc(), as Mantine turns px into rem: the bars take no more of a phone where the text is large
       header={{ height: 'calc(52px)' }}
       navbar={{ width: 120, breakpoint: 'sm', collapsed: { mobile: true, desktop: low } }}
-      footer={{ height: { base: low ? 0 : 'calc(64px)', sm: 0 } }}
+      footer={{ height: { base: low ? 0 : 'var(--places)', sm: 0 } }}
       padding="md"
     >
       {/* a button: a link to an anchor would be a route here */}

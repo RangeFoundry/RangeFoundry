@@ -73,6 +73,8 @@ export interface PhotoViewProps {
   /** `byKey`: one press of an arrow, of which a run is one change. */
   onMove: (id: string, p: PhotoPoint, byKey?: boolean) => void
   onDelete?: ((ids: readonly string[]) => void) | undefined
+  /** That button was pressed where a mark is already, which got the focus. */
+  onTaken?: (() => void) | undefined
   /** Name of the button that places a mark in the middle of the view; seen only while keys are used. */
   placeLabel: string
   /** Closed lines on the photo, such as the rings of the face found. */
@@ -94,7 +96,8 @@ const reach = 22
 
 const colours: Readonly<Record<PhotoMarkLook, string>> = {
   sure: 'var(--mantine-color-blue-7)',
-  unsure: 'var(--mantine-color-orange-8)',
+  // 4.5:1 on white, for the text of an area
+  unsure: '#c9430c',
   hand: 'var(--mantine-color-teal-8)',
   point: 'var(--mantine-color-grape-7)',
   aim: 'var(--mantine-color-red-7)',
@@ -463,6 +466,10 @@ function Mark(props: {
   onMove: (p: PhotoPoint) => void
   onDelete: () => void
   onFocus: () => void
+  /** The mark that Tab goes to. */
+  tabStop: boolean
+  /** The id of the text that says what the keys do. */
+  hint: string
 }): ReactElement {
   const { mark: m, view, selected } = props
   const r = drawnR(m, view)
@@ -487,8 +494,9 @@ function Mark(props: {
       className="photo-mark"
       data-mark={m.id}
       role="button"
-      tabIndex={0}
+      tabIndex={props.tabStop ? 0 : -1}
       aria-label={m.label}
+      aria-describedby={props.hint}
       aria-pressed={selected}
       transform={`translate(${m.x} ${m.y})`}
       onKeyDown={keys}
@@ -583,7 +591,7 @@ const viewKeys = (e: KeyboardEvent, size: PhotoSize, setView: GestureProps['setV
 function usePlacing(
   svg: RefObject<SVGSVGElement | null>,
   marks: readonly PhotoMark[],
-  onPlace: PhotoViewProps['onPlace'],
+  { onPlace, onTaken }: Pick<PhotoViewProps, 'onPlace' | 'onTaken'>,
 ): (middle: PhotoPoint) => void {
   const before = useRef<ReadonlySet<string>>(undefined)
   useEffect(() => {
@@ -595,7 +603,10 @@ function usePlacing(
   return (middle) => {
     // a hole may lie on the point of aim
     const there = marks.find((m) => m.look !== 'aim' && Math.hypot(m.x - middle.x, m.y - middle.y) < m.r / 2)
-    if (there) return focusMark(svg.current, there.id)
+    if (there) {
+      onTaken?.()
+      return focusMark(svg.current, there.id)
+    }
     before.current = new Set(marks.map((m) => m.id))
     onPlace(middle)
   }
@@ -694,12 +705,15 @@ interface MarksProps extends Pick<GestureProps, 'size' | 'marks' | 'mode' | 'sel
   onDelete: (ids: readonly string[]) => void
   /** Gives the mark the focus. */
   onGo: (id: string) => void
+  hint: string
 }
 
-/** The marks as buttons on the photo, and the box of Delete. */
+/** The marks as buttons on the photo, one of them in the tab order: the last one that had the focus; and the box of Delete. */
 function Marks(props: MarksProps): ReactElement {
   const { size, marks, mode, selected, view, setView, box, onSelect, onMove, onDelete, onGo } = props
   const boxed = new Set(box && inBox(marks, box))
+  const [last, setLast] = useState<string>()
+  const stop = marks.find((m) => m.id === last) ?? marks[0]
   return (
     <>
       {marks.map((m, i) => (
@@ -719,7 +733,12 @@ function Marks(props: MarksProps): ReactElement {
             setView((v) => showing(v, size, to))
           }}
           onDelete={() => onDelete([m.id])}
-          onFocus={() => setView((v) => showing(v, size, m))}
+          onFocus={() => {
+            setLast(m.id)
+            setView((v) => showing(v, size, m))
+          }}
+          tabStop={m === stop}
+          hint={props.hint}
         />
       ))}
       {box && <BoxShape box={box} />}
@@ -734,7 +753,7 @@ function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivE
   const t = useText()
   const svg = useRef<SVGSVGElement>(null)
   const { view, setView } = usePhotoWindow(size, props.fitTo)
-  const place = usePlacing(svg, marks, onPlace)
+  const place = usePlacing(svg, marks, { onPlace, onTaken: props.onTaken })
   const onDelete = (ids: readonly string[]) => {
     if (!props.onDelete) return
     // a mark that had the focus goes
@@ -792,7 +811,7 @@ function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivE
             <Drawings outlines={props.outlines} regions={props.regions} unit={view.w / 26} />
           </g>
           <Marks
-            {...{ size, mode, selected, view, setView, box, onSelect, onMove, onDelete }}
+            {...{ size, mode, selected, view, setView, box, onSelect, onMove, onDelete, hint }}
             marks={shown}
             onGo={(id) => focusMark(svg.current, id)}
           />

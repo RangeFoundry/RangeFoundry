@@ -10,12 +10,29 @@
 :root {
   /* the height of a line in text larger still */
   --finger: max(44px, 1.4em);
+  /* the bar with the places at the bottom: a picture over a word */
+  --places: max(64px, 38px + 1.25 * var(--mantine-font-size-xs));
 }
 
 /* the weakest selector: each rule that asks for more wins */
 :where(button, .link-line > a) {
   min-width: 44px;
   min-height: 44px;
+}
+
+/* the edge of a field at 3:1 on the page and in the field; Mantine's is at 1.5:1 */
+:root .mantine-Input-wrapper[data-variant="default"] {
+  --input-bd: var(--field-edge);
+}
+
+.mantine-Checkbox-input,
+.mantine-CheckboxIndicator-indicator {
+  border-color: var(--field-edge);
+}
+
+/* no border: it would move the thumb */
+.mantine-Switch-track {
+  outline: 1px solid var(--field-edge);
 }
 
 /* a box may look smaller than what takes the tap */
@@ -27,6 +44,14 @@
   content: "";
   position: absolute;
   inset: calc((100% - 44px) / 2);
+}
+
+/* the mouse gets from a button onto its tooltip, 8px away, without leaving both */
+[role="tooltip"]::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  z-index: -1;
 }
 
 /* a long name or id without a space breaks rather than widen the page */
@@ -351,6 +376,7 @@ html {
 }
 
 .group-top > *,
+.group-grid > .group-nav,
 .photo-check > :not(:empty, .action-bar),
 .group-left,
 .group-target {
@@ -838,7 +864,7 @@ html {
     grid-column: 2;
   }
 
-  .group-grid[data-side] .group-top > .group-nav {
+  .group-grid[data-side] > .group-nav {
     grid-row: 1 / span 16;
     grid-column: 1;
   }
@@ -904,7 +930,56 @@ html {
 /* in one row the words grow with the text only as far as five fit in every language */
 footer .nav-link {
   padding-inline: 2px;
-  font-size: clamp(11px, var(--mantine-font-size-xs), min(3.4vw, 14px));
+  font-size: clamp(11px, var(--mantine-font-size-xs), 3.4vw);
+}
+
+/* large text on a phone: the words of the bars take two rows, and the pictures give them the room */
+@media (max-width: 19.99em) {
+  :root {
+    --places: 96px;
+  }
+
+  footer .mantine-Group-root {
+    flex-wrap: wrap;
+  }
+
+  footer .nav-link {
+    min-height: 46px;
+    font-size: min(var(--mantine-font-size-xs), 6.4vw);
+  }
+
+  footer .nav-link svg {
+    display: none;
+  }
+
+  .mode-switch {
+    flex-wrap: wrap;
+  }
+
+  .mode-switch button {
+    flex: 1 1 40%;
+    max-width: none;
+    font-size: min(var(--mantine-font-size-sm), 7.2vw);
+  }
+
+  .look-bar {
+    flex-wrap: wrap;
+    gap: 4px;
+    align-content: center;
+    padding-inline: 8px;
+  }
+
+  .look-bar > * {
+    flex: 1 1 100%;
+  }
+
+  .look-bar :is(.mantine-SegmentedControl-label, .mantine-Button-label) {
+    font-size: min(var(--mantine-font-size-sm), 7.2vw);
+  }
+
+  :root:has(.look-bar > :nth-child(2)) {
+    --action-bar: 120px;
+  }
 }
 
 .narrow-only {
@@ -948,6 +1023,22 @@ header:has(nav) {
 
 header .nav-link {
   font-size: clamp(11px, var(--mantine-font-size-xs), min(2vw, 14px));
+}
+
+/* large text on a phone held sideways: the words get the room of the pictures and of the logo, which leads to the sessions too */
+@media (max-height: 19.99em) {
+  header:has(nav) a:has(> img) {
+    display: none !important;
+  }
+
+  header .nav-link {
+    padding-inline: 4px;
+    font-size: min(var(--mantine-font-size-xs), 3vw);
+  }
+
+  header .nav-link svg {
+    display: none;
+  }
 }
 
 header:has(nav) .mantine-Button-label {
@@ -1023,11 +1114,13 @@ header:has(nav) .mantine-Button-label {
 :root[data-mantine-color-scheme="light"] {
   --mantine-color-error: var(--mantine-color-red-9);
   --mantine-color-dimmed: #535659;
+  --field-edge: var(--mantine-color-gray-6);
 }
 
 :root[data-mantine-color-scheme="dark"] {
   --mantine-color-error: var(--mantine-color-red-5);
   --mantine-color-dimmed: var(--mantine-color-dark-1);
+  --field-edge: var(--mantine-color-dark-3);
 }
 
 /* a browser draws a ring around a focused mark of a drawing after a touch or a click too */
@@ -1392,8 +1485,38 @@ g:focus:not(:focus-visible) {
     animation-duration: 1ms;
   }
 
-  .photo-veil .mantine-Loader-root::after {
+  .mantine-Loader-root::after {
     animation: none;
+  }
+}
+
+/* high contrast takes every fill away: what is on gets the system's colours for it */
+@media (forced-colors: active) {
+  .nav-link[data-status="active"],
+  .group-nav [aria-current],
+  .group-nav [aria-current] .mantine-Text-root,
+  .mode-switch button[aria-pressed="true"],
+  .mantine-SegmentedControl-label[data-active],
+  .target-option[data-on],
+  .target-option[data-on] .mantine-Text-root {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  .shot-table tr[data-selected] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .mantine-Switch-thumb {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .mantine-Switch-input:checked + .mantine-Switch-track {
+    background: Highlight;
+    forced-color-adjust: none;
   }
 }
 
