@@ -1,33 +1,62 @@
 import type { Guide } from '../index.ts'
 
 export const first: Guide = {
-  result: 'Ett foto av din papperstavla ger dig träffbildens storlek.',
+  result: 'Fotografera din papperstavla, kontrollera markeringarna, så vet du hur stor din träffbild är.',
   steps: [
     {
-      text: 'Öppna {nav.sessions} och tryck på {camera.take} eller {photo.choose}. Första gången förklarar appen kameran: tryck på {continue} och tillåt den sedan. På en dator väljer du en fotofil eller släpper den på sidan. Väljer du flera foton blir varje foto en egen träffbild, i passet för den dag då det togs.',
+      text: 'Öppna {nav.sessions} och tryck på {camera.take}.',
+      note: 'Har du redan ett foto, eller sitter du vid en dator? Tryck på {photo.choose}. Första gången förklarar Shotbook kameran: tryck på {continue} och tillåt den sedan.',
+      pictures: [{ name: 'start' }],
     },
     {
-      text: 'Håll telefonen rakt framför tavlan. Få in hela tavlan i konturen och tryck på den runda knappen.',
-      see: 'ditt foto, med en cirkel runt varje träff som appen hittade.',
+      text: 'Få in hela tavlan i konturen och tryck på den runda knappen.',
+      note: 'Håll telefonen rakt framför tavlan. Från sidan kan storlekarna bli fel.',
+      see: 'ditt foto, med en markering på varje träff som Shotbook hittade.',
+      pictures: [
+        { name: 'camera', caption: '**✓** hela tavlan, rakt framifrån' },
+        { name: 'cut', caption: '**✗** avskuren' },
+        { name: 'angle', caption: '**✗** snett' },
+      ],
     },
     {
-      text: 'Jämför fotot med ditt papper. **Sökningen missar träffar.** Tryck på varje träff som saknar cirkel. En streckad cirkel räknas inte än: tryck på den och sedan på {photo.isHole} eller {photo.deleteMark}.',
+      text: 'Tryck på varje träff som saknar markering.',
+      note: 'Shotbook markerar träffarna men missar några. Ha därför papperet bredvid dig, gå igenom dina skott ett i taget och lägg till det som fattas.',
+      pictures: [{ name: 'missed' }],
+    },
+    {
+      text: 'Är en markering streckad? Tryck på den och bestäm.',
+      note: 'Shotbook vet inte säkert här, så markeringen räknas inte än. Tryck på {photo.isHole} eller {photo.deleteMark}.',
       see: 'lika många markeringar som du har skjutit skott.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Se vad som står vid {setup.face}. Är det inte tavlan du sköt på, tryck där och välj din. Träffbildens storlek beror på det.',
+      text: 'Kontrollera vad som står vid {setup.face} högst upp.',
+      note: 'Är det inte den du sköt på? Tryck på den och välj din. Träffbildens storlek beror på det.',
+      pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tryck på {photo.addShots 5}, med ditt eget antal. Om appen frågar om tavlan eller skalan, kontrollera och svara ja.',
+      text: 'Tryck på {photo.addShots 5}.',
+      note: 'På din knapp står ditt eget antal. Om Shotbook frågar om tavlan eller skalan, kontrollera och svara ja.',
       see: 'din träffbild, med ett nummer vid varje skott.',
+      pictures: [{ name: 'save' }],
     },
     {
-      text: 'Läs {stat.extremeSpread} högst upp. Det är träffbildens storlek: avståndet mellan de två skott som ligger längst ifrån varandra, från mitt till mitt.',
+      text: 'Läs av {stat.extremeSpread} högst upp.',
+      note: 'Det är träffbildens storlek: avståndet mellan de två skott som ligger längst ifrån varandra, från mitt till mitt.',
+      pictures: [{ name: 'result' }],
     },
   ],
+  more: {
+    title: 'Bra att veta',
+    points: [
+      '**På en dator** kan du också släppa fotot på sidan.',
+      '**Flera foton?** Välj dem tillsammans. Varje foto blir en egen träffbild, i passet för den dag då det togs.',
+    ],
+  },
   trouble: [
-    '**En cirkel där det inte finns någon träff:** välj {delete} och tryck på cirkeln.',
-    '**Ingen tavla hittad:** tryck på {setup.face}, välj din och tryck på {scale.fitFace}. Eller använd {scale.twoPoints}: tryck på båda ändarna av ett avstånd du känner till, till exempel en papperskant, och sedan på din riktpunkt. Skriv avståndet och tryck på {scale.use}.',
-    '**Inget foto:** tryck på {sessions.withoutPhoto} och {session.addGroup}, sedan på platsen för varje skott. På en telefon med pass finns den första i menyn ⋮.',
+    '**Det finns en markering men ingen träff.** Välj {delete} och tryck sedan på markeringen.',
+    '**Ingen tavla hittades.** Tryck på {setup.face}, välj din och tryck på {scale.fitFace}.',
+    '**Din tavla passar inte, eller finns inte i listan.** Använd {scale.twoPoints}: tryck på båda ändarna av en sträcka du känner till, till exempel en papperskant, och sedan på din riktpunkt. Skriv avståndet och tryck på {scale.use}.',
+    '**Du har inget foto.** Tryck på {sessions.withoutPhoto} och {session.addGroup}, sedan på platsen för varje skott. Har du redan pass på telefonen finns {sessions.withoutPhoto} i menyn ⋮.',
   ],
 }

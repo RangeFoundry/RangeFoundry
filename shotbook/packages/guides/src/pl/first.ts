@@ -1,33 +1,62 @@
 import type { Guide } from '../index.ts'
 
 export const first: Guide = {
-  result: 'Jedno zdjęcie papierowej tarczy daje Ci wielkość grupy.',
+  result: 'Zrób zdjęcie papierowej tarczy, sprawdź znaki i już znasz wielkość swojej grupy.',
   steps: [
     {
-      text: 'Otwórz {nav.sessions} i stuknij {camera.take} lub {photo.choose}. Za pierwszym razem aplikacja objaśnia aparat: stuknij {continue}, a potem zezwól na dostęp. Na komputerze wybierz plik ze zdjęciem albo upuść go na stronie. Jeśli wybierzesz kilka zdjęć, każde stanie się osobną grupą w treningu z dnia, w którym je zrobiono.',
+      text: 'Otwórz {nav.sessions} i stuknij {camera.take}.',
+      note: 'Masz już zdjęcie albo siedzisz przy komputerze? Stuknij {photo.choose}. Za pierwszym razem Shotbook wyjaśni, po co mu aparat: stuknij {continue}, a potem zezwól na dostęp.',
+      pictures: [{ name: 'start' }],
     },
     {
-      text: 'Trzymaj telefon prosto przed tarczą. Zmieść całą tarczę w obrysie i stuknij okrągły przycisk.',
-      see: 'swoje zdjęcie z kółkiem wokół każdej przestrzeliny, którą znalazła aplikacja.',
+      text: 'Zmieść całą tarczę w obrysie, a potem stuknij okrągły przycisk.',
+      note: 'Trzymaj telefon prosto przed tarczą. Na zdjęciu zrobionym z boku wymiary mogą wyjść błędne.',
+      see: 'swoje zdjęcie ze znakiem na każdej przestrzelinie, którą znalazł Shotbook.',
+      pictures: [
+        { name: 'camera', caption: '**✓** cała tarcza, na wprost' },
+        { name: 'cut', caption: '**✗** ucięta' },
+        { name: 'angle', caption: '**✗** pod kątem' },
+      ],
     },
     {
-      text: 'Porównaj zdjęcie z papierem. **Wyszukiwanie pomija przestrzeliny.** Stuknij każdą przestrzelinę bez kółka. Przerywane kółko jeszcze się nie liczy: stuknij je, a potem {photo.isHole} lub {photo.deleteMark}.',
+      text: 'Stuknij każdą przestrzelinę, która nie ma znaku.',
+      note: 'Shotbook zaznacza przestrzeliny, ale niektóre pomija. Połóż więc papier obok, przejrzyj swoje strzały jeden po drugim i dodaj te, których brakuje.',
+      pictures: [{ name: 'missed' }],
+    },
+    {
+      text: 'Jakiś znak ma przerywaną linię? Stuknij go i zdecyduj.',
+      note: 'Tego Shotbook nie jest pewien, więc znak jeszcze się nie liczy. Stuknij {photo.isHole} lub {photo.deleteMark}.',
       see: 'tyle znaków, ile było strzałów.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Sprawdź, co widać przy {setup.face}. Jeśli to nie jest Twoja tarcza, stuknij tam i wybierz swoją. Zależy od tego wielkość grupy.',
+      text: 'Sprawdź na górze, co widać przy {setup.face}.',
+      note: 'To nie ta, do której strzelasz? Stuknij ją i wybierz swoją. Zależy od tego wielkość grupy.',
+      pictures: [{ name: 'face' }],
     },
     {
-      text: 'Stuknij {photo.addShots 5}, ze swoją liczbą. Jeśli aplikacja zapyta o tarczę lub skalę, sprawdź je i potwierdź.',
+      text: 'Stuknij {photo.addShots 5}.',
+      note: 'Na przycisku zobaczysz swoją liczbę strzałów. Jeśli Shotbook zapyta o tarczę lub skalę, sprawdź je i potwierdź.',
       see: 'swoją grupę z numerem przy każdym strzale.',
+      pictures: [{ name: 'save' }],
     },
     {
-      text: 'Odczytaj na górze {stat.extremeSpread}. To wielkość Twojej grupy: odległość między dwoma najdalszymi strzałami, od środka do środka.',
+      text: 'Odczytaj na górze {stat.extremeSpread}.',
+      note: 'To wielkość Twojej grupy: odległość między dwoma najbardziej oddalonymi od siebie strzałami, od środka do środka.',
+      pictures: [{ name: 'result' }],
     },
   ],
+  more: {
+    title: 'Warto wiedzieć',
+    points: [
+      '**Na komputerze** możesz też przeciągnąć zdjęcie na stronę.',
+      '**Kilka zdjęć?** Wybierz je razem. Każde stanie się osobną grupą w treningu z dnia, w którym je zrobiono.',
+    ],
+  },
   trouble: [
-    '**Kółko tam, gdzie nie ma przestrzeliny:** wybierz {delete}, a potem stuknij kółko.',
-    '**Nie znaleziono tarczy:** stuknij {setup.face}, wybierz swoją i stuknij {scale.fitFace}. Albo użyj {scale.twoPoints}: stuknij oba końce odległości, którą znasz, na przykład krawędzi papieru, a potem punkt celowania. Wpisz odległość i stuknij {scale.use}.',
-    '**Bez zdjęcia:** stuknij {sessions.withoutPhoto} i {session.addGroup}, a potem miejsce każdego strzału. W telefonie z treningami pierwszy przycisk jest w menu ⋮.',
+    '**Jest znak, ale nie ma przestrzeliny.** Wybierz {delete}, a potem stuknij znak.',
+    '**Nie znaleziono tarczy.** Stuknij {setup.face}, wybierz swoją i stuknij {scale.fitFace}.',
+    '**Twoja tarcza nie pasuje albo nie ma jej na liście.** Użyj {scale.twoPoints}: stuknij oba końce odległości, którą znasz, na przykład krawędzi papieru, a potem swój punkt celowania. Wpisz odległość i stuknij {scale.use}.',
+    '**Nie masz zdjęcia.** Stuknij {sessions.withoutPhoto} i {session.addGroup}, a potem miejsce każdego strzału. Jeśli masz już treningi, w telefonie znajdziesz {sessions.withoutPhoto} w menu ⋮.',
   ],
 }

@@ -5,34 +5,44 @@ export const numbers: Guide = {
   steps: [
     {
       text: 'Otevřete skupinu s ranami, sjeďte dolů a klepněte na {group.statistics}.',
+      pictures: [{ name: 'values' }],
     },
     {
-      text: '**Když chcete říct ostatním velikost skupiny,** čtěte {stat.extremeSpread}: vzdálenost dvou nejvzdálenějších ran. Na ostatních ranách u ní nezáleží.',
-      pictures: [{ name: 'spread', caption: 'Počítají se dvě rány.' }],
+      text: 'Když chcete říct ostatním velikost skupiny, podívejte se na {stat.extremeSpread}.',
+      note: 'Je to vzdálenost dvou ran, které jsou od sebe nejdál. Na ostatních ranách u ní nezáleží.',
+      pictures: [{ name: 'spread' }],
     },
     {
-      text: '**Když chcete posoudit sestavu,** čtěte {stat.meanRadius}: jak daleko jsou rány v průměru od středu skupiny.',
-      pictures: [{ name: 'radius', caption: 'Počítá se každá rána.' }],
+      text: 'Když chcete posoudit sestavu, podívejte se na {stat.meanRadius}.',
+      note: 'Říká, jak daleko jsou vaše rány v průměru od středu skupiny. Počítá se tedy každá rána.',
+      pictures: [{ name: 'radius' }],
     },
     {
-      text: '{stat.cep} je podobná: do této vzdálenosti od středu dopadne asi polovina ran. Aplikace podle ní porovnává skupiny.',
+      text: 'Když chcete porovnat skupiny, podívejte se na {stat.cep}.',
+      note: 'Je to podobná hodnota: do této vzdálenosti od středu dopadne asi polovina vašich ran. I Shotbook podle ní porovnává skupiny.',
+      pictures: [{ name: 'cep' }],
     },
     {
-      text: '**Chcete-li vidět hodnotu na terči,** klepněte na ni v části {group.statistics}. V telefonu nejdřív klepněte na {overlay.title}.',
+      text: 'Když chcete vidět hodnotu na terči, klepněte na ni v části {group.statistics}.',
+      note: 'Na telefonu nejdřív klepněte na {overlay.title}.',
+      pictures: [{ name: 'onTarget' }],
     },
     {
-      text: '**U rychlostí** čtěte {stat.velocitySd}: jak moc se liší od svého průměru. Menší znamená vyrovnanější. {stat.velocityEs} je nejvyšší rychlost minus nejnižší.',
+      text: 'Podívejte se na {stat.velocitySd}, když chcete posoudit rychlosti.',
+      note: 'Říká, jak moc se rychlosti liší od svého průměru: čím menší, tím rovnoměrnější. {stat.velocityEs} je nejvyšší rychlost minus nejnižší.',
+      pictures: [{ name: 'evenness' }],
     },
   ],
   more: {
     title: 'Jak moc jim věřit',
+    pictures: [{ name: 'ranges', caption: 'Co může znamenat směrodatná odchylka 10.' }],
     points: [
-      '**Na počtu ran záleží.** Se stejnou puškou vychází skupina z 10 ran asi o čtvrtinu větší než skupina z 5. Vždy uveďte, kolik ran to bylo.',
-      '**Málo ran, hrubé hodnoty.** Směrodatná odchylka 10 z 5 ran může znamenat cokoli od 6 do 29. Z 20 ran je to 8 až 15. Aplikace tento rozsah ukazuje pod odchylkou.',
+      '**Málo ran dává jen hrubé hodnoty.** Směrodatná odchylka 10 z 5 ran může znamenat cokoli od 6 do 29. Z 20 ran je to 8 až 15. Shotbook tento rozsah ukazuje pod odchylkou.',
+      '**Vždy uveďte, kolik ran to bylo.** Se stejnou puškou vycházejí skupiny z 10 ran asi o čtvrtinu větší než skupiny z 5.',
     ],
   },
   trouble: [
-    '**Žádné úhly:** nahoře ve skupině nastavte {setup.distance}, nebo potvrďte návrh.',
-    '**Rána, která se nemá počítat:** zaškrtněte u ní {shots.flyer}. Udělejte to, jen když víte, co se pokazilo.',
+    '**Nevidíte žádné úhly.** Nahoře ve skupině zadejte {setup.distance}, nebo potvrďte návrh.',
+    '**Jedna rána se nemá počítat.** Zaškrtněte u ní {shots.flyer}. Udělejte to, jen když víte, co se pokazilo.',
   ],
 }

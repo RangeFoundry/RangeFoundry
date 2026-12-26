@@ -4,34 +4,39 @@ export const data: Guide = {
   result: 'Tus sesiones están en un archivo, y puedes llevarlas a otro dispositivo.',
   steps: [
     {
-      text: 'Tus sesiones están en este navegador, en este dispositivo. No hay ninguna cuenta, así que nadie más tiene una copia.',
-    },
-    {
-      text: 'Abre {nav.sessions} y toca {file.save}. En un teléfono está en el menú ⋮ junto al título. Hazlo después de cada día en el campo de tiro.',
+      text: 'Abre {nav.sessions} y toca {file.save}. Hazlo después de cada día en el campo de tiro.',
+      note: 'Tus sesiones están solo en este navegador, en este dispositivo. No hay ninguna cuenta, así que nadie más tiene una copia. En un teléfono, {file.save} está en el menú ⋮ junto al título.',
       see: 'un archivo cuyo nombre termina en .shotbook.json.',
+      pictures: [{ name: 'menu' }],
     },
     {
-      text: 'En otro dispositivo, abre Shotbook, toca {file.open} y elige ese archivo. En un teléfono con sesiones, también está en el menú ⋮. **Un archivo con varias sesiones sustituye las del dispositivo,** así que guárdalas antes.',
+      text: 'En otro dispositivo, abre Shotbook, toca {file.open} y elige ese archivo.',
+      note: '**Un archivo con varias sesiones sustituye las del dispositivo,** así que guárdalas antes. En un teléfono, si ya tienes sesiones, {file.open} también está en el menú ⋮.',
+      pictures: [{ name: 'transfer' }],
     },
     {
-      text: 'Para una sola sesión, toca ⋮ a su lado y después {session.saveFile}. En un ordenador, es la flecha ↓ a su lado. {file.open} añade un archivo con una sesión a las del otro dispositivo.',
+      text: 'Para una sola sesión, toca ⋮ a su lado y después {session.saveFile}.',
+      note: 'En un ordenador, es la flecha ↓ a su lado. Si el archivo tiene una sola sesión, {file.open} la añade a las del otro dispositivo.',
+      pictures: [{ name: 'session' }],
     },
     {
-      text: 'En un iPhone o iPad, pon Shotbook en la pantalla de inicio: en Safari, toca «Compartir» y después «Añadir a pantalla de inicio». **Safari puede eliminar tus sesiones si no entras durante una semana.** Con la app de la pantalla de inicio no lo hace. Esa app empieza vacía, así que abre tu archivo en ella.',
+      text: 'En un iPhone o iPad, pon Shotbook en la pantalla de inicio.',
+      note: '**Safari puede eliminar tus sesiones si no entras en Shotbook durante una semana.** Con Shotbook en la pantalla de inicio no lo hace. Abre Shotbook en Safari, toca {install.action} arriba (el teléfono con una flecha) o en {nav.settings} y sigue los pasos. En la pantalla de inicio, Shotbook empieza vacío, así que abre en él tu archivo.',
+      pictures: [{ name: 'homeScreen' }],
     },
   ],
   more: {
-    title: 'Bueno saberlo',
+    title: 'Conviene saberlo',
     points: [
-      '**Sin conexión:** después de tu primera visita, Shotbook se abre sin conexión. La búsqueda de impactos en fotos se carga una vez: por sí sola, poco después de abrir la app, o con tu primera foto.',
+      '**¿Sin conexión?** Después de tu primera visita, Shotbook se abre sin conexión. La búsqueda de impactos en fotos se carga una vez: por sí sola, poco después de abrir Shotbook, o con tu primera foto.',
       '**Para enseñar un resultado a alguien,** abre la agrupación, toca ⋮ arriba y después {result.picture}.',
       '**Las fotos no están en el archivo.** Se quedan en el dispositivo con el que las hiciste.',
-      '**Un Shotbook más antiguo** sustituye todas sus sesiones, también con un archivo de una sola sesión. Actualízalo antes.',
+      '**Un Shotbook más antiguo** sustituye todas sus sesiones, incluso con un archivo de una sola sesión. Actualízalo antes.',
     ],
   },
   trouble: [
-    '**Arriba pone** {save.notSaved}**:** toca {save.toFile} antes de cerrar la página.',
-    '**Una ventana privada, o un navegador que bloquea los datos de sitios,** no conserva nada. Guarda un archivo antes de cerrarla.',
-    '**Borras los datos del navegador:** eso elimina también tus sesiones. Guarda antes un archivo.',
+    '{save.notSaved} **aparece arriba.** Toca {save.toFile} antes de cerrar la página.',
+    '**Usas una ventana privada, o un navegador que bloquea los datos de sitios.** Ahí no se conserva nada. Guarda un archivo antes de cerrarla.',
+    '**Quieres borrar los datos del navegador.** Eso elimina también tus sesiones. Guarda antes un archivo.',
   ],
 }

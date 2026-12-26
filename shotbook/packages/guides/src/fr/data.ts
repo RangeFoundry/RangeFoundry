@@ -1,37 +1,42 @@
 import type { Guide } from '../index.ts'
 
 export const data: Guide = {
-  result: 'Vos séances sont dans un fichier, et vous pouvez les emporter sur un autre appareil.',
+  result: 'Vos séances sont dans un fichier, et vous pouvez les transférer sur un autre appareil.',
   steps: [
     {
-      text: 'Vos séances sont dans ce navigateur, sur cet appareil. Il n’y a pas de compte, donc personne d’autre n’en a une copie.',
-    },
-    {
-      text: 'Ouvrez {nav.sessions} et touchez {file.save}. Sur un téléphone, c’est dans le menu ⋮ à côté du titre. Faites-le après chaque journée au stand.',
+      text: 'Ouvrez {nav.sessions} et touchez {file.save}. Faites-le après chaque journée au stand.',
+      note: 'Vos séances sont seulement dans ce navigateur, sur cet appareil. Il n’y a pas de compte, donc personne d’autre n’en a de copie. Sur un téléphone, vous trouvez {file.save} dans le menu ⋮ à côté du titre.',
       see: 'un fichier dont le nom finit par .shotbook.json.',
+      pictures: [{ name: 'menu' }],
     },
     {
-      text: 'Sur un autre appareil, ouvrez Shotbook, touchez {file.open} et choisissez ce fichier. Sur un téléphone qui a déjà des séances, c’est aussi dans le menu ⋮. **Un fichier de plusieurs séances remplace celles de l’appareil,** alors enregistrez-les d’abord.',
+      text: 'Sur un autre appareil, ouvrez Shotbook, touchez {file.open} et choisissez ce fichier.',
+      note: '**Un fichier de plusieurs séances remplace celles de l’appareil,** alors enregistrez-les d’abord. Sur un téléphone, si vous avez déjà des séances, {file.open} est aussi dans le menu ⋮.',
+      pictures: [{ name: 'transfer' }],
     },
     {
-      text: 'Pour une seule séance, touchez ⋮ à côté d’elle, puis {session.saveFile}. Sur un ordinateur, c’est la flèche ↓ à côté. {file.open} ajoute un fichier d’une séance à celles de l’autre appareil.',
+      text: 'Pour une seule séance, touchez ⋮ à côté d’elle, puis {session.saveFile}.',
+      note: 'Sur un ordinateur, c’est la flèche ↓ à côté. Avec un fichier d’une seule séance, {file.open} ajoute cette séance à celles de l’autre appareil.',
+      pictures: [{ name: 'session' }],
     },
     {
-      text: 'Sur un iPhone ou un iPad, mettez Shotbook sur l’écran d’accueil : dans Safari, touchez « Partager », puis « Sur l’écran d’accueil ». **Safari peut supprimer vos séances si vous ne venez pas pendant une semaine.** Il ne le fait pas pour l’app de l’écran d’accueil. Celle-ci est vide au début, alors ouvrez-y votre fichier.',
+      text: 'Sur un iPhone ou un iPad, mettez Shotbook sur l’écran d’accueil.',
+      note: '**Safari peut supprimer vos séances si vous n’ouvrez pas Shotbook pendant une semaine.** Il ne le fait pas pour Shotbook sur l’écran d’accueil. Ouvrez Shotbook dans Safari, touchez {install.action} en haut (le téléphone avec une flèche) ou sous {nav.settings}, puis suivez les étapes. Sur l’écran d’accueil, Shotbook est vide au début, alors ouvrez-y votre fichier.',
+      pictures: [{ name: 'homeScreen' }],
     },
   ],
   more: {
     title: 'Bon à savoir',
     points: [
-      '**Hors connexion :** après votre première visite, Shotbook s’ouvre sans connexion. La recherche d’impacts pour les photos se charge une fois : d’elle-même peu après l’ouverture de l’app, ou avec votre première photo.',
-      '**Pour montrer un résultat,** ouvrez le groupement, touchez ⋮ en haut, puis {result.picture}.',
-      '**Les photos ne sont pas dans le fichier.** Elles restent sur l’appareil qui les a prises.',
-      '**Un Shotbook plus ancien** remplace toutes ses séances, même avec un fichier d’une seule séance. Mettez-le d’abord à jour.',
+      '**Hors connexion ?** Après votre première visite, Shotbook s’ouvre sans connexion. La recherche d’impacts pour les photos se charge une fois : d’elle-même peu après l’ouverture de Shotbook, ou avec votre première photo.',
+      '**Pour montrer un résultat à quelqu’un,** ouvrez le groupement, touchez ⋮ en haut, puis {result.picture}.',
+      '**Les photos ne sont pas dans le fichier.** Elles restent sur l’appareil où vous les avez prises.',
+      '**Une version plus ancienne de Shotbook** remplace toutes ses séances, même avec un fichier d’une seule séance. Mettez-la d’abord à jour.',
     ],
   },
   trouble: [
-    '{save.notSaved} **s’affiche en haut :** touchez {save.toFile} avant de fermer la page.',
-    '**Une fenêtre privée, ou un navigateur qui bloque les données des sites,** ne garde rien. Enregistrez un fichier avant de la fermer.',
-    '**Vous effacez les données du navigateur :** cela supprime aussi vos séances. Enregistrez d’abord un fichier.',
+    '{save.notSaved} **s’affiche en haut.** Touchez {save.toFile} avant de fermer la page.',
+    '**Vous utilisez une fenêtre privée, ou un navigateur qui bloque les données des sites.** Rien n’y est gardé. Enregistrez un fichier avant de la fermer.',
+    '**Vous voulez effacer les données du navigateur.** Cela supprime aussi vos séances. Enregistrez d’abord un fichier.',
   ],
 }

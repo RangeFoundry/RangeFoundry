@@ -1237,7 +1237,7 @@ export const cs: Texts = {
   'guide.title.photo': 'Jak vyfotit terč a zkontrolovat značky',
   'guide.title.velocities': 'Jak převzít rychlosti z chronografu',
   'guide.title.numbers': 'Co znamenají hodnoty',
-  'guide.title.compare': 'Lepší, nebo štěstí? Porovnání dvou sestav',
+  'guide.title.compare': 'Lepší, nebo jen náhoda? Porovnání dvou sestav',
   'guide.title.score': 'Jak obodovat terč',
   'guide.title.data': 'Jak uchovat svá data',
   'guide.scoring': 'Jak funguje bodování',

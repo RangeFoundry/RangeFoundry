@@ -1,33 +1,62 @@
 import type { Guide } from '../index.ts'
 
 export const first: Guide = {
-  result: 'Una foto del tuo bersaglio di carta ti dà la dimensione della rosata.',
+  result: 'Fotografa il tuo bersaglio di carta, controlla i segni e sai quanto è grande la tua rosata.',
   steps: [
     {
-      text: 'Apri {nav.sessions} e tocca {camera.take} o {photo.choose}. La prima volta l’app spiega la fotocamera: tocca {continue}, poi consentine l’uso. Su un computer scegli un file con la foto o trascinalo sulla pagina. Se scegli più foto, ognuna diventa una rosata a sé, nella sessione del giorno in cui è stata scattata.',
+      text: 'Apri {nav.sessions} e tocca {camera.take}.',
+      note: 'Hai già una foto, o sei al computer? Tocca {photo.choose}. La prima volta Shotbook spiega a che cosa serve la fotocamera: tocca {continue}, poi consentine l’uso.',
+      pictures: [{ name: 'start' }],
     },
     {
-      text: 'Tieni il telefono dritto davanti al bersaglio. Porta tutto il bersaglio nel contorno e tocca il pulsante rotondo.',
-      see: 'la tua foto, con un cerchio intorno a ogni foro che l’app ha trovato.',
+      text: 'Inquadra tutto il bersaglio nel contorno, poi tocca il pulsante rotondo.',
+      note: 'Tieni il telefono dritto davanti al bersaglio. Se scatti di lato, le misure possono risultare sbagliate.',
+      see: 'la tua foto, con un segno su ogni foro che Shotbook ha trovato.',
+      pictures: [
+        { name: 'camera', caption: '**✓** bersaglio intero, di fronte' },
+        { name: 'cut', caption: '**✗** tagliato' },
+        { name: 'angle', caption: '**✗** di lato' },
+      ],
     },
     {
-      text: 'Confronta la foto con la tua carta. **Alla ricerca sfuggono dei fori.** Tocca ogni foro senza cerchio. Un cerchio tratteggiato non conta ancora: toccalo, poi tocca {photo.isHole} o {photo.deleteMark}.',
+      text: 'Tocca ogni foro che non ha un segno.',
+      note: 'Shotbook segna i fori, ma qualcuno gli sfugge. Tieni quindi la carta accanto a te, ripassa i tuoi colpi uno per uno e aggiungi quelli che mancano.',
+      pictures: [{ name: 'missed' }],
+    },
+    {
+      text: 'Un segno è tratteggiato? Toccalo e decidi.',
+      note: 'Qui Shotbook non è sicuro, quindi il segno non conta ancora. Tocca {photo.isHole} o {photo.deleteMark}.',
       see: 'tanti segni quanti colpi hai sparato.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Guarda che cosa c’è alla voce {setup.face}. Se non è quello su cui hai sparato, toccalo e scegli il tuo. La dimensione della rosata dipende da questo.',
+      text: 'Controlla il {setup.face} in alto.',
+      note: 'Non è quello su cui hai sparato? Toccalo e scegli il tuo. La dimensione della rosata dipende da questo.',
+      pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tocca {photo.addShots 5}, con il tuo numero. Se l’app chiede del bersaglio o della scala, controlla e rispondi di sì.',
+      text: 'Tocca {photo.addShots 5}.',
+      note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Se Shotbook chiede del bersaglio o della scala, controlla e rispondi di sì.',
       see: 'la tua rosata, con un numero accanto a ogni colpo.',
+      pictures: [{ name: 'save' }],
     },
     {
-      text: 'Leggi {stat.extremeSpread} in alto. È la dimensione della tua rosata: la distanza tra i due colpi più lontani, da centro a centro.',
+      text: 'Leggi {stat.extremeSpread} in alto.',
+      note: 'È la dimensione della tua rosata: la distanza tra i due colpi più lontani tra loro, da centro a centro.',
+      pictures: [{ name: 'result' }],
     },
   ],
+  more: {
+    title: 'Buono a sapersi',
+    points: [
+      '**Al computer** puoi anche trascinare la foto sulla pagina.',
+      '**Più foto?** Sceglile insieme. Ognuna diventa una rosata a sé, nella sessione del giorno in cui è stata scattata.',
+    ],
+  },
   trouble: [
-    '**Un cerchio dove non c’è un foro:** scegli {delete}, poi tocca il cerchio.',
-    '**Nessun bersaglio trovato:** tocca {setup.face}, scegli il tuo e tocca {scale.fitFace}. Oppure usa {scale.twoPoints}: tocca i due estremi di una distanza che conosci, per esempio un bordo della carta, poi il tuo punto mirato. Scrivi la distanza e tocca {scale.use}.',
-    '**Nessuna foto:** tocca {sessions.withoutPhoto} e {session.addGroup}, poi il posto di ogni colpo. Su un telefono con sessioni il primo è nel menu ⋮.',
+    '**C’è un segno, ma nessun foro.** Scegli {delete}, poi tocca il segno.',
+    '**Non è stato trovato nessun bersaglio.** Tocca {setup.face}, scegli il tuo e tocca {scale.fitFace}.',
+    '**Il tuo bersaglio non si adatta, o non è nell’elenco.** Usa {scale.twoPoints}: tocca i due estremi di una distanza che conosci, per esempio un bordo del foglio, poi il tuo punto mirato. Scrivi la distanza e tocca {scale.use}.',
+    '**Non hai una foto.** Tocca {sessions.withoutPhoto} e {session.addGroup}, poi il punto di ogni colpo. Sul telefono, se hai già delle sessioni, trovi {sessions.withoutPhoto} nel menu ⋮.',
   ],
 }

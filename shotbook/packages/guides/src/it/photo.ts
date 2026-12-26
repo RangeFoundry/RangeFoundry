@@ -4,28 +4,35 @@ export const photo: Guide = {
   result: 'Ogni foro ha il suo segno al posto giusto, così puoi fidarti dei valori.',
   steps: [
     {
-      text: 'Usa un bersaglio nuovo e metti la carta ben piana. L’app può scambiare per fori la carta strappata, il nastro e i segni di penna.',
+      text: 'Usa un bersaglio nuovo e metti la carta ben piana.',
+      note: 'Shotbook può scambiare per fori la carta strappata, il nastro adesivo e i tratti di penna.',
     },
     {
-      text: 'Scatta la foto di fronte, con luce uniforme e con un solo bersaglio tutto in vista. Su un telefono segui il consiglio sotto il contorno.',
+      text: 'Scatta la foto di fronte, con luce uniforme.',
+      note: 'Inquadra un solo bersaglio, tutto intero. Sul telefono ti aiuta il consiglio sotto il contorno.',
       pictures: [
-        { name: 'good', caption: '**✓ Buona**' },
+        { name: 'good', caption: '**✓** buona' },
         { name: 'cut', caption: '**✗** tagliata' },
-        { name: 'angle', caption: '**✗** di traverso' },
-        { name: 'glare', caption: '**✗** riflesso, ombra' },
+        { name: 'angle', caption: '**✗** di lato' },
+        { name: 'glare', caption: '**✗** riflesso o ombra' },
         { name: 'blur', caption: '**✗** sfocata' },
         { name: 'pasters', caption: '**✗** strappi, bollini' },
       ],
     },
     {
-      text: 'Scegli in alto la tua {setup.cartridge}. Ora l’app sa quanto sono grandi i fori, e cerca di nuovo se serve. Se suggerisce una misura, confermala solo se è quella del tuo proiettile.',
+      text: 'Scegli in alto la tua {setup.cartridge}.',
+      note: 'Ora Shotbook sa quanto sono grandi i fori, e cerca di nuovo se serve. Se suggerisce una misura, confermala solo se è quella della tua palla.',
+      pictures: [{ name: 'cartridge' }],
     },
     {
-      text: '**Alla ricerca sfuggono dei fori, anche con foto buone.** Ripassa i tuoi colpi uno per uno. Con {mode.add}, tocca ogni foro senza cerchio. Tieni il dito fermo sul foro per vederlo più grande.',
-      pictures: [{ name: 'missed', caption: 'Un foro non ha ancora un cerchio: toccalo.' }],
+      text: 'Con {mode.add}, tocca ogni foro che non ha un segno.',
+      note: 'Shotbook segna i fori, ma qualcuno gli sfugge, anche con foto buone. Ripassa quindi i tuoi colpi uno per uno. Tieni il dito fermo su un foro per vederlo più grande.',
+      pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Un cerchio tratteggiato è incerto. Toccalo, poi tocca {photo.isHole} o {photo.deleteMark}.',
+      text: 'Un segno è tratteggiato? Toccalo e decidi.',
+      note: 'Qui Shotbook non è sicuro, quindi il segno non conta ancora. Tocca {photo.isHole} o {photo.deleteMark}.',
+      pictures: [{ name: 'unsure' }],
     },
     {
       text: 'Conta ancora una volta, poi tocca {photo.addShots 5}.',
@@ -33,9 +40,9 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**I fori che si toccano** possono avere un solo cerchio o nessuno. Tocca {photo.scaleAndHoles}, scrivi quanti colpi ci sono e tocca {photo.searchAgain}. Una nuova ricerca conserva i segni che hai messo, spostato o confermato.',
-    '**Due colpi in un solo foro:** tocca il cerchio di quel foro, poi {photo.markAgain}.',
-    '**Alcuni bersagli hanno gli stessi anelli in un’altra misura.** Tocca {setup.face}, poi quello su cui hai sparato. Se i colpi sono già salvati, l’app chiede se misurarli di nuovo sulla loro foto.',
-    '**La ricerca dei fori si carica una volta,** circa 0,8 MB: da sola, poco dopo l’apertura dell’app, o con la tua prima foto, che allora richiede un po’ più di tempo. Dopo, le foto funzionano anche senza connessione.',
+    '**Alcuni fori si toccano.** Possono avere un segno in comune o non averne nessuno. Tocca {photo.scaleAndHoles}, scrivi quanti colpi ci sono e tocca {photo.searchAgain}. I segni che hai messo, spostato o confermato restano.',
+    '**Due colpi sono passati per lo stesso foro.** Tocca il segno di quel foro, poi {photo.markAgain}.',
+    '**Shotbook ha scelto il bersaglio sbagliato.** Alcuni hanno gli stessi anelli in un’altra misura. Tocca {setup.face}, poi quello su cui hai sparato. Se i colpi sono già salvati, Shotbook chiede se misurarli di nuovo sulla loro foto.',
+    '**La prima foto richiede un po’ più di tempo.** La ricerca dei fori si carica una volta, circa 0,8 MB: da sola, poco dopo l’apertura di Shotbook, o con la tua prima foto. Dopo, le foto funzionano anche senza connessione.',
   ],
 }

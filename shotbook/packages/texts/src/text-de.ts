@@ -1190,7 +1190,7 @@ export const de: Texts = {
   'guide.title.photo': 'Eine Scheibe fotografieren und die Markierungen prüfen',
   'guide.title.velocities': 'Geschwindigkeiten vom Chronographen übernehmen',
   'guide.title.numbers': 'Was die Zahlen bedeuten',
-  'guide.title.compare': 'Besser oder Glück? Zwei Aufbauten vergleichen',
+  'guide.title.compare': 'Besser oder nur Zufall? Zwei Aufbauten vergleichen',
   'guide.title.score': 'Eine Scheibe werten',
   'guide.title.data': 'Deine Daten behalten',
   'guide.scoring': 'So wird gewertet',

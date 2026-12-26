@@ -1,33 +1,62 @@
 import type { Guide } from '../index.ts'
 
 export const first: Guide = {
-  result: 'Ein Foto deiner Papierscheibe gibt dir die Größe deiner Gruppe.',
+  result: 'Fotografiere deine Papierscheibe, prüfe die Markierungen, und du kennst die Größe deiner Gruppe.',
   steps: [
     {
-      text: 'Öffne {nav.sessions} und tippe auf {camera.take} oder {photo.choose}. Beim ersten Mal erklärt die App die Kamera: Tippe auf {continue} und erlaube sie dann. Am Computer wählst du eine Fotodatei oder ziehst sie auf die Seite. Wählst du mehrere Fotos, wird aus jedem eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde.',
+      text: 'Öffne {nav.sessions} und tippe auf {camera.take}.',
+      note: 'Hast du schon ein Foto, oder sitzt du am Computer? Dann tippe auf {photo.choose}. Beim ersten Mal erklärt Shotbook die Kamera: Tippe auf {continue} und erlaube dann den Zugriff.',
+      pictures: [{ name: 'start' }],
     },
     {
-      text: 'Halte das Telefon gerade vor die Scheibe. Bring die ganze Scheibe in den Umriss und tippe auf den runden Knopf.',
-      see: 'dein Foto, mit einem Ring um jedes Loch, das die App gefunden hat.',
+      text: 'Bring die ganze Scheibe in den Umriss und tippe auf den runden Knopf.',
+      note: 'Halte das Telefon gerade vor die Scheibe. Bei einem schrägen Foto können die Größen falsch sein.',
+      see: 'dein Foto, mit einer Markierung auf jedem Loch, das Shotbook gefunden hat.',
+      pictures: [
+        { name: 'camera', caption: '**✓** ganze Scheibe, gerade von vorn' },
+        { name: 'cut', caption: '**✗** abgeschnitten' },
+        { name: 'angle', caption: '**✗** schräg' },
+      ],
     },
     {
-      text: 'Vergleiche das Foto mit deinem Papier. **Die Suche übersieht Löcher.** Tippe auf jedes Loch, das keinen Ring hat. Ein gestrichelter Ring zählt noch nicht: Tippe darauf, dann auf {photo.isHole} oder {photo.deleteMark}.',
+      text: 'Tippe auf jedes Loch, das keine Markierung hat.',
+      note: 'Shotbook markiert die Löcher, übersieht aber manche. Leg also das Papier neben dich, geh deine Schüsse einzeln durch und ergänze, was fehlt.',
+      pictures: [{ name: 'missed' }],
+    },
+    {
+      text: 'Ist eine Markierung gestrichelt? Tippe darauf und entscheide.',
+      note: 'Hier ist sich Shotbook nicht sicher, deshalb zählt die Markierung noch nicht. Tippe auf {photo.isHole} oder {photo.deleteMark}.',
       see: 'so viele Markierungen, wie du Schüsse abgegeben hast.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Sieh nach, was bei {setup.face} steht. Ist es nicht deine Scheibe, tippe darauf und wähle deine. Die Größe der Gruppe hängt davon ab.',
+      text: 'Sieh nach, was oben bei {setup.face} steht.',
+      note: 'Hast du auf eine andere geschossen? Tippe darauf und wähle die richtige. Davon hängt die Größe deiner Gruppe ab.',
+      pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tippe auf {photo.addShots 5}, mit deiner eigenen Zahl. Fragt die App nach Scheibe oder Maßstab, prüfe beides und sag Ja.',
+      text: 'Tippe auf {photo.addShots 5}.',
+      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Fragt Shotbook nach der Scheibe oder dem Maßstab, prüfe die Angabe und bestätige sie, wenn sie stimmt.',
       see: 'deine Gruppe, mit einer Nummer an jedem Schuss.',
+      pictures: [{ name: 'save' }],
     },
     {
-      text: 'Lies oben {stat.extremeSpread}. Das ist die Größe deiner Gruppe: der Abstand der zwei Schüsse, die am weitesten auseinanderliegen, von Mitte zu Mitte.',
+      text: 'Lies oben den {stat.extremeSpread} ab.',
+      note: 'Das ist die Größe deiner Gruppe: der Abstand der zwei Schüsse, die am weitesten auseinanderliegen, von Mitte zu Mitte.',
+      pictures: [{ name: 'result' }],
     },
   ],
+  more: {
+    title: 'Gut zu wissen',
+    points: [
+      '**Am Computer** kannst du das Foto auch auf die Seite ziehen.',
+      '**Mehrere Fotos?** Wähle sie zusammen aus. Aus jedem wird eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde.',
+    ],
+  },
   trouble: [
-    '**Ein Ring, wo kein Loch ist:** Wähle {delete} und tippe auf den Ring.',
-    '**Keine Scheibe gefunden:** Tippe auf {setup.face}, wähle deine und tippe auf {scale.fitFace}. Oder nimm {scale.twoPoints}: Tippe auf beide Enden einer Strecke, die du kennst, etwa einer Papierkante, dann auf deinen Haltepunkt. Gib die Länge ein und tippe auf {scale.use}.',
-    '**Kein Foto:** Tippe auf {sessions.withoutPhoto} und {session.addGroup}, dann auf die Stelle jedes Schusses. Am Telefon mit Sitzungen steht das Erste im Menü ⋮.',
+    '**Da ist eine Markierung, aber kein Loch.** Wähle {delete} und tippe auf die Markierung.',
+    '**Es wurde keine Scheibe gefunden.** Tippe auf {setup.face}, wähle deine und tippe auf {scale.fitFace}.',
+    '**Deine Scheibe passt nicht oder fehlt in der Liste.** Nimm {scale.twoPoints}: Tippe auf beide Enden einer Strecke, die du kennst, etwa einer Papierkante, dann auf deinen Haltepunkt. Gib den Abstand der Punkte ein und tippe auf {scale.use}.',
+    '**Du hast kein Foto.** Tippe auf {sessions.withoutPhoto} und {session.addGroup}, dann auf die Stelle jedes Schusses. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
   ],
 }

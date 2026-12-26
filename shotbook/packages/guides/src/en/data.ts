@@ -4,34 +4,39 @@ export const data: Guide = {
   result: 'Your sessions are in a file, and you can take them to another device.',
   steps: [
     {
-      text: 'Your sessions are in this browser, on this device. There is no account, so nobody else has a copy.',
-    },
-    {
-      text: 'Open {nav.sessions} and tap {file.save}. On a phone it is in the ⋮ menu beside the title. Do this after every day at the range.',
+      text: 'Open {nav.sessions} and tap {file.save}. Do this after every day at the range.',
+      note: 'Your sessions are only in this browser, on this device. There is no account, so nobody else has a copy. On a phone, you find {file.save} in the ⋮ menu beside the title.',
       see: 'a file with a name that ends in .shotbook.json.',
+      pictures: [{ name: 'menu' }],
     },
     {
-      text: 'On another device, open Shotbook, tap {file.open} and choose that file. On a phone with sessions, it is in the ⋮ menu too. **A file with several sessions replaces those on the device,** so save them first.',
+      text: 'On another device, open Shotbook, tap {file.open} and choose that file.',
+      note: '**A file with several sessions replaces those on the device,** so save them first. On a phone with sessions, you find {file.open} in the ⋮ menu too.',
+      pictures: [{ name: 'transfer' }],
     },
     {
-      text: 'For one session only, tap ⋮ beside it, then {session.saveFile}. On a computer, that is the arrow ↓ beside it. {file.open} adds a file with one session to those on the other device.',
+      text: 'For one session only, tap ⋮ beside it, then {session.saveFile}.',
+      note: 'On a computer, that is the arrow ↓ beside it. {file.open} adds a file with one session to those on the other device.',
+      pictures: [{ name: 'session' }],
     },
     {
-      text: 'On an iPhone or iPad, put Shotbook on the Home Screen: in Safari, tap Share, then Add to Home Screen. **Safari can delete your sessions if you do not visit for a week.** It does not do this to the app on the Home Screen. That app starts empty, so open your file there.',
+      text: 'On an iPhone or iPad, put Shotbook on the Home Screen.',
+      note: '**Safari can delete your sessions if you do not visit for a week.** It does not do this to Shotbook on the Home Screen. Open Shotbook in Safari, tap {install.action} at the top (the phone with an arrow) or in {nav.settings}, and follow the steps. On the Home Screen, Shotbook starts empty, so open your file in it.',
+      pictures: [{ name: 'homeScreen' }],
     },
   ],
   more: {
     title: 'Good to know',
     points: [
-      '**Offline:** after your first visit, Shotbook opens without a connection. The hole search for photos loads once: by itself soon after the app opens, or with your first photo.',
+      '**Offline?** After your first visit, Shotbook opens without a connection. The hole search for photos loads once: by itself soon after Shotbook opens, or with your first photo.',
       '**To show somebody a result,** open the group, tap ⋮ at the top and then {result.picture}.',
       '**Photos are not in the file.** They stay on the device where you took them.',
       '**An older Shotbook** replaces all its sessions, even with a file of one session. Update it first.',
     ],
   },
   trouble: [
-    '{save.notSaved} **is at the top:** tap {save.toFile} before you close the page.',
-    '**A private window, or a browser that blocks site data,** keeps nothing. Save a file before you close it.',
-    '**You clear the browser data:** this deletes your sessions too. Save a file first.',
+    '{save.notSaved} **is at the top.** Tap {save.toFile} before you close the page.',
+    '**You use a private window, or a browser that blocks site data.** It keeps nothing. Save a file before you close it.',
+    '**You want to clear the browser data.** This deletes your sessions too. Save a file first.',
   ],
 }

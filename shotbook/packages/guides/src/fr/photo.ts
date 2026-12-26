@@ -4,28 +4,35 @@ export const photo: Guide = {
   result: 'Chaque impact a son repère au bon endroit, et vous pouvez vous fier aux valeurs.',
   steps: [
     {
-      text: 'Prenez une cible neuve et posez le papier à plat. L’app peut prendre pour des impacts le papier déchiré, le ruban et les traits de stylo.',
+      text: 'Prenez une cible neuve et posez le papier bien à plat.',
+      note: 'Shotbook peut prendre du papier déchiré, du ruban adhésif ou des traits de stylo pour des impacts.',
     },
     {
-      text: 'Prenez la photo bien de face, avec une lumière égale et une seule cible, visible en entier. Sur un téléphone, suivez le conseil sous le contour.',
+      text: 'Prenez la photo bien de face, sous une lumière uniforme.',
+      note: 'Cadrez une seule cible, en entier. Sur un téléphone, le conseil sous le contour vous aide.',
       pictures: [
-        { name: 'good', caption: '**✓ Bien**' },
+        { name: 'good', caption: '**✓** bien' },
         { name: 'cut', caption: '**✗** coupée' },
         { name: 'angle', caption: '**✗** en biais' },
-        { name: 'glare', caption: '**✗** reflet, ombre' },
+        { name: 'glare', caption: '**✗** reflet ou ombre' },
         { name: 'blur', caption: '**✗** floue' },
-        { name: 'pasters', caption: '**✗** déchirée, recollée' },
+        { name: 'pasters', caption: '**✗** déchirée, avec pastilles' },
       ],
     },
     {
-      text: 'En haut, choisissez votre {setup.cartridge}. L’app connaît alors la taille des impacts, et cherche de nouveau si cela aide. Si elle suggère une taille, ne la confirmez que si c’est celle de votre balle.',
+      text: 'En haut, choisissez votre {setup.cartridge}.',
+      note: 'Shotbook connaît alors la taille des impacts, et relance la recherche si c’est utile. S’il suggère une taille, ne la confirmez que si c’est celle de votre projectile.',
+      pictures: [{ name: 'cartridge' }],
     },
     {
-      text: '**La recherche manque des impacts, même sur de bonnes photos.** Passez vos coups en revue un par un. Avec {mode.add}, touchez chaque impact sans cercle. Laissez le doigt dessus pour le voir en plus grand.',
-      pictures: [{ name: 'missed', caption: 'Un impact n’a pas encore de cercle : touchez-le.' }],
+      text: 'Avec {mode.add}, touchez chaque impact qui n’a pas de repère.',
+      note: 'Shotbook marque les impacts, mais il en oublie, même sur de bonnes photos. Passez donc vos coups en revue un par un. Laissez le doigt sur un impact pour le voir en plus grand.',
+      pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Un cercle en pointillé est incertain. Touchez-le, puis {photo.isHole} ou {photo.deleteMark}.',
+      text: 'Un repère est en pointillé ? Touchez-le et décidez.',
+      note: 'Ici, Shotbook n’est pas sûr, donc ce repère ne compte pas encore. Touchez {photo.isHole} ou {photo.deleteMark}.',
+      pictures: [{ name: 'unsure' }],
     },
     {
       text: 'Comptez encore une fois, puis touchez {photo.addShots 5}.',
@@ -33,9 +40,9 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Des impacts qui se touchent** peuvent partager un cercle ou n’en avoir aucun. Touchez {photo.scaleAndHoles}, saisissez le nombre de coups et touchez {photo.searchAgain}. Une nouvelle recherche garde les repères que vous avez placés, déplacés ou confirmés.',
-    '**Deux coups dans le même trou :** touchez le cercle de cet impact, puis {photo.markAgain}.',
-    '**Certaines cibles ont les mêmes zones dans une autre taille.** Touchez {setup.face}, puis celle sur laquelle vous avez tiré. Si les coups sont déjà enregistrés, l’app demande s’il faut les mesurer de nouveau sur leur photo.',
-    '**La recherche d’impacts se charge une fois,** environ 0,8 Mo : d’elle-même peu après l’ouverture de l’app, ou avec votre première photo, qui est alors un peu plus longue. Ensuite, les photos marchent aussi hors connexion.',
+    '**Des impacts se touchent.** Ils peuvent partager un repère ou n’en avoir aucun. Touchez {photo.scaleAndHoles}, saisissez le nombre de coups et touchez {photo.searchAgain}. Les repères que vous avez placés, déplacés ou confirmés restent.',
+    '**Deux coups sont passés par le même trou.** Touchez le repère de ce trou, puis {photo.markAgain}.',
+    '**Shotbook a choisi la mauvaise cible.** Certaines ont les mêmes zones dans une autre taille. Touchez {setup.face}, puis celle sur laquelle vous avez tiré. Si les coups sont déjà enregistrés, Shotbook demande s’il faut les mesurer à nouveau sur leur photo.',
+    '**La première photo prend un peu plus de temps.** La recherche d’impacts se charge une fois, environ 0,8 Mo : d’elle-même peu après l’ouverture de Shotbook, ou avec votre première photo. Ensuite, les photos marchent aussi hors connexion.',
   ],
 }

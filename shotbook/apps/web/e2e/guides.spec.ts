@@ -96,9 +96,17 @@ for (const language of ['en', 'de', 'pl'] as const)
         .getByRole('link', { name: t('nav.guide') })
         .click()
       await expect(page.getByRole('heading', { name: t('guide.title'), level: 1 })).toBeFocused()
-      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(guideIds.length)
+      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(guideIds.length - 1)
       const height = page.viewportSize()?.height ?? 800
       await page.setViewportSize({ width: 320, height })
+      const scan = async (what: string) => {
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+        expect(violations.map((v) => `${what}: ${v.id}`)).toEqual([])
+      }
+      expect(await sideways(page)).toBeLessThanOrEqual(0)
+      await scan('list')
       for (const id of guideIds) {
         // from the list to the first, then by the link to the next one
         await page.getByRole('link', { name: t(`guide.title.${id}`) }).click()
@@ -107,8 +115,13 @@ for (const language of ['en', 'de', 'pl'] as const)
         // in the language of the app, not the English one
         await expect(page.getByRole('main').getByText(guides[language].labels.trouble)).toBeVisible()
         expect(await sideways(page)).toBeLessThanOrEqual(0)
-        const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-        expect(scan.violations.map((v) => `${id}: ${v.id}`)).toEqual([])
+        await scan(id)
+        // paper has the answers to closed problems too
+        const answer = page.locator('details > :not(summary)').last()
+        await expect(answer).toBeHidden()
+        await page.emulateMedia({ media: 'print' })
+        await expect(answer).toBeVisible()
+        await page.emulateMedia({ media: null })
       }
       await page.getByRole('button', { name: t('back'), exact: true }).press('Enter')
       await expect(page.getByRole('heading', { name: t('guide.title.score'), level: 1 })).toBeFocused()
