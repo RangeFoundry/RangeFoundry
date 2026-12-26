@@ -131,12 +131,9 @@ export const en = {
   'file.badField': 'a value is missing or wrong. The data may be damaged.',
   'file.failed': 'the browser could not read or write it.',
 
-  'install.title': 'Install',
   'install.action': 'Install app',
-  'install.hint': 'Install the app',
-  'install.dialog': 'Shotbook opens like an app, also without a connection.',
-  'install.shareMenu':
-    'Put Shotbook on the Home Screen: tap Share, then Add to Home Screen. The app there keeps its own sessions: save these to a file first, and open that file in it. Safari can delete the sessions here when you do not visit Shotbook for a week.',
+  'install.first': 'It is best to put Shotbook on the Home Screen first: the app there keeps its own sessions.',
+  'install.how': 'Show how',
   'install.carryOver.label': 'Sessions from the browser',
   'install.carryOver.title': 'Used Shotbook in Safari before? Your sessions are still there.',
   'install.carryOver':

@@ -1,5 +1,6 @@
 /** Installing the app: what this browser offers, and whether the app runs installed. */
 import { useSyncExternalStore } from 'react'
+import { readStored, writeStored } from './stored.ts'
 
 /** Chromium's offer to install the app, not in the DOM types of TypeScript. */
 interface InstallOffer extends Event {
@@ -16,12 +17,35 @@ declare global {
   }
 }
 
+const seenKey = 'shotbook.install-hint'
+
 let offer: InstallOffer | undefined
+let cardOver = readStored(seenKey) !== null
 const listeners = new Set<() => void>()
-const setOffer = (next: InstallOffer | undefined) => {
-  offer = next
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+const tell = () => {
   for (const listener of listeners) listener()
 }
+const setOffer = (next: InstallOffer | undefined) => {
+  offer = next
+  tell()
+}
+
+/** The card that offers to install does not come at the next visit. */
+export const markCardSeen = (): void => writeStored(seenKey, 'seen')
+
+/** The card goes, for good. */
+export function endCard(): void {
+  markCardSeen()
+  cardOver = true
+  tell()
+}
+
+/** The user said "Not now" to the card, or installed the app. */
+export const useCardOver = (): boolean => useSyncExternalStore(subscribe, () => cardOver)
 
 // at load, before a screen asks: the browser makes the offer once
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -29,7 +53,14 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()
   setOffer(e)
 })
-window.addEventListener('appinstalled', () => setOffer(undefined))
+window.addEventListener('appinstalled', () => {
+  setOffer(undefined)
+  endCard()
+})
+// "Not now" in another window
+window.addEventListener('storage', (e) => {
+  if (e.key === seenKey && e.newValue !== null) endCard()
+})
 
 /** The app runs from the Home Screen of an iPhone or iPad, whose storage is apart from the browser's. */
 export const isHomeScreenApp = (): boolean => navigator.standalone === true
@@ -47,13 +78,7 @@ const isIosSafari = (): boolean =>
 export type InstallWay = 'dialog' | 'share-menu'
 
 export function useInstallWay(): InstallWay | undefined {
-  const offered = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => offer !== undefined,
-  )
+  const offered = useSyncExternalStore(subscribe, () => offer !== undefined)
   if (isInstalled()) return undefined
   if (offered) return 'dialog'
   return isIosSafari() ? 'share-menu' : undefined
@@ -63,5 +88,7 @@ export function useInstallWay(): InstallWay | undefined {
 export async function install(): Promise<void> {
   const current = offer
   setOffer(undefined)
+  // the browser may make a new offer after a no in its dialog
+  endCard()
   await current?.prompt()
 }

@@ -922,6 +922,24 @@ footer .nav-link {
   }
 }
 
+/* and where the button that installs the app takes its room */
+@media (max-width: 29.99em) {
+  header:has(.install-icon) .wide-only {
+    display: none;
+  }
+
+  header:has(.install-icon) .narrow-only {
+    display: inline;
+  }
+}
+
+/* no room for that button beside the places of a small phone held sideways, nor on a small phone with large text; Settings has it */
+@media (max-width: 12em), (min-width: 560px) and (max-width: 43.74em) and (max-height: 500px) {
+  header .install-icon {
+    display: none;
+  }
+}
+
 /* there large text leaves room for all of the places and the status */
 header:has(nav) {
   --mantine-spacing-md: 16px;

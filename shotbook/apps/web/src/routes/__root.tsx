@@ -5,6 +5,7 @@ import { type ReactElement, useEffect, useLayoutEffect, useRef, useState } from 
 import { useBlankSessions } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
 import { CatalogueNotice } from '../CatalogueState.tsx'
+import { InstallButton } from '../InstallButton.tsx'
 import { useLow } from '../layout.ts'
 import { LaunchedFile, OpenQuestion } from '../OpenFile.tsx'
 import { startOffline } from '../offline.ts'
@@ -155,7 +156,8 @@ function Root(): ReactElement {
           )}
           <Group gap={0} wrap="nowrap" miw={0}>
             <SaveStatus />
-            {/* on a phone the warning needs the room; Settings has the choice too */}
+            {/* on a phone the warning needs the room; Settings has both too */}
+            <InstallButton crowded={notStored !== undefined} />
             <ThemeSwitch crowded={notStored !== undefined} />
           </Group>
         </Group>

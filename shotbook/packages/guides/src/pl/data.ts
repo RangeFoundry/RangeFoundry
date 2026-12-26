@@ -17,7 +17,7 @@ export const data: Guide = {
       text: 'Dla jednego treningu stuknij ⋮ obok niego, a potem {session.saveFile}. Na komputerze to strzałka ↓ obok niego. {file.open} dodaje plik z jednym treningiem do tych na drugim urządzeniu.',
     },
     {
-      text: 'Na iPhonie lub iPadzie umieść Shotbook na ekranie początkowym: w Safari stuknij „Udostępnij”, a potem „Do ekranu początkowego”. **Safari może usunąć Twoje treningi, jeśli nie zajrzysz przez tydzień.** W aplikacji na ekranie początkowym tego nie robi. Na początku jest ona pusta, więc otwórz w niej swój plik.',
+      text: 'Na iPhonie lub iPadzie umieść Shotbook na ekranie głównym: w Safari stuknij „Udostępnij”, a potem „Do ekranu głównego”. **Safari może usunąć Twoje treningi, jeśli nie zajrzysz przez tydzień.** W aplikacji na ekranie głównym tego nie robi. Na początku jest ona pusta, więc otwórz w niej swój plik.',
     },
   ],
   more: {

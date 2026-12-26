@@ -137,12 +137,22 @@ export const de: Texts = {
   'file.badField': 'ein Wert fehlt oder ist falsch. Die Daten können beschädigt sein.',
   'file.failed': 'der Browser konnte sie nicht lesen oder schreiben.',
 
-  'install.title': 'Installieren',
   'install.action': 'App installieren',
-  'install.hint': 'App installieren',
-  'install.dialog': 'Shotbook öffnet sich wie eine App, auch ohne Verbindung.',
-  'install.shareMenu':
-    'Lege Shotbook auf den Home-Bildschirm: Tippe auf „Teilen“, dann auf „Zum Home-Bildschirm“. Die App dort hat eigene Sitzungen: Sichere diese hier zuerst in einer Datei und öffne die Datei dann dort. Safari kann die Sitzungen hier löschen, wenn du Shotbook eine Woche nicht besuchst.',
+  'install.first': 'Leg Shotbook am besten zuerst auf den Home-Bildschirm: Die App dort hat eigene Sitzungen.',
+  'install.how': 'So geht’s',
+  'install.title': 'Installieren',
+  'install.gain': 'Mit einem Tippen öffnest du Shotbook, auch auf dem Schießstand ohne Netz.',
+  'install.notNow': 'Nicht jetzt',
+  'install.steps': 'Shotbook auf den Home-Bildschirm legen',
+  'install.share': 'Tippe in Safari auf „Teilen“.',
+  'install.share.menu': 'Kein Teilen-Zeichen in der Leiste? Tippe zuerst auf „Mehr“ oder „Seitenmenü“:',
+  'install.add': 'Scrolle nach unten und tippe auf „Zum Home-Bildschirm“.',
+  'install.add.more': 'Nicht in der Liste? Tippe auf „Mehr anzeigen“ oder am Ende der Liste auf „Aktionen bearbeiten“.',
+  'install.open': 'Schalte „Als Web-App öffnen“ ein, wenn es da steht, und tippe auf „Hinzufügen“.',
+  'install.move.title': 'Deine Sitzungen mitnehmen',
+  'install.move':
+    'Die App auf dem Home-Bildschirm hat eigene Sitzungen. Sichere diese hier in einer Datei und öffne die Datei dort.',
+  'install.safari': 'Safari kann die Sitzungen hier löschen, wenn du Shotbook eine Woche nicht besuchst.',
   'install.carryOver.label': 'Sitzungen aus dem Browser',
   'install.carryOver.title': 'Shotbook schon in Safari benutzt? Deine Sitzungen sind noch dort.',
   'install.carryOver':
