@@ -5,7 +5,7 @@ export const fr: PrivacyPolicy = {
   scope: {
     title: '1. Champ d’application',
     text: [
-      'La présente déclaration informe, conformément à l’art. 13 du règlement général sur la protection des données (RGPD), du traitement des données à caractère personnel lors de l’utilisation de l’app Shotbook et de la page d’accueil de RangeFoundry ainsi que lors d’une prise de contact.',
+      'La présente politique informe, conformément à l’art. 13 du règlement général sur la protection des données (RGPD), du traitement des données à caractère personnel lors de l’utilisation de l’app Shotbook et de la page d’accueil de RangeFoundry ainsi que lors d’une prise de contact.',
     ],
   },
   controller: {
@@ -35,7 +35,7 @@ export const fr: PrivacyPolicy = {
       '**Réglages :** langue, unités, affichage et favoris choisis, messages déjà lus ou fermés, moment du dernier enregistrement et, jusqu’à la fermeture de l’onglet, positions de défilement des vues ouvertes. La finalité est de fournir l’app dans l’état que vous avez choisi.',
       '**Fichiers du programme :** fichiers de l’app, y compris la recherche d’impacts. La finalité est l’utilisation de l’app sans connexion internet.',
       '**Accès à des informations du navigateur :** l’app lit des informations de votre navigateur, telles que la langue préférée, le type de navigateur, la présence d’un appareil photo et le type de connexion internet. La finalité est d’adapter l’app à votre appareil. L’app ne stocke ni ne transmet ces informations ; ce que le navigateur transmet de lui-même lors de la demande de fichiers est décrit à la section 3.',
-      '**Base juridique :** le stockage et l’accès sont régis par le § 25 de la loi allemande sur la protection des données dans les télécommunications et les services numériques (TDDDG). Le consentement visé au § 25, al. 1, TDDDG n’est pas requis, car le stockage et l’accès sont strictement nécessaires pour fournir l’app que vous avez expressément demandée, y compris son utilisation sans connexion internet (§ 25, al. 2, n° 2, TDDDG). Dans la mesure où il s’agit également d’un traitement de données à caractère personnel par le responsable du traitement, la base juridique est l’art. 6, par. 1, point f), du RGPD ; l’intérêt légitime est la fourniture de ces fonctions.',
+      '**Base juridique :** le stockage et l’accès sont régis par le § 25 de la loi allemande sur la protection des données dans les télécommunications et les services numériques (TDDDG). Le consentement visé au § 25, al. 1, TDDDG n’est pas requis. Shotbook est proposé comme une app qui tient vos enregistrements sur l’appareil et qui est utilisable, y compris la recherche d’impacts, sans connexion internet ; le stockage et l’accès servent uniquement à fournir ce service que vous avez expressément demandé et sont strictement nécessaires à cet effet (§ 25, al. 2, n° 2, TDDDG). Les informations ne sont pas utilisées à d’autres fins, notamment pour reconnaître les utilisateurs, mesurer l’audience ou faire de la publicité. Dans la mesure où le stockage et l’accès constituent également un traitement de données à caractère personnel par le responsable du traitement, la base juridique est l’art. 6, par. 1, point f), du RGPD ; l’intérêt légitime est la fourniture de ce service.',
       '**Destinataires :** aucun. L’app ne transmet les informations stockées ni au responsable du traitement, ni à GitHub, ni à d’autres tiers. Le responsable du traitement n’y a pas accès et ne peut donc ni les consulter, ni les rectifier, ni les effacer, ni les restaurer. Leur inclusion par votre navigateur ou votre système d’exploitation dans une sauvegarde ou une synchronisation dépend des réglages de ceux-ci.',
       '**Durée de conservation :** les informations restent stockées jusqu’à ce que vous les effaciez. Vous pouvez effacer les séances, vos propres cibles et les photos dans l’app ; une cible effacée n’est plus proposée, mais ses données restent stockées pour les groupements déjà enregistrés. Vous effacez toutes les informations avec les données de site dans votre navigateur. L’app efface les fichiers du programme des anciennes versions après une mise à jour. Certains navigateurs effacent d’eux-mêmes les informations après une longue période sans utilisation.',
       '**Fourniture des données :** elle est facultative. Sans ce stockage, vos enregistrements et réglages ne sont pas disponibles lors d’une consultation ultérieure.',
@@ -46,7 +46,7 @@ export const fr: PrivacyPolicy = {
     text: [
       '**Appareil photo :** l’app n’accède à l’appareil photo que si vous ouvrez la prise de vue dans l’app et si l’accès est autorisé dans le navigateur. Le son n’est pas enregistré.',
       '**Capteur de mouvement :** tant que l’appareil photo est ouvert dans l’app, celle-ci analyse l’inclinaison de l’appareil afin d’afficher des indications sur la façon de le tenir. Les valeurs ne sont pas stockées.',
-      '**Photos :** l’app analyse sur votre appareil les photos prises ou choisies afin de reconnaître la cible et les impacts. Parmi les métadonnées d’une photo, elle ne lit que le moment de la prise de vue. L’image stockée pour un groupement ne contient ni données de localisation ni données de l’appareil photo. Une photo que vous transmettez à Shotbook depuis une autre app est conservée provisoirement sur l’appareil jusqu’à sa reprise ; à défaut de reprise, elle est effacée lors d’un démarrage ultérieur de l’app.',
+      '**Photos :** l’app analyse sur votre appareil les photos prises ou choisies afin de reconnaître la cible et les impacts. Parmi les données de prise de vue (Exif) d’une photo, elle n’utilise que le moment de la prise de vue et l’orientation de l’image. L’image stockée pour un groupement ne contient ni données de localisation ni données de l’appareil photo. Une photo que vous transmettez à Shotbook depuis une autre app est conservée provisoirement sur l’appareil jusqu’à sa reprise ; à défaut de reprise, elle est effacée lors d’un démarrage ultérieur de l’app.',
       '**Fichiers et images de résultat :** l’app traite sur votre appareil les fichiers que vous ouvrez. Si vous enregistrez un fichier ou partagez un résultat en image, vous déterminez l’emplacement ou le destinataire.',
       '**Finalité, base juridique, destinataires et durée de conservation :** la finalité est l’exécution de la fonction que vous avez choisie. Pour le reste, la section 4 s’applique. L’utilisation de ces fonctions est facultative ; les impacts peuvent aussi être saisis sans appareil photo ni photo.',
     ],
@@ -55,18 +55,18 @@ export const fr: PrivacyPolicy = {
     title: '6. Prise de contact',
     text: [
       '**Données traitées :** si vous prenez contact par e-mail ou par un autre moyen indiqué dans les mentions légales, le responsable du traitement traite vos coordonnées ainsi que le contenu et le moment de votre message.',
-      '**Finalité :** traitement de votre demande et réponse à celle-ci.',
-      '**Base juridique :** art. 6, par. 1, point f), du RGPD. L’intérêt légitime du responsable du traitement est de traiter les demandes qui lui sont adressées. Si vous exercez des droits prévus par le RGPD, la base juridique est l’art. 6, par. 1, point c), du RGPD en liaison avec l’art. 12 du RGPD.',
+      '**Finalité :** traitement de votre demande et réponse à celle-ci ainsi que, si nécessaire, constatation, exercice ou défense de droits en justice.',
+      '**Base juridique :** art. 6, par. 1, point f), du RGPD. L’intérêt légitime du responsable du traitement est de traiter les demandes qui lui sont adressées et de constater, d’exercer ou de défendre des droits en justice. Si vous exercez des droits prévus par le RGPD, la base juridique est l’art. 6, par. 1, point c), du RGPD en liaison avec l’art. 12 du RGPD.',
       '**Destinataires :** le fournisseur de messagerie utilisé par le responsable du traitement, établi dans l’Union européenne ou en Suisse.',
       '**Transfert vers des pays tiers :** dans la mesure où le fournisseur de messagerie traite des données en Suisse, le transfert est fondé sur la décision d’adéquation de la Commission européenne relative à la Suisse (art. 45 du RGPD, décision 2000/518/CE).',
-      '**Durée de conservation :** les données sont effacées dès que votre demande est définitivement traitée, sauf si une disposition légale impose leur conservation.',
+      '**Durée de conservation :** les données sont effacées dès que votre demande est définitivement traitée, sauf si une disposition légale impose leur conservation ou si les données sont nécessaires à la constatation, à l’exercice ou à la défense de droits en justice.',
       '**Fourniture des données :** elle n’a pas de caractère réglementaire ou contractuel et ne conditionne pas la conclusion d’un contrat. Sans coordonnées, il n’est toutefois pas possible de répondre à votre demande.',
     ],
   },
   links: {
     title: '7. Liens vers d’autres fournisseurs',
     text: [
-      'L’app et la page d’accueil contiennent des liens vers des pages d’autres fournisseurs, par exemple GitHub, Discord, YouTube et des fédérations de tir sportif. Ce n’est que lorsque vous ouvrez un lien que votre navigateur établit une connexion avec le fournisseur concerné et lui transmet notamment votre adresse IP. La présente déclaration ne s’applique pas à ces pages, y compris aux présences de RangeFoundry sur celles-ci.',
+      'L’app et la page d’accueil contiennent des liens vers des pages d’autres fournisseurs, par exemple GitHub, Discord, YouTube et des fédérations de tir sportif. Ce n’est que lorsque vous ouvrez un lien que votre navigateur établit une connexion avec le fournisseur concerné et lui transmet notamment votre adresse IP. Le traitement par ces fournisseurs est régi par leurs dispositions relatives à la protection des données. Dans la mesure où RangeFoundry y dispose de ses propres présences et où vous vous adressez par leur intermédiaire au responsable du traitement, celui-ci traite votre message aux fins indiquées à la section 6 et sur la base juridique qui y est indiquée.',
     ],
   },
   automated: {
@@ -95,9 +95,9 @@ export const fr: PrivacyPolicy = {
     ],
   },
   changes: {
-    title: '12. Modification de la présente déclaration',
+    title: '12. Modification de la présente politique',
     text: [
-      'La présente déclaration est adaptée lorsque des modifications de l’app, des services utilisés ou de la situation juridique l’exigent. La version publiée sur cette page au moment considéré fait foi.',
+      'La présente politique est adaptée lorsque des modifications de l’app, des services utilisés ou de la situation juridique l’exigent. La version publiée sur cette page au moment considéré fait foi.',
     ],
   },
   version: 'Version du {date}. La version allemande fait foi.',

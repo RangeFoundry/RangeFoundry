@@ -35,7 +35,7 @@ export const en: PrivacyPolicy = {
       '**Settings:** the language, units, display and favourites chosen, notices already read or closed, the time of the last save and, until the tab is closed, the scroll positions of the views opened. The purpose is to provide the app in the state you have chosen.',
       '**Program files:** the files of the app including the hole search. The purpose is the use of the app without an internet connection.',
       '**Access to information of the browser:** The app reads information from your browser, such as the preferred language, the type of browser, whether there is a camera and the type of internet connection. The purpose is to adapt the app to your device. The app neither stores nor transmits this information; what the browser itself sends along when files are requested is described in section 3.',
-      '**Legal basis:** Storage and access are governed by § 25 of the German Telecommunications Digital Services Data Protection Act (TDDDG). Consent under § 25(1) TDDDG is not required because storage and access are strictly necessary to provide the app you have expressly requested, including its use without an internet connection (§ 25(2) no. 2 TDDDG). In so far as this also constitutes processing of personal data by the controller, the legal basis is Art. 6(1)(f) GDPR; the legitimate interest is the provision of these functions.',
+      '**Legal basis:** Storage and access are governed by § 25 of the German Telecommunications Digital Services Data Protection Act (TDDDG). Consent under § 25(1) TDDDG is not required. Shotbook is offered as an app that keeps your records on the device and that can be used, including the hole search, without an internet connection; storage and access serve solely to provide this service, which you have expressly requested, and are strictly necessary for it (§ 25(2) no. 2 TDDDG). The information is not used for other purposes, in particular not for recognising users, for audience measurement or for advertising. In so far as storage and access also constitute processing of personal data by the controller, the legal basis is Art. 6(1)(f) GDPR; the legitimate interest is the provision of this service.',
       '**Recipients:** none. The app transmits the stored information neither to the controller nor to GitHub or other third parties. The controller has no access to it and therefore cannot view, rectify, erase or restore it. Whether your browser or operating system includes it in a backup or synchronisation depends on their settings.',
       '**Storage period:** The information remains stored until you delete it. You can delete sessions, your own target faces and photos in the app; an own target face that has been deleted is no longer offered, but its details remain stored for groups already recorded. You delete all information by clearing the site data in your browser. The app deletes program files of older versions after an update. Some browsers delete the information by themselves after a longer period without use.',
       '**Provision of the data:** It is voluntary. Without the storage, your records and settings are not available when you open the app again.',
@@ -46,7 +46,7 @@ export const en: PrivacyPolicy = {
     text: [
       '**Camera:** The app accesses the camera only when you open the camera in the app and access is permitted in the browser. Sound is not recorded.',
       '**Motion sensor:** While the camera is open in the app, the app evaluates the tilt of the device in order to display hints on how to hold it. The values are not stored.',
-      '**Photos:** The app evaluates photos you take or select on your device in order to detect the target and the bullet holes. Of the metadata of a photo it reads only the time at which it was taken. The picture stored for a group contains neither location nor camera data. A photo that you hand over to Shotbook from another app is held on the device until it is taken over; if it is not taken over, it is deleted at a later start of the app.',
+      '**Photos:** The app evaluates photos you take or select on your device in order to detect the target and the bullet holes. Of the capture data (Exif) of a photo it uses only the time at which it was taken and the orientation of the picture. The picture stored for a group contains neither location nor camera data. A photo that you hand over to Shotbook from another app is held on the device until it is taken over; if it is not taken over, it is deleted at a later start of the app.',
       '**Files and result pictures:** The app processes files that you open on your device. If you save a file or share a result as a picture, you determine the place of storage or the recipient.',
       '**Purpose, legal basis, recipients and storage period:** The purpose is to carry out the function you have chosen. In all other respects section 4 applies. The use of these functions is voluntary; hits can also be entered without a camera or a photo.',
     ],
@@ -55,18 +55,18 @@ export const en: PrivacyPolicy = {
     title: '6. Contact',
     text: [
       '**Data processed:** If you make contact by email or by another means given in the imprint, the controller processes your contact details and the content and time of your message.',
-      '**Purpose:** handling and answering your request.',
-      '**Legal basis:** Art. 6(1)(f) GDPR. The legitimate interest of the controller is to handle requests addressed to them. If you exercise rights under the GDPR, the legal basis is Art. 6(1)(c) GDPR in conjunction with Art. 12 GDPR.',
+      '**Purpose:** handling and answering your request and, where necessary, the establishment, exercise or defence of legal claims.',
+      '**Legal basis:** Art. 6(1)(f) GDPR. The legitimate interest of the controller is to handle requests addressed to them and to establish, exercise or defend legal claims. If you exercise rights under the GDPR, the legal basis is Art. 6(1)(c) GDPR in conjunction with Art. 12 GDPR.',
       '**Recipients:** the email provider used by the controller, established in the European Union or in Switzerland.',
       '**Transfer to third countries:** In so far as the email provider processes data in Switzerland, the transfer is based on the adequacy decision of the European Commission for Switzerland (Art. 45 GDPR, Decision 2000/518/EC).',
-      '**Storage period:** The data are erased as soon as your request has been dealt with conclusively, unless a statutory provision requires their retention.',
+      '**Storage period:** The data are erased as soon as your request has been dealt with conclusively, unless a statutory provision requires their retention or the data are needed for the establishment, exercise or defence of legal claims.',
       '**Provision of the data:** It is neither a statutory nor a contractual requirement, nor a requirement necessary to enter into a contract. However, your request cannot be answered without contact details.',
     ],
   },
   links: {
     title: '7. Links to other providers',
     text: [
-      'The app and the start page contain links to pages of other providers, such as GitHub, Discord, YouTube and shooting sports federations. Only when you open a link does your browser connect to the provider concerned and transmit to it, in particular, your IP address. This policy does not apply to those pages, including the presences of RangeFoundry there.',
+      'The app and the start page contain links to pages of other providers, such as GitHub, Discord, YouTube and shooting sports federations. Only when you open a link does your browser connect to the provider concerned and transmit to it, in particular, your IP address. The processing by those providers is governed by their privacy policies. In so far as RangeFoundry maintains presences of its own there and you contact the controller through them, the controller processes your message for the purpose stated in section 6 and on the legal basis stated there.',
     ],
   },
   automated: {
