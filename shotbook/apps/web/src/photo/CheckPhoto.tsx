@@ -257,6 +257,7 @@ function MarkTools({ p, editing }: { p: PhotoState; editing: Editing }): ReactEl
         onChange={(next) => setMode(next === mode ? 'add' : next)}
         // with the rings of a face the positions count from its centre
         aim={p.scale !== undefined && !p.scale.face}
+        onPhoto
         vertical={low}
       />
     )
