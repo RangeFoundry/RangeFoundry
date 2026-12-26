@@ -346,7 +346,7 @@ export const fr: Texts = {
   'mode.label': 'Mode d’édition',
   'mode.add': 'Placer',
   'mode.move': 'Déplacer',
-  'mode.key': '{mode} ({key} sur la cible)',
+  'mode.key': '{mode} ({key} sur la cible ou la photo)',
   'target.setAim': 'Point visé',
   'target.label.place': 'Cible : touchez pour placer un coup',
   'target.label.look': 'Cible : touchez un coup pour le mettre en évidence',
@@ -357,6 +357,8 @@ export const fr: Texts = {
   'target.keys':
     'Les flèches vont d’un coup à l’autre. Alt et une flèche déplacent un coup de 0,1 mm, avec Maj de 1 mm.',
   'target.keysLook': 'Les flèches vont d’un coup à l’autre.',
+  'target.bullKeys':
+    'Les flèches vont d’un visuel à l’autre. Entrée en agrandit un, puis de nouveau montre la cible entière.',
   'target.aimKeys': 'Les flèches déplacent le point visé de 0,1 mm, avec Maj de 1 mm. Entrée termine.',
   'target.background': 'Derrière les coups',
   'target.drawn': 'Cible dessinée',

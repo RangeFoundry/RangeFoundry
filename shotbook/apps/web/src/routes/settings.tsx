@@ -75,6 +75,8 @@ function LanguageChoice(): ReactElement {
       <Select
         aria-label={t('settings.language')}
         allowDeselect={false}
+        // no taller than its room, or the page scrolls the field away, and the list goes with it
+        floatingHeight="viewport"
         value={language ?? device}
         data={[
           { value: device, label: t('settings.deviceLanguage') },

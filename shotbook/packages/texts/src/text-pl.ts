@@ -355,7 +355,7 @@ export const pl: Texts = {
   'mode.label': 'Tryb edycji',
   'mode.add': 'Dodaj',
   'mode.move': 'Przesuń',
-  'mode.key': '{mode} ({key} na tarczy)',
+  'mode.key': '{mode} ({key} na tarczy lub zdjęciu)',
   'target.setAim': 'Celowanie',
   'target.label.place': 'Tarcza: stuknij, żeby dodać strzał',
   'target.label.look': 'Tarcza: stuknij strzał, żeby go wyróżnić',
@@ -366,6 +366,8 @@ export const pl: Texts = {
   'target.keys':
     'Strzałki przechodzą od strzału do strzału. Alt i strzałka przesuwają strzał o 0,1 mm, z Shift o 1 mm.',
   'target.keysLook': 'Strzałki przechodzą od strzału do strzału.',
+  'target.bullKeys':
+    'Strzałki przechodzą od jednego czarnego pola do drugiego. Enter przybliża pole, a jeszcze raz pokazuje całą tarczę.',
   'target.aimKeys': 'Strzałki przesuwają punkt celowania o 0,1 mm, z Shift o 1 mm. Enter kończy.',
   'target.background': 'Pod strzałami',
   'target.drawn': 'Narysowana tarcza',

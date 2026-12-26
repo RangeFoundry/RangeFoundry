@@ -111,6 +111,9 @@ test('a place keeps the focus when the phone is turned', async ({ page }, info) 
   await openGroup(page, info)
   await page.setViewportSize({ width: 640, height: 360 })
   await expect(page.getByRole('banner').getByRole('navigation')).toBeVisible()
+  // only large text takes the room of the logo, not a low view, as one with the browser's bars
+  await page.setViewportSize({ width: 640, height: 300 })
+  await expect(page.locator('header a > img').filter({ visible: true })).toHaveCount(1)
   const library = placesOf(page).getByRole('link', { name: 'Library' })
   await library.focus()
   for (const [width, height] of [

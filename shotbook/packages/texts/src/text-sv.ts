@@ -337,7 +337,7 @@ export const sv: Texts = {
   'mode.label': 'Redigeringsläge',
   'mode.add': 'Placera',
   'mode.move': 'Flytta',
-  'mode.key': '{mode} ({key} på tavlan)',
+  'mode.key': '{mode} ({key} på tavlan eller fotot)',
   'target.setAim': 'Riktpunkt',
   'target.label.place': 'Tavla: tryck för att placera ett skott',
   'target.label.look': 'Tavla: tryck på ett skott för att markera det',
@@ -347,6 +347,8 @@ export const sv: Texts = {
   'target.byKeyboard': 'Med tangentbord lägger du till ett skott med ”Lägg till med X och Y”.',
   'target.keys': 'Pilarna går från skott till skott. Alt och en pil flyttar ett skott 0,1 mm, med Skift 1 mm.',
   'target.keysLook': 'Pilarna går från skott till skott.',
+  'target.bullKeys':
+    'Pilarna går från en svart yta till nästa. Retur zoomar in en, och en gång till visar hela tavlan.',
   'target.aimKeys': 'Pilarna flyttar riktpunkten 0,1 mm, med Skift 1 mm. Retur avslutar.',
   'target.background': 'Bakom skotten',
   'target.drawn': 'Ritad tavla',

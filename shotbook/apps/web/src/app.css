@@ -943,6 +943,11 @@ footer .nav-link {
     flex-wrap: wrap;
   }
 
+  /* three beside each other at most, so that both rows are full */
+  footer li {
+    flex-basis: 26% !important;
+  }
+
   footer .nav-link {
     min-height: 46px;
     font-size: min(var(--mantine-font-size-xs), 6.4vw);
@@ -1026,7 +1031,7 @@ header .nav-link {
 }
 
 /* large text on a phone held sideways: the words get the room of the pictures and of the logo, which leads to the sessions too */
-@media (max-height: 19.99em) {
+@media (max-height: 19.99em) and (max-width: 34.99em) {
   header:has(nav) a:has(> img) {
     display: none !important;
   }
@@ -1120,7 +1125,7 @@ header:has(nav) .mantine-Button-label {
 :root[data-mantine-color-scheme="dark"] {
   --mantine-color-error: var(--mantine-color-red-5);
   --mantine-color-dimmed: var(--mantine-color-dark-1);
-  --field-edge: var(--mantine-color-dark-3);
+  --field-edge: var(--mantine-color-dark-2);
 }
 
 /* a browser draws a ring around a focused mark of a drawing after a touch or a click too */

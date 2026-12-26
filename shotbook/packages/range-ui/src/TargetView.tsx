@@ -869,12 +869,14 @@ function useZoom(
 }
 
 /** Tells a screen reader at the target what the keys do, and where a shot is typed. */
-function KeysHint({ id, mode, hasShots }: { id: string; mode: TargetMode; hasShots: boolean }): ReactElement {
+function KeysHint(props: { id: string; mode: TargetMode; hasShots: boolean; isSheet: boolean }): ReactElement {
+  const { id, mode, hasShots, isSheet } = props
   const t = useText()
   return (
     <VisuallyHidden component="div" id={id}>
       {mode === 'add' && <p>{t('target.byKeyboard')}</p>}
       {mode === 'aim' && <p>{t('target.aimKeys')}</p>}
+      {isSheet && <p>{t('target.bullKeys')}</p>}
       {mode !== 'aim' && hasShots && <p>{t(mode === 'look' ? 'target.keysLook' : 'target.keys')}</p>}
     </VisuallyHidden>
   )
@@ -1062,7 +1064,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
           </Loupe>
         )}
       </svg>
-      {interactive && <KeysHint id={hint} mode={mode} hasShots={shots.length > 0} />}
+      {interactive && <KeysHint id={hint} mode={mode} hasShots={shots.length > 0} isSheet={zoom.isSheet} />}
       <Controls
         // the other bulls of a sheet are one tap away, and so is what a pinch left out
         outside={outsideOf(baseWith(held.zoomed.fit), all)}

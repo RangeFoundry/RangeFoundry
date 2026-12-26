@@ -346,7 +346,7 @@ export const de: Texts = {
   'mode.label': 'Bearbeitungsmodus',
   'mode.add': 'Setzen',
   'mode.move': 'Ziehen',
-  'mode.key': '{mode} ({key} auf der Scheibe)',
+  'mode.key': '{mode} ({key} auf der Scheibe oder dem Foto)',
   'target.setAim': 'Haltepunkt',
   'target.label.place': 'Scheibe: Tippe, um einen Schuss zu setzen',
   'target.label.look': 'Scheibe: Tippe auf einen Schuss, um ihn hervorzuheben',
@@ -357,6 +357,8 @@ export const de: Texts = {
   'target.keys':
     'Die Pfeiltasten gehen von Schuss zu Schuss. Alt und ein Pfeil verschieben einen Schuss um 0,1 mm, mit Umschalt um 1 mm.',
   'target.keysLook': 'Die Pfeiltasten gehen von Schuss zu Schuss.',
+  'target.bullKeys':
+    'Die Pfeiltasten gehen von Spiegel zu Spiegel. Eingabe zeigt einen groß, noch einmal die ganze Scheibe.',
   'target.aimKeys': 'Die Pfeiltasten verschieben den Haltepunkt um 0,1 mm, mit Umschalt um 1 mm. Eingabe beendet es.',
   'target.background': 'Hinter den Schüssen',
   'target.drawn': 'Gezeichnete Scheibe',

@@ -250,7 +250,7 @@ test('keys switch the mode on the target, delete the selected shot and undo; the
   test.skip(isPhone(page), 'a phone has no keyboard')
   await openTarget(page)
   await tool(page, 'Delete').hover()
-  await expect(page.getByRole('tooltip')).toHaveText('Delete (D on the target)')
+  await expect(page.getByRole('tooltip')).toHaveText('Delete (D on the target or the photo)')
   await tool(page, 'Set aim').hover()
   await expect(page.getByRole('tooltip')).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo', exact: true }).hover()

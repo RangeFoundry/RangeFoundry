@@ -341,7 +341,7 @@ export const it: Texts = {
   'mode.label': 'Modalità di modifica',
   'mode.add': 'Aggiungi',
   'mode.move': 'Sposta',
-  'mode.key': '{mode} ({key} sul bersaglio)',
+  'mode.key': '{mode} ({key} sul bersaglio o sulla foto)',
   'target.setAim': 'Mira',
   'target.label.place': 'Bersaglio: tocca per aggiungere un colpo',
   'target.label.look': 'Bersaglio: tocca un colpo per evidenziarlo',
@@ -352,6 +352,8 @@ export const it: Texts = {
   'target.keys':
     'Le frecce passano da un colpo all’altro. Alt e una freccia spostano un colpo di 0,1 mm, con Maiusc di 1 mm.',
   'target.keysLook': 'Le frecce passano da un colpo all’altro.',
+  'target.bullKeys':
+    'Le frecce passano da una visuale all’altra. Invio ne ingrandisce una e, premuto di nuovo, mostra il bersaglio intero.',
   'target.aimKeys': 'Le frecce spostano il punto mirato di 0,1 mm, con Maiusc di 1 mm. Invio termina.',
   'target.background': 'Dietro i colpi',
   'target.drawn': 'Bersaglio disegnato',

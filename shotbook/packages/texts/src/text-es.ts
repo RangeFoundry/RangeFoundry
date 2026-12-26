@@ -342,7 +342,7 @@ export const es: Texts = {
   'mode.label': 'Modo de edición',
   'mode.add': 'Colocar',
   'mode.move': 'Mover',
-  'mode.key': '{mode} ({key} sobre el blanco)',
+  'mode.key': '{mode} ({key} sobre el blanco o la foto)',
   'target.setAim': 'Puntería',
   'target.label.place': 'Blanco: toca para colocar un disparo',
   'target.label.look': 'Blanco: toca un disparo para resaltarlo',
@@ -352,6 +352,8 @@ export const es: Texts = {
   'target.byKeyboard': 'Con el teclado, añade un disparo con «Añadir con X e Y».',
   'target.keys': 'Las flechas van de un disparo a otro. Alt y una flecha mueven un disparo 0,1 mm, con Mayús 1 mm.',
   'target.keysLook': 'Las flechas van de un disparo a otro.',
+  'target.bullKeys':
+    'Las flechas van de una zona negra a otra. Intro amplía una y, otra vez, muestra el blanco entero.',
   'target.aimKeys': 'Las flechas mueven el punto de puntería 0,1 mm, con Mayús 1 mm. Intro termina.',
   'target.background': 'Detrás de los disparos',
   'target.drawn': 'Blanco dibujado',
