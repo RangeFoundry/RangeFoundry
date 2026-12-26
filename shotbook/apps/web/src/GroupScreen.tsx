@@ -468,7 +468,6 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
   const { stats, score, countsTenths: tenths } = result
   return (
     <div className="group-top">
-      {side && <GroupNav session={session} groupId={group.id} />}
       {open.isOpen && !own && <Replaces group={group} hasPhoto={Boolean(kept.photo)} />}
       {kept.notKept && (
         <Alert color="orange" variant="outline" p="xs" role="status">
@@ -593,8 +592,9 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         look={side && switches}
       />
       <div className="group-grid" data-side={side || undefined}>
-        {/* on a phone the photo to check comes first */}
-        {isOpen && !side ? [place, top] : [top, place]}
+        {side && <GroupNav session={session} groupId={group.id} />}
+        {/* first the photo to check on a phone, and the target where Tab goes from column to column */}
+        {side === isOpen ? [top, place] : [place, top]}
         <Stack className="group-rest" gap="xs">
           <SessionNote
             session={session}

@@ -1107,6 +1107,28 @@ describe('the bulls of the TargetView', () => {
     expect(screen.getByText('1 shot lies outside the view.')).toBeTruthy()
   })
 
+  it('shows a bull by key, the next one by an arrow, and once more the whole sheet; Tab stops at one', () => {
+    const { container } = render(
+      <TargetView label="Target" display={metric} face={z18} shots={[]} mode="add" {...spies} />,
+    )
+    const whole = viewBox()
+    expect(container.querySelectorAll('svg [tabindex="0"]')).toHaveLength(1)
+    container.querySelector<SVGElement>('svg [tabindex="0"]')?.focus()
+    press('End')
+    press('Home')
+    expect(viewBox()).toEqual(whole)
+    press('Enter')
+    const first = viewBox()
+    expect(first[2]).toBeCloseTo(57.15, 9)
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true')
+    press('ArrowRight')
+    expect(viewBox()[2]).toBeCloseTo(57.15, 9)
+    expect(viewBox()).not.toEqual(first)
+    press(' ')
+    expect(viewBox()).toEqual(whole)
+    expect(spies.onAddShot).not.toHaveBeenCalled()
+  })
+
   it('deletes by a tap only on one bull, by a box on the whole sheet too', () => {
     render(<TargetView label="Target" display={metric} face={z18} shots={three} mode="delete" {...spies} />)
     const [left = 0, top = 0, width = 1] = viewBox()
@@ -1137,7 +1159,27 @@ describe('the bulls of the TargetView', () => {
   })
 })
 
+/** The target of the result, whose view starts fitted to the shots. */
+const resultOf = (on: TargetFace | undefined, held: readonly Shot[]) => (
+  <TargetScreen label="Target" display={metric} face={on} shots={held} mode="look" />
+)
+
 describe('the view of a bull', () => {
+  it('stops Tab at a bull that shows, and shows the sheet once the keys go to one that does not', () => {
+    const { container, rerender } = render(resultOf(z18, three.slice(2)))
+    const stop = () => container.querySelector<SVGElement>('[data-bull][tabindex="0"]')
+    const fitted = viewBox()
+    stop()?.focus()
+    expect(document.activeElement?.getAttribute('data-bull')).not.toBeNull()
+    expect(viewBox()).toEqual(fitted)
+    press('End')
+    expect(viewBox()[2]).toBeGreaterThan(200)
+    expect(document.activeElement).toBe(stop())
+    // a sheet of fewer bulls
+    rerender(resultOf(findById(faces, 'bdmp-nr1-50m'), []))
+    expect(stop()).not.toBeNull()
+  })
+
   it('shows the bull under a tap whole, also after two fingers enlarged the sheet', () => {
     render(<TargetView label="Target" display={metric} face={z18} shots={three} mode="add" {...spies} />)
     for (let i = 0; i < 4; i++) {

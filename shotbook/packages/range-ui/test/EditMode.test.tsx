@@ -14,14 +14,18 @@ it('tells each tap on a tool, also on the one that is on, so that the screen can
   expect(onChange).toHaveBeenCalledExactlyOnceWith('move')
 })
 
-it('has a key for each tool, and Escape for none', () => {
+it('has a key for each tool, and Escape for none; on a button a letter does nothing, as speech input may send one', () => {
   const [onChange, off] = [vi.fn<(mode: EditMode) => void>(), vi.fn<() => void>()]
   render(
     <div role="presentation" onKeyDown={onKeys(modeKeys(onChange, off))}>
       tools
+      <button type="button">Undo</button>
     </div>,
   )
   for (const key of ['a', 'm', 'd', 'Escape']) fireEvent.keyDown(screen.getByText('tools'), { key })
   expect(onChange.mock.calls.flat()).toEqual(['add', 'move', 'delete'])
   expect(off).toHaveBeenCalledOnce()
+  for (const key of ['d', 'Escape']) fireEvent.keyDown(screen.getByRole('button'), { key })
+  expect(onChange).toHaveBeenCalledTimes(3)
+  expect(off).toHaveBeenCalledTimes(2)
 })

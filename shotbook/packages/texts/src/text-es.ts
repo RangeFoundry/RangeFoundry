@@ -344,6 +344,8 @@ export const es: Texts = {
   'mode.label': 'Modo de edición',
   'mode.add': 'Colocar',
   'mode.move': 'Mover',
+  'mode.key': '{mode} ({key} sobre el blanco)',
+  'mode.keyPhoto': '{mode} ({key} sobre la foto)',
   'target.setAim': 'Puntería',
   'target.label.place': 'Blanco: toca para colocar un disparo',
   'target.label.look': 'Blanco: toca un disparo para resaltarlo',
@@ -353,6 +355,8 @@ export const es: Texts = {
   'target.byKeyboard': 'Con el teclado, añade un disparo con «Añadir con X e Y».',
   'target.keys': 'Las flechas van de un disparo a otro. Alt y una flecha mueven un disparo 0,1 mm, con Mayús 1 mm.',
   'target.keysLook': 'Las flechas van de un disparo a otro.',
+  'target.bullKeys':
+    'Las flechas van de una zona negra a otra. Intro amplía una y, otra vez, muestra el blanco entero.',
   'target.aimKeys': 'Las flechas mueven el punto de puntería 0,1 mm, con Mayús 1 mm. Intro termina.',
   'target.background': 'Detrás de los disparos',
   'target.drawn': 'Blanco dibujado',
@@ -556,7 +560,7 @@ export const es: Texts = {
   'compare.whyUntested':
     'La dispersión máxima y el radio medio no se comprueban: el CEP ya comprueba el tamaño de la agrupación, y cada comprobación más haría más difícil encontrar las diferencias reales. Además, la dispersión máxima depende de solo dos disparos.',
   'compare.shaded':
-    'Sombreado: la diferencia es mayor de lo que suele causar el azar. Puede ser real aunque se solapen los intervalos que aparecen bajo la desviación estándar de las dos agrupaciones. El límite vale para todos los valores comprobados juntos: cuando nada difiere, como mucho 5 de cada 100 comparaciones sombrean algún valor. En el CEP y la desviación estándar de la velocidad, la app comprueba a qué distancia media están los disparos de su centro, o las velocidades de su media. Por eso, un valor que es mayor solo por un disparo desviado rara vez aparece sombreado.',
+    'Sombreado, con una línea a la izquierda: la diferencia es mayor de lo que suele causar el azar. Puede ser real aunque se solapen los intervalos que aparecen bajo la desviación estándar de las dos agrupaciones. El límite vale para todos los valores comprobados juntos: cuando nada difiere, como mucho 5 de cada 100 comparaciones sombrean algún valor. En el CEP y la desviación estándar de la velocidad, la app comprueba a qué distancia media están los disparos de su centro, o las velocidades de su media. Por eso, un valor que es mayor solo por un disparo desviado rara vez aparece sombreado.',
 
   'library.cartridges': 'Cartuchos',
   'library.faces': 'Blancos',
@@ -1062,6 +1066,7 @@ export const es: Texts = {
   'scale.askAim': '3 de 3: toca tu punto de puntería.',
   'scale.movePoint': 'Toca un punto y luego la foto para moverlo.',
   'scale.placePoint': 'Colocar punto',
+  'scale.taken': 'Ahí ya hay un punto. Muévelo con Alt y una flecha y coloca después el siguiente.',
   'scale.distance': 'Distancia entre los puntos',
   'scale.squareOn': 'La foto se toma como hecha de frente y derecha: una foto inclinada da posiciones erróneas.',
   'scale.tooClose': 'Los dos puntos están demasiado juntos. Mueve uno de ellos.',

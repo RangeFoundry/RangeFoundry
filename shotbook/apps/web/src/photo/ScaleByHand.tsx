@@ -30,6 +30,8 @@ function TwoPoints({ p, photo }: { p: PhotoState; photo: OpenedPhoto & { src: st
   const [points, setPoints] = useState<Partial<Record<PointId, Point>>>(p.marking.aim ? { aim: p.marking.aim } : {})
   const [length, setLength] = useState<number>()
   const [selected, setSelected] = useState<string>()
+  /** The next point was to be placed on one that is there. */
+  const [taken, setTaken] = useState(false)
   const next = steps.find((s) => !points[s.id])
   const marks = steps.flatMap((s): PhotoMark[] => {
     const at = points[s.id]
@@ -38,10 +40,13 @@ function TwoPoints({ p, photo }: { p: PhotoState; photo: OpenedPhoto & { src: st
   })
   const { a, b, aim } = points
   const same = a && b && Math.hypot(a.x - b.x, a.y - b.y) < photo.width / 100
-  const put = (id: string, at: Point) => setPoints((all) => ({ ...all, [id]: at }))
+  const put = (id: string, at: Point) => {
+    setTaken(false)
+    setPoints((all) => ({ ...all, [id]: at }))
+  }
   return (
     <>
-      <Text aria-live="polite">{t(next ? next.ask : 'scale.movePoint')}</Text>
+      <Text aria-live="polite">{t(taken ? 'scale.taken' : (next?.ask ?? 'scale.movePoint'))}</Text>
       <PhotoView
         label={t('photo.label.points')}
         src={photo.src}
@@ -51,6 +56,7 @@ function TwoPoints({ p, photo }: { p: PhotoState; photo: OpenedPhoto & { src: st
         onSelect={setSelected}
         onPlace={(at) => next && put(next.id, at)}
         onMove={put}
+        onTaken={() => setTaken(next !== undefined)}
         placeLabel={t('scale.placePoint')}
         over={<Veil p={p} />}
       />
@@ -66,7 +72,7 @@ function TwoPoints({ p, photo }: { p: PhotoState; photo: OpenedPhoto & { src: st
         {t('scale.squareOn')}
       </Text>
       {same && (
-        <Text size="sm" c="red">
+        <Text size="sm" c="red" role="alert">
           {t('scale.tooClose')}
         </Text>
       )}
