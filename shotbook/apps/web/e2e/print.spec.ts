@@ -29,6 +29,12 @@ async function openSession(page: Page, info: TestInfo): Promise<void> {
   await expect(page.getByRole('heading', { name: /14 November 2026/, level: 1 })).toBeVisible()
 }
 
+/** What the printer draws, as wide as an A4 page is between its margins: 176 mm. */
+async function toPaper(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 665, height: 985 })
+  await page.emulateMedia({ media: 'print' })
+}
+
 /** The words of `all` that are on paper, whole: neither hidden nor cut off by what is around them. */
 const onPaper = (all: Locator) =>
   all.evaluateAll((elements) =>
@@ -51,17 +57,19 @@ test('every group and every shot reaches the paper', async ({ page }, info) => {
   const print = page.getByRole('button', { name: 'Print', exact: true })
   if (info.project.name !== 'desktop') await page.getByRole('button', { name: /^Actions: / }).click()
   await expect(print).toBeEnabled()
+  const screen = page.viewportSize()
   await print.click()
-  await page.emulateMedia({ media: 'print' })
+  await toPaper(page)
   expect(await onPaper(page.getByRole('heading', { level: 2 }))).toEqual(names)
   expect(await onPaper(page.getByRole('rowheader'))).toEqual(names)
   expect(await onPaper(page.locator('.print-target [data-numbers] text'))).toHaveLength(count + 14 * 5)
 
   await page.emulateMedia({ media: null })
+  if (screen) await page.setViewportSize(screen)
   await page.keyboard.press('Escape')
   await page.goto('./#/sessions/s/groups/g0')
   await groupAction(page, 'Print')
-  await page.emulateMedia({ media: 'print' })
+  await toPaper(page)
   const numbers = Array.from({ length: count }, (_, i) => `${i + 1}`)
   const table = (name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
   expect(await onPaper(table('Shots').locator('td:first-child'))).toEqual(numbers)
