@@ -256,6 +256,8 @@ export const fr: Texts = {
   'setup.shotBefore': 'Déjà tiré avec {what}',
   'setup.rulesAsk': 'Le règlement de cette discipline demande : {calibre}.',
   'setup.rulesLeaveOut': 'Cette cartouche ne fait pas partie de celles que le règlement de cette discipline autorise.',
+  'setup.looseBall':
+    'Se tire à poudre libre et à balle. Pour le score, choisissez une cartouche avec le diamètre de projectile de votre balle.',
   'setup.bullet': 'Projectile {diameter}',
   'setup.otherDistance': 'Autre distance ({unit})',
   'setup.set': 'Valider',

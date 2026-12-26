@@ -255,6 +255,7 @@ export const cs: Texts = {
   'setup.shotBefore': 'Dříve použito s: {what}',
   'setup.rulesAsk': 'Pravidla této disciplíny vyžadují: {calibre}.',
   'setup.rulesLeaveOut': 'Tento náboj nepatří mezi ty, které pravidla této disciplíny povolují.',
+  'setup.looseBall': 'Střílí se sypaným prachem a kulí. Pro body vyberte náboj s průměrem střely, jaký má vaše kule.',
   'setup.bullet': 'Střela {diameter}',
   'setup.otherDistance': 'Jiná vzdálenost ({unit})',
   'setup.set': 'Nastavit',

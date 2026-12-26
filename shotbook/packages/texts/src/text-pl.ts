@@ -261,6 +261,8 @@ export const pl: Texts = {
   'setup.shotBefore': 'Używane wcześniej z: {what}',
   'setup.rulesAsk': 'Przepisy tej konkurencji wymagają: {calibre}.',
   'setup.rulesLeaveOut': 'Ten nabój nie należy do dozwolonych w przepisach tej konkurencji.',
+  'setup.looseBall':
+    'Strzela się luźnym prochem i kulą. Aby otrzymać punkty, wybierz nabój o średnicy pocisku takiej jak twoja kula.',
   'setup.bullet': 'Pocisk {diameter}',
   'setup.otherDistance': 'Inna odległość ({unit})',
   'setup.set': 'Ustaw',

@@ -39,7 +39,7 @@ it('counts tenths only in disciplines whose faces can all do them', () => {
 
 describe('data', () => {
   it('loads every kind once', async () => {
-    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 294, 1841, 85])
+    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 295, 1886, 85])
     expect(await loadCartridges()).toBe(cartridges)
   })
 
@@ -82,13 +82,39 @@ describe('data', () => {
       }
   })
 
-  it('scores a centred hole on every face at its highest ring', () => {
-    for (const face of faces) {
+  it('scores a centred hole on every face at its highest ring; only the BDS Z 6, whose book gives no ring sizes, has none', () => {
+    expect(faces.filter((f) => f.rings.length === 0).map((f) => f.id)).toEqual(['bds-z6-50m-symbol'])
+    for (const face of faces.filter((f) => f.rings.length > 0)) {
       const scoring: ScoringFace = face
       const bull = face.bulls?.[0]
       const at = bull ? { x: bull.x.value * 1e-3, y: bull.y.value * 1e-3 } : { x: 0, y: 0 }
       expect(scoreShot(scoring, at, 0.0045).value, face.id).toBe(Math.max(...face.rings.map((r) => r.value)))
     }
+  })
+})
+
+it('has the BDS disciplines on the targets the handbook names', () => {
+  const on = new Map<string, number>()
+  for (const { targets } of disciplines.filter((d) => d.federation === 'bds' && !d.hidden))
+    for (const id of new Set(targets.map((t) => t.faceId))) on.set(id, (on.get(id) ?? 0) + 1)
+  expect(Object.fromEntries(on)).toEqual({
+    'bdmp-nr1-100m': 44,
+    'bds-z2-50m-zf': 10,
+    'bds-z4-100m-zf': 3,
+    'bds-z6-50m-symbol': 2,
+    'bds-z8-300m-zf': 4,
+    'bds-z9-25m-kurzwaffe': 64,
+    'bkv-speed': 34,
+    'bds-z15-speed-klein': 3,
+    'bds-z18-pg': 5,
+    'bds-z19-300m-pg': 2,
+    'bds-z20-25m-intervall': 13,
+    'bds-z21-25m-buechse': 28,
+    'issf-10m-air-pistol': 3,
+    'issf-10m-air-rifle': 2,
+    'issf-25m-precision-50m-pistol': 14,
+    'issf-50m-rifle': 2,
+    'issf-300m-rifle': 3,
   })
 })
 
@@ -114,9 +140,12 @@ describe('the cartridge rules', () => {
     expect(named.filter((id) => !findById(cartridges, id))).toEqual([])
   })
 
-  it('lead to a cartridge from every discipline that has one', () => {
+  it('lead to a cartridge from every discipline but the BDS ones for loose powder and ball', () => {
     const empty = rules.filter((r) => !cartridges.some((c) => covers(r, c)))
-    expect(empty).toEqual([])
+    expect(empty.map((r) => r.calibre)).toEqual([
+      '≥ .30 / 7.62 mm, ≤ .69 / 17.5 mm',
+      '≥ .36 / 9.14 mm, ≤ .45 / 11.63 mm',
+    ])
   })
 })
 
@@ -346,7 +375,7 @@ describe('disciplinesNaming', () => {
   it('finds the disciplines of a cartridge, not those of a shorter name in it', () => {
     expect(naming('32-s-w-long')).toEqual(['bkv-1015', 'bkv-1115', 'bds-1015', 'bds-1115'])
     expect(naming('32-s-w')).toEqual([])
-    expect(naming('22-long-rifle')).toHaveLength(114)
+    expect(naming('22-long-rifle')).toHaveLength(115)
   })
 
   it('leaves out the pellets, whose names are those of the guns', () => {
@@ -403,7 +432,7 @@ describe('disciplinesFor', () => {
   })
 
   it('finds nothing for a cartridge no rule fits', () => {
-    expect(fitsOf('16')).toEqual([])
+    expect(fitsOf('8')).toEqual([])
   })
 })
 

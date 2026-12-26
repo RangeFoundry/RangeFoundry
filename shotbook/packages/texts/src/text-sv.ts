@@ -249,6 +249,7 @@ export const sv: Texts = {
   'setup.shotBefore': 'Använt tidigare med {what}',
   'setup.rulesAsk': 'Grenens regler kräver {calibre}.',
   'setup.rulesLeaveOut': 'Patronen är inte bland dem som grenens regler tillåter.',
+  'setup.looseBall': 'Skjuts med löst krut och kula. Välj för poängen en patron med samma kuldiameter som din kula.',
   'setup.bullet': 'Kula {diameter}',
   'setup.otherDistance': 'Annat avstånd ({unit})',
   'setup.set': 'Ange',

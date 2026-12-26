@@ -1,4 +1,4 @@
-import { SimpleGrid, Table } from '@mantine/core'
+import { SimpleGrid, Table, Text } from '@mantine/core'
 import { type FaceRing, type Federation, isOwnFace, type TargetFace } from '@rangefoundry/range-catalog'
 import { addEnglish, enFace } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
@@ -78,7 +78,7 @@ export function FaceRecord(props: {
             [t('library.rules'), federation?.rules && <ExternalLink href={federation.rules} />],
           ]}
         />
-        <Zones face={face} display={display} />
+        {face.rings.length > 0 ? <Zones face={face} display={display} /> : <Text>{t('score.noRings')}</Text>}
       </div>
     </SimpleGrid>
   )

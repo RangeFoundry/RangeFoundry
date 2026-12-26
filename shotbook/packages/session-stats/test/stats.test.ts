@@ -376,6 +376,7 @@ it('pools no group without a distance, whatever the session says', () => {
 const faces = await loadTargetFaces()
 
 const sheets = faces.filter((f) => (f.bulls?.length ?? 0) > 1)
+const scoring = sheets.filter((f) => f.rings.length > 0)
 /** The sheets without a sighting bull in the middle; one with such a bull is newer than the sessions with shots near the sheet centre. */
 const middleFree = sheets.filter((f) => !f.bulls?.some((b) => b.sighter && b.x.value === 0 && b.y.value === 0))
 /** The highest ring of a face. */
@@ -393,6 +394,7 @@ describe('groupScore on every catalogue face with several bulls', () => {
       'bds-z19-300m-pg',
       'bds-z2-50m-zf',
       'bds-z21-25m-buechse',
+      'bds-z6-50m-symbol',
       'dsu-lper-3',
       'ibs-rimfire-100yd',
       'ibs-rimfire-50yd',
@@ -418,7 +420,7 @@ describe('groupScore on every catalogue face with several bulls', () => {
     ])
   })
 
-  it.each(sheets)('scores a hole in the middle of each bull of $id on that bull', (face) => {
+  it.each(scoring)('scores a hole in the middle of each bull of $id on that bull', (face) => {
     const bulls = face.bulls ?? []
     const middles = bulls.map((b) => ({ x: mm(b.x.value), y: mm(b.y.value) }))
     const r = groupScore({ id: 'g', name: 'g', aim: { x: mm(0), y: mm(0) }, shots: middles }, face, {

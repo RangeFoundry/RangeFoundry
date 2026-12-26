@@ -44,10 +44,11 @@ function shotAs({ disciplineId = '' }: Setup, { disciplines }: FitCatalog) {
   return { distance: discipline?.distance, targets: [...(discipline?.targets ?? []), ...(discipline?.earlier ?? [])] }
 }
 
-/** The rules ask for another cartridge. */
+/** The rules ask for another cartridge; with loose powder and ball, any stands for the ball. */
 function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, { rules, cartridges }: FitCatalog) {
   const cartridge = findById(cartridges, cartridgeId)
-  return cartridge !== undefined && rules.some((r) => r.disciplines.includes(disciplineId) && excludes(r, cartridge))
+  const rule = rules.find((r) => r.disciplines.includes(disciplineId))
+  return cartridge !== undefined && rule !== undefined && rule.any.length > 0 && excludes(rule, cartridge)
 }
 
 /** The discipline is shot on other faces. */

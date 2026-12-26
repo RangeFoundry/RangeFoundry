@@ -20,6 +20,11 @@ it('keeps suggestions that fit each other', () => {
   expect(of(all)).toEqual(all)
 })
 
+it('keeps a cartridge that stands for the ball with a discipline for loose powder', () => {
+  const loose = { cartridgeId: '45-colt', disciplineId: 'bds-6141' }
+  expect(of(loose)).toEqual(loose)
+})
+
 it.each([
   ['cartridge', { cartridgeId: '308-win' }],
   ['face', { faceId: 'issf-300m-rifle' }],

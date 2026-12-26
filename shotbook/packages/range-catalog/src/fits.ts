@@ -46,7 +46,10 @@ const metres = (d: { value: number }) => d.value / 1000
 
 /** Whether the rules ask for pellets only. */
 function asksForPellets({ any }: CartridgeRule, pellets: ReadonlySet<string>): boolean {
-  return any.every((s) => ('cartridges' in s ? s.cartridges.every((id) => pellets.has(id)) : s.kind === 'air'))
+  return (
+    any.length > 0 &&
+    any.every((s) => ('cartridges' in s ? s.cartridges.every((id) => pellets.has(id)) : s.kind === 'air'))
+  )
 }
 
 /** The faces shot in more disciplines with pellets than with cartridges; one without a rule says neither. */

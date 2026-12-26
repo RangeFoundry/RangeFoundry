@@ -286,8 +286,9 @@ describe('air guns in the real catalogue', () => {
   )
 
   it('puts the pellet first for every discipline shot with air guns', () => {
-    const air = rules.filter((r) =>
-      r.any.every((s) => 'cartridges' in s && s.cartridges.every((c) => c.endsWith('-diabolo'))),
+    const air = rules.filter(
+      (r) =>
+        r.any.length > 0 && r.any.every((s) => 'cartridges' in s && s.cartridges.every((c) => c.endsWith('-diabolo'))),
     )
     const ids = air.flatMap((r) => r.disciplines)
     expect(ids).toHaveLength(206)

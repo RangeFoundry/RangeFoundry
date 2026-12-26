@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { loadTranslate, pickLanguage } from '@rangefoundry/shotbook-texts'
 import {
+  addGroup,
   fixture,
   goTo,
   openDetails,
@@ -98,7 +99,7 @@ test('the page of a pistol cartridge leads to the disciplines that allow it and 
 })
 
 test('a cartridge no rule fits says what was looked at', async ({ page }) => {
-  await page.goto('./#/library/cartridges/16')
+  await page.goto('./#/library/cartridges/10')
   await expect(page.getByText(/^None of the calibre rules .* limits by size could not be compared\.$/)).toBeVisible()
   await expect(page.getByText(/^Disciplines without a calibre rule/)).toBeVisible()
 })
@@ -206,6 +207,16 @@ test('a browser language that is no language tag leaves the page working', async
   await expect(page.getByRole('region', { name: 'Allowed by the rules' }).getByRole('listitem')).toHaveCount(5)
 })
 
+/** Picks the first match of `query` for a value of the setup. */
+async function pickValue(page: Page, what: string, query: string, picked: RegExp): Promise<void> {
+  const button = page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${what}`) })
+  await button.click()
+  const search = page.getByRole('searchbox', { name: `Search ${what}` })
+  await search.fill(query)
+  await search.press('Enter')
+  await expect(button).toHaveText(picked)
+}
+
 test('the note on a cartridge outside the rules names their calibre only where the cartridge lies outside it', async ({
   page,
 }) => {
@@ -214,21 +225,30 @@ test('the note on a cartridge outside the rules names their calibre only where t
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   await openSetup(page)
-  const pick = async (what: string, query: string, picked: RegExp) => {
-    const button = page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${what}`) })
-    await button.click()
-    const search = page.getByRole('searchbox', { name: `Search ${what}` })
-    await search.fill(query)
-    await search.press('Enter')
-    await expect(button).toHaveText(picked)
-  }
   const note = page.getByText(/^(The rules of this discipline ask|This cartridge is not among)/)
-  await pick('Discipline', 'md pistole bis 9 mm', /MD Pistole bis 9 mm/)
+  await pickValue(page, 'Discipline', 'md pistole bis 9 mm', /MD Pistole bis 9 mm/)
   await page.getByRole('button', { name: 'Keep mine' }).click()
-  await pick('Cartridge', '45 auto', /45 Auto/)
+  await pickValue(page, 'Cartridge', '45 auto', /45 Auto/)
   await expect(note).toHaveText('The rules of this discipline ask for ≤ 9 mm (.38).')
-  await pick('Cartridge', '32 s&w long', /32 S&W long/i)
+  await pickValue(page, 'Cartridge', '32 s&w long', /32 S&W long/i)
   await expect(note).toHaveText('This cartridge is not among those the rules of this discipline allow.')
-  await pick('Cartridge', '9 mm luger', /9 mm Luger/)
+  await pickValue(page, 'Cartridge', '9 mm luger', /9 mm Luger/)
   await expect(note).toHaveCount(0)
+})
+
+test('a discipline for loose powder asks for a cartridge of the size of the ball, and objects to none', async ({
+  page,
+}) => {
+  await start(page)
+  await startSession(page)
+  await addGroup(page)
+  await openSetup(page)
+  const note = page.getByText(
+    'Shot with loose powder and ball. For the score, pick a cartridge with the bullet diameter of your ball.',
+  )
+  await pickValue(page, 'Discipline', '6141', /Perkussionsrevolver I/)
+  await expect(note).toBeVisible()
+  await pickValue(page, 'Cartridge', '45 colt', /45 Colt/)
+  await expect(note).toBeVisible()
+  await expect(page.getByText(/^(The rules of this discipline ask|This cartridge is not among)/)).toHaveCount(0)
 })

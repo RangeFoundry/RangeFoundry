@@ -252,6 +252,8 @@ export const it: Texts = {
   'setup.shotBefore': 'Già usato con {what}',
   'setup.rulesAsk': 'Il regolamento di questa disciplina richiede: {calibre}.',
   'setup.rulesLeaveOut': 'Questa cartuccia non è tra quelle ammesse dal regolamento di questa disciplina.',
+  'setup.looseBall':
+    'Si spara con polvere sciolta e palla. Per il punteggio, scegli una cartuccia con il diametro della tua palla.',
   'setup.bullet': 'Palla {diameter}',
   'setup.otherDistance': 'Altra distanza ({unit})',
   'setup.set': 'Imposta',

@@ -248,6 +248,8 @@ export const en = {
   'setup.shotBefore': 'Shot before with {what}',
   'setup.rulesAsk': 'The rules of this discipline ask for {calibre}.',
   'setup.rulesLeaveOut': 'This cartridge is not among those the rules of this discipline allow.',
+  'setup.looseBall':
+    'Shot with loose powder and ball. For the score, pick a cartridge with the bullet diameter of your ball.',
   'setup.bullet': 'Bullet {diameter}',
   'setup.otherDistance': 'Another distance ({unit})',
   'setup.set': 'Set',

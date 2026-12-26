@@ -55,6 +55,16 @@ describe('every face of the catalogue', () => {
     expect(holds(areaOf(face, undefined, true), face)).toBe(!cutByRule.includes(face.id))
   })
 
+  it('shows a face without rings by its marks, whole and one bull at a time', () => {
+    const face = faceOf('bds-z6-50m-symbol')
+    const { w, h, cx, cy } = areaOf(face, undefined, true)
+    for (const m of markShapes(face)) {
+      expect(Math.abs((m.x ?? 0) - cx) + m.w / 2, m.key).toBeLessThanOrEqual(w / 2)
+      expect(Math.abs((m.y ?? 0) - cy) + m.h / 2, m.key).toBeLessThanOrEqual(h / 2)
+    }
+    expect(areaOf(face, { index: 0, centre: { x: 0, y: 0 } }, true).w).toBeGreaterThan(79)
+  })
+
   it('shows the aiming marks beside the rings', () => {
     const sheet = sheetOf(faceOf('dsb-nr13-50m-running-target'))
     const [mark] = markShapes(faceOf('dsb-nr13-50m-running-target'))
