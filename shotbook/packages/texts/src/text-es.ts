@@ -993,6 +993,8 @@ export const es: Texts = {
   'photo.quality.photoSize': 'La foto solo mide {n} px de largo. Usa el original, no una copia reducida.',
   'photo.quality.framing': 'La zona negra está cortada. Muéstrala entera.',
   'photo.ask.face': '¿Es este el blanco {face}?',
+  'photo.ask.same': '¿Igual que el blanco anterior: {what}?',
+  'photo.onlyFace': 'Solo el blanco es el mismo',
   'photo.ask.scale': '¿Es correcta esta escala?',
   'photo.ask.size': 'De ello depende el tamaño de la agrupación.',
   'photo.yesAdd': { one: 'Sí, guardar {n} disparo', other: 'Sí, guardar {n} disparos' },

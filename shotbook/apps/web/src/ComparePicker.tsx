@@ -1,10 +1,11 @@
-import { Button, Checkbox, Group, Paper, SegmentedControl, Text, TextInput } from '@mantine/core'
+import { Box, Button, Checkbox, Group, Paper, SegmentedControl, Text, TextInput } from '@mantine/core'
 import { dayText, dayWords } from '@rangefoundry/locale-format'
 import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
-import { colon, type Display, forSizes, Sheet, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
+import { colon, type Display, forSizes, Sheet, shown, TargetThumb, useMoreRows, useText } from '@rangefoundry/range-ui'
 import {
   type CompareItem,
   type CompareKind,
+  chosenOf,
   finder,
   groupStatsOf,
   type ItemText,
@@ -114,6 +115,49 @@ export function missing(items: readonly CompareItem[], picked: number): Message 
   return message(picked === 1 ? 'compare.oneMore' : 'compare.pick')
 }
 
+/** The rows of what was `found`, more of them once the user scrolls to the end. */
+function Found({
+  found,
+  picked,
+  faces,
+  onToggle,
+}: Pick<PickerProps, 'picked' | 'faces' | 'onToggle'> & { found: readonly CompareItem[] }): ReactElement {
+  const t = useText()
+  const [shownRows, end] = useMoreRows(found.length)
+  const sections = useMemo(
+    () => sectionsOf(found.slice(0, shownRows), (item) => itemText(item, t)),
+    [found, shownRows, t],
+  )
+  return (
+    <div className="compare-list">
+      {found.length === 0 && <Text role="status">{t('picker.nothingFound')}</Text>}
+      {sections.map((s) => (
+        <div key={s.key} role="group" aria-label={s.title} className="compare-section">
+          <Text size="sm" fw={700} c="dimmed" mb={4} aria-hidden="true">
+            {s.title}
+          </Text>
+          <Paper withBorder radius="md">
+            {s.items.map((item) => {
+              const at = picked.indexOf(item.id)
+              return (
+                <Row
+                  key={item.id}
+                  item={item}
+                  faces={faces}
+                  letter={letters[at]}
+                  disabled={at < 0 && picked.length >= letters.length}
+                  onToggle={onToggle}
+                />
+              )
+            })}
+          </Paper>
+        </div>
+      ))}
+      {end}
+    </div>
+  )
+}
+
 /** The groups or the sessions to tick, with a search and a bar that counts the picks: in the sheet, or beside the result. */
 export function PickList(props: PickerProps): ReactElement {
   const { kind, items, picked, faces, cartridges, onClose } = props
@@ -122,7 +166,10 @@ export function PickList(props: PickerProps): ReactElement {
   const typed = useDeferredValue(query)
   const find = useMemo(() => finder(items, (item) => itemText(item, t), cartridges), [items, cartridges, t])
   const found = useMemo(() => find(typed), [find, typed])
-  const sections = useMemo(() => sectionsOf(found, (item) => itemText(item, t)), [found, t])
+  // a tick may be on a row that is not listed yet; the page behind the sheet names it, the sheet covers that
+  const named = (item: CompareItem, i: number) =>
+    `${letters[i]}: ${[itemText(item, t).name, item.group && itemDay(item, t)].filter(Boolean).join(', ')}`
+  const names = onClose && chosenOf(items, picked).map(named).join(' · ')
   return (
     <div className="compare-picker">
       <SegmentedControl
@@ -147,46 +194,30 @@ export function PickList(props: PickerProps): ReactElement {
           {t.message(missing(items, picked.length))}
         </Text>
       )}
-      <div className="compare-list">
-        {found.length === 0 && <Text role="status">{t('picker.nothingFound')}</Text>}
-        {sections.map((s) => (
-          <div key={s.key} role="group" aria-label={s.title} className="compare-section">
-            <Text size="sm" fw={700} c="dimmed" mb={4} aria-hidden="true">
-              {s.title}
-            </Text>
-            <Paper withBorder radius="md">
-              {s.items.map((item) => {
-                const at = picked.indexOf(item.id)
-                return (
-                  <Row
-                    key={item.id}
-                    item={item}
-                    faces={faces}
-                    letter={letters[at]}
-                    disabled={at < 0 && picked.length >= letters.length}
-                    onToggle={props.onToggle}
-                  />
-                )
-              })}
-            </Paper>
-          </div>
-        ))}
-      </div>
-      <Group className="compare-bar" justify="space-between" wrap="nowrap" gap="xs">
-        <Text fw={700} role="status">
-          {t('compare.picked', { n: picked.length })}
-        </Text>
-        <Group gap="xs" wrap="nowrap">
-          <Button variant="subtle" disabled={picked.length === 0} onClick={props.onClear}>
-            {t('clear')}
-          </Button>
-          {onClose && (
-            <Button disabled={picked.length < 2} onClick={onClose}>
-              {t('nav.compare')}
+      {/* a new search starts at the top of its list */}
+      <Found key={`${kind} ${typed}`} {...{ found, picked, faces }} onToggle={props.onToggle} />
+      <Box className="compare-bar">
+        {names && (
+          <Text size="sm" mb={4} lh={1.3} lineClamp={3}>
+            {names}
+          </Text>
+        )}
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Text fw={700} role="status">
+            {t('compare.picked', { n: picked.length })}
+          </Text>
+          <Group gap="xs" wrap="nowrap">
+            <Button variant="subtle" disabled={picked.length === 0} onClick={props.onClear}>
+              {t('clear')}
             </Button>
-          )}
+            {onClose && (
+              <Button disabled={picked.length < 2} onClick={onClose}>
+                {t('nav.compare')}
+              </Button>
+            )}
+          </Group>
         </Group>
-      </Group>
+      </Box>
     </div>
   )
 }

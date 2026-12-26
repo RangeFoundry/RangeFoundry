@@ -1,6 +1,6 @@
 /** The one screen of a group: its target with the result, and in the same place a photo whose holes are to check. A group from a photo is on it before it is in a file. */
 import { Alert, Button, Stack, Text } from '@mantine/core'
-import { type PhotoShots, withPhotoShots } from '@rangefoundry/photo-marks'
+import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import { type EditMode, shown, useSteady, useTargetZoom, useText, useUndoKeys } from '@rangefoundry/range-ui'
 import {
@@ -30,9 +30,10 @@ import {
 } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useEffectEvent, useState } from 'react'
+import { Fragment, type ReactElement, useEffect, useEffectEvent, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useBook } from './book.tsx'
+import { CheckScale } from './CheckScale.tsx'
 import { useDisciplines, useTargetFaces } from './catalog.ts'
 import { usePicked } from './EntryList.tsx'
 import { useAgain, useFaceChange } from './face-change.tsx'
@@ -47,6 +48,7 @@ import { useGroupLayout } from './layout.ts'
 import { MorePhotos } from './MorePhotos.tsx'
 import { useOverlays } from './overlays.ts'
 import { dated, useStartPhoto } from './PhotoWays.tsx'
+import type { SavedShots } from './photo/AddShots.tsx'
 import type { MarksNow } from './photo/CheckPhoto.tsx'
 import { type Seen, usePhotoSuggestions, withPhotoGaps } from './photo-suggestions.ts'
 import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
@@ -206,23 +208,6 @@ function ScoreMissing(props: {
       top={top}
       onChange={(id) => set({ faceId: id })}
     />
-  )
-}
-
-/** Stands in place of the sizes while the scale is a guess or missing: a tap leads to where it is accepted or set. */
-function CheckScale(): ReactElement {
-  const t = useText()
-  return (
-    <Button
-      variant="default"
-      onClick={() => {
-        const row = document.querySelector<HTMLElement>('.scale-and-holes')
-        row?.scrollIntoView()
-        row?.focus({ preventScroll: true })
-      }}
-    >
-      {t('photo.checkScale')}
-    </Button>
   )
 }
 
@@ -393,9 +378,9 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
   const t = useText()
   const { file } = useBook()
   const disciplines = useDisciplines()
-  return (added: PhotoShots, toShare?: Offer, ends = false) => {
+  return ({ same = {}, ...added }: SavedShots, toShare?: Offer, ends = false) => {
     const after = (g: Group) =>
-      withPhotoGaps({ file, session, disciplines }, withPhotoShots(g, added), suggest.suggested)
+      withPhotoGaps({ file, session, disciplines }, withGroupSetup(withPhotoShots(g, added), same), suggest.suggested)
     const n = added.shots.length
     if (own) {
       const saved = open.saveOwn(after)
@@ -446,6 +431,7 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
       start={open.start}
       again={again?.photo}
       unsaved={own}
+      suggested={suggest.suggested}
       hasOld={kept.photo !== undefined}
       onMarks={open.onMarks}
       onStep={undo.movedOn}
@@ -627,6 +613,20 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const switches = switchesOf(s)
   const { stats, score, countsTenths: tenths, open: openPoints } = result
   const shownOn = { group, stats, overlays }
+  const top = <GroupTop key="top" s={s} />
+  // with keys: turning the phone changes the order, and the open photo stays
+  const place = (
+    <Fragment key="place">
+      {isOpen ? (
+        <>
+          <OpenPhoto s={s} setThen={setThen} />
+          {notice}
+        </>
+      ) : (
+        target
+      )}
+    </Fragment>
+  )
   return (
     <>
       <GroupHead
@@ -636,9 +636,8 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         look={side && switches}
       />
       <div className="group-grid" data-side={side || undefined}>
-        <GroupTop s={s} />
-        {isOpen ? <OpenPhoto s={s} setThen={setThen} /> : target}
-        {isOpen && notice}
+        {/* on a phone the photo to check comes first */}
+        {isOpen && !side ? [place, top] : [top, place]}
         <Stack className="group-rest" gap="xs">
           <SessionNote
             session={session}

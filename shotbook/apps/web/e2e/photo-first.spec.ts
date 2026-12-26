@@ -32,7 +32,16 @@ import {
   setupFace,
   tap,
 } from './photo-screen.ts'
-import { drawnHoles, facePhoto, lightCentrePhoto, movingPhoto, onPhoto, type PhotoFile, plainPhoto } from './photos.ts'
+import {
+  drawnHoles,
+  facePhoto,
+  lightCentrePhoto,
+  movingPhoto,
+  onPhoto,
+  type PhotoFile,
+  pistolPhoto,
+  plainPhoto,
+} from './photos.ts'
 
 const isPhone = (info: TestInfo) => info.project.name === 'phone'
 const choosePhoto = (page: Page) => page.getByRole('button', { name: 'Choose photo' })
@@ -654,6 +663,43 @@ test('the cartridge and the distance of a session are suggested on a photo, its 
   await closeSetup(page)
   await openValues(page)
   await expect(page.getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
+})
+
+test('one yes takes over the target and the distance of the target before, but not for a photo of another target', async ({
+  page,
+}, info) => {
+  await photoIn(page, info, {}, await facePhoto())
+  await addMarked(page)
+  await expect(added(page)).toBeVisible()
+  await inSetup(page, async () => {
+    await distance(page).click()
+    await readQuestion(page)
+    await page.getByRole('button', { name: '50 m', exact: true }).click()
+  })
+  const next = async (photo: PhotoFile) => {
+    await page.getByRole('button', { name: 'Next target' }).click()
+    await readQuestion(page)
+    await openInGroup(page, photo)
+    await searched(page)
+    // on a phone the photo comes before the setup, also for a screen reader
+    const isFirst = await page.evaluate(() => {
+      const [view, values] = [document.querySelector('.photo-check-view'), document.querySelector('.stats-strip')]
+      return view && values && Boolean(view.compareDocumentPosition(values) & Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+    expect(isFirst).toBe(isPhone(info))
+    await add(page).click()
+  }
+  await next(await facePhoto())
+  const same = page.getByRole('dialog', { name: 'Same as before: 50m Rifle Target · 50 m?' })
+  await expect(same.getByRole('button', { name: 'Only the target is the same' })).toBeVisible()
+  await readQuestion(page)
+  await same.getByRole('button', { name: /^Yes, / }).click()
+  await expect(added(page)).toBeVisible()
+  await expect(strip(page).getByText(/^Score/)).toBeVisible()
+  await expect(strip(page).getByRole('button')).toHaveCount(0)
+
+  await next(await pistolPhoto())
+  await expect(page.getByRole('dialog', { name: /^Same as before/ })).toHaveCount(0)
 })
 
 test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({

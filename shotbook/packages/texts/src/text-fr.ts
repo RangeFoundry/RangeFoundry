@@ -996,6 +996,8 @@ export const fr: Texts = {
   'photo.quality.photoSize': 'La photo ne fait que {n} px de long. Prenez l’original, pas une copie réduite.',
   'photo.quality.framing': 'La zone noire est coupée. Montrez-la en entier.',
   'photo.ask.face': 'Est-ce la cible {face} ?',
+  'photo.ask.same': 'Comme la cible précédente : {what} ?',
+  'photo.onlyFace': 'Seule la cible est la même',
   'photo.ask.scale': 'Cette échelle est-elle juste ?',
   'photo.ask.size': 'La taille du groupement en dépend.',
   'photo.yesAdd': { one: 'Oui, enregistrer {n} coup', other: 'Oui, enregistrer {n} coups' },

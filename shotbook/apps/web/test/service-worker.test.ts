@@ -38,7 +38,7 @@ it("installs from the server, not from the browser's own cache, but for the file
   install?.({ waitUntil: (w) => (work = w) })
   await work
   expect(added).toMatchObject([
-    { asked: ['./', { cache: 'reload' }] },
+    { asked: ['./', { cache: 'no-cache' }] },
     { asked: ['assets/index.js', { cache: 'default' }] },
   ])
   expect(put.mock.calls).toEqual([['assets/react.js', 'old assets/react.js']])
