@@ -1,5 +1,6 @@
 import { ActionIcon, Box, Group, SimpleGrid, Text } from '@mantine/core'
 import { formatNumber } from '@rangefoundry/locale-format'
+import type { Setup } from '@rangefoundry/session-model'
 import {
   type GroupScoreResult,
   type GroupStats as GroupStatistics,
@@ -11,7 +12,7 @@ import {
 } from '@rangefoundry/session-stats'
 import type { TextKey, Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
-import { type Display, forSizes, scoreTexts, shown, shownPair, shownTo } from './format.ts'
+import { type Display, forSizes, isX, scoreTexts, shown, shownPair, shownTo } from './format.ts'
 import { useText } from './text.ts'
 
 /** The values of {@link GroupStats}, in order. */
@@ -137,6 +138,8 @@ export interface GroupStatsProps extends PinProps<GroupStatKey> {
   sizesMissing?: ReactNode
   /** What the values rest on that the user has not confirmed. */
   open?: readonly ('score.cartridgeOpen' | 'stat.faceOpen' | 'stat.scaleOpen')[]
+  /** What is suggested for the values that are missing. */
+  suggested?: Setup | undefined
 }
 
 /** Why there is no score, in plain words. */
@@ -148,11 +151,26 @@ const scoreIssues = {
   'ring-marks': 'score.ringMarks',
 } as const satisfies Readonly<Record<ScoreIssue['code'], TextKey>>
 
+/** `text`, and that the suggestion can be confirmed where there is one. */
+const orConfirm = (text: string, isSuggested: boolean, t: Translate) =>
+  isSuggested ? `${text} ${t('stat.orConfirm')}` : text
+
 /** The hole size a score is from, or why there is no score. */
-function scoreNote(r: GroupScoreResult, d: Display, t: Translate): string {
-  if ('issue' in r) return t(scoreIssues[r.issue.code])
+function scoreNote(r: GroupScoreResult, { display: d, suggested = {} }: GroupStatsProps, t: Translate): string {
+  if ('issue' in r) {
+    const { code } = r.issue
+    const lacksFace = code === 'no-face' && suggested.faceId !== undefined
+    const lacksDistance = code === 'no-distance' && (suggested.distance ?? suggested.disciplineId) !== undefined
+    return orConfirm(t(scoreIssues[code]), lacksFace || lacksDistance, t)
+  }
   return r.hole === 0 ? t('score.byCentre') : t('score.byHole', { diameter: shown('length', d, r.hole) })
 }
+
+/** Why the sizes have no angles. */
+const angleNote = ({ extremeSpread, distance }: GroupStatistics, suggested: Setup | undefined, t: Translate) =>
+  extremeSpread && distance === undefined
+    ? orConfirm(t('stat.noDistance'), suggested?.distance !== undefined, t)
+    : undefined
 
 /** The `notes` that hold, on one line. */
 const inWords = (notes: readonly (string | false)[]) => notes.filter(Boolean).join(' · ') || undefined
@@ -165,7 +183,8 @@ function scoreCell(r: GroupScoreResult, props: GroupStatsProps, t: Translate): C
     return { key: 'score', label: t('stat.score'), value: missing ?? none, sub: t('score.none') }
   }
   const x = r.score.innerTenCount
-  const notes = [x > 0 && t('stat.innerTens', { n: x }), r.sighters > 0 && t('stat.sighters', { n: r.sighters })]
+  const inner = r.score.shots.some(isX) ? 'stat.innerTens' : 'stat.innerHits'
+  const notes = [x > 0 && t(inner, { n: x }), r.sighters > 0 && t('stat.sighters', { n: r.sighters })]
   const { counted, tenths } = scoreTexts(scoreTotal(r, countsTenths), d)
   return {
     key: 'score',
@@ -239,13 +258,24 @@ function Excess({ of: excess }: { of: Extract<GroupScoreResult, { excess: unknow
 
 /** Group sizes of the included shots: extreme spread, mean radius, CEP, width × height and the offset from aim, in length and angle; the ring score on a face, or why there is none. */
 export function GroupStats(props: GroupStatsProps): ReactElement {
-  const { stats: g, display: d, score, countsTenths: _, open = [], scoreMissing: __, sizesMissing, ...pins } = props
+  const {
+    stats: g,
+    display: d,
+    score,
+    countsTenths: _,
+    open = [],
+    scoreMissing: __,
+    sizesMissing,
+    suggested,
+    ...pins
+  } = props
   const t = useText()
   const cells = groupCells(g, forSizes(d), t, score && scoreCell(score, props, t))
   if (pins.show) {
     const first = sizesMissing && cells.find((c) => c.key !== 'shots' && pins.show?.includes(c.key))
     return <Cells cells={cells.map((c) => (c === first ? { ...c, value: sizesMissing } : c))} pins={pins} />
   }
+  const noAngles = angleNote(g, suggested, t)
   return (
     <Box>
       <Cells cells={cells} pins={pins} />
@@ -263,13 +293,13 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
           {t('stat.cepMeaning')}
         </Text>
       )}
-      {score && <Text size="sm">{scoreNote(score, d, t)}</Text>}
+      {score && <Text size="sm">{scoreNote(score, props, t)}</Text>}
       {open.map((key) => (
         <Text key={key} size="sm">
           {t(key)}
         </Text>
       ))}
-      {g.extremeSpread && g.distance === undefined && <Text size="sm">{t('stat.noDistance')}</Text>}
+      {noAngles && <Text size="sm">{noAngles}</Text>}
       {score && !('issue' in score) && <Excess of={score.excess} />}
     </Box>
   )

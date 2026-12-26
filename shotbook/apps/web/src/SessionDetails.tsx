@@ -3,20 +3,22 @@ import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import {
   ConditionField,
   conditionText,
+  type Display,
+  rounded,
   Sheet,
   shownTo,
   TemperatureField,
   useText,
   ValueButton,
 } from '@rangefoundry/range-ui'
-import { nextSetup, type Session, suggestionsFor, withField, withSetup } from '@rangefoundry/session-model'
+import { type Session, withField, withSetup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
-import { useBook } from './book.tsx'
-import { useDisciplines } from './catalog.ts'
 import { DateField } from './DateField.tsx'
+import { type Draft, useDraft } from './draft.tsx'
 import { SetupBar } from './SetupBar.tsx'
 import { useSettings } from './settings.tsx'
-import { useSetupText } from './setup-text.ts'
+import { useSetupMarks, useSetupText } from './setup-text.ts'
+import { useSuggestions } from './suggestions.ts'
 import { useUnsaved } from './unsaved.ts'
 
 interface DetailsProps {
@@ -43,7 +45,7 @@ function PlaceFields({ session, edit }: DetailsProps): ReactElement {
   )
 }
 
-function ConditionFields({ session, edit }: DetailsProps): ReactElement {
+function ConditionFields({ session, edit, setDraft }: DetailsProps & { setDraft: (draft: Draft | undefined) => void }) {
   const { display } = useSettings()
   const conditions = session.conditions ?? {}
   const setCondition = <K extends keyof typeof conditions>(key: K, value: (typeof conditions)[K] | undefined) =>
@@ -56,6 +58,7 @@ function ConditionFields({ session, edit }: DetailsProps): ReactElement {
       <TemperatureField
         value={conditions.temperature}
         onChange={(v) => setCondition('temperature', v)}
+        onRefused={(isRefused) => setDraft(isRefused ? {} : undefined)}
         display={display}
       />
       <ConditionField kind="light" value={conditions.light} onChange={(v) => setCondition('light', v)} />
@@ -83,6 +86,9 @@ export function DetailsRow(props: {
   title?: string
   value: string
   suggestion?: string
+  /** Where the suggestion comes from. */
+  mark?: string
+  id?: string
   onConfirm?: () => void
   /** What the row says while it is empty. */
   empty?: string
@@ -91,7 +97,7 @@ export function DetailsRow(props: {
   onClosing?: (close: () => void) => void
   children: ReactNode
 }): ReactElement {
-  const { label, title = label, value, suggestion, onConfirm, empty, twoLines, children } = props
+  const { label, title = label, value, suggestion, mark, id, onConfirm, empty, twoLines, children } = props
   const { onClosing = (go) => go() } = props
   const t = useText()
   const [open, setOpen] = useState(false)
@@ -102,6 +108,8 @@ export function DetailsRow(props: {
         label={label}
         value={value || undefined}
         suggestion={suggestion || undefined}
+        mark={mark}
+        id={id}
         partly
         empty={empty}
         twoLines={twoLines}
@@ -124,16 +132,25 @@ export function DetailsRow(props: {
 /** Where the session was, and its weather, the same on the session and on each group. */
 export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
   const t = useText()
+  const { setDraft, finish, question } = useDraft()
   return (
     <DetailsRow
       label={t('session.placeAndWeather')}
       value={[session.place, useWeather(session)].filter(Boolean).join(' · ')}
       empty={t('session.placeAndWeather.add')}
+      onClosing={finish}
     >
       <PlaceFields session={session} edit={edit} />
-      <ConditionFields session={session} edit={edit} />
+      <ConditionFields session={session} edit={edit} setDraft={setDraft} />
+      {question}
     </DetailsRow>
   )
+}
+
+/** A temperature as it was typed: with a tenth only where it has one. */
+function temperatureText(kelvin: number, d: Display): string {
+  const isWhole = Number.isInteger(rounded(d.units.temperature.fromSi(kelvin), 1))
+  return shownTo('temperature', d, kelvin, isWhole ? 0 : 1)
 }
 
 /** The conditions of `session` in one line. */
@@ -143,7 +160,7 @@ function useWeather({ conditions }: Session): string {
   const { temperature, wind, light } = conditions ?? {}
   const windText = conditionText('wind', wind, t)
   return [
-    temperature !== undefined && shownTo('temperature', display, temperature, 0),
+    temperature !== undefined && temperatureText(temperature, display),
     windText && `${t('session.wind')}: ${windText}`,
     conditionText('light', light, t),
   ]
@@ -154,18 +171,20 @@ function useWeather({ conditions }: Session): string {
 /** What the next target of the session is offered, which its user changes here or on the last group. */
 export function NextSetup({ session, edit }: DetailsProps): ReactElement {
   const t = useText()
-  const { file } = useBook()
-  const suggested = suggestionsFor(file, session, undefined, useDisciplines())
-  const offered = nextSetup(session)
+  const textOf = useSetupText()
+  const suggestions = useSuggestions()(session)
+  const { suggested } = suggestions
+  const value = textOf(session)
   return (
-    <DetailsRow label={t('session.next')} value={useSetupText()(offered)}>
-      <SetupBar
-        session={withSetup(session, offered)}
-        suggested={suggested}
-        // the values that are not touched stay with the one that is
-        change={(next) => edit((s) => next(withSetup(s, nextSetup(s))))}
-        column
-      />
+    <DetailsRow
+      label={t('session.next')}
+      value={value}
+      suggestion={textOf(suggested)}
+      mark={useSetupMarks()(suggestions, !value)}
+      twoLines={textOf(suggested) !== ''}
+      onConfirm={() => edit((s) => withSetup(s, suggested))}
+    >
+      <SetupBar session={session} {...suggestions} change={edit} column />
     </DetailsRow>
   )
 }

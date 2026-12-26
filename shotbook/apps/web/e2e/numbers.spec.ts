@@ -71,6 +71,19 @@ test('a temperature of 0 degrees and below is kept, one that no air has is not',
   expect((await savedSession(page)).conditions.temperature).toBeCloseTo(268.15, 9)
 })
 
+test('a temperature is shown with the tenth it was typed with', async ({ page }) => {
+  await newSession(page)
+  for (const [typed, shown] of [
+    ['-3.5', '−3.5 °C'],
+    ['-4', '−4 °C'],
+  ] as const) {
+    await openDetails(page)
+    await page.getByRole('textbox', { name: 'Temperature (°C)' }).fill(typed)
+    await closeDetails(page)
+    await expect(page.getByRole('button', { name: /^Place and weather/ })).toHaveText(new RegExp(`${shown}$`))
+  }
+})
+
 test('a session says that its SD is within groups, and Compare what it cannot tell', async ({ page }) => {
   await start(page)
   await openOldFile(page, fixture)

@@ -13,6 +13,8 @@ const need = <T,>(record: T | undefined): T => {
 }
 const federation = (id: string) => findById(federations, id)
 
+const faceProps = (id: string) => ({ face: need(findById(faces, id)), federation: undefined, display: metric, link })
+
 describe('FaceRecord', () => {
   it('has the drawing, every ring with its width and the rules of its federation', () => {
     const face = need(findById(faces, 'issf-10m-air-rifle'))
@@ -24,6 +26,14 @@ describe('FaceRecord', () => {
     const rules = screen.getByRole('link', { name: /opens in a new tab/ })
     expect(rules.getAttribute('target')).toBe('_blank')
     expect(rules.getAttribute('href')).toBe(federation('issf')?.rules)
+  })
+
+  it('calls the inner ring an inner ten only inside a 10', () => {
+    const { rerender } = render(<FaceRecord {...faceProps('issf-10m-air-rifle')} />)
+    expect(screen.getByRole('row', { name: /^Inner ten / })).toBeTruthy()
+    rerender(<FaceRecord {...faceProps('bdmp-nr3')} />)
+    expect(screen.getByRole('row', { name: /^Inner ring / })).toBeTruthy()
+    expect(screen.queryByText('Inner ten')).toBeNull()
   })
 
   it('has the heights of oval rings', () => {

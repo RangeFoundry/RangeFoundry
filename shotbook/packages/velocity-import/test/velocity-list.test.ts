@@ -40,6 +40,10 @@ describe('readVelocityList', () => {
     expect(readVelocityList('812 8', 'en', 'm/s')).toEqual({ values: [812], unread: '8', unended: true })
     expect(readVelocityList('812 8 ', 'en', 'm/s').unended).toBe(false)
     expect(readVelocityList('8 812', 'en', 'm/s').unended).toBe(false)
+    expect(readVelocityList('812m', 'en', 'm/s').unended).toBe(true)
+    // nothing typed after these makes a velocity of them
+    for (const word of ['abc', '-5', '99999', '810815'])
+      expect(readVelocityList(`812 ${word}`, 'en', 'm/s')).toEqual({ values: [812], unread: word, unended: false })
   })
 
   it('reads a very long paste without spaces', () => {

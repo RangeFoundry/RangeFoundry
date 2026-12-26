@@ -1,16 +1,19 @@
 import { english, type Message } from '@rangefoundry/shotbook-texts'
 
-/** A file that cannot be opened or saved; `problems` lists each reason for the user, the message has them in English, one per line. */
+/** A file that cannot be opened or saved; `problems` lists each reason for the user, the message has them in English, one per line, and the details. */
 export class ShotbookFileError extends Error {
   readonly problems: readonly Message[]
   /** The text of a stored copy that could not be read, so that the user can keep it. */
   readonly text: string | undefined
+  /** Where the fault is, by the fields of the format, in English: for who looks into the file. */
+  readonly details: readonly string[]
 
-  constructor(problems: readonly Message[], text?: string) {
-    super(problems.map(english.message).join('\n'))
+  constructor(problems: readonly Message[], text?: string, details: readonly string[] = []) {
+    super([...problems.map(english.message), ...details].join('\n'))
     this.name = 'ShotbookFileError'
     this.problems = problems
     this.text = text
+    this.details = details
   }
 }
 

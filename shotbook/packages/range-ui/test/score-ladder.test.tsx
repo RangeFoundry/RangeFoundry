@@ -32,6 +32,19 @@ const numbers = () =>
 
 const picks = { onEdit: () => {}, onDelete: () => {}, onFlyer: () => {}, onSelect: () => {} }
 
+it('has no inner ten and no X where the best ring is a 5', () => {
+  const nr3 = findById(faces, 'bdmp-nr3')
+  if (!nr3) throw new Error('no face bdmp-nr3')
+  const score = groupScore(group, nr3, { event: 'bdmp-zg-6-50-m', bullet: mm(5.7) })
+  if ('issue' in score) throw new Error(score.issue.code)
+  const n = score.score.innerTenCount
+  expect(n).toBeGreaterThan(0)
+  render(<GroupStats stats={stats} display={metric} score={score} />)
+  expect(screen.getByText(`${n} in the inner ring (*)`)).toBeTruthy()
+  render(<ShotTable shots={group.shots} display={metric} scores={score.score.shots} {...picks} />)
+  expect(screen.getAllByRole('row')[1]?.children[1]?.textContent).toBe('5\u00a0*')
+})
+
 describe('ring score', () => {
   it('shows the group total and inner tens in the stats, each shot in the table', () => {
     const score = groupScore(group, whole, event)

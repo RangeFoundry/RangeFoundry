@@ -76,8 +76,18 @@ it('says that angles need a distance, and that a score needs a face', () => {
   render(<GroupStats stats={groupStats(nowhere)} display={metric} score={score} />)
   expect(screen.getByText('14.14 mm')).toBeTruthy()
   expect(screen.queryByText(/mrad/)).toBeNull()
-  expect(screen.getByText('Without a distance there are no angles.')).toBeTruthy()
+  expect(screen.getByText(/^No angles: the distance is not set yet\./)).toBeTruthy()
   expect(screen.getByText(/^No score: the target face is not set yet/)).toBeTruthy()
+  expect(screen.queryByText(/confirm the suggestion/)).toBeNull()
+})
+
+it('says to confirm a suggestion only where there is one', () => {
+  const { distance: _, ...nowhere } = group
+  const score = { issue: { code: 'no-face', params: {} } } as const
+  const suggested = { distance: mm(50_000) }
+  render(<GroupStats stats={groupStats(nowhere)} display={metric} score={score} suggested={suggested} />)
+  expect(screen.getByText(/^No angles: .* You can also confirm the suggestion\.$/)).toBeTruthy()
+  expect(screen.getByText(/^No score: .*Choose one at the top\.$/)).toBeTruthy()
 })
 
 it('says which bull holds too many shots, and that sighting shots do not count', async () => {

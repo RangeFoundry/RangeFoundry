@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'Une photo de votre cible en papier vous donne la taille de votre groupement.',
   steps: [
     {
-      text: 'Ouvrez {nav.sessions} et touchez {camera.take} ou {photo.choose}. La première fois, l’app explique l’appareil photo : touchez {continue}, puis autorisez-le. Sur un ordinateur, choisissez un fichier photo ou déposez-le sur la page.',
+      text: 'Ouvrez {nav.sessions} et touchez {camera.take} ou {photo.choose}. La première fois, l’app explique l’appareil photo : touchez {continue}, puis autorisez-le. Sur un ordinateur, choisissez un fichier photo ou déposez-le sur la page. Si vous choisissez plusieurs photos, chacune devient un groupement, dans la séance du jour où elle a été prise.',
     },
     {
       text: 'Tenez le téléphone bien droit devant la cible. Placez la cible entière dans le contour et touchez le bouton rond.',

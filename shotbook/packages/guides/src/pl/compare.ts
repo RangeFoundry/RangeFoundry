@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Za mało strzałów:** strzelaj dalej z obu. Kilka grup liczy się razem, gdy każdy zestaw ma własny trening: nad listą wybierz {nav.sessions}.',
-    '**Przy wielkościach jest kreska:** w jednej z grup brakuje odległości. Nad tabelą aplikacja mówi, w której.',
+    '**Wielkość nie jest porównywana:** w jednej z grup brakuje odległości albo jest ona tylko propozycją. Ustaw ją lub potwierdź na górze tej grupy. Nad tabelą aplikacja mówi, która to grupa.',
     '**Nic nie ma kolorowego tła:** mała różnica może mimo to istnieć. Więcej strzałów może ją pokazać.',
   ],
 }

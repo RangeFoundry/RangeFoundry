@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**För få skott:** skjut mer med båda. Flera träffbilder räknas ihop om varje uppsättning har sitt eget pass: välj {nav.sessions} ovanför listan.',
-    '**Storlekarna visar ett streck:** en träffbild saknar avstånd. Ovanför tabellen säger appen vilken.',
+    '**En storlek jämförs inte:** avståndet för en träffbild saknas eller är bara ett förslag. Ange eller bekräfta det högst upp i träffbilden. Ovanför tabellen säger appen vilken det är.',
     '**Inget har färgad bakgrund:** en liten skillnad kan ändå finnas. Fler skott kan visa den.',
   ],
 }

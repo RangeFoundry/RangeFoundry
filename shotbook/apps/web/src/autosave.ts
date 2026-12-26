@@ -22,13 +22,21 @@ export const isBlocked = (error: unknown) =>
   !(error instanceof FileReaderError) &&
   (storageBlocked() || (error instanceof DOMException && error.name === 'SecurityError'))
 
+/** What `error` says for who looks into it; nothing where its plain words say all. One bad value may name many fields: the first five. */
+export function detailsOf(error: unknown): string | undefined {
+  if (error instanceof FileReaderError) return undefined
+  return error instanceof ShotbookFileError ? error.details.slice(0, 5).join('; ') || undefined : String(error)
+}
+
 /** Why the browser did not store the sessions, in plain words. */
 function whyNotStored(error: unknown, t: Translate): string {
   if (error instanceof ChangedElsewhereError) return t('save.changedElsewhere')
   if (error instanceof FileReaderError) return t('reader.missing')
   if (error instanceof SlowSaveError) return t('save.slow')
-  if (error instanceof ShotbookFileError)
-    return t('save.invalid', { problems: error.problems.map(t.message).join(' ') })
+  if (error instanceof ShotbookFileError) {
+    const details = detailsOf(error)
+    return `${t('save.invalid', { problems: error.problems.map(t.message).join(' ') })}${details ? ` (${details})` : ''}`
+  }
   if (error instanceof DOMException && error.name === 'QuotaExceededError') return t('save.full')
   if (isBlocked(error)) return t('save.blocked')
   return t('save.failed', { error: String(error) })

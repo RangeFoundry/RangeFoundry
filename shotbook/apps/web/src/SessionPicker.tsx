@@ -1,26 +1,27 @@
-/** The session an unsaved group goes into: one of today, or a new one. */
+/** The session an unsaved group goes into: one of the day of its photo or of today, or a new one. */
 import { Button, Stack, Text } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import { Sheet, sessionLabel, shown, useText, ValueButton } from '@rangefoundry/range-ui'
-import { findSession, newId, newSession, type Session, type Setup } from '@rangefoundry/session-model'
+import { findSession, newId, newSession, type Session, type Setup, today } from '@rangefoundry/session-model'
 import { type ReactElement, useState } from 'react'
 import { useBook } from './book.tsx'
 import { useCartridges } from './catalog.ts'
 import { useSettings } from './settings.tsx'
-import { sessionsToday, type Unsaved } from './unsaved.ts'
+import { sessionsOn, type Unsaved } from './unsaved.ts'
 
 /** What the last group of `s` was shot with, or what the session says before it has one. */
 const lastOf = (s: Session): Setup => s.groups.at(-1) ?? s
 
 export function SessionPicker(props: { own: Unsaved; onPick: (session: Session) => void }): ReactElement {
-  const { session, from } = props.own
+  const { session, from, day } = props.own
   const t = useText()
   const { file } = useBook()
   const { display } = useSettings()
   const cartridges = useCartridges()
   const [open, setOpen] = useState(false)
-  const today = sessionsToday(file)
-  const existing = [...file.sessions.filter((s) => s.id === from && !today.includes(s)), ...today]
+  const existing = [
+    ...new Set([...file.sessions.filter((s) => s.id === from), ...sessionsOn(file, day), ...sessionsOn(file, today())]),
+  ]
   const isNew = !findSession(file, session.id)
   const name = (s: Session) => sessionLabel(s, display.language)
   const line = (s: Session) => {
@@ -36,14 +37,14 @@ export function SessionPicker(props: { own: Unsaved; onPick: (session: Session) 
   const pick = (next: Session | undefined) => {
     setOpen(false)
     // the one there is keeps what was set for it
-    if (next ? next.id !== session.id : !isNew) props.onPick(next ?? newSession(newId()))
+    if (next ? next.id !== session.id : !isNew) props.onPick(next ?? newSession(newId(), day))
   }
   return (
     <>
       <ValueButton
         label={t('setup.session')}
         value={isNew ? t('sessions.new') : name(session)}
-        // without a session of today there is only the new one
+        // without a session of the day or of today there is only the new one
         disabled={existing.length === 0}
         onClick={() => setOpen(true)}
       />

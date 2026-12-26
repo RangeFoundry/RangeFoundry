@@ -12,6 +12,7 @@ import {
   openDetails,
   openOldFile,
   pickList,
+  readQuestion,
   saveFile,
   start,
   startSession,
@@ -25,6 +26,7 @@ const chip = (page: Page, group: string, name: string) =>
 const radio = (page: Page, group: string, name: string) =>
   page.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', { name, exact: true })
 const temperature = (page: Page) => page.getByRole('textbox', { name: 'Temperature (°C)' })
+const unreadable = (page: Page) => page.getByRole('dialog', { name: 'Discard the unreadable value?' })
 
 /** The saved session made last. */
 async function savedSession(page: Page) {
@@ -156,6 +158,48 @@ test('the distance is stepped to or typed, the one of the discipline comes first
   await expectAxe(page)
   await sheet.getByRole('button', { name: 'Set', exact: true }).click()
   await expect(setup(page, 'Distance')).toHaveText(/50 m/)
+})
+
+test('a typed distance is kept when its sheet closes, and one that cannot be read asks first', async ({ page }) => {
+  await start(page)
+  await startSession(page)
+  await openDetails(page, 'next')
+  await setup(page, 'Distance').click()
+  const sheet = page.getByRole('dialog', { name: 'Distance' })
+  const field = sheet.getByRole('textbox', { name: 'Another distance (m)' })
+  await field.fill('137')
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(setup(page, 'Distance')).toHaveText(/137 m/)
+
+  await setup(page, 'Distance').click()
+  await field.fill('13x')
+  await page.keyboard.press('Escape')
+  await expect(unreadable(page)).toBeVisible()
+  await readQuestion(page)
+  await unreadable(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(field).toHaveValue('13x')
+  await readQuestion(page)
+  await page.keyboard.press('Escape')
+  await readQuestion(page)
+  await unreadable(page).getByRole('button', { name: 'Discard value' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(setup(page, 'Distance')).toHaveText(/137 m/)
+})
+
+test('an unreadable temperature asks before it is dropped', async ({ page }) => {
+  await start(page)
+  await startSession(page)
+  await openDetails(page)
+  await temperature(page).fill('1x')
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await expect(unreadable(page)).toBeVisible()
+  await readQuestion(page)
+  await unreadable(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(temperature(page)).toHaveValue('1x')
+  await temperature(page).fill('12')
+  await closeDetails(page)
+  expect((await savedSession(page)).conditions.temperature).toBeCloseTo(285.15, 2)
 })
 
 test('the free text of an older session is shown, kept and edited', async ({ page }) => {

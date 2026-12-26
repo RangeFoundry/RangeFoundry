@@ -1,5 +1,25 @@
-/** The English texts of the compared values, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
+/** The English texts of Compare, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enCompare = {
+  'compare.pick': 'Pick 2 to 4. The first you pick is the baseline A.',
+  'compare.pairs': 'Compare right away',
+  'compare.pair.sameSetup': 'Same cartridge, target face and distance',
+  'compare.pair.oneSession': 'Two groups of one session',
+  'compare.pair.otherDistance': 'Same cartridge at another distance',
+  'compare.remove': 'Remove {name}',
+  'compare.picked': '{n} of 4 picked',
+  'compare.search': 'Search place, cartridge or date',
+  'compare.gone': 'A pick was not found on this device, so it is left out.',
+  'compare.firstFour': 'Only the first 4 picks are compared.',
+  'compare.angles': 'Different distances, so sizes are angles.',
+  'compare.oneMore': 'Pick 1 more to compare.',
+  'compare.oneSession': 'Only one session so far. Switch to Groups to compare its groups.',
+  'compare.oneGroup': 'Only one group so far. Add another one to a session to compare them.',
+  'compare.nothing': 'Nothing to compare yet.',
+  'compare.values': 'Values',
+  'compare.within':
+    'Sizes and the velocity SD of a session are within its groups, each about its own centre or mean. Its extreme spread and mean radius are the mean of those of its groups.',
+  'compare.aboutCentre': "Shots about each group's centre",
+  'compare.target': 'Shots of the compared groups',
   'compare.cannotTell': 'Too few shots to tell {others} apart from A.',
   'compare.cannotTellIn': 'Too few shots to tell {name} apart from A in: {values}.',
   'compare.differs': { one: '{name} differs from A in: {values}.', other: '{name} differ from A in: {values}.' },
@@ -22,6 +42,8 @@ export const enCompare = {
     'No value can be tested between {name} and A: one side has only shots, the other only velocities.',
   'compare.noDistance':
     '{name}: a group has no distance, so its size is not compared. Open that group and set Distance at the top.',
+  'compare.distanceOpen':
+    '{name}: the distance of a group is only suggested, so its size is not compared yet. Open that group and confirm the distance at the top.',
   'compare.noSpread': 'Not tested between {name} and A: {values}. All readings of at least one side are equal.',
   'compare.how': 'How this is worked out',
   'compare.compared': 'Compared values',

@@ -24,7 +24,11 @@ export interface ReadFile {
 /** The largest file opened or saved, in bytes. A session of a thousand shots takes about 100 KB. */
 export const maxFileBytes: number = 16 * 1024 * 1024
 
-const tooLarge = (bytes: number) => new ShotbookFileError([message('file.tooLarge', { bytes, limit: maxFileBytes })])
+/** `bytes` in MB, rounded up: a file just over the limit is not said to have what the limit allows. */
+const inMb = (bytes: number) => Math.ceil(bytes / 1024 ** 2)
+
+const tooLarge = (bytes: number) =>
+  new ShotbookFileError([message('file.tooLarge', { mb: inMb(bytes), limit: inMb(maxFileBytes) })])
 
 // UTF-8 takes at least one byte per UTF-16 unit, so a long string is refused before it is encoded
 const byteLength = (text: string) => (text.length > maxFileBytes ? text.length : new TextEncoder().encode(text).length)
@@ -43,19 +47,15 @@ function faceNamed(data: unknown, [list, i]: readonly PropertyKey[]): string {
   return name && `"${name.slice(0, maxNameLength)}" `
 }
 
-/** `data` as a current file; throws a {@link ShotbookFileError} naming each bad field. */
+/** `data` as a current file; throws a {@link ShotbookFileError} with each bad field in its details. */
 function validate(data: unknown): ShotbookFile {
   const result = shotbookFileSchema.safeParse(data)
   if (result.success) return result.data
-  throw new ShotbookFileError(
-    result.error.issues.map((issue) => {
-      const path = issue.path.map((key) => (typeof key === 'number' ? `[${key}]` : `.${String(key)}`)).join('')
-      return message('file.badField', {
-        path: faceNamed(data, issue.path) + (path.slice(path.startsWith('.') ? 1 : 0) || 'file'),
-        detail: issue.message,
-      })
-    }),
-  )
+  const details = result.error.issues.map((issue) => {
+    const path = issue.path.map((key) => (typeof key === 'number' ? `[${key}]` : `.${String(key)}`)).join('')
+    return `${faceNamed(data, issue.path)}${path.slice(path.startsWith('.') ? 1 : 0) || 'file'}: ${issue.message}`
+  })
+  throw new ShotbookFileError([message('file.badField')], undefined, details)
 }
 
 /** What reading `data`, parsed JSON of any version, loses. */

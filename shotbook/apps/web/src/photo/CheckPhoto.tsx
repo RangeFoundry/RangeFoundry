@@ -1,6 +1,6 @@
 /** The open photo in the place of the target of its group: its marks to check and correct, what it goes by, and the button that saves the shots. */
 import { ActionIcon, Alert, Button, Group, Stack, Text } from '@mantine/core'
-import { counted, foundNothing, placer } from '@rangefoundry/photo-marks'
+import { counted, foundNothing, placer, shotsOf } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import {
   type ChoiceSection,
@@ -19,7 +19,16 @@ import {
 import type { Shot, Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
 import type { Message } from '@rangefoundry/shotbook-texts'
-import { Fragment, type ReactElement, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
 import { useGroupLayout } from '../layout.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { useSettings } from '../settings.tsx'
@@ -27,7 +36,7 @@ import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
 import { LeftOut, type SavedSoFar, SaveShots, type Saving, SetAim, SeveralBulls, ShareChoice } from './AddShots.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
-import { ChangePhoto, Status } from './ChoosePhoto.tsx'
+import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
@@ -262,6 +271,17 @@ function MarkTools({ p, editing }: { p: PhotoState; editing: Editing }): ReactEl
           {t('photo.isHole')}
         </Button>
       )}
+      {mark.look !== 'unsure' && (
+        <Button
+          variant="default"
+          onClick={() => {
+            p.edit({ do: 'place', at: mark, d: mark.d, on: mark.id })
+            setSelected(undefined)
+          }}
+        >
+          {t('photo.markAgain')}
+        </Button>
+      )}
       <Button variant="default" onClick={act('delete')}>
         {t('photo.deleteMark')}
       </Button>
@@ -290,17 +310,17 @@ function useKeptFocus(area: RefObject<HTMLDivElement | null>): (e: { target: Ele
 }
 
 /** Changes the photo, after a question when the user's corrections would go; `onChange` comes first. */
-function useChange(p: PhotoState, onChange: () => void): { ask: (photo: File) => void; question: ReactElement } {
+function useChange(p: PhotoState, onOpen: OnPhoto, onChange: () => void): { ask: OnPhoto; question: ReactElement } {
   const t = useText()
-  const [next, setNext] = useState<File>()
+  const [next, setNext] = useState<Parameters<OnPhoto>>()
   const [asking, setAsking] = useState(false)
-  const change = (photo: File) => {
+  const change: OnPhoto = (...photo) => {
     onChange()
-    void p.open(photo)
+    onOpen(...photo)
   }
   return {
-    ask: (photo) => {
-      if (!p.corrected) return change(photo)
+    ask: (...photo) => {
+      if (!p.corrected) return change(...photo)
       setNext(photo)
       setAsking(true)
     },
@@ -310,7 +330,7 @@ function useChange(p: PhotoState, onChange: () => void): { ask: (photo: File) =>
         title={t('photo.discard.title')}
         text={t('photo.discard')}
         action={t('photo.change')}
-        onConfirm={() => next && change(next)}
+        onConfirm={() => next && change(...next)}
         onClose={() => setAsking(false)}
       />
     ),
@@ -358,9 +378,9 @@ function useTold(props: CheckPhotoProps): void {
       cartridges: ChoiceSection | undefined,
       faces: ChoiceSection | undefined,
     ) => {
-      const place = scale && !foundNothing(scale) && !checkScale ? placer(scale, group, marking.aim) : undefined
+      const measured = scale && !foundNothing(scale) && !checkScale ? shotsOf(marking, scale, group) : undefined
       onMarks({
-        shots: place ? counted(marking.marks).map(place) : [],
+        shots: measured?.shots ?? [],
         n: counted(marking.marks).length,
         checkScale: checkScale && !byHand,
         faceId: group.faceId === undefined ? scale?.face?.id : undefined,
@@ -384,6 +404,12 @@ export interface CheckPhotoProps extends CheckRowsProps {
   face: TargetFace | undefined
   saved: SavedSoFar
   saving: Saving
+  /** Opens another photo in place of this one. */
+  onOpen: OnPhoto
+  /** What becomes of the photos to check after this one. */
+  rest: ReactNode
+  /** Goes on to the next of them; none without any. */
+  onSkip: (() => void) | undefined
   /** The user may want to share the photo. */
   offered: boolean
   setOffered: (on: boolean) => void
@@ -403,7 +429,6 @@ function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void 
     <>
       {foundNone(p) && <NoHoles {...props} />}
       <OtherFace p={p} group={group} onPick={onPickFace} />
-      <SetAim p={p} onSetAim={() => props.editing.setMode('aim')} />
       <LeftOut p={p} />
       <SeveralBulls scale={p.scale} />
       <Notes p={p} />
@@ -446,9 +471,10 @@ function Beside(props: CheckPhotoProps & { editing: Editing; onRetake: () => voi
           <FaceNote p={p} group={group} />
         </>
       )}
-      <ShareChoice offered={offered} setOffered={setOffered} />
+      {/* the photo itself was offered when it was new */}
+      {!p.marking.ofShots && <ShareChoice offered={offered} setOffered={setOffered} />}
       <Text size="sm" c="dimmed">
-        {t(props.saved)}
+        {t(props.saved)} {props.rest}
       </Text>
     </Stack>
   )
@@ -460,7 +486,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const editing = useMarkEditing(p)
   const area = useRef<HTMLDivElement>(null)
   const onFocus = useKeptFocus(area)
-  const { ask, question } = useChange(p, () => editing.setMode('add'))
+  const { ask, question } = useChange(p, props.onOpen, () => editing.setMode('add'))
   const [changing, setChanging] = useState(false)
   useTold(props)
   // the page may be scrolled, or the screen too small for all above the photo
@@ -471,7 +497,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   return (
     <div className="photo-check-group" role="group" aria-label={t(p.byHand ? 'scale.title' : 'photo.check')}>
       <div className="photo-check" role="presentation" onFocus={onFocus}>
-        {p.busy !== 'opening' && <PhotoDrop onPhoto={ask} />}
+        {p.busy !== 'opening' && <PhotoDrop onPhotos={([file]) => file && ask(file)} />}
         {/* a key: another photo starts with its own view and points */}
         <Fragment key={photo.src}>
           {!p.byHand && (
@@ -491,7 +517,11 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           </div>
           <Beside {...parts} />
         </Fragment>
-        <SaveShots saving={props.saving} hasOld={props.hasOld ?? false} onKeep={props.onKeep} onLeave={props.onLeave} />
+        <SaveShots
+          {...props}
+          hasOld={props.hasOld ?? false}
+          needs={!p.byHand && <SetAim p={p} onSetAim={() => editing.setMode('aim')} />}
+        />
         <ChangePhoto face={face} opened={changing} onClose={() => setChanging(false)} onPhoto={ask} />
         {question}
       </div>

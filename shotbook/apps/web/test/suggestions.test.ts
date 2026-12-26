@@ -1,0 +1,122 @@
+import { loadCartridgeRules, loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
+import { type Group, newGroup, newSession, type Session, type Setup } from '@rangefoundry/session-model'
+import { si } from '@rangefoundry/units'
+import { expect, it } from 'vitest'
+import { fitting, suggestionsIn } from '../src/suggestions.ts'
+
+const catalog = {
+  cartridges: await loadCartridges(),
+  faces: await loadTargetFaces(),
+  disciplines: await loadDisciplines(),
+  rules: await loadCartridgeRules(),
+}
+const at = (m: number) => ({ distance: si<'length'>(m) })
+const of = (suggested: Setup, set: Setup = {}) => fitting(suggested, set, catalog, { sessions: [] })
+
+const [prone, rifle] = [{ disciplineId: 'issf-50m-rifle-prone' }, { faceId: 'issf-50m-rifle' }]
+
+it('keeps suggestions that fit each other', () => {
+  const all = { ...rifle, cartridgeId: '22-long-rifle', ...at(50), ...prone }
+  expect(of(all)).toEqual(all)
+})
+
+it.each([
+  ['cartridge', { cartridgeId: '308-win' }],
+  ['face', { faceId: 'issf-300m-rifle' }],
+  ['distance', at(300)],
+])('offers no discipline that is not shot with the %s', (_, other) => {
+  expect(of({ ...other, ...prone })).toEqual(other)
+  expect(of(prone, other)).toEqual({})
+  // set, it counts: then the other is not offered
+  expect(of(other, prone)).toEqual({})
+})
+
+it('takes the distances of the stages, and of "50 m/yd" both', () => {
+  const both = catalog.disciplines.find((d) => d.distance.unit === 'm/yd')
+  if (!both) throw new Error('no discipline at m/yd')
+  const metres = both.distance.value / 1000
+  for (const m of [metres, metres * 0.9144])
+    expect(of({ disciplineId: both.id }, at(m))).toEqual({ disciplineId: both.id })
+  const staged = catalog.disciplines.flatMap((d) =>
+    d.targets.flatMap(({ faceId, eventId }) => {
+      const event = catalog.faces.find((f) => f.id === faceId)?.events.find((e) => e.id === eventId)
+      return event && event.distance.value !== d.distance.value ? [{ id: d.id, m: event.distance.value / 1000 }] : []
+    }),
+  )
+  expect(staged.length).toBeGreaterThan(0)
+  for (const { id, m } of staged) expect(of({ disciplineId: id }, at(m))).toEqual({ disciplineId: id })
+})
+
+it('offers a distance or a cartridge the face on a photo is not shot with only where a group was shot so before', () => {
+  const odd = { cartridgeId: '9-mm-luger', ...at(300) }
+  const seen = (suggested: Setup, sessions: readonly Session[] = []) =>
+    fitting(suggested, rifle, catalog, { ...rifle, sessions })
+  expect(seen(odd)).toEqual({})
+  const before = { ...newSession('s'), groups: [{ ...newGroup('g', 'G'), ...rifle, ...odd }] }
+  expect(seen(odd, [before])).toEqual(odd)
+  // yards beside metres are the same range
+  expect(seen(at(50 * 0.9144))).toEqual(at(50 * 0.9144))
+  // without a photo the user may have set them for the next target, on the face of the last one
+  expect(of({ ...odd, ...rifle })).toEqual({ ...odd, ...rifle })
+})
+
+it('offers the face a photo shows whatever else is set, and no discipline before the catalogue is loaded', () => {
+  expect(fitting(rifle, at(300), catalog, { ...rifle, sessions: [] })).toEqual(rifle)
+  expect(fitting({ ...at(300), ...prone }, rifle, undefined, { sessions: [] })).toEqual(at(300))
+})
+
+const group = (id: string, own: Partial<Group> = {}) => ({ ...newGroup(id, id), ...own })
+/** What the last group of `now` is offered. */
+const suggest = (now: Session, ...older: Session[]) =>
+  suggestionsIn({ format: 'shotbook', version: 5, sessions: [...older, now] }, now, now.groups.at(-1), {
+    disciplines: catalog.disciplines,
+    catalog,
+  })
+
+it('takes the face away with the discipline it comes from, and offers that of the group before instead', () => {
+  const rifle300 = { cartridgeId: '308-win', faceId: 'issf-300m-rifle', ...at(300) }
+  const { cartridgeId, distance } = rifle300
+  // the user has set another cartridge and distance on the group itself
+  const own = group('b', { cartridgeId, distance })
+  const now = { ...newSession('s'), ...prone, groups: [group('a', rifle300), own] }
+  expect(suggest(now)).toMatchObject({ suggested: { faceId: rifle300.faceId }, from: { faceId: 'before' } })
+  expect(suggest(now).suggested).not.toHaveProperty('disciplineId')
+  // shot in an older session
+  const older = { ...newSession('o'), date: '2020-01-01', groups: [group('a', { ...rifle, ...prone })] }
+  const today = { ...newSession('s'), cartridgeId, distance, groups: [group('b')] }
+  expect(suggest(today, older).suggested).toEqual({ cartridgeId, distance })
+  // where it fits it stays
+  const fits = { ...newSession('s'), ...prone, groups: [group('b')] }
+  expect(suggest(fits)).toEqual({
+    suggested: { ...rifle, ...prone },
+    from: { faceId: 'discipline', disciplineId: 'session' },
+  })
+})
+
+it('always offers the discipline the user set for the next target: what was taken over gives way', () => {
+  const taken = { cartridgeId: '22-long-rifle', ...at(300) }
+  const pistol = { disciplineId: 'bdmp-dp-1' }
+  const offers = (now: Partial<Session>, ...older: Session[]) =>
+    suggest({ ...newSession('s'), groups: [group('b')], ...now }, ...older)
+  const alone = offers(pistol)
+  expect(alone).toMatchObject({ suggested: pistol, from: { disciplineId: 'session' } })
+  // from an older session
+  const older = { ...newSession('o'), date: '2020-01-01', groups: [group('a', taken)] }
+  expect(offers(pistol, older).suggested).toEqual(alone.suggested)
+  // from the target before, which leaves its values with the session
+  expect(offers({ ...taken, ...pistol, groups: [group('a', taken), group('b')] }).suggested).toEqual(alone.suggested)
+  // only the one that does not fit: the rules exclude no cartridge of a calibre they allow
+  const cartridge = { cartridgeId: '308-win' }
+  const before = [group('a', { ...cartridge, ...at(300) }), group('b')]
+  expect(offers({ ...cartridge, ...at(300), ...pistol, groups: before }).suggested).toEqual({
+    ...alone.suggested,
+    ...cartridge,
+  })
+  // all of it set by the user
+  expect(offers({ ...taken, ...pistol }).suggested).toMatchObject({ ...taken, ...pistol })
+})
+
+it('does not offer the face the user has cleared again', () => {
+  const cleared = group('g', { suggestedFaceId: rifle.faceId, leftOpen: ['faceId'] })
+  expect(suggest({ ...newSession('s'), ...at(300), groups: [cleared] }).suggested).toEqual(at(300))
+})

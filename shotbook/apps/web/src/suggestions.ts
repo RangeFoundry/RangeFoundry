@@ -1,0 +1,178 @@
+/** Which suggestions go together: each value may come from another group, the session or the photo. */
+import { excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
+import {
+  type Group,
+  offered,
+  type Session,
+  type Setup,
+  type SetupKey,
+  type ShotbookFile,
+  type SuggestedDiscipline,
+  type SuggestionSource,
+  setupKeys,
+  suggestionSources,
+  suggestionsFor,
+} from '@rangefoundry/session-model'
+import { sameRings } from '@rangefoundry/session-stats'
+import { useBook } from './book.tsx'
+import { useDisciplines, useFitCatalog } from './catalog.ts'
+
+/** Where each suggested value comes from; `face`: it goes with the target on the photo. */
+export type Sources = { [K in SetupKey]?: SuggestionSource | 'face' }
+
+/** What to suggest, and where it comes from. */
+export interface Suggested {
+  suggested: Setup
+  from: Sources
+}
+
+/** What says that two values belong together, or that one is no guess. */
+interface Known {
+  /** The face a photo shows. */
+  faceId?: string | undefined
+  /** Faces it may be as well. */
+  others?: readonly string[] | undefined
+  /** Whose groups were shot before: a face stays with a cartridge or a distance it was shot with. */
+  sessions: readonly Session[]
+  /** The values the user has set for the next target: they are offered however seldom the face is shot so. */
+  chosen?: readonly SetupKey[] | undefined
+}
+
+/** The discipline of `setup` with its targets, also those it had before: a group keeps such a face. */
+function shotAs({ disciplineId = '' }: Setup, { disciplines }: FitCatalog) {
+  const discipline = findById(disciplines, disciplineId)
+  return { distance: discipline?.distance, targets: [...(discipline?.targets ?? []), ...(discipline?.earlier ?? [])] }
+}
+
+/** The rules ask for another cartridge. */
+function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, { rules, cartridges }: FitCatalog) {
+  const cartridge = findById(cartridges, cartridgeId)
+  return cartridge !== undefined && rules.some((r) => r.disciplines.includes(disciplineId) && excludes(r, cartridge))
+}
+
+/** The discipline is shot on other faces. */
+function isOtherFace(setup: Setup, catalog: FitCatalog): boolean {
+  const { targets } = shotAs(setup, catalog)
+  const face = findById(catalog.faces, setup.faceId ?? '')
+  if (!face || targets.length === 0) return false
+  return !targets.some(({ faceId }) => {
+    const other = findById(catalog.faces, faceId)
+    return faceId === face.id || (other && sameRings(other, face))
+  })
+}
+
+/** Neither the discipline nor one of its stages is shot at the distance. */
+function isOtherDistance(setup: Setup, catalog: FitCatalog): boolean {
+  const { distance, targets } = shotAs(setup, catalog)
+  if (!distance) return false
+  const stages = targets.flatMap(({ faceId, eventId }) =>
+    (findById(catalog.faces, faceId)?.events ?? []).filter((e) => e.id === eventId).map((e) => e.distance.value),
+  )
+  const all = [distance.value, ...(distance.unit === 'm/yd' ? [distance.value * 0.9144] : []), ...stages]
+  return !all.some((mm) => Math.abs(mm / 1000 - (setup.distance ?? 0)) < 0.05)
+}
+
+/** A face is on nearly every range somewhere: one use in ten or fewer does not make a value likely. */
+const isRare = (uses: readonly boolean[]) => uses.length > 0 && uses.filter(Boolean).length <= uses.length / 10
+
+/** Nearly every event of the face is over a tenth nearer or farther: 25 yd are 25 m here. */
+function isFaceOfOtherDistance({ faceId = '', distance }: Setup, { faces }: FitCatalog): boolean {
+  const at = distance ?? 0
+  const events = findById(faces, faceId)?.events ?? []
+  return isRare(events.map((e) => Math.abs(e.distance.value / 1000 - at) <= at / 10))
+}
+
+/** Of the disciplines shot on the face that have rules, nearly every one asks for another cartridge. */
+function isFaceOfOtherCartridge(setup: Setup, catalog: FitCatalog): boolean {
+  const cartridge = findById(catalog.cartridges, setup.cartridgeId ?? '')
+  if (!cartridge) return false
+  const { disciplines, rules } = catalog
+  const shot = new Set(disciplines.filter((d) => d.targets.some((t) => t.faceId === setup.faceId)).map((d) => d.id))
+  return isRare(rules.flatMap((r) => r.disciplines.filter((id) => shot.has(id)).map(() => !excludes(r, cartridge))))
+}
+
+type Pair = readonly [SetupKey, SetupKey, (setup: Setup, catalog: FitCatalog) => boolean]
+
+/** What a discipline is shot with is in its rules. */
+const ruled: readonly Pair[] = [
+  ['disciplineId', 'cartridgeId', isOtherCartridge],
+  ['disciplineId', 'faceId', isOtherFace],
+  ['disciplineId', 'distance', isOtherDistance],
+]
+/** The face on a photo may be shot with anything, but is not likely to be: said of what was taken over from the group before. */
+const usual: readonly Pair[] = [
+  ['faceId', 'distance', isFaceOfOtherDistance],
+  ['faceId', 'cartridgeId', isFaceOfOtherCartridge],
+]
+
+/** Whether the value `key` of `setup` goes with none of the faces it may be on, or not with the rest. */
+function clashes(key: SetupKey, setup: Setup, catalog: FitCatalog, known: Known): boolean {
+  const { faceId, others = [], sessions, chosen = [] } = known
+  const isSeen = setup.faceId !== undefined && setup.faceId === faceId
+  const faces = isSeen ? [faceId, ...others] : [setup.faceId]
+  const isAgainst = ([a, b, differs]: Pair) =>
+    (a === key || b === key) &&
+    setup[a] !== undefined &&
+    setup[b] !== undefined &&
+    faces.every((id) => differs(id === undefined ? setup : { ...setup, faceId: id }, catalog))
+  const wasShot = ([a, b]: Pair) => sessions.some((s) => s.groups.some((g) => g[a] === setup[a] && g[b] === setup[b]))
+  const isUnusual = isSeen && !chosen.includes(key) && usual.some((pair) => isAgainst(pair) && !wasShot(pair))
+  return isUnusual || ruled.some(isAgainst)
+}
+
+/** The likeliest to be right first: what comes later has to fit it. */
+const order = ['faceId', 'cartridgeId', 'distance', 'disciplineId'] as const satisfies readonly SetupKey[]
+
+/** The part of `suggested` that goes with what is `set` and with each other: the face a photo shows comes first, then what the user has chosen, and values taken over give way to both. No discipline while the catalogue, which says what it is shot with, is not loaded. */
+export function fitting(suggested: Setup, set: Setup, catalog: FitCatalog | undefined, known: Known): Setup {
+  const { faceId } = suggested
+  const seen: Setup = faceId !== undefined && faceId === known.faceId ? { faceId } : {}
+  const add = (to: Setup, keys: readonly SetupKey[], besides: (kept: Setup) => Setup): Setup => {
+    const kept = { ...to }
+    for (const key of keys) {
+      const value = suggested[key]
+      if (value === undefined || key in kept || (key === 'disciplineId' && !catalog)) continue
+      if (!catalog || !clashes(key, { ...set, ...besides(kept), [key]: value }, catalog, known))
+        Object.assign(kept, { [key]: value })
+    }
+    return kept
+  }
+  // two values the user has chosen are both offered, whatever the rules say of them
+  const chosen = add(seen, known.chosen ?? [], () => seen)
+  return add(chosen, order, (kept) => kept)
+}
+
+/** What to suggest for `group`, or without one for the next group of `session`, in what earlier groups and sessions say. A face goes with the discipline that alone speaks for it. */
+export function suggestionsIn(
+  file: ShotbookFile,
+  session: Session,
+  group: Group | undefined,
+  // the disciplines are there before all of the catalogue is
+  {
+    disciplines,
+    catalog,
+  }: { disciplines: readonly SuggestedDiscipline[] | undefined; catalog: FitCatalog | undefined },
+): Suggested {
+  const read = (g: Group | undefined) => {
+    const from = suggestionSources(file, session, g, disciplines)
+    const all = offered(suggestionsFor(file, session, g, disciplines), g)
+    const chosen = setupKeys.filter((key) => from[key] === 'session')
+    const known = { faceId: g?.suggestedFaceId, sessions: file.sessions, chosen }
+    return { from, all, suggested: fitting(all, g ?? session, catalog, known) }
+  }
+  const { all, ...first } = read(group)
+  const { disciplineId } = all
+  if (!group || !catalog || disciplineId === undefined || first.suggested.disciplineId !== undefined) return first
+  // as if the discipline that does not fit was never said
+  const { from, suggested } = read({ ...group, leftOpen: [...(group.leftOpen ?? []), 'disciplineId'] })
+  const { faceId, ...rest } = suggested
+  const isOfIt = from.faceId === 'earlier' && !isOtherFace({ ...suggested, disciplineId }, catalog)
+  return { from, suggested: isOfIt ? rest : suggested }
+}
+
+/** {@link suggestionsIn} for the open file. */
+export function useSuggestions(): (session: Session, group?: Group) => Suggested {
+  const { file } = useBook()
+  const lists = { disciplines: useDisciplines(), catalog: useFitCatalog() }
+  return (session, group) => suggestionsIn(file, session, group, lists)
+}

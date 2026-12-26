@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'Jedna fotka papírového terče vám dá velikost skupiny.',
   steps: [
     {
-      text: 'Otevřete {nav.sessions} a klepněte na {camera.take} nebo {photo.choose}. Poprvé aplikace vysvětlí fotoaparát: klepněte na {continue} a pak ho povolte. Na počítači vyberte soubor s fotkou nebo ho přetáhněte na stránku.',
+      text: 'Otevřete {nav.sessions} a klepněte na {camera.take} nebo {photo.choose}. Poprvé aplikace vysvětlí fotoaparát: klepněte na {continue} a pak ho povolte. Na počítači vyberte soubor s fotkou nebo ho přetáhněte na stránku. Když vyberete více fotek, z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla pořízena.',
     },
     {
       text: 'Držte telefon rovně před terčem. Umístěte celý terč do obrysu a klepněte na kulaté tlačítko.',

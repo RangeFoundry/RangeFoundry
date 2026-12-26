@@ -32,7 +32,7 @@ export const numbers: Guide = {
     ],
   },
   trouble: [
-    '**Žádné úhly:** nahoře ve skupině nastavte {setup.distance}.',
+    '**Žádné úhly:** nahoře ve skupině nastavte {setup.distance}, nebo potvrďte návrh.',
     '**Rána, která se nemá počítat:** zaškrtněte u ní {shots.flyer}. Udělejte to, jen když víte, co se pokazilo.',
   ],
 }

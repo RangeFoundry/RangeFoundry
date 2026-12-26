@@ -36,7 +36,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { isBlocked, leaveUnasked, useAutosave } from './autosave.ts'
+import { detailsOf, isBlocked, leaveUnasked, useAutosave } from './autosave.ts'
 import { type Opened, openFile, readHandle, type SavedAs, sameFile, saveFile } from './file-io.ts'
 import { focusTitle } from './focus-title.ts'
 
@@ -71,6 +71,8 @@ export interface Book {
   ready: boolean
   /** Why the autosaved copy could not be read; autosave is off until the user opens a file or starts fresh. */
   loadProblems?: readonly string[] | undefined
+  /** The same for who looks into it: the fields of the format, or what the browser said. */
+  loadDetails?: string | undefined
   /** The text of that copy, when there is one that is no readable file. */
   unreadable?: string | undefined
   /** The opened file or stored copy, when this app does not keep all of it: nothing is written until the user goes on. */
@@ -91,8 +93,12 @@ export interface Book {
   storedAt: Date | undefined
   /** Why the last open or save of a file failed. */
   error?: string | undefined
+  /** The same for who looks into it, as in `loadDetails`. */
+  errorDetails?: string | undefined
   /** Holds sessions or changes not known to be in a file. */
   dirty: boolean
+  /** The sessions as they are now went into a download, which the browser does not say more of: the file may not exist. */
+  downloaded: boolean
   /** The file of all sessions, last opened or saved to; none after opening one session, which stays a file of its own. */
   fileName?: string | undefined
   /** Changes the file; `done` offers to undo that until the next change, for a few seconds. */
@@ -129,7 +135,7 @@ export function useBook(): Book {
 
 function problemsOf(error: unknown, t: Translate): string[] {
   if (error instanceof FileReaderError) return [t('reader.missing')]
-  return error instanceof ShotbookFileError ? error.problems.map(t.message) : [String(error)]
+  return error instanceof ShotbookFileError ? error.problems.map(t.message) : [t('file.failed')]
 }
 
 /** The working file, and the one before the last change while that can be undone. */
@@ -297,39 +303,42 @@ function useOpening(p: {
 function unreadCopy(
   error: unknown,
   t: Translate,
-): Partial<Pick<Book, 'loadProblems' | 'unreadable' | 'notStored' | 'partMissing'>> {
+): Partial<Pick<Book, 'loadProblems' | 'loadDetails' | 'unreadable' | 'notStored' | 'partMissing'>> {
   if (error === undefined) return {}
   if (error instanceof FileReaderError)
     return { loadProblems: problemsOf(error, t), partMissing: true, notStored: t('reader.stored') }
   const unreadable = error instanceof ShotbookFileError ? error.text : undefined
-  return { loadProblems: problemsOf(error, t), unreadable, notStored: t('save.unreadable') }
+  const loadDetails = detailsOf(error)
+  return { loadProblems: problemsOf(error, t), loadDetails, unreadable, notStored: t('save.unreadable') }
 }
 
-/** Writes files one can save to; `saving` until each is written, refused or cancelled. */
+/** Writes files one can save to; `saving` until each is written, refused or cancelled. Of a download nobody knows more than that it began: `downloads` holds what went into the last one. */
 function useWriting(setFailure: (failure: Failure) => void) {
   const t = useText()
   const [running, setRunning] = useState(0)
+  const [downloads, setDownloads] = useState<ShotbookFile>()
   const write = async (what: ShotbookFile, to: SavedAs | undefined, onWritten: (to: SavedAs) => Promise<void>) => {
     // what is said after this save is about it, also when the user cancels it
     setFailure(undefined)
     setRunning((n) => n + 1)
     try {
       const saved = await saveFile(what, to, t('file.kind'))
-      if (saved) await onWritten(saved)
+      if (saved && !saved.handle) setDownloads(what)
+      else if (saved) await onWritten(saved)
     } catch (e) {
       setFailure({ what: 'file.notSaved', error: e })
     }
     setRunning((n) => n - 1)
   }
-  return { write, saving: running > 0 }
+  return { write, saving: running > 0, downloads }
 }
 
-/** Asks before the page is left while work is `unsaved` and the part that stores it is not there; the way to reload without that question. */
-function useLeaving(unsaved: boolean): Book['reload'] {
+/** Asks before the page is left while work is `unsaved` and the browser did not store it, or the part that does is not there; the way to reload without that question. */
+function useLeaving(unsaved: boolean, isStored: boolean): Book['reload'] {
   const leaving = useRef(false)
   const onLeave = useEffectEvent((e: BeforeUnloadEvent) => {
     // once the part is loaded, a save takes a few ms
-    if (unsaved && !fileReader() && !leaving.current) e.preventDefault()
+    if (unsaved && !(isStored && fileReader()) && !leaving.current) e.preventDefault()
   })
   useEffect(() => {
     const listener = (e: BeforeUnloadEvent) => onLeave(e)
@@ -382,6 +391,12 @@ function useStored(p: {
   }, [autosave, loaded, addStored, setInFile, setOld, setLoadError, willFail])
 }
 
+/** What went wrong in plain words, and the technical part apart. */
+const failureTexts = (failure: Failure | undefined, t: Translate): Pick<Book, 'error' | 'errorDetails'> => ({
+  error: failure && t(failure.what, { problems: problemsOf(failure.error, t).join(' ') }),
+  errorDetails: failure && detailsOf(failure.error),
+})
+
 /** Holds the working file and saves it to `store` at each change. */
 export function BookProvider({ children, store }: { children: ReactNode; store?: AutosaveStore }): ReactElement {
   const t = useText()
@@ -430,8 +445,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
 
   const dirty = file !== inFile
   const unread = unreadCopy(loadError, t)
-  const unsaved = dirty && !isEmptyFile(file)
-  const reload = useLeaving(unsaved)
+  const reload = useLeaving(dirty && !isEmptyFile(file), (unread.notStored ?? storing.notStored) === undefined)
   const { onWritten, ...opening } = useOpening({
     file,
     loses: (dirty && file.sessions.length > 0) || loadError !== undefined,
@@ -442,7 +456,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     setOld,
     setFailure,
   })
-  const { write, saving } = useWriting(setFailure)
+  const { write, saving, downloads } = useWriting(setFailure)
   /** Something else than the list on the screen is in `to` now. */
   const onOther = async (to: SavedAs) => {
     if (await sameFile(list.current.opened, to)) setInFile(undefined)
@@ -466,11 +480,12 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
   const actions = { update: change, undo, saveSession, startFresh, reload, acceptLosses: () => setOld(undefined) }
   const book: Book = {
     ...state,
+    downloaded: file === downloads,
     ...actions,
     ...opening,
     // nothing is written before the user knows what is lost
     save: async () => (old ? undefined : save()),
-    error: failure && t(failure.what, { problems: problemsOf(failure.error, t).join(' ') }),
+    ...failureTexts(failure, t),
     ...storing,
     ...unread,
   }

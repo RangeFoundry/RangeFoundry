@@ -4,7 +4,7 @@ import { type Searchable, search } from '@rangefoundry/range-catalog'
 import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
 import { Sheet } from './Sheet.tsx'
 import { useText } from './text.ts'
-import { ValueButton } from './ValueButton.tsx'
+import { ValueButton, type ValueButtonProps } from './ValueButton.tsx'
 
 /** A catalogue record to pick. */
 export interface Choice extends Searchable {
@@ -21,7 +21,7 @@ export interface ChoiceSection {
   note?: string | undefined
 }
 
-export interface CatalogPickerProps {
+export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'> {
   label: string
   /** The records to pick from; undefined while they load. */
   records: readonly Choice[] | undefined
@@ -316,6 +316,8 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
           label={label}
           value={records ? nameOf(value) : t(props.failed ? 'loading.failed' : 'loading.shown')}
           suggestion={nameOf(suggestion)}
+          mark={props.mark}
+          id={props.id}
           // a long name of a target face is told from the next one by its end
           twoLines
           onConfirm={() => suggestion !== undefined && onConfirm(suggestion)}

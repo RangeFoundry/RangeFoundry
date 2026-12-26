@@ -1,4 +1,4 @@
-import { Box, Button, Group } from '@mantine/core'
+import { Box, Button, Group, VisuallyHidden } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import {
   type CSSProperties,
@@ -11,6 +11,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react'
@@ -130,6 +131,13 @@ const arrows: Readonly<Record<string, [number, number]>> = {
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
+}
+
+/** How many marks on a key takes the focus; undefined for another key. */
+function goneBy(key: string): number | undefined {
+  if (key === 'Home') return Number.NEGATIVE_INFINITY
+  if (key === 'End') return Number.POSITIVE_INFINITY
+  return arrows[key] && Math.sign(arrows[key][0] + arrows[key][1])
 }
 
 /** A pointer on the photo, client px. */
@@ -444,12 +452,14 @@ const drawnR = (m: PhotoMark, view: PhotoWindow) => Math.max(m.r, markSize(view)
 /** The radius of a mark in the loupe: nearly always that of its hole. */
 const loupeR = (m: PhotoMark, view: PhotoWindow) => Math.max(m.r, markSize(view) / loupeZoom)
 
-/** One mark: a focusable button; arrows move it (Shift: ten steps), Delete removes it, Enter selects it. */
+/** One mark: a focusable button with the keys of a shot on the target: the arrows, Home and End go to another, Alt and an arrow moves it (Shift: ten steps), Delete removes it, Enter selects it. */
 function Mark(props: {
   mark: PhotoMark
   view: PhotoWindow
   selected: boolean
   onSelect: () => void
+  /** The focus goes `by` so many marks on. */
+  onGo: (by: number) => void
   onMove: (p: PhotoPoint) => void
   onDelete: () => void
   onFocus: () => void
@@ -457,10 +467,14 @@ function Mark(props: {
   const { mark: m, view, selected } = props
   const r = drawnR(m, view)
   const keys = (e: KeyboardEvent) => {
-    if (isBrowserKey(e)) return
     const step = (view.w / 400) * (e.shiftKey ? 10 : 1)
     const arrow = arrows[e.key]
-    if (arrow) props.onMove({ x: m.x + arrow[0] * step, y: m.y + arrow[1] * step })
+    const by = goneBy(e.key)
+    // also keeps Alt+Left from going back a page
+    if (arrow && e.altKey && !e.ctrlKey && !e.metaKey)
+      props.onMove({ x: m.x + arrow[0] * step, y: m.y + arrow[1] * step })
+    else if (isBrowserKey(e)) return
+    else if (by !== undefined) props.onGo(by)
     else if (['Delete', 'Backspace', 'Enter', ' '].includes(e.key)) {
       // a held key acts once
       if (!e.repeat) (e.key === 'Enter' || e.key === ' ' ? props.onSelect : props.onDelete)()
@@ -678,11 +692,13 @@ interface MarksProps extends Pick<GestureProps, 'size' | 'marks' | 'mode' | 'sel
   onSelect: PhotoViewProps['onSelect']
   onMove: PhotoViewProps['onMove']
   onDelete: (ids: readonly string[]) => void
+  /** Gives the mark the focus. */
+  onGo: (id: string) => void
 }
 
 /** The marks as buttons on the photo, and the box of Delete. */
 function Marks(props: MarksProps): ReactElement {
-  const { size, marks, mode, selected, view, setView, box, onSelect, onMove, onDelete } = props
+  const { size, marks, mode, selected, view, setView, box, onSelect, onMove, onDelete, onGo } = props
   const boxed = new Set(box && inBox(marks, box))
   return (
     <>
@@ -693,6 +709,10 @@ function Marks(props: MarksProps): ReactElement {
           view={view}
           selected={m.id === selected || boxed.has(i)}
           onSelect={() => (mode === 'delete' ? onDelete([m.id]) : onSelect(m.id === selected ? undefined : m.id))}
+          onGo={(by) => {
+            const to = marks[Math.min(Math.max(i + by, 0), marks.length - 1)]
+            if (to) onGo(to.id)
+          }}
           onMove={(p) => {
             const to = onPhotoArea(p, size)
             onMove(m.id, to, true)
@@ -711,6 +731,7 @@ function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivE
   const { label, src, size: photo, frame: size, marks, mode = 'add', fills = false, onSelect, onPlace, onMove } = props
   // a tap moves the selected mark, so one that is gone must not stay selected
   const selected = marks.find((m) => m.id === props.selected)?.id
+  const t = useText()
   const svg = useRef<SVGSVGElement>(null)
   const { view, setView } = usePhotoWindow(size, props.fitTo)
   const place = usePlacing(svg, marks, onPlace)
@@ -733,6 +754,7 @@ function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivE
     onDelete,
   })
   const [byKey, setByKey] = useState(false)
+  const hint = useId()
   const isWhole = view.w >= size.width
   const shown = marks.map((m) => (dragged?.id === m.id ? dragged : m))
   const picture = <image href={src} x={left} y={top} width={photo.width} height={photo.height} />
@@ -750,6 +772,7 @@ function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivE
           data-autofocus
           role="group"
           aria-label={label}
+          aria-describedby={marks.length > 0 ? hint : undefined}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusable to pan by keyboard
           tabIndex={0}
           viewBox={`${view.x} ${view.y} ${view.w} ${windowHeight(view, size)}`}
@@ -768,11 +791,16 @@ function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivE
             <image href={src} width={photo.width} height={photo.height} />
             <Drawings outlines={props.outlines} regions={props.regions} unit={view.w / 26} />
           </g>
-          <Marks {...{ size, mode, selected, view, setView, box, onSelect, onMove, onDelete }} marks={shown} />
+          <Marks
+            {...{ size, mode, selected, view, setView, box, onSelect, onMove, onDelete }}
+            marks={shown}
+            onGo={(id) => focusMark(svg.current, id)}
+          />
           {covered && <PhotoLoupe covered={covered} photo={picture} marks={shown} view={view} />}
         </svg>
         {props.over}
       </Box>
+      <VisuallyHidden id={hint}>{t('photo.keys')}</VisuallyHidden>
       <Tools
         zoom={(by) => setView((v) => zoomed(v, size, by, marks.find((m) => m.id === selected) ?? middleOf(v, size)))}
         whole={() => setView(() => wholePhoto(size))}

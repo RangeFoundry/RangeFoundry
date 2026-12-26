@@ -55,8 +55,8 @@ for (const [what, all] of [
     const download = page.waitForEvent('download')
     await banner(page).getByRole('button', { name: 'Save to a file' }).click()
     expect(JSON.parse(readFileSync(await (await download).path(), 'utf8')).sessions[0].place).toBe('Blocked')
-    // a file holds this state, and the next change is in none again
-    await expect(banner(page)).toContainText('Saved to')
+    // a file may hold this state, and the next change is in none again
+    await expect(banner(page)).toContainText('Download started')
     await typeShots(page, ['3', '0'])
     await expect(banner(page)).toContainText('Not saved')
     expect(errors).toEqual([])

@@ -223,6 +223,10 @@ describe('TargetOptions', () => {
     expect(screen.getByRole('checkbox', { name: /^CEP/, checked: true })).toBeTruthy()
     await userEvent.click(screen.getByRole('checkbox', { name: /^Extreme spread ?50\.00\smm$/, checked: false }))
     expect(onToggle.mock.calls).toEqual([['extremeSpread']])
+    // no width and height: it lies as the group does
+    expect(screen.getByRole('checkbox', { name: /^1 SD/ }).textContent).toMatch(
+      /^1 SD ?long \d+\.\d\d, short \d+\.\d\d\smm$/,
+    )
     expect(screen.queryByText(/39 of 100/)).toBeNull()
     rerender(<TargetOptions {...props} show={['sd2']} />)
     expect(screen.getByText(/39 of 100/)).toBeTruthy()

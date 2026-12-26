@@ -21,8 +21,8 @@ export function newId(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
-/** A session of today, with no groups. */
-export const newSession = (id: string): Session => ({ id, date: today(), groups: [] })
+/** A session of `date`, with no groups. */
+export const newSession = (id: string, date: string = today()): Session => ({ id, date, groups: [] })
 
 /** An empty group, aimed at the face centre. */
 export const newGroup = (id: string, name: string): Group => ({

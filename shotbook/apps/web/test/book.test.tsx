@@ -87,14 +87,13 @@ describe('BookProvider', () => {
 
   it('never saves over a stored copy it could not read, until the user starts fresh', async () => {
     const store = storeWith(
-      new ShotbookFileError([
-        message('file.badField', { path: 'sessions[0].date', detail: 'expected a date as YYYY-MM-DD' }),
-      ]),
+      new ShotbookFileError([message('file.badField')], undefined, ['sessions[0].date: expected a date as YYYY-MM-DD']),
     )
     const { result } = renderHook(useBook, withStore(store))
     await waitFor(() =>
-      expect(result.current.loadProblems).toEqual(['sessions[0].date: expected a date as YYYY-MM-DD']),
+      expect(result.current.loadProblems).toEqual(['a value is missing or wrong. The data may be damaged.']),
     )
+    expect(result.current.loadDetails).toBe('sessions[0].date: expected a date as YYYY-MM-DD')
     act(() => result.current.update(addSession))
     await new Promise((r) => setTimeout(r, 400))
     expect(store.save).not.toHaveBeenCalled()
@@ -344,7 +343,8 @@ describe('BookProvider when the storage cannot be read', () => {
     const store = storeWith(new DOMException('Internal error', 'UnknownError'))
     const book = await bookOn(store)
     act(() => book.current.update(addSession))
-    expect(book.current.loadProblems).toEqual(['UnknownError: Internal error'])
+    expect(book.current.loadProblems).toEqual(['the browser could not read or write it.'])
+    expect(book.current.loadDetails).toBe('UnknownError: Internal error')
     expect(book.current.notStored).toBeDefined()
     expect(store.save).not.toHaveBeenCalled()
   })
@@ -735,7 +735,7 @@ describe('BookProvider while a file is still being saved', () => {
       false,
     ])
     expect(book.current.saving).toBe(false)
-    expect(book.current.error ?? '').toMatch(says)
+    expect([book.current.error, book.current.errorDetails].filter(Boolean).join(' ')).toMatch(says)
     const mine = files['mine.json']
     act(() => book.current.update(addSession))
     await act(() => book.current.save())
@@ -919,6 +919,19 @@ describe('BookProvider saves one session', () => {
   })
 })
 
+describe('BookProvider with a download', () => {
+  it('does not count the sessions as saved: nobody knows whether the file exists', async () => {
+    const book = await bookOn(storeWith(undefined))
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:', revokeObjectURL: () => undefined })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    act(() => book.current.update(addSession))
+    await act(() => book.current.save())
+    expect([book.current.downloaded, book.current.dirty, book.current.fileName]).toEqual([true, true, undefined])
+    act(() => book.current.update(addSession))
+    expect(book.current.downloaded).toBe(false)
+  })
+})
+
 describe('BookProvider undoes', () => {
   it('only the last change, for a few seconds', async () => {
     const done = { text: 'Done.', action: 'Undo', focus: () => {} }
@@ -945,6 +958,8 @@ describe('BookProvider while a save is under way', () => {
     const { promise, resolve } = Promise.withResolvers<undefined>()
     const store = storeWith(undefined)
     store.save.mockReturnValue(promise)
+    // the books of the tests before listen too
+    cleanup()
     const book = await bookOn(store)
     expect(leaves()).toBe(true)
     act(() => book.current.update(addSession))
@@ -956,11 +971,16 @@ describe('BookProvider while a save is under way', () => {
     resolve(undefined)
     await waitFor(() => expect(book.current.savingSince).toBeUndefined())
     expect(leaves()).toBe(true)
-    // a failed save has ended too: the header says so
+  })
+
+  it('asks before the page is left as long as the browser did not store the changes', async () => {
+    const store = storeWith(undefined)
+    cleanup()
+    const book = await bookOn(store)
     store.save.mockImplementation(quota)
     act(() => book.current.update(addSession))
     await waitFor(() => expect(book.current.notStored).toBeDefined())
-    expect(leaves()).toBe(true)
+    expect(leaves()).toBe(false)
   })
 })
 

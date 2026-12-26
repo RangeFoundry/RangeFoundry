@@ -1,5 +1,6 @@
 import { NativeSelect, SimpleGrid, Stack, Table, Text } from '@mantine/core'
 import type { Cartridge } from '@rangefoundry/range-catalog'
+import { addEnglish, enCartridge } from '@rangefoundry/shotbook-texts'
 import { greek } from '@rangefoundry/svg-drawings'
 import { type Figure, recordFigures, type SpecValue } from '@rangefoundry/svg-drawings/cartridge'
 import { type PointerEvent, type ReactElement, useMemo, useState } from 'react'
@@ -7,6 +8,8 @@ import { CartridgeDrawing, SimpleOutline } from './CartridgeDrawing.tsx'
 import { drawable } from './cartridge-sheet.ts'
 import { type Display, shown, shownAngle } from './format.ts'
 import { useText } from './text.ts'
+
+addEnglish(enCartridge)
 
 /** The symbols of the C.I.P. sheets in reading order, head to bullet, and what each stands for; the lower case ones are a shotshell's. */
 const meanings = {

@@ -52,6 +52,12 @@ const jpeg = (buffer: Buffer, name: string): PhotoFile => ({ name, mimeType: 'im
 export const facePhoto = async (): Promise<PhotoFile> =>
   jpeg(await drawn().jpeg({ quality: 90 }).toBuffer(), 'face.jpg')
 
+/** The same photo called `name`, with the time it was taken, "2026:08:03 14:05:09", and the place. */
+export const takenPhoto = async (name: string, time: string): Promise<PhotoFile> => {
+  const exif = { IFD2: { DateTimeOriginal: time }, IFD3: { GPSLatitude: '51/1 30/1 0/1', GPSLatitudeRef: 'N' } }
+  return jpeg(await drawn().withExif(exif).jpeg({ quality: 90 }).toBuffer(), name)
+}
+
 /** The same photo with too little light. */
 export const darkPhoto = async (): Promise<PhotoFile> =>
   jpeg(await drawn().linear(0.3).jpeg({ quality: 90 }).toBuffer(), 'dark.jpg')

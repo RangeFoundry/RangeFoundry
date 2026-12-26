@@ -22,6 +22,12 @@ export async function start(page: Page): Promise<void> {
 /** The time a person takes to read a question. Its window drops a click before that where the button that opened it was, as the second one of a double tap. */
 export const readQuestion = (page: Page): Promise<void> => page.waitForTimeout(600)
 
+/** The answer that a new face for shots of a photo gets: the face changes, the shots stay where they are. */
+export async function keepPlaces(page: Page): Promise<void> {
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Change face, keep the places' }).click()
+}
+
 /** Goes on from the notice of what the app does not keep of an old file. */
 export async function acceptLosses(page: Page): Promise<void> {
   const notice = page.getByRole('dialog', { name: 'Some details are not kept' })
@@ -30,6 +36,15 @@ export async function acceptLosses(page: Page): Promise<void> {
   await expect(notice).toBeHidden()
   // Continue starts the save, and a reload at once would cut it off
   await page.waitForTimeout(300)
+}
+
+/** Opens `path` in place of the sessions of the browser, of which a download may have failed. */
+export async function replaceWith(page: Page, path: string): Promise<void> {
+  await openFile(page, path)
+  await page
+    .getByRole('dialog', { name: 'Replace the sessions on this device?' })
+    .getByRole('button', { name: 'Open and replace' })
+    .click()
 }
 
 /** Opens `path`, an old file with velocities on its shots like the fixture, and goes on from the notice. */

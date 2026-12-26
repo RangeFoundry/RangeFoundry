@@ -89,7 +89,7 @@ export function download(data: string | ArrayBuffer, name: string, type = 'appli
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
 }
 
-/** Writes `file` to `handle`, or to a file the user names, or downloads it; the name it was saved as, undefined when cancelled. `kind` names the files in the dialog of the system. */
+/** Writes `file` to `handle`, or to a file the user names, or starts a download, of which nobody tells whether it arrives; the name it was saved as, with a handle where it was written, undefined when cancelled. `kind` names the files in the dialog of the system. */
 export async function saveFile(
   file: ShotbookFile,
   opened: SavedAs | undefined,

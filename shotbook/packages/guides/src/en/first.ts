@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'One photo of your paper target gives you the size of your group.',
   steps: [
     {
-      text: 'Open {nav.sessions} and tap {camera.take} or {photo.choose}. The first time, the app explains the camera: tap {continue}, then allow it. On a computer, choose a photo file or drop it on the page.',
+      text: 'Open {nav.sessions} and tap {camera.take} or {photo.choose}. The first time, the app explains the camera: tap {continue}, then allow it. On a computer, choose a photo file or drop it on the page. Choose several photos, and each becomes a group of its own, in the session of the day it was taken.',
     },
     {
       text: 'Hold the phone straight in front of the target. Fit the whole target into the outline and tap the round button.',

@@ -3,7 +3,7 @@ import { Button, Stack, Textarea } from '@mantine/core'
 import { type Display, twoReadings, useText } from '@rangefoundry/range-ui'
 import type { Reading } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
-import { readVelocityList } from '@rangefoundry/velocity-import'
+import { readVelocityList, velocityRanges } from '@rangefoundry/velocity-import'
 import { type ReactElement, useRef, useState } from 'react'
 import { useLeaving } from './leaving.ts'
 import { Confirm } from './ui.tsx'
@@ -18,7 +18,9 @@ export function useVelocityEntry(
   const [focused, setFocused] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
   const unit = display.units.velocity
-  const { values, unread, unended } = readVelocityList(text, display.language, unit.symbol === 'ft/s' ? 'ft/s' : 'm/s')
+  const symbol = unit.symbol === 'ft/s' ? 'ft/s' : 'm/s'
+  const { values, unread, unended } = readVelocityList(text, display.language, symbol)
+  const [low, high] = velocityRanges[symbol]
   const add = () => {
     onAdd(values.map((v) => ({ velocity: si(unit.toSi(v)) })))
     setText('')
@@ -40,10 +42,10 @@ export function useVelocityEntry(
         description={t('velocities.hint')}
         error={
           unread !== undefined &&
-          // the last word may still be being typed
+          // the last word may become one while it is typed
           !(focused && unended) &&
           (twoReadings(unread, display.language, t) ??
-            t('velocities.unread', { text: unread.slice(0, 40), unit: unit.symbol }))
+            t('velocities.unread', { text: unread.slice(0, 40), low, high, unit: symbol }))
         }
         autosize
         minRows={1}

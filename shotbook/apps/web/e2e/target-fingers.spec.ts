@@ -7,7 +7,8 @@ const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/ 
 const target = (page: Page) => page.getByRole('group', { name: /^Target: / })
 const shots = (page: Page) => target(page).getByRole('button', { name: /^Shot \d/ })
 const loupe = (page: Page) => target(page).locator('[data-loupe]')
-const whole = (page: Page) => page.getByRole('button', { name: 'Whole target' })
+/** The button between the whole target and the shots; it names what it does next. */
+const whole = (page: Page) => page.getByRole('button', { name: /^(Whole target|Zoom to shots)$/ })
 const viewBox = (page: Page) => target(page).getAttribute('viewBox')
 async function openTarget(page: Page): Promise<void> {
   await start(page)
@@ -16,7 +17,7 @@ async function openTarget(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   await expect(rows(page)).toHaveCount(5)
   await chooseTool(page, 'Add')
-  await expect(page.getByRole('button', { name: 'Whole target' })).toBeVisible()
+  await expect(whole(page)).toBeVisible()
   await target(page).scrollIntoViewIfNeeded()
   // the group was opened by a tap where a shot is now: a tap at once would be the second of a double tap
   await page.waitForTimeout(400)
@@ -122,11 +123,10 @@ for (const engine of ['', ' @webkit'])
       expect(Math.hypot(placed.x - finger.x, placed.y - finger.y), `${px} px beside it`).toBeLessThan(0.75)
       await page.waitForTimeout(400)
     }
-    // right on the hole opens it
+    // and right on the hole, as two bullets go through one
     await middle()
     await tap(await middleOf(shots(page).last()))
-    await expect(page.getByRole('dialog', { name: `Shot ${count}` })).toBeVisible()
-    await page.keyboard.press('Escape')
+    await expect(shots(page)).toHaveCount(++count)
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
@@ -240,6 +240,26 @@ test('a finger that drifts after a rest sets the shot at the cross; one held whi
   }
 })
 
+test('a finger that rests on a shot sets a second one there; without a pointer the shot opens', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'desktop', 'a finger')
+  await openTarget(page)
+  const { x: clientX, y: clientY } = await middleOf(shots(page).first())
+  await shots(page).first().dispatchEvent('click', { clientX, clientY })
+  await expect(page.getByRole('dialog', { name: 'Shot 1' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const touch = await fingersOf(page)
+  await touch('touchStart', [await middleOf(shots(page).first())])
+  await expect(loupe(page)).toBeVisible()
+  await touch('touchEnd', [])
+  await expect(rows(page)).toHaveCount(6)
+  // longer than a click takes
+  await page.waitForTimeout(700)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 /** Where `item` stands once it has stopped moving. */
 async function restingBox(item: Locator) {
   let box = await item.boundingBox()
@@ -265,6 +285,8 @@ for (const [name, size, item] of [
     test.skip(info.project.name === 'desktop', 'a finger')
     await page.setViewportSize(size)
     await openTarget(page)
+    // in Add it sets a second shot there
+    await chooseTool(page, 'Move')
     const names = () => shots(page).evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')))
     const before = await names()
     const editor = page.getByRole('dialog')
@@ -294,8 +316,8 @@ for (const [name, size, item] of [
     expect(over(at)).toBe(true)
 
     await touch('touchStart', [at])
-    await expect(loupe(page)).toBeVisible()
-    // the cross stays on the shot, whose mark is about 3 px in radius on its side
+    // longer than a tap
+    await page.waitForTimeout(400)
     await touch('touchMove', [{ x: at.x + 2, y: at.y }])
     await touch('touchEnd', [])
     // longer than a click takes, and than the editor takes to close
@@ -375,7 +397,7 @@ test('a second finger beside the target drops what the first one began', async (
       .evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')))
   for (const mode of ['Add', 'Move', 'Delete', 'Set aim'] as const) {
     await chooseTool(page, mode)
-    const below = page.getByRole('button', { name: 'Whole target' })
+    const below = whole(page)
     await below.scrollIntoViewIfNeeded()
     const before = await names()
     const second = await middleOf(below)

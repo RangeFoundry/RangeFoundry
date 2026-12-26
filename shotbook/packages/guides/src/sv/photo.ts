@@ -34,7 +34,8 @@ export const photo: Guide = {
   ],
   trouble: [
     '**Träffar som rör vid varandra** kan dela på en cirkel eller sakna en. Tryck på {photo.scaleAndHoles}, skriv antalet skott och tryck på {photo.searchAgain}. En ny sökning behåller de markeringar du har placerat, flyttat eller bekräftat.',
-    '**Vissa tavlor har samma ringar i en annan storlek.** Tryck på {setup.face} och sedan på den du sköt på.',
+    '**Två skott genom samma hål:** tryck på cirkeln runt den träffen och sedan på {photo.markAgain}.',
+    '**Vissa tavlor har samma ringar i en annan storlek.** Tryck på {setup.face} och sedan på den du sköt på. Om skotten redan är sparade frågar appen om de ska mätas igen på sitt foto.',
     '**Det första fotot tar lång tid:** appen laddar sin träffsökning en gång, ungefär 16 MB. Sedan fungerar foton även utan anslutning.',
   ],
 }

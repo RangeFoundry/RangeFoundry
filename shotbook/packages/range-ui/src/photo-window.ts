@@ -119,17 +119,20 @@ export const inBox = (items: readonly PhotoPoint[], { from, to }: DragBox): numb
     return inside ? [i] : []
   })
 
-/** The photo with room beside it, so that it has the shape of the area it is shown in; `left` and `top`: where the photo lies. The room above and below it is all below, where the buttons are. */
+/** The photo with room beside it, so that it has the shape of the area it is shown in; `left` and `top`: where the photo lies. The room above and below it is all below, where the buttons are: always some, so that every hole can be moved clear of them. */
 export interface PhotoFrame extends PhotoSize {
   left: number
   top: number
 }
 
+/** What the buttons on the photo cover at its lower edge, screen px. */
+const buttons = 60
+
 /** The frame of `photo` for `area` (screen px); the photo itself while the area has no size. */
 export function framed(photo: PhotoSize, area?: PhotoSize): PhotoFrame {
   if (!area || !(area.width > 0 && area.height > 0)) return { ...photo, left: 0, top: 0 }
   const shape = area.width / area.height
-  const width = Math.max(photo.width, photo.height * shape)
+  const width = Math.max(photo.width, photo.height * shape * (area.height / Math.max(area.height - buttons, 1)))
   const height = width / shape
   return { width, height, left: (width - photo.width) / 2, top: 0 }
 }

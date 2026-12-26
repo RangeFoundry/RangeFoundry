@@ -10,6 +10,7 @@ const stored: SaveState = {
   holdsWork: true,
   fileName: undefined,
   dirty: true,
+  downloaded: false,
 }
 const inFile = { fileName: 'a.json', dirty: false }
 const changed = { fileName: 'a.json', dirty: true }
@@ -23,6 +24,8 @@ describe('saveStatusOf', () => {
     ['stored', {}, 'stored'],
     ['stored and in a file', inFile, 'savedTo'],
     ['stored and changed since the file', changed, 'changedSince'],
+    ['stored, and a download was started', { downloaded: true }, 'downloaded'],
+    ['not stored, but a download was started', { failed: true, downloaded: true }, 'downloaded'],
     ['a save began just now', { savingSince: 901 }, 'stored'],
     ['the first session is being stored', { savingSince: 901, holdsWork: false }, 'none'],
     ['a save takes long', { savingSince: 900 }, 'saving'],
