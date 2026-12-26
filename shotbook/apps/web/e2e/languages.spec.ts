@@ -159,6 +159,8 @@ const cutOff = (page: Page, within = 'body'): Promise<string[]> =>
           if (e.closest('.stats-strip-cells') && e.nextElementSibling?.textContent === '–') return false
           // a picked name ends with an ellipsis where it is too long
           if (getComputedStyle(e).textOverflow === 'ellipsis' && known.includes(e.textContent ?? '')) return false
+          // the label of a field reaches into the one beside it
+          if (e.matches('.mantine-InputWrapper-root') && e.scrollWidth > e.clientWidth + 1) return true
           const clips = getComputedStyle(e).overflowX !== 'visible' && getComputedStyle(e).overflowX !== 'auto'
           return (clips && e.scrollWidth > e.clientWidth + 1) || e.getBoundingClientRect().right > innerWidth + 1
         })
@@ -362,15 +364,17 @@ async function showTarget(walk: Walk): Promise<void> {
   await press(walk, t('mode.add'))
 }
 
-/** The narrowest phone shows each word of the photo's screen, and nothing of it is wider than the screen. */
+/** Narrow phones show each word of the photo's screen, and nothing of it is wider than the screen. */
 async function checkPhotoNarrow({ page }: Walk): Promise<void> {
   const size = page.viewportSize()
   if (!size || size.width >= 600) return
-  await page.setViewportSize({ width: 320, height: size.height })
-  await expect
-    .configure({ soft: true })
-    .poll(() => cutOff(page, '.photo-check'), 'the photo at 320 px')
-    .toEqual([])
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: size.height })
+    await expect
+      .configure({ soft: true })
+      .poll(() => cutOff(page, '.photo-check'), `the photo at ${width} px`)
+      .toEqual([])
+  }
   await page.setViewportSize(size)
 }
 

@@ -835,7 +835,8 @@ export const de: Texts = {
   'import.binary':
     'Tabellen (XLS, XLSX) und FIT-Dateien können nicht gelesen werden. Exportiere eine CSV-Datei, oder kopiere die Spalte mit den Geschwindigkeiten und füge sie hier ein.',
 
-  'photo.diameter': 'Geschossdurchmesser',
+  // may break there: beside the next field a phone has less room than the word needs
+  'photo.diameter': 'Geschoss\u00addurchmesser',
   'photo.intro':
     'Fotografiere gerade von vorn, mit der ganzen Scheibe im Bild oder einer Strecke, die du kennst, etwa den Rändern des Papiers. Die App markiert die Schusslöcher, die sie findet; du prüfst und berichtigst sie, bevor etwas gespeichert wird.',
   'photo.howTo': 'So gelingt ein gutes Foto',

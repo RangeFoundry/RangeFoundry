@@ -40,6 +40,8 @@ export interface StepperProps {
   display: Display
   /** As typed, with either decimal mark: `readNumber` reads it. */
   value: string
+  /** The number `value` stands for, where that may hold more than `readNumber` reads. */
+  read?: number | undefined
   onChange: (text: string) => void
   /** What a tap on minus or plus, or an arrow key, changes. */
   step: number
@@ -70,7 +72,7 @@ export function Stepper(props: StepperProps): ReactElement {
   const t = useText()
   const { language } = display
   const go = (by: number) => {
-    const x = readNumber(value, language)
+    const x = props.read ?? readNumber(value, language)
     if (x === undefined && value.trim() !== '') return
     const next = x === undefined ? startValue : stepped(x, by, min, max)
     if (next !== x) onChange(plainNumber(rounded(next, digits), language))

@@ -10,6 +10,7 @@ import {
   openOldFile,
   openValues,
   pick,
+  readQuestion,
   saveFile,
   start,
   startSession,
@@ -26,7 +27,7 @@ async function savedSession(page: Page) {
   return JSON.parse(await saveFile(page)).sessions[0]
 }
 
-test('an ambiguous distance is asked about, and closing the picker sets none', async ({ page }) => {
+test('an ambiguous distance is asked about, and to discard it sets none', async ({ page }) => {
   await newSession(page)
   await fillPlace(page, 'North range')
   await openDetails(page, 'next')
@@ -37,6 +38,8 @@ test('an ambiguous distance is asked about, and closing the picker sets none', a
   await expect(page.getByText('Type 1000 or 1.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Set', exact: true })).toBeDisabled()
   await page.keyboard.press('Escape')
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Discard value' }).click()
   await expect(typed).toHaveCount(0)
   await closeDetails(page)
   expect(await savedSession(page)).not.toHaveProperty('distance')

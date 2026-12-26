@@ -15,7 +15,7 @@ import {
   Title,
 } from '@mantine/core'
 import { formatQuantity, plainNumber, type Quantity } from '@rangefoundry/locale-format'
-import { dropClick, readNumber, twoReadings, useClosedByBack, useSecondTap, useText } from '@rangefoundry/range-ui'
+import { dropClick, readNumber, twoReadings, useSecondTap, useText, useWindow } from '@rangefoundry/range-ui'
 import { isEmptyFile } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { createLink, type LinkComponent } from '@tanstack/react-router'
@@ -180,8 +180,7 @@ export function UnitField(props: {
 
 /** A dialog with a question, its `text` and its buttons. It may open where another one was just answered: it takes neither the second click of a double click nor a key still held. */
 export function Question({ text, children, ...modal }: { text: ReactNode } & ModalProps): ReactElement {
-  // one that waits for an answer lets Back leave the screen under it
-  useClosedByBack(modal.opened && modal.closeOnEscape !== false, modal.onClose)
+  const { zIndex } = useWindow(modal.opened, modal.onClose, modal.closeOnEscape === false)
   const dropSecond = useSecondTap(modal.opened)
   // the Escape that closes a sheet and so asks would reach this window too, and close it again
   const [listening, setListening] = useState(false)
@@ -192,6 +191,7 @@ export function Question({ text, children, ...modal }: { text: ReactNode } & Mod
   return (
     <Modal
       centered
+      zIndex={zIndex}
       {...modal}
       closeOnEscape={listening && modal.closeOnEscape !== false}
       onClickCapture={(e) => {

@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import { SessionList, useText } from '@rangefoundry/range-ui'
@@ -21,7 +21,7 @@ import type { Action } from '../ActionMenu.tsx'
 import { blankSession } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
-import { CarryOverHint, InstallHint } from '../Install.tsx'
+import { isHomeScreenApp } from '../install-way.ts'
 import { type Late, latePart } from '../late.ts'
 import { PhotoBar, PhotoField, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { useScoring } from '../scoring.ts'
@@ -130,6 +130,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     found.length === 0 ? t('picker.nothingFound') : t('sessions.found', { n: found.length, all: sessions.length })
   return (
     <>
+      {parts && parts !== 'failed' && <parts.InstallHint />}
       {parts === 'failed' && <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
@@ -243,6 +244,21 @@ function FirstStart(props: {
   )
 }
 
+/** In the Home Screen app of an iPhone or iPad while it is empty: where sessions made in the browser are, and how to get them. */
+function CarryOverHint(): ReactElement | null {
+  const t = useText()
+  const { file, loadProblems } = useBook()
+  if (!isHomeScreenApp() || file.sessions.length > 0 || loadProblems) return null
+  return (
+    <Paper withBorder p="sm" mb="md" role="note" aria-label={t('install.carryOver.label')}>
+      <Text size="sm" fw={700}>
+        {t('install.carryOver.title')}
+      </Text>
+      <Text size="sm">{t('install.carryOver')}</Text>
+    </Paper>
+  )
+}
+
 function Sessions(): ReactElement {
   const t = useText()
   const book = useBook()
@@ -287,7 +303,6 @@ function Sessions(): ReactElement {
         </Group>
       )}
       <CarryOverHint />
-      <InstallHint />
       {!isEmpty && <List key={book.list} parts={parts} />}
       {!isEmpty && phone && <PhotoBar onStart={startPhoto} />}
       <UndoNotice undo={book} />

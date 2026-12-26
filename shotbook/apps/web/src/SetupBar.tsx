@@ -1,7 +1,7 @@
 /** The setup of a session and a group at a glance: cartridge, target face, distance and discipline, each one tap from its picker. */
 import { Box, Button, CloseButton, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
-import { plainNumber } from '@rangefoundry/locale-format'
+import { plainNumber, type Unit, unitsOf } from '@rangefoundry/locale-format'
 import { type Discipline, findById, objectionTo, ownTargetFace, type TargetFace } from '@rangefoundry/range-catalog'
 import {
   CatalogPicker,
@@ -200,12 +200,21 @@ function stepAt(distance: number): number {
   return distance < 300 ? 25 : 100
 }
 
-/** The distance that `typed` says, in the display unit, and whether it can be one. */
-function readDistance(typed: string, language: string) {
-  const x = readNumber(typed, language)
+/** The units a distance may be typed with, by their symbols. */
+const typedUnits: Record<string, Unit> = { ...unitsOf.range, ft: unitsOf.altitude.ft }
+
+/** The distance that `typed` says, with or without its unit: `x` in `unit`, the display unit, and `m`, there only when it can be one. `text` is its number, `n`. */
+function readDistance(typed: string, language: string, unit: Unit) {
+  const symbol = /(?:m|yd|ft)$/i.exec(typed.trim())?.[0] ?? ''
+  const text = typed.replace(symbol, '').trim()
+  const n = readNumber(text, language)
+  const own = typedUnits[symbol.toLowerCase()] ?? unit
+  const m = n === undefined ? undefined : own.toSi(n)
+  const x = m === undefined || own.symbol === unit.symbol ? n : rounded(unit.fromSi(m), 2)
   // no one types a distance to the mm: three decimals are the thousands of "1,000", or of "1.000" in German
-  const grouped = x !== undefined && /[.,]\d{3}$/.test(typed)
-  return { x, grouped, usable: x !== undefined && x > 0 && x <= farthest && !grouped }
+  const grouped = n !== undefined && /[.,]\d{3}$/.test(text)
+  const usable = x !== undefined && x > 0 && x <= farthest && !grouped
+  return { text, n, x, grouped, m: usable ? m : undefined }
 }
 
 /** A distance typed or stepped to in the display unit, from the one now, `value`; `onPick` gets m. `onTyped` hears of a text before that: the m it stands for, null for one that is no distance, undefined for the distance now. */
@@ -222,24 +231,24 @@ function TypedDistance(props: {
   const [now] = useState(() => (value === undefined ? undefined : rounded(unit.fromSi(value), 2)))
   const [stored] = useState(() => (now === undefined ? '' : plainNumber(now, language)))
   const [typed, setTyped] = useState(stored)
-  const { x, grouped, usable } = readDistance(typed, language)
+  const { text, n, x, grouped, m } = readDistance(typed, language, unit)
   let why = t('field.positive')
-  if (grouped && x !== undefined)
+  if (grouped && n !== undefined)
     why = t('field.twoReadings', {
-      grouped: typed.replace(/[.,]/, ''),
-      decimal: plainNumber(rounded(x, 2), language),
+      grouped: text.replace(/[.,]/, ''),
+      decimal: plainNumber(rounded(n, 2), language),
     })
-  else if (x === undefined) why = twoReadings(typed, language, t) ?? t('field.number')
+  else if (x === undefined) why = twoReadings(text, language, t) ?? t('field.number')
   else if (x > farthest) why = t('field.atMost', { max: plainNumber(farthest, language) })
-  const type = (text: string) => {
-    setTyped(text)
-    const next = readDistance(text, language)
-    if (text.trim() === '' || text === stored || next.x === now) onTyped(undefined)
-    else onTyped(next.usable && next.x !== undefined ? unit.toSi(next.x) : null)
+  const type = (next: string) => {
+    setTyped(next)
+    const read = readDistance(next, language, unit)
+    const isNow = next === stored || (read.x !== undefined && read.x === now)
+    onTyped(next.trim() === '' || isNow ? undefined : (read.m ?? null))
   }
   const set = (e: FormEvent) => {
     e.preventDefault()
-    if (usable && x !== undefined && x !== now) onPick(unit.toSi(x))
+    if (m !== undefined && x !== now) onPick(m)
   }
   return (
     <form onSubmit={set}>
@@ -250,17 +259,18 @@ function TypedDistance(props: {
             label={t('setup.otherDistance', { unit: unit.symbol })}
             display={display}
             value={typed}
+            read={x}
             onChange={type}
             step={stepAt(x ?? 0)}
             min={5}
             max={farthest}
             startValue={100}
             digits={3}
-            error={typed.trim() === '' || usable || typed === stored ? undefined : why}
+            error={typed.trim() === '' || m !== undefined || typed === stored ? undefined : why}
           />
         </Box>
         {/* below the label's line: level with the field, also when an error stands under it */}
-        <Button type="submit" disabled={!usable || x === now} mt={25}>
+        <Button type="submit" disabled={m === undefined || x === now} mt={25}>
           {t('setup.set')}
         </Button>
       </Group>
