@@ -19,7 +19,7 @@ export const shotsOf = ({ shots, programme }: Counted, t: Translate): string | u
   programme === undefined ? undefined : t('score.shotsOf', { n: shots, all: programme })
 
 /** "25 of 40 shots: 15 missing (Duell)", with the stages that lack them or have too many where there are several. */
-function stateText(result: DisciplineResult, t: Translate): string | undefined {
+export function stateText(result: DisciplineResult, t: Translate): string | undefined {
   const { stages, state } = result
   const part = (of: 'incomplete' | 'tooMany', key: 'score.missing' | 'score.tooMany') => {
     const its = stages.filter((s) => s.state === of)

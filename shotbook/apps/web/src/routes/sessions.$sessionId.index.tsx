@@ -143,9 +143,12 @@ function SessionTitle({
 
 /** What the session is shot for, and its score. */
 function Result({ session, d }: { session: Session; d: Display }): ReactElement {
+  const t = useText()
   const { file, update } = useBook()
   const records = useScoring()
   const { faces, disciplines } = records
+  const of = faces && disciplines && sessionResults(file, session, records)
+  const disciplineId = of?.results[0]?.disciplineId
   return (
     <>
       <SessionDiscipline
@@ -153,13 +156,20 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
         {...useSuggestions()(session)}
         change={(edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done)}
       />
-      {faces && disciplines && (
+      {of && (
         <SessionResult
-          of={sessionResults(file, session, records)}
+          of={of}
           display={d}
           disciplineName={(id) => findById(disciplines, id)?.name ?? id}
           faceName={(id) => findById(faces, id)?.name ?? id}
         />
+      )}
+      {disciplineId !== undefined && file.sessions.length > 1 && (
+        <Text size="sm" className="link-line">
+          <AnchorLink to="/sessions/results/$disciplineId" params={{ disciplineId }}>
+            {t('results.over')}
+          </AnchorLink>
+        </Text>
       )}
     </>
   )

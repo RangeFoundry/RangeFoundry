@@ -20,7 +20,7 @@ import {
 import type { Action } from '../ActionMenu.tsx'
 import { blankSession } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
-import { useCartridges } from '../catalog.ts'
+import { useCartridges, useDisciplines } from '../catalog.ts'
 import { useInstall } from '../InstallButton.tsx'
 import { isHomeScreenApp } from '../install-way.ts'
 import { LegalLinks } from '../LegalLinks.tsx'
@@ -60,14 +60,15 @@ function useSessionSearch(sessions: readonly Session[]) {
   const t = useText()
   const { file } = useBook()
   const cartridges = useCartridges()
+  const disciplines = useDisciplines()
   const [query, setQuery] = useState('')
   const [seen, setSeen] = useState(sessions)
   const isLong = sessions.length >= many
   const search = useSearch(isLong)
   const failed = search === 'failed'
   const find = useMemo(
-    () => (search && search !== 'failed' ? search.sessionFinder(file, t.language, cartridges) : undefined),
-    [search, file, cartridges, t],
+    () => (search && search !== 'failed' ? search.sessionFinder(file, t.language, cartridges, disciplines) : undefined),
+    [search, file, cartridges, disciplines, t],
   )
   if (sessions !== seen) {
     setSeen(sessions)
@@ -133,6 +134,25 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     <>
       {parts && parts !== 'failed' && <parts.InstallCard />}
       {parts === 'failed' && <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>}
+      {sessions.length > 1 && (
+        <Paper
+          withBorder
+          radius="md"
+          component="a"
+          className="session-card"
+          href="#/sessions/results"
+          p="sm"
+          mb="md"
+          display="block"
+          td="none"
+          c="inherit"
+        >
+          <Text fw={700}>{t('results.title')}</Text>
+          <Text size="sm" c="dimmed">
+            {t('results.row')}
+          </Text>
+        </Paper>
+      )}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
         <>
