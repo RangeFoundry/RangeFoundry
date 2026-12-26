@@ -87,6 +87,8 @@ export interface TargetViewProps {
   stats?: GroupStats | undefined
   /** At first the numbers of the shots and the point of aim. */
   show?: readonly OverlayKey[]
+  /** The number of every shot, however many there are. */
+  numberAll?: boolean
   /** The ring score of each shot, which the one that is picked out shows; `countsTenths` as its discipline counts. */
   scores?: readonly RingScore[] | undefined
   countsTenths?: boolean
@@ -899,11 +901,11 @@ function pickedOf({ selected, scores, countsTenths = false, display }: TargetVie
 }
 
 /** What to draw of the group. On a sheet of several bulls it is laid over the `bull` that is shown: there is no place for it on the whole sheet. */
-function groupIn({ show = plain, stats, face, aim, mode }: TargetViewProps, bull: NamedBull | undefined) {
+function groupIn({ show = plain, stats, face, aim, mode, numberAll }: TargetViewProps, bull: NamedBull | undefined) {
   const isPlaced = !hasBulls(face) || bull !== undefined
   return {
     shownAim: show.includes('aim') || mode === 'aim' ? aim : undefined,
-    group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show },
+    group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show, numberAll },
   }
 }
 

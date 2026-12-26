@@ -319,6 +319,8 @@ export const es: Texts = {
   'group.statistics': 'Todos los valores',
 
   'result.picture': 'Resultado como imagen',
+  print: 'Imprimir',
+  'print.photo': 'También tu foto con las marcas',
   'result.show': 'Mostrar en la imagen',
   'result.share': 'Compartir resultado',
   'result.save': 'Guardar imagen',
