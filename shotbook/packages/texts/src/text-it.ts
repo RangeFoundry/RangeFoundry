@@ -768,7 +768,7 @@ export const it: Texts = {
   'licences.info': 'Qui sotto trovi le licenze di tutto ciò che contiene questa app, in inglese.',
   'licences.notLoaded': 'Non è stato possibile caricare le licenze. Controlla la connessione, poi ricarica l’app.',
   'licences.notAffiliated':
-    'Shotbook non ha legami con la C.I.P., la SAAMI o le federazioni e non è approvato da loro.',
+    'Shotbook non ha legami con la C.I.P., la SAAMI, i produttori di cartucce o le federazioni e non è approvato da loro.',
   'settings.source': 'Codice sorgente',
   'settings.support': 'Sostieni il progetto',
 

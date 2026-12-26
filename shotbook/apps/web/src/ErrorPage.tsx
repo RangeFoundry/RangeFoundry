@@ -4,10 +4,11 @@ import { useText } from '@rangefoundry/range-ui'
 import { storedText } from '@rangefoundry/session-file'
 import { isEmptyFile, type ShotbookFile } from '@rangefoundry/session-model'
 import { CatchBoundary, type ErrorComponentProps } from '@tanstack/react-router'
-import { type CSSProperties, type ReactElement, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { onSessionsStored } from './autosave.ts'
 import { useBook } from './book.tsx'
 import { download, nameFor } from './file-io.ts'
+import { owner } from './owner.ts'
 import { PageHead } from './ui.tsx'
 
 /** Browsers may keep a failed import until the page is loaded again. They still ask first where a save is under way. */
@@ -82,6 +83,8 @@ function BrokenScreen({ error }: ErrorComponentProps): ReactElement {
 const page: CSSProperties = { maxWidth: '40rem', padding: '1rem', fontFamily: 'system-ui, sans-serif' }
 const button: CSSProperties = { minHeight: 44, padding: '0 1rem', marginInlineEnd: 8, font: 'inherit' }
 
+const link: CSSProperties = { display: 'inline-block', padding: '12px 1rem 12px 0', color: 'inherit' }
+
 interface LastResortProps {
   file?: ShotbookFile
   /** The last changes are not in the stored copy. */
@@ -107,6 +110,17 @@ export function LastResort({ file, notStored = false }: LastResortProps): ReactE
           Save to a file
         </button>
       )}
+      {/* a new tab: this one may hold the only copy of the last changes */}
+      {owner && (
+        <p>
+          <a href="#/imprint" target="_blank" style={link}>
+            Imprint / Impressum
+          </a>
+          <a href="#/privacy" target="_blank" style={link}>
+            Privacy / Datenschutz
+          </a>
+        </p>
+      )}
     </div>
   )
 }
@@ -117,9 +131,10 @@ function LastResortWithBook(): ReactElement {
   return <LastResort file={file} notStored={changed} />
 }
 
-/** For the router: in place of the screen that broke, or of the frame around it. */
-export const ErrorPage = (props: ErrorComponentProps): ReactElement => (
+/** For the router: in place of the screen that broke, or of the frame around it; `children` stand below. */
+export const ErrorPage = ({ children, ...props }: ErrorComponentProps & { children?: ReactNode }): ReactElement => (
   <CatchBoundary getResetKey={() => props.error} errorComponent={LastResortWithBook}>
     <BrokenScreen {...props} />
+    {children}
   </CatchBoundary>
 )

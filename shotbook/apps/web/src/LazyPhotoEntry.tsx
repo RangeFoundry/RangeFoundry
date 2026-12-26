@@ -23,7 +23,14 @@ const Loaded = lazy(async () => {
 export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   const t = useText()
   return (
-    <Suspense fallback={<Loader aria-label={t('loading')} />}>
+    <Suspense
+      fallback={
+        // LegalLinks.tsx looks for the class: the photo is chosen already
+        <div className="photo-start">
+          <Loader aria-label={t('loading')} />
+        </div>
+      }
+    >
       <Loaded {...props} />
     </Suspense>
   )
