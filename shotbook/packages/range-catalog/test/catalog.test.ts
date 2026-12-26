@@ -39,7 +39,7 @@ it('counts tenths only in disciplines whose faces can all do them', () => {
 
 describe('data', () => {
   it('loads every kind once', async () => {
-    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 290, 1841, 85])
+    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 291, 1841, 85])
     expect(await loadCartridges()).toBe(cartridges)
   })
 
@@ -132,8 +132,9 @@ describe('the sheet of every face', () => {
   it('holds every bull', () => {
     for (const { id, bulls = [], paper } of faces) {
       if (!paper) continue
+      const { width, height, x = { value: 0 }, y = { value: 0 } } = paper
       const off = bulls.filter(
-        (b) => 2 * Math.abs(b.x.value) > paper.width.value || 2 * Math.abs(b.y.value) > paper.height.value,
+        (b) => 2 * Math.abs(b.x.value - x.value) > width.value || 2 * Math.abs(b.y.value - y.value) > height.value,
       )
       expect(off, id).toEqual([])
     }

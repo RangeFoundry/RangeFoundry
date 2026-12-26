@@ -19,8 +19,8 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 | --------------- | ------- | ---------------------- | -------- |
 | Cartridges      | 573     | `cartridges.json`      | 31.2 KiB |
 | Cartridge rules | 569     | `cartridge-rules.json` | 28.9 KiB |
-| Target faces    | 290     | `target-faces.json`    | 59.6 KiB |
-| Disciplines     | 1841    | `disciplines.json`     | 55.0 KiB |
+| Target faces    | 291     | `target-faces.json`    | 59.6 KiB |
+| Disciplines     | 1841    | `disciplines.json`     | 55.1 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
 
 Each file loads when it is first asked for. Lengths are in mm, not SI.
@@ -59,6 +59,7 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - A `rule` of `cover` on a ring or the inner ten: it counts only where the hole covers it. An inner ten without a `rule` is read as the event reads the rings.
 - `shotsPerBull` is set only where the book states it for the sheet itself. Other events may use the same sheet.
 - The bulls of BDS Z 18 and BDMP Nr. 1, Nr. 3 and Nr. 6 were measured from the drawings, as the books give no numbers. Their `x` and `y` count from a bull near the middle. Do not move that origin: saved shots depend on it.
+- `bdmp-epp` and `bdmp-epp-small` are one sheet: 40 shots go on the oval, the 10 of station 6 on the two small targets above it (BDMP Sportordnung, 24 February 2026, B.11.15, C.17 and D.25). The book gives their sizes; their places were measured from its drawing on page 57 of part B.
 - Dimensions without a name of their own are in `sheet.values` under their C.I.P. symbol. 18 cartridges have only a name, and the two air gun pellets only a diameter.
 
 The facts come from C.I.P. sheets and federation rule books. The project claims no rights in them and is not affiliated with or endorsed by the C.I.P. or the federations.

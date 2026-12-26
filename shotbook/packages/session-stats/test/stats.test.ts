@@ -384,6 +384,7 @@ const ten = (face: (typeof faces)[number]) => Math.max(...face.rings.map((r) => 
 describe('groupScore on every catalogue face with several bulls', () => {
   it('covers the sheets of the catalogue', () => {
     expect(sheets.map((f) => f.id).toSorted()).toEqual([
+      'bdmp-epp-small',
       'bdmp-nr1-25m',
       'bdmp-nr1-50m',
       'bdmp-nr3',
