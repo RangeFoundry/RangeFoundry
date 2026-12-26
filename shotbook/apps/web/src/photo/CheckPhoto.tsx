@@ -253,7 +253,8 @@ function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing
   const ids = marks.filter((m) => m.look === 'unsure').map((m) => m.id)
   const plain = i >= 0 ? t('photo.moveMark', { n: i + 1 }) : t(photoLabels[mode])
   const rests = i < 0 && mode === 'add'
-  const counts = rests && marks.length > 0
+  // without a mark too, as the number may fill them up
+  const counts = rests && (marks.length > 0 || !p.marking.ofShots)
   const asks = counts && ids.length > 0
   return (
     <Group className="photo-check-status" gap="xs" justify="space-between">

@@ -1039,10 +1039,10 @@ export const pl: Texts = {
   'photo.addNone': 'Zapisz strzały',
   'photo.check': 'Sprawdź przestrzeliny',
   'photo.marked': {
-    one: 'Zaznaczono {n} przestrzelinę.',
-    few: 'Zaznaczono {n} przestrzeliny.',
-    many: 'Zaznaczono {n} przestrzelin.',
-    other: 'Zaznaczono {n} przestrzeliny.',
+    one: 'Zaznaczono: {n}.',
+    few: 'Zaznaczono: {n}.',
+    many: 'Zaznaczono: {n}.',
+    other: 'Zaznaczono: {n}.',
   },
   'photo.markedOf': 'Zaznaczono {n} z {all}.',
   'photo.tapOthers': {

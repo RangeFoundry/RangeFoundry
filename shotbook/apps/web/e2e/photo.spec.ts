@@ -464,6 +464,10 @@ test('with the shots on the target the search adds marks to check, up to that nu
   await expect(status).toHaveText(`${now} of 40 marked. Tap where the other ${40 - now} are.`)
   await marks(page).first().click({ force: true })
   await expect(status).toHaveText(`${now + 1} of 40 marked. Tap where the other ${39 - now} are.`)
+  // the number can still be changed with no mark left
+  await deleteMarks(page)
+  await giveShots(page, 12)
+  await expect(status).toHaveText(/^\d+ of 12 marked\./)
 })
 
 /** Opens Photo in Group 1, emptied and on the face `faceId`, and searches `photoFile`. */

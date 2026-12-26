@@ -1491,7 +1491,9 @@ g:focus:not(:focus-visible) {
 }
 
 .photo-check-count {
-  min-height: 1.5rem;
+  /* as high as the text around it, which has the room of three lines */
+  min-height: 0;
+  vertical-align: top;
   text-align: start;
 }
 
