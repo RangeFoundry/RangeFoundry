@@ -234,6 +234,11 @@ function markedFor(disciplineId: string): Set<string> {
 }
 
 describe('the cartridges of a discipline', () => {
+  it('says to check one that C.I.P. does not list where nobody has read what cases the book asks for', () => {
+    const offered = fits('cartridgeId', { disciplineId: 'nsf-200m-2x20' }, [], real)
+    expect(offered.filter((f) => f.values.includes('6-mm-gt')).map((f) => f.reason)).toEqual(['limits'])
+  })
+
   it('marks every common one its rules cover, and none they do not', () => {
     const wrong = disciplines.flatMap(({ id }) => {
       const rule = ruleOf.get(id)

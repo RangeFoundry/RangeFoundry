@@ -11,7 +11,7 @@ import { useText } from './text.ts'
 
 addEnglish(enCartridge)
 
-/** The symbols of the C.I.P. sheets in reading order, head to bullet, and what each stands for; the lower case ones are a shotshell's. */
+/** The symbols of the sheets in reading order, head to bullet, and what each stands for; the lower case ones are a shotshell's. */
 const meanings = {
   R1: 'cartridge.rimDiameter',
   g: 'cartridge.rimDiameter',
@@ -63,19 +63,23 @@ interface Row {
   symbol: string
   meaning: (typeof meanings)[keyof typeof meanings]
   value: number
+  /** No source gives it for this cartridge itself. */
+  estimate: boolean
 }
 
 /** The values of a figure in reading order: those without a variant and those of its own. */
-const rowsOf = (values: readonly SpecValue[], variant: string | undefined): Row[] =>
+const rowsOf = (values: readonly SpecValue[], variant: string | undefined, estimates: readonly string[] = []): Row[] =>
   Object.entries(meanings).flatMap(([symbol, meaning]) => {
     const value = values.find((v) => v.symbol === symbol && (v.variant ?? variant) === variant)?.value
-    return value === undefined ? [] : [{ symbol, meaning, value }]
+    return value === undefined ? [] : [{ symbol, meaning, value, estimate: estimates.includes(symbol) }]
   })
 
 const symbolText = (symbol: string) => greek[symbol] ?? symbol
 
-const valueText = ({ symbol, value }: Row, display: Display) =>
-  angles.has(symbol) ? shownAngle(value, display.language) : shown('length', display, value / 1000)
+const valueText = ({ symbol, value, estimate }: Row, display: Display) => {
+  const text = angles.has(symbol) ? shownAngle(value, display.language) : shown('length', display, value / 1000)
+  return estimate ? `≈ ${text}` : text
+}
 
 function Values(props: {
   rows: readonly Row[]
@@ -182,6 +186,26 @@ function Undrawn(props: { cartridge: Cartridge; closed: boolean; display: Displa
   )
 }
 
+const fromTexts = {
+  case: 'cartridge.fromCase',
+  chamber: 'cartridge.fromChamber',
+  figures: 'cartridge.fromFigures',
+} as const
+
+/** Where the dimensions of a cartridge that C.I.P. does not list come from, and which of them are estimates. */
+function Origin({ cartridge }: { cartridge: Cartridge }): ReactElement | null {
+  const t = useText()
+  const { origin, kind, overallLength } = cartridge
+  if (!origin) return null
+  const says = [
+    t(`cartridge.${origin.by}`),
+    origin.from && t(fromTexts[origin.from]),
+    origin.estimates && t('cartridge.estimates'),
+    !overallLength && kind !== 'shot' && t('cartridge.noOverallLength'),
+  ]
+  return <Text mb="md">{says.filter(Boolean).join(' ')}</Text>
+}
+
 /** The length most shells are sold in: 12/70, 16/70, 32/70 RUS. */
 const usualLength = /\/70\b/
 
@@ -200,33 +224,36 @@ export function CartridgeRecord({ cartridge, display }: { cartridge: Cartridge; 
   const figure =
     figures.find((f) => f.variant === variant) ?? figures.find((f) => usualLength.test(f.variant ?? '')) ?? figures[0]
   // a pellet has no C.I.P. sheet whose symbols could name its diameter
-  const rows = cartridge.kind === 'air' ? [] : rowsOf(spec.values, figure?.variant)
+  const rows = cartridge.kind === 'air' ? [] : rowsOf(spec.values, figure?.variant, cartridge.origin?.estimates)
   return (
-    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg" mb="lg">
-      <div>
-        {figures.length > 1 && (
-          <NativeSelect
-            label={t('cartridge.caseLength')}
-            data={figures.flatMap((f) => (f.variant === undefined ? [] : [f.variant]))}
-            value={figure?.variant ?? ''}
-            onChange={(e) => setVariant(e.currentTarget.value)}
-            mb="xs"
-          />
-        )}
-        {figure ? (
-          <Drawing
-            cartridge={cartridge}
-            figures={figures}
-            figure={figure}
-            display={display}
-            row={rows.find((r) => r.symbol === marked)}
-            onMark={setMarked}
-          />
-        ) : (
-          <Undrawn cartridge={cartridge} closed={closed} display={display} />
-        )}
-      </div>
-      {rows.length > 0 && <Values rows={rows} display={display} marked={marked} onMark={setMarked} />}
-    </SimpleGrid>
+    <>
+      <Origin cartridge={cartridge} />
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg" mb="lg">
+        <div>
+          {figures.length > 1 && (
+            <NativeSelect
+              label={t('cartridge.caseLength')}
+              data={figures.flatMap((f) => (f.variant === undefined ? [] : [f.variant]))}
+              value={figure?.variant ?? ''}
+              onChange={(e) => setVariant(e.currentTarget.value)}
+              mb="xs"
+            />
+          )}
+          {figure ? (
+            <Drawing
+              cartridge={cartridge}
+              figures={figures}
+              figure={figure}
+              display={display}
+              row={rows.find((r) => r.symbol === marked)}
+              onMark={setMarked}
+            />
+          ) : (
+            <Undrawn cartridge={cartridge} closed={closed} display={display} />
+          )}
+        </div>
+        {rows.length > 0 && <Values rows={rows} display={display} marked={marked} onMark={setMarked} />}
+      </SimpleGrid>
+    </>
   )
 }

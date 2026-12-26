@@ -26,7 +26,7 @@ test('the build names what it holds, and Settings shows it, loaded only then, of
   for (const name of ['This app', 'Parts by others', 'Notices of ONNX 1.22.0'])
     await expect(page.getByRole('heading', { name, level: 2, exact: true })).toBeVisible()
   const text = page.getByRole('main')
-  await expect(text).toContainText('not affiliated with or endorsed by the C.I.P. or the federations')
+  await expect(text).toContainText('not affiliated with or endorsed by the C.I.P., SAAMI or the federations')
   for (const name of [
     '- Shotbook by RangeFoundry: AGPL-3.0-or-later',
     /- react \([\d.]+\): MIT/,

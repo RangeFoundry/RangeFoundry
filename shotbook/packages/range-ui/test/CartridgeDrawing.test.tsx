@@ -27,6 +27,17 @@ describe('drawable', () => {
   })
 })
 
+it('says where dimensions come from that are not of C.I.P., and marks those that are estimates', () => {
+  const { rerender } = render(<CartridgeRecord cartridge={cartridge('30-badger')} display={metric} />)
+  expect(
+    screen.getByText(/^A wildcat.*drawing of the chamber.*with ≈ are estimates.*overall length is missing/),
+  ).toBeTruthy()
+  expect(screen.getByRole('row', { name: 'L3 Case length ≈ 29.42 mm' })).toBeTruthy()
+  expect(screen.getByRole('row', { name: 'α Shoulder angle 32.8°' })).toBeTruthy()
+  rerender(<CartridgeRecord cartridge={cartridge('308-win')} display={metric} />)
+  expect(screen.queryByText(/estimates|SAAMI|wildcat/)).toBeNull()
+})
+
 describe('CartridgeRecord', () => {
   it('gives the diameter of a pellet, which has no case to draw', () => {
     render(<CartridgeRecord cartridge={cartridge('4-5-mm-diabolo')} display={metric} />)

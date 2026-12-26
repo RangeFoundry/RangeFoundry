@@ -17,15 +17,15 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 
 | Kind            | Records | File in `src/data`     | gzip     |
 | --------------- | ------- | ---------------------- | -------- |
-| Cartridges      | 573     | `cartridges.json`      | 31.2 KiB |
-| Cartridge rules | 575     | `cartridge-rules.json` | 29.3 KiB |
+| Cartridges      | 661     | `cartridges.json`      | 36.6 KiB |
+| Cartridge rules | 577     | `cartridge-rules.json` | 29.9 KiB |
 | Target faces    | 295     | `target-faces.json`    | 62.6 KiB |
 | Disciplines     | 1886    | `disciplines.json`     | 56.0 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
 
 Each file loads when it is first asked for. Lengths are in mm, not SI.
 
-It holds no makers, products, prices or loads. The only links are the websites and rules pages of the federations; a test refuses any other.
+It holds no products, prices or loads, and no makers but in the names of cartridges. The only links are the websites and rules pages of the federations; a test refuses any other.
 
 ## Search
 
@@ -45,11 +45,14 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - `excludes(rule, cartridge)` is true only when the rule clearly asks for another cartridge or leaves this one out by name. Between the two, read the rule book.
 - `objectionTo(rule, cartridge)` says what to tell the user where a rule that was read excludes it: `calibre` when the cartridge lies outside the stated calibre, else `cartridge`.
 - `disciplinesFor(cartridge, catalogue)` lists the disciplines that go with a cartridge and says for each whether the rules allow it. Those without a rule are left out, unless their name holds the cartridge.
+- Where a rule asks for certain guns (`original`, `converted` or `gun`), a cartridge with an `origin` goes with it only by name: those are mostly service and historic arms, and its size alone does not tell that they shoot it. Nothing is said against it.
+- `cases` on a rule says which cartridges with an `origin` go with it by their size: with `factory` no wildcat, also where the book asks for guns made in series, with `listed` only those of SAAMI, with `cip` none, as the book goes by the tables of C.I.P. The rest go with it only by name, and their case length is not held against them. With `unread` nobody has read which cases the book asks for: those with an `origin` are not called allowed.
 - `fits` proposes cartridges, faces, disciplines or distances for what is already set, best first, each with its reason. A cartridge the chosen discipline covers keeps `rules` or `limits` as its reason, also when it was shot before.
 
 ## Change the data
 
 - **Cartridge dimensions:** never by hand. `pnpm run extract <records folder> cartridges` copies them from the records of a catalogue, which are not published, and keeps the names and marks set here. A shoulder that a sheet lists point by point is in `scripts/extract.ts`.
+- **Cartridges C.I.P. does not list:** `origin` says whether the sizes are from SAAMI, a maker or a wildcat, what they were read from and which are estimates. Without `origin` they are from C.I.P., which comes first: one it lists gets no second set of sizes. [SOURCES.md](SOURCES.md) names the documents. A record without a sheet, such as `9-mm-largo`, is only a name.
 - **Everything else:** by hand, from the rule books. Do not run `extract` for the other kinds: it would undo corrections.
 - A cartridge rule names the edition, date and pages it was read from in `read`. That is the federation's own book, or the ISSF rules where the federation shoots an ISSF event by them; `rule` names which. Without `read`, nobody has read the limit in the book that applies.
 - The faces with `bds-z` in their id were compared with the BDS target book (Sporthandbuch, part Z, 27 June 2025, edited 30 June 2025), pages Z-2, Z-4, Z-6, Z-8, Z-9 and Z-18 to Z-21: the number in the id is the page. A `fill` of `white` in the black is a light centre the book draws. Which event uses Z9 is in its appendix 1 (page Z-22) and in the rules of 30 June 2026, handguns K 3.04 and K 4.04 and long guns L 7.04.
@@ -76,6 +79,6 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - `dcra-tr-long-range`: a hit on the rest of the target counts 1, less a border of one inch (DCRA rules 2024, tables A and B, pages 9 and 10).
 - Dimensions without a name of their own are in `sheet.values` under their C.I.P. symbol. 18 cartridges have only a name, and the two air gun pellets only a diameter.
 
-The facts come from C.I.P. sheets and federation rule books. The project claims no rights in them and is not affiliated with or endorsed by the C.I.P. or the federations.
+The facts come from C.I.P. sheets, the documents in [SOURCES.md](SOURCES.md) and federation rule books. The project claims no rights in them and is not affiliated with or endorsed by the C.I.P., SAAMI, the makers or the federations.
 
 License: AGPL-3.0-or-later, the data included
