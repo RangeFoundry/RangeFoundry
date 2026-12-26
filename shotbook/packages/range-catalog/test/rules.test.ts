@@ -95,7 +95,7 @@ const pairs: [string, string, Answer, string?][] = [
   ['bds-4821', '9-mm-luger', 'allowed', 'L 66–67, L 78, L 86, L 88'],
   ['bds-4821', '454-casull', 'no', 'L 66–67, L 78, L 86, L 88'],
   ['bds-4821', '357-sig', 'no', 'L 66–67, L 78, L 86, L 88'],
-  ['bds-2101', '30-carbine', 'allowed', 'L 8–11, L 20, L 27, L 39–40, L 73, L 77, L 86, L 88'],
+  ['bds-2101', '30-carbine', 'allowed', 'L 8–11, L 20, L 25, L 27, L 39–40, L 73, L 77, L 86, L 88'],
   ['bds-4801', '30-carbine', 'no', 'L 65–66, L 77, L 86, L 88'],
   ['bds-3105', '357-magnum', 'no', 'L 12, L 77, L 86, L 88'],
   ['bkv-1201', '9-mm-browning-court', 'no', '74–77, 91'],
@@ -103,6 +103,12 @@ const pairs: [string, string, Answer, string?][] = [
   ['bkv-2101', '357-magnum', 'no', '100, 164–165'],
   ['bkv-2103', '357-magnum', 'allowed', '101, 104, 164–165'],
   ['bkv-2103', '9-mm-luger', 'no', '101, 104, 164–165'],
+  ['bds-4301', '12', 'limits', 'L 52, L 60–61'],
+  ['bds-4301', '10', 'no', 'L 52, L 60–61'],
+  // loose powder and ball: no cartridge
+  ['bds-6143', '9-mm-luger', 'no', 'P 8'],
+  ['bds-6493', '44-40-win', 'limits', 'P 8, P 13, P 23'],
+  ['bds-6493', '45-70-govt', 'no', 'P 8, P 13, P 23'],
   // other German books
   ['bsb-pistole-gk-1', '9-mm-luger', 'allowed', '41, 43, 146'],
   ['bsb-pistole-magnum-1', '6-35-browning', 'limits', '45, 47, 146'],

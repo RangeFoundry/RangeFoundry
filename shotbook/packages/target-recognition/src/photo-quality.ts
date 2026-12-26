@@ -53,7 +53,7 @@ export function layoutOf(
   if (!face) return undefined
   const fills = face.rings.flatMap((r) => (r.fill ? [r.fill] : []))
   if (fills.includes('black')) return { dark: true }
-  return { dark: fills.length === face.rings.length ? false : undefined }
+  return { dark: fills.length > 0 && fills.length === face.rings.length ? false : undefined }
 }
 
 /** The photo as the face search saw it: `image` is the photo resized by `scale` (image px per photo px). */

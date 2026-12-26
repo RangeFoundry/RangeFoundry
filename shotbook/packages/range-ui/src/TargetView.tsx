@@ -117,7 +117,7 @@ const colours = { black: ink, white: '#fff', green: 'var(--mantine-color-green-8
 
 /** A filled zone or a line of a bull; `thin` lines for a small picture. */
 function ZoneShape({ shape, thin }: { shape: BullShape; thin?: boolean | undefined }): ReactElement {
-  const { w, h, corner, arch, x = 0, y, fill, line } = shape
+  const { w, h, corner, arch, triangle, x = 0, y, fill, line } = shape
   const common = {
     fill: fill ? colours[fill] : 'none',
     stroke: line ? colours[line] : 'none',
@@ -127,6 +127,7 @@ function ZoneShape({ shape, thin }: { shape: BullShape; thin?: boolean | undefin
   let zone = <ellipse rx={w / 2} ry={h / 2} {...common} />
   if (corner !== undefined) zone = <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={corner} {...common} />
   if (arch) zone = <path d={`M${-w / 2} ${h / 2}v${w / 2 - h}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${h / 2}z`} {...common} />
+  if (triangle) zone = <path d={`M${-w / 2} ${-h / 2}h${w}L0 ${h / 2}z`} {...common} />
   return y === undefined ? zone : <g transform={`translate(${x} ${-y})`}>{zone}</g>
 }
 

@@ -21,13 +21,13 @@ export interface FaceRing {
   line?: FaceColour
 }
 
-/** A printed shape that scores nothing, such as an aiming mark: a disc, or a rectangle; `x` and `y` are its centre from the point shots count from. */
+/** A printed shape that scores nothing, such as an aiming mark: a disc, a rectangle, a stadium or a triangle on its point; `x` and `y` are its centre from the point shots count from. */
 export interface FaceMark {
   x: FaceLength
   y: FaceLength
   width: FaceLength
   height?: FaceLength
-  shape?: 'square'
+  shape?: 'square' | 'stadium' | 'triangle'
   fill: FaceColour
 }
 
@@ -84,11 +84,17 @@ function extentOf(face: PrintedFace): [number, number, number, number] {
   return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
 }
 
+/** The size of the outermost ring, on a face without rings of its largest marks, mm. */
+function outerOf({ rings, marks = [] }: PrintedFace): Size {
+  const [ring] = rings
+  const sizes = ring ? [outlineOf(ring)] : marks.map((m) => outlineOf({ ...m, diameter: m.width }))
+  return { w: Math.max(0, ...sizes.map((s) => s.w)), h: Math.max(0, ...sizes.map((s) => s.h)) }
+}
+
 /** What is printed, every bull with its rings and black, with a margin unless a square zone is the target itself; a ring higher than the target is cut there, as on the real sheet. */
 export function printOf(face: PrintedFace): Area {
   const { blackDiameter: black, blackHeight = black, blackY, paper } = face
-  const outer = face.rings[0]?.diameter.value ?? 0
-  const height = face.rings[0]?.height?.value ?? outer
+  const { w: outer, h: height } = outerOf(face)
   const isTarget = /square|arch/.test(face.rings[0]?.shape ?? '') && !face.bulls && outer >= (paper?.width.value ?? 0)
   const margin = isTarget ? 1 : 1.08
   const [left, right, low, high] = extentOf(face)
@@ -103,7 +109,7 @@ export function printOf(face: PrintedFace): Area {
 /** One bull of a sheet of several, near enough for a finger to choose a ring, with the paper up to halfway to the next one. */
 function bullArea(face: PrintedFace, { index, centre }: Bull): Area {
   const [x, y] = [centre.x * 1000, centre.y * 1000]
-  const outer = face.rings[0]?.diameter.value ?? 0
+  const { w: outer } = outerOf(face)
   const gaps = centresOf(face).flatMap((c, i) => (i === index ? [] : [Math.hypot(c.x - x, c.y - y)]))
   const side = Math.min(Math.max(outer * 1.08, Math.min(...gaps)), outer * 2)
   return { w: side, h: side, cx: x, cy: y }
@@ -148,11 +154,12 @@ export function viewOf(area: Area | undefined, points: readonly Point[], fit: bo
   return viewAt({ w: side, h: side })
 }
 
-/** A shape of a bull around its centre, mm: an ellipse, a rectangle when `corner`, the radius of its corners, is given, or an `arch`, whose top is a half circle. It is a filled zone or a line. */
+/** A shape of a bull around its centre, mm: an ellipse, a rectangle when `corner`, the radius of its corners, is given, an `arch`, whose top is a half circle, or a `triangle` on its point. It is a filled zone or a line. */
 export interface BullShape extends Size {
   key: string
   corner?: number
   arch?: true
+  triangle?: true
   /** Its centre beside that of the bull; only a mark has one. */
   x?: number
   /** Its centre above that of the bull; only the black and a mark have one. */
@@ -161,10 +168,11 @@ export interface BullShape extends Size {
   line?: FaceColour
 }
 
-/** The size and shape of a ring: a circle, an oval or stadium (with a height), a square or an arch. */
-function outlineOf({ diameter, height = diameter, shape }: Pick<FaceRing, 'diameter' | 'height' | 'shape'>) {
+/** The size and shape of a ring or a mark: a circle, an oval or stadium (with a height), a square, an arch or a triangle. */
+function outlineOf(zone: Pick<FaceRing, 'diameter' | 'height'> & { shape?: FaceRing['shape'] | FaceMark['shape'] }) {
+  const { diameter, height = diameter, shape } = zone
   const [w, h] = [diameter.value, height.value]
-  if (shape === 'arch') return { w, h, arch: true as const }
+  if (shape === 'arch' || shape === 'triangle') return { w, h, [shape]: true as const }
   if (shape === 'stadium') return { w, h, corner: Math.min(w, h) / 2 }
   return shape === 'square' ? { w, h, corner: 0 } : { w, h }
 }

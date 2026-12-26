@@ -1,6 +1,6 @@
 import { findById, loadTargetFaces, type TargetFace } from '@rangefoundry/range-catalog'
 import type { Point, Shot } from '@rangefoundry/session-model'
-import { groupScore } from '@rangefoundry/session-stats'
+import { bullOf, groupScore } from '@rangefoundry/session-stats'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -1031,7 +1031,7 @@ const sheets = faces.filter((f) => (f.bulls?.length ?? 0) > 1)
 
 describe('TargetView on a sheet of several bulls', () => {
   it.each(sheets)(
-    'draws every bull of $id in the view, and after a tap on it the next in its middle scores the highest ring',
+    'draws every bull of $id in the view, and after a tap on it the next in its middle scores the highest ring it has',
     (sheet) => {
       const onAddShot = vi.fn<(p: Point) => void>()
       const { container } = render(
@@ -1042,7 +1042,7 @@ describe('TargetView on a sheet of several bulls', () => {
       const bulls = sheet.bulls ?? []
       for (const { x, y } of bulls) {
         const [cx, cy] = [x.value, -y.value]
-        expect(container.querySelector(`g[transform="translate(${cx} ${cy})"] ellipse`)).toBeTruthy()
+        expect(container.querySelector(`g[transform="translate(${cx} ${cy})"]`)).toBeTruthy()
         expect(Math.min(cx - outer - left, cy - outer - top)).toBeGreaterThan(0)
         expect(cx + outer - left).toBeLessThan(width)
         expect(cy + outer - top).toBeLessThan(height)
@@ -1053,13 +1053,15 @@ describe('TargetView on a sheet of several bulls', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Whole target' }))
       }
       const taps = onAddShot.mock.calls.map(([p]) => p)
+      const highest = sheet.rings.at(-1)?.value
       const score = groupScore({ id: 'g', name: 'g', aim: { x: mm(0), y: mm(0) }, shots: taps }, sheet, {
         bullet: mm(5),
       })
-      if ('issue' in score) throw new Error(score.issue.code)
-      expect(score.score.shots.map((s) => [s.value, s.bull])).toEqual(
-        bulls.map((_, i) => [sheet.rings.at(-1)?.value, i]),
+      expect('issue' in score ? score.issue.code : score.score.shots.map((s) => s.value)).toEqual(
+        highest === undefined ? 'no-rings' : bulls.map(() => highest),
       )
+      const middles = taps.map((p) => bullOf(sheet, p)?.centre)
+      expect(middles).toEqual(bulls.map(({ x, y }) => ({ x: x.value * 1e-3, y: y.value * 1e-3 })))
     },
   )
 })

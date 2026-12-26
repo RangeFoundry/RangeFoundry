@@ -19,8 +19,10 @@ export const ringShapes = ({ rings }: TargetFace): ('round' | 'oval' | 'rectangu
   ),
 ]
 
-/** The width of the outermost ring of a face. */
-export const faceWidth = ({ rings }: TargetFace): Length => ({ value: Math.max(...rings.map((r) => r.diameter.value)) })
+/** The width of the outermost ring of a face, of the sheet on a face without rings. */
+export const faceWidth = ({ rings, paper }: TargetFace): Length => ({
+  value: rings.length > 0 ? Math.max(...rings.map((r) => r.diameter.value)) : (paper?.width.value ?? 0),
+})
 
 /** The band of `edges` (ascending) that holds `value`, as "5-6": from the lower edge up to below the upper one; "-5" and "12-" are open. */
 export function bandOf(value: number, edges: readonly number[]): string {

@@ -77,7 +77,8 @@ export interface FaceMark {
   y: Length
   width: Length
   height?: Length
-  shape?: 'square'
+  /** A `triangle` stands on its point. */
+  shape?: 'square' | 'stadium' | 'triangle'
   fill: 'black' | 'white' | 'green'
 }
 
@@ -87,6 +88,7 @@ export interface TargetFace {
   /** Names in other languages, as a federation's events use them. */
   aliases?: string[]
   federation: string
+  /** None where the rule book draws the rings but does not give their sizes: such a face has no score. */
   rings: FaceRing[]
   /** Without a `rule` it is read as the event reads the rings. */
   innerTen?: { diameter: Length; height?: Length; rule?: 'touch' | 'cover'; fill?: 'white' }
@@ -182,6 +184,7 @@ export interface CartridgeRule {
   rule: string
   /** The limit as the book states it, where one short text says it. */
   calibre?: string
+  /** Empty where no cartridge is shot, only loose powder and ball. */
   any: CartridgeSelector[]
   conditions?: RuleCondition[]
   /** Where the limit was read, with the date of the book: the federation's own, or the ISSF rules where its event follows them. Without it nobody has read it in the book that applies. */
@@ -225,19 +228,17 @@ export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
   name: text,
   aliases: z.array(text).min(1).exactOptional(),
   federation: id,
-  rings: z
-    .array(
-      z.strictObject({
-        value: z.number(),
-        diameter: length,
-        height: length.exactOptional(),
-        shape: z.enum(['circle', 'square', 'stadium', 'arch']).exactOptional(),
-        fill: z.enum(['black', 'white', 'green']).exactOptional(),
-        line: z.enum(['white', 'green']).exactOptional(),
-        rule: z.literal('cover').exactOptional(),
-      }),
-    )
-    .min(1),
+  rings: z.array(
+    z.strictObject({
+      value: z.number(),
+      diameter: length,
+      height: length.exactOptional(),
+      shape: z.enum(['circle', 'square', 'stadium', 'arch']).exactOptional(),
+      fill: z.enum(['black', 'white', 'green']).exactOptional(),
+      line: z.enum(['white', 'green']).exactOptional(),
+      rule: z.literal('cover').exactOptional(),
+    }),
+  ),
   innerTen: z
     .strictObject({
       diameter: length,
@@ -265,7 +266,7 @@ export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
         y: offset,
         width: length,
         height: length.exactOptional(),
-        shape: z.literal('square').exactOptional(),
+        shape: z.enum(['square', 'stadium', 'triangle']).exactOptional(),
         fill: z.enum(['black', 'white', 'green']),
       }),
     )
@@ -340,19 +341,17 @@ export const cartridgeRuleSchema: z.ZodType<CartridgeRule> = z.strictObject({
   disciplines: named,
   rule: text,
   calibre: text.exactOptional(),
-  any: z
-    .array(
-      z.union([
-        z.strictObject({ cartridges: named }),
-        z.strictObject({
-          kind,
-          bullet: range.exactOptional(),
-          case: range.exactOptional(),
-          except: named.exactOptional(),
-        }),
-      ]),
-    )
-    .min(1),
+  any: z.array(
+    z.union([
+      z.strictObject({ cartridges: named }),
+      z.strictObject({
+        kind,
+        bullet: range.exactOptional(),
+        case: range.exactOptional(),
+        except: named.exactOptional(),
+      }),
+    ]),
+  ),
   conditions: z.array(z.enum(ruleConditions)).min(1).exactOptional(),
   read: z.strictObject({ edition: text, date: z.string().regex(/^\d{4}(-\d\d){0,2}$/), page: text }).exactOptional(),
 })
