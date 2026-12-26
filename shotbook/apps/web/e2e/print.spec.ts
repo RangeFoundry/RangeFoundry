@@ -74,6 +74,7 @@ test('every group and every shot reaches the paper', async ({ page }, info) => {
   const table = (name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
   expect(await onPaper(table('Shots').locator('td:first-child'))).toEqual(numbers)
   expect(await onPaper(table('Velocities').locator('td:first-child'))).toEqual(numbers)
+  expect(await onPaper(page.getByText(/^1 SD long/))).toHaveLength(1)
   // nothing of the screen beside it
   expect(await onPaper(page.locator('button'))).toEqual([])
 })
