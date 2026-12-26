@@ -41,6 +41,7 @@ import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
+import { missingShots, ShotCount } from './ShotCount.tsx'
 import { holePx, type PhotoState } from './use-photo.ts'
 import { useSlow, Veil } from './Veil.tsx'
 
@@ -99,6 +100,7 @@ function useMarksOnPhoto(p: PhotoState, group: ShotGroup): PhotoMark[] {
   const t = useText()
   const { display } = useSettings()
   const place = p.scale && placer(p.scale, group, p.marking.aim)
+  const through = missingShots(p) > 0
   const marks = p.marking.marks.map(
     (m, i): PhotoMark => ({
       id: m.id,
@@ -107,6 +109,7 @@ function useMarksOnPhoto(p: PhotoState, group: ShotGroup): PhotoMark[] {
       r: m.d / 2,
       look: m.look,
       label: [t(`photo.mark.${m.look}`, { n: i + 1 }), ...(place ? [shownPlace(place(m), display, t)] : [])].join(': '),
+      through,
     }),
   )
   return p.marking.aim && !p.scale?.face ? [...marks, aimMark(p.marking.aim, p, t('target.aim'))] : marks
@@ -157,6 +160,10 @@ const startOf = ({ scale, found }: PhotoState): Point[] | undefined =>
     ? [...scale.outlines.flat(), ...(found?.marks ?? [])]
     : undefined
 
+/** The mark on whose hole a point lies: one placed there is a second hole in it. */
+const markUnder = ({ marking }: PhotoState, at: Point): string | undefined =>
+  marking.marks.find((m) => Math.hypot(m.x - at.x, m.y - at.y) < m.d / 2)?.id
+
 /** The photo with its marks, and what a tap or a drag does to them. */
 function MarkedPhoto(props: {
   p: PhotoState
@@ -185,7 +192,7 @@ function MarkedPhoto(props: {
         if (mode === 'aim') {
           p.edit({ do: 'aim', to: at })
           setMode('add')
-        } else p.edit({ do: 'place', at, d: holePx(p.scale, p.found?.holeSize ?? p.hole, photo) })
+        } else p.edit({ do: 'place', at, d: holePx(p.scale, p.found?.holeSize ?? p.hole, photo), on: markUnder(p, at) })
       }}
       onMove={(id, to, byKey) => p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })}
       onDelete={(all) => {
@@ -211,6 +218,32 @@ function MarkedPhoto(props: {
   )
 }
 
+/** How many holes are marked, of how many shots once the user gave that, and what to do about the others. */
+function CountText({ p, unsure }: { p: PhotoState; unsure: number }): ReactElement {
+  const t = useText()
+  const { shots, marking } = p
+  const n = counted(marking.marks).length
+  const missing = missingShots(p)
+  const marked = t('photo.marked', { n })
+  let next = missing > 0 ? t('photo.tapOthers', { n: missing }) : ''
+  if (unsure > 0) next = t('photo.count.unsure', { n: unsure })
+  const isGiven = shots !== undefined && !marking.ofShots
+  // one button in one place, before and after the number is given: the focus comes back to it
+  return (
+    <>
+      {!isGiven && (
+        <>
+          <b>{marked}</b> {next}{' '}
+        </>
+      )}
+      {!marking.ofShots && (
+        <ShotCount p={p}>{isGiven && (shots < n ? marked : t('photo.markedOf', { n, all: shots }))}</ShotCount>
+      )}
+      {isGiven && ` ${next}`}
+    </>
+  )
+}
+
 /** One line: what a tap does now, or how many holes are marked and how many need a yes, then whether the scale does. */
 function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing: Editing }): ReactElement {
   const t = useText()
@@ -222,19 +255,11 @@ function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing
   const rests = i < 0 && mode === 'add'
   const counts = rests && marks.length > 0
   const asks = counts && ids.length > 0
-  const n = counted(marks).length
   return (
     <Group className="photo-check-status" gap="xs" justify="space-between">
       {/* with large text the button takes a line of its own */}
       <Text role="status" size="sm" flex="1 1 7rem">
-        {counts ? (
-          <>
-            <b>{t('photo.marked', { n })}</b>{' '}
-            {ids.length === 0 ? t('photo.didYouFire', { n }) : t('photo.count.unsure', { n: ids.length })}
-          </>
-        ) : (
-          plain
-        )}
+        {counts ? <CountText p={p} unsure={ids.length} /> : plain}
       </Text>
       {/* beside the photo the values say so, on a phone they are below it */}
       {!side && rests && !asks && needsScale(p) && <CheckScale className="photo-check-scale" />}

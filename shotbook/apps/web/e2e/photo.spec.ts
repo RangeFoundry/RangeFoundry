@@ -20,11 +20,13 @@ import {
   discard,
   expectAxe,
   expectScale,
+  giveShots,
   leaving,
   marks,
   openFaces,
   openPhoto,
   openScale,
+  openShots,
   photo,
   pick,
   placesOf,
@@ -439,28 +441,29 @@ test('with the shots on the target the search adds marks to check, up to that nu
   await openPhoto(page)
   await pick(page, await clumpPhoto())
   await searched(page)
-  // the series the discipline states for the face
-  const expectShots = async (n: string) => {
-    const sheet = await openScale(page)
-    await expect(sheet.getByRole('textbox', { name: 'Shots on this target' })).toHaveValue(n)
-    await page.waitForTimeout(600)
-    await expectAxe(page, 'shots on this target')
-  }
-  await expectShots('10')
-  const most = await marks(page).count()
-  const again = async (n: string) => {
-    await searchAgain(page, n)
-    await searched(page)
-  }
-  await again('')
-  await expectShots('')
-  await expect.poll(() => marks(page).count()).toBeLessThan(most)
   const found = await marks(page).count()
   const unsure = page.getByRole('button', { name: /^Mark \d+, to check/ })
   const toCheck = await unsure.count()
-  await again(String(found + 1))
+  // the series the discipline states for the face is a suggestion, and one tap fills up without a new search
+  const sheet = await openShots(page)
+  await expectAxe(page, 'shots on this target')
+  await sheet.getByRole('button', { name: 'Suggestion: 10 shots' }).click()
+  await expect.poll(() => marks(page).count()).toBeGreaterThan(found)
+  await giveShots(page, found + 1)
   await expect(marks(page)).toHaveCount(found + 1)
   await expect(unsure).toHaveCount(toCheck + 1)
+
+  // with nothing left to check, the user taps where the others are, also on a mark
+  const status = screen(page).getByRole('status').first()
+  await page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ }).click()
+  await expect(status).toHaveText(`${found + 1} of ${found + 1} marked.`)
+  await giveShots(page, 40)
+  const yes = page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ })
+  if (await yes.isVisible()) await yes.click()
+  const now = await marks(page).count()
+  await expect(status).toHaveText(`${now} of 40 marked. Tap where the other ${40 - now} are.`)
+  await marks(page).first().click({ force: true })
+  await expect(status).toHaveText(`${now + 1} of 40 marked. Tap where the other ${39 - now} are.`)
 })
 
 /** Opens Photo in Group 1, emptied and on the face `faceId`, and searches `photoFile`. */
@@ -701,7 +704,8 @@ test('only holes on the target count: none in the backstop, and a pin or a miss 
   expect(await marksAt(page, pistolSheet.pin)).toEqual(['to check'])
   expect(await marksAt(page, pistolSheet.miss)).toEqual(['to check'])
   // more shots than holes: the search still offers none beside the paper, but tells them
-  await searchAgain(page, '30')
+  await giveShots(page, 30)
+  await searchAgain(page)
   await searched(page)
   for (const p of pistolSheet.backstop) expect(await marksAt(page, p)).toEqual([])
   const before = Number((await add(page).textContent())?.match(/\d+/)?.[0])

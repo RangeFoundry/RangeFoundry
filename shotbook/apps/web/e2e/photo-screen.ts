@@ -64,10 +64,27 @@ export async function openFaces(page: Page): Promise<Locator> {
   return list
 }
 
-/** Searches again, for this many shots when given. */
-export async function searchAgain(page: Page, shots?: string): Promise<void> {
+/** Opens the question for the number of shots, beside the count of the marks. */
+export async function openShots(page: Page): Promise<Locator> {
+  await screen(page)
+    .getByRole('button', { name: /^(How many shots\?|\d+ of \d+ marked\.|\d+ holes? marked\.)$/ })
+    .click()
+  const sheet = page.getByRole('dialog', { name: 'How many shots?' })
+  await expect(sheet).toBeVisible()
+  await readQuestion(page)
+  return sheet
+}
+
+/** Gives a number of shots of one's own. */
+export async function giveShots(page: Page, n: number): Promise<void> {
+  const sheet = await openShots(page)
+  await sheet.getByRole('textbox', { name: 'Shots on this target' }).fill(String(n))
+  await page.keyboard.press('Enter')
+  await expect(sheet).toHaveCount(0)
+}
+
+export async function searchAgain(page: Page): Promise<void> {
   const row = await openScale(page)
-  if (shots !== undefined) await row.getByRole('textbox', { name: 'Shots on this target' }).fill(shots)
   await row.getByRole('button', { name: 'Search again' }).click()
 }
 

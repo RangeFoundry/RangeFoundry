@@ -288,6 +288,18 @@ describe('a search with the number of shots', () => {
     expect(placesAfter(found, { do: 'place', at: { x: 20, y: 90 }, d: 8 }, again)).toEqual([10, 50, 20, 30])
     expect(placesAfter(again, { do: 'delete', ids: ['m3'] }, again)).toEqual([10, 50, 30, 40])
   })
+
+  it('fills up at once when the number comes after it, and changes no other mark', () => {
+    const fill = (shots?: number): MarkEdit => ({ do: 'fill', shots, missed })
+    const beside = { marks: [{ x: 90, y: 90, d: 8, confidence: 0.1, sure: false }], missed: [] }
+    const shown = [{ ...found, missed, beside }, { do: 'show-beside' }] satisfies MarkEdit[]
+    expect(placesAfter(...shown, fill(5))).toEqual([10, 50, 90, 20, 30])
+    expect(placesAfter(...shown, fill(5), fill(4))).toEqual([10, 50, 90, 20])
+    const kept = run(...shown, fill(5)).marks.slice(3, 4)
+    expect(placesAfter(...shown, fill(5), { do: 'keep', ids: kept.map((m) => m.id) }, fill())).toEqual([10, 50, 90, 20])
+    expect(placesAfter(found, fill(4), { do: 'delete', ids: ['m3'] }, fill(4))).toEqual([10, 50, 30, 40])
+    expect(placesAfter(found, placeAt(70), fill(4), { do: 'undo' })).toEqual([10, 50, 20, 30])
+  })
 })
 
 it('tells which missed holes it showed, kept, moved, deleted or left unsure', () => {

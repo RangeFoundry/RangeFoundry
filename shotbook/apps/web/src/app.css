@@ -1486,6 +1486,23 @@ g:focus:not(:focus-visible) {
   min-height: 44px;
 }
 
+.photo-check-status [role="status"] {
+  position: relative;
+}
+
+.photo-check-count {
+  min-height: 1.5rem;
+  text-align: start;
+}
+
+/* a tap on the text beside it counts too */
+.photo-check-count::after {
+  position: absolute;
+  inset: 0;
+  min-height: 44px;
+  content: "";
+}
+
 /* large text on a small phone gives the words of a button a second line */
 .photo-check-side .mantine-Button-root {
   height: auto;
