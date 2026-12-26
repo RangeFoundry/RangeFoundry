@@ -151,11 +151,18 @@ export default defineConfig(({ mode }) => {
         output: {
           // the first load holds the names of all chunks; 7 letters of the hash, the fewest rolldown takes, are enough
           chunkFileNames: 'assets/[name]-[hash:7].js',
-          // files of their own: in the entry, every update of the app would load them again
           codeSplitting: {
+            // the dependencies of a package reach parts that only later screens use
+            includeDependenciesRecursively: false,
             groups: [
+              // files of their own: in the entry, every update of the app would load them again
               { name: 'react', test: /\/node_modules\/(?:react|react-dom|scheduler)\// },
               { name: 'router', test: /\/node_modules\/@tanstack\// },
+              // the rest of the first load in two files: as some fifty small ones, each compressed alone, it is 16 kB more
+              { name: 'libraries', tags: ['$initial'], test: /\/node_modules\/.*\.m?js$/ },
+              // without the entry and the routes: they name the files of the later screens, and a change of one of those
+              // screens would load this file and all that import it again
+              { name: 'app', tags: ['$initial'], test: /\/src\/(?!main\.|route).*\.tsx?$|\/packages\/.*\.js$/ },
             ],
           },
         },

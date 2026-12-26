@@ -353,6 +353,8 @@ export const fr: Texts = {
   'mode.label': 'Mode d’édition',
   'mode.add': 'Placer',
   'mode.move': 'Déplacer',
+  'mode.key': '{mode} ({key} sur la cible)',
+  'mode.keyPhoto': '{mode} ({key} sur la photo)',
   'target.setAim': 'Point visé',
   'target.label.place': 'Cible : touchez pour placer un coup',
   'target.label.look': 'Cible : touchez un coup pour le mettre en évidence',
@@ -363,6 +365,8 @@ export const fr: Texts = {
   'target.keys':
     'Les flèches vont d’un coup à l’autre. Alt et une flèche déplacent un coup de 0,1 mm, avec Maj de 1 mm.',
   'target.keysLook': 'Les flèches vont d’un coup à l’autre.',
+  'target.bullKeys':
+    'Les flèches vont d’un visuel à l’autre. Entrée en agrandit un, puis de nouveau montre la cible entière.',
   'target.aimKeys': 'Les flèches déplacent le point visé de 0,1 mm, avec Maj de 1 mm. Entrée termine.',
   'target.background': 'Derrière les coups',
   'target.drawn': 'Cible dessinée',
@@ -571,7 +575,7 @@ export const fr: Texts = {
   'compare.whyUntested':
     'L’écart maximal et le rayon moyen ne sont pas testés : le CEP teste déjà la taille du groupement, et chaque test de plus rendrait les vraies différences plus difficiles à trouver. De plus, l’écart maximal ne dépend que de deux coups.',
   'compare.shaded':
-    'En couleur : la différence est plus grande que ce que le hasard produit d’habitude. Elle peut être réelle même si les plages sous l’écart-type des deux groupements se chevauchent. La limite vaut pour toutes les valeurs testées ensemble : quand rien ne diffère, au plus 5 comparaisons sur 100 montrent une valeur en couleur. Pour le CEP et l’écart-type de vitesse, l’app teste à quelle distance moyenne les coups se trouvent de leur centre, ou les vitesses de leur moyenne. Une valeur plus grande à cause d’un seul coup aberrant est donc rarement en couleur.',
+    'En couleur, avec un trait à gauche : la différence est plus grande que ce que le hasard produit d’habitude. Elle peut être réelle même si les plages sous l’écart-type des deux groupements se chevauchent. La limite vaut pour toutes les valeurs testées ensemble : quand rien ne diffère, au plus 5 comparaisons sur 100 montrent une valeur en couleur. Pour le CEP et l’écart-type de vitesse, l’app teste à quelle distance moyenne les coups se trouvent de leur centre, ou les vitesses de leur moyenne. Une valeur plus grande à cause d’un seul coup aberrant est donc rarement en couleur.',
 
   'library.cartridges': 'Cartouches',
   'library.faces': 'Cibles',
@@ -1078,6 +1082,7 @@ export const fr: Texts = {
   'scale.askAim': '3 sur 3 : touchez votre point visé.',
   'scale.movePoint': 'Touchez un point, puis la photo, pour le déplacer.',
   'scale.placePoint': 'Placer le point',
+  'scale.taken': 'Il y a déjà un point à cet endroit. Déplacez-le avec Alt et une flèche, puis placez le suivant.',
   'scale.distance': 'Distance entre les points',
   'scale.squareOn':
     'La photo est considérée comme prise de face et droite : une photo inclinée donne de fausses positions.',

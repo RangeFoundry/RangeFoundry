@@ -75,6 +75,13 @@ for (const language of ['English', 'Deutsch', 'Polski'])
       expect(await table.locator('th').nth(2).evaluate(fontSize), at).toBe(28)
       expect(await cut(page), at).toEqual([])
       expect(await covered(page.locator('main :is(button, input):visible')), at).toEqual([])
+      const places = page.locator('nav .nav-link:visible')
+      await expect(places, at).toHaveCount(5)
+      expect(await covered(places), at).toEqual([])
+      if (size.width > 400) continue
+      // the bars grow with the text, nearly twice the 12 and 14 px at 100 %
+      expect(await places.first().evaluate(fontSize), at).toBeGreaterThan(22)
+      expect(await page.locator('.mode-switch button').first().evaluate(fontSize), at).toBeGreaterThan(25)
     }
   })
 
