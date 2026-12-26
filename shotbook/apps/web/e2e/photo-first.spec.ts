@@ -696,7 +696,8 @@ test('one yes takes over the target and the distance of the target before, but n
   await same.getByRole('button', { name: /^Yes, / }).click()
   await expect(added(page)).toBeVisible()
   await expect(strip(page).getByText(/^Score/)).toBeVisible()
-  await expect(strip(page).getByRole('button')).toHaveCount(0)
+  // nothing to confirm; no cartridge was set for either target
+  await expect(strip(page).getByRole('button')).toHaveText(['Choose cartridge'])
 
   await next(await pistolPhoto())
   await expect(page.getByRole('dialog', { name: /^Same as before/ })).toHaveCount(0)
