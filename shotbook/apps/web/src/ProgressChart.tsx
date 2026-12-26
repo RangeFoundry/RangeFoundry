@@ -119,7 +119,10 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
     )
   }
   return (
-    <Box maw={640}>
+    <Box maw={480}>
+      <Text size="sm" c="dimmed">
+        {t('stat.pointsPerShot')}
+      </Text>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width="100%"
@@ -155,9 +158,6 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
           </g>
         ))}
       </svg>
-      <Text size="sm" c="dimmed">
-        {t('stat.pointsPerShot')}
-      </Text>
       <Legend points={points} compared={compared} shown={shown} />
     </Box>
   )

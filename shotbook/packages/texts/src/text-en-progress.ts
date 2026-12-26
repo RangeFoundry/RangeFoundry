@@ -6,6 +6,7 @@ export const enProgress = {
   'results.last': 'Last',
   'results.best': 'Best complete',
   'results.totals': 'Sessions and shots',
+  'results.span': 'Period',
   'results.year': 'Last 12 months',
   'results.ever': 'In all',
   'results.higher': 'Higher than before.',

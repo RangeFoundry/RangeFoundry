@@ -74,6 +74,10 @@ export const useCartridgeRules = recordsHook(loadCartridgeRules)
 const useCatalogueFaces = recordsHook(loadTargetFaces)
 export const useDisciplines = recordsHook(loadDisciplines)
 const useFederations = recordsHook(loadFederations)
+const useResultsPart = recordsHook(async () => [(await import('./session-results.ts')).sessionResults])
+
+/** What gives the results of a session, once it is loaded. */
+export const useSessionResults = () => useResultsPart()?.[0]
 
 /** The faces of the catalogue and the user's own, also those kept only for the groups shot on them. */
 export function useTargetFaces(): readonly TargetFace[] | undefined {

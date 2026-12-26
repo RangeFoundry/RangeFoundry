@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { fileAction, fillPlace, goTo, readQuestion, saveFile, sessionAction, start, startSession } from './app.ts'
 
 /** The cards that show: those a search did not find are only hidden. */
-const cards = (page: Page) => page.locator('main a[href^="#/sessions/"]').filter({ visible: true })
+const cards = (page: Page) => page.locator('main li a[href^="#/sessions/"]').filter({ visible: true })
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search sessions' })
 const cardButtons = (page: Page) => page.getByRole('main').getByRole('listitem').first().getByRole('button')
 const saveButton = (page: Page) => page.getByRole('button', { name: 'Save file' })

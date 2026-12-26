@@ -179,6 +179,7 @@ export const de: Texts = {
   'results.last': 'Zuletzt',
   'results.best': 'Bestes vollständiges',
   'results.totals': 'Sitzungen und Schüsse',
+  'results.span': 'Zeitraum',
   'results.year': 'Letzte 12 Monate',
   'results.ever': 'Insgesamt',
   'results.higher': 'Höher als davor.',

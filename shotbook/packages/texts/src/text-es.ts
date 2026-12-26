@@ -178,6 +178,7 @@ export const es: Texts = {
   'results.last': 'Último',
   'results.best': 'Mejor completo',
   'results.totals': 'Sesiones y disparos',
+  'results.span': 'Periodo',
   'results.year': 'Últimos 12 meses',
   'results.ever': 'En total',
   'results.higher': 'Más alto que antes.',

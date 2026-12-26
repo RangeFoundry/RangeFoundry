@@ -180,6 +180,7 @@ export const pl: Texts = {
   'results.last': 'Ostatni',
   'results.best': 'Najlepszy pełny',
   'results.totals': 'Treningi i strzały',
+  'results.span': 'Okres',
   'results.year': 'Ostatnie 12 miesięcy',
   'results.ever': 'Łącznie',
   'results.higher': 'Wyżej niż wcześniej.',

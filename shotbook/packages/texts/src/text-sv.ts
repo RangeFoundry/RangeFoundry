@@ -173,6 +173,7 @@ export const sv: Texts = {
   'results.last': 'Senaste',
   'results.best': 'Bästa fullständiga',
   'results.totals': 'Pass och skott',
+  'results.span': 'Period',
   'results.year': 'Senaste 12 månaderna',
   'results.ever': 'Totalt',
   'results.higher': 'Högre än förut.',

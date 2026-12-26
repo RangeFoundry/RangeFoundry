@@ -6,7 +6,7 @@ import { fileAction, fillPlace, goTo, start, startSession } from './app.ts'
 test.use({ serviceWorkers: 'block' })
 
 const part = '**/assets/file-*.js'
-const cards = (page: Page) => page.locator('main a[href^="#/sessions/"]')
+const cards = (page: Page) => page.locator('main li a[href^="#/sessions/"]')
 const missing = (page: Page) => page.getByRole('alert').filter({ hasText: 'A part of the app did not load' })
 const refused = (page: Page) => page.getByRole('alert').filter({ hasText: 'The file was not opened' })
 

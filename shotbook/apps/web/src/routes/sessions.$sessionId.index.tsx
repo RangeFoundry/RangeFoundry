@@ -166,7 +166,7 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
       )}
       {disciplineId !== undefined && file.sessions.length > 1 && (
         <Text size="sm" className="link-line">
-          <AnchorLink to="/sessions/results/$disciplineId" params={{ disciplineId }}>
+          <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId }}>
             {t('results.over')}
           </AnchorLink>
         </Text>

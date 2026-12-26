@@ -174,6 +174,7 @@ export const cs: Texts = {
   'results.last': 'Poslední',
   'results.best': 'Nejlepší úplný',
   'results.totals': 'Střelby a rány',
+  'results.span': 'Období',
   'results.year': 'Posledních 12 měsíců',
   'results.ever': 'Celkem',
   'results.higher': 'Vyšší než předtím.',

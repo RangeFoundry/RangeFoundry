@@ -29,7 +29,7 @@ const firstShown = 40
 /** So many points a chart takes: two are read as a line. */
 const chartFrom = 3
 
-const numbers = { ta: 'right', style: { fontVariantNumeric: 'tabular-nums' } } as const
+const numbers = { ta: 'right', style: { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } } as const
 
 /** The records and the results by discipline; null while the catalogue loads. */
 function useResults() {
@@ -45,9 +45,14 @@ type Results = NonNullable<ReturnType<typeof useResults>>
 
 const nameIn = (records: readonly { id: string; name: string }[], id: string) => findById(records, id)?.name ?? id
 
-/** A table under a heading. */
-function Section(props: { title: string; note?: string; heads: readonly string[]; children: ReactNode }): ReactElement {
-  const { title, note, heads, children } = props
+/** A table under a heading; without `heads` the title says what it holds. */
+function Section(props: {
+  title: string
+  note?: string
+  heads?: readonly string[]
+  children: ReactNode
+}): ReactElement {
+  const { title, note, heads = [], children } = props
   return (
     <section>
       <Title order={2} size="h4">
@@ -58,18 +63,22 @@ function Section(props: { title: string; note?: string; heads: readonly string[]
           {note}
         </Text>
       )}
-      <Table aria-label={title} horizontalSpacing={0} maw={640}>
-        <Table.Thead>
-          <Table.Tr>
-            {heads.map((head, i) => (
-              <Table.Th key={head} pl={i > 0 ? 'sm' : 0} ta={i > 0 ? 'right' : undefined}>
-                {head}
-              </Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>{children}</Table.Tbody>
-      </Table>
+      <Table.ScrollContainer type="native" minWidth={0} maw={640} tabIndex={0} role="region" aria-label={title}>
+        <Table horizontalSpacing={0}>
+          {heads.length > 0 && (
+            <Table.Thead>
+              <Table.Tr>
+                {heads.map((head, i) => (
+                  <Table.Th key={head} pl={i > 0 ? 'sm' : 0} ta={i > 0 ? 'right' : undefined}>
+                    {head}
+                  </Table.Th>
+                ))}
+              </Table.Tr>
+            </Table.Thead>
+          )}
+          <Table.Tbody>{children}</Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
     </section>
   )
 }
@@ -78,14 +87,14 @@ function ByDiscipline({ by, records }: Results): ReactElement {
   const t = useText()
   const { display } = useSettings()
   return (
-    <Section title={t('results.byDiscipline')} heads={[t('setup.discipline'), t('results.last'), t('results.best')]}>
+    <Section title={t('results.byDiscipline')} heads={[t('setup.discipline'), t('results.last')]}>
       {[...by].map(([id, results]) => {
         const [last] = results
         const { best } = progressOf(results)
         return (
           <Table.Tr key={id}>
             <Table.Td className="link-line">
-              <AnchorLink to="/sessions/results/$disciplineId" params={{ disciplineId: id }}>
+              <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: id }}>
                 {nameIn(records.disciplines, id)}
               </AnchorLink>
               <Text size="sm" c="dimmed">
@@ -99,9 +108,12 @@ function ByDiscipline({ by, records }: Results): ReactElement {
                   {t(`results.${last.state}`)}
                 </Text>
               )}
-            </Table.Td>
-            <Table.Td pl="sm" {...numbers}>
-              {best ? outOf(best, display, t) : '–'}
+              {/* no column of its own: a narrow phone has no room for a third */}
+              {best && (
+                <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
+                  {t('results.best')}: <span style={{ whiteSpace: 'nowrap' }}>{outOf(best, display, t)}</span>
+                </Text>
+              )}
             </Table.Td>
           </Table.Tr>
         )
@@ -132,7 +144,7 @@ function Totals({ sessions }: { sessions: readonly Session[] }): ReactElement {
     )
   }
   return (
-    <Section title={t('results.totals')} heads={['', t('nav.sessions'), t('stat.shots')]}>
+    <Section title={t('results.totals')} heads={[t('results.span'), t('nav.sessions'), t('stat.shots')]}>
       {row(
         t('results.year'),
         sessions.filter((s) => s.date > yearAgo),
@@ -279,7 +291,7 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
       ) : (
         <>
           <Statement progress={progress} display={display} />
-          <ProgressChart points={points.toReversed()} progress={progress} display={display} />
+          {points.length > 0 && <ProgressChart points={points.toReversed()} progress={progress} display={display} />}
         </>
       )}
       {notes.length > 0 && (
@@ -295,14 +307,13 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
           </AnchorLink>
         </Text>
       )}
-      {stages.length > 0 && (
-        <Section
-          title={t('results.stages', { n: compared?.n ?? counted })}
-          heads={[t('setup.discipline'), t('stat.pointsPerShot')]}
-        >
+      {counted >= chartFrom && stages.length > 0 && (
+        <Section title={t('results.stages', { n: compared?.n ?? counted })}>
           {stages.map((s) => (
             <Table.Tr key={`${s.faceId} ${s.names.join(' ')}`}>
-              <Table.Td>{s.names.join(', ') || nameIn(records.faces, s.faceId)}</Table.Td>
+              <Table.Th scope="row" fw={400}>
+                {s.names.join(', ') || nameIn(records.faces, s.faceId)}
+              </Table.Th>
               <Table.Td pl="sm" {...numbers}>
                 {formatNumber(s.perShot, 2, display.language)}
               </Table.Td>
@@ -327,7 +338,11 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
     <>
       <PageHead
         title={nameIn(results.records.disciplines, disciplineId)}
-        back={<AnchorLink to="/sessions/results">{t('results.title')}</AnchorLink>}
+        back={
+          <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
+            {t('results.title')}
+          </AnchorLink>
+        }
       />
       {own.length === 0 ? (
         <Text>{t('results.empty')}</Text>
