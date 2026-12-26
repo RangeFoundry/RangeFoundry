@@ -83,6 +83,7 @@ export function GroupHead(props: {
   edit: Change<ShotGroup>
   undo: Undo
   onRemovePhoto: (() => void) | undefined
+  picture: ReactElement | undefined
   /** It is in no file yet. */
   own: Unsaved | undefined
   /** The marks of a photo are to save. */
@@ -90,7 +91,7 @@ export function GroupHead(props: {
   /** What the target shows, where that fits beside the title. */
   look: ReactNode
 }): ReactElement {
-  const { session, group, change, edit, undo, onRemovePhoto, own, isOpen, look } = props
+  const { session, group, change, edit, undo, onRemovePhoto, picture, own, isOpen, look } = props
   const t = useText()
   const { display } = useSettings()
   const { side, low } = useGroupLayout()
@@ -129,6 +130,7 @@ export function GroupHead(props: {
               <GroupMenu
                 {...{ session, group, change, edit }}
                 onRemovePhoto={onRemovePhoto}
+                picture={picture}
                 isUnsaved={own !== undefined}
               />
             </Group>

@@ -299,6 +299,15 @@ export const sv: Texts = {
   'group.chooseValues': 'Välj värden',
   'group.statistics': 'Alla värden',
 
+  'result.picture': 'Resultat som bild',
+  'result.share': 'Dela resultatet',
+  'result.save': 'Spara bilden',
+  'result.private':
+    'Görs på den här enheten; Shotbook laddar inte upp något. Platsen och anteckningen om passet finns inte i bilden.',
+  'result.ownBull': 'Varje skott mäts från sin svarta yta.',
+  'result.failed': 'Bilden kunde inte göras. Stäng och försök igen.',
+  'result.notShared': 'Det gick inte att dela här. Spara bilden i stället.',
+
   'entry.photo': 'Foto',
   'entry.photoNotLoaded':
     'Foto kunde inte läsas in. Kontrollera anslutningen och läs in appen igen. Dina skott finns kvar.',

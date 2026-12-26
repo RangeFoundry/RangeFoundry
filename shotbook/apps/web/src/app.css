@@ -590,6 +590,15 @@ html {
   width: 5.5rem;
 }
 
+/* the buttons under it stay in view */
+.result-picture {
+  display: block;
+  max-width: 100%;
+  max-height: max(8rem, 100dvh - 21rem);
+  margin-inline: auto;
+  border: 1px solid var(--mantine-color-default-border);
+}
+
 .group-target > [role="status"]:empty {
   position: absolute;
 }

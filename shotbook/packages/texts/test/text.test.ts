@@ -9,6 +9,7 @@ import { enCompare } from '../src/text-en-compare.ts'
 import { enFace } from '../src/text-en-face.ts'
 import { enImport } from '../src/text-en-import.ts'
 import { enLicences } from '../src/text-en-licences.ts'
+import { enResult } from '../src/text-en-result.ts'
 import { enScale } from '../src/text-en-scale.ts'
 import { enSharing } from '../src/text-en-sharing.ts'
 import { es } from '../src/text-es.ts'
@@ -17,7 +18,17 @@ import { it as italian } from '../src/text-it.ts'
 import { pl } from '../src/text-pl.ts'
 import { sv } from '../src/text-sv.ts'
 
-const en = { ...enFirst, ...enCartridge, ...enCompare, ...enFace, ...enImport, ...enLicences, ...enScale, ...enSharing }
+const en = {
+  ...enFirst,
+  ...enCartridge,
+  ...enCompare,
+  ...enFace,
+  ...enImport,
+  ...enLicences,
+  ...enResult,
+  ...enScale,
+  ...enSharing,
+}
 const all: Record<string, Texts> = { en, de, fr, it: italian, es, cs, pl, sv }
 
 const formsOf = (text: string | Plural): string[] => (typeof text === 'string' ? [text] : Object.values(text))
