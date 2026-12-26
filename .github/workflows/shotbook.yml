@@ -60,7 +60,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        # --shard cuts by the number of tests, and one that searches a photo takes far longer than another: specs of like
+        # cost form a group, and each group is cut by itself. `other` is every spec that no other group names.
+        part:
+          - photo 1/4
+          - photo 2/4
+          - photo 3/4
+          - photo 4/4
+          - search 1/4
+          - search 2/4
+          - search 3/4
+          - search 4/4
+          - languages 1/1
+          - other 1/4
+          - other 2/4
+          - other 3/4
+          - other 4/4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,12 +110,24 @@ jobs:
           # a bare hyphen would end the name of the font
           fc-match 'sans\-serif' | tee /dev/stderr | grep --quiet '"Roboto"'
       - name: Playwright, part ${{ matrix.part }}
-        run: pnpm --filter @rangefoundry/shotbook run e2e --shard=${{ matrix.part }}/12
+        env:
+          PART: ${{ matrix.part }}
+          PHOTO: photo|kept-photo
+          SEARCH: photo-first|photo-check|several-photos|share|suggestions|result-screen|face-change|change-photo
+        run: |
+          case "${PART% *}" in
+            photo) files="e2e/($PHOTO)\.spec" ;;
+            search) files="e2e/($SEARCH)\.spec" ;;
+            languages) files='e2e/languages\.spec' ;;
+            *) files="e2e/(?!($PHOTO|$SEARCH|languages)\.spec)" ;;
+          esac
+          pnpm --filter @rangefoundry/shotbook run e2e "$files" --shard="${PART#* }"
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.part }}
+          # the name of a part has a slash, which no artifact may have
+          name: playwright-report-${{ strategy.job-index }}
           path: shotbook/apps/web/playwright-report
           retention-days: 7
 
@@ -168,9 +195,9 @@ jobs:
           # The photo tests draw and search hundreds of target photos; v8 coverage makes them four to seven times
           # slower, so they run without it. Every other file runs with coverage and checks its thresholds.
           - { name: target-face photos, args: test/target-face }
-          - { name: hole and face photos, args: test/hole-detection-face test/face-photos- }
+          - { name: hole and face photos, args: test/hole-detection-face test/face-photos- test/detect.test.ts }
           - name: coverage
-            args: --coverage --exclude '**/target-face*.test.ts' --exclude '**/hole-detection-face*.test.ts' --exclude '**/face-photos-*.test.ts'
+            args: --coverage --exclude '**/target-face*.test.ts' --exclude '**/hole-detection-face*.test.ts' --exclude '**/face-photos-*.test.ts' --exclude '**/detect.test.ts'
     defaults:
       run:
         working-directory: shotbook/packages/target-recognition
