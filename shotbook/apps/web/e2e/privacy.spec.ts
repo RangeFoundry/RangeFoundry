@@ -32,17 +32,17 @@ test.describe('a build with an imprint', () => {
     const link = page.getByRole('link', { name: 'Privacy / Datenschutz' }).first()
     await link.click()
     await expect(page).toHaveURL(/#\/privacy$/)
-    await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible()
     const main = page.getByRole('main')
     await expect(main.getByText(imprint.VITE_IMPRINT_ADDRESS)).toContainText(imprint.VITE_IMPRINT_NAME)
     await expect(main.getByRole('link', { name: imprint.VITE_IMPRINT_EMAIL })).toHaveAttribute(
       'href',
       `mailto:${imprint.VITE_IMPRINT_EMAIL}`,
     )
-    await expect(main.getByRole('heading', { name: 'Your right to object' })).toBeVisible()
+    await expect(main.getByRole('heading', { name: 'Right to object' })).toBeVisible()
     await expect(main.getByRole('heading', { name: 'Shared photos' })).toBeVisible()
     await expect(main.getByText('Only a photo you choose to share leaves this device.')).toBeVisible()
-    await expect(main.getByText(/^As of \w+ \d+, \d{4}\. The German version counts\.$/)).toBeVisible()
+    await expect(main.getByText(/^As of \w+ \d+, \d{4}\. The German version is binding\.$/)).toBeVisible()
     expect(await sideways(page)).toBeLessThanOrEqual(0)
     await expectAxe(page, 'privacy')
     // on paper the fixed bars would hide lines of the text
@@ -52,7 +52,7 @@ test.describe('a build with an imprint', () => {
     await page.emulateMedia({ media: null })
     await main.getByRole('link', { name: 'Settings' }).click()
     await link.click()
-    await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible()
   })
 
   test('without sharing it says nothing of it', async ({ page }) => {
@@ -61,7 +61,7 @@ test.describe('a build with an imprint', () => {
       await route.fulfill({ response, body: (await response.text()).replaceAll(intakeUrl, '') })
     })
     await page.goto('./#/privacy')
-    await expect(page.getByRole('heading', { name: 'Your right to object' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Right to object' })).toBeVisible()
     await expect(page.getByRole('main').getByText(/shared? (this |a )?photo|photos? you share/i)).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Shared photos' })).toHaveCount(0)
   })

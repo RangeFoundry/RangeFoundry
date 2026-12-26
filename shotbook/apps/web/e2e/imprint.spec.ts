@@ -1,5 +1,6 @@
 /** The imprint, from the values of the build: invented ones in the app that can share, none in the other. */
 import { expect, test } from '@playwright/test'
+import { imprintScope } from '@rangefoundry/shotbook-texts/imprint'
 import { imprint, shareUrl } from '../playwright.config.ts'
 import { goTo, renameOwner, sideways, start } from './app.ts'
 import { expectAxe } from './photo-screen.ts'
@@ -26,6 +27,7 @@ test.describe('a build with an imprint', () => {
       imprint.VITE_IMPRINT_ADDRESS,
       imprint.VITE_IMPRINT_BUSINESS_ID,
       `Responsible for the content: ${imprint.VITE_IMPRINT_NAME}, address as above.`,
+      imprintScope.en,
     ])
       await expect(main.getByText(value, { exact: true })).toBeVisible()
     await expect(main.getByRole('link', { name: imprint.VITE_IMPRINT_PHONE })).toHaveAttribute(
