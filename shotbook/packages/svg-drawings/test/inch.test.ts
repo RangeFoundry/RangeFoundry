@@ -127,15 +127,18 @@ function figureFailures(record: (typeof current)[number], f: Shown, em: number, 
   return failures
 }
 
+/** Every figure with the text size and the width across in inches that its record gives it. */
+const inchFigures = drawnFigures.flatMap(({ record, shown }) => {
+  if (!shown.length) return []
+  const drawn = shown.map((f) => f.drawn)
+  const em = screenEm(drawn, 'in')
+  const across = Math.max(...drawn.map((d) => screenWidth(d, em, 'in')))
+  return shown.map((f) => ({ record, f, em, across }))
+})
+
 it('lays out every CIP figure in inches with its texts clear, inside the frame, at 11 px', () => {
   const failures: string[] = []
-  for (const { record, shown } of drawnFigures) {
-    if (!shown.length) continue
-    const drawn = shown.map((f) => f.drawn)
-    const em = screenEm(drawn, 'in')
-    const across = Math.max(...drawn.map((d) => screenWidth(d, em, 'in')))
-    for (const f of shown) failures.push(...figureFailures(record, f, em, across))
-  }
+  for (const { record, f, em, across } of inchFigures) failures.push(...figureFailures(record, f, em, across))
   expect(failures).toEqual([])
 }, 300_000)
 
