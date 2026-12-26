@@ -6,11 +6,15 @@ import {
   newGroup,
   newId,
   newSession,
+  nextDiscipline,
   type Session,
   type ShotbookFile,
+  type SuggestedDiscipline,
   today,
   withField,
+  withGroupSetup,
   withNextSetup,
+  withSetup,
 } from '@rangefoundry/session-model'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useSyncExternalStore } from 'react'
@@ -68,6 +72,8 @@ type NameOf = (n: number) => string
 /** Where a photo goes: `from` is the session the user came from, `into` another one to put it in. */
 interface Goal extends Partial<Pick<Unsaved, 'from' | 'day' | 'taken' | 'rest' | 'of'>> {
   into?: string | undefined
+  /** Those of the catalogue, once they are loaded: they say which one is no longer offered. */
+  disciplines?: readonly SuggestedDiscipline[] | undefined
 }
 
 /** A new group in the session `into`, else in one of the day of its photo, else in a new one; `nameOf` names the group by its number. */
@@ -75,11 +81,12 @@ export function unsavedIn(
   file: ShotbookFile,
   start: Start,
   nameOf: NameOf,
-  { from, day = today(), taken, rest = [], of = rest.length + 1, into = from }: Goal = {},
+  { from, day = today(), taken, rest = [], of = rest.length + 1, into = from, disciplines }: Goal = {},
 ): Unsaved {
   const session =
     (into === undefined ? undefined : findSession(file, into)) ?? sessionsOn(file, day)[0] ?? newSession(newId(), day)
-  const group = newGroup(newId(), nameOf(session.groups.length + 1))
+  const fresh = newGroup(newId(), nameOf(session.groups.length + 1))
+  const group = withSetup(fresh, { disciplineId: nextDiscipline(session, disciplines) })
   return {
     session: { ...session, groups: [...session.groups, group] },
     groupId: group.id,
@@ -124,12 +131,22 @@ function withTyped(session: Session, typed: Typed): Session {
   return withField(placed, 'conditions', Object.keys(conditions).length > 0 ? conditions : undefined)
 }
 
+/** `group` with the discipline of the session `to`; where that has none, without the one it took over from the session `from`. */
+function inDisciplineOf(group: Group, to: Session, from: Session | undefined): Group {
+  // shortcut: also one that is no longer offered, as only the user moves a photo into so old a session
+  const disciplineId = nextDiscipline(to)
+  if (disciplineId !== undefined) return withGroupSetup(group, { disciplineId })
+  const isTakenOver = from !== undefined && group.disciplineId === nextDiscipline(from)
+  return isTakenOver ? withSetup(group, { disciplineId }) : group
+}
+
 /** `own` with its group in `session`: it keeps what the user set for it and typed for its session, which in the file is `before`. */
 export function movedTo(own: Unsaved, session: Session, nameOf: NameOf, before?: Session): Unsaved {
   const group = groupOf(own)
   if (!group) return own
   const isNamed = group.name !== nameOf(own.session.groups.length)
-  const moved = isNamed ? group : { ...group, name: nameOf(session.groups.length + 1) }
+  const named = isNamed ? group : { ...group, name: nameOf(session.groups.length + 1) }
+  const moved = inDisciplineOf(named, session, before)
   const typed = typedFor(own, before)
   const to = withTyped(session, typed)
   const inIt = (g: Group): Session => ({ ...to, groups: [...to.groups, g] })

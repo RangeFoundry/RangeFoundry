@@ -3,7 +3,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import { SessionList, useText } from '@rangefoundry/range-ui'
 import { isEmptyFile, type Session, today } from '@rangefoundry/session-model'
-import { cartridgeOpen, sessionScore } from '@rangefoundry/session-stats'
+import { sessionResults } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   type ComponentProps,
@@ -108,8 +108,7 @@ const Cards = memo(function Cards(props: {
       href: hrefOf,
       cartridgeName: (id: string) => findById(cartridges ?? [], id)?.name,
       disciplineName: (id: string) => findById(disciplines ?? [], id)?.name,
-      score: (s: Session) => (!faces && s.groups.some((g) => g.faceId) ? null : sessionScore(s, records)),
-      cartridgeOpen: (s: Session) => s.groups.some((g) => cartridgeOpen(file, s, g, records)),
+      results: (s: Session) => (!faces && s.groups.some((g) => g.faceId) ? null : sessionResults(file, s, records)),
       actions: (s: Session) => parts && parts !== 'failed' && <parts.SessionActions session={s} />,
     }
   }, [file, display, faces, disciplines, cartridges, parts])

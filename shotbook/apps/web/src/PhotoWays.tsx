@@ -4,6 +4,7 @@ import { useSecondTap, useText } from '@rangefoundry/range-ui'
 import { today } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
+import { useDisciplines } from './catalog.ts'
 import { askOrientation, noteSeen, photoFiles, useCameraWay, useMouse } from './photo/camera.ts'
 import { Icon, wrapping } from './ui.tsx'
 import { type Start as AnyStart, type Dated, unsavedIn, useOpenUnsaved } from './unsaved.ts'
@@ -27,8 +28,17 @@ export function useStartPhoto(session?: string): (start: Start) => void {
   const t = useText()
   const { file } = useBook()
   const open = useOpenUnsaved()
+  const disciplines = useDisciplines()
   const go = ([first, ...rest]: readonly Dated[]) =>
-    first && open(unsavedIn(file, first.start, (n) => t('group.defaultName', { n }), { ...first, from: session, rest }))
+    first &&
+    open(
+      unsavedIn(file, first.start, (n) => t('group.defaultName', { n }), {
+        ...first,
+        from: session,
+        rest,
+        disciplines,
+      }),
+    )
   return (start) => {
     if (typeof start === 'string' || start instanceof File) go([{ start, day: today() }])
     else void dated(start).then(go)

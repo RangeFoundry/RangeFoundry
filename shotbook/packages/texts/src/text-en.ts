@@ -37,6 +37,7 @@ export const en = {
   'undo.photo': 'Undo photo',
   'undo.face': 'Undo face',
   'undo.cartridge': 'Undo cartridge',
+  'undo.discipline': 'Undo discipline',
   'undo.import': 'Undo import',
   'undo.marks': 'mark',
 
@@ -196,6 +197,9 @@ export const en = {
   'session.groups': 'Groups',
   'session.all': 'All',
   'session.next': 'Offered for the next target',
+  'session.disciplineChanged': 'Discipline changed for all targets of the session.',
+  'session.disciplines': 'The targets have different ones',
+  'session.noDiscipline': 'Without a discipline',
   'session.noGroups': 'No groups yet. Add one to enter shots.',
   'session.allVelocities': 'All velocities',
   'session.actions': 'Actions: {session}',
@@ -260,6 +264,7 @@ export const en = {
   'setup.confirm': 'Confirm {what}: {value}',
   'setup.useAll': 'Use all suggestions',
   'setup.offer': 'This discipline is shot with: {what}.',
+  'setup.offFace': 'The discipline is not shot on this target face: its score stands apart.',
   'setup.useBoth': 'Use both',
   'setup.useIt': 'Use it',
   'setup.keepMine': 'Keep mine',
@@ -435,6 +440,13 @@ export const en = {
   'score.confirmDistance': 'Confirm {distance}',
   // behind a number: "27.8 in tenths"
   'score.inTenths': 'in tenths',
+  'score.outOf': '{score} of {max}',
+  'score.shotsOf': '{n} of {all} shots',
+  'score.missing': { one: '{n} missing', other: '{n} missing' },
+  'score.tooMany': { one: '{n} too many', other: '{n} too many' },
+  'score.sighters':
+    'Are there sighters among them? Tick them under “{flyer}” in the list of shots: they no longer count.',
+  'score.alsoOwn': 'The precision part also counts as its own discipline.',
   // behind why there is no angle or score
   'stat.orConfirm': 'You can also confirm the suggestion.',
   'stat.noDistance': 'No angles: the distance is not set yet. Set it at the top.',

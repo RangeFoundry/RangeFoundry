@@ -6,6 +6,7 @@ import {
   type Session,
   type ShotbookFile,
   today,
+  withDiscipline,
   withField,
   withSession,
 } from '@rangefoundry/session-model'
@@ -64,6 +65,20 @@ it('takes the group to another session with what the user set for it, and names 
   expect(groupOf(movedTo(set({ name: 'Cold' }), now, name))?.name).toBe('Cold')
 })
 
+it('takes over the discipline of its session, but takes none along to another one', () => {
+  const pistol = session('pistol', { disciplineId: 'p', groups: [group('a', { disciplineId: 'p' })] })
+  const own = unsavedIn(fileOf(pistol), 'camera', name, { from: 'pistol' })
+  expect(groupOf(own)?.disciplineId).toBe('p')
+  expect(groupOf(movedTo(own, session('none', {}), name, pistol))?.disciplineId).toBeUndefined()
+  const rifle = session('rifle', { disciplineId: 'r' })
+  const there = movedTo(own, rifle, name, pistol)
+  expect(groupOf(there)?.disciplineId).toBe('r')
+  // one the user picked for the photo of a new session does go along, to a session without one
+  const { session: made, ...rest } = unsavedIn(fileOf(), 'camera', name)
+  const picked = { ...rest, session: withDiscipline(made, 'x') }
+  expect(groupOf(movedTo(picked, session('none', {}), name))?.disciplineId).toBe('x')
+})
+
 const type = (own: ReturnType<typeof unsavedIn>, over: Partial<Session>) => ({
   ...own,
   session: { ...own.session, ...over },
@@ -119,6 +134,10 @@ it('goes into its session as that is now, or adds the session where there is non
     last,
     { ...later, groups: [...later.groups, shot] },
   ])
+  // a discipline set with the photo open holds for them all
+  const set = { ...own, session: withDiscipline(own.session, 'd') }
+  const saved = withUnsaved(fileOf(now), set, { ...shot, disciplineId: 'd' }).sessions[0]
+  expect(saved?.groups.map((g) => g.disciplineId)).toEqual(['d', 'd'])
   // another file was opened meanwhile: the groups of the other file stay out of it
   expect(withUnsaved(fileOf(old), own, shot).sessions).toEqual([old, { ...own.session, groups: [shot] }])
 })
