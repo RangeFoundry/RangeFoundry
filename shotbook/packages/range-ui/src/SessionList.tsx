@@ -103,7 +103,8 @@ function BestGroup({ best, display }: { best: NonNullable<ReturnType<typeof smal
   const { by, group } = best
   const { length = 0, angle = 0 } = group.extremeSpread ?? {}
   return (
-    <Box flex="none" ta="right">
+    // its label breaks before the size leaves the side of the title, which keeps 6rem and the gap
+    <Box flex="none" maw="max(5.5rem, 100% - 7rem)" ta="right">
       <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
         {by === 'angle'
           ? shown('correction', display, angle)
