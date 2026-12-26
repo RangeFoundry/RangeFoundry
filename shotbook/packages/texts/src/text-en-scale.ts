@@ -3,7 +3,6 @@ export const enScale = {
   'scale.title': 'Set the scale',
   'scale.by': 'Set the scale by',
   'scale.notFound': 'No target face and no scale was found on this photo.',
-  'scale.twoPoints': 'Two points',
   'scale.first': 'First point',
   'scale.second': 'Second point',
   'scale.askFirst': '1 of 3: tap one end of a distance you know, such as an edge of the paper.',
@@ -14,8 +13,6 @@ export const enScale = {
   'scale.distance': 'Distance between the points',
   'scale.squareOn': 'This takes the photo as square on and upright: a tilted photo gives wrong positions.',
   'scale.tooClose': 'The two points are too close together. Move one of them.',
-  'scale.use': 'Use this scale',
   'scale.faceOnPhoto': 'Target face on the photo',
-  'scale.fitFace': 'Fit this face',
   'scale.back': 'Back to the marks',
 } as const

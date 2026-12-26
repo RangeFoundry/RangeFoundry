@@ -778,6 +778,11 @@ export const en = {
   'model.notStarted': 'The hole model did not start in this browser.',
   'model.failed': 'The hole model failed. ({error})',
 
+  // the guide on photos names these; the others are in text-en-scale.ts
+  'scale.twoPoints': 'Two points',
+  'scale.use': 'Use this scale',
+  'scale.fitFace': 'Fit this face',
+
   'camera.take': 'Take photo',
   'camera.shutter': 'Take the photo',
   'camera.title': 'The camera',
