@@ -412,6 +412,11 @@ describe('disciplinesFor', () => {
     expect(allowed.every((f) => f.rule?.read && !f.rule.conditions)).toBe(true)
   })
 
+  it('calls one that C.I.P. does not list nowhere allowed where nobody has read what cases the book asks for', () => {
+    expect(cartridgesFor('nsf-200m-2x20').filter((c) => c.origin)).toEqual([])
+    expect(fitsOf('6-mm-gt').find((f) => f.discipline.id === 'nsf-200m-2x20')?.allowed).toBe(false)
+  })
+
   it('orders by place, then those that name the cartridge, then those for its usual firearm', () => {
     // a pistol with a stock is a pistol shot as a carbine
     const fits = fitsOf('9-mm-luger', near).filter((f) => !/Anschlagschaft|Carbine Kit/.test(f.discipline.name))

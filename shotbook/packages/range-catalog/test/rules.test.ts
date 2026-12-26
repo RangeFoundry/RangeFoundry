@@ -129,6 +129,8 @@ const pairs: [string, string, Answer, string?][] = [
   // the book asks for a case of the trade, or for one that SAAMI or C.I.P. lists
   ['bds-3101', '22-creedmoor', 'allowed', 'L 11–12, L 15, L 32–33, L 77, L 86'],
   ['nraa-300-m', '22-creedmoor', 'allowed', '77'],
+  // only rifles made in series
+  ['hss-100m-serijska-pap', '22-creedmoor', 'allowed', '17, 19, 40–41'],
   // nobody has read what the national rules say on cases
   ['nsf-200m-2x20', '6-mm-gt', 'limits', '12'],
   // 5,56 x 45 only where the book names it beside 223 Rem.
@@ -612,9 +614,10 @@ const answer = (rule: CartridgeRule | undefined, id: string): Answer | undefined
   return covers(rule, c) ? 'limits' : 'no'
 }
 
-// no factory case, none that SAAMI or C.I.P. lists, none C.I.P. gives a length for, a length that no Magnum needs
+// no factory case, none a rifle made in series is for, none that SAAMI or C.I.P. lists, none C.I.P. gives a length for, a length that no Magnum needs
 it.each([
   ['bds-3101', '6-5-tcu'],
+  ['hss-100m-serijska-pap', '6-5-tcu'],
   ['nraa-300-m', '6-5-tcu'],
   ['bdmp-sports-carbine-zg', '327-federal-mag'],
   ['bds-3112', '22-creedmoor'],

@@ -189,7 +189,7 @@ export type CartridgeSelector =
 const ruleConditions = ['original', 'converted', 'gun', 'action', 'class', 'power', 'bullet'] as const
 export type RuleCondition = (typeof ruleConditions)[number]
 
-/** Which cartridges a rule lets in by their size alone, where not all: `factory` no wildcat, `listed` only what SAAMI or C.I.P. lists, `cip` only what C.I.P. lists. `unread`: nobody has read what the book says on cases, so what C.I.P. does not list is never called allowed. */
+/** Which cartridges a rule lets in by their size alone, where not all: `factory` no wildcat, also where the rules ask for guns made in series, `listed` only what SAAMI or C.I.P. lists, `cip` only what C.I.P. lists. `unread`: nobody has read what the book says on cases, so what C.I.P. does not list is never called allowed. */
 const ruleCases = ['factory', 'listed', 'cip', 'unread'] as const
 
 /** The calibres disciplines are shot with. */
