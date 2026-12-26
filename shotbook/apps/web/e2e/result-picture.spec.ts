@@ -48,11 +48,11 @@ async function openPicture(page: Page): Promise<void> {
   await page.waitForTimeout(500)
 }
 
-async function save(page: Page): Promise<Buffer> {
+async function save(page: Page, name = 'shotbook-2026-11-14.jpg'): Promise<Buffer> {
   const download = page.waitForEvent('download')
   await sheet(page).getByRole('button', { name: 'Save picture' }).click()
   const file = await download
-  expect(file.suggestedFilename()).toBe('shotbook-2026-11-14.jpg')
+  expect(file.suggestedFilename()).toBe(name)
   return readFileSync(await file.path())
 }
 
@@ -181,7 +181,7 @@ for (const engine of ['', ' @webkit'])
     expect(scan.violations.map((v) => v.id)).toEqual([])
   })
 
-for (const { name, faceId, shots, words, colours } of [
+for (const { name, faceId, shots, words, colours, view, aims } of [
   {
     name: 'a sheet of several bulls without rings',
     faceId: 'bds-z6-50m-symbol',
@@ -198,6 +198,8 @@ for (const { name, faceId, shots, words, colours } of [
       { x: 535, y: 493, blue: true },
       { x: 229, y: 881, blue: false },
     ],
+    view: '-86.4 -101.15 550 550',
+    aims: 0,
   },
   {
     name: 'a sheet of several bulls with a shot beside it, which the picture names,',
@@ -210,6 +212,8 @@ for (const { name, faceId, shots, words, colours } of [
     words:
       'Shots: 3. Extreme spread: 141.01 mm. 1 shot lies outside the view. Under 5 shots: sizes are rough. Each shot is measured from its own bull. 14 November 2026.',
     colours: [],
+    view: '-187.328 -145.8 408.456 291.6',
+    aims: 0,
   },
   {
     name: 'a group without a target face',
@@ -220,12 +224,17 @@ for (const { name, faceId, shots, words, colours } of [
     ],
     words: 'Shots: 2. Extreme spread: 41.23 mm. Under 5 shots: sizes are rough. 14 November 2026.',
     colours: [],
+    view: '-38 -43 56 56',
+    aims: 1,
   },
 ])
   test(`${name} is whole, and the same in the dark theme`, async ({ page }, info) => {
     await openShots(page, info, { faceId, shots })
     await openPicture(page)
     await expect(picture(page)).toHaveAttribute('alt', words)
+    const drawing = sheet(page).locator('svg[role="group"]')
+    await expect(drawing).toHaveAttribute('viewBox', view)
+    await expect(drawing.locator('[aria-label="Point of aim"]')).toHaveCount(aims)
     const light = await pixelsOf(await save(page))
     for (const { x, y, blue } of colours) {
       const { r, b } = light.at(x, y)
@@ -313,16 +322,19 @@ test('leaves out what is switched off, with its marks, also the next time', asyn
   await openPicture(page)
   const part = (name: string) => sheet(page).getByRole('checkbox', { name })
   const before = await pixelsOf(await save(page))
-  for (const name of ['Extreme spread', 'Cartridge']) await part(name).press('Space')
-  const words = /^Shots: 3\. Score: \d+ \([^)]+\)\. 50 m\. 14 November 2026\.$/
+  // the angle would give the distance away
+  await part('Distance').press('Space')
+  await expect(picture(page)).toHaveAttribute('alt', /Extreme spread: 34\.67 mm\. /)
+  for (const name of ['Extreme spread', 'Cartridge', 'Date']) await part(name).press('Space')
+  const words = /^Shots: 3\. Score: \d+ \([^)]+\)\.$/
   await expect(picture(page)).toHaveAttribute('alt', words)
   // the mark that sizes are rough is a line of the picture
-  const after = await pixelsOf(await save(page))
+  const after = await pixelsOf(await save(page, 'shotbook.jpg'))
   expect(after.height).toBeLessThan(before.height - 40)
   await page.reload()
   await openPicture(page)
   await expect(picture(page)).toHaveAttribute('alt', words)
-  expect((await pixelsOf(await save(page))).height).toBe(after.height)
+  expect((await pixelsOf(await save(page, 'shotbook.jpg'))).height).toBe(after.height)
 })
 
 test('has the score that the screen shows', async ({ page }, info) => {

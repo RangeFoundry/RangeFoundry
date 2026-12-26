@@ -95,7 +95,8 @@ function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords[
     values.push({
       label: t('stat.extremeSpread'),
       value: shown('length', display, size.length),
-      subs: textsOf([size.angle !== undefined && shown('correction', display, size.angle)]),
+      // with the size it gives the distance away
+      subs: textsOf([on.includes('distance') && size.angle !== undefined && shown('correction', display, size.angle)]),
     })
   return values
 }

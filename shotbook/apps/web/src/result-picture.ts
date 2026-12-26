@@ -116,13 +116,15 @@ function linesOf(context: CanvasRenderingContext2D, words: ResultWords, family: 
   }
   let y = top + margin / 2
   const from = y
+  /** px; from 1000 mm on a size needs more room. */
+  const large = words.values.some(({ value }) => value.length > 9) ? 70 : 80
   // the first one is a count, and a size is the widest
   const columns = words.values.length > 2 ? [margin, 240, 590] : [margin, 348]
   words.values.forEach(({ label, value, subs }, i) => {
     const x = columns[i] ?? margin
     const next = columns[i + 1]
     const place = { x, right: next ? next - 24 : width - margin }
-    let end = write(value, 80, write(label, 38, from, { ...place, colour: grey }), { ...place, bold: true })
+    let end = write(value, large, write(label, 38, from, { ...place, colour: grey }), { ...place, bold: true })
     for (const sub of subs) end = write(sub, 38, end, { ...place, colour: grey })
     y = Math.max(y, end)
   })
