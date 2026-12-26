@@ -170,6 +170,11 @@ describe('the maximum', () => {
     expect(result).toMatchObject({ score: { tenths: 654, countsTenths: true }, max: 654, state: 'complete' })
   })
 
+  it('is missing where only the best shots of a programme count, and the shots are complete all the same', () => {
+    const [result] = resultsOf(on(precision, tens(13), 'mlaic-6-kuchenreuter')).results
+    expect(result).toMatchObject({ score: { rings: 130 }, max: undefined, state: 'complete' })
+  })
+
   it('is that of the shots fired without a discipline, over all faces, and there is no programme', () => {
     const { results } = resultsOf(on(precision, five.at), on(rapid, fast.at), on(rapid, tens(1)))
     expect(results).toMatchObject([

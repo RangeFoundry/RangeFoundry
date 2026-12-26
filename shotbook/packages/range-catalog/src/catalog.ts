@@ -158,6 +158,8 @@ export interface Discipline {
   sighters?: Sighters
   /** Its rule book counts tenths. Without it whole rings count, also where the book does not settle it. */
   tenths?: true
+  /** How many shots count where not all do, the best ones: ten of the 13 of a muzzle-loading match of the MLAIC. */
+  best?: number
   targets: DisciplineTarget[]
   /** Targets this catalogue named before it was corrected. Nothing offers them: a saved group on one keeps its event and its score. */
   earlier?: Pick<DisciplineTarget, 'faceId' | 'eventId'>[]
@@ -330,6 +332,7 @@ export const disciplineSchema: z.ZodType<Discipline> = z.strictObject({
   seriesShots: count.exactOptional(),
   sighters: sighters.exactOptional(),
   tenths: z.literal(true).exactOptional(),
+  best: count.exactOptional(),
   targets: z.array(
     z.strictObject({
       faceId: id,
