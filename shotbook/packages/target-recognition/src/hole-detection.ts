@@ -73,6 +73,8 @@ export type HoleProposal = {
   /** Image px. */
   x: number
   y: number
+  /** Image px, of a learned detector: the centre between the cells of its heatmap. `x` and `y` are the cell's, on which the rules that tell marks apart were chosen. */
+  centre?: Point
   /** Peak response over the median response of the 5 strongest peaks, capped at 1. */
   confidence: number
   /** Shots counted in the cluster this proposal belongs to. */

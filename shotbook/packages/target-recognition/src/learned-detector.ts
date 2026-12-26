@@ -3,6 +3,7 @@ import type { Point } from '@rangefoundry/shot-groups'
 import { nth } from '@rangefoundry/statistics'
 import { MAYBE_BELOW } from './confidence-tier.ts'
 import { checkScales, cropBox, type HoleProposal, MAX_WORK_PIXELS, searchArea } from './hole-detection.ts'
+import { peakOf } from './hole-size.ts'
 import type { RgbaImage } from './image.ts'
 import type { InferencePort, ProposalRequest, Proposals } from './inference-port.ts'
 import type { ModelManifest } from './model-manifest.ts'
@@ -36,6 +37,8 @@ export class UntrainedScaleError extends RangeError {
 const MIN_HOLE = 0.7
 /** Peaks from this share of the manifest's threshold up are given as `weak`: on labelled photos about 6 in 10 of those used are holes the model missed. */
 const WEAK = 2 / 3
+/** The shipped model's peaks lie this many cells up and to the left of the holes' centres: about the same on drawn holes and on labelled photos, at every hole size. */
+const LEAN = 0.16
 // the classical detector's margin around the region, in expected hole diameters
 const MARGIN = 3
 
@@ -80,12 +83,16 @@ async function propose(
     throw new ModelContractError(`The model returned ${heat.dims.join(' x ')} for ${want.join(' x ')}`)
   // the model is trained with cell i on the middle of working px i times the stride, not on the middle of the cell
   const at = (cell: number) => cell * output.stride + 0.5
+  const onImage = (x: number, y: number): Point => ({
+    x: box.x0 + (at(x) * cw) / size.w - 0.5,
+    y: box.y0 + (at(y) * ch) / size.h - 0.5,
+  })
   const found = peaks(heat.data, gw, gh, WEAK * output.threshold)
     // a peak in the padding has no photo px
     .filter((p) => at(p.x) <= size.w && at(p.y) <= size.h)
     .map((p) => ({
-      x: box.x0 + (at(p.x) * cw) / size.w - 0.5,
-      y: box.y0 + (at(p.y) * ch) / size.h - 0.5,
+      ...onImage(p.x, p.y),
+      centre: onImage(p.x + p.dx + LEAN, p.y + p.dy + LEAN),
       confidence: confidence(p.value, output.sure),
       // the heatmap holds 32-bit floats, so a peak written as the threshold compares equal to it
       weak: p.value < Math.fround(output.threshold),
@@ -193,16 +200,26 @@ function tensor(
   return out
 }
 
-/** Cells at or above `threshold` that no 8-neighbor exceeds. */
+/** Cells at or above `threshold` that no 8-neighbor exceeds; the peak itself lies `dx`, `dy` cells beside its cell. */
 function peaks(heat: Float32Array, gw: number, gh: number, threshold: number) {
   const least = Math.fround(threshold)
-  const out: (Point & { value: number })[] = []
+  const out: (Point & { dx: number; dy: number; value: number })[] = []
   for (let y = 0; y < gh; y++)
     for (let x = 0; x < gw; x++) {
-      const value = f32(heat, y * gw + x)
-      if (value >= least && isPeak(heat, gw, gh, y * gw + x)) out.push({ x, y, value })
+      const i = y * gw + x
+      const value = f32(heat, i)
+      if (value < least || !isPeak(heat, gw, gh, i)) continue
+      const dx = x > 0 && x < gw - 1 ? besideCell(heat, i, 1) : 0
+      const dy = y > 0 && y < gh - 1 ? besideCell(heat, i, gw) : 0
+      out.push({ x, y, dx, dy, value })
     }
   return out
+}
+
+/** How far beside peak cell `i` the peak lies, -0.5 to 0.5, by the cells `step` before and after it. The model is trained on Gaussians, whose logarithm is a parabola. */
+function besideCell(heat: Float32Array, i: number, step: number): number {
+  const log = (k: number) => Math.log(Math.max(f32(heat, k), 1e-6))
+  return peakOf([log(i - step), log(i), log(i + step)])
 }
 
 /** No 8-neighbor of cell `i` exceeds it, and of equal ones it comes first in row order. */
