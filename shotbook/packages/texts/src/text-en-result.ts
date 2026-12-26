@@ -1,5 +1,6 @@
 /** The English texts on the picture of a result, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enResult = {
+  'result.show': 'Show on the picture',
   'result.share': 'Share result',
   'result.save': 'Save picture',
   'result.private':

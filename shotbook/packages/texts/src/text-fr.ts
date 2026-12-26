@@ -308,6 +308,7 @@ export const fr: Texts = {
   'group.statistics': 'Toutes les valeurs',
 
   'result.picture': 'Résultat en image',
+  'result.show': 'Montrer sur l’image',
   'result.share': 'Partager le résultat',
   'result.save': 'Enregistrer l’image',
   'result.private':

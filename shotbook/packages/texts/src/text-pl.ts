@@ -313,6 +313,7 @@ export const pl: Texts = {
   'group.statistics': 'Wszystkie wartości',
 
   'result.picture': 'Wynik jako obraz',
+  'result.show': 'Pokaż na obrazie',
   'result.share': 'Udostępnij wynik',
   'result.save': 'Zapisz obraz',
   'result.private':

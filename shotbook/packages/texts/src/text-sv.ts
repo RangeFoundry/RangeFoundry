@@ -300,6 +300,7 @@ export const sv: Texts = {
   'group.statistics': 'Alla värden',
 
   'result.picture': 'Resultat som bild',
+  'result.show': 'Visa på bilden',
   'result.share': 'Dela resultatet',
   'result.save': 'Spara bilden',
   'result.private':

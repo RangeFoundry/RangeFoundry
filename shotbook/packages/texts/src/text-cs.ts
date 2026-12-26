@@ -306,6 +306,7 @@ export const cs: Texts = {
   'group.statistics': 'Všechny hodnoty',
 
   'result.picture': 'Výsledek jako obrázek',
+  'result.show': 'Zobrazit na obrázku',
   'result.share': 'Sdílet výsledek',
   'result.save': 'Uložit obrázek',
   'result.private': 'Vzniká v tomto zařízení; Shotbook nic neodesílá. Místo ani poznámka ke střelbě na obrázku nejsou.',

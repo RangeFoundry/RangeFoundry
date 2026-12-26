@@ -303,6 +303,7 @@ export const es: Texts = {
   'group.statistics': 'Todos los valores',
 
   'result.picture': 'Resultado como imagen',
+  'result.show': 'Mostrar en la imagen',
   'result.share': 'Compartir resultado',
   'result.save': 'Guardar imagen',
   'result.private':

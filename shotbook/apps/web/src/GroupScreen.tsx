@@ -579,15 +579,7 @@ function switchesOf({ open, group, kept, look }: ScreenState): ReactElement | un
 /** The picture of the result, once there are shots and no photo is open. */
 function pictureOf({ session, group, open, kept, look, overlays, result }: ScreenState): ReactElement | undefined {
   if (open.isOpen || group.shots.length === 0) return undefined
-  return (
-    <ResultPicture
-      {...{ session, group, look }}
-      stats={result.stats}
-      photo={kept.photo}
-      show={overlays.show}
-      faceOpen={result.open.includes('stat.faceOpen')}
-    />
-  )
+  return <ResultPicture {...{ session, group, look }} {...result} photo={kept.photo} overlays={overlays.show} />
 }
 
 export function GroupScreen(props: ScreenProps): ReactElement {

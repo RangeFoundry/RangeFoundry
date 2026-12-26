@@ -304,6 +304,7 @@ export const it: Texts = {
   'group.statistics': 'Tutti i valori',
 
   'result.picture': 'Risultato come immagine',
+  'result.show': 'Mostra sull’immagine',
   'result.share': 'Condividi risultato',
   'result.save': 'Salva immagine',
   'result.private':

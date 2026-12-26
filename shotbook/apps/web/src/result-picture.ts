@@ -4,7 +4,7 @@ import { cleanPhoto } from '@rangefoundry/photo-sharing'
 
 /** What stands under the target. */
 export interface ResultWords {
-  values: readonly { label: string; value: string; sub?: string | undefined }[]
+  values: readonly { label: string; value: string; subs: readonly string[] }[]
   /** Shots that do not count, and how far to trust the values. */
   marks: readonly string[]
   /** What it was shot with, and when. */
@@ -91,16 +91,24 @@ interface Line {
   y: number
 }
 
+interface Look {
+  bold?: boolean
+  colour?: string
+  x?: number
+  /** Where its lines end at the latest. */
+  right?: number
+}
+
 /** The words as lines from `top` on, and where they end. */
 function linesOf(context: CanvasRenderingContext2D, words: ResultWords, family: string, top: number) {
   const lines: Line[] = []
   /** Adds `text` under `y`; the new end. */
-  const write = (text: string, size: number, y: number, look: { bold?: boolean; colour?: string; x?: number } = {}) => {
-    const { bold = false, colour = ink, x = margin } = look
+  const write = (text: string, size: number, y: number, look: Look = {}) => {
+    const { bold = false, colour = ink, x = margin, right = width - margin } = look
     const font = `${bold ? 700 : 400} ${size}px ${family}`
     context.font = font
     let end = y
-    for (const line of wrapped(context, text, width - margin - x)) {
+    for (const line of wrapped(context, text, right - x)) {
       end += size * 1.3
       lines.push({ text: line, font, colour, x, y: end - size * 0.3 })
     }
@@ -108,11 +116,15 @@ function linesOf(context: CanvasRenderingContext2D, words: ResultWords, family: 
   }
   let y = top + margin / 2
   const from = y
-  words.values.forEach(({ label, value, sub }, i) => {
-    // the first one is a count
-    const x = i === 0 ? margin : margin + 300
-    const end = write(value, 80, write(label, 38, from, { colour: grey, x }), { bold: true, x })
-    y = Math.max(y, sub ? write(sub, 38, end, { colour: grey, x }) : end)
+  // the first one is a count, and a size is the widest
+  const columns = words.values.length > 2 ? [margin, 240, 590] : [margin, 348]
+  words.values.forEach(({ label, value, subs }, i) => {
+    const x = columns[i] ?? margin
+    const next = columns[i + 1]
+    const place = { x, right: next ? next - 24 : width - margin }
+    let end = write(value, 80, write(label, 38, from, { ...place, colour: grey }), { ...place, bold: true })
+    for (const sub of subs) end = write(sub, 38, end, { ...place, colour: grey })
+    y = Math.max(y, end)
   })
   for (const text of words.marks) y = write(text, 38, y + 10, { bold: true })
   y += 10

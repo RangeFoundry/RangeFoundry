@@ -175,6 +175,23 @@ const angleNote = ({ extremeSpread, distance }: GroupStatistics, suggested: Setu
 /** The `notes` that hold, on one line. */
 const inWords = (notes: readonly (string | false)[]) => notes.filter(Boolean).join(' · ') || undefined
 
+/** The total of a score as the app writes it: as its discipline counts it, the tenths beside whole rings, and the inner tens. */
+export function scoreWords(
+  r: Extract<GroupScoreResult, { score: unknown }>,
+  countsTenths: boolean,
+  d: Display,
+  t: Translate,
+): { counted: string; tenths: string | undefined; inner: string | false } {
+  const x = r.score.innerTenCount
+  const inner = r.score.shots.some(isX) ? 'stat.innerTens' : 'stat.innerHits'
+  const { counted, tenths } = scoreTexts(scoreTotal(r, countsTenths), d)
+  return {
+    counted,
+    tenths: tenths && `${tenths} ${t('score.inTenths')}`,
+    inner: x > 0 && t(inner, { n: x }),
+  }
+}
+
 function scoreCell(r: GroupScoreResult, props: GroupStatsProps, t: Translate): CellData<GroupStatKey> {
   const { countsTenths = false, display: d, scoreMissing } = props
   if ('issue' in r) {
@@ -182,15 +199,13 @@ function scoreCell(r: GroupScoreResult, props: GroupStatsProps, t: Translate): C
     const missing = props.show && ['no-face', 'no-distance'].includes(r.issue.code) ? scoreMissing : undefined
     return { key: 'score', label: t('stat.score'), value: missing ?? none, sub: t('score.none') }
   }
-  const x = r.score.innerTenCount
-  const inner = r.score.shots.some(isX) ? 'stat.innerTens' : 'stat.innerHits'
-  const notes = [x > 0 && t(inner, { n: x }), r.sighters > 0 && t('stat.sighters', { n: r.sighters })]
-  const { counted, tenths } = scoreTexts(scoreTotal(r, countsTenths), d)
+  const { counted, tenths, inner } = scoreWords(r, countsTenths, d, t)
+  const notes = [inner, r.sighters > 0 && t('stat.sighters', { n: r.sighters })]
   return {
     key: 'score',
     label: t('stat.score'),
     value: counted,
-    beside: tenths && `${tenths} ${t('score.inTenths')}`,
+    beside: tenths,
     sub: inWords(notes),
   }
 }

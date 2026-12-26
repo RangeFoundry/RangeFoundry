@@ -2,7 +2,7 @@ import { Checkbox, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core
 import { formatQuantity } from '@rangefoundry/locale-format'
 import { fewForEllipse, type GroupStats } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { type Display, forSizes, shown, shownPair } from './format.ts'
 import { Cased, type OverlayKey, overlayLines } from './GroupOverlay.tsx'
 import { useText } from './text.ts'
@@ -70,6 +70,44 @@ function Meaning({ stats: g, show, sheet }: Pick<TargetOptionsProps, 'stats' | '
   )
 }
 
+interface OptionProps {
+  isOn: boolean
+  onToggle: () => void
+  /** Of its line, where it has one. */
+  colour?: string
+  /** Without a frame. */
+  small?: boolean
+  children: ReactNode
+}
+
+/** A tap switches it on or off. */
+export const OptionButton = ({
+  isOn,
+  onToggle,
+  colour = colourOf('numbers'),
+  small,
+  children,
+}: OptionProps): ReactElement => (
+  <UnstyledButton
+    role="checkbox"
+    aria-checked={isOn}
+    data-on={isOn || undefined}
+    data-small={small || undefined}
+    className="target-option"
+    style={{ '--line': colour }}
+    onClick={onToggle}
+  >
+    <Checkbox.Indicator checked={isOn} color={colour} style={{ flex: 'none' }} />
+    {small ? (
+      <Text component="span" size="sm" fw={600}>
+        {children}
+      </Text>
+    ) : (
+      children
+    )}
+  </UnstyledButton>
+)
+
 /** The values of a group; a tap on one draws it on the target or takes it away. */
 export function TargetOptions(props: TargetOptionsProps): ReactElement {
   const { stats, show, onToggle, sheet = false } = props
@@ -81,24 +119,16 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
     ['numbers', t('overlay.numbers')],
     ['aim', t('target.aim')],
   ] as const
-  const has = (key: OverlayKey) => show.includes(key)
-  const button = (key: OverlayKey) => ({
-    role: 'checkbox',
-    'aria-checked': has(key),
-    'data-on': has(key) || undefined,
-    className: 'target-option',
-    style: { '--line': colourOf(key) },
-    onClick: () => onToggle(key),
+  const option = (key: OverlayKey) => ({
+    isOn: show.includes(key),
+    onToggle: () => onToggle(key),
+    colour: colourOf(key),
   })
-  const box = (key: OverlayKey) => (
-    <Checkbox.Indicator checked={has(key)} color={colourOf(key)} style={{ flex: 'none' }} />
-  )
   return (
     <Stack gap={4} role="group" aria-label={t('overlay.title')}>
       <SimpleGrid cols={{ base: 2, md: 3 }} spacing={6} verticalSpacing={6}>
         {valuesOf(stats, props.display, t).map(([key, label, value]) => (
-          <UnstyledButton key={key} {...button(key)}>
-            {box(key)}
+          <OptionButton key={key} {...option(key)}>
             <span style={{ minWidth: 0, flex: 1 }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
                 <Text component="span" size="xs" c="dimmed" lh={1.25}>
@@ -110,17 +140,14 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
                 {value}
               </Text>
             </span>
-          </UnstyledButton>
+          </OptionButton>
         ))}
       </SimpleGrid>
       <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4 }}>
         {more.map(([key, label]) => (
-          <UnstyledButton key={key} {...button(key)} data-small>
-            {box(key)}
-            <Text component="span" size="sm" fw={600}>
-              {label}
-            </Text>
-          </UnstyledButton>
+          <OptionButton key={key} {...option(key)} small>
+            {label}
+          </OptionButton>
         ))}
       </div>
       <Meaning stats={stats} show={show} sheet={sheet} />

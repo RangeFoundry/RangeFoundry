@@ -142,7 +142,7 @@ for (const engine of ['', ' @webkit'])
     })
     await openPicture(page)
     const words = (await picture(page).getAttribute('alt')) ?? ''
-    expect(words).toMatch(/^Shots: 6\. Extreme spread: [\d.]+ mm \([^)]+\)\. /)
+    expect(words).toMatch(/^Shots: 6\. Score: \d+ \([\d.]+ in tenths\)\. Extreme spread: [\d.]+ mm \([^)]+\)\. /)
     expect(words).toContain('14 November 2026')
     expect(words).not.toContain('Club range')
     await expect(sheet(page).getByRole('radio', { name: 'Your photo' })).toBeChecked()
@@ -170,10 +170,10 @@ for (const engine of ['', ' @webkit'])
       })
       expect(edges.filter((reach) => reach > 40 && reach < 80).length).toBeGreaterThanOrEqual(11)
     }
-    // the two labels, the two values, the angle, the setup, the date, the maker
+    // the three labels, the three values, the tenths beside the angle, the setup, the date, the maker
     const lines = await linesIn(onPhoto, end)
     expect(lines).toHaveLength(6)
-    // the first two have both columns
+    // the first two have all columns
     for (const line of lines.slice(0, 2)) expect(line.left < 200 && line.right > 400).toBe(true)
     expect(await noise(onPhoto)).toBeGreaterThan((await noise(drawn)) + 0.5)
     expect(sent).toEqual([])
@@ -294,6 +294,45 @@ test('keeps the marks of figures that are not sure', async ({ page }, info) => {
   // the labels, the values, three marks of which the last takes two lines, the cartridge in two, the date, the maker
   expect(lines).toHaveLength(10)
   for (const line of lines) expect(line.right).toBeLessThanOrEqual(1080 - 48 + 2)
+})
+
+/** A group with every part that the picture can show. */
+const scored = {
+  faceId: 'issf-50m-rifle',
+  distance: 50,
+  cartridgeId: '308-win',
+  shots: [
+    { x: 0.001, y: 0.002 },
+    { x: 0.012, y: -0.004 },
+    { x: 0.03, y: 0.021 },
+  ],
+}
+
+test('leaves out what is switched off, with its marks, also the next time', async ({ page }, info) => {
+  await openShots(page, info, scored)
+  await openPicture(page)
+  const part = (name: string) => sheet(page).getByRole('checkbox', { name })
+  const before = await pixelsOf(await save(page))
+  for (const name of ['Extreme spread', 'Cartridge']) await part(name).press('Space')
+  const words = /^Shots: 3\. Score: \d+ \([^)]+\)\. 50 m\. 14 November 2026\.$/
+  await expect(picture(page)).toHaveAttribute('alt', words)
+  // the mark that sizes are rough is a line of the picture
+  const after = await pixelsOf(await save(page))
+  expect(after.height).toBeLessThan(before.height - 40)
+  await page.reload()
+  await openPicture(page)
+  await expect(picture(page)).toHaveAttribute('alt', words)
+  expect((await pixelsOf(await save(page))).height).toBe(after.height)
+})
+
+test('has the score that the screen shows', async ({ page }, info) => {
+  await openShots(page, info, scored)
+  const strip = page.getByRole('region', { name: 'Pinned statistics' })
+  const [, onScreen] = /Score(\d+\s\([\d.]+ in tenths)\)/.exec((await strip.textContent()) ?? '') ?? []
+  expect(onScreen).toBeDefined()
+  await openPicture(page)
+  const words = (await picture(page).getAttribute('alt')) ?? ''
+  expect(words).toContain(`Score: ${onScreen?.replace(/\s/, ' ')}, 1 inner ten).`)
 })
 
 test('in German at 320 px with large text no letter of the buttons is cut off', async ({ page }, info) => {

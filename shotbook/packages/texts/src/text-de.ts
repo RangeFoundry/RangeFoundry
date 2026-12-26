@@ -305,6 +305,7 @@ export const de: Texts = {
   'group.statistics': 'Alle Werte',
 
   'result.picture': 'Ergebnis als Bild',
+  'result.show': 'Auf dem Bild zeigen',
   'result.share': 'Ergebnis teilen',
   'result.save': 'Bild sichern',
   'result.private':

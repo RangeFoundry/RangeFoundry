@@ -3,8 +3,11 @@ import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import {
   forSizes,
+  type GroupStatsProps,
   hasBulls,
+  OptionButton,
   type OverlayKey,
+  scoreWords,
   shotsOutside,
   shown,
   TargetView,
@@ -14,11 +17,11 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
-import type { GroupStats } from '@rangefoundry/session-stats'
-import { addEnglish, enResult } from '@rangefoundry/shotbook-texts'
-import { type CSSProperties, type ReactElement, useEffect, useRef, useState } from 'react'
+import { addEnglish, enResult, type TextKey } from '@rangefoundry/shotbook-texts'
+import { type CSSProperties, type ReactElement, useEffect, useId, useRef, useState } from 'react'
 import { useTargetFaces } from './catalog.ts'
 import { cancelled, download } from './file-io.ts'
+import { type Shown, useShown } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
 import { type ResultWords, resultPicture } from './result-picture.ts'
 import { useSettings } from './settings.tsx'
@@ -28,16 +31,14 @@ import { wrapping } from './ui.tsx'
 
 addEnglish(enResult)
 
-export interface ResultPictureProps {
+export interface ResultPictureProps
+  extends Required<Pick<GroupStatsProps, 'stats' | 'score' | 'countsTenths' | 'open'>> {
   session: Session
   group: ShotGroup
-  stats: GroupStats
   photo: PhotoOfGroup['photo']
   /** What the target on the screen shows. */
   look: TargetLook
-  show: readonly OverlayKey[]
-  /** The sizes rest on a face that the user has not confirmed. */
-  faceOpen: boolean
+  overlays: readonly OverlayKey[]
 }
 
 /** Laid out as wide as a phone, so that its letters are as large for the picture as on one, but not seen; the colours that the dark theme changes are those of the light one. */
@@ -53,59 +54,115 @@ const unseen: CSSProperties & Record<`--${string}`, string> = {
   '--mantine-color-dimmed': 'var(--mantine-color-gray-6)',
 }
 
-/** The words of the picture; the names, the place and the notes stay out of it. */
-function useWords({ session, group, stats, faceOpen }: ResultPictureProps, target: TargetViewProps): ResultWords {
+/** What the user can leave out of the picture. */
+const parts = ['score', 'extremeSpread', 'cartridge', 'distance', 'date'] as const
+type Part = (typeof parts)[number]
+
+const partLabels = {
+  score: 'stat.score',
+  extremeSpread: 'stat.extremeSpread',
+  cartridge: 'setup.cartridge',
+  distance: 'setup.distance',
+  date: 'session.date',
+} as const satisfies Record<Part, TextKey>
+
+/** The parts that the group has. */
+function partsOf({ group, stats, score }: ResultPictureProps): Part[] {
+  const has: Record<Part, boolean> = {
+    score: score !== undefined && !('issue' in score),
+    extremeSpread: stats.extremeSpread !== undefined,
+    cartridge: group.cartridgeId !== undefined,
+    distance: group.distance !== undefined,
+    date: true,
+  }
+  return parts.filter((part) => has[part])
+}
+
+const textsOf = (all: readonly (string | false | undefined)[]) => all.filter((text) => typeof text === 'string')
+
+/** The values: the number of shots, and of the others those that are on. */
+function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords['values'] {
+  const { stats, score, countsTenths } = props
   const t = useText()
   const display = forSizes(useSettings().display)
-  const setup = useSetupText()({
-    ...(group.cartridgeId !== undefined && { cartridgeId: group.cartridgeId }),
-    ...(group.distance !== undefined && { distance: group.distance }),
-  })
+  const values = [{ label: t('stat.shots'), value: `${stats.shotCount}`, subs: [] as string[] }]
+  if (on.includes('score') && score && !('issue' in score)) {
+    const { counted, tenths, inner } = scoreWords(score, countsTenths, display, t)
+    values.push({ label: t('stat.score'), value: counted, subs: textsOf([tenths, inner]) })
+  }
+  const size = stats.extremeSpread
+  if (on.includes('extremeSpread') && size)
+    values.push({
+      label: t('stat.extremeSpread'),
+      value: shown('length', display, size.length),
+      subs: textsOf([size.angle !== undefined && shown('correction', display, size.angle)]),
+    })
+  return values
+}
+
+/** Shots that do not count, and how far to trust the values: a mark stays as long as a value that it is about. */
+function useMarks(props: ResultPictureProps, target: TargetViewProps, on: readonly Part[]): string[] {
+  const { stats, score, open } = props
+  const t = useText()
   const outside = shotsOutside(target)
-  const { shotCount, excludedCount, sighterCount, extremeSpread: size, smallSample } = stats
-  const shots = { label: t('stat.shots'), value: `${shotCount}` }
-  const uncounted = [
-    ...(excludedCount > 0 ? [t('stat.excludedCount', { n: excludedCount })] : []),
-    ...(sighterCount > 0 ? [t('stat.sighters', { n: sighterCount })] : []),
-    ...(outside > 0 ? [t('target.outside', { n: outside })] : []),
-  ]
-  const about = [...(setup ? [setup] : []), dayText(session.date, display.language)]
-  if (!size) return { values: [shots], marks: uncounted, about }
+  const { excludedCount, sighterCount, smallSample } = stats
+  const hasSize = on.includes('extremeSpread')
+  const scored = on.includes('score') && score && !('issue' in score)
+  const faceOpen = open.includes('stat.faceOpen')
+  return textsOf([
+    excludedCount > 0 && t('stat.excludedCount', { n: excludedCount }),
+    sighterCount > 0 && t('stat.sighters', { n: sighterCount }),
+    outside > 0 && t('target.outside', { n: outside }),
+    hasSize && smallSample && t('stat.smallSample'),
+    // which shots count rests on the face too
+    faceOpen && t('stat.faceOpen'),
+    // else the shots on the picture lie further apart than it says
+    hasSize && !faceOpen && hasBulls(target.face) && t('result.ownBull'),
+    scored && open.includes('score.cartridgeOpen') && t('score.cartridgeOpen'),
+    ...(scored ? score.excess : []).map(({ bull, shots, allowed }) =>
+      t('score.excess', { bull: bull.number, shots, n: allowed }),
+    ),
+  ])
+}
+
+/** The words of the picture with the parts that are `on`; the names, the place and the notes stay out of it. */
+function useWords(props: ResultPictureProps, target: TargetViewProps, on: readonly Part[]): ResultWords {
+  const { session, group } = props
+  const { display } = useSettings()
+  const setup = useSetupText()({
+    ...(on.includes('cartridge') && group.cartridgeId !== undefined && { cartridgeId: group.cartridgeId }),
+    ...(on.includes('distance') && group.distance !== undefined && { distance: group.distance }),
+  })
   return {
-    values: [
-      shots,
-      {
-        label: t('stat.extremeSpread'),
-        value: shown('length', display, size.length),
-        sub: size.angle === undefined ? undefined : shown('correction', display, size.angle),
-      },
-    ],
-    marks: [
-      ...uncounted,
-      ...(smallSample ? [t('stat.smallSample')] : []),
-      // else the shots on the picture lie further apart than it says
-      ...(hasBulls(target.face) ? [t(faceOpen ? 'stat.faceOpen' : 'result.ownBull')] : []),
-    ],
-    about,
+    values: useValues(props, on),
+    marks: useMarks(props, target, on),
+    about: textsOf([setup !== '' && setup, on.includes('date') && dayText(session.date, display.language)]),
   }
 }
 
 /** The words for somebody who does not see the picture. */
 const spoken = ({ values, marks, about }: ResultWords) =>
-  [...values.map(({ label, value, sub }) => `${label}: ${value}${sub ? ` (${sub})` : ''}`), ...marks, ...about]
+  [
+    ...values.map(({ label, value, subs }) => `${label}: ${value}${subs.length > 0 ? ` (${subs.join(', ')})` : ''}`),
+    ...marks,
+    ...about,
+  ]
     .map((text) => (text.endsWith('.') ? text : `${text}.`))
     .join(' ')
 
 interface Made {
   file: File
   src: string
+  /** What it was made of. */
+  from: string
 }
 
-/** Makes the picture anew whenever the drawing in `ref` or the words change; undefined until it is there. */
-function usePicture(words: ResultWords, name: string) {
+/** Makes the picture anew whenever the drawing in `ref`, what lies behind it or the words change; undefined until it is there. The one before stands until then, but `isNow` says that it must not be passed on. */
+function usePicture(words: ResultWords, name: string, onPhoto: boolean) {
   const ref = useRef<HTMLDivElement>(null)
   const [made, setMade] = useState<Made | 'failed'>()
   const asText = JSON.stringify(words)
+  const from = `${onPhoto} ${asText}`
   useEffect(() => {
     let last = 0
     const make = async () => {
@@ -116,7 +173,8 @@ function usePicture(words: ResultWords, name: string) {
       try {
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what was written two lines above
         const blob = await resultPicture(svg, JSON.parse(asText) as ResultWords)
-        if (run === last) setMade({ file: new File([blob], name, { type: blob.type }), src: URL.createObjectURL(blob) })
+        if (run === last)
+          setMade({ file: new File([blob], name, { type: blob.type }), src: URL.createObjectURL(blob), from })
       } catch (e) {
         console.error(e)
         if (run === last) setMade('failed')
@@ -130,11 +188,12 @@ function usePicture(words: ResultWords, name: string) {
       changes.disconnect()
       last = -1
     }
-  }, [asText, name])
+  }, [asText, name, from])
   const failed = made === 'failed'
-  const { file, src } = made === undefined || failed ? {} : made
+  const now = made === undefined || failed ? undefined : made
+  const src = now?.src
   useEffect(() => () => (src === undefined ? undefined : URL.revokeObjectURL(src)), [src])
-  return { ref, file, src, failed }
+  return { ref, file: now?.file, src, failed, isNow: now?.from === from }
 }
 
 /** Passes `file` to the share sheet of the phone, where that takes files. */
@@ -160,12 +219,33 @@ function useShare(file: File | undefined) {
   return { canShare, share, notShared }
 }
 
+/** What stands on the picture: a switch for each part that the group has. */
+function PartSwitches({ has, show, onToggle }: Shown<Part> & { has: readonly Part[] }): ReactElement {
+  const t = useText()
+  const label = useId()
+  return (
+    <div role="group" aria-labelledby={label}>
+      <Text id={label} size="sm" c="dimmed">
+        {t('result.show')}
+      </Text>
+      <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4 }}>
+        {has.map((part) => (
+          <OptionButton key={part} small isOn={show.includes(part)} onToggle={() => onToggle(part)}>
+            {t(partLabels[part])}
+          </OptionButton>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function ResultPicture(props: ResultPictureProps): ReactElement {
-  const { session, group, stats, photo, look, show } = props
+  const { session, group, stats, photo, look, overlays } = props
   const t = useText()
   const { display } = useSettings()
   const face = faceOf(shotFaceId(group), useTargetFaces())
   const [onPhoto, setOnPhoto] = useState(look.onPhoto)
+  const { show, onToggle } = useShown('shotbook.result-parts', parts, parts)
   const [whole, near] = [useTargetZoom([], face), useTargetZoom(group.shots, face)]
   // near its shots a drawn sheet of several bulls would be cut through them; a photo may show one bull alone
   const zoom = look.zoom.isWhole || (hasBulls(face) && !(photo && onPhoto)) ? whole : near
@@ -181,15 +261,20 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
     aim: group.aim,
     stats,
     // who gets the picture has no words for the other lines; on several bulls each shot was aimed at its own
-    show: show.filter((key) => key === 'numbers' || key === 'extremeSpread' || (key === 'aim' && !hasBulls(face))),
+    show: [
+      ...overlays.filter((key) => key === 'numbers' || (key === 'aim' && !hasBulls(face))),
+      ...show.filter((part) => part === 'extremeSpread'),
+    ],
     zoom,
   }
-  const words = useWords(props, target)
-  const { ref, file, src, failed } = usePicture(words, `shotbook-${session.date}.jpg`)
+  const words = useWords(props, target, show)
+  // the name of the file goes with it
+  const name = show.includes('date') ? `shotbook-${session.date}.jpg` : 'shotbook.jpg'
+  const { ref, file, src, failed, isNow } = usePicture(words, name, onPhoto)
   const { canShare, share, notShared } = useShare(file)
   const { onClickCapture } = useOncePressed()
   return (
-    <Stack gap="sm">
+    <Stack gap="sm" onClickCapture={onClickCapture}>
       {photo && (
         <Group gap="xs" grow>
           <LookSwitches look={{ zoom, onPhoto, setOnPhoto }} shots={[]} hasPhoto />
@@ -202,21 +287,22 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
       )}
       {!src && !failed && <Loader aria-label={t('loading')} />}
       {src && <img className="result-picture" src={src} alt={spoken(words)} />}
+      <PartSwitches has={partsOf(props)} show={show} onToggle={onToggle} />
       {notShared && (
         <Text size="sm" role="alert">
           {t('result.notShared')}
         </Text>
       )}
-      <Group gap="xs" grow preventGrowOverflow={false} onClickCapture={onClickCapture}>
+      <Group gap="xs" grow preventGrowOverflow={false}>
         {canShare && (
-          <Button {...wrapping} onClick={() => void share()}>
+          <Button {...wrapping} disabled={!isNow} onClick={() => void share()}>
             {t('result.share')}
           </Button>
         )}
         <Button
           {...wrapping}
           variant={canShare ? 'default' : 'filled'}
-          disabled={!file}
+          disabled={!isNow}
           data-once
           onClick={() => file && download(file, file.name, file.type)}
         >
