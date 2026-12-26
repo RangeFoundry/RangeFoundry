@@ -16,16 +16,18 @@ const summaries = [group('a', 0.005), group('b', 0.015)].map((g) => groupSummary
 onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 ```
 
-| Function                                   | Gives                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `groupStats`, `sessionStats`               | Sizes, offset from aim and velocities, with intervals                                   |
-| `scoreOf`, `sessionScore`, `pointsPerShot` | Ring scores, from the records of a catalogue, whole rings and tenths apart              |
-| `compare`, `onlyDifferences`               | Differences to the first one, `meaningful` where a test finds one                       |
-| `readsLow`                                 | Whether a group is so small that its mean radius reads clearly low                      |
-| `sessionResults`                           | The results of a session by discipline: stages, shots and maximum of the programme      |
-| `strayShots`                               | The far-off shot a difference rests on, or that makes a value much larger               |
-| `comparePicture`                           | The compared shots, CEP and stray shots on one scale: angles where the distances differ |
-| `shotPlace`, `spread`                      | Where a shot is on its bull; all shots about their group's centre                       |
+| Function                                   | Gives                                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `groupStats`, `sessionStats`               | Sizes, offset from aim and velocities, with intervals                                    |
+| `scoreOf`, `sessionScore`, `pointsPerShot` | Ring scores, from the records of a catalogue, whole rings and tenths apart               |
+| `compare`, `onlyDifferences`               | Differences to the first one, `meaningful` where a test finds one                        |
+| `readsLow`                                 | Whether a group is so small that its mean radius reads clearly low                       |
+| `sessionResults`                           | The results of a session by discipline: stages, shots and maximum of the programme       |
+| `resultsByDiscipline`, `progressOf`        | The results of a discipline over all sessions, points per shot, and whether they changed |
+| `sizesByCartridge`                         | The groups without a discipline pooled by cartridge and distance                         |
+| `strayShots`                               | The far-off shot a difference rests on, or that makes a value much larger                |
+| `comparePicture`                           | The compared shots, CEP and stray shots on one scale: angles where the distances differ  |
+| `shotPlace`, `spread`                      | Where a shot is on its bull; all shots about their group's centre                        |
 
 `groupStats` also gives the `shape` of a group: where its centre, its two farthest shots, its box and its SD ellipse lie, so that a drawing has the same numbers.
 
@@ -48,6 +50,10 @@ It tests three values: the CEP and the velocity SD with Levene's test, the veloc
 - For a mean of fewer than 10 velocities against over twice as many, the degrees of freedom move towards those of the smaller string. Welch's own give too many false alarms there.
 - `tooFew` means that a spread twice as large would be missed in more than 2 of 10 cases, or that a mean has fewer than 5 velocities. For two setups it ends at about 14 shots each for the CEP of round groups, with velocities at about 17, and at 33 for the SD.
 - One far-off shot alone seldom shows as a difference, but it can tip one. `strayShots` names it then, and also where no difference shows but the shot makes the CEP more than 1.4 times or the velocity SD more than 1.75 times as large, from 10 shots or velocities on. It is a hint to look at the shot, not a reason to exclude it.
+
+## How progress decides
+
+A session is one value, its points per shot, as the shots of one day share the form of that day. Each stage has the weight it has in the programme; a session with less than half the shots of a stage does not count. From 10 sessions on, the last ones, 10 at most, are set against as many before them with Welch's t test, and a change is shown below a chance of 0.01. The test is repeated after every session: of simulated shooters who never change, 10 of 100 were told of a change at least once in 30 sessions, and 35 of 100 in 100 sessions. The price: a change as large as the usual spread between sessions is found in 3 of 10 cases with 10 against 10, one twice as large in 9 of 10.
 
 It does not format or word anything.
 
