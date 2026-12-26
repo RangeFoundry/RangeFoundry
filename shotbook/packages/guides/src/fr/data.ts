@@ -23,7 +23,7 @@ export const data: Guide = {
   more: {
     title: 'Bon à savoir',
     points: [
-      '**Hors connexion :** après votre première visite, Shotbook s’ouvre sans connexion. La recherche d’impacts pour les photos se charge une fois, avec votre première photo.',
+      '**Hors connexion :** après votre première visite, Shotbook s’ouvre sans connexion. La recherche d’impacts pour les photos se charge une fois : d’elle-même peu après l’ouverture de l’app, ou avec votre première photo.',
       '**Les photos ne sont pas dans le fichier.** Elles restent sur l’appareil qui les a prises.',
       '**Un Shotbook plus ancien** remplace toutes ses séances, même avec un fichier d’une seule séance. Mettez-le d’abord à jour.',
     ],

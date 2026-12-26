@@ -621,7 +621,7 @@ export const en = {
   'photo.notDeleted':
     'The browser did not delete the photos. A photo of what you deleted may still be on this device. Try “Delete all photos” in Settings.',
   'photo.privacy':
-    'The photo is kept on this device only and is never in the session file. Its location and camera data are removed. You can delete it in the menu of its group, or in Settings. The first use downloads the hole model, about {mb} MB; after that it works offline.',
+    'The photo is kept on this device only and is never in the session file. Its location and camera data are removed. You can delete it in the menu of its group, or in Settings. The app loads its hole model once, about {mb} MB, at the latest with your first photo; after that it works offline.',
   'photo.opening': 'Opening the photo…',
   'photo.searching': 'Searching the target and the holes…',
   'photo.slow': 'This can take a while on a slow device.',

@@ -64,7 +64,7 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 
 - Installing and working offline need https or localhost.
 - The build writes `sw.js` from `service-worker.js` with the list of its files. A new version takes over at the next start.
-- The hole model (0.8 MB) and the engine that runs it (9 kB) are not in that list. They load when a photo entry first opens, or in the background in the installed app. They have a cache of their own, so an app update does not load them again.
+- The hole model (0.8 MB) and the engine that runs it (9 kB) are not in that list. They load in the background once the app itself is on the device and idle, or when a photo entry first opens. With a data saver on or over a 2G connection only the photo entry loads them. They have a cache of their own, so an app update does not load them again.
 - A search waits 10 seconds for the model. Then a simpler search answers, and the screen says so.
 
 **Touch**

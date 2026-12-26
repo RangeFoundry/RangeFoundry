@@ -16,24 +16,39 @@ async function dropOldPhotoFiles(): Promise<void> {
   await Promise.all(older.map((r) => cache.delete(r)))
 }
 
+/** What the browser says of the connection; Chromium only, not in the DOM types. */
+const connection = () =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above
+  (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+
 /** Whether the user asked the browser to save data; also in the photo worker. */
-export function savesData(): boolean {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Chromium only, not in the DOM types
-  const { connection } = navigator as { connection?: { saveData?: boolean } }
-  return connection?.saveData === true
-}
+export const savesData = (): boolean => connection()?.saveData === true
 
-/** Downloads the files not kept yet, in the background: the photo worker does, and goes on with it when Photo opens. */
-async function keepPhotoFiles(): Promise<void> {
-  if (savesData() || !('caches' in window)) return
+/** Whether both files are on the device. */
+async function hasPhotoFiles(): Promise<boolean> {
   const cache = await caches.open(cacheName)
-  if ((await cache.match(modelUrl)) && (await cache.match(wasmUrl))) return
-  const { startDetector } = await import('./detector.ts')
-  startDetector(() => undefined).close()
+  return (await cache.match(modelUrl)) !== undefined && (await cache.match(wasmUrl)) !== undefined
 }
 
-/** At a start of the app: only the files of this version stay, and with `all` those missing are downloaded. */
-export async function updatePhotoFiles(all: boolean): Promise<void> {
+/** Whether a photo can be searched without a connection: the files and the app itself are on the device. */
+export async function searchesOffline(): Promise<boolean> {
+  if (!('caches' in window) || !('serviceWorker' in navigator)) return false
+  return (await navigator.serviceWorker.getRegistration())?.active != null && (await hasPhotoFiles())
+}
+
+/** Resolves when the browser has nothing else to do; Safari does not tell, and gets 2 s. */
+const idle = () =>
+  new Promise<unknown>((resolve) => {
+    if ('requestIdleCallback' in window) requestIdleCallback(resolve)
+    else setTimeout(resolve, 2000)
+  })
+
+/** At a start of the app: only the files of this version stay, and those missing are downloaded once the app itself is on the device and idle, but not over a slow connection or with a data saver on. A download that fails is for the next start. */
+export async function updatePhotoFiles(): Promise<void> {
   await dropOldPhotoFiles()
-  if (all) await keepPhotoFiles()
+  await navigator.serviceWorker.ready
+  await idle()
+  if (savesData() || connection()?.effectiveType?.endsWith('2g') || (await hasPhotoFiles())) return
+  const { loadAhead } = await import('./detector.ts')
+  loadAhead()
 }

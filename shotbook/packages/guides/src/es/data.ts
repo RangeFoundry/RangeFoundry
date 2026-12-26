@@ -23,7 +23,7 @@ export const data: Guide = {
   more: {
     title: 'Bueno saberlo',
     points: [
-      '**Sin conexión:** después de tu primera visita, Shotbook se abre sin conexión. La búsqueda de impactos en fotos se carga una vez, con tu primera foto.',
+      '**Sin conexión:** después de tu primera visita, Shotbook se abre sin conexión. La búsqueda de impactos en fotos se carga una vez: por sí sola, poco después de abrir la app, o con tu primera foto.',
       '**Las fotos no están en el archivo.** Se quedan en el dispositivo con el que las hiciste.',
       '**Un Shotbook más antiguo** sustituye todas sus sesiones, también con un archivo de una sola sesión. Actualízalo antes.',
     ],

@@ -36,6 +36,6 @@ export const photo: Guide = {
     '**Stykające się przestrzeliny** mogą mieć wspólne kółko albo żadnego. Stuknij {photo.scaleAndHoles}, wpisz liczbę strzałów i stuknij {photo.searchAgain}. Nowe wyszukiwanie zachowuje znaki dodane, przesunięte lub potwierdzone przez Ciebie.',
     '**Dwa strzały przez jeden otwór:** stuknij kółko tej przestrzeliny, a potem {photo.markAgain}.',
     '**Niektóre tarcze mają te same pierścienie w innym rozmiarze.** Stuknij {setup.face}, a potem tę, do której był strzał. Jeśli strzały są już zapisane, aplikacja zapyta, czy zmierzyć je ponownie na ich zdjęciu.',
-    '**Pierwsze zdjęcie trwa trochę dłużej:** aplikacja raz pobiera wyszukiwanie przestrzelin, około 0,8 MB. Potem zdjęcia działają też bez połączenia.',
+    '**Wyszukiwanie przestrzelin pobiera się raz,** około 0,8 MB: samo, krótko po otwarciu aplikacji, albo przy pierwszym zdjęciu, które trwa wtedy trochę dłużej. Potem zdjęcia działają też bez połączenia.',
   ],
 }

@@ -438,8 +438,12 @@ test('a start deletes the hole model files of an older version, also when Photo 
   )
   await page.reload()
   await expect
-    .poll(() => page.evaluate(async () => (await (await caches.open('shotbook-photo')).keys()).length))
-    .toBe(0)
+    .poll(() =>
+      page.evaluate(
+        async () => (await (await caches.open('shotbook-photo')).match('./assets/hole-model-old.onnx')) === undefined,
+      ),
+    )
+    .toBe(true)
 })
 
 test('the system bars follow the theme of the app', async ({ page }) => {
@@ -459,11 +463,10 @@ test('the system bars follow the theme of the app', async ({ page }) => {
   expect(header).toBe('rgb(36, 36, 36)')
 })
 
-test('the installed app has all of Photo without a connection, although Photo was never opened', async ({
+test('after a first visit without a photo the holes are found with the model without a connection', async ({
   page,
   context,
 }) => {
-  await asInstalled(page)
   await start(page)
   await openOldFile(page, fixture)
   await controlled(page)
@@ -486,10 +489,12 @@ test('the installed app has all of Photo without a connection, although Photo wa
   await context.setOffline(false)
 })
 
-test('a visit in a browser tab does not download the hole model unasked', async ({ page }) => {
+test('with a data saver on the hole model is not downloaded unasked', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
   await start(page)
   await controlled(page)
   await page.reload()
   await page.waitForLoadState('networkidle')
-  expect(await page.evaluate(() => caches.has('shotbook-photo'))).toBe(false)
+  await page.waitForTimeout(2000)
+  expect(await page.evaluate(async () => (await (await caches.open('shotbook-photo')).keys()).length)).toBe(0)
 })

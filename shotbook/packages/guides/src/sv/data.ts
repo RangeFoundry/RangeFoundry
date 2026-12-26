@@ -23,7 +23,7 @@ export const data: Guide = {
   more: {
     title: 'Bra att veta',
     points: [
-      '**Utan anslutning:** efter ditt första besök öppnas Shotbook utan anslutning. Träffsökningen för foton laddas en gång, med ditt första foto.',
+      '**Utan anslutning:** efter ditt första besök öppnas Shotbook utan anslutning. Träffsökningen för foton laddas en gång: av sig själv strax efter att appen har öppnats, eller med ditt första foto.',
       '**Fotona finns inte i filen.** De stannar på enheten där du tog dem.',
       '**Ett äldre Shotbook** ersätter alla sina pass, även med en fil med ett enda pass. Uppdatera det först.',
     ],
