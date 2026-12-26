@@ -1,4 +1,4 @@
-/** The menu of a group: to go to its session with all groups, to rename it or its session, to add one without a photo, to remove its photo, and to delete it. */
+/** The menu of a group: to go to its session with all groups, to make a picture of its result, to rename it or its session, to add one without a photo, to remove its photo, and to delete it. */
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import {
@@ -54,15 +54,17 @@ interface GroupMenuProps {
   edit: Change<ShotGroup>
   /** None without a photo. */
   onRemovePhoto: (() => void) | undefined
+  /** The picture of the result, in its sheet; none without a result. */
+  picture: ReactElement | undefined
   /** It is in no file yet: there is nothing to delete. */
   isUnsaved: boolean
 }
 
 /** What the menu opens. */
-type Asked = 'rename' | 'session' | 'delete'
+type Asked = 'picture' | 'rename' | 'session' | 'delete'
 
 function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Action[] {
-  const { session, onRemovePhoto, isUnsaved } = props
+  const { session, onRemovePhoto, picture, isUnsaved } = props
   const t = useText()
   const addGroup = useAddGroup(session)
   const navigate = useNavigate()
@@ -76,6 +78,15 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
             run: () => void navigate({ to: '/sessions/$sessionId', params: { sessionId: session.id } }),
           },
         ]),
+    ...(picture
+      ? [
+          {
+            label: t('result.picture'),
+            icon: <Icon d="M4 5h16v14H4zM4 16l5-5l4 4l3-3l4 4M15 9h.01" size={20} />,
+            run: () => setOpen('picture'),
+          },
+        ]
+      : []),
     {
       label: t('group.rename'),
       icon: <Icon d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" size={20} />,
@@ -109,7 +120,7 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
 }
 
 export function GroupMenu(props: GroupMenuProps): ReactElement {
-  const { session, group, change, edit } = props
+  const { session, group, change, edit, picture } = props
   const t = useText()
   const { id: sessionId } = session
   const { update } = useBook()
@@ -137,6 +148,9 @@ export function GroupMenu(props: GroupMenuProps): ReactElement {
         title={name}
         actions={useActions(props, setOpen)}
       />
+      <Sheet title={t('result.picture')} opened={open === 'picture'} onClose={close}>
+        {picture}
+      </Sheet>
       <RenameSheet
         title={t('group.rename')}
         label={t('group.name')}

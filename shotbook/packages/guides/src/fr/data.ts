@@ -24,6 +24,7 @@ export const data: Guide = {
     title: 'Bon à savoir',
     points: [
       '**Hors connexion :** après votre première visite, Shotbook s’ouvre sans connexion. La recherche d’impacts pour les photos se charge une fois, avec votre première photo.',
+      '**Pour montrer un résultat,** ouvrez le groupement, touchez ⋮ en haut, puis {result.picture}.',
       '**Les photos ne sont pas dans le fichier.** Elles restent sur l’appareil qui les a prises.',
       '**Un Shotbook plus ancien** remplace toutes ses séances, même avec un fichier d’une seule séance. Mettez-le d’abord à jour.',
     ],

@@ -161,7 +161,14 @@ export const tool = (page: Page, name: 'Add' | 'Move' | 'Delete' | 'Set aim'): L
 /** Presses `action` in the menu of the group on the screen. */
 export async function groupAction(
   page: Page,
-  action: 'Show session' | 'Rename group' | 'Rename session' | 'Add group' | 'Remove photo' | 'Delete group',
+  action:
+    | 'Show session'
+    | 'Result as picture'
+    | 'Rename group'
+    | 'Rename session'
+    | 'Add group'
+    | 'Remove photo'
+    | 'Delete group',
 ): Promise<void> {
   // the screen of the session has a menu of that name too, and is there until the one of the group is
   await expect(page.getByRole('heading', { name: / Group /, level: 1 })).toBeVisible()

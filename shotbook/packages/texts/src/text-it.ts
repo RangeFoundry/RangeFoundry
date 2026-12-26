@@ -303,6 +303,16 @@ export const it: Texts = {
   'group.chooseValues': 'Scegli i valori',
   'group.statistics': 'Tutti i valori',
 
+  'result.picture': 'Risultato come immagine',
+  'result.show': 'Mostra sull’immagine',
+  'result.share': 'Condividi risultato',
+  'result.save': 'Salva immagine',
+  'result.private':
+    'Creata su questo dispositivo; Shotbook non carica nulla. Il luogo e la nota della sessione non sono nell’immagine.',
+  'result.ownBull': 'Ogni colpo è misurato dalla propria visuale.',
+  'result.failed': 'Non è stato possibile creare l’immagine. Chiudi e riprova.',
+  'result.notShared': 'Qui la condivisione non ha funzionato. Salva invece l’immagine.',
+
   'entry.photo': 'Foto',
   'entry.photoNotLoaded':
     'Non è stato possibile caricare la foto. Controlla la connessione, poi ricarica l’app. I tuoi colpi sono conservati.',

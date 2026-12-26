@@ -24,6 +24,7 @@ export const data: Guide = {
     title: 'Dobré vědět',
     points: [
       '**Bez připojení:** po první návštěvě se Shotbook otevře i bez připojení. Hledání zásahů na fotkách se načte jednou, s první fotkou.',
+      '**Chcete někomu ukázat výsledek?** Otevřete skupinu, klepněte nahoře na ⋮ a pak na {result.picture}.',
       '**Fotky v souboru nejsou.** Zůstávají v zařízení, kterým jste je vyfotili.',
       '**Starší Shotbook** nahradí všechny své střelby, i souborem s jedinou střelbou. Nejdřív ho aktualizujte.',
     ],

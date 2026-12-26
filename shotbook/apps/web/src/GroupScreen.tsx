@@ -41,6 +41,7 @@ import { GroupNav } from './GroupNav.tsx'
 import { GroupSetup } from './GroupSetup.tsx'
 import { AllValues, PinnedStats } from './GroupValues.tsx'
 import { PhotoEntry } from './LazyPhotoEntry.tsx'
+import { ResultPicture } from './LazyResultPicture.tsx'
 import { useGroupLayout } from './layout.ts'
 import { MorePhotos } from './MorePhotos.tsx'
 import { useOverlays } from './overlays.ts'
@@ -575,6 +576,12 @@ function switchesOf({ open, group, kept, look }: ScreenState): ReactElement | un
   return <LookSwitches look={look} shots={group.shots} hasPhoto={hasPhoto} />
 }
 
+/** The picture of the result, once there are shots and no photo is open. */
+function pictureOf({ session, group, open, kept, look, overlays, result }: ScreenState): ReactElement | undefined {
+  if (open.isOpen || group.shots.length === 0) return undefined
+  return <ResultPicture {...{ session, group, look }} {...result} photo={kept.photo} overlays={overlays.show} />
+}
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
@@ -596,6 +603,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
       <GroupHead
         {...{ session, group, change, edit, undo, own, isOpen }}
         onRemovePhoto={kept.photo && !isOpen ? kept.remove : undefined}
+        picture={pictureOf(s)}
         look={side && switches}
       />
       <div className="group-grid" data-side={side || undefined}>

@@ -305,6 +305,15 @@ export const cs: Texts = {
   'group.chooseValues': 'Vybrat hodnoty',
   'group.statistics': 'Všechny hodnoty',
 
+  'result.picture': 'Výsledek jako obrázek',
+  'result.show': 'Zobrazit na obrázku',
+  'result.share': 'Sdílet výsledek',
+  'result.save': 'Uložit obrázek',
+  'result.private': 'Vzniká v tomto zařízení; Shotbook nic neodesílá. Místo ani poznámka ke střelbě na obrázku nejsou.',
+  'result.ownBull': 'Každá rána se měří od svého černého středu.',
+  'result.failed': 'Obrázek se nepodařilo vytvořit. Zavřete okno a zkuste to znovu.',
+  'result.notShared': 'Sdílení tu nefunguje. Uložte místo toho obrázek.',
+
   'entry.photo': 'Fotka',
   'entry.photoNotLoaded':
     'Fotku se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu. Vaše rány zůstaly zachovány.',
