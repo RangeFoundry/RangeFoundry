@@ -24,7 +24,7 @@ export const numbers: Guide = {
     },
     {
       text: 'Willst du einen Wert auf der Scheibe sehen, tippe ihn unter {group.statistics} an.',
-      note: 'Tippe am Telefon zuerst auf {overlay.title}.',
+      note: 'Tippe auf dem Telefon zuerst auf {overlay.title}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

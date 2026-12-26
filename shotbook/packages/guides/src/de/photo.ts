@@ -9,10 +9,10 @@ export const photo: Guide = {
     },
     {
       text: 'Fotografiere gerade von vorn, bei gleichmäßigem Licht.',
-      note: 'Es soll eine ganze Scheibe im Bild sein. Am Telefon hilft dir der Hinweis unter dem Umriss.',
+      note: 'Es soll eine ganze Scheibe im Bild sein. Auf dem Telefon hilft dir der Hinweis unter dem Umriss.',
       pictures: [
         { name: 'good', caption: '**✓** gut' },
-        { name: 'cut', caption: '**✗** zu knapp' },
+        { name: 'cut', caption: '**✗** abgeschnitten' },
         { name: 'angle', caption: '**✗** schräg' },
         { name: 'glare', caption: '**✗** Blendung oder Schatten' },
         { name: 'blur', caption: '**✗** unscharf' },
@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Tippe bei {mode.add} auf jedes Loch, das keine Markierung hat.',
+      text: 'Tippe im Modus {mode.add} auf jedes Loch, das keine Markierung hat.',
       note: 'Shotbook markiert die Löcher, übersieht aber manche, auch auf guten Fotos. Geh deine Schüsse also einzeln durch. Lass den Finger auf einem Loch liegen, dann siehst du es größer.',
       pictures: [{ name: 'missed' }],
     },

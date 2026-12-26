@@ -1133,7 +1133,7 @@ export const sv: Texts = {
   'guide.title.photo': 'Fotografera en tavla och kontrollera markeringarna',
   'guide.title.velocities': 'Hämta hastigheter från din kronograf',
   'guide.title.numbers': 'Vad värdena betyder',
-  'guide.title.compare': 'Bättre eller tur? Jämför två uppsättningar',
+  'guide.title.compare': 'Bättre eller bara slump? Jämför två uppsättningar',
   'guide.title.score': 'Räkna poängen på en tavla',
   'guide.title.data': 'Behåll dina data',
   'guide.scoring': 'Så räknas poängen',

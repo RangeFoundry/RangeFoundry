@@ -35,7 +35,7 @@ export const velocities: Guide = {
     },
   ],
   trouble: [
-    '**Du har ett kalkylblad eller en FIT-fil.** De kan Shotbook inte läsa. Spara filen som CSV, eller kopiera kolumnen.',
+    '**Du har ett kalkylblad eller en FIT-fil.** Sådana filer kan Shotbook inte läsa. Spara filen som CSV, eller kopiera kolumnen.',
     '**Shotbook frågar vad ett komma betyder.** Välj svaret som stämmer med kronografens skärm.',
     '**Du har ingen fil alls.** Skriv hastigheterna i fältet under {velocities.title}, med mellanslag emellan.',
   ],

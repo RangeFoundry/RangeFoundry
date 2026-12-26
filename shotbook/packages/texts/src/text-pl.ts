@@ -1252,7 +1252,7 @@ export const pl: Texts = {
   'guide.title.photo': 'Jak sfotografować tarczę i sprawdzić znaki',
   'guide.title.velocities': 'Jak przenieść prędkości z chronografu',
   'guide.title.numbers': 'Co oznaczają wartości',
-  'guide.title.compare': 'Postęp czy przypadek? Porównanie dwóch zestawów',
+  'guide.title.compare': 'Naprawdę lepszy czy to przypadek? Porównanie dwóch zestawów',
   'guide.title.score': 'Jak policzyć punkty na tarczy',
   'guide.title.data': 'Jak zachować swoje dane',
   'guide.scoring': 'Jak działa punktacja',

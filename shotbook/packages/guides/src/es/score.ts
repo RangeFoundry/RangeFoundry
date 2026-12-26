@@ -5,7 +5,7 @@ export const score: Guide = {
   steps: [
     {
       text: 'Abre una agrupación con disparos y toca el recuadro de arriba.',
-      note: 'Es el que tiene {setup.cartridge}, {setup.face} y {setup.distance}.',
+      note: 'Es el que tiene {setup.cartridge}, {setup.face} y {setup.distance}. En una pantalla ancha, cada uno tiene su propio recuadro: sigue con {setup.discipline}.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -32,7 +32,7 @@ export const score: Guide = {
         caption: '**Tocar,** en la mayoría de las pruebas: la mejor zona que toca el impacto. Aquí 10.',
       },
       { name: 'centre', caption: '**Centro:** la zona donde está el centro del impacto. Aquí 9.' },
-      { name: 'outward', caption: '**Hacia fuera:** la mejor zona que rodea todo el impacto. Aquí 8.' },
+      { name: 'outward', caption: '**Impacto entero:** la mejor zona que rodea todo el impacto. Aquí 8.' },
     ],
     points: [
       '**¿Qué reglas?** Las de tu disciplina en este blanco. Sin disciplina, las de la prueba con la distancia más cercana a la tuya.',
@@ -42,7 +42,7 @@ export const score: Guide = {
     ],
   },
   trouble: [
-    '**Shotbook pregunta si debe medir de nuevo los disparos.** Has elegido un blanco distinto al de antes. Si tus disparos vienen de una foto, toca {photo.again.action}: se midieron con las zonas del anterior, así que la puntuación sería incorrecta.',
+    '**Shotbook pregunta si debe medir de nuevo los disparos.** Has elegido un blanco distinto al de antes. Si los disparos se midieron en una foto con las zonas del anterior, la puntuación ya no es correcta: toca {photo.again.action}. Si la foto no está en este dispositivo, haz una nueva.',
     '**Tu blanco no está en la lista.** Toca {setup.face} y después {face.add}. Escribe el diámetro del 10, el diámetro añadido por zona y el de la zona negra. Shotbook lo guarda en este dispositivo y lo incluye en los archivos que guardas.',
     '**No hay puntuación.** Elige un blanco o confirma el sugerido. Algunos blancos necesitan también la {setup.distance} o la {setup.discipline}, indicada o confirmada. Las velocidades solas no puntúan.',
     '**No se conoce el tamaño del impacto.** Elige tu balín, o un cartucho con diámetro de bala.',

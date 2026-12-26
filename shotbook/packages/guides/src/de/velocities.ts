@@ -5,7 +5,7 @@ export const velocities: Guide = {
   steps: [
     {
       text: 'Öffne deine Gruppe.',
-      note: 'Noch keine da? Tippe auf {sessions.withoutPhoto}, dann auf {session.addGroup}. Hast du am Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
+      note: 'Noch keine da? Tippe auf {sessions.withoutPhoto}, dann auf {session.addGroup}. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
     },
     {
       text: 'Scroll nach unten, tippe auf {velocities.title} und dann auf {import.action}.',
@@ -29,7 +29,7 @@ export const velocities: Guide = {
     },
     {
       text: 'Tippe auf {import.add 5}.',
-      note: 'Auf deinem Knopf steht deine eigene Zahl.',
+      note: 'Auf deinem Knopf steht die Zahl deiner Geschwindigkeiten.',
       see: 'die Liste in deiner Gruppe und die Werte unter {group.statistics}.',
       pictures: [{ name: 'mean' }],
     },

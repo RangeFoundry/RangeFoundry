@@ -5,7 +5,7 @@ export const score: Guide = {
   steps: [
     {
       text: 'Ouvrez un groupement avec des coups et touchez le cadre en haut.',
-      note: 'C’est celui avec {setup.cartridge}, {setup.face} et {setup.distance}.',
+      note: 'C’est celui avec {setup.cartridge}, {setup.face} et {setup.distance}. Sur un grand écran, chacun a son propre cadre : passez à {setup.discipline}.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -42,7 +42,7 @@ export const score: Guide = {
     ],
   },
   trouble: [
-    '**Shotbook demande s’il faut mesurer à nouveau les coups.** Vous avez choisi une autre cible qu’avant. Si vos coups viennent d’une photo, touchez {photo.again.action} : ils ont été mesurés avec les zones de l’ancienne, donc le score serait faux.',
+    '**Shotbook demande s’il faut mesurer à nouveau les coups.** Vous avez choisi une autre cible qu’avant. Si les coups ont été mesurés sur une photo avec les zones de l’ancienne, le score n’est plus juste : touchez {photo.again.action}. Si la photo n’est pas sur cet appareil, prenez-en une nouvelle.',
     '**Votre cible n’est pas dans la liste.** Touchez {setup.face}, puis {face.add}. Saisissez le diamètre du 10, le diamètre ajouté par zone et le diamètre du visuel. Shotbook la garde sur cet appareil et la met dans les fichiers que vous enregistrez.',
     '**Il n’y a pas de score.** Choisissez une cible ou confirmez celle qui est suggérée. Certaines cibles demandent aussi la {setup.distance} ou la {setup.discipline}, indiquée ou confirmée. Des vitesses seules n’ont pas de score.',
     '**La taille de l’impact est inconnue.** Choisissez votre plomb, ou une cartouche avec un diamètre de projectile.',

@@ -1,5 +1,5 @@
 /** One guide: what the reader has at the end, the steps with their pictures, what to do when it does not work, and the way on. */
-import { Anchor, Box, List, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Box, List, Paper, Stack, Text, Title } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import {
   type Guide,
@@ -13,7 +13,6 @@ import {
 } from '@rangefoundry/shotbook-guides'
 import { createFileRoute, Navigate, useCanGoBack, useRouter } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
-import { Fold } from '../Fold.tsx'
 import { GuideCard, Words } from '../guide-parts.tsx'
 import { GuidePicture } from '../guide-scenes.tsx'
 import { AnchorLink, Icon, PageHead } from '../ui.tsx'
@@ -27,16 +26,18 @@ function Say({ children }: { children: string }): ReactElement {
 /** The pictures of a step on one ground, side by side where there are several. */
 const Pictures = ({ of: pictures, rows = '' }: { of: readonly Picture[]; rows?: string }): ReactElement => (
   <div className={pictures.length > 1 ? `guide-picture guide-pictures ${rows}` : 'guide-picture'}>
-    {pictures.map(({ name, caption }) => (
-      <Box component="figure" m={0} key={name}>
-        <GuidePicture name={name} />
-        {caption && (
+    {pictures.map(({ name, caption }) =>
+      caption ? (
+        <Box component="figure" m={0} key={name}>
+          <GuidePicture name={name} />
           <figcaption>
             <Say>{caption}</Say>
           </figcaption>
-        )}
-      </Box>
-    ))}
+        </Box>
+      ) : (
+        <GuidePicture name={name} key={name} />
+      ),
+    )}
   </div>
 )
 
@@ -89,22 +90,22 @@ function More({ of: { title, pictures, points } }: { of: NonNullable<Guide['more
   )
 }
 
-/** A problem as a row; a tap shows what to do. */
+/** A problem as a row; a tap shows what to do. As the browser's own element, its answer is found by a search in the page, and printed. */
 function Problem({ children }: { children: string }): ReactElement {
   const parts = textParts(children, useText())
   const end = parts.findIndex((p) => p.kind === 'bold') + 1
   return (
-    <Fold
-      head={
-        <Text component="span" ta="start" flex={1}>
+    <Paper component="details" withBorder radius="md" className="guide-problem">
+      <summary className="fold-head">
+        <span>
           <Words parts={parts.slice(0, end)} />
-        </Text>
-      }
-    >
-      <Text>
+        </span>
+        <Icon d="M6 9l6 6l6-6" size={18} />
+      </summary>
+      <Text className="fold-body">
         <Words parts={parts.slice(end)} />
       </Text>
-    </Fold>
+    </Paper>
   )
 }
 
@@ -116,7 +117,7 @@ function GuidePage({ id }: { id: GuideId }): ReactElement {
   const { result, steps, more, trouble } = all[id]
   const next = guideIds[guideIds.indexOf(id) + 1]
   return (
-    <Box maw={1000}>
+    <Box maw={1000} className="guide">
       <PageHead
         title={t(`guide.title.${id}`)}
         back={

@@ -5,7 +5,7 @@ export const score: Guide = {
   steps: [
     {
       text: 'Open a group with shots and tap the box at the top.',
-      note: 'It is the one with {setup.cartridge}, {setup.face} and {setup.distance}.',
+      note: 'It is the one with {setup.cartridge}, {setup.face} and {setup.distance}. On a wide screen, each has a box of its own: go on with {setup.discipline}.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -39,7 +39,7 @@ export const score: Guide = {
     ],
   },
   trouble: [
-    '**Shotbook asks whether to measure the shots again.** You chose another target face than before. If your shots come from a photo, tap {photo.again.action}: they were measured by the rings of the old one, so the score would be wrong.',
+    '**Shotbook asks whether to measure the shots again.** You chose another target face than before. If the shots were measured on a photo by the rings of the old one, their score is now wrong: tap {photo.again.action}. If the photo is not on this device, take a new one.',
     '**Your target is not in the list.** Tap {setup.face}, then {face.add}. Enter the diameter of the 10, the step and the black. Shotbook keeps it on this device and puts it in the files you save.',
     '**There is no score.** Choose a target face or confirm the suggested one. Some faces also need the {setup.distance} or the {setup.discipline}, set or confirmed. Velocities alone have no score.',
     '**The hole size is unknown.** Choose your air gun pellet, or a cartridge with a bullet diameter.',

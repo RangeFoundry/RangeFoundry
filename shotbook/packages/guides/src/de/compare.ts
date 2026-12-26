@@ -1,7 +1,7 @@
 import type { Guide } from '../index.ts'
 
 export const compare: Guide = {
-  result: 'Du erfährst, ob ein Aufbau besser ist oder ob es Glück sein kann.',
+  result: 'Du erfährst, ob ein Aufbau besser ist oder ob es Zufall sein kann.',
   steps: [
     {
       text: 'Schieß mit jedem Aufbau eine Gruppe.',
@@ -18,7 +18,7 @@ export const compare: Guide = {
     },
     {
       text: 'Öffne {nav.compare}, tippe auf {compare.add} und hake beide Gruppen an.',
-      note: 'Die erste wird A. Tippe am Telefon dann unter der Liste auf {nav.compare}. Auf einem breiten Bildschirm ist die Liste schon offen. Shotbook schlägt auch Paare vor: Tippe auf eins, und es wird sofort verglichen.',
+      note: 'Die erste wird A. Tippe auf dem Telefon dann unter der Liste auf {nav.compare}. Auf einem breiten Bildschirm ist die Liste schon offen. Shotbook schlägt auch Paare vor: Tippe auf eins, und es wird sofort verglichen.',
       pictures: [{ name: 'picks' }],
     },
     {

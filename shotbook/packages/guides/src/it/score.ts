@@ -5,7 +5,7 @@ export const score: Guide = {
   steps: [
     {
       text: 'Apri una rosata con dei colpi e tocca il riquadro in alto.',
-      note: 'È quello con {setup.cartridge}, {setup.face} e {setup.distance}.',
+      note: 'È quello con {setup.cartridge}, {setup.face} e {setup.distance}. Su uno schermo largo ognuno ha il proprio riquadro: passa a {setup.discipline}.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -29,7 +29,7 @@ export const score: Guide = {
     pictures: [
       {
         name: 'touch',
-        caption: '**Tangenza,** nella maggior parte delle gare: l’anello migliore che il foro tocca. Qui 10.',
+        caption: '**Anello toccato,** nella maggior parte delle gare: l’anello migliore che il foro tocca. Qui 10.',
       },
       { name: 'centre', caption: '**Centro:** l’anello in cui si trova il centro del foro. Qui 9.' },
       { name: 'outward', caption: '**Foro intero:** l’anello migliore intorno a tutto il foro. Qui 8.' },
@@ -42,7 +42,7 @@ export const score: Guide = {
     ],
   },
   trouble: [
-    '**Shotbook chiede se misurare di nuovo i colpi.** Hai scelto un bersaglio diverso da prima. Se i tuoi colpi vengono da una foto, tocca {photo.again.action}: sono stati misurati con gli anelli del vecchio bersaglio, quindi il punteggio sarebbe sbagliato.',
+    '**Shotbook chiede se misurare di nuovo i colpi.** Hai scelto un bersaglio diverso da prima. Se i colpi sono stati misurati su una foto con gli anelli del vecchio bersaglio, il punteggio non è più giusto: tocca {photo.again.action}. Se la foto non è su questo dispositivo, scattane una nuova.',
     '**Il tuo bersaglio non è nell’elenco.** Tocca {setup.face}, poi {face.add}. Inserisci il diametro del 10, il diametro in più per anello e quello della visuale nera. Shotbook lo tiene su questo dispositivo e lo mette nei file che salvi.',
     '**Non c’è nessun punteggio.** Scegli un bersaglio o conferma quello suggerito. Alcuni bersagli richiedono anche la {setup.distance} o la {setup.discipline}, impostata o confermata. Le sole velocità non hanno punteggio.',
     '**La misura del foro è sconosciuta.** Scegli il tuo piombino, o una cartuccia con il diametro della palla.',

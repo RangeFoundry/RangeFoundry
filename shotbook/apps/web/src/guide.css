@@ -21,6 +21,7 @@
 }
 
 /* a drawing alone needs less room than the buttons of the app */
+.guide-picture:not(.guide-pictures) > .guide-drawing,
 .guide-picture:not(.guide-pictures) > figure > .guide-drawing,
 .guide-scene > .guide-drawing {
   max-width: 18rem;
@@ -88,6 +89,8 @@
   margin-inline-end: 0.5rem;
   border-radius: 2px;
   background: var(--key);
+  /* else it goes with the backgrounds */
+  forced-color-adjust: none;
 }
 
 .guide-range {
@@ -160,6 +163,37 @@
 .guide-see > svg {
   margin-top: 0.15em;
   color: var(--mantine-color-anchor);
+}
+
+/* a problem, with its answer under it */
+.guide-problem > summary {
+  cursor: pointer;
+}
+
+/* Safari */
+.guide-problem > summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide-problem[open] > summary > svg {
+  rotate: 180deg;
+}
+
+@media print {
+  /* on the first page only: on each it would lie over the first lines */
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar {
+    position: absolute;
+  }
+
+  .guide-problem::details-content {
+    content-visibility: visible;
+  }
+
+  .guide-steps > li,
+  .guide-problem {
+    break-inside: avoid;
+  }
 }
 
 /* the number, the words, and the picture below them */
@@ -289,6 +323,12 @@
 
 /* large text on a small phone: one column, and the pictures no larger than with normal text */
 @media (max-width: 17em) {
+  /* one long word makes the page no wider */
+  .guide {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
   .guide-steps > li,
   .guide-card,
   .guide-rows figure,

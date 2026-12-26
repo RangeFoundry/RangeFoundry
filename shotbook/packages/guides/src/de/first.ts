@@ -5,7 +5,7 @@ export const first: Guide = {
   steps: [
     {
       text: 'Öffne {nav.sessions} und tippe auf {camera.take}.',
-      note: 'Hast du schon ein Foto, oder sitzt du am Computer? Dann tippe auf {photo.choose}. Beim ersten Mal erklärt Shotbook die Kamera: Tippe auf {continue} und erlaube sie dann.',
+      note: 'Hast du schon ein Foto, oder sitzt du am Computer? Dann tippe auf {photo.choose}. Beim ersten Mal erklärt Shotbook die Kamera: Tippe auf {continue} und erlaube dann den Zugriff.',
       pictures: [{ name: 'start' }],
     },
     {
@@ -14,13 +14,13 @@ export const first: Guide = {
       see: 'dein Foto, mit einer Markierung auf jedem Loch, das Shotbook gefunden hat.',
       pictures: [
         { name: 'camera', caption: '**✓** ganze Scheibe, gerade von vorn' },
-        { name: 'cut', caption: '**✗** zu knapp' },
+        { name: 'cut', caption: '**✗** abgeschnitten' },
         { name: 'angle', caption: '**✗** schräg' },
       ],
     },
     {
       text: 'Tippe auf jedes Loch, das keine Markierung hat.',
-      note: 'Shotbook markiert die Löcher, übersieht aber manche. Leg also das Papier daneben, geh deine Schüsse einzeln durch und ergänze, was fehlt.',
+      note: 'Shotbook markiert die Löcher, übersieht aber manche. Leg also das Papier neben dich, geh deine Schüsse einzeln durch und ergänze, was fehlt.',
       pictures: [{ name: 'missed' }],
     },
     {
@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Sieh nach, was oben bei {setup.face} steht.',
-      note: 'Ist es nicht deine? Tippe darauf und wähle die richtige. Davon hängt die Größe deiner Gruppe ab.',
+      note: 'Hast du auf eine andere geschossen? Tippe darauf und wähle die richtige. Davon hängt die Größe deiner Gruppe ab.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Tippe auf {photo.addShots 5}.',
-      note: 'Auf deinem Knopf steht deine eigene Zahl. Fragt Shotbook nach der Scheibe oder dem Maßstab, sieh nach und sag Ja.',
+      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Fragt Shotbook nach der Scheibe oder dem Maßstab, prüfe die Angabe und bestätige sie, wenn sie stimmt.',
       see: 'deine Gruppe, mit einer Nummer an jedem Schuss.',
       pictures: [{ name: 'save' }],
     },
@@ -56,7 +56,7 @@ export const first: Guide = {
   trouble: [
     '**Da ist eine Markierung, aber kein Loch.** Wähle {delete} und tippe auf die Markierung.',
     '**Es wurde keine Scheibe gefunden.** Tippe auf {setup.face}, wähle deine und tippe auf {scale.fitFace}.',
-    '**Deine Scheibe passt nicht oder fehlt in der Liste.** Nimm {scale.twoPoints}: Tippe auf beide Enden einer Strecke, die du kennst, etwa einer Papierkante, dann auf deinen Haltepunkt. Gib die Länge ein und tippe auf {scale.use}.',
-    '**Du hast kein Foto.** Tippe auf {sessions.withoutPhoto} und {session.addGroup}, dann auf die Stelle jedes Schusses. Hast du am Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
+    '**Deine Scheibe passt nicht oder fehlt in der Liste.** Nimm {scale.twoPoints}: Tippe auf beide Enden einer Strecke, die du kennst, etwa einer Papierkante, dann auf deinen Haltepunkt. Gib den Abstand der Punkte ein und tippe auf {scale.use}.',
+    '**Du hast kein Foto.** Tippe auf {sessions.withoutPhoto} und {session.addGroup}, dann auf die Stelle jedes Schusses. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
   ],
 }

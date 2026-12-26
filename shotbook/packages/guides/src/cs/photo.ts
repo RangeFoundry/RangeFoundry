@@ -12,7 +12,7 @@ export const photo: Guide = {
       note: 'V záběru má být jeden celý terč. Na telefonu vám pomůže rada pod obrysem.',
       pictures: [
         { name: 'good', caption: '**✓** dobře' },
-        { name: 'cut', caption: '**✗** uříznuté' },
+        { name: 'cut', caption: '**✗** oříznuté' },
         { name: 'angle', caption: '**✗** šikmo' },
         { name: 'glare', caption: '**✗** odlesk nebo stín' },
         { name: 'blur', caption: '**✗** rozmazané' },

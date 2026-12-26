@@ -5,7 +5,7 @@ export const score: Guide = {
   steps: [
     {
       text: 'Otwórz grupę ze strzałami i stuknij pole na górze.',
-      note: 'To pole z napisami {setup.cartridge}, {setup.face} i {setup.distance}.',
+      note: 'To pole z napisami {setup.cartridge}, {setup.face} i {setup.distance}. Na szerokim ekranie każda z tych wartości ma osobne pole: przejdź do pola {setup.discipline}.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -46,7 +46,7 @@ export const score: Guide = {
     ],
   },
   trouble: [
-    '**Shotbook pyta, czy zmierzyć strzały ponownie.** Wybrana jest inna tarcza niż wcześniej. Jeśli Twoje strzały pochodzą ze zdjęcia, stuknij {photo.again.action}: zmierzono je według pierścieni poprzedniej, więc punkty byłyby błędne.',
+    '**Shotbook pyta, czy zmierzyć strzały ponownie.** Wybrana jest inna tarcza niż wcześniej. Jeśli strzały zmierzono na zdjęciu według pierścieni poprzedniej, punkty są teraz błędne: stuknij {photo.again.action}. Jeśli zdjęcia nie ma na tym urządzeniu, zrób nowe.',
     '**Twojej tarczy nie ma na liście.** Stuknij {setup.face}, a potem {face.add}. Wpisz średnicę dziesiątki, o ile szerszy jest każdy pierścień, i średnicę czarnego pola. Shotbook zachowa ją na tym urządzeniu i doda do zapisywanych plików.',
     '**Nie ma punktów.** Wybierz tarczę albo potwierdź proponowaną. Przy niektórych tarczach trzeba też ustawić lub potwierdzić pole {setup.distance} lub {setup.discipline}. Same prędkości nie dają punktów.',
     '**Rozmiar przestrzeliny jest nieznany.** Wybierz swój śrut albo nabój ze średnicą pocisku.',

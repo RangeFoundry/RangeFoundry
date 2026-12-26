@@ -5,13 +5,13 @@ export const data: Guide = {
   steps: [
     {
       text: 'Öffne {nav.sessions} und tippe auf {file.save}. Mach das nach jedem Tag auf dem Schießstand.',
-      note: 'Deine Sitzungen sind nur in diesem Browser, auf diesem Gerät. Es gibt kein Konto, also hat auch niemand sonst eine Kopie. Am Telefon findest du {file.save} im Menü ⋮ neben dem Titel.',
+      note: 'Deine Sitzungen sind nur in diesem Browser, auf diesem Gerät. Es gibt kein Konto, also hat auch niemand sonst eine Kopie. Auf dem Telefon findest du {file.save} im Menü ⋮ neben dem Titel.',
       see: 'eine Datei, deren Name auf .shotbook.json endet.',
       pictures: [{ name: 'menu' }],
     },
     {
       text: 'Öffne Shotbook auf einem anderen Gerät, tippe auf {file.open} und wähle diese Datei.',
-      note: '**Eine Datei mit mehreren Sitzungen ersetzt die auf dem Gerät,** sichere diese also vorher. Hast du am Telefon schon Sitzungen, findest du auch {file.open} im Menü ⋮.',
+      note: '**Eine Datei mit mehreren Sitzungen ersetzt die auf dem Gerät,** sichere diese also vorher. Hast du auf dem Telefon schon Sitzungen, findest du auch {file.open} im Menü ⋮.',
       pictures: [{ name: 'transfer' }],
     },
     {
@@ -31,7 +31,7 @@ export const data: Guide = {
       '**Offline?** Nach deinem ersten Besuch öffnet sich Shotbook auch ohne Verbindung. Die Lochsuche für Fotos wird einmal geladen: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto.',
       '**Willst du jemandem ein Ergebnis zeigen,** öffne die Gruppe, tippe oben auf ⋮ und dann auf {result.picture}.',
       '**Fotos sind nicht in der Datei.** Sie bleiben auf dem Gerät, auf dem du sie gemacht hast.',
-      '**Eine ältere Version von Shotbook** ersetzt alle ihre Sitzungen, auch wenn die Datei nur eine enthält. Aktualisiere sie vorher.',
+      '**Eine ältere Version von Shotbook** ersetzt alle ihre Sitzungen, auch wenn die Datei nur eine enthält. Aktualisiere Shotbook dort vorher.',
     ],
   },
   trouble: [

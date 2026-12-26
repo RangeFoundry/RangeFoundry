@@ -14,7 +14,7 @@ export const first: Guide = {
       see: 'svou fotku se značkou na každém zásahu, který Shotbook našel.',
       pictures: [
         { name: 'camera', caption: '**✓** celý terč, přímo zepředu' },
-        { name: 'cut', caption: '**✗** uříznutý' },
+        { name: 'cut', caption: '**✗** oříznutý' },
         { name: 'angle', caption: '**✗** šikmo' },
       ],
     },

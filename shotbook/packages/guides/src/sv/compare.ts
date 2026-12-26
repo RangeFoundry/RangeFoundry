@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Skjut en träffbild med varje uppsättning.',
-      note: 'Skjut på samma avstånd och lika många skott. Ta minst 15 med varje, hellre 20, och 35 om du också mäter hastigheter. Med färre kan slumpen dölja skillnaden.',
+      note: 'Håll samma avstånd och skjut lika många skott med varje. Ta minst 15, hellre 20, och 35 om du också mäter hastigheter. Med färre kan slumpen dölja skillnaden.',
     },
     {
       text: 'Skriv vad du har ändrat under {session.notes}.',

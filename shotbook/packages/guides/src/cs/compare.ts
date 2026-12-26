@@ -42,7 +42,7 @@ export const compare: Guide = {
     ],
   },
   trouble: [
-    '**Ran je na závěr příliš málo.** Střílejte s oběma dál. Několik skupin se počítá dohromady, když má každá sestava svou vlastní střelbu: nad seznamem vyberte {nav.sessions}.',
+    '**Ran je na závěr příliš málo.** Vystřelte s oběma další rány. Několik skupin se počítá dohromady, když má každá sestava svou vlastní střelbu: nad seznamem vyberte {nav.sessions}.',
     '**Velikost se neporovnává.** Některé skupině chybí vzdálenost, nebo je jen navržená. Nahoře v této skupině ji zadejte, nebo potvrďte. Nad tabulkou Shotbook uvádí, která to je.',
     '**Nic není podbarvené.** Malý rozdíl tam přesto může být. Více ran ho může ukázat.',
   ],

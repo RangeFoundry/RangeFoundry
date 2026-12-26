@@ -5,7 +5,7 @@ export const data: Guide = {
   steps: [
     {
       text: 'Ouvrez {nav.sessions} et touchez {file.save}. Faites-le après chaque journée au stand.',
-      note: 'Vos séances sont seulement dans ce navigateur, sur cet appareil. Il n’y a pas de compte, donc personne d’autre n’en a une copie. Sur un téléphone, vous trouvez {file.save} dans le menu ⋮ à côté du titre.',
+      note: 'Vos séances sont seulement dans ce navigateur, sur cet appareil. Il n’y a pas de compte, donc personne d’autre n’en a de copie. Sur un téléphone, vous trouvez {file.save} dans le menu ⋮ à côté du titre.',
       see: 'un fichier dont le nom finit par .shotbook.json.',
       pictures: [{ name: 'menu' }],
     },

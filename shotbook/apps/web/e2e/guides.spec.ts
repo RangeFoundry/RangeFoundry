@@ -116,6 +116,12 @@ for (const language of ['en', 'de', 'pl'] as const)
         await expect(page.getByRole('main').getByText(guides[language].labels.trouble)).toBeVisible()
         expect(await sideways(page)).toBeLessThanOrEqual(0)
         await scan(id)
+        // paper has the answers to closed problems too
+        const answer = page.locator('details > :not(summary)').last()
+        await expect(answer).toBeHidden()
+        await page.emulateMedia({ media: 'print' })
+        await expect(answer).toBeVisible()
+        await page.emulateMedia({ media: null })
       }
       await page.getByRole('button', { name: t('back'), exact: true }).press('Enter')
       await expect(page.getByRole('heading', { name: t('guide.title.score'), level: 1 })).toBeFocused()
