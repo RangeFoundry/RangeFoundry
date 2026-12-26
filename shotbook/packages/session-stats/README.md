@@ -22,6 +22,7 @@ onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 | `scoreOf`, `sessionScore`, `pointsPerShot` | Ring scores, from the records of a catalogue, whole rings and tenths apart              |
 | `compare`, `onlyDifferences`               | Differences to the first one, `meaningful` where a test finds one                       |
 | `readsLow`                                 | Whether a group is so small that its mean radius reads clearly low                      |
+| `sessionResults`                           | The results of a session by discipline: stages, shots and maximum of the programme      |
 | `strayShots`                               | The far-off shot a difference rests on, or that makes a value much larger               |
 | `comparePicture`                           | The compared shots, CEP and stray shots on one scale: angles where the distances differ |
 | `shotPlace`, `spread`                      | Where a shot is on its bull; all shots about their group's centre                       |

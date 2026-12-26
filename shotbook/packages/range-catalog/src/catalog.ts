@@ -138,6 +138,8 @@ export interface DisciplineTarget {
   eventId: string
   stage?: string
   shots?: number
+  /** The discipline that this stage is scored in as well, on request of the shooter: BDS handbook K 3.09 and L 7.08 (30 June 2026), BKV rules H.1.3.09 (7 December 2021). */
+  alsoScoredAs?: string
   seriesShots?: number
   sighters?: Sighters
 }
@@ -333,6 +335,7 @@ export const disciplineSchema: z.ZodType<Discipline> = z.strictObject({
       faceId: id,
       eventId: id,
       stage: text.exactOptional(),
+      alsoScoredAs: id.exactOptional(),
       shots: count.exactOptional(),
       seriesShots: count.exactOptional(),
       sighters: sighters.exactOptional(),

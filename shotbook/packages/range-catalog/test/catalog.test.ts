@@ -101,6 +101,17 @@ describe('data', () => {
   })
 })
 
+it('scores the precision stage of each Kombi also in the discipline that has just this stage', () => {
+  const pairs = disciplines.flatMap((d) => d.targets.flatMap((t) => (t.alsoScoredAs ? [{ d, t }] : [])))
+  expect(pairs).toHaveLength(34)
+  for (const { d, t } of pairs) {
+    const alone = findById(disciplines, t.alsoScoredAs ?? '')
+    expect(alone?.targets, d.id).toMatchObject([{ faceId: t.faceId, shots: t.shots }])
+    // 1101 with 1001, 2801 with 2001
+    expect(alone?.number?.replace(/^(.)0/, d.number?.slice(0, 2) ?? ''), d.id).toBe(d.number)
+  }
+})
+
 it('has the BDS disciplines on the targets the handbook names', () => {
   const on = new Map<string, number>()
   for (const { targets } of disciplines.filter((d) => d.federation === 'bds' && !d.hidden))

@@ -26,17 +26,24 @@ interface ScoredTarget {
   eventId?: string | undefined
 }
 
+/** What scoring and the results of a session read of a discipline: its programme too. */
+export interface ScoredDiscipline {
+  id: string
+  tenths?: boolean | undefined
+  /** How many shots count, the best ones, where that is not all of them. */
+  best?: number | undefined
+  targets: readonly (ScoredTarget & {
+    stage?: string | undefined
+    shots?: number | undefined
+    alsoScoredAs?: string | undefined
+  })[]
+  earlier?: readonly ScoredTarget[] | undefined
+}
+
 /** The catalogue records scoring reads, such as those of `@rangefoundry/range-catalog`; lengths in mm. */
 export interface ScoringRecords {
   faces?: readonly ScoredFace[] | undefined
-  disciplines?:
-    | readonly {
-        id: string
-        tenths?: boolean | undefined
-        targets: readonly ScoredTarget[]
-        earlier?: readonly ScoredTarget[] | undefined
-      }[]
-    | undefined
+  disciplines?: readonly ScoredDiscipline[] | undefined
   cartridges?: readonly { id: string; bulletDiameter?: FaceLength | undefined }[] | undefined
 }
 
@@ -157,7 +164,7 @@ export function groupTotal(group: Group, r: ScoringRecords): Score | undefined {
 }
 
 /** The sum of `scores`, or undefined without one: in tenths only where every one of them has tenths, and counted in tenths only where every discipline counts them. */
-function sumOf(scores: readonly Score[]): Score | undefined {
+export function sumOf(scores: readonly Score[]): Score | undefined {
   if (scores.length === 0) return undefined
   const tenths = scores.flatMap((s) => s.tenths ?? [])
   return {

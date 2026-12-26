@@ -1,6 +1,7 @@
 export * from './compare.ts'
 export * from './compare-picture.ts'
 export * from './scoring.ts'
+export * from './session-results.ts'
 export * from './shot-place.ts'
 export * from './smallest.ts'
 export * from './stats.ts'

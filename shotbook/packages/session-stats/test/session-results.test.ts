@@ -1,0 +1,193 @@
+import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
+import type { Group } from '@rangefoundry/session-model'
+import { si } from '@rangefoundry/units'
+import { describe, expect, it } from 'vitest'
+import { sessionResults } from '../src/index.ts'
+
+const mm = (x: number) => si<'length'>(x / 1000)
+const [faces, disciplines, cartridges] = await Promise.all([loadTargetFaces(), loadDisciplines(), loadCartridges()])
+const catalogue = { faces, disciplines, cartridges }
+
+const [precision, rapid] = ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fire-pistol'] as const
+const [z9, z20] = ['bds-z9-25m-kurzwaffe', 'bds-z20-25m-intervall'] as const
+const air = 'issf-10m-air-rifle'
+
+let n = 0
+/** A group with a shot at each of `right`, mm right of the middle. */
+const on = (faceId: string, right: readonly number[], disciplineId?: string): Group => ({
+  id: `g${++n}`,
+  name: '',
+  faceId,
+  ...(disciplineId !== undefined && { disciplineId }),
+  cartridgeId: faceId === air ? '4-5-mm-diabolo' : '38-special',
+  distance: mm(faceId === air ? 10_000 : 25_000),
+  aim: { x: mm(0), y: mm(0) },
+  shots: right.map((x) => ({ x: mm(x), y: mm(0) })),
+})
+/** `count` shots in the middle: tens. */
+const tens = (count: number) => Array.from({ length: count }, () => 0)
+const resultsOf = (...groups: Group[]) => {
+  const session = { id: 's', date: '2026-12-26', groups }
+  return sessionResults({ format: 'shotbook', version: 5, sessions: [session] }, session, catalogue)
+}
+
+// 25 mm for each ring on the precision face, 40 mm on the rapid-fire face from 50 mm on; every shot well inside its ring
+const five = { rings: 10 + 9 + 8 + 7 + 6, at: [0, 40, 65, 90, 115] }
+const fast = { rings: 10 + 9 + 8 + 5 + 0, at: [0, 70, 110, 230, 262] }
+
+const dsb = 'dsb-25m-grosskaliber-38'
+
+describe('a match on two target faces', () => {
+  const half = [on(precision, five.at, dsb), on(rapid, fast.at, dsb)]
+
+  it('adds up each stage out of what its programme allows', () => {
+    const { results, ...rest } = resultsOf(...half, ...half, ...half, ...half)
+    expect(rest).toEqual({ scored: 8, groups: 8 })
+    expect(results).toMatchObject([
+      {
+        disciplineId: dsb,
+        score: { rings: 4 * five.rings + 4 * fast.rings, countsTenths: false },
+        shots: 40,
+        programme: 40,
+        max: 400,
+        state: 'complete',
+        cartridgeOpen: false,
+        stages: [
+          { names: [expect.stringMatching(/^150 Sek/)], score: { rings: 160 }, shots: 20, max: 200, state: 'complete' },
+          { names: [expect.stringMatching(/^20 Sek/)], score: { rings: 128 }, shots: 20, max: 200, state: 'complete' },
+        ],
+      },
+    ])
+  })
+})
+
+describe('a match with other shots than its programme', () => {
+  it('is incomplete with a stage half shot, and names the stage without a shot', () => {
+    const { results, ...rest } = resultsOf(on(rapid, [], dsb), on(precision, five.at, dsb))
+    expect(rest).toEqual({ scored: 1, groups: 2 })
+    expect(results).toMatchObject([
+      { score: { rings: 40 }, shots: 5, programme: 40, max: 400, state: 'incomplete', stages: [{}, { shots: 0 }] },
+    ])
+    expect(results[0]?.stages[1]).toMatchObject({ score: undefined, programme: 20, state: 'incomplete' })
+  })
+
+  it('has no maximum with a shot too many, which the stage before it does not lack', () => {
+    const { results } = resultsOf(on(precision, tens(19), dsb), on(rapid, tens(21), dsb))
+    expect(results).toMatchObject([
+      {
+        score: { rings: 400 },
+        shots: 40,
+        max: undefined,
+        state: 'tooMany',
+        stages: [
+          { state: 'incomplete', max: 200 },
+          { state: 'tooMany', max: undefined },
+        ],
+      },
+    ])
+  })
+
+  it('counts neither excluded shots nor those on a face it is not shot on, which are a result of their own', () => {
+    const { shots, ...group } = on(precision, tens(21), dsb)
+    const one = { ...group, shots: shots.map((s, i) => (i === 0 ? { ...s, excluded: true } : s)) }
+    const { results } = resultsOf(one, on(rapid, tens(20), dsb), on(air, tens(3), dsb))
+    expect(results).toMatchObject([
+      { disciplineId: dsb, score: { rings: 400 }, state: 'complete' },
+      { disciplineId: undefined, score: { rings: 30 }, shots: 3, max: 30, state: undefined },
+    ])
+  })
+
+  it('has a maximum of 600 with 60 shots', () => {
+    const { results } = resultsOf(on(precision, tens(30), 'issf-25m-pistol'), on(rapid, tens(30), 'issf-25m-pistol'))
+    expect(results).toMatchObject([{ score: { rings: 600 }, max: 600, state: 'complete' }])
+  })
+})
+
+describe('a Kombi, whose precision stage is a discipline too', () => {
+  const [kombi, alone] = ['bds-1101', 'bds-1001'] as const
+  const fastPart = on(z20, tens(20), kombi)
+
+  it('gives two results that are not added together', () => {
+    const { results } = resultsOf(on(z9, tens(20), kombi), fastPart)
+    expect(results).toMatchObject([
+      { disciplineId: kombi, score: { rings: 400 }, max: 400, stages: [{ names: ['Präzision'] }, {}] },
+      { disciplineId: alone, stageOf: kombi, score: { rings: 200 }, max: 200, state: 'complete' },
+    ])
+    expect(results).toHaveLength(2)
+  })
+
+  it('takes precision shots set to that discipline for both, when together they are its programme', () => {
+    for (const own of [20, 10])
+      expect(resultsOf(on(z9, tens(own), alone), on(z9, tens(20 - own), kombi), fastPart).results).toMatchObject([
+        { disciplineId: kombi, shots: 40, state: 'complete' },
+        { disciplineId: alone, stageOf: kombi, shots: 20, state: 'complete' },
+      ])
+  })
+
+  it('keeps them apart when each has its own', () => {
+    const { results } = resultsOf(on(z9, tens(20), alone), on(z9, tens(20), kombi), fastPart)
+    expect(results).toMatchObject([
+      { disciplineId: alone, shots: 20, state: 'complete' },
+      { disciplineId: kombi, shots: 40, state: 'complete' },
+    ])
+    expect(results.map((r) => r.stageOf)).toEqual([undefined, undefined])
+  })
+})
+
+describe('a Kombi with all stages on one face', () => {
+  const kombi = 'bkv-1101'
+  const parts = (...counts: number[]) => resultsOf(...counts.map((c) => on(z9, tens(c), kombi))).results
+
+  it('tells the stages apart by the order of the groups when they fit it', () => {
+    const results = parts(5, 15, 10, 5, 5)
+    expect(results).toMatchObject([
+      { disciplineId: kombi, score: { rings: 400 }, max: 400, state: 'complete' },
+      { disciplineId: 'bkv-1001', stageOf: kombi, score: { rings: 200 }, max: 200 },
+    ])
+    expect(results[0]?.stages.map((s) => [...s.names, s.shots])).toEqual([
+      ['Präzision', 20],
+      ['Intervall', 10],
+      ['Zeitserie 20 s', 5],
+      ['Zeitserie 10 s', 5],
+    ])
+  })
+
+  it.each([
+    ['another order', [5, 5, 5, 10, 15], 'complete'],
+    ['a part of the programme', [20, 10], 'incomplete'],
+  ] as const)('leaves them together with %s', (_, counts, state) => {
+    const results = parts(...counts)
+    expect(results).toMatchObject([{ programme: 40, max: 400, state }])
+    expect(results.map((r) => r.stages.map((s) => s.names))).toEqual([
+      [['Präzision', 'Intervall', 'Zeitserie 20 s', 'Zeitserie 10 s']],
+    ])
+  })
+})
+
+describe('the maximum', () => {
+  it('is in tenths where the discipline counts them', () => {
+    const [result] = resultsOf(on(air, tens(60), 'issf-10m-air-rifle')).results
+    expect(result).toMatchObject({ score: { tenths: 654, countsTenths: true }, max: 654, state: 'complete' })
+  })
+
+  it('is that of the shots fired without a discipline, over all faces, and there is no programme', () => {
+    const { results } = resultsOf(on(precision, five.at), on(rapid, fast.at), on(rapid, tens(1)))
+    expect(results).toMatchObject([
+      {
+        score: { rings: 40 + 32 + 10 },
+        shots: 11,
+        programme: undefined,
+        max: 110,
+        state: undefined,
+        stages: [
+          { faceId: precision, names: [], score: { rings: 40 }, max: 50 },
+          { faceId: rapid, names: [], score: { rings: 42 }, max: 60 },
+        ],
+      },
+    ])
+  })
+
+  it('is missing without a result: a session without a score has none', () => {
+    expect(resultsOf(on(precision, []))).toEqual({ results: [], scored: 0, groups: 1 })
+  })
+})
