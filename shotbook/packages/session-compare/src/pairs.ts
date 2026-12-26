@@ -51,11 +51,10 @@ const fits: Readonly<Record<Pair['reason'], (a: Setup, b: Setup) => boolean>> = 
 
 /** For each reason the newest of `items` that has a partner, with the newest one before it; `items` as `itemsOf` gives them. */
 export function pairsOf(items: readonly CompareItem[]): Pair[] {
-  // of one day the last session is the newest, and of one session the last group: both are added at the end
-  const newestFirst = [...Map.groupBy(items.flatMap(setupOf), (s) => s.item.session.id).values()]
-    .toReversed()
-    .toSorted(([a], [b]) => (b?.item.session.date ?? '').localeCompare(a?.item.session.date ?? ''))
-    .flatMap((of) => of.toReversed())
+  // of one session the last group is the newest: it is added at the end
+  const newestFirst = [...Map.groupBy(items.flatMap(setupOf), (s) => s.item.session.id).values()].flatMap((of) =>
+    of.toReversed(),
+  )
   return reasons.flatMap((reason) => {
     for (const [i, newer] of newestFirst.entries()) {
       const older = newestFirst.slice(i + 1).find((s) => fits[reason](newer, s))

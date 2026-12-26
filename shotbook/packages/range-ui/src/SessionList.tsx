@@ -1,6 +1,6 @@
 import { Box, Flex, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText, monthYearText } from '@rangefoundry/locale-format'
-import { type Session, shownName } from '@rangefoundry/session-model'
+import { newestOf, type Session, shownName } from '@rangefoundry/session-model'
 import { type Faces, faceOf, faceOpen, groupStats, type SessionScore, smallestOf } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
@@ -199,7 +199,7 @@ export function SessionList({ sessions, found = sessions, months = false, ...car
   const t = useText()
   const { language } = card.display
   const parts = useMemo(() => {
-    const sorted = sessions.toSorted((a, b) => b.date.localeCompare(a.date))
+    const sorted = newestOf(sessions)
     return months ? [...Map.groupBy(sorted, (s) => monthYearText(s.date, language))] : [['', sorted] as const]
   }, [sessions, months, language])
   const shows = new Set(found)
