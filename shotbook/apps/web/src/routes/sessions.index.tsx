@@ -3,7 +3,6 @@ import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import { SessionList, useText } from '@rangefoundry/range-ui'
 import { isEmptyFile, type Session, today } from '@rangefoundry/session-model'
-import { sessionResults } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   type ComponentProps,
@@ -20,7 +19,7 @@ import {
 import type { Action } from '../ActionMenu.tsx'
 import { blankSession } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
-import { useCartridges } from '../catalog.ts'
+import { useCartridges, useSessionResults } from '../catalog.ts'
 import { useInstall } from '../InstallButton.tsx'
 import { isHomeScreenApp } from '../install-way.ts'
 import { LegalLinks } from '../LegalLinks.tsx'
@@ -99,6 +98,7 @@ const Cards = memo(function Cards(props: {
   const { file } = useBook()
   const { display } = useSettings()
   const { faces, disciplines, cartridges } = useScoring()
+  const sessionResults = useSessionResults()
   // the same functions while a search is typed, else each card is drawn anew
   const card = useMemo(() => {
     const records = { faces, disciplines, cartridges }
@@ -108,10 +108,13 @@ const Cards = memo(function Cards(props: {
       href: hrefOf,
       cartridgeName: (id: string) => findById(cartridges ?? [], id)?.name,
       disciplineName: (id: string) => findById(disciplines ?? [], id)?.name,
-      results: (s: Session) => (!faces && s.groups.some((g) => g.faceId) ? null : sessionResults(file, s, records)),
+      results: (s: Session) => {
+        if (faces && sessionResults) return sessionResults(file, s, records)
+        return s.groups.some((g) => g.faceId) ? null : undefined
+      },
       actions: (s: Session) => parts && parts !== 'failed' && <parts.SessionActions session={s} />,
     }
-  }, [file, display, faces, disciplines, cartridges, parts])
+  }, [file, display, faces, disciplines, cartridges, sessionResults, parts])
   // each part of the catalogue that loads draws all cards anew: between what the user does, and once for several parts
   const late = useDeferredValue(card)
   return <SessionList sessions={sessions} found={found} months={months} {...late} />

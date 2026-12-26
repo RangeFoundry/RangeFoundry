@@ -1,22 +1,9 @@
 import { Box, Flex, Paper, Stack, Text } from '@mantine/core'
-import type { DisciplineResult, SessionResults, StageResult } from '@rangefoundry/session-stats'
+import type { DisciplineResult, SessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
-import { colon, type Display, scoreText, scoreTexts } from './format.ts'
+import { colon, type Display, ofProgramme, outOf, scoreTexts } from './format.ts'
 import { useText } from './text.ts'
-
-type Counted = Pick<StageResult, 'score' | 'shots' | 'programme' | 'max' | 'state'>
-
-/** "372 of 400", or the sum alone where nothing says the most there can be; nothing without a score. */
-export function outOf({ score, max }: Counted, d: Display, t: Translate): string | undefined {
-  if (!score) return undefined
-  const { counted } = scoreTexts(score, d)
-  return max === undefined ? counted : t('score.outOf', { score: counted, max: scoreText(max, d, score.countsTenths) })
-}
-
-/** "15 of 40 shots", where the programme says how many. */
-export const shotsOf = ({ shots, programme }: Counted, t: Translate): string | undefined =>
-  programme === undefined ? undefined : t('score.shotsOf', { n: shots, all: programme })
 
 /** "25 of 40 shots: 15 missing (Duell)", with the stages that lack them or have too many where there are several. */
 function stateText(result: DisciplineResult, t: Translate): string | undefined {
@@ -30,7 +17,7 @@ function stateText(result: DisciplineResult, t: Translate): string | undefined {
   }
   if (state === undefined) return undefined
   const lacks = [...part('tooMany', 'score.tooMany'), ...part('incomplete', 'score.missing')]
-  return [shotsOf(result, t), lacks.join(', ')].filter(Boolean).join(colon(t))
+  return [ofProgramme(result, t), lacks.join(', ')].filter(Boolean).join(colon(t))
 }
 
 /** A name, and its value at the right; `small` goes under the value. */
@@ -81,7 +68,7 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
             key={`${s.faceId} ${s.names.join(', ')}`}
             name={s.names.join(', ') || faceName(s.faceId)}
             value={outOf(s, display, t)}
-            small={s.state === 'complete' ? undefined : shotsOf(s, t)}
+            small={s.state === 'complete' ? undefined : ofProgramme(s, t)}
           />
         ))}
       {notes.map((note) => (

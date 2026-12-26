@@ -4,8 +4,7 @@ import { newestOf, type Session, shownName } from '@rangefoundry/session-model'
 import { type Faces, faceOf, faceOpen, groupStats, type SessionResults, smallestOf } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
-import { colon, type Display, forSizes, scoreTexts, shown, unbroken } from './format.ts'
-import { outOf, shotsOf } from './SessionResult.tsx'
+import { colon, type Display, forSizes, ofProgramme, outOf, scoreTexts, shown, unbroken } from './format.ts'
 import { useText } from './text.ts'
 
 export interface SessionListProps {
@@ -20,7 +19,7 @@ export interface SessionListProps {
   /** The discipline name of an id, once the catalogue is loaded. */
   disciplineName?: (id: string) => string | undefined
   /** The ring scores of a session by discipline. `null` while they are not known yet, as its faces load: then its smallest group is not shown either. */
-  results?: (session: Session) => SessionResults | null
+  results?: (session: Session) => SessionResults | null | undefined
   /** The faces of the groups, once they are loaded: on a sheet of several bulls a shot counts from its own. */
   faces?: Faces | undefined
   /** A heading over the sessions of each month. */
@@ -75,7 +74,7 @@ const scoreLines = (p: CardProps, t: Translate, { results }: SessionResults): st
     const tenths = r.score && scoreTexts(r.score, p.display).tenths
     const name = id === undefined ? `${t('stat.score')} ` : `${p.disciplineName?.(id) ?? id}${colon(t)}`
     const total = [outOf(r, p.display, t), tenths && `(${tenths} ${t('score.inTenths')})`].filter(Boolean).join(' ')
-    return [`${name}${total}`, r.state !== 'complete' && shotsOf(r, t)].filter(Boolean).join(' · ')
+    return [`${name}${total}`, r.state !== 'complete' && ofProgramme(r, t)].filter(Boolean).join(' · ')
   })
 
 const noResults: SessionResults = { results: [], scored: 0, groups: 0 }
