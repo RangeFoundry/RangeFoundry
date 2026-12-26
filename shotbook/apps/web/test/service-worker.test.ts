@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
-it("installs every file from the server, not from the browser's own cache", async () => {
+it("installs from the server, not from the browser's own cache, but for the files whose name changes with their content", async () => {
   let install: ((event: { waitUntil: (work: Promise<unknown>) => void }) => void) | undefined
   let added: unknown
+  const put = vi.fn<(file: string, response: string) => void>()
   runInNewContext(readFileSync(join(import.meta.dirname, '..', 'service-worker.js'), 'utf8'), {
-    files: ['./', 'assets/index.js'],
+    files: ['./', 'assets/index.js', 'assets/react.js'],
     version: 'v',
     Request: class {
       asked: unknown[]
@@ -15,7 +16,11 @@ it("installs every file from the server, not from the browser's own cache", asyn
         this.asked = args
       }
     },
-    caches: { open: () => Promise.resolve({ addAll: (requests: unknown) => Promise.resolve((added = requests)) }) },
+    caches: {
+      open: () => Promise.resolve({ put, addAll: (requests: unknown) => Promise.resolve((added = requests)) }),
+      // the copies of an older version
+      match: (file: string) => Promise.resolve(['./', 'assets/react.js'].includes(file) ? `old ${file}` : undefined),
+    },
     self: {
       skipWaiting: () => {},
       addEventListener: (type: string, listener: typeof install) => {
@@ -28,6 +33,7 @@ it("installs every file from the server, not from the browser's own cache", asyn
   await work
   expect(added).toMatchObject([
     { asked: ['./', { cache: 'reload' }] },
-    { asked: ['assets/index.js', { cache: 'reload' }] },
+    { asked: ['assets/index.js', { cache: 'default' }] },
   ])
+  expect(put.mock.calls).toEqual([['assets/react.js', 'old assets/react.js']])
 })

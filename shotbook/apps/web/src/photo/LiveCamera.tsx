@@ -1,7 +1,7 @@
 /** The live camera, after a note about it the first time. */
 import { Button, Group, Modal, Text } from '@mantine/core'
 import type { TargetFace } from '@rangefoundry/range-catalog'
-import { useClosedByBack, useText } from '@rangefoundry/range-ui'
+import { useText, useWindow } from '@rangefoundry/range-ui'
 import { type ReactElement, useState } from 'react'
 import { offersSharing } from '../share/index.ts'
 import { Camera } from './Camera.tsx'
@@ -10,9 +10,16 @@ import { askOrientation, type CameraFailure, noteSeen, setNoteSeen } from './cam
 /** Shown once, before the browser asks for the camera. */
 function CameraNote({ onContinue, onClose }: { onContinue: () => void; onClose: () => void }): ReactElement {
   const t = useText()
-  useClosedByBack(true, onClose)
+  const { zIndex } = useWindow(true, onClose)
   return (
-    <Modal opened onClose={onClose} title={t('camera.title')} centered closeButtonProps={{ 'aria-label': t('close') }}>
+    <Modal
+      opened
+      zIndex={zIndex}
+      onClose={onClose}
+      title={t('camera.title')}
+      centered
+      closeButtonProps={{ 'aria-label': t('close') }}
+    >
       <Text mb="sm">
         {t('camera.note')} {offersSharing && t('share.only')}
       </Text>

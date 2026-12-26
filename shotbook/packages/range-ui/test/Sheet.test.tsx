@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { closeAllWindows, closeTopWindow, Sheet } from '../src/index.ts'
+import { closeAllWindows, closeTopWindow, Sheet, useWindow } from '../src/index.ts'
 import { render } from './render.tsx'
 
 it('closes the top sheet only, and tells when none is open', () => {
@@ -27,6 +27,51 @@ it('closes the top sheet only, and tells when none is open', () => {
   expect([below, above].map((f) => f.mock.calls.length)).toEqual([2, 2])
   unmount()
   expect(closeTopWindow()).toBe(false)
+})
+
+/** Where the sheet `name` lies over the page. */
+const zIndexOf = (name: string) =>
+  Number(
+    screen
+      .getByRole('dialog', { name, hidden: true })
+      .closest<HTMLElement>('.mantine-Drawer-root')
+      ?.style.getPropertyValue('--mb-z-index'),
+  )
+
+it('draws the sheet opened last over the others, also where it comes first in the page', async () => {
+  const onClose = vi.fn<() => void>()
+  const sheets = (question: boolean) => (
+    <>
+      <Sheet title="Question" opened={question} onClose={onClose}>
+        a
+      </Sheet>
+      <Sheet title="Setup" opened onClose={onClose}>
+        b
+      </Sheet>
+    </>
+  )
+  const { rerender } = render(sheets(false))
+  rerender(sheets(true))
+  await settled()
+  expect(zIndexOf('Question')).toBeGreaterThan(zIndexOf('Setup'))
+})
+
+it('leaves Back to the sheet under a window that waits for an answer', () => {
+  const [below, waiting] = [vi.fn<() => void>(), vi.fn<() => void>()]
+  function Waiting() {
+    useWindow(true, waiting, true)
+    return null
+  }
+  render(
+    <>
+      <Sheet title="Below" opened onClose={below}>
+        a
+      </Sheet>
+      <Waiting />
+    </>,
+  )
+  expect(closeTopWindow()).toBe(true)
+  expect([below, waiting].map((f) => f.mock.calls.length)).toEqual([1, 0])
 })
 
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)))

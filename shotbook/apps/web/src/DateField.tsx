@@ -2,7 +2,7 @@
 import '@mantine/dates/styles.css'
 import { DatePickerInput } from '@mantine/dates'
 import { dayText } from '@rangefoundry/locale-format'
-import { useClosedByBack, useText } from '@rangefoundry/range-ui'
+import { useText, useWindow } from '@rangefoundry/range-ui'
 import dayjs from 'dayjs'
 import cs from 'dayjs/locale/cs'
 import de from 'dayjs/locale/de'
@@ -26,7 +26,7 @@ export function DateField(props: { value: string; onChange: (day: string) => voi
   // the calendar cannot be closed from outside: a new one is closed
   const [round, setRound] = useState(0)
   const button = useRef<HTMLButtonElement>(null)
-  useClosedByBack(open, () => {
+  useWindow(open, () => {
     setOpen(false)
     setRound((n) => n + 1)
     requestAnimationFrame(() => button.current?.focus())

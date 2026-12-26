@@ -187,6 +187,39 @@ test('a typed distance is kept when its sheet closes, and one that cannot be rea
   await expect(setup(page, 'Distance')).toHaveText(/137 m/)
 })
 
+test('a distance may be typed with its unit, and a text that is none asks also where none was set', async ({
+  page,
+}) => {
+  await start(page)
+  await startSession(page)
+  await openDetails(page, 'next')
+  await setup(page, 'Distance').click()
+  const sheet = page.getByRole('dialog', { name: 'Distance' })
+  const field = sheet.getByRole('textbox', { name: 'Another distance (m)' })
+  await field.fill('abc')
+  await page.keyboard.press('Escape')
+  await expect(unreadable(page)).toBeVisible()
+  await readQuestion(page)
+  await unreadable(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(field).toHaveValue('abc')
+
+  // minus and plus go on from a text with a unit
+  await field.fill('100 m')
+  await sheet.getByRole('button', { name: 'More: Another distance (m)' }).click()
+  await expect(field).toHaveValue('125')
+  for (const [typed, shown] of [
+    ['100 m', /100 m/],
+    ['50yd', /45\.7 m/],
+    ['50 ft', /15\.2 m/],
+  ] as const) {
+    if (!(await sheet.isVisible())) await setup(page, 'Distance').click()
+    await field.fill(typed)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(setup(page, 'Distance')).toHaveText(shown)
+  }
+})
+
 test('an unreadable temperature asks before it is dropped', async ({ page }) => {
   await start(page)
   await startSession(page)

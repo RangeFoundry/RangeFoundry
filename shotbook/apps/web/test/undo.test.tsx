@@ -1,3 +1,4 @@
+import { MantineProvider } from '@mantine/core'
 import { useUndoKeys } from '@rangefoundry/range-ui'
 import type { AutosaveStore } from '@rangefoundry/session-file'
 import {
@@ -11,14 +12,23 @@ import {
   withSession,
   withVelocities,
 } from '@rangefoundry/session-model'
+import { loadTranslate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
-import { act, cleanup, fireEvent, renderHook, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BookProvider, useBook } from '../src/book.tsx'
+import { PlaceAndWeather } from '../src/SessionDetails.tsx'
 import { withUnsaved } from '../src/save-unsaved.ts'
+import { SettingsProvider } from '../src/settings.tsx'
 import { type MarkSteps, useUndo } from '../src/undo.tsx'
 import { unsavedIn } from '../src/unsaved.ts'
+
+// the sheet of place and weather asks before a way out
+vi.mock('@tanstack/react-router', async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ history: {} }),
+}))
 
 const start: Session = {
   ...newSession('s'),
@@ -347,6 +357,42 @@ it('names the session note that Undo takes back', async () => {
   expect(result.current.undo.undoes).toBe('Session note')
   step('undo')
   expect([result.current.session.notes, result.current.undo.redoes]).toEqual([undefined, 'Session note'])
+})
+
+it('takes back the place and each part of the weather alone, by its name', async () => {
+  const texts = await loadTranslate('en')
+  const { result, step } = await undoOn()
+  const shown = () => (
+    <MantineProvider env="test">
+      <SettingsProvider texts={texts}>
+        <PlaceAndWeather session={result.current.session} edit={result.current.undo.change} />
+      </SettingsProvider>
+    </MantineProvider>
+  )
+  const { rerender } = render(shown())
+  fireEvent.click(screen.getByRole('button', { name: /^Place and weather/ }))
+  for (const value of ['Club', 'Club range']) {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Place' }), { target: { value } })
+    rerender(shown())
+  }
+  fireEvent.change(screen.getByRole('textbox', { name: 'Temperature (°C)' }), { target: { value: '8' } })
+  rerender(shown())
+  fireEvent.click(screen.getByRole('radio', { name: 'Calm' }))
+  const back: unknown[] = []
+  for (let i = 0; i < 3; i++) {
+    back.push(result.current.undo.undoes)
+    step('undo')
+    const { place, conditions } = result.current.session
+    back.push([place, conditions?.temperature !== undefined])
+  }
+  expect(back).toEqual([
+    'Wind',
+    ['Club range', true],
+    'Temperature',
+    ['Club range', false],
+    'Place',
+    [undefined, false],
+  ])
 })
 
 it('drops the history of a session past the limit, and keeps that of the oldest one Undo comes to', async () => {

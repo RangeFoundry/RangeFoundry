@@ -74,6 +74,16 @@ it('reports a save that does not end as not stored', async () => {
   await expect(holds).resolves.toBe(false)
 })
 
+it('does not say that the sessions are stored when the store cannot be read', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const { store, saver } = saverWith()
+  saver.save(a, 1)
+  await expect(saver.holds({ current: 1 })).resolves.toBe(true)
+  store.changedElsewhere.mockRejectedValue(new Error('lost'))
+  await expect(saver.holds({ current: 1 })).resolves.toBe(false)
+  await expect(saver.check()).resolves.toBe(false)
+})
+
 it('says that another tab changed the copy, until that is taken back', async () => {
   const { store, on, saver } = saverWith()
   saver.loaded(a, false)

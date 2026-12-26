@@ -25,6 +25,21 @@
       const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
       document.documentElement.dataset.mantineColorScheme = theme === 'light' || theme === 'dark' ? theme : system
     </script>
+    <script>
+      // a file of the first screen that does not load: nothing of the app is there to say so (LastResort in src/ErrorPage.tsx)
+      const sayLost = ({ target }) => {
+        if (target.type !== 'module') return
+        document.getElementById('root').innerHTML = `
+          <main lang="en" style="max-width: 40rem; padding: 1rem; font-family: system-ui, sans-serif">
+            <h1>Shotbook does not work right now</h1>
+            <p>A part of it could not be loaded. Check the connection, then reload the app.</p>
+            <button type="button" style="min-height: 44px; padding: 0 1rem; font: inherit" onclick="location.reload()">
+              Reload the app
+            </button>
+          </main>`
+      }
+      addEventListener('error', sayLost, true)
+    </script>
     <title>Shotbook by RangeFoundry</title>
   </head>
   <body>

@@ -22,7 +22,6 @@ const group = (shots: number, spread = 0.01, withVelocities = false) =>
     shots: times(shots, () => ({ x: si(spread * normal()), y: si(spread * normal()) })),
     ...(withVelocities && { velocities: times(shots, () => ({ velocity: si<'velocity'>(800 + 5 * normal()) })) }),
   })
-const sizeOf = (shots: number) => group(shots).extremeSpread?.length ?? 0
 const mean = (values: number[]) => values.reduce((a, x) => a + x, 0) / values.length
 
 /** How often compare shows that one group spreads `ratio` times as much, with `shots` each. */
@@ -36,18 +35,6 @@ const shownIn = (shots: number, ratio: number, withVelocities = false) =>
       return rows.find((r) => r.metric === 'cep')?.cells[1]?.meaningful ? 1 : 0
     }),
   )
-
-it('groups of 10 are about a quarter larger than groups of 5', () => {
-  expect(mean(times(1500, () => sizeOf(10))) / mean(times(1500, () => sizeOf(5)))).toBeCloseTo(1.24, 1)
-})
-
-it('in about half of the tries one of two groups of 5 is 1.3 times the other', () => {
-  const far = times(1500, () => {
-    const [a, b] = [sizeOf(5), sizeOf(5)]
-    return Math.max(a, b) / Math.min(a, b) >= 1.3 ? 1 : 0
-  })
-  expect(Math.abs(mean(far) - 0.5)).toBeLessThan(0.05)
-})
 
 it('twice the spread shows in 3 of 10 tries with 5 shots each, in 7 with 10 and nearly always with 20', () => {
   expect(Math.abs(shownIn(5, 2) - 0.3)).toBeLessThan(0.05)

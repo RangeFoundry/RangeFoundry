@@ -133,6 +133,31 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   expect(await saved(page)).toEqual(before)
 })
 
+test('after a photo was open to measure again, the next question can be answered over the setup', async ({
+  page,
+}, info) => {
+  test.slow()
+  await openWith(page, info.outputPath('again.shotbook.json'), {})
+  await openPhoto(page)
+  await pick(page, await facePhoto())
+  await searched(page)
+  await addMarked(page)
+  await expect(photo(page)).toHaveCount(0)
+  await setFace(page, '10m air rifle')
+  await readQuestion(page)
+  await question(page).getByRole('button', { name: 'Measure again on the photo' }).click()
+  await searched(page)
+  await page
+    .getByRole('group', { name: 'Check the holes' })
+    .getByRole('button', { name: /^(Cancel|Keep old)/ })
+    .click()
+  await expect(photo(page)).toHaveCount(0)
+  await setFace(page, '10m air rifle')
+  await keepPlaces(page)
+  await expect(question(page)).toHaveCount(0)
+  await expectSetup(page, /^Target face/, /10m Air Rifle/)
+})
+
 test('without its photo a group asks before its shots get another face; Undo takes face and places back', async ({
   page,
 }, info) => {

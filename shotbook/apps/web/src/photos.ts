@@ -153,8 +153,22 @@ function useShown(): [GroupPhoto | undefined, string | undefined, (photo: GroupP
   return [shown?.photo, src, (photo) => setShown(photo && { photo, src: urlOf(photo) })]
 }
 
-/** The group on the screen, and the way to show its photo: Undo may come after the screen was closed and opened again. */
-let screen: { group: string; show: (photo: GroupPhoto | undefined, notKept?: boolean) => void } | undefined
+/** The group on the screen with its shots now, and the way to show its photo: Undo may come after the screen was closed and opened again. */
+let screen:
+  | { group: string; shots: Group['shots']; show: (photo: GroupPhoto | undefined, notKept?: boolean) => void }
+  | undefined
+
+/** Notes on `photo` where the shots `on` a screen are: they may have moved or gone since it was asked for, and may again while it is noted, and the screen closed. */
+async function followLast(
+  store: Photos['store'],
+  photo: GroupPhoto,
+  on: Pick<NonNullable<typeof screen>, 'shots'>,
+  isWanted: () => boolean,
+): Promise<void> {
+  const { shots } = on
+  await store.follow(photo, shots).catch(log)
+  if (isWanted() && on.shots !== shots) await followLast(store, photo, on, isWanted)
+}
 
 export function useGroupPhoto(
   sessionId: string,
@@ -167,28 +181,36 @@ export function useGroupPhoto(
     setPhoto(next)
     setNotKept(isNotKept)
   })
-  const find = useEffectEvent(() => inOrder(({ store }) => store.find(sessionId, group)))
+  const find = useEffectEvent((mine: NonNullable<typeof screen>, isWanted: () => boolean) =>
+    inOrder(async ({ store }) => {
+      const found = await store.find(sessionId, group)
+      if (found && isWanted()) await followLast(store, found, mine, isWanted)
+      return found
+    }),
+  )
+  const shotsNow = useEffectEvent(() => group.shots)
   useEffect(() => {
     /** Nothing newer is on the screen than what the store had. */
     let asStored = true
-    const mine: typeof screen = {
+    const mine: NonNullable<typeof screen> = {
       group: key,
+      shots: shotsNow(),
       show: (next, isNotKept) => {
         asStored = false
         onShow(next, isNotKept)
       },
     }
     screen = mine
-    find().then((found) => asStored && onShow(found, refused.has(key)), log)
+    find(mine, () => asStored).then((found) => asStored && screen === mine && onShow(found, refused.has(key)), log)
     return () => {
-      asStored = false
       if (screen === mine) screen = undefined
     }
   }, [key])
   // the shots may all move or go: the photo stays with their group
   useEffect(() => {
+    if (screen?.group === key) screen.shots = group.shots
     if (photo) inOrder(({ store }) => store.follow(photo, group.shots)).catch(log)
-  }, [photo, group.shots])
+  }, [key, photo, group.shots])
   const show = (next: GroupPhoto | undefined, isNotKept?: boolean) => {
     if (screen?.group === key) screen.show(next, isNotKept)
   }

@@ -28,7 +28,7 @@ export const Example = () => (
 - `TargetView` is as high as `--target-height`, or 60dvh.
 - `TargetView` draws the values of `stats` that `show` names. `TargetOptions` switches them. The lines take no tap, and no text covers a hole.
 - `Sheet` ignores taps while it slides in, and the second tap of a double tap (`useSecondTap`). Tests have to wait for it.
-- `useClosedByBack` makes the Back button close any other window, as it does a `Sheet`.
+- `useWindow` makes the Back button close any other window, as it does a `Sheet`, and gives it the `zIndex` that lays it over those opened before.
 - By keys, a target is one tab stop: the arrows go from shot to shot, Alt with an arrow moves one.
 
 License: AGPL-3.0-or-later

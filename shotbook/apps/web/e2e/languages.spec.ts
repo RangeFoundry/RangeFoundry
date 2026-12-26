@@ -159,6 +159,8 @@ const cutOff = (page: Page, within = 'body'): Promise<string[]> =>
           if (e.closest('.stats-strip-cells') && e.nextElementSibling?.textContent === '–') return false
           // a picked name ends with an ellipsis where it is too long
           if (getComputedStyle(e).textOverflow === 'ellipsis' && known.includes(e.textContent ?? '')) return false
+          // the label of a field reaches into the one beside it
+          if (e.matches('.mantine-InputWrapper-root') && e.scrollWidth > e.clientWidth + 1) return true
           const clips = getComputedStyle(e).overflowX !== 'visible' && getComputedStyle(e).overflowX !== 'auto'
           return (clips && e.scrollWidth > e.clientWidth + 1) || e.getBoundingClientRect().right > innerWidth + 1
         })
@@ -362,15 +364,17 @@ async function showTarget(walk: Walk): Promise<void> {
   await press(walk, t('mode.add'))
 }
 
-/** The narrowest phone shows each word of the photo's screen, and nothing of it is wider than the screen. */
+/** Narrow phones show each word of the photo's screen, and nothing of it is wider than the screen. */
 async function checkPhotoNarrow({ page }: Walk): Promise<void> {
   const size = page.viewportSize()
   if (!size || size.width >= 600) return
-  await page.setViewportSize({ width: 320, height: size.height })
-  await expect
-    .configure({ soft: true })
-    .poll(() => cutOff(page, '.photo-check'), 'the photo at 320 px')
-    .toEqual([])
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: size.height })
+    await expect
+      .configure({ soft: true })
+      .poll(() => cutOff(page, '.photo-check'), `the photo at ${width} px`)
+      .toEqual([])
+  }
   await page.setViewportSize(size)
 }
 
@@ -592,14 +596,13 @@ function threeGroups(info: TestInfo): string {
   return path
 }
 
-/** Looks at a screen in `language` for other text and for text cut off `within` a part, and keeps a picture. */
-function checksOf(page: Page, language: keyof typeof languages, info: TestInfo, within = 'body'): Walk['check'] {
+/** Looks at a screen in `language` for other text and for text cut off `within` a part. */
+function checksOf(page: Page, language: keyof typeof languages, within = 'body'): Walk['check'] {
   const isKnown = checkerOf(languages[language], language)
   return async (name, area = within) => {
-    // let transitions settle before the scan and the picture
+    // let transitions settle before the scan
     await page.waitForTimeout(300)
     const screen = `${name}-${language}`
-    await page.screenshot({ path: info.outputPath(`${screen}.png`), fullPage: true })
     expect
       .soft(
         (await textsOn(page)).filter((text) => !isKnown(text)),
@@ -611,14 +614,14 @@ function checksOf(page: Page, language: keyof typeof languages, info: TestInfo, 
 }
 
 /** The app in `language`, at its first place. `setupOnly`: looks for text cut off in the setup bar and the dialogs only. */
-async function open(page: Page, language: keyof typeof languages, info: TestInfo, setupOnly = false): Promise<Walk> {
+async function open(page: Page, language: keyof typeof languages, setupOnly = false): Promise<Walk> {
   const t = await loadTranslate(language)
   const within = setupOnly ? `:is([role="group"][aria-label="${t('setup.label')}"], [role="dialog"])` : 'body'
   await withoutPickers(page)
   await page.goto('./')
   await expect(page.getByRole('heading', { name: t('nav.sessions'), level: 1 })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.lang)).toBe(language)
-  return { page, t, check: checksOf(page, language, info, within) }
+  return { page, t, check: checksOf(page, language, within) }
 }
 
 /** On the list: the actions of a session, and its file opened while the session is there. */
@@ -670,7 +673,7 @@ for (const language of ['cs', 'de', 'es', 'fr', 'it', 'pl', 'sv'] as const)
           remove: () => undefined,
         }
       })
-      return open(page, language, info)
+      return open(page, language)
     }
 
     test('the main flows show no English and cut nothing off', async ({ page }, info) => {
@@ -689,7 +692,7 @@ for (const language of ['cs', 'de', 'es', 'fr', 'it', 'pl', 'sv'] as const)
       test.setTimeout(90_000)
       await page.setViewportSize({ width: 320, height: 640 })
       // shortcut: the setup only, the rest of the group has older texts cut at 320 px; the whole page once they fit
-      const walk = await open(page, language, info, true)
+      const walk = await open(page, language, true)
       await newGroup(walk)
       await pickDiscipline(walk)
     })
@@ -701,7 +704,7 @@ for (const language of ['cs', 'de', 'es', 'fr', 'it', 'pl', 'sv'] as const)
     test('Compare shows no English and cuts nothing off', async ({ page }, info) => {
       test.skip(info.project.name === 'desktop' && language !== 'de', 'the phone has the least room')
       test.setTimeout(90_000)
-      const { t, check } = await open(page, language, info)
+      const { t, check } = await open(page, language)
       const chooser = page.waitForEvent('filechooser')
       await page.getByRole('button', { name: t('file.open') }).click()
       await (await chooser).setFiles(threeGroups(info))
