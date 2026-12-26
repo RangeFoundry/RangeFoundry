@@ -33,7 +33,7 @@ export const shownPair = (q: Quantity, d: Display, a: number, b: number): string
 export const shownTo = (q: Quantity, d: Display, si: number, digits: number): string =>
   `${formatNumber(d.units[q].fromSi(si), digits, d.language)} ${d.units[q].symbol}`
 
-/** `d` for the size of a group: inches to 3 decimals, as holes cannot be measured finer; with `measured` shots one decimal less, 0.1 mm or 0.01 in, as a photo or a tap gives no more. */
+/** `d` for the size of a group: inches to 3 decimals, as holes cannot be measured finer; with `measured` shots one decimal less, 0.1 mm or 0.01 in, as a photo gives no more. */
 export const forSizes = (d: Display, measured = false): Display => ({
   ...d,
   units: {

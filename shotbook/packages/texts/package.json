@@ -25,6 +25,10 @@
       "types": "./dist/text-en-sharing.d.ts",
       "default": "./dist/text-en-sharing.js"
     },
+    "./imprint": {
+      "types": "./dist/imprint.d.ts",
+      "default": "./dist/imprint.js"
+    },
     "./privacy": {
       "types": "./dist/privacy.d.ts",
       "default": "./dist/privacy.js"

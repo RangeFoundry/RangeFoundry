@@ -249,7 +249,8 @@ html {
   position: fixed;
   inset-inline: var(--app-shell-navbar-offset, 0px) 0;
   bottom: var(--app-shell-footer-height, 0px);
-  z-index: 3;
+  /* over the strip, which may come after it in the page */
+  z-index: 4;
   /* the footer grows by the edge of the screen that a phone keeps for itself, and covers that much of the bar */
   height: calc(var(--action-bar) + env(safe-area-inset-bottom, 0px));
   padding-inline: var(--mantine-spacing-md);
@@ -331,15 +332,30 @@ html {
 /* the target as high as the screen leaves it: all else on the first screen is about so high */
 .group-grid {
   --target-height: max(13rem, calc(100dvh - 36.25rem));
+  /* on a phone the photo comes first: over it stand the title, one to three lines and the tools */
+  --over-photo: 26rem;
 }
 
-/* over the photo stand its tools, and nothing of the page below it shows at first */
+/* a lower screen has the room of the way back for the third line */
+@media (max-width: 30em) and (min-height: 40.01em) {
+  .group-grid {
+    --over-photo: 27.25rem;
+  }
+}
+
+/* the title takes one more here */
+@media (max-width: 24em) and (min-height: 40.01em) {
+  .group-grid {
+    --over-photo: 29.25rem;
+  }
+}
+
 .group-grid:has(.photo-check) {
-  --target-height: max(13rem, calc(100dvh - 37rem));
+  --target-height: max(13rem, calc(100dvh - var(--over-photo)));
 }
 
 .group-grid:has(.photo-needs) {
-  --target-height: max(13rem, calc(100dvh - 40.75rem));
+  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 3.75rem));
 }
 
 .page-head-tight {
@@ -370,17 +386,13 @@ html {
   margin-bottom: 0.5rem;
 }
 
-/* clear of the header and the strip */
+/* clear of the header, but no lower: the strip is below it */
 .scale-and-holes {
-  scroll-margin-top: calc(var(--app-shell-header-height) + 6rem);
+  scroll-margin-top: -5rem;
 }
 
 /* large text on a small phone: the photo needs the room */
 @media (max-width: 12em) {
-  .scale-and-holes {
-    scroll-margin-top: var(--app-shell-header-height);
-  }
-
   .group-grid:has(.photo-check) .stats-strip {
     position: static;
   }
@@ -689,6 +701,20 @@ html {
   text-align: end;
 }
 
+/* what it says is long: below its name, where the row is narrow */
+@media (max-width: 30em) {
+  .scale-and-holes > .fold-head > :nth-child(2) {
+    flex-basis: 100%;
+    order: 1;
+    margin-bottom: 0.25rem;
+    text-align: start;
+  }
+
+  .scale-and-holes > .fold-head > :first-child {
+    flex: 1;
+  }
+}
+
 .fold-head > :first-child:nth-last-child(2) {
   flex: 1;
 }
@@ -788,6 +814,16 @@ html {
 
 .group-grid[data-side] .stats-strip {
   position: static;
+}
+
+/* a suggestion of the photo takes this much */
+.group-grid[data-side]:has(.photo-check) [id^="setup-"] {
+  min-height: 4.5625rem;
+}
+
+/* what the end of the first search would move comes with it */
+.group-grid[data-side]:has([data-waits]) :is(.stats-strip, .group-rest) {
+  visibility: hidden;
 }
 
 /* Save is always in view, below what it is about */
@@ -1348,6 +1384,45 @@ g:focus:not(:focus-visible) {
 
 .photo-check-view > div > .mantine-Group-root button {
   pointer-events: auto;
+}
+
+.photo-check-scale {
+  flex: none;
+  border-color: currentColor;
+  color: #b93a08;
+}
+
+:root[data-mantine-color-scheme="dark"] .photo-check-scale {
+  color: var(--mantine-color-orange-4);
+}
+
+/* one or two lines: the photo stays where it is once the search has ended */
+.photo-check-says {
+  min-height: 2.875rem;
+}
+
+/* three beside a button, whose words take two */
+@media (max-width: 30em) {
+  .photo-check-says {
+    min-height: 4.125rem;
+  }
+
+  .photo-check-status .mantine-Button-root {
+    max-width: 8rem;
+    height: auto;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+
+  .photo-check-status .mantine-Button-label {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+/* so much comes here with the end of the first search */
+.photo-check-side[data-waits] {
+  min-height: 10rem;
 }
 
 .photo-start {

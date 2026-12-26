@@ -55,6 +55,19 @@ describe('scoreOf', () => {
     expect(total(g, { faces, disciplines: [discipline], cartridges: [cartridge] })).toBe(19)
   })
 
+  it('counts anew once any of the records is another', () => {
+    const g = { ...group, disciplineId: 'd', cartridgeId: 'c' }
+    const target = { faceId: 'issf-10m-air-rifle', eventId: 'no-such-event' }
+    const disciplines = [{ id: 'd', targets: [target] }]
+    const cartridges = [{ id: 'c', bulletDiameter: { value: 4.5 } }]
+    expect(total(g, { faces, disciplines })).toBe('hole-size')
+    expect(total(g, { faces, disciplines, cartridges })).toBe(19)
+    expect(total(g, { faces, disciplines, cartridges: [{ id: 'c', bulletDiameter: { value: 11 } }] })).toBe(20)
+    expect(total(g, { faces, disciplines: [], cartridges: [] })).toBe(19)
+    expect(total(g, { faces: [], disciplines, cartridges })).toBeUndefined()
+    expect(total({ ...g, shots: g.shots.slice(1) }, { faces, disciplines, cartridges })).toBe(9)
+  })
+
   it('takes the bullet of the cartridge over the gauge of an event no discipline chose', () => {
     // 28.5 mm from the centre of the precision pistol face: a 9 with the first event's 5.6 mm, a 10 with 9.03 mm
     const shots = [{ x: mm(28.5), y: mm(0) }]

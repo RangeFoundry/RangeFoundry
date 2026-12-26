@@ -408,8 +408,8 @@ export const pl: Texts = {
 
   'place.left': '{length} w lewo',
   'place.right': '{length} w prawo',
-  'place.up': '{length} w górę',
-  'place.down': '{length} w dół',
+  'place.up': '{length} wysoko',
+  'place.down': '{length} nisko',
 
   'shots.title': 'Strzały',
   'shots.none': 'Brak strzałów',
@@ -1076,6 +1076,8 @@ export const pl: Texts = {
   'photo.quality.photoSize': 'Zdjęcie ma tylko {n} px długości. Użyj oryginału, a nie zmniejszonej kopii.',
   'photo.quality.framing': 'Czarne pole jest ucięte. Pokaż je całe.',
   'photo.ask.face': 'Czy to tarcza {face}?',
+  'photo.ask.same': 'Tak samo jak poprzednia tarcza: {what}?',
+  'photo.onlyFace': 'Tylko tarcza jest ta sama',
   'photo.ask.scale': 'Czy ta skala jest dobra?',
   'photo.ask.size': 'Zależy od tego wielkość grupy.',
   'photo.yesAdd': {
