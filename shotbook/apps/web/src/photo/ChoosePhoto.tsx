@@ -8,7 +8,7 @@ import { PhotoField } from '../PhotoWays.tsx'
 import type { CameraFailure } from './camera.ts'
 import { LiveCamera } from './LiveCamera.tsx'
 import type { PhotoState } from './use-photo.ts'
-import { modelMb, useSlow } from './Veil.tsx'
+import { downloadText, useSlow } from './Veil.tsx'
 
 /** Takes a photo: one there already, or one just taken. */
 export type OnPhoto = (photo: File, isTaken?: boolean) => void
@@ -103,10 +103,10 @@ export function Status({ p }: { p: PhotoState }): ReactElement {
           </Alert>
         )}
       </Box>
-      {/* outside the live area, which would read out every MB */}
+      {/* outside the live area, which would read out every step */}
       {p.model.downloaded !== undefined && (
         <Text size="sm" c="dimmed">
-          {t('photo.downloading', { done: p.model.downloaded, mb: modelMb })}
+          {downloadText(t, p.model.downloaded)}
         </Text>
       )}
     </Box>

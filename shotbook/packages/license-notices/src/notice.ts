@@ -85,13 +85,11 @@ export interface Notices {
   own: readonly Notice[]
   /** What others made. */
   shipped: readonly Notice[]
-  /** Documents of others that cover more than what ships, whole. */
-  documents: readonly { title: string; text: string }[]
 }
 
 const list = (notices: readonly Notice[]) => notices.map((n) => `- ${nameOf(n)}: ${n.license}`).join('\n')
 
-export function noticesText({ own, shipped, documents }: Notices): string {
+export function noticesText({ own, shipped }: Notices): string {
   const sorted = shipped.toSorted((a, b) => nameOf(a).localeCompare(nameOf(b), 'en'))
   return [
     titled('This app', list(own)),
@@ -101,6 +99,5 @@ export function noticesText({ own, shipped, documents }: Notices): string {
     ),
     ...sections(own),
     ...sections(sorted),
-    ...documents.map(({ title, text }) => titled(title, text.trim())),
   ].join('\n')
 }

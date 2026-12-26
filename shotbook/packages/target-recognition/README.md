@@ -1,21 +1,16 @@
 # @rangefoundry/target-recognition
 
-Finds the target on a photo, works out its scale, and proposes the bullet holes. It names no browser or Node API: the caller decodes the photo and runs the hole model.
+Finds the target on a photo, works out its scale, and proposes the bullet holes. It names no browser or Node API: the caller decodes the photo and loads the files of the hole model.
 
 ```js
-import { detectHoles, detectTarget, modelManifest } from '@rangefoundry/target-recognition'
-import * as ort from 'onnxruntime-web'
+import { detectHoles, detectTarget, holeNet, modelManifest } from '@rangefoundry/target-recognition'
 
 // image: { width, height, data } like a canvas ImageData, at most 2000 px on its longer side
 // faces: the target faces of @rangefoundry/range-catalog
-export async function holesOn(image, faces, manifestJson, modelBytes) {
+// manifestJson, modelBytes, engineBytes: hole-model-0.2.0.json, hole-model-0.2.0.onnx and hole-net.wasm of the folder model
+export async function holesOn(image, faces, manifestJson, modelBytes, engineBytes) {
   const holeDiameter = 0.0056
-  const session = await ort.InferenceSession.create(modelBytes)
-  const run = async ({ data, dims }) => {
-    const { heat } = await session.run({ image: new ort.Tensor('float32', data, dims) })
-    return { data: heat.data, dims: heat.dims }
-  }
-  const model = { manifest: modelManifest.parse(manifestJson), run }
+  const model = { manifest: modelManifest.parse(manifestJson), run: await holeNet(engineBytes, modelBytes) }
   const target = await detectTarget(image, { faces, holeDiameter })
   return detectHoles(image, target, { holeDiameter, model })
 }
@@ -71,6 +66,14 @@ Points on the photo are in px from its top left edge. Points on the target are i
 ## The hole model
 
 `model/hole-model-0.2.0.onnx` (792,640 bytes) and its manifest are exported as `@rangefoundry/target-recognition/model/*`. The weights are AGPL-3.0-or-later, like the code. The app checks the size and SHA-256 of the file against the manifest before it runs it.
+
+`holeNet` runs it with `model/hole-net.wasm` (9 kB), an engine made for this net alone: one thread, WebAssembly SIMD. It refuses a model file that is cut off, of another ONNX opset or with other layers. For a net of another shape, change `model/hole-net.c` and the shapes in `src/hole-net.ts`, then build it with Zig 0.17.1 as `zig`:
+
+```sh
+pnpm run engine
+```
+
+`test/hole-net.test.ts` compares it with ONNX Runtime, which only the tests and the accuracy gate use.
 
 ## Accuracy gate
 

@@ -45,7 +45,6 @@
     "@rangefoundry/velocity-import": "workspace:*",
     "@tanstack/react-router": "1.171.0",
     "dayjs": "catalog:",
-    "onnxruntime-web": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

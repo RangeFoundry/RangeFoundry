@@ -66,16 +66,6 @@ it('names every package that cannot ship', () => {
   )
 })
 
-it('lists what is inside the ONNX runtime, only for the version it was read from', () => {
-  const text = textFor(install('onnxruntime-web', 'MIT', undefined, '1.31.1'))
-  for (const part of ['onnxruntime-web (1.31.1)', 'Eigen, in onnxruntime-web', 'musl, in onnxruntime-web'])
-    expect(text).toContain(part)
-  expect(text).toContain('THIRD PARTY SOFTWARE NOTICES AND INFORMATION')
-  expect(text).toContain('Notices of ONNX 1.22.0\n')
-  const newer = install('onnxruntime-web', 'MIT', undefined, '99.0.0')
-  expect(() => noticesFor([newer])).toThrow('onnxruntime-web is 99.0.0')
-})
-
 const inter = { name: 'Inter', license: 'OFL-1.1', text: `Copyright (c) 2016 Inter\n${terms}` }
 
 /** Builds an app that uses a package on the page, one in a worker, one only in its style sheet, and a font. */

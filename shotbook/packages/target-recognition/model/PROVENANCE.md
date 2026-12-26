@@ -4,9 +4,15 @@
 | ----------------------- | ------------------------------------------------------------------ | ------- |
 | `hole-model-0.2.0.onnx` | `18ab267114a2025d4b2f91e5b44a682d2ed2c4e68f0612b4f57fe970b6cdbf4c` | 792,640 |
 
-A trained heat-map net (ONNX opset 17, for onnxruntime-web 1.31.1). The weights are AGPL-3.0-or-later, like the Shotbook code. The training code is not in this repository.
+A trained heat-map net (ONNX opset 17). The weights are AGPL-3.0-or-later, like the Shotbook code. The training code is not in this repository.
 
 The manifest `hole-model-0.2.0.json` holds the same hash and size, and a loader refuses a file that differs. Check a file with `shasum -a 256 hole-model-0.2.0.onnx`.
+
+## Engine
+
+`hole-net.wasm` runs this net and no other. It is built from `hole-net.c`, which is AGPL-3.0-or-later like the rest, with Zig 0.17.1 and holds no code of others. `pnpm run engine` in the folder above builds it again; the checks on GitHub do too, and fail when the file is not the one its source gives.
+
+The scores below were measured with onnxruntime-web 1.31.1, which the manifest names. On the same 193 photos, without and with a stated bullet, and on 300 drawn ones the engine gives the same marks: none moves, and no score differs by more than 0.00001. A test compares the two on every change.
 
 ## Scores
 

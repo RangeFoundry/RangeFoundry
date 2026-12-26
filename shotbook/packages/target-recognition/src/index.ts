@@ -33,6 +33,7 @@ export {
   type HoleMatch,
   matchHoles,
 } from './hole-matching.ts'
+export { holeNet } from './hole-net.ts'
 export { isAnother, isNear } from './hole-size.ts'
 export type { RgbaImage } from './image.ts'
 export {

@@ -23,7 +23,7 @@ test('the build names what it holds, and Settings shows it, loaded only then, of
   await context.setOffline(true)
   await page.getByRole('link', { name: 'All licenses', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'All licenses', level: 1 })).toBeVisible()
-  for (const name of ['This app', 'Parts by others', 'Notices of ONNX 1.22.0'])
+  for (const name of ['This app', 'Parts by others'])
     await expect(page.getByRole('heading', { name, level: 2, exact: true })).toBeVisible()
   const text = page.getByRole('main')
   await expect(text).toContainText('not affiliated with or endorsed by the C.I.P., SAAMI or the federations')
@@ -31,8 +31,6 @@ test('the build names what it holds, and Settings shows it, loaded only then, of
     '- Shotbook by RangeFoundry: AGPL-3.0-or-later',
     /- react \([\d.]+\): MIT/,
     /- @mantine\/core \([\d.]+\): MIT/,
-    /- onnxruntime-web \([\d.]+\): MIT/,
-    /- Eigen, in onnxruntime-web \(\w+\): MPL-2.0/,
     '- qss, in @tanstack/router-core',
     '- esbuild, in vite',
     /- Inter \(4\.1.*\): OFL-1.1/,
@@ -58,7 +56,7 @@ test('at 320 px and 200 % text the links are 44 px high, and nothing is cut off'
   const link = await main.getByRole('link', { name: 'All licenses' }).boundingBox()
   expect((link?.x ?? 0) + (link?.width ?? 999)).toBeLessThanOrEqual(320)
   await main.getByRole('link', { name: 'All licenses' }).click()
-  await expect(page.getByRole('heading', { name: 'Notices of ONNX 1.22.0' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Parts by others' })).toBeVisible()
   expect(await height('Settings')).toBeGreaterThanOrEqual(44)
   expect(await sideways(page)).toBeLessThanOrEqual(0)
   const cut = await main
