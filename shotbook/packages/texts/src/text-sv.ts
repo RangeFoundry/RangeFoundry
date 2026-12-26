@@ -967,6 +967,8 @@ export const sv: Texts = {
   'photo.quality.photoSize': 'Fotot är bara {n} px långt. Använd originalet, inte en förminskad kopia.',
   'photo.quality.framing': 'Det svarta området är avskuret. Visa hela.',
   'photo.ask.face': 'Är det här tavlan {face}?',
+  'photo.ask.same': 'Samma som tavlan före: {what}?',
+  'photo.onlyFace': 'Bara tavlan är densamma',
   'photo.ask.scale': 'Stämmer den här skalan?',
   'photo.ask.size': 'Träffbildens storlek beror på det.',
   'photo.yesAdd': { one: 'Ja, spara {n} skott', other: 'Ja, spara {n} skott' },

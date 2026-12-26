@@ -29,6 +29,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { CheckScale } from '../CheckScale.tsx'
 import { useGroupLayout } from '../layout.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { useSettings } from '../settings.tsx'
@@ -41,7 +42,7 @@ import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
 import { holePx, type PhotoState } from './use-photo.ts'
-import { Veil } from './Veil.tsx'
+import { useSlow, Veil } from './Veil.tsx'
 
 /** Why the model did not run; what became of a late one is told as it is now. */
 function modelProblem({ found, model }: PhotoState): Message | undefined {
@@ -440,6 +441,7 @@ function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void 
 /** The photo with its tools, or its scale to set by hand. */
 function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
   const { p, photo, session, group, editing, onRetake } = props
+  const { side } = useGroupLayout()
   if (p.byHand)
     return (
       <Stack className="photo-check-hand" gap="sm">
@@ -452,6 +454,8 @@ function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void
     <>
       <MarkTools p={p} editing={editing} />
       <div className="photo-check-view">
+        {/* beside the photo the values say so, on a phone they are below it */}
+        {!side && needsScale(p) && <CheckScale className="photo-check-scale" />}
         <MarkedPhoto p={p} photo={photo} group={group} editing={editing} onChange={onRetake} />
       </div>
     </>
@@ -459,23 +463,26 @@ function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void
 }
 
 /** What the photo goes by and what the user is asked, under it or beside it. */
-function Beside(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
-  const { p, group, offered, setOffered } = props
+function Beside(props: CheckPhotoProps & { editing: Editing; waits: boolean; onRetake: () => void }): ReactElement {
+  const { p, group, waits, offered, setOffered } = props
   const t = useText()
   return (
-    <Stack className="photo-check-side" gap="xs">
+    <Stack className="photo-check-side" gap="xs" data-waits={waits || undefined}>
       {!p.byHand && (
         <>
+          <FasterSearch {...props} />
           <Asks {...props} />
-          <ScaleAndHoles {...props} />
+          {!waits && <ScaleAndHoles {...props} />}
           <FaceNote p={p} group={group} />
         </>
       )}
       {/* the photo itself was offered when it was new */}
-      {!p.marking.ofShots && <ShareChoice offered={offered} setOffered={setOffered} />}
-      <Text size="sm" c="dimmed">
-        {t(props.saved)} {props.rest}
-      </Text>
+      {!waits && !p.marking.ofShots && <ShareChoice offered={offered} setOffered={setOffered} />}
+      {!waits && (
+        <Text size="sm" c="dimmed">
+          {t(props.saved)} {props.rest}
+        </Text>
+      )}
     </Stack>
   )
 }
@@ -488,6 +495,9 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const onFocus = useKeptFocus(area)
   const { ask, question } = useChange(p, props.onOpen, () => editing.setMode('add'))
   const [changing, setChanging] = useState(false)
+  const slow = useSlow(p.busy !== undefined)
+  // the first search is still on its way: what depends on it comes once, in its place; a search that takes long can be helped with a scale by hand
+  const waits = !p.scale && p.busy !== undefined && !slow
   useTold(props)
   // the page may be scrolled, or the screen too small for all above the photo
   useEffect(() => {
@@ -501,9 +511,9 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
         {/* a key: another photo starts with its own view and points */}
         <Fragment key={photo.src}>
           {!p.byHand && (
-            <Stack className="photo-check-says" gap={4}>
-              <Status p={p} />
-              {p.busy ? <FasterSearch {...props} /> : <StatusLine p={p} editing={editing} />}
+            <Stack key={waits ? 'waits' : 'says'} className="photo-check-says" gap={4} justify="center">
+              <Status p={p} brief />
+              {!p.busy && <StatusLine p={p} editing={editing} />}
             </Stack>
           )}
           <div
@@ -515,7 +525,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           >
             <Photo {...parts} />
           </div>
-          <Beside {...parts} />
+          <Beside {...parts} waits={waits} />
         </Fragment>
         <SaveShots
           {...props}
