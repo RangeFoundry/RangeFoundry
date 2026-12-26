@@ -1,17 +1,6 @@
 /** Date, place, weather and the next setup of a session, saved as they are typed: rows that each open a sheet. */
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
-import {
-  ConditionField,
-  colon,
-  conditionText,
-  type Display,
-  rounded,
-  Sheet,
-  shownTo,
-  TemperatureField,
-  useText,
-  ValueButton,
-} from '@rangefoundry/range-ui'
+import { ConditionField, Sheet, TemperatureField, useText, ValueButton } from '@rangefoundry/range-ui'
 import { offered, type Session, type SetupKey, withField, withSetup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { DateField } from './DateField.tsx'
@@ -22,6 +11,7 @@ import { useSetupMarks, useSetupText } from './setup-text.ts'
 import { useSuggestions } from './suggestions.ts'
 import type { Change } from './undo.tsx'
 import { useUnsaved } from './unsaved.ts'
+import { useWeather } from './weather.ts'
 
 interface DetailsProps {
   session: Session
@@ -150,27 +140,6 @@ export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
       {question}
     </DetailsRow>
   )
-}
-
-/** A temperature as it was typed: with a tenth only where it has one. */
-function temperatureText(kelvin: number, d: Display): string {
-  const isWhole = Number.isInteger(rounded(d.units.temperature.fromSi(kelvin), 1))
-  return shownTo('temperature', d, kelvin, isWhole ? 0 : 1)
-}
-
-/** The conditions of `session` in one line. */
-function useWeather({ conditions }: Session): string {
-  const t = useText()
-  const { display } = useSettings()
-  const { temperature, wind, light } = conditions ?? {}
-  const windText = conditionText('wind', wind, t)
-  return [
-    temperature !== undefined && temperatureText(temperature, display),
-    windText && `${t('session.wind')}${colon(t)}${windText}`,
-    conditionText('light', light, t),
-  ]
-    .filter(Boolean)
-    .join(' · ')
 }
 
 /** What the next target of the session is offered, which its user changes here or on the last group. */

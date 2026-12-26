@@ -111,7 +111,13 @@ function BestGroup({ best, display }: { best: NonNullable<ReturnType<typeof smal
       </Text>
       <Text size="xs" c="dimmed">
         {t('sessions.bestGroup')}
-        {group.smallSample && ` (${t('count.shots', { n: group.shotCount })})`}
+        {group.smallSample && (
+          // on a line of its own: the date keeps its room
+          <>
+            {' '}
+            <span style={{ display: 'block', whiteSpace: 'nowrap' }}>({t('count.shots', { n: group.shotCount })})</span>
+          </>
+        )}
       </Text>
     </Box>
   )

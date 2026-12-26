@@ -32,7 +32,16 @@ import {
   setupFace,
   tap,
 } from './photo-screen.ts'
-import { drawnHoles, facePhoto, lightCentrePhoto, movingPhoto, onPhoto, type PhotoFile, plainPhoto } from './photos.ts'
+import {
+  drawnHoles,
+  facePhoto,
+  lightCentrePhoto,
+  movingPhoto,
+  onPhoto,
+  type PhotoFile,
+  pistolPhoto,
+  plainPhoto,
+} from './photos.ts'
 
 const isPhone = (info: TestInfo) => info.project.name === 'phone'
 const choosePhoto = (page: Page) => page.getByRole('button', { name: 'Choose photo' })
@@ -345,15 +354,15 @@ test('a new group beside one from a photo gets suggestions from the groups befor
   await groupAction(page, 'Add group')
   await openSetup(page)
   await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/)
-  await expect(distance(page)).toHaveText(/300 m.*not set yet/)
+  // 300 m was of the target on the photo only
+  await expect(distance(page)).toHaveText(/100 m.*not set yet/)
   await setup(page, 'Confirm Cartridge').click()
   await closeSetup(page)
   await back(page, 'Sessions').click()
   const [session] = await saved(page)
   const old = before.groups.length
-  // the other groups are as they were, and the session has what the last one says, for the next: no distance, as it has none
-  const { distance: _, ...rest } = before
-  expect({ ...session, groups: session.groups.slice(0, old) }).toEqual({ ...rest, cartridgeId: '308-win' })
+  // the other groups and the distance of the session are as they were, and it has the cartridge of the last one, for the next
+  expect({ ...session, groups: session.groups.slice(0, old) }).toEqual({ ...before, cartridgeId: '308-win' })
   const [photo, typed] = session.groups.slice(old)
   expect(photo).toMatchObject({ distance: 300 })
   expect(photo).not.toHaveProperty('cartridgeId')
@@ -642,6 +651,44 @@ test('the cartridge and the distance of a session are suggested on a photo and o
   await closeSetup(page)
   await openValues(page)
   await expect(page.getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
+})
+
+test('one yes takes over the target and the distance of the target before, but not for a photo of another target', async ({
+  page,
+}, info) => {
+  await photoIn(page, info, {}, await facePhoto())
+  await addMarked(page)
+  await expect(added(page)).toBeVisible()
+  await inSetup(page, async () => {
+    await distance(page).click()
+    await readQuestion(page)
+    await page.getByRole('button', { name: '50 m', exact: true }).click()
+  })
+  const next = async (photo: PhotoFile) => {
+    await page.getByRole('button', { name: 'Next target' }).click()
+    await readQuestion(page)
+    await openInGroup(page, photo)
+    await searched(page)
+    // on a phone the photo comes before the setup, also for a screen reader
+    const isFirst = await page.evaluate(() => {
+      const [view, values] = [document.querySelector('.photo-check-view'), document.querySelector('.stats-strip')]
+      return view && values && Boolean(view.compareDocumentPosition(values) & Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+    expect(isFirst).toBe(isPhone(info))
+    await add(page).click()
+  }
+  await next(await facePhoto())
+  const same = page.getByRole('dialog', { name: 'Same as before: 50m Rifle Target · 50 m?' })
+  await expect(same.getByRole('button', { name: 'Only the target is the same' })).toBeVisible()
+  await readQuestion(page)
+  await same.getByRole('button', { name: /^Yes, / }).click()
+  await expect(added(page)).toBeVisible()
+  await expect(strip(page).getByText(/^Score/)).toBeVisible()
+  // nothing to confirm; no cartridge was set for either target
+  await expect(strip(page).getByRole('button')).toHaveText(['Choose cartridge'])
+
+  await next(await pistolPhoto())
+  await expect(page.getByRole('dialog', { name: /^Same as before/ })).toHaveCount(0)
 })
 
 test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({

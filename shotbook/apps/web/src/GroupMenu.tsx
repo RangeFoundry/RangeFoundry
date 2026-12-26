@@ -1,4 +1,4 @@
-/** The menu of a group: to go to its session with all groups, to make a picture of its result, to rename it or its session, to add one without a photo, to remove its photo, and to delete it. */
+/** The menu of a group: to go to its session with all groups, to make a picture of its result, to print it, to rename it or its session, to add one without a photo, to remove its photo, and to delete it. */
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import {
@@ -56,6 +56,8 @@ interface GroupMenuProps {
   onRemovePhoto: (() => void) | undefined
   /** The picture of the result, in its sheet; none without a result. */
   picture: ReactElement | undefined
+  /** None while a photo is open, or where nothing prints. */
+  print: Action | undefined
   /** It is in no file yet: there is nothing to delete. */
   isUnsaved: boolean
 }
@@ -64,7 +66,7 @@ interface GroupMenuProps {
 type Asked = 'picture' | 'rename' | 'session' | 'delete'
 
 function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Action[] {
-  const { session, onRemovePhoto, picture, isUnsaved } = props
+  const { session, onRemovePhoto, picture, print, isUnsaved } = props
   const t = useText()
   const addGroup = useAddGroup(session)
   const navigate = useNavigate()
@@ -87,6 +89,7 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
           },
         ]
       : []),
+    ...(print ? [print] : []),
     {
       label: t('group.rename'),
       icon: <Icon d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" size={20} />,

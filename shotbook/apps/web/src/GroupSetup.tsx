@@ -5,14 +5,17 @@ import type { ReactElement } from 'react'
 import { DetailsRow } from './SessionDetails.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
 import { useSetupMarks, useSetupText } from './setup-text.ts'
-import { useDistanceText } from './stages.ts'
+import { useDistanceText, useFollows } from './stages.ts'
 
 export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, 'group'>>): ReactElement {
   const { session, group, suggested, from, change, hasDiscipline } = props
   const { disciplineId, ...others } = group
   const t = useText()
   const textOf = useSetupText()
-  const ownDistance = useDistanceText()(session, group)
+  // one line has no room to say that it is the one of the session
+  const follows = useFollows()(session, group)
+  const inWords = useDistanceText()(session, group)
+  const ownDistance = follows ? undefined : inWords
   const shows = [
     t('setup.cartridge'),
     t('setup.face'),
@@ -34,7 +37,7 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
       mark={useSetupMarks()({ suggested, from }, !value)}
       id="setup-row"
       // what is to be confirmed is shown in full
-      twoLines={textOf(suggested) !== ''}
+      twoLines={textOf(suggested) !== '' || ownDistance !== undefined}
       onConfirm={() => change((s) => withSetupAt(s, group.id, suggested))}
     >
       <SetupBar {...props} column />

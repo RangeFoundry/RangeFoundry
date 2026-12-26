@@ -56,7 +56,7 @@ import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
-import { rangeText, useDistanceText, useStages } from './stages.ts'
+import { useDistanceText, useSessionDistance, useStages } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
 import { AnchorLink, wrapping } from './ui.tsx'
 import type { Change } from './undo.tsx'
@@ -426,16 +426,15 @@ export function DistancePicker(
 /** The distance of a session, for its targets that have none of their own; that of a discipline with several is set on each. */
 export function SessionDistance({ session, suggested, from, change }: Omit<SetupBarProps, 'group'>): ReactElement {
   const t = useText()
-  const { display } = useSettings()
-  const stages = useStages()(session)
-  if (stages)
+  const inWords = useSessionDistance()(session)
+  if (useStages()(session))
     return (
       <Box px="xs" style={{ alignSelf: 'center' }}>
         <Text component="span" display="block" size="xs" lh={1.3} c="dimmed">
           {t('setup.distance')}
         </Text>{' '}
         <Text component="span" size="sm" lh={1.35} fw={700}>
-          {rangeText(stages.distances, display, t)}
+          {inWords}
         </Text>
       </Box>
     )

@@ -404,7 +404,10 @@ test('the list finds a group by its cartridge, place and date, and takes four', 
   await openLarge(page, info)
   const sheet = await pickList(page)
   const boxes = sheet.getByRole('checkbox')
-  await expect(boxes).toHaveCount(180)
+  // the first of 180 rows, and more once the end of them is in view
+  await expect(boxes).toHaveCount(50)
+  await sheet.getByText(/^130 more/).scrollIntoViewIfNeeded()
+  await expect(boxes).toHaveCount(100)
   const search = sheet.getByRole('searchbox')
   await search.fill('creedmoor')
   await expect(boxes).toHaveCount(3)
@@ -420,7 +423,8 @@ test('the list finds a group by its cartridge, place and date, and takes four', 
     ['223', 0],
   ] as const) {
     await search.fill(typed)
-    await expect(boxes).toHaveCount(count)
+    await expect(boxes).toHaveCount(Math.min(count, 50))
+    if (count > 50) await expect(sheet.getByText(`${count - 50} more`)).toBeAttached()
   }
   await search.fill('quarry november 2026')
   await expect(boxes).toHaveCount(9)

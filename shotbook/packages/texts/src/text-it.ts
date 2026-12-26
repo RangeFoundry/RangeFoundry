@@ -318,6 +318,8 @@ export const it: Texts = {
   'group.statistics': 'Tutti i valori',
 
   'result.picture': 'Risultato come immagine',
+  print: 'Stampa',
+  'print.photo': 'Anche la tua foto con i segni',
   'result.show': 'Mostra sull’immagine',
   'result.share': 'Condividi risultato',
   'result.save': 'Salva immagine',
@@ -1001,6 +1003,8 @@ export const it: Texts = {
   'photo.quality.photoSize': 'La foto è lunga solo {n} px. Usa l’originale, non una copia ridotta.',
   'photo.quality.framing': 'La zona nera è tagliata. Mostrala tutta.',
   'photo.ask.face': 'È il bersaglio {face}?',
+  'photo.ask.same': 'Come il bersaglio precedente: {what}?',
+  'photo.onlyFace': 'Solo il bersaglio è lo stesso',
   'photo.ask.scale': 'Questa scala è giusta?',
   'photo.ask.size': 'Ne dipende la dimensione della rosata.',
   'photo.yesAdd': { one: 'Sì, salva {n} colpo', other: 'Sì, salva {n} colpi' },

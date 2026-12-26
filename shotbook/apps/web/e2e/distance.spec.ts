@@ -59,6 +59,11 @@ test('a target keeps its own distance when that of the session changes, until it
   const list = page.getByRole('region', { name: 'Groups' })
   await expect(list).toContainText('10 m')
   await expect(list).not.toContainText('25 m')
+  // on paper too: once above the targets, and beside the one with its own
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  const paper = page.locator('.print-sheet')
+  await expect(paper.locator('header')).toHaveText('Range day26 December 2026 · 25 m')
+  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText(['Group 1', 'Group 2', 'Group 310 m'])
   await pick(page, '50 m')
   await expect(distance(page)).toHaveText('Distance 50 m')
   await expect(list).toContainText('10 m')

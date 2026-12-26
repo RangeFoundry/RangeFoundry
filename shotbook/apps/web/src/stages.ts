@@ -55,23 +55,49 @@ export function useStages(): (session: Session, group?: Group) => Stages | undef
 }
 
 /** The nearest and the farthest of `distances` in one text. */
-export function rangeText(distances: readonly number[], d: Display, t: Translate): string {
+function rangeText(distances: readonly number[], d: Display, t: Translate): string {
   const [from, to] = [Math.min(...distances), Math.max(...distances)]
   return t('setup.fromTo', { from: formatQuantity('range', d.units, from, d.language), to: shown('range', d, to) })
+}
+
+/** Gives the distance of a session in words: from the nearest to the farthest where its discipline has several. */
+export function useSessionDistance(): (session: Session) => string | undefined {
+  const t = useText()
+  const { display } = useSettings()
+  const stagesOf = useStages()
+  return (session) => {
+    const [stages, distance] = [stagesOf(session), distanceOf(session)]
+    if (stages) return rangeText(stages.distances, display, t)
+    return distance && shown('range', display, distance)
+  }
+}
+
+/** Gives the words for a group that is shot at several distances; undefined for others. */
+export function useSeveralText(): (session: Session, group: Group) => string | undefined {
+  const t = useText()
+  const stagesOf = useStages()
+  return (session, group) => {
+    const isOpen = group.distance === undefined && group.leftOpen?.includes('distance')
+    return isOpen && stagesOf(session, group) ? t('setup.several') : undefined
+  }
+}
+
+/** Whether the distance of `group` is said with that of `session`; not where its discipline has several. */
+export function useFollows(): (session: Session, group: Group) => boolean {
+  const stagesOf = useStages()
+  return (session, group) => group.distance === distanceOf(session) && !stagesOf(session, group)
 }
 
 /** Gives the distance of a group in words: as the session, its own, or several; undefined where nothing is to be said besides the distance. */
 export function useDistanceText(): (session: Session, group: Group) => string | undefined {
   const t = useText()
   const { display } = useSettings()
-  const stagesOf = useStages()
+  const [stagesOf, several, follows] = [useStages(), useSeveralText(), useFollows()]
   return (session, group) => {
     const { distance } = group
-    const isStage = stagesOf(session, group) !== undefined
-    if (distance === undefined) return isStage && group.leftOpen?.includes('distance') ? t('setup.several') : undefined
-    const ofSession = distanceOf(session)
     const isAlone = session.groups.every((g) => g.id === group.id)
-    const key = distance === ofSession ? 'setup.asSession' : 'setup.onlyHere'
-    return isStage || isAlone ? undefined : t(key, { distance: shown('range', display, distance) })
+    if (distance === undefined || isAlone || stagesOf(session, group)) return several(session, group)
+    const key = follows(session, group) ? 'setup.asSession' : 'setup.onlyHere'
+    return t(key, { distance: shown('range', display, distance) })
   }
 }

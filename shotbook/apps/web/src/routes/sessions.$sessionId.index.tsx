@@ -1,28 +1,17 @@
 import { ActionIcon, Box, Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
-import { findById } from '@rangefoundry/range-catalog'
-import { type Display, GroupList, SessionResult, useText, VelocityStats } from '@rangefoundry/range-ui'
+import { type Display, GroupList, useText, VelocityStats } from '@rangefoundry/range-ui'
 import {
-  distanceOf,
   findSession,
   maxNameLength,
   readName,
   type Session,
-  type Group as ShotGroup,
   shownName,
   withField,
   withSession,
-  withSetup,
 } from '@rangefoundry/session-model'
-import {
-  cartridgeOpen,
-  groupTotal,
-  isOffFace,
-  type SessionStats,
-  sessionResults,
-  sessionStats,
-} from '@rangefoundry/session-stats'
+import { cartridgeOpen, groupTotal, isOffFace, type SessionStats, sessionStats } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { useAddGroup } from '../add-group.ts'
@@ -31,14 +20,15 @@ import { useTargetFaces } from '../catalog.ts'
 import { GroupNav } from '../GroupNav.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
+import { usePrint } from '../print.tsx'
 import { SessionActions } from '../SessionActions.tsx'
 import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
 import { SessionNote } from '../SessionNote.tsx'
+import { SessionScore } from '../SessionScore.tsx'
 import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { useSetupText } from '../setup-text.ts'
-import { useDistanceText, useStages } from '../stages.ts'
+import { useGroupText } from '../setup-text.ts'
 import { useSuggestions } from '../suggestions.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, PageHead } from '../ui.tsx'
@@ -146,10 +136,8 @@ function SessionTitle({
 }
 
 /** What the session is shot for, and its score. */
-function Result({ session, d }: { session: Session; d: Display }): ReactElement {
-  const { file, update } = useBook()
-  const records = useScoring()
-  const { faces, disciplines } = records
+function Result({ session }: { session: Session }): ReactElement {
+  const { update } = useBook()
   const setup: Omit<SetupBarProps, 'group'> = {
     session,
     ...useSuggestions()(session),
@@ -166,14 +154,7 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
         <SessionDiscipline {...setup} />
         <SessionDistance {...setup} />
       </Box>
-      {faces && disciplines && (
-        <SessionResult
-          of={sessionResults(file, session, records)}
-          display={d}
-          disciplineName={(id) => findById(disciplines, id)?.name ?? id}
-          faceName={(id) => findById(faces, id)?.name ?? id}
-        />
-      )}
+      <SessionScore session={session} />
     </SimpleGrid>
   )
 }
@@ -182,21 +163,14 @@ function Result({ session, d }: { session: Session; d: Display }): ReactElement 
 function Groups({ session, stats, d }: { session: Session; stats: SessionStats; d: Display }): ReactElement {
   const { file } = useBook()
   const scoring = useScoring()
-  const textOf = useSetupText()
-  const distanceText = useDistanceText()
-  const stagesOf = useStages()
-  // the distance of the session is said above the targets
-  const setupText = (g: ShotGroup) => {
-    if (stagesOf(session, g)) return textOf(g, undefined, distanceText(session, g))
-    return textOf(g.distance === distanceOf(session) ? withSetup(g, { distance: undefined }) : g)
-  }
+  const textOf = useGroupText()
   return (
     <GroupList
       session={session}
       stats={stats.groups}
       display={d}
       href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
-      setupText={setupText}
+      setupText={(g) => textOf(session, g)}
       score={(g) => groupTotal(g, scoring)}
       cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
       offFace={(g) => isOffFace(g, scoring)}
@@ -262,6 +236,7 @@ function SessionScreen(): ReactElement {
   // Mantine's `sm`, where the bottom bar goes
   const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false })
   const session = findSession(file, sessionId)
+  const print = usePrint(session && { session })
   if (!session) return <NotFound />
   const edit = (change: (s: Session) => Session) => update((f) => withSession(f, sessionId, change))
   const stats = sessionStats(session, undefined, faces)
@@ -278,7 +253,7 @@ function SessionScreen(): ReactElement {
               session={session}
               onRename={(name) => edit((s) => withField(s, 'name', name))}
             />
-            {phone && <SessionActions session={session} leave />}
+            {phone && <SessionActions session={session} leave print={print.action} />}
           </Group>
         }
         back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>}
@@ -287,7 +262,7 @@ function SessionScreen(): ReactElement {
             <>
               <PhotoWays many onStart={startPhoto} />
               {withoutPhoto}
-              <SessionActions session={session} leave />
+              <SessionActions session={session} leave print={print.action} />
             </>
           )
         }
@@ -296,7 +271,7 @@ function SessionScreen(): ReactElement {
       <div className="session-grid">
         <GroupNav session={session} />
         <Stack className="session-groups" gap="sm">
-          <Result session={session} d={display} />
+          <Result session={session} />
           <Title order={2} size="h4">
             {t('session.groups')}
           </Title>
@@ -312,6 +287,7 @@ function SessionScreen(): ReactElement {
       </div>
       {phone && <PhotoBar onStart={startPhoto} />}
       <UndoNotice undo={book} />
+      {print.sheet}
     </>
   )
 }
