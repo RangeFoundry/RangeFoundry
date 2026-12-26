@@ -119,11 +119,22 @@ const pairs: [string, string, Answer, string?][] = [
   ['issf-300m-rifle-prone', '6-mm-gt', 'allowed', '325, 328–330'],
   ['issf-300m-rifle-prone', '338-edge', 'no', '325, 328–330'],
   ['issf-25m-centre-fire-pistol', '327-federal-mag', 'no', '358'],
-  ['dsu-lel-2', '300-ham-r', 'no', '66–68, 74'],
   ['bdmp-dg-2', '277-sig-fury', 'no', '277'],
   ['bds-6181', '327-federal-mag', 'no', 'P 8, P 13'],
   ['bds-6481', '450-alaskan', 'no', 'P 8, P 13'],
   ['bds-6493', '460-rowland', 'no', 'P 8, P 13, P 23'],
+  // the DSU leaves out short cartridges, those with a case below 40 mm
+  ['dsu-lel-2', '300-ham-r', 'allowed', '66–68, 74'],
+  ['dsu-lel-2', '30-rem-ar', 'no', '66–68, 74'],
+  // the book asks for a case of the trade, or for one that SAAMI or C.I.P. lists
+  ['bds-3101', '22-creedmoor', 'allowed', 'L 11–12, L 15, L 32–33, L 77, L 86'],
+  ['nraa-300-m', '22-creedmoor', 'allowed', '77'],
+  // nobody has read what the national rules say on cases
+  ['nsf-200m-2x20', '6-mm-gt', 'limits', '12'],
+  // 5,56 x 45 only where the book names it beside 223 Rem.
+  ['icfra-australia-match-300m', '5-56-commercial', 'limits', '6–7'],
+  ['nraa-ftr', '5-56-commercial', 'limits', '64, 68–70'],
+  ['nraa-target-rifle', '5-56-commercial', 'no', '56–57, 73'],
   // other German books
   ['bsb-pistole-gk-1', '9-mm-luger', 'allowed', '41, 43, 146'],
   ['bsb-pistole-magnum-1', '6-35-browning', 'limits', '45, 47, 146'],
@@ -601,6 +612,20 @@ const answer = (rule: CartridgeRule | undefined, id: string): Answer | undefined
   return covers(rule, c) ? 'limits' : 'no'
 }
 
+// no factory case, none that SAAMI or C.I.P. lists, none C.I.P. gives a length for, a length that no Magnum needs
+it.each([
+  ['bds-3101', '6-5-tcu'],
+  ['nraa-300-m', '6-5-tcu'],
+  ['bdmp-sports-carbine-zg', '327-federal-mag'],
+  ['bds-3112', '22-creedmoor'],
+  ['bds-3113', '22-creedmoor'],
+  ['bds-4105', '33-sherman-mag'],
+])('%s with %s: nothing for it and nothing against it', (discipline, id) => {
+  const rule = rules.find((r) => r.disciplines.includes(discipline))
+  const cartridge = findById(cartridges, id)
+  expect(rule && cartridge && [covers(rule, cartridge), excludes(rule, cartridge)]).toEqual([false, false])
+})
+
 describe('what the rule books say', () => {
   it.each(pairs)('%s with %s: %s, page %s', (discipline, cartridge, expected, page) => {
     const rule = rules.find((r) => r.disciplines.includes(discipline))
@@ -625,22 +650,24 @@ describe('what the rule books say', () => {
   })
 
   it('allow no cartridge named above the last calibre of a range', () => {
-    const above = rules.filter(settles).flatMap((rule) => {
-      const id = rule.disciplines[0] ?? ''
-      return rule.any.flatMap((s) => {
-        if (!('kind' in s) || s.bullet?.max === undefined) return []
-        const text = lastOf[`${id} ${s.kind}`] ?? lastOf[id] ?? rule.calibre?.match(/\.?\d+(?:\.\d+)?/g)?.at(-1) ?? ''
-        const last = lasts[text]
-        if (!last) return [`${id}: no last calibre for "${text}"`]
-        return cartridges
-          .filter((c) => covers({ ...rule, any: [s] }, c) && !sameBullet.includes(c.id))
-          .filter(({ name }) => {
-            const { mm = 0, inch = 0 } = calibreOf(name)
-            return mm > last[0] || inch > last[1]
-          })
-          .map((c) => `${id} ${c.id}`)
+    const above = rules
+      .filter((r) => settles(r))
+      .flatMap((rule) => {
+        const id = rule.disciplines[0] ?? ''
+        return rule.any.flatMap((s) => {
+          if (!('kind' in s) || s.bullet?.max === undefined) return []
+          const text = lastOf[`${id} ${s.kind}`] ?? lastOf[id] ?? rule.calibre?.match(/\.?\d+(?:\.\d+)?/g)?.at(-1) ?? ''
+          const last = lasts[text]
+          if (!last) return [`${id}: no last calibre for "${text}"`]
+          return cartridges
+            .filter((c) => covers({ ...rule, any: [s] }, c) && !sameBullet.includes(c.id))
+            .filter(({ name }) => {
+              const { mm = 0, inch = 0 } = calibreOf(name)
+              return mm > last[0] || inch > last[1]
+            })
+            .map((c) => `${id} ${c.id}`)
+        })
       })
-    })
     expect(above).toEqual([])
   })
 })

@@ -18,7 +18,7 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 | Kind            | Records | File in `src/data`     | gzip     |
 | --------------- | ------- | ---------------------- | -------- |
 | Cartridges      | 661     | `cartridges.json`      | 36.6 KiB |
-| Cartridge rules | 575     | `cartridge-rules.json` | 29.3 KiB |
+| Cartridge rules | 577     | `cartridge-rules.json` | 29.9 KiB |
 | Target faces    | 295     | `target-faces.json`    | 62.6 KiB |
 | Disciplines     | 1886    | `disciplines.json`     | 56.0 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
@@ -46,6 +46,7 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - `objectionTo(rule, cartridge)` says what to tell the user where a rule that was read excludes it: `calibre` when the cartridge lies outside the stated calibre, else `cartridge`.
 - `disciplinesFor(cartridge, catalogue)` lists the disciplines that go with a cartridge and says for each whether the rules allow it. Those without a rule are left out, unless their name holds the cartridge.
 - Where a rule asks for certain guns (`original`, `converted` or `gun`), a cartridge with an `origin` goes with it only by name: those are mostly service and historic arms, and its size alone does not tell that they shoot it. Nothing is said against it.
+- `cases` on a rule says which cartridges with an `origin` go with it by their size: with `factory` no wildcat, with `listed` only those of SAAMI, with `cip` none, as the book goes by the tables of C.I.P. The rest go with it only by name, and their case length is not held against them. With `unread` nobody has read which cases the book asks for: those with an `origin` are not called allowed.
 - `fits` proposes cartridges, faces, disciplines or distances for what is already set, best first, each with its reason. A cartridge the chosen discipline covers keeps `rules` or `limits` as its reason, also when it was shot before.
 
 ## Change the data

@@ -189,6 +189,9 @@ export type CartridgeSelector =
 const ruleConditions = ['original', 'converted', 'gun', 'action', 'class', 'power', 'bullet'] as const
 export type RuleCondition = (typeof ruleConditions)[number]
 
+/** Which cartridges a rule lets in by their size alone, where not all: `factory` no wildcat, `listed` only what SAAMI or C.I.P. lists, `cip` only what C.I.P. lists. `unread`: nobody has read what the book says on cases, so what C.I.P. does not list is never called allowed. */
+const ruleCases = ['factory', 'listed', 'cip', 'unread'] as const
+
 /** The calibres disciplines are shot with. */
 export interface CartridgeRule {
   disciplines: string[]
@@ -199,6 +202,7 @@ export interface CartridgeRule {
   /** Empty where no cartridge is shot, only loose powder and ball. */
   any: CartridgeSelector[]
   conditions?: RuleCondition[]
+  cases?: (typeof ruleCases)[number]
   /** Where the limit was read, with the date of the book: the federation's own, or the ISSF rules where its event follows them. Without it nobody has read it in the book that applies. */
   read?: { edition: string; date: string; page: string }
 }
@@ -372,5 +376,6 @@ export const cartridgeRuleSchema: z.ZodType<CartridgeRule> = z.strictObject({
     ]),
   ),
   conditions: z.array(z.enum(ruleConditions)).min(1).exactOptional(),
+  cases: z.enum(ruleCases).exactOptional(),
   read: z.strictObject({ edition: text, date: z.string().regex(/^\d{4}(-\d\d){0,2}$/), page: text }).exactOptional(),
 })

@@ -16,6 +16,8 @@ import { withinStated } from './stated-calibre.ts'
 const inside = (v: Length | undefined, r: Range | undefined) =>
   r === undefined || (v !== undefined && v.value >= (r.min ?? 0) && v.value <= (r.max ?? Number.POSITIVE_INFINITY))
 
+const isOutside = (v: Length | undefined, r: Range | undefined) => v !== undefined && !inside(v, r)
+
 const matches = (c: Cartridge, s: CartridgeSelector): boolean =>
   'cartridges' in s
     ? s.cartridges.includes(c.id)
@@ -28,29 +30,39 @@ const matches = (c: Cartridge, s: CartridgeSelector): boolean =>
 const asksForGuns = ({ conditions = [] }: CartridgeRule) =>
   conditions.some((x) => x === 'original' || x === 'converted' || x === 'gun')
 
-/** Whether `c` is within the calibre limits; false also where a size they ask about is unknown, or where they ask for certain guns and only the size of a cartridge that C.I.P. does not list fits: nothing says that those guns shoot it. */
-export const covers = (rule: CartridgeRule, c: Cartridge): boolean =>
-  rule.any.some((s) => matches(c, s) && ('cartridges' in s || !c.origin || !asksForGuns(rule)))
+/** Whether the size of `c` is not enough, as C.I.P. does not list it and the rules ask for a case it is not. */
+const needsOtherCase = ({ cases }: CartridgeRule, { origin }: Cartridge): boolean => {
+  if (!origin || !cases || cases === 'unread') return false
+  if (cases === 'factory') return origin.by === 'wildcat'
+  return cases !== 'listed' || origin.by !== 'saami'
+}
 
-/** Whether a cartridge within the limits is allowed: they were read in a rule book and ask for nothing else. */
-export const settles = (rule: CartridgeRule): boolean => rule.read !== undefined && rule.conditions === undefined
+/** Whether `c` is within the calibre limits; false also where a size they ask about is unknown, and where only the size of a cartridge that C.I.P. does not list fits, but they ask for other cases or for certain guns: nothing says that those guns shoot it. */
+export const covers = (rule: CartridgeRule, c: Cartridge): boolean =>
+  rule.any.some(
+    (s) => matches(c, s) && ('cartridges' in s || !c.origin || !(asksForGuns(rule) || needsOtherCase(rule, c))),
+  )
+
+/** Whether `c`, or any cartridge, within the limits is allowed: they were read in a rule book and ask for nothing else. One C.I.P. does not list is not, where nobody has read which cases they ask for. */
+export const settles = (rule: CartridgeRule, c?: Cartridge): boolean =>
+  rule.read !== undefined && rule.conditions === undefined && !(c?.origin && rule.cases === 'unread')
 
 /** Whether the rules allow `c`. False also when they ask for more than a calibre, such as the original one of the gun, or were not read in a rule book. */
-export const allows = (rule: CartridgeRule, c: Cartridge): boolean => settles(rule) && covers(rule, c)
+export const allows = (rule: CartridgeRule, c: Cartridge): boolean => settles(rule, c) && covers(rule, c)
 
 /** Whether the rules name `c` itself, not only its size. */
 export const names = (rule: CartridgeRule, c: Cartridge): boolean =>
   rule.any.some((s) => 'cartridges' in s && s.cartridges.includes(c.id))
 
-/** Whether `c` is clearly none the rules ask for: not named, and left out by name, of another size or a pellet where they ask for cartridges. A cartridge of an allowed size but another kind is not judged. */
+/** Whether `c` is clearly none the rules ask for: not named, and left out by name, of another size or a pellet where they ask for cartridges. A cartridge of an allowed size but another kind is not judged, nor the length of a case where the rules ask for others. */
 export const excludes = (rule: CartridgeRule, c: Cartridge): boolean =>
   rule.any.every((s) =>
     'cartridges' in s
       ? !s.cartridges.includes(c.id)
       : s.except?.includes(c.id) ||
         (c.kind === 'air' && s.kind !== 'air') ||
-        (c.bulletDiameter !== undefined && !inside(c.bulletDiameter, s.bullet)) ||
-        (c.caseLength !== undefined && !inside(c.caseLength, s.case)),
+        isOutside(c.bulletDiameter, s.bullet) ||
+        (isOutside(c.caseLength, s.case) && !(c.kind === s.kind && needsOtherCase(rule, c))),
   )
 
 /**
@@ -63,9 +75,11 @@ export function objectionTo(rule: CartridgeRule, c: Cartridge): 'calibre' | 'car
   return rule.calibre === undefined || byName || withinStated(rule.calibre, c) ? 'cartridge' : 'calibre'
 }
 
-/** The cartridges within the limits of `rule`, common ones first. */
+/** The cartridges within the limits of `rule`, common ones first; none that it does not allow where it allows the others. */
 export const cartridgesOf = (rule: CartridgeRule, cartridges: readonly Cartridge[]): Cartridge[] =>
-  cartridges.filter((c) => covers(rule, c)).toSorted((a, b) => (a.common ?? 3) - (b.common ?? 3))
+  cartridges
+    .filter((c) => covers(rule, c) && settles(rule, c) === settles(rule))
+    .toSorted((a, b) => (a.common ?? 3) - (b.common ?? 3))
 
 /** A discipline a cartridge goes with. */
 export interface DisciplineFit {
@@ -110,7 +124,7 @@ export function disciplinesFor(
       const inName = naming.has(discipline)
       if (!rule && !inName) return []
       const named = inName || (rule !== undefined && names(rule, cartridge))
-      return [{ discipline, allowed: rule !== undefined && settles(rule), named, rule }]
+      return [{ discipline, allowed: rule !== undefined && settles(rule, cartridge), named, rule }]
     })
     .toSorted(
       (a, b) =>
