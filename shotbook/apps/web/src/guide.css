@@ -168,6 +168,8 @@
 /* a problem, with its answer under it */
 .guide-problem > summary {
   cursor: pointer;
+  /* or Safari cuts a notch into the focus ring where the arrow is turned */
+  overflow: clip;
 }
 
 /* Safari */
@@ -193,6 +195,10 @@
   .guide-steps > li,
   .guide-problem {
     break-inside: avoid;
+  }
+
+  .guide h2 {
+    break-after: avoid;
   }
 }
 
