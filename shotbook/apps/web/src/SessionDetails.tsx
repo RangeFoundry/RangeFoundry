@@ -19,11 +19,12 @@ import { SetupBar } from './SetupBar.tsx'
 import { useSettings } from './settings.tsx'
 import { useSetupMarks, useSetupText } from './setup-text.ts'
 import { useSuggestions } from './suggestions.ts'
+import type { Change } from './undo.tsx'
 import { useUnsaved } from './unsaved.ts'
 
 interface DetailsProps {
   session: Session
-  edit: (change: (s: Session) => Session) => void
+  edit: Change<Session>
 }
 
 /** When and where it was. */
@@ -38,7 +39,7 @@ function PlaceFields({ session, edit }: DetailsProps): ReactElement {
         onChange={(e) => {
           // the value, not the event: an edit may run after it, when its currentTarget is null
           const { value } = e.currentTarget
-          edit((s) => withField(s, 'place', value))
+          edit((s) => withField(s, 'place', value), { field: 'place' })
         }}
       />
     </>
@@ -49,10 +50,13 @@ function ConditionFields({ session, edit, setDraft }: DetailsProps & { setDraft:
   const { display } = useSettings()
   const conditions = session.conditions ?? {}
   const setCondition = <K extends keyof typeof conditions>(key: K, value: (typeof conditions)[K] | undefined) =>
-    edit((s) => {
-      const next = withField(s.conditions ?? {}, key, value)
-      return withField(s, 'conditions', Object.keys(next).length > 0 ? next : undefined)
-    })
+    edit(
+      (s) => {
+        const next = withField(s.conditions ?? {}, key, value)
+        return withField(s, 'conditions', Object.keys(next).length > 0 ? next : undefined)
+      },
+      { field: key },
+    )
   return (
     <>
       <TemperatureField

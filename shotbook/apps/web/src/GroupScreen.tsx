@@ -608,7 +608,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
             onChange={(text) => change((x) => withField(x, 'notes', text), { field: 'notes' })}
           />
           <Velocities group={group} stats={stats} edit={edit} notice={notice} />
-          <PlaceAndWeather session={session} edit={(next) => change(next, { field: 'place' })} />
+          <PlaceAndWeather session={session} edit={change} />
           {!isOpen && list}
           <AllValues
             {...{ stats, score, countsTenths: tenths }}
