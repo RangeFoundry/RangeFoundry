@@ -5,5 +5,4 @@ import { inchGapFailures } from './inch-figures.ts'
 it.each(['screen', 'page print'] as const)(
   'keeps every text a gap from the others and every angle text off its own arc (%s, in)',
   (medium) => expect(inchGapFailures(medium)).toEqual([]),
-  120_000,
 )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type FigureModel, figureModel } from '../src/cartridge/figure.ts'
+import { type FigureModel, figureModel, screenEm, screenWidth } from '../src/cartridge/figure.ts'
 import type { recordFigures } from '../src/cartridge/figures.ts'
 import { regions, regionText } from '../src/cartridge/regions.ts'
 import * as face from '../src/core/face.ts'
@@ -10,7 +10,7 @@ import { labelText } from '../src/core/text.ts'
 import type { Layout } from '../src/core/types.ts'
 import { lengthText, scaleLength } from '../src/core/units.ts'
 import { defined } from './defined.ts'
-import { inchFigures, inchGapFailures } from './inch-figures.ts'
+import { drawnFigures, inchGapFailures } from './inch-figures.ts'
 import { sheets } from './sheets.ts'
 
 // Labels in inches: the geometry stays in mm, only the length texts change.
@@ -126,6 +126,15 @@ function figureFailures(record: (typeof current)[number], f: Shown, em: number, 
   }
   return failures
 }
+
+/** Every figure with the text size and the width across in inches that its record gives it. */
+const inchFigures = drawnFigures.flatMap(({ record, shown }) => {
+  if (!shown.length) return []
+  const drawn = shown.map((f) => f.drawn)
+  const em = screenEm(drawn, 'in')
+  const across = Math.max(...drawn.map((d) => screenWidth(d, em, 'in')))
+  return shown.map((f) => ({ record, f, em, across }))
+})
 
 it('lays out every CIP figure in inches with its texts clear, inside the frame, at 11 px', () => {
   const failures: string[] = []
