@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'Na iPhonu nebo iPadu si dejte Shotbook na plochu.',
-      note: '**Safari může vaše střelby smazat, když Shotbook týden neotevřete.** U Shotbooku na ploše to nedělá. V Safari klepněte na „Sdílet“ a pak na „Přidat na plochu“. Tam je Shotbook na začátku prázdný, proto v něm otevřete svůj soubor.',
+      note: '**Safari může vaše střelby smazat, když Shotbook týden neotevřete.** U Shotbooku na ploše to nedělá. Otevřete Shotbook v Safari, klepněte na {install.action} nahoře (telefon se šipkou) nebo v části {nav.settings} a postupujte podle kroků. Na ploše je Shotbook na začátku prázdný, proto v něm otevřete svůj soubor.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

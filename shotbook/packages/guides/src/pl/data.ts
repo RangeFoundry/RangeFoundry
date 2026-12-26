@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'Na iPhonie lub iPadzie umieść Shotbook na ekranie głównym.',
-      note: '**Safari może usunąć Twoje treningi, jeśli nie zajrzysz przez tydzień.** Z Shotbookiem na ekranie głównym tego nie robi. W Safari stuknij „Udostępnij”, a potem „Do ekranu głównego”. Tam Shotbook jest na początku pusty, więc otwórz w nim swój plik.',
+      note: '**Safari może usunąć Twoje treningi, jeśli nie zajrzysz przez tydzień.** Z Shotbookiem na ekranie głównym tego nie robi. Otwórz Shotbook w Safari, stuknij {install.action} u góry (telefon ze strzałką) lub w sekcji {nav.settings} i wykonaj kolejne kroki. Na ekranie głównym Shotbook jest na początku pusty, więc otwórz w nim swój plik.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

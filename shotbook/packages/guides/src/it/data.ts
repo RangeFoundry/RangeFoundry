@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'Su iPhone o iPad, metti Shotbook nella schermata Home.',
-      note: '**Safari può eliminare le tue sessioni se non torni per una settimana.** Con Shotbook nella schermata Home non lo fa. In Safari tocca «Condividi», poi «Aggiungi alla schermata Home». Lì Shotbook all’inizio è vuoto, quindi apri il tuo file.',
+      note: '**Safari può eliminare le tue sessioni se non torni per una settimana.** Con Shotbook nella schermata Home non lo fa. Apri Shotbook in Safari, tocca {install.action} in alto (il telefono con la freccia) o in {nav.settings} e segui i passaggi. Nella schermata Home Shotbook all’inizio è vuoto, quindi apri lì il tuo file.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

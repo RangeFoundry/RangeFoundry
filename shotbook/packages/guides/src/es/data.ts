@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'En un iPhone o iPad, pon Shotbook en la pantalla de inicio.',
-      note: '**Safari puede eliminar tus sesiones si no entras en Shotbook durante una semana.** Con Shotbook en la pantalla de inicio no lo hace. En Safari, toca «Compartir» y después «Añadir a pantalla de inicio». Ahí Shotbook empieza vacío, así que abre en él tu archivo.',
+      note: '**Safari puede eliminar tus sesiones si no entras en Shotbook durante una semana.** Con Shotbook en la pantalla de inicio no lo hace. Abre Shotbook en Safari, toca {install.action} arriba (el teléfono con una flecha) o en {nav.settings} y sigue los pasos. En la pantalla de inicio, Shotbook empieza vacío, así que abre en él tu archivo.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

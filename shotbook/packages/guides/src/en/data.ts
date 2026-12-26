@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'On an iPhone or iPad, put Shotbook on the Home Screen.',
-      note: '**Safari can delete your sessions if you do not visit for a week.** It does not do this to Shotbook on the Home Screen. In Safari, tap Share, then Add to Home Screen. There, Shotbook starts empty, so open your file in it.',
+      note: '**Safari can delete your sessions if you do not visit for a week.** It does not do this to Shotbook on the Home Screen. Open Shotbook in Safari, tap {install.action} at the top (the phone with an arrow) or in {nav.settings}, and follow the steps. On the Home Screen, Shotbook starts empty, so open your file in it.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'Leg Shotbook auf dem iPhone oder iPad auf den Home-Bildschirm.',
-      note: '**Safari kann deine Sitzungen löschen, wenn du Shotbook eine Woche nicht besuchst.** Bei Shotbook auf dem Home-Bildschirm macht Safari das nicht. Tippe in Safari auf „Teilen“, dann auf „Zum Home-Bildschirm“. Dort ist Shotbook am Anfang leer, öffne also deine Datei darin.',
+      note: '**Safari kann deine Sitzungen löschen, wenn du Shotbook eine Woche nicht besuchst.** Bei Shotbook auf dem Home-Bildschirm macht Safari das nicht. Öffne Shotbook in Safari, tippe oben (das Telefon mit dem Pfeil) oder unter {nav.settings} auf {install.action} und folge den Schritten. Auf dem Home-Bildschirm ist Shotbook am Anfang leer, öffne also deine Datei darin.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

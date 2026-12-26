@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'På en iPhone eller iPad lägger du Shotbook på hemskärmen.',
-      note: '**Safari kan ta bort dina pass om du inte öppnar Shotbook på en vecka.** Det gör den inte med Shotbook på hemskärmen. I Safari trycker du på ”Dela” och sedan på ”Lägg till på hemskärmen”. Där är Shotbook tomt från början, så öppna din fil där.',
+      note: '**Safari kan ta bort dina pass om du inte öppnar Shotbook på en vecka.** Det gör den inte med Shotbook på hemskärmen. Öppna Shotbook i Safari, tryck på {install.action} högst upp (telefonen med en pil) eller under {nav.settings} och följ stegen. På hemskärmen är Shotbook tomt från början, så öppna din fil där.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],

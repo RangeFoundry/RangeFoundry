@@ -21,7 +21,7 @@ export const data: Guide = {
     },
     {
       text: 'Sur un iPhone ou un iPad, mettez Shotbook sur l’écran d’accueil.',
-      note: '**Safari peut supprimer vos séances si vous n’ouvrez pas Shotbook pendant une semaine.** Il ne le fait pas pour Shotbook sur l’écran d’accueil. Dans Safari, touchez « Partager », puis « Sur l’écran d’accueil ». Shotbook y est vide au début, alors ouvrez-y votre fichier.',
+      note: '**Safari peut supprimer vos séances si vous n’ouvrez pas Shotbook pendant une semaine.** Il ne le fait pas pour Shotbook sur l’écran d’accueil. Ouvrez Shotbook dans Safari, touchez {install.action} en haut (le téléphone avec une flèche) ou sous {nav.settings}, puis suivez les étapes. Sur l’écran d’accueil, Shotbook est vide au début, alors ouvrez-y votre fichier.',
       pictures: [{ name: 'homeScreen' }],
     },
   ],
