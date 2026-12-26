@@ -265,6 +265,32 @@ it('refuses a picked face when another of the faces fits the photo clearly bette
   expect(pickedScale(image, face, faces)?.face?.id).toBe(face.id)
 })
 
+it('takes no ring in the middle of the bulls for a hole, and keeps the shot in one of them', async () => {
+  const sheet = faceById('rfedeto-fclass-rimfire-100m')
+  const bulls = defined(sheet.bulls).map((b) => ({ x: b.x.value, y: b.y.value }))
+  const off = [0, 6, 12, 18].flatMap((i) => [
+    { x: defined(bulls[i]).x + 6, y: defined(bulls[i]).y + 27 },
+    { x: defined(bulls[i]).x - 16, y: defined(bulls[i]).y - 31 },
+  ])
+  const holes = [defined(bulls[3]), ...off]
+  const photo = render({
+    face: sheet,
+    bulls: true,
+    camera: { width: 1400, height: 1400, pxPerMm: 2.5, at: { x: 590, y: 180 } },
+    line: 0.4,
+    noise: 2,
+    blur: 1,
+    holes: holes.map((p) => ({ ...p, diameter: 5.2 })),
+    holeGrey: 40,
+  }).image
+  const target = defined(statedScale(photo, [sheet], { faces }))
+  const model = { manifest, run: await onnxRun(modelBytes) }
+  const { marks } = await detectHoles(photo, target, { holeDiameter: 0.0057, model })
+  const at = holes.map((p) => ({ x: p.x / 1000, y: p.y / 1000 }))
+  expect(matchHoles(marks, at, 0.0057).false).toBe(0)
+  expect(matchHoles(marks, at.slice(0, 1), 0.0057).matched).toBe(1)
+})
+
 it('keeps the scale, with no marks, when the holes are too small to search for', async () => {
   const blank = { width: 400, height: 400, data: new Uint8ClampedArray(400 * 400 * 4).fill(240) }
   const target = await detectTarget(blank, { faces, holeDiameter: 0.001 })

@@ -3,7 +3,7 @@ import { applyMatrix, type Ellipse, type FaceLength, type Matrix, mul3, type Poi
 import { MAYBE_BELOW } from './confidence-tier.ts'
 import { findFace } from './face-search.ts'
 import { type FaceLabel, type FlaggedRegion, type HoleProposal, HoleSizeError, searchArea } from './hole-detection.ts'
-import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother } from './hole-size.ts'
+import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother, isTooLarge } from './hole-size.ts'
 import type { RgbaImage } from './image.ts'
 import { holeDetector, type InferencePort, type ProposalRequest, type Proposals } from './inference-port.ts'
 import { learnedDetector, type RunModel, UntrainedScaleError } from './learned-detector.ts'
@@ -523,6 +523,43 @@ async function learnedHoles(
   }
 }
 
+/** A mark this near the centre of a bull, as a share of its diameter, may be the ring printed there; on drawn sheets those lie within 0.08. */
+const ON_CENTRE = 0.25
+
+/** What a search at `diameter` (m) `found` without the marks that are rings printed in the middle of the bulls of a sheet of several: those on a centre, larger than any bullet leaves and smaller than the black. */
+function withoutRings(
+  found: Proposals | undefined,
+  diameter: number,
+  { fit, stated }: { fit: FaceFit | undefined; stated: number | undefined },
+): Proposals | undefined {
+  const mm = 1000 * diameter
+  if (!found || !fit || !isTooLarge(diameter, stated) || !isAnother(mm, fit.face.blackDiameter.value)) return found
+  const bulls = bullCentres(fit)
+  if (bulls.length < 2) return found
+  const isHole = (p: Point) => {
+    const q = applyMatrix(fit.toFace, edge(p))
+    return bulls.every((b) => Math.hypot(q.x - b.x, q.y - b.y) > ON_CENTRE * mm)
+  }
+  return { ...found, proposals: found.proposals.filter(isHole), weak: found.weak?.filter(isHole) ?? [] }
+}
+
+type Search = (diameter: number) => Promise<Proposals | undefined>
+
+/** The size of the holes by `onWhole`, and the search that gave it: without the printed rings where these are most of the marks at that size. Any other size stands, as a true hole may lie on a centre. */
+async function measuredSize<F extends PrintedFace>(
+  long: number,
+  target: TargetScale<F>,
+  onWhole: Search,
+  stated: number | undefined,
+): Promise<{ seen?: HoleSize<F> | undefined; search: Search }> {
+  const seen = await holeSizeOn(long, target, onWhole, stated)
+  if (!seen) return { search: onWhole }
+  const search: Search = async (d) => withoutRings(await onWhole(d), d, { fit: target.fit, stated })
+  const [all, holes] = [await onWhole(seen.diameter), await search(seen.diameter)]
+  if (!all || !holes || holes.proposals.length >= all.proposals.length / 2) return { seen, search: onWhole }
+  return { seen: await holeSizeOn(long, target, search, stated), search }
+}
+
 /** The model's holes at the size it measures on the photo. A stated bullet's size comes first with a fitted face, where that clearly works, and also where the model sees too little to measure, or the size is `exact`: then a common one the photo supports better may take its place. Undefined when the model cannot see holes of that size. */
 async function sizedHoles<F extends PrintedFace>(
   { manifest, run }: HoleModel,
@@ -547,12 +584,12 @@ async function sizedHoles<F extends PrintedFace>(
   // the scale of a fitted face is good, and small holes among much print are hard to measure
   const first = stated !== undefined && (exact || target.fit) ? await holesAt(stated) : undefined
   const { width, height } = requestFor(fallbackHole).image
-  const measured = () => holeSizeOn(Math.max(width, height), target, onWhole, stated)
-  const seen = exact || clearlyWorks(first) ? undefined : await measured()
+  const measured = () => measuredSize(Math.max(width, height), target, onWhole, stated)
+  const { seen, search } = exact || clearlyWorks(first) ? { search: onWhole } : await measured()
   if (seen) return searchedAt(seen)
   if (stated === undefined) return searchedAt({ bullet: fallbackHole, diameter: fallbackHole, clear: false })
   const found = first ?? (await holesAt(stated))
-  const size = await holeSizeOf(stated, found, target, onWhole)
+  const size = await holeSizeOf(stated, found, target, search)
   return searchedAt(size, size.diameter === stated ? found : undefined)
 }
 
