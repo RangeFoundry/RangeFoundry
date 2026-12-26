@@ -60,19 +60,33 @@ const symbols = [
 const shotshellSymbols = ['g', 't', 'd', 'h', 'l1', 'l2', 'd2', 'alpha']
 
 /** Shoulders the sheet lists point by point beside its drawing, which the records lack: length from the head and diameter, mm. */
-const shoulders: Record<string, [number, number][]> = {
-  '5-mm-35-smc': [
-    [27.51, 11.6],
-    [27.99, 11.15],
-    [28.52, 10.62],
-    [29.03, 10.02],
-    [29.54, 9.23],
-    [30.05, 8.6],
-    [30.56, 7.73],
-    [31.06, 6.66],
-    [31.57, 5.97],
-    [31.72, 5.92],
-  ],
+const shoulders: Record<string, Record<'cartridge' | 'chamber', [number, number][]>> = {
+  '5-mm-35-smc': {
+    cartridge: [
+      [27.51, 11.6],
+      [27.99, 11.15],
+      [28.52, 10.62],
+      [29.03, 10.02],
+      [29.54, 9.23],
+      [30.05, 8.6],
+      [30.56, 7.73],
+      [31.06, 6.66],
+      [31.57, 5.97],
+      [31.72, 5.92],
+    ],
+    chamber: [
+      [27.51, 11.63],
+      [27.99, 11.15],
+      [28.52, 10.62],
+      [29.03, 10.02],
+      [29.54, 9.23],
+      [30.05, 8.6],
+      [30.56, 7.73],
+      [31.06, 6.66],
+      [31.57, 5.97],
+      [31.72, 5.95],
+    ],
+  },
 }
 
 /** Shot cartridges whose sheets draw an open, square mouth, though the case is longer than the chamber. */

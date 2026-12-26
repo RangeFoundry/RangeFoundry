@@ -193,7 +193,6 @@ it('draws every record with the reviewed notes', () => {
     ['cip-10-x-22-t-2004-09-27', 'cartridge', 'grooveAngle'],
     ['cip-10-x-22-t-2004-09-27', 'cartridge', 'shoulderPartial'],
     ['cip-10-x-22-t-2004-09-27', 'cartridge', 'closedFront'],
-    ['cip-10-x-22-t-2004-09-27', 'chamber', 'missing:R1'],
     ['cip-11-5-fk-2021-04-07', 'chamber', 'headBelowP1'],
     ['cip-12-7-x-70-500-sch-ler-2002-05-15', 'chamber', 'headBelowP1'],
     ['cip-17-libra-2002-05-15', 'cartridge', 'grooveAngle'],
@@ -213,7 +212,6 @@ it('draws every record with the reviewed notes', () => {
     ['cip-333-riml-n-e-2002-05-15', 'chamber', 'headBelowP1'],
     ['cip-35-gr-1994-06-01', 'cartridge', 'grooveAngle'],
     ['cip-35-gr-1994-06-01', 'cartridge', 'closedFront'],
-    ['cip-35-gr-1994-06-01', 'chamber', 'missing:R1'],
     ['cip-35-r-gr-1994-03-01', 'cartridge', 'closedFront'],
     ['cip-357-magnum-carb-2005-11-02', 'cartridge', 'missing:R1,R,P1,L3,H2'],
     ['cip-375-h-lderlin-2007-05-14', 'chamber', 'headBelowP1'],
@@ -267,7 +265,6 @@ it('draws every record with the reviewed notes', () => {
     ['cip-8-5-x-68-fanzoj-2012-05-30', 'chamber', 'headBelowP1'],
     ['cip-8-mm-gr-1994-03-01', 'cartridge', 'grooveAngle'],
     ['cip-8-mm-gr-1994-03-01', 'cartridge', 'closedFront'],
-    ['cip-8-mm-gr-1994-03-01', 'chamber', 'missing:R1'],
     ['cip-8-x-60-2011-05-25', 'chamber', 'headBelowP1'],
     ['cip-8-x-60-s-2006-09-19', 'chamber', 'headBelowP1'],
     ['cip-8-x-68-s-2006-09-19', 'chamber', 'headBelowP1'],
@@ -303,10 +300,12 @@ function droppedFailures(record: SpecRecord, side: Side, symbol: string) {
   )
     failures.push(`${id} without ${side} ${symbol}: no shoulderPartial`)
   const codes = both[1]
+  // a chamber without R1, R, R3 and E has no rim recess
   const chamberRim = ['E', 'R'].some((s) => find(dropped, 'chamber', s) !== undefined)
   if (
     !codes[0]?.startsWith('missing') &&
     !chamberRim &&
+    ['R1', 'R3'].some((s) => find(dropped, 'chamber', s) !== undefined) &&
     find(dropped, 'cartridge', 'R') !== undefined &&
     !codes.includes('cartridgeR')
   )
@@ -1079,16 +1078,16 @@ it('counts the drawn sides per table and bounds text size, scale and frame', () 
     return [defined(sorted[0]), defined(sorted[sorted.length - 1])].map((s) => [s.name, s[key]])
   }
   expect({ figures: sizes.length, tables }).toEqual({
-    figures: 588,
+    figures: 591,
     // chamber only: a closed front, or a cartridge without its base values; cartridge only: a chamber without them
     tables: {
       I: { both: 215 },
       II: { both: 144, chamber: 2 },
       III: { both: 39, cartridge: 1 },
-      IV: { both: 89, chamber: 6 },
+      IV: { both: 89, chamber: 7 },
       V: { both: 23, chamber: 6 },
       VII: { both: 55 },
-      IX: { chamber: 4 },
+      IX: { chamber: 6 },
       X: { both: 3 },
       XI: { cartridge: 1 },
     },

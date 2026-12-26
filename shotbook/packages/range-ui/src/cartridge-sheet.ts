@@ -7,7 +7,7 @@ export function drawable(c: Cartridge): {
   standard: string
   table?: string | undefined
   values: SpecValue[]
-  shoulder?: ShoulderCurve | undefined
+  shoulder?: Record<'cartridge' | 'chamber', ShoulderCurve> | undefined
 } {
   const { table, values = {}, lengths = {}, shoulder } = c.sheet ?? {}
   const own =

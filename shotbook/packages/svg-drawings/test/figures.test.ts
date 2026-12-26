@@ -15,6 +15,45 @@ describe('figures', () => {
     ])
   })
 
+  // points [radius, z] read from the C.I.P. sheets, in mm
+  it.each<[string, 'cartridge' | 'chamber', [number, number][]]>([
+    // the shoulder the sheet lists point by point, to H1 at L2
+    [
+      'cip-5-mm-35-smc-2009-05-05',
+      'cartridge',
+      [
+        [5.8, 27.51],
+        [5.575, 27.99],
+        [2.96, 31.72],
+        [2.975, 31.72],
+      ],
+    ],
+    // a groove without E ends at R + e
+    [
+      'cip-5-7-mm-ucc-voere-1996-06-06',
+      'cartridge',
+      [
+        [3.775, 2.6],
+        [3.775, 6],
+        [4.5, 6],
+      ],
+    ],
+    // R2 is the depth of a square recess, no bevel
+    [
+      'cip-405-win-2002-05-15',
+      'chamber',
+      [
+        [6.925, 0],
+        [6.925, 1.85],
+        [5.88, 1.85],
+      ],
+    ],
+  ])('draws %s, the %s, through the points of its sheet', (id, side, wanted) => {
+    const { p } = defined(recordFigures(record(id))[0]?.drawn.find((d) => d.side === side))
+    const points = p.points.map((point) => point.map((x) => Number(x.toFixed(4))))
+    expect(points).toEqual(expect.arrayContaining(wanted))
+  })
+
   it('names each Cal. 12 figure by the index of its variant', () => {
     const list = recordFigures(record('cip-12-2018-10-17'))
     expect(list.map((f) => f.id)).toEqual(Array.from({ length: 9 }, (_, k) => `cip-12-2018-10-17-drawing-${k}`))

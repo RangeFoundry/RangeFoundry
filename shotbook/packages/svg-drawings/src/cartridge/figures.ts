@@ -45,8 +45,8 @@ export function recordFigures(spec: {
   standard: string
   table?: string | undefined
   values: SpecValue[]
-  /** The cartridge's shoulder, where the sheet lists its points. */
-  shoulder?: ShoulderCurve | undefined
+  /** The shoulder of each side whose points the sheet lists. */
+  shoulder?: Partial<Record<Side, ShoulderCurve | undefined>> | undefined
 }): Figure[] {
   const cip = spec.standard === 'CIP'
   const shotshells = cip && spec.table === 'VII'
@@ -63,7 +63,7 @@ export function recordFigures(spec: {
         : drawable
           ? sideList.map((side) => ({
               side,
-              p: cipProfile(spec.values, side, spec.table, side === 'cartridge' ? spec.shoulder : undefined),
+              p: cipProfile(spec.values, side, spec.table, spec.shoulder?.[side]),
             }))
           : []
     ).map(({ side, p }) => ({

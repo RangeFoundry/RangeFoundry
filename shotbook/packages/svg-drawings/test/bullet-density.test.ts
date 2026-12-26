@@ -5,11 +5,12 @@ import { defined } from './defined.ts'
 const provenance = { sources: [{ title: 'fixture' }] }
 const q = (value: number) => ({ value })
 
-/** An invented .309 cast round nose of 115 gr: 7.45 g, 7.85 by 17.2 mm, more than its outline holds in lead. */
+/** An invented .309 cast bullet of 115 gr: 7.45 g, 7.85 by 17.2 mm, more than its outline to the stated meplat holds in lead. */
 const castRoundNose = {
   diameter: q(7.85),
   length: q(17.2),
   mass: q(7.45),
+  meplatDiameter: q(1),
   construction: { structure: 'cast', core: { material: 'lead-alloy' } },
   provenance,
 }

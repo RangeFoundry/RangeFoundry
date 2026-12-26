@@ -16,8 +16,8 @@ export interface CartridgeSheet {
   values: Record<string, number>
   /** The case lengths l of a shotshell sold in several, mm by name. */
   lengths?: Record<string, number>
-  /** The points of a curved shoulder, where the sheet lists them: length from the head and diameter, mm. */
-  shoulder?: [length: number, diameter: number][]
+  /** The points of a curved shoulder on each side, where the sheet lists them: length from the head and diameter, mm. */
+  shoulder?: Record<'cartridge' | 'chamber', [length: number, diameter: number][]>
   /** The front is closed or crimped past the case length, such as a shot cartridge's. */
   closedFront?: true
 }
@@ -212,7 +212,9 @@ export const cartridgeSchema: z.ZodType<Cartridge> = z.strictObject({
       table: text,
       values: z.record(text, z.number().nonnegative()),
       lengths: z.record(text, z.number().positive()).exactOptional(),
-      shoulder: z.array(z.tuple([z.number().positive(), z.number().positive()])).exactOptional(),
+      shoulder: z
+        .record(z.enum(['cartridge', 'chamber']), z.array(z.tuple([z.number().positive(), z.number().positive()])))
+        .exactOptional(),
       closedFront: z.literal(true).exactOptional(),
     })
     .exactOptional(),

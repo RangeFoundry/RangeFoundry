@@ -104,7 +104,7 @@ export function closedFront(values: SpecValue[]): Note | undefined {
  * Simplified half-section outline of one side of a CIP record: lengths draw, angles
  * check, and each disagreement becomes a note. Values with a variant are ignored.
  * The chamber recess ends at the chamber's own E, else its own R, else the cartridge R; it is
- * never narrower than P1. `curve` is the shoulder of a sheet that gives it point by point.
+ * never narrower than P1; a chamber that stores no recess (R1, R, R3 or E) has none. `curve` is the shoulder of a sheet that gives it point by point.
  */
 export function cipProfile(
   values: SpecValue[],
@@ -115,13 +115,19 @@ export function cipProfile(
   const find = (symbol: string, s: string = side) => storedValue(values, s, symbol)
   const v = (symbol: string) => find(symbol)?.value
   const E = v('E')
+  // 10 x 22 T, 35 GR and 8 mm GR: the sheet's chamber has no rim recess, its body starts at the head face
+  const plain =
+    side === 'chamber' &&
+    ['R1', 'R', 'R3', 'E'].every((s) => v(s) === undefined) &&
+    ['P1', 'L3', 'H2'].every((s) => v(s) !== undefined)
   const rim = side === 'chamber' ? (E ?? v('R') ?? find('R', 'cartridge')?.value) : v('R')
-  const missing = baseSymbols.filter((s) => (s === 'R' ? rim : v(s)) === undefined)
+  const missing = plain ? [] : baseSymbols.filter((s) => (s === 'R' ? rim : v(s)) === undefined)
   if (missing.length) return { missing }
-  const R = rim as number
+  const R = plain ? 0 : (rim as number)
   const d = draft(side, find)
   const groove = grooveDepth(d, R, table)
-  headProfile(d, R, table)
+  if (plain) d.points.push([0, 0])
+  else headProfile(d, R, table)
   const zP1 = grooveAndBelt(d, R, groove, table)
   const { points, marks } = d
   const [P1, L3] = stored(v, 'P1', 'L3')
@@ -410,10 +416,7 @@ function noteShoulderPartial({ v, note, name }: Draft, zP1: number) {
   )
 }
 
-/**
- * From P2 at L1 to H1 at L2 with its fillets r1 and r2, where all four are stored and in order;
- * whether it is drawn. A case without a shoulder bends once, at H1 (L2) into a neck.
- */
+/** From P2 at L1 to H1 at L2 with its fillets r1 and r2, where all four are stored and in order; whether it is drawn. A case without a shoulder bends once, at H1 (L2) into a neck. */
 function shoulderProfile(d: Draft, zP1: number, curve?: ShoulderCurve) {
   const { v, note, name } = d
   const [P1, L3, H2] = stored(v, 'P1', 'L3', 'H2')

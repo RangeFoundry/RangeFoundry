@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { bulletDimensions } from '../src/bullet/index.ts'
 import { lengthText } from '../src/core/units.ts'
 import {
   assumedBoatTailAngle,
@@ -662,13 +663,55 @@ describe('seat', () => {
   })
 })
 
+describe('a bullet whose nose is not known', () => {
+  // Missouri 357148S, a 9.59 g wadcutter 1 mm out of a 38 Special case, L3 29.34 mm
+  const wadcutter = defined(
+    bulletDimensions({
+      manufacturer: 'missouri-bullet',
+      diameter: { value: 9.068 },
+      length: { value: 14.71 },
+      mass: { value: 9.59 },
+    }),
+  )
+
+  it('is drawn as a cylinder without a point, all of the front assumed', () => {
+    const o = bulletOutline(wadcutter)
+    if ('reason' in o) throw new Error(o.reason)
+    expect(o.noseUnknown).toBe(true)
+    expect(o.points.slice(-2)).toEqual([
+      [4.534, 14.71],
+      [0, 14.71],
+    ])
+    expect(o.notes.join(' ')).toContain('Nose shape not known')
+  })
+
+  it('keeps the point where it is too small by less than 2 %, the volume within its bounds', () => {
+    const plain = bulletOutline({ ...wadcutter, leastVolume: undefined })
+    if ('reason' in plain) throw new Error(plain.reason)
+    const bullet = { ...wadcutter, leastVolume: plain.volume * 1.01 }
+    expect(bulletOutline(bullet)).toMatchObject({ noseUnknown: false })
+    const i = intrusion({ bullet, caseLength: 29.34, coal: 29.34, lengthSource: 'measured' })
+    expect(i.low).toBeLessThanOrEqual(i.volume.value)
+  })
+
+  it('takes from the least volume its mass allows to the full cylinder below the mouth', () => {
+    const i = intrusion({ bullet: wadcutter, caseLength: 29.34, coal: 30.34, lengthSource: 'measured' })
+    expect(i.low).toBeCloseTo(0.781, 3)
+    expect(i.high).toBeCloseTo(0.885, 3)
+  })
+})
+
 describe('coalRange', () => {
-  it('runs from a quarter of the bullet seated to past L6 and the leade contact', () => {
+  it('runs from flush with the mouth to past L6 and the leade contact, the base inside the case', () => {
     const [lo, hi] = coalRange(chamber, boatTail, 75.3)
-    expect(lo).toBeCloseTo(Math.floor((51.18 + 0.25 * 32.69) * 10) / 10, 9)
+    expect(lo).toBe(51.1)
     expect(hi).toBeGreaterThan(75.3)
     const [, plain] = coalRange(chamber, flat)
     expect(plain).toBeGreaterThan(71.12)
+    expect(coalRange(chamber, { diameter: 7.8, length: 10 })[1]).toBe(61.18)
+    expect(coalRange(chamber, { diameter: 7.8, length: 60 })[0]).toBe(60)
+    // 7,62 Nagant: the bullet sits inside the case
+    expect(coalRange({ caseLength: 38.8, cartridgeL6: 37.3 }, { diameter: 7.82, length: 16.5 })[0]).toBe(37.3)
   })
 })
 

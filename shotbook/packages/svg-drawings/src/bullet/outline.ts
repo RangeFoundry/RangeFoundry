@@ -47,6 +47,8 @@ export interface BulletDimensions {
    * its radial depth.
    */
   cannelure?: { start: number; width: number; depth?: number | undefined } | undefined
+  /** The least volume the bullet's mass can take, mm³ (`leastBulletVolume`): an assumed nose that leaves less is not drawn. */
+  leastVolume?: number | undefined
 }
 
 /** Why input cannot form an outline, and the record paths of the fields involved. */
@@ -90,6 +92,8 @@ export interface Outline {
   cavity?: { radius: number; depth: number; typed: boolean }
   noseLength: number
   noseAssumed: boolean
+  /** The mass does not fit the assumed nose: the front is a cylinder that stands for a nose of unknown shape. */
+  noseUnknown: boolean
   /** Shank length between the boat tail and the nose, mm. */
   bearingLength: number
   /** Volume of revolution, mm³, less the cavity. */
@@ -178,8 +182,22 @@ export function bulletOutline(
   return 'reason' in o ? { reason: o.reason(inUnit(unit)), fields: o.fields } : o
 }
 
-/** The outline of `bulletOutline` with its notes in `length`, or a refusal not yet written in a length unit. */
+/** The outline of `bulletOutline` with its notes in `length`, or a refusal not yet written in a length unit: with a cylinder for the front where the volume left by an assumed nose is too small for the mass. */
 function outlineOf(b: BulletDimensions, given: 'sourced' | 'entered', length: LengthText): Outline | Refused {
+  const o = drawOutline(b, given, length, false)
+  if ('reason' in o || b.meplatDiameter !== undefined || b.leastVolume === undefined) return o
+  const assumedNose = o.approximate.some(([, z]) => z === b.length)
+  // the density of a bullet's alloy is not known closer than about 2 %
+  return assumedNose && o.volume * 1.02 < b.leastVolume ? drawOutline(b, given, length, true) : o
+}
+
+/** The outline with the nose of the given or assumed form, or as a cylinder (`noseUnknown`). */
+function drawOutline(
+  b: BulletDimensions,
+  given: 'sourced' | 'entered',
+  length: LengthText,
+  noseUnknown: boolean,
+): Outline | Refused {
   const { diameter: d, length: L } = b
   if (!(d > 0) || !(L > 0))
     return fail(
@@ -188,12 +206,12 @@ function outlineOf(b: BulletDimensions, given: 'sourced' | 'entered', length: Le
       ...(L > 0 ? [] : ['length']),
     )
   const notes: Note[] = []
-  const front = noseFront(b, given, notes)
+  const front = noseFront(b, given, notes, noseUnknown)
   if ('reason' in front) return front
   const { base, n, nTag, z0, m, mTag, curve, noseTag } = front
   const tip = tipSplit(b, n, noseTag, notes)
   if (tip && 'reason' in tip) return tip
-  const mouth = hollowPointMouth(b, m, given, notes)
+  const mouth = hollowPointMouth(b, noseUnknown ? 0 : m, given, notes)
   if ('reason' in mouth) return mouth
   const groove = cannelureGeometry(b, base.t, z0, notes)
   if (groove && 'reason' in groove) return groove
@@ -220,6 +238,7 @@ function outlineOf(b: BulletDimensions, given: 'sourced' | 'entered', length: Le
     tip,
     n,
     nTag,
+    noseUnknown,
     bearingLength: z0 - base.t,
     L,
     notes: notes.map((n) => (typeof n === 'string' ? n : n(length))),
@@ -227,7 +246,7 @@ function outlineOf(b: BulletDimensions, given: 'sourced' | 'entered', length: Le
 }
 
 /** The base, nose length, meplat and nose curve of a bullet: everything up to the tip and the groove. */
-function noseFront(b: BulletDimensions, given: 'sourced' | 'entered', notes: Note[]) {
+function noseFront(b: BulletDimensions, given: 'sourced' | 'entered', notes: Note[], noseUnknown: boolean) {
   const base = baseGeometry(b, given, notes)
   if ('reason' in base) return base
   const nose = noseLengthOf(b, base, notes)
@@ -235,13 +254,20 @@ function noseFront(b: BulletDimensions, given: 'sourced' | 'entered', notes: Not
   const { n, nTag } = nose
   const form = b.ogive?.form
   if (form !== undefined && !forms.has(form)) return fail(`Unknown nose form ${form}.`, 'ogive.form')
+  const z0 = b.length - n
+  if (noseUnknown) {
+    notes.push('Nose shape not known: a pointed nose is too small for the mass, so the front is a dashed cylinder.')
+    const a = b.diameter / 2
+    const curve: NoseCurve = { rAt: () => a, zs: [b.length], extra: [], formTag: 'approximate' }
+    return { base, n, nTag, z0, m: a, mTag: 'approximate' as const, curve, noseTag: 'approximate' as const }
+  }
   const meplat = meplatRadius(b, given, notes)
   if ('reason' in meplat) return meplat
   const { m, mTag } = meplat
   const curve = noseCurve(b, n, m, notes)
   if ('reason' in curve) return curve
   const noseTag = worst(nTag, mTag, curve.formTag)
-  return { base, n, nTag, z0: b.length - n, m, mTag, curve, noseTag }
+  return { base, n, nTag, z0, m, mTag, curve, noseTag }
 }
 
 /** The nose sample z values with their tags: the curve's, its extra ones and the tip start. */
@@ -259,6 +285,7 @@ function closeOutline(
     tip,
     n,
     nTag,
+    noseUnknown,
     bearingLength,
     L,
     notes,
@@ -267,6 +294,7 @@ function closeOutline(
     tip: { tipStart: number; tag: Tag } | undefined
     n: number
     nTag: Tag
+    noseUnknown: boolean
     bearingLength: number
     L: number
     notes: string[]
@@ -293,6 +321,7 @@ function closeOutline(
     }),
     noseLength: n,
     noseAssumed: nTag === 'approximate',
+    noseUnknown,
     bearingLength,
     volume: revolutionVolume(points, L),
     area,
@@ -598,6 +627,7 @@ function meplatRadius(
   }
   const share = form === 'flat-nose' ? 0.6 : flatTips.has(tipType) ? 0.15 : 0
   if (share) notes.push(`The meplat is assumed: ${share} d.`)
+  else if (form !== 'round-nose') notes.push('The record has no meplat: the sharp point is assumed.')
   return { m: (share * d) / 2, mTag: 'approximate' }
 }
 
@@ -721,21 +751,23 @@ function noseCurve(b: BulletDimensions, n: number, m: number, notes: Note[]): No
   const refusal = ogiveInputRefusal(radius, ratio, fromRadius)
   if (refusal) return refusal
   const q = ratio ?? fromRadius
-  if (form === 'round-nose' || form === 'flat-nose') {
-    if (q !== undefined) notes.push(`A ${form} reads no ogive radius or Rt/R.`)
+  if ((form === 'round-nose' || form === 'flat-nose') && q !== undefined)
+    notes.push(`A ${form} reads no ogive radius or Rt/R.`)
+  const zSteps = Array.from({ length: steps }, (_, j) => z0 + (n * (j + 1)) / steps)
+  const cone = (z: number) => a - (k * (z - z0)) / n
+  if (form === 'flat-nose') return { rAt: cone, zs: zSteps, extra: [], formTag: 'derived' }
+  if (form === 'round-nose')
     return {
       rAt: (z) => m + k * Math.sqrt(Math.max(1 - ((z - z0) / n) ** 2, 0)),
       zs: Array.from({ length: steps }, (_, j) => z0 + n * Math.sin(((j + 1) * Math.PI) / 2 / steps)),
       extra: [],
       formTag: 'derived',
     }
-  }
   const ogive = ogiveRatio(form, q, { n, k, rt }, notes)
   if ('reason' in ogive) return ogive
   const { used, formTag } = ogive
-  const zSteps = Array.from({ length: steps }, (_, j) => z0 + (n * (j + 1)) / steps)
   // a vanishing Rt/R is the cone; a secant circle of radius near 1e12 mm loses precision
-  if (used < 1e-6) return { rAt: (z) => a - (k * (z - z0)) / n, zs: zSteps, extra: [], formTag }
+  if (used < 1e-6) return { rAt: cone, zs: zSteps, extra: [], formTag }
   // circle of radius R through the shank end and the meplat edge, center on the axis side
   const R = rt / used
   if (form === 'hybrid') return hybridNose({ L, a, z0, m, rt, R }, zSteps, formTag, notes)
@@ -845,8 +877,11 @@ interface Parts {
   mouthTag: Tag
 }
 
-/** Adds a point with its tag and whether the edge reaching it is approximate. */
-type AddPoint = (p: SectionPoint, tag: Tag, approx: boolean) => void
+/** How the edge reaching a point is stroked: approximate, known, or not at all. */
+type Edge = boolean | 'open'
+
+/** Adds a point with its tag and the edge reaching it. */
+type AddPoint = (p: SectionPoint, tag: Tag, approx: Edge) => void
 
 /** A cavity's wall runs down from its apex to the base face: the profile starts on the axis at the apex. */
 function addBottom({ given, cavity }: Parts, add: AddPoint) {
@@ -890,18 +925,24 @@ function addNose({ L, z0, noseTag, samples, rAt, m, mTag }: Parts, add: AddPoint
   }
 }
 
-/** The hollow-point mouth and the meplat's center on the meplat line. */
+/** The rim up to a hollow-point mouth, which stays open, and the meplat's center on the meplat line. */
 function addMeplat({ L, given, m, mTag, mouth, mouthTag }: Parts, add: AddPoint) {
-  if (mouth > 0 && mouth < m) add([mouth, L], mouthTag, mTag === 'approximate' || mouthTag === 'approximate')
-  if (m > 0) add([0, L], given, mTag === 'approximate')
+  if (mouth > 0 && mouth < m) add([mouth, L], mouthTag, mTag === 'approximate')
+  if (m > 0) add([0, L], given, mouth > 0 ? 'open' : mTag === 'approximate')
 }
 
 /** Stroked runs of the points: consecutive edges of the same kind share one run. */
-function strokedRuns(points: SectionPoint[], edges: boolean[]) {
+function strokedRuns(points: SectionPoint[], edges: Edge[]) {
   const segments: Outline['segments'] = []
+  let open = false
   for (const [k, [prev, p]] of pairs(points).entries()) {
     const approximate = edges[k + 1] ?? false
-    const last = segments[segments.length - 1]
+    if (approximate === 'open') {
+      open = true
+      continue
+    }
+    const last = open ? undefined : segments[segments.length - 1]
+    open = false
     if (last && last.approximate === approximate) last.points.push(p)
     else segments.push({ points: [prev, p], approximate })
   }
@@ -914,7 +955,7 @@ function assemblePoints(parts: Parts) {
   const { t } = base
   const points: SectionPoint[] = []
   const tags: Tag[] = []
-  const edges: boolean[] = []
+  const edges: Edge[] = []
   const add: AddPoint = (p, tag, approx) => {
     points.push(p)
     tags.push(tag)
@@ -983,8 +1024,10 @@ export function cavityVolumeBracket(b: BulletDimensions, cut: number): { low: nu
   const o = bulletOutline(b)
   if ('reason' in o || !o.cavity || o.cavity.typed || !(cut > 0)) return
   const r = o.cavity.radius
+  // the depth must not change which front is drawn
+  const front = { ...b, leastVolume: o.noseUnknown ? Number.POSITIVE_INFINITY : undefined }
   const below = (depth: number) => {
-    const at = bulletOutline({ ...b, base: { ...b.base, cavityDepth: depth } })
+    const at = bulletOutline({ ...front, base: { ...b.base, cavityDepth: depth } })
     return 'reason' in at ? undefined : revolutionVolume(at.points, Math.min(cut, b.length))
   }
   // the deepest depth up to the bracket's end whose outline holds: bisection from the assumed depth

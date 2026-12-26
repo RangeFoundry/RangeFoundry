@@ -1,5 +1,6 @@
 import type { Dimension, Profile, RadiusMark } from '../core/types.ts'
 import type { LengthUnit } from '../core/units.ts'
+import { leastBulletVolume, type MassFields } from './material.ts'
 import { type BaseType, type BulletDimensions, bulletOutline, type Outline, type Refusal } from './outline.ts'
 
 /** A stored quantity: the value in the stored unit and the text as printed. */
@@ -9,7 +10,7 @@ interface StoredQuantity {
 }
 
 /** The bullet record fields the drawing reads. */
-export interface BulletValues {
+export interface BulletValues extends MassFields {
   diameter?: StoredQuantity | undefined
   length?: StoredQuantity | undefined
   noseLength?: StoredQuantity | undefined
@@ -113,6 +114,7 @@ export function bulletDimensions(r: BulletValues): BulletDimensions | undefined 
   const ogive = r.ogive && ogiveDimensions(r.ogive)
   const cannelure = r.cannelure && cannelureDimensions(r.cannelure)
   const tip = r.tip && tipDimensions(r.tip)
+  const leastVolume = leastBulletVolume(r)
   return {
     diameter: r.diameter.value,
     length: r.length.value,
@@ -124,6 +126,7 @@ export function bulletDimensions(r: BulletValues): BulletDimensions | undefined 
     ...(ogive && { ogive }),
     ...(cannelure && { cannelure }),
     ...(tip && { tip }),
+    ...(leastVolume !== undefined && { leastVolume }),
   }
 }
 
@@ -166,7 +169,7 @@ export function bulletProfile(
   const undimensioned = undimensionedFields(shape, [...dimensions, ...radii])
   const edges = [
     ...(t > 0 ? [t] : []),
-    ...(z0 > t && z0 < L ? [z0] : []),
+    ...(z0 > t && z0 < L && !o.noseAssumed ? [z0] : []),
     ...(groove ? [groove.start, groove.start + groove.width] : []),
     ...(o.tipStart === undefined ? [] : [o.tipStart]),
   ].sort((x, y) => x - y)
@@ -318,7 +321,13 @@ function ogiveRadii(shape: BulletDimensions, o: Outline, sourced: (field: string
     ['R', shape.ogive?.radius, 0.5],
     ['Rt/R', shape.ogive?.radiusRatio, 0.75],
   ] as const) {
-    if (value === undefined || round || !sourced(symbol === 'R' ? 'ogive.radius' : 'ogive.radiusRatio')) continue
+    if (
+      value === undefined ||
+      round ||
+      o.noseUnknown ||
+      !sourced(symbol === 'R' ? 'ogive.radius' : 'ogive.radiusRatio')
+    )
+      continue
     const corner = nosePoint(share)
     if (corner) radii.push({ kind: 'radius', symbol, value, stored: { symbol, value }, corner })
   }

@@ -9,7 +9,7 @@ export interface SpecRecord {
   standard: string
   table?: string | undefined
   values: (SpecValue & { side?: Side })[]
-  shoulder?: ShoulderCurve
+  shoulder?: Partial<Record<Side, ShoulderCurve>>
 }
 
 const file = new URL('fixtures/cip-records.json', import.meta.url)
