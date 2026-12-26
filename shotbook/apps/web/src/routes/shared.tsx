@@ -2,7 +2,7 @@
 import { Button, Group, Image, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { useText } from '@rangefoundry/range-ui'
-import { newId, newSession, shownName } from '@rangefoundry/session-model'
+import { newestFirst, newId, newSession, shownName } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useState } from 'react'
 import { useBook } from '../book.tsx'
@@ -113,8 +113,7 @@ function Shared(): ReactElement {
         <DiscardPhoto />
       </Group>
       <Stack gap="sm">
-        {file.sessions
-          .toSorted((a, b) => b.date.localeCompare(a.date))
+        {newestFirst(file)
           .map((s) => ({ s, title: [shownName(s), dayText(s.date, display.language)].filter(Boolean).join(', ') }))
           .map(({ s, title }) => (
             <Paper key={s.id} withBorder p="sm" component="section" aria-label={title}>

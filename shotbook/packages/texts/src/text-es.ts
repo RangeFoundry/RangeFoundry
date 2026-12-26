@@ -727,7 +727,7 @@ export const es: Texts = {
     'Las fotos no se han eliminado. Inténtalo de nuevo o elimina los datos de este sitio en el navegador.',
   'settings.privacy': 'Tus sesiones se quedan en este dispositivo hasta que las guardes en un archivo.',
   'settings.licence':
-    'Shotbook by RangeFoundry. Copyright de los colaboradores de RangeFoundry. Licencia: AGPL-3.0-or-later. Datos del catálogo: CC BY-SA 4.0.',
+    'Shotbook by RangeFoundry. Copyright de los colaboradores de RangeFoundry. Licencia: AGPL-3.0-or-later.',
   'licences.title': 'Todas las licencias',
   'licences.info': 'Abajo están las licencias de todo lo que contiene esta app, en inglés.',
   'licences.notLoaded': 'No se han podido cargar las licencias. Comprueba la conexión y recarga la app.',

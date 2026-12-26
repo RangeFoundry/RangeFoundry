@@ -310,6 +310,18 @@ describe('whole rings or tenths', () => {
     // a second discipline whose shots have no score yet: the first is not the score of the session
     expect(totalOf(tenths, { ...tenths, disciplineId: 'uits-c103p', shots: [] })).toBeUndefined()
   })
+
+  it('add up to the tenth, where the sum in binary lies a hair below it', () => {
+    // 10.1 + 10.2 is 20.299999999999997
+    const [low, high] = [2.1, 1.9].map((x) => [{ x: mm(x), y: mm(0) }])
+    const tenths = { ...group, disciplineId: 'issf-10m-air-rifle' }
+    const groups = [
+      { ...tenths, shots: low ?? [] },
+      { ...tenths, shots: high ?? [] },
+    ] as const
+    expect(groups.map((g) => groupTotal(g, catalogue)?.tenths)).toEqual([10.1, 10.2])
+    expect(totalOf(...groups)?.tenths).toBe(20.3)
+  })
 })
 
 /** The groups on each side, and the rows of their points. */
