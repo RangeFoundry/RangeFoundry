@@ -5,6 +5,7 @@ import { findById } from '@rangefoundry/range-catalog'
 import { type PhotoMark, PhotoView, useText } from '@rangefoundry/range-ui'
 import { farthestTyped, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
+import { addEnglish, enScale } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { useTargetFaces } from '../catalog.ts'
 import { FacePicker } from '../SetupBar.tsx'
@@ -12,6 +13,8 @@ import { UnitField } from '../ui.tsx'
 import type { OpenedPhoto } from './protocol.ts'
 import type { PhotoState } from './use-photo.ts'
 import { Veil } from './Veil.tsx'
+
+addEnglish(enScale)
 
 /** The points in the order they are tapped. */
 const steps = [

@@ -1,10 +1,13 @@
 import { SimpleGrid, Table } from '@mantine/core'
 import { type FaceRing, type Federation, isOwnFace, type TargetFace } from '@rangefoundry/range-catalog'
+import { addEnglish, enFace } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
 import { type Display, scoreText, shown, shownPair } from './format.ts'
 import { ExternalLink, Facts, type RecordLink } from './RecordParts.tsx'
 import { TargetView } from './TargetView.tsx'
 import { useText } from './text.ts'
+
+addEnglish(enFace)
 
 type Zone = Pick<FaceRing, 'diameter' | 'height'>
 
