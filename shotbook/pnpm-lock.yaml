@@ -225,9 +225,6 @@ catalogs:
     idb:
       specifier: 8.0.4
       version: 8.0.4
-    onnxruntime-web:
-      specifier: 1.31.1
-      version: 1.31.1
     oxlint:
       specifier: 1.98.0
       version: 1.98.0
@@ -420,9 +417,6 @@ importers:
       dayjs:
         specifier: 'catalog:'
         version: 1.11.23
-      onnxruntime-web:
-        specifier: 'catalog:'
-        version: 1.31.1
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -1001,7 +995,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(vitest@5.1.2)
       onnxruntime-web:
-        specifier: 'catalog:'
+        specifier: 1.31.1
         version: 1.31.1
       oxlint:
         specifier: 'catalog:'

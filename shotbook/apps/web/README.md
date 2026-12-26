@@ -64,7 +64,7 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 
 - Installing and working offline need https or localhost.
 - The build writes `sw.js` from `service-worker.js` with the list of its files. A new version takes over at the next start.
-- The search runtime (14.8 MB) and the hole model (0.8 MB) are not in that list. They load when a photo entry first opens, or in the background in the installed app. They have a cache of their own, so an app update does not load them again.
+- The hole model (0.8 MB) and the engine that runs it (9 kB) are not in that list. They load when a photo entry first opens, or in the background in the installed app. They have a cache of their own, so an app update does not load them again.
 - A search waits 10 seconds for the model. Then a simpler search answers, and the screen says so.
 
 **Touch**
@@ -84,7 +84,6 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 **Licenses**
 
 - The build stops when a package it ships has no license text or one that does not go with the AGPL. [`license-notices`](../../packages/license-notices/README.md#when-it-stops-the-build) says what to do.
-- An update of `onnxruntime-web` always stops it, until somebody has checked what is inside the new version.
 - `pnpm run dev` writes no `licenses.txt`, so the screen says there that it did not load.
 
 ## Pictures

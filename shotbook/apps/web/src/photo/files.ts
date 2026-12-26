@@ -1,6 +1,6 @@
-/** The hole model and its runtime: where they are, and where they are kept on the device. */
+/** The hole model and the engine that runs it: where they are, and where they are kept on the device. */
 import modelUrl from '@rangefoundry/target-recognition/model/hole-model-0.2.0.onnx?url'
-import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
+import wasmUrl from '@rangefoundry/target-recognition/model/hole-net.wasm?url'
 
 export { modelUrl, wasmUrl }
 

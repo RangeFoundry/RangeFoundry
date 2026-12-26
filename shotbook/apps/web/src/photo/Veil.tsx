@@ -1,11 +1,17 @@
 /** The sign on the photo that it is being opened or searched. */
 import { Group, Loader, Text } from '@mantine/core'
+import { formatNumber } from '@rangefoundry/locale-format'
 import { useText } from '@rangefoundry/range-ui'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useEffect, useState } from 'react'
 import type { PhotoState } from './use-photo.ts'
 
-/** The hole model and its runtime, MB. */
-export const modelMb = 16
+/** The size of the hole model and its engine, MB. */
+export const modelMb = (t: Translate): string => formatNumber(0.8, 1, t.language)
+
+/** How far the download of the hole model is, from the MB so far. */
+export const downloadText = (t: Translate, mb: number): string =>
+  t('photo.downloading', { done: formatNumber(mb, 1, t.language), mb: modelMb(t) })
 
 /** After this long, ms, the app says that the search takes a while. */
 const slowAfter = 8000
@@ -30,10 +36,7 @@ export function Veil({ p }: { p: PhotoState }): ReactElement | null {
   const { downloaded } = p.model
   if (!p.busy) return null
   // a search with a scale set by hand does not wait for the model
-  const searches =
-    downloaded === undefined || p.busy === 'scaling'
-      ? t('photo.searching')
-      : t('photo.downloading', { done: downloaded, mb: modelMb })
+  const searches = downloaded === undefined || p.busy === 'scaling' ? t('photo.searching') : downloadText(t, downloaded)
   return (
     <div className="photo-veil" aria-hidden="true">
       <div>

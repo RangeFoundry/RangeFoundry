@@ -1,5 +1,5 @@
 name: shotbook
-# Install, lint, typecheck, tests, knip, spelling and the reference check of shotbook/; the app's bundle budget,
+# Install, lint, typecheck, tests, knip, spelling and the reference check of shotbook/; the engine of the hole model built again; the app's bundle budget,
 # and its Playwright runs on a phone and a desktop size, in parallel parts. The target-recognition tests run in three
 # parallel parts; a pull request that changes neither target-recognition, a package it depends on nor a shared file skips them.
 # `all checks` is the one check main requires. It must report on every pull request, so pull_request has no path filter:
@@ -18,6 +18,9 @@ env:
   # bump the checksum with the version
   TYPOS_VERSION: 1.53.0
   TYPOS_SHA256: e9f7ad767336661a22b4977e929bdb8fef3d3d1ddb630e0cace651058e762681
+  # the version scripts/engine.sh of target-recognition asks for; the checksum is of its wheel for x86_64 Linux on PyPI
+  ZIG_VERSION: 0.17.1
+  ZIG_SHA256: ea6cc5d87b033cf0aedfbc8f9549a908cae6c50ac31f1698188fa48a74524b54
 defaults:
   run:
     working-directory: shotbook
@@ -54,6 +57,12 @@ jobs:
           echo "$TYPOS_SHA256  $RUNNER_TEMP/typos.tar.gz" | sha256sum --check
           tar --extract --gzip --file "$RUNNER_TEMP/typos.tar.gz" --directory "$RUNNER_TEMP" ./typos
           "$RUNNER_TEMP/typos"
+      - name: The engine of the hole model is what its source gives
+        run: |
+          echo "ziglang==$ZIG_VERSION --hash=sha256:$ZIG_SHA256" > "$RUNNER_TEMP/zig.txt"
+          pip install --quiet --no-deps --only-binary :all: --require-hashes --target "$RUNNER_TEMP/zig" --requirement "$RUNNER_TEMP/zig.txt"
+          PATH="$RUNNER_TEMP/zig/ziglang:$PATH" pnpm --filter @rangefoundry/target-recognition run engine
+          git diff --exit-code -- packages/target-recognition/model
       - name: Bundle size (first screen JavaScript at most 235 kB gzip)
         run: pnpm --filter @rangefoundry/shotbook run size
 
