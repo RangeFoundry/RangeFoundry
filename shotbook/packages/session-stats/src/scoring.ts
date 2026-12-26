@@ -72,7 +72,7 @@ export const sameRings = (a: Pick<ScoredFace, 'rings'>, b: Pick<ScoredFace, 'rin
 /**
  * The event the group's discipline shoots on `face`, and `face` with it. Where the discipline names only another face with
  * the same rings, that one's event counts on `face`: a group keeps its face when the catalogue learns of the right one.
- * With other rings, the discipline names the face among its `earlier` targets.
+ * With other rings or another sheet, the discipline names the face among its `earlier` targets.
  */
 function eventOf(
   { disciplineId }: Group,
@@ -84,6 +84,14 @@ function eventOf(
   const named = on(face.id) ? face : faces.find((f) => on(f.id) && sameRings(f, face))
   const id = named && on(named.id)?.eventId
   return named && id !== undefined ? { id, face: { ...face, events: named.events } } : undefined
+}
+
+/** `face`; where it is an `earlier` one of the discipline that stood for a face with the same rings, on the sheet of that one. */
+function onItsSheet(face: ScoredFace, { disciplineId = '' }: Group, r: ScoringRecords): ScoredFace {
+  const discipline = findById(r.disciplines ?? [], disciplineId)
+  if (!discipline?.earlier?.some((t) => t.faceId === face.id)) return face
+  const meant = r.faces?.find((f) => discipline.targets.some((t) => t.faceId === f.id) && sameRings(f, face))
+  return meant ? { ...face, paper: meant.paper } : face
 }
 
 /**
@@ -128,7 +136,9 @@ export function scoreOf(group: Group, r: ScoringRecords): GroupScoreResult | und
   if (!face || group.shots.length === 0) return undefined
   const chosen = eventOf(group, face, r)
   const bullet = bulletOf(group, r)
-  return chosen ? groupScore(group, chosen.face, { event: chosen.id, bullet }) : scoreByDistance(group, face, bullet)
+  return chosen
+    ? groupScore(group, onItsSheet(chosen.face, group, r), { event: chosen.id, bullet })
+    : scoreByDistance(group, face, bullet)
 }
 
 /** The statistics of `group`, each shot from its bull of the face once the faces load. */

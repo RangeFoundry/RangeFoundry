@@ -19,7 +19,7 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 | --------------- | ------- | ---------------------- | -------- |
 | Cartridges      | 573     | `cartridges.json`      | 31.2 KiB |
 | Cartridge rules | 575     | `cartridge-rules.json` | 29.3 KiB |
-| Target faces    | 294     | `target-faces.json`    | 62.4 KiB |
+| Target faces    | 295     | `target-faces.json`    | 62.6 KiB |
 | Disciplines     | 1886    | `disciplines.json`     | 56.0 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
 
@@ -53,7 +53,7 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - **Everything else:** by hand, from the rule books. Do not run `extract` for the other kinds: it would undo corrections.
 - A cartridge rule names the edition, date and pages it was read from in `read`. That is the federation's own book, or the ISSF rules where the federation shoots an ISSF event by them; `rule` names which. Without `read`, nobody has read the limit in the book that applies.
 - The faces with `bds-z` in their id were compared with the BDS target book (Sporthandbuch, part Z, 27 June 2025, edited 30 June 2025), pages Z-2, Z-4, Z-6, Z-8, Z-9 and Z-18 to Z-21: the number in the id is the page. A `fill` of `white` in the black is a light centre the book draws. Which event uses Z9 is in its appendix 1 (page Z-22) and in the rules of 30 June 2026, handguns K 3.04 and K 4.04 and long guns L 7.04.
-- No id goes away: saved sessions point to it. When a discipline moves to another face, the old face keeps the event, and where the rings differ the discipline names the old target in `earlier`, so that a saved group keeps its score.
+- No id goes away: saved sessions point to it. When a discipline moves to another face, the old face keeps the event, and where the rings or the sheet differ the discipline names the old target in `earlier`, so that a saved group keeps its score.
 - A discipline with `hidden` is not offered when choosing. It stood for several disciplines at once, which now have their own entries. A session that has it still shows it.
 - `tenths` on a discipline means that its rule book counts tenths. Without it whole rings count, also where the book does not settle it. `decimal` on a face only means that tenths can be worked out there.
 - A `rule` of `cover` on a ring or the inner ten: it counts only where the hole covers it. An inner ten without a `rule` is read as the event reads the rings.
@@ -71,7 +71,7 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - On those sheets small sighters with fewer rings than the bulls for score are left out. Shots count from the first bull of the record: do not change its place.
 - `oneOfSeveral`: the sheet has more targets, but we found no sure source for where they are. The face is one of them, and the app asks for a group for each.
 - `marks` are printed shapes that score nothing. The white lines of the rapid fire faces have their size from the rules, and end at the edge of the black as in the pictures (ISSF 6.3.4.4, page 198; CSS 1.3.8 and figure 1; USAS 6.3.4.4, pages 202 and 203; DSB Sportordnung 2027, part 0, page 67). The white inside the square of `era-d-scheibe-11-fzf-300m` was measured on the drawing (ERA-Sportordnung 8.11), as was its place.
-- The black of `knsa-militair-pistool` and `knsa-service-pistol-kk` ends about 1 cm before the edge of the sheet (KNSA part VI, pages 106 and 107); the sheet cuts ring 6 of the first.
+- The black of `knsa-militair-pistool` and `knsa-service-pistol-kk` ends about 1 cm before the edge of the sheet (KNSA part VI, pages 106 and 107); the sheet cuts ring 6 of the first. `ssv-ordonnanz-25m-pistole` has the same rings on a larger sheet: the black alone is 45 x 76 cm, with about 1 cm of white around it (SR 512.311, annex 2, no. 5, page 33).
 - `dcra-tr-long-range`: a hit on the rest of the target counts 1, less a border of one inch (DCRA rules 2024, tables A and B, pages 9 and 10).
 - Dimensions without a name of their own are in `sheet.values` under their C.I.P. symbol. 18 cartridges have only a name, and the two air gun pellets only a diameter.
 
