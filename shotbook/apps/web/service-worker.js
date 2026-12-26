@@ -8,11 +8,20 @@ const cacheName = `shotbook-app-${version}`
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(cacheName)
-      // from the server, not the browser's own cache: that may still hold the start page of an older version
-      .then((cache) => cache.addAll(files.map((f) => new Request(f, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(cacheName)
+      const missing = []
+      for (const file of files) {
+        // the names in assets/ hold a hash of the content: what an older version or the page loaded is not loaded again
+        const hashed = file.startsWith('assets/')
+        const kept = hashed && (await caches.match(file, { ignoreVary: true }))
+        if (kept) await cache.put(file, kept)
+        // the others from the server, not the browser's own cache: that may still hold the start page of an older version
+        else missing.push(new Request(file, { cache: hashed ? 'default' : 'reload' }))
+      }
+      await cache.addAll(missing)
+      await self.skipWaiting()
+    })(),
   )
 })
 

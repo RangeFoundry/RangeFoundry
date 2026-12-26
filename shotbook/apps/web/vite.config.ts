@@ -144,9 +144,28 @@ export default defineConfig(({ mode }) => {
     // relative asset paths: the app runs from any folder of a static host
     base: './',
     // the budget is checked on gzip size by scripts/size.ts, not on this raw-size warning
-    build: { chunkSizeWarningLimit: 1000, manifest: true },
+    build: {
+      chunkSizeWarningLimit: 1000,
+      manifest: true,
+      rolldownOptions: {
+        output: {
+          // files of their own: in the entry, every update of the app would load them again
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /\/node_modules\/(?:react|react-dom|scheduler)\// },
+              { name: 'router', test: /\/node_modules\/@tanstack\// },
+            ],
+          },
+        },
+      },
+    },
     plugins: [
-      tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+      tanstackRouter({
+        target: 'react',
+        autoCodeSplitting: true,
+        // the first screen comes with the entry: as a chunk of its own it was asked for only once the entry ran
+        codeSplittingOptions: { splitBehavior: ({ routeId }) => (routeId === '/sessions/' ? [] : undefined) },
+      }),
       react(),
       readerPartsFirst(),
       licenses(),

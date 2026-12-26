@@ -66,10 +66,18 @@ export function chiSquareSurvival(x: number, df: number): number {
   return Math.exp(-z + a * Math.log(z) - (lnGammaPlusOne(a) - Math.log(a))) * h
 }
 
+/** The quantiles worked out so far: all groups of as many shots ask for the same ones. */
+const known = new Map<string, number>()
+
 /** The `x` with `chiSquareCdf(x, df) = p`, p in (0, 1), by bisection. */
 export function chiSquareQuantile(p: number, df: number): number {
   need(p > 0 && p < 1, { code: 'probabilityOutsideUnit', params: {} })
+  const key = `${p} ${df}`
+  const before = known.get(key)
+  if (before !== undefined) return before
   let hi = df + 10 * Math.sqrt(df) + 50
   while (chiSquareCdf(hi, df) < p) hi *= 2
-  return bisect((x) => chiSquareCdf(x, df) < p, [0, hi], 200, true)
+  const x = bisect((at) => chiSquareCdf(at, df) < p, [0, hi], 200, true)
+  known.set(key, x)
+  return x
 }

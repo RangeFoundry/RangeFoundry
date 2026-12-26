@@ -113,7 +113,9 @@ const Cards = memo(function Cards(props: {
       actions: (s: Session) => parts && parts !== 'failed' && <parts.SessionActions session={s} />,
     }
   }, [file, display, faces, disciplines, cartridges, hasCartridge, parts])
-  return <SessionList sessions={sessions} found={found} months={months} {...card} />
+  // each part of the catalogue that loads draws all cards anew: between what the user does, and once for several parts
+  const late = useDeferredValue(card)
+  return <SessionList sessions={sessions} found={found} months={months} {...late} />
 })
 
 /** The sessions with a search over them once there are many. */

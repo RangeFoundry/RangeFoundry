@@ -298,8 +298,7 @@ function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace
   }
 }
 
-/** Statistics of `group`, without angles when it has no distance; intervals at `confidenceLevel` (two-sided, default 0.95); on a `face` with several bulls each shot counts from the bull it belongs to, and sighting shots do not count. One that cannot be worked out is `failed`, so that it does not take the others with it. */
-export function groupStats(group: Group, confidenceLevel = 0.95, face: Pick<ScoringFace, 'bulls'> = {}): GroupStats {
+function freshStats(group: Group, confidenceLevel: number, face: Pick<ScoringFace, 'bulls'>): GroupStats {
   try {
     return workedOut(group, confidenceLevel, face)
   } catch (error) {
@@ -317,6 +316,24 @@ export function groupStats(group: Group, confidenceLevel = 0.95, face: Pick<Scor
       failed: true,
     }
   }
+}
+
+interface Known {
+  level: number
+  bulls: ScoringFace['bulls']
+  stats: GroupStats
+}
+
+// kept by group, which is never changed but replaced: the list of sessions asks again at each part of the catalogue that loads
+const known = new WeakMap<Group, Known>()
+
+/** Statistics of `group`, without angles when it has no distance; intervals at `confidenceLevel` (two-sided, default 0.95); on a `face` with several bulls each shot counts from the bull it belongs to, and sighting shots do not count. One that cannot be worked out is `failed`, so that it does not take the others with it. */
+export function groupStats(group: Group, confidenceLevel = 0.95, face: Pick<ScoringFace, 'bulls'> = {}): GroupStats {
+  const last = known.get(group)
+  if (last && last.level === confidenceLevel && last.bulls === face.bulls) return last.stats
+  const stats = freshStats(group, confidenceLevel, face)
+  known.set(group, { level: confidenceLevel, bulls: face.bulls, stats })
+  return stats
 }
 
 /** Faces the groups may be on; only their bulls are read. */

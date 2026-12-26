@@ -79,7 +79,8 @@ function eventOf(
   face: ScoredFace,
   { faces = [], disciplines = [] }: ScoringRecords,
 ): { id: string; face: ScoredFace } | undefined {
-  const targets = disciplines.flatMap((d) => (d.id === disciplineId ? [...d.targets, ...(d.earlier ?? [])] : []))
+  const discipline = disciplines.find((d) => d.id === disciplineId)
+  const targets = discipline ? [...discipline.targets, ...(discipline.earlier ?? [])] : []
   const on = (id: string) => targets.find((t) => t.faceId === id)
   const named = on(face.id) ? face : faces.find((f) => on(f.id) && sameRings(f, face))
   const id = named && on(named.id)?.eventId

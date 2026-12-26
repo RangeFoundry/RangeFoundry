@@ -114,3 +114,13 @@ test('with broken texts the app says so in English and saves the sessions', asyn
   await page.getByRole('button', { name: 'Reload the app' }).click()
   await expect(page.getByRole('heading', { name: 'Sitzungen', level: 1 })).toBeVisible()
 })
+
+test('a file of the first screen that does not load leaves a word and a way to reload', async ({ page }) => {
+  await page.route('**/assets/PhotoWays-*.js', (route) => route.abort())
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Shotbook does not work right now' })).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.unroute('**/assets/PhotoWays-*.js')
+  await page.getByRole('button', { name: 'Reload the app' }).click()
+  await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
+})
