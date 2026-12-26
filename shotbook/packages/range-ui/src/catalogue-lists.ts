@@ -176,8 +176,10 @@ export function faceList(
       [
         f.detail,
         `${t('library.rings')}: ${f.rings.length}`,
-        `${t('library.black')}: ${shown('length', display, f.blackDiameter.value / 1000)}`,
-      ].join(' · '),
+        f.blackDiameter.value > 0 && `${t('library.black')}: ${shown('length', display, f.blackDiameter.value / 1000)}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
   }
 }
 

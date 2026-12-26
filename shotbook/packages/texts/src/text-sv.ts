@@ -560,6 +560,7 @@ export const sv: Texts = {
   'face.unknown': 'Den här tavlan finns inte i katalogen.',
   'face.own': 'Egen tavla',
   'face.yours': 'Egna tavlor',
+  'face.several': 'Arket har flera tavlor. Ange varje tavla som en egen träffbild.',
   'face.add': 'Lägg till egen tavla',
   'face.edit': 'Ändra tavlan',
   'face.edit.note':

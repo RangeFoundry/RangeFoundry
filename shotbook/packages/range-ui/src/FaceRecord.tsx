@@ -57,6 +57,7 @@ export function FaceRecord(props: {
   const pair = (a: number, b: number) => shownPair('length', display, a / 1000, b / 1000)
   const by = federation ? link('federations', federation) : face.federation
   const { blackDiameter: black, blackHeight, paper, bulls } = face
+  const blackSize = blackHeight ? pair(black.value, blackHeight.value) : shown('length', display, black.value / 1000)
   return (
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
       <TargetView label={t('library.faceNamed', { name: face.name })} display={display} face={face} />
@@ -65,10 +66,8 @@ export function FaceRecord(props: {
           label={face.name}
           facts={[
             [t('library.federation'), isOwnFace(face) ? undefined : by],
-            [
-              t('library.black'),
-              blackHeight ? pair(black.value, blackHeight.value) : shown('length', display, black.value / 1000),
-            ],
+            // some targets have only lines
+            [t('library.black'), black.value > 0 ? blackSize : undefined],
             [t('face.sheet'), paper && pair(paper.width.value, paper.height.value)],
             [t('face.bulls'), bulls?.length],
             [t('library.scoring'), face.decimal ? t('face.tenths') : undefined],

@@ -611,6 +611,7 @@ export const pl: Texts = {
   'face.unknown': 'Tej tarczy nie ma w katalogu.',
   'face.own': 'Własna tarcza',
   'face.yours': 'Własne tarcze',
+  'face.several': 'Na tym arkuszu jest kilka tarcz. Wprowadź każdą tarczę jako osobną grupę.',
   'face.add': 'Dodaj własną tarczę',
   'face.edit': 'Edytuj tarczę',
   'face.edit.note':

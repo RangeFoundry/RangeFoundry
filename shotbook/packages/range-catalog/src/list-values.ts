@@ -13,7 +13,7 @@ export function ignitionOf({ kind, sheet }: Cartridge): 'rimfire' | 'centrefire'
 export const ringShapes = ({ rings }: TargetFace): ('round' | 'oval' | 'rectangular')[] => [
   ...new Set(
     rings.map((r) => {
-      if (r.shape === 'square') return 'rectangular'
+      if (r.shape === 'square' || r.shape === 'arch') return 'rectangular'
       return r.height ? 'oval' : 'round'
     }),
   ),

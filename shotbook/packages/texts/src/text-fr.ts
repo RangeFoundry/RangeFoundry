@@ -573,6 +573,7 @@ export const fr: Texts = {
   'face.unknown': 'Cette cible n’est pas dans le catalogue.',
   'face.own': 'Votre propre cible',
   'face.yours': 'Vos propres cibles',
+  'face.several': 'Cette feuille porte plusieurs cibles. Saisissez chaque cible comme un groupement à part.',
   'face.add': 'Ajouter votre propre cible',
   'face.edit': 'Modifier la cible',
   'face.edit.note':

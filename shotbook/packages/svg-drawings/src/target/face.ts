@@ -16,21 +16,32 @@ export interface FaceRing {
   value: number
   diameter: FaceLength
   height?: FaceLength
-  shape?: 'circle' | 'square' | 'stadium'
+  shape?: 'circle' | 'square' | 'stadium' | 'arch'
   fill?: FaceColour
   line?: FaceColour
+}
+
+/** A printed shape that scores nothing, such as an aiming mark: a disc, or a rectangle; `x` and `y` are its centre from the point shots count from. */
+export interface FaceMark {
+  x: FaceLength
+  y: FaceLength
+  width: FaceLength
+  height?: FaceLength
+  shape?: 'square'
+  fill: FaceColour
 }
 
 /** What a drawing needs of a target face: rings from the largest in, the black, the bull centres and the paper. */
 export interface PrintedFace {
   rings: readonly FaceRing[]
-  innerTen?: { diameter: FaceLength; height?: FaceLength }
+  innerTen?: { diameter: FaceLength; height?: FaceLength; fill?: 'white' }
   blackDiameter: FaceLength
   blackHeight?: FaceLength
   blackShape?: 'square'
   /** The centre of the black above that of the rings; negative below. */
   blackY?: FaceLength
   bulls?: readonly { x: FaceLength; y: FaceLength }[]
+  marks?: readonly FaceMark[]
   /** The sheet; `x` and `y` are its middle, default 0. */
   paper?: { width: FaceLength; height: FaceLength; x?: FaceLength; y?: FaceLength }
 }
@@ -78,7 +89,7 @@ export function printOf(face: PrintedFace): Area {
   const { blackDiameter: black, blackHeight = black, blackY, paper } = face
   const outer = face.rings[0]?.diameter.value ?? 0
   const height = face.rings[0]?.height?.value ?? outer
-  const isTarget = face.rings[0]?.shape === 'square' && !face.bulls && outer >= (paper?.width.value ?? 0)
+  const isTarget = /square|arch/.test(face.rings[0]?.shape ?? '') && !face.bulls && outer >= (paper?.width.value ?? 0)
   const margin = isTarget ? 1 : 1.08
   const [left, right, low, high] = extentOf(face)
   const centre = { cx: (left + right) / 2, cy: (low + high) / 2 }
@@ -98,9 +109,17 @@ function bullArea(face: PrintedFace, { index, centre }: Bull): Area {
   return { w: side, h: side, cx: x, cy: y }
 }
 
-/** The sheet: the paper, or the print where the rules give no paper size. */
+/** `area` made wide enough for the marks beside the rings, with a margin like theirs. */
+function withMarks({ w, h, cx, cy }: Area, marks: readonly FaceMark[]): Area {
+  const reach = marks.map((m) => [m.x.value, m.width.value * 0.54] as const)
+  const left = Math.min(cx - w / 2, ...reach.map(([x, r]) => x - r))
+  const right = Math.max(cx + w / 2, ...reach.map(([x, r]) => x + r))
+  return { w: right - left, h, cx: (left + right) / 2, cy }
+}
+
+/** The sheet: the paper, or the print with its marks where the rules give no paper size. */
 export function sheetOf(face: PrintedFace): Area {
-  if (!face.paper) return printOf(face)
+  if (!face.paper) return face.marks ? withMarks(printOf(face), face.marks) : printOf(face)
   const { width, height, x, y } = face.paper
   return { w: width.value, h: height.value, cx: x?.value ?? 0, cy: y?.value ?? 0 }
 }
@@ -129,19 +148,23 @@ export function viewOf(area: Area | undefined, points: readonly Point[], fit: bo
   return viewAt({ w: side, h: side })
 }
 
-/** A shape of a bull around its centre, mm: an ellipse, or a rectangle when `corner`, the radius of its corners, is given. It is a filled zone or a line. */
+/** A shape of a bull around its centre, mm: an ellipse, a rectangle when `corner`, the radius of its corners, is given, or an `arch`, whose top is a half circle. It is a filled zone or a line. */
 export interface BullShape extends Size {
   key: string
   corner?: number
-  /** Its centre above that of the bull; only the black has one. */
+  arch?: true
+  /** Its centre beside that of the bull; only a mark has one. */
+  x?: number
+  /** Its centre above that of the bull; only the black and a mark have one. */
   y?: number
   fill?: FaceColour
   line?: FaceColour
 }
 
-/** The size and shape of a ring: a circle, an oval or stadium (with a height), or a square. */
+/** The size and shape of a ring: a circle, an oval or stadium (with a height), a square or an arch. */
 function outlineOf({ diameter, height = diameter, shape }: Pick<FaceRing, 'diameter' | 'height' | 'shape'>) {
   const [w, h] = [diameter.value, height.value]
+  if (shape === 'arch') return { w, h, arch: true as const }
   if (shape === 'stadium') return { w, h, corner: Math.min(w, h) / 2 }
   return shape === 'square' ? { w, h, corner: 0 } : { w, h }
 }
@@ -163,8 +186,13 @@ export function bullShapes(face: PrintedFace): BullShape[] {
     const around = rings[i - 1]?.fill ?? (inBlack && r.diameter.value <= black.value ? 'black' : 'white')
     return r.line ?? (around === 'white' ? 'black' : 'white')
   }
-  const lines: FaceRing[] = [...rings, ...(innerTen ? [{ value: 11, ...innerTen, ...oval }] : [])]
-  const zones = rings.flatMap((r) => (r.fill ? [{ key: `f${r.value}`, ...outlineOf(r), fill: r.fill }] : []))
+  // the inner ten is printed like the last ring; a white one on the black has a dark edge
+  const line = innerTen?.fill ? 'black' : rings.at(-1)?.line
+  const lines: FaceRing[] = [
+    ...rings,
+    ...(innerTen ? [{ value: 11, ...innerTen, ...oval, ...(line && { line }) }] : []),
+  ]
+  const zones = lines.flatMap((r) => (r.fill ? [{ key: `f${r.value}`, ...outlineOf(r), fill: r.fill }] : []))
   const around = zones.filter((z) => z.w > black.value)
   return [
     ...around,
@@ -175,3 +203,13 @@ export function bullShapes(face: PrintedFace): BullShape[] {
     ...lines.map((r, i) => ({ key: `l${r.value}`, ...outlineOf(r), line: lineOf(r, i) })),
   ]
 }
+
+/** What the face shows beside its bulls, painted after them, around the point shots count from. */
+export const markShapes = ({ marks = [] }: PrintedFace): BullShape[] =>
+  marks.map((m, i) => ({
+    key: `m${i}`,
+    ...outlineOf({ ...m, diameter: m.width }),
+    x: m.x.value,
+    y: m.y.value,
+    fill: m.fill,
+  }))

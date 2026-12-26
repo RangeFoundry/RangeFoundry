@@ -19,8 +19,8 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 | --------------- | ------- | ---------------------- | -------- |
 | Cartridges      | 573     | `cartridges.json`      | 31.2 KiB |
 | Cartridge rules | 569     | `cartridge-rules.json` | 28.9 KiB |
-| Target faces    | 293     | `target-faces.json`    | 59.6 KiB |
-| Disciplines     | 1841    | `disciplines.json`     | 55.1 KiB |
+| Target faces    | 293     | `target-faces.json`    | 61.5 KiB |
+| Disciplines     | 1841    | `disciplines.json`     | 55.0 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
 
 Each file loads when it is first asked for. Lengths are in mm, not SI.
@@ -63,6 +63,11 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - `bds-z2-50m-zf` and `bds-z21-25m-buechse`: the places of the bulls were measured from the sheets on sale, with the printed ring sizes as the scale. Rule L 1.20 of the BDS Sporthandbuch allows two shots on each bull of Z 2.
 - `dsu-lper-3` is the sheet on sale with the DSU badge: four bulls for score and one marked "P" for sighters. The DSU handbook still prints an older sheet with six.
 - `mdlsz-m5` has the rings of BDS Z 21 and one bull, as we know of no proof that its sheet has two.
+- Sheets of several bulls whose distances the book prints: `ssaa-benchrest-score-100-yd` and `-200-yd` (SSAA Benchrest Rules No. 10, 2022, 25.4 and 25.5, pages 53 and 54, one shot on each by 12.10.4). Measured on the picture in the book, with its printed ring or box sizes as the scale: `ssaa-rimfire` (SSAA Field Rifle Rules No. 9, 2024, page 40), `ibs-rimfire-100yd` and `-50yd-green` (IBS Rimfire Rule Book 2025/2026, pages 34 and 32), the three `rfedeto-fclass-rimfire` faces (RFEDETO Carabina F-Class Rimfire, 17 April 2023, 5.1 to 5.3), `uits-hunter-300m` (UITS Ex Ordinanza 300 m, 2026, page 7) and the two `sfc-rif` faces (SFC Sporting and Hunting Rifle Rules, 13 July 2020, 4.1.2 and 4.2.1, with the print files of 2011). `knsa-dbrsa-kk-25m` is the WRABF 25 m sheet, to which the DBRSA rules refer (14 January 2014, chapter 3).
+- On those sheets small sighters with fewer rings than the bulls for score are left out. Shots count from the first bull of the record: do not change its place.
+- `oneOfSeveral`: the sheet has more targets, but we found no sure source for where they are. The face is one of them, and the app asks for a group for each.
+- `marks` are printed shapes that score nothing. The white lines of the rapid fire faces have their size from the rules, and end at the edge of the black as in the pictures (ISSF 6.3.4.4, page 198; CSS 1.3.8 and figure 1; USAS 6.3.4.4, pages 202 and 203; DSB Sportordnung 2027, part 0, page 67). The white inside the square of `era-d-scheibe-11-fzf-300m` was measured on the drawing (ERA-Sportordnung 8.11), as was its place.
+- The black of `knsa-militair-pistool` and `knsa-service-pistol-kk` ends about 1 cm before the edge of the sheet (KNSA part VI, pages 106 and 107); the sheet cuts ring 6 of the first.
 - `dcra-tr-long-range`: a hit on the rest of the target counts 1, less a border of one inch (DCRA rules 2024, tables A and B, pages 9 and 10).
 - Dimensions without a name of their own are in `sheet.values` under their C.I.P. symbol. 18 cartridges have only a name, and the two air gun pellets only a diameter.
 

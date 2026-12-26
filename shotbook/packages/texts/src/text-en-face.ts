@@ -1,6 +1,7 @@
 /** The English texts of the user's own target faces, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enFace = {
   'face.yours': 'Your own targets',
+  'face.several': 'This sheet has several targets. Enter each target as its own group.',
   'face.edit': 'Edit target',
   'face.edit.note':
     'Groups you have already shot on this target keep the old rings. To score one with the new rings, choose the target again there.',

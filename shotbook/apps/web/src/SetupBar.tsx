@@ -399,6 +399,24 @@ function RulesNote({ now }: { now: Setup }): ReactElement | null {
   )
 }
 
+/** How to enter a face whose sheet has several, where the rules do not say how they lie. */
+function SeveralNote({ faceId }: { faceId: string | undefined }): ReactElement | null {
+  const t = useText()
+  if (!findById(useTargetFaces() ?? [], faceId ?? '')?.oneOfSeveral) return null
+  return (
+    <Text size="sm" px={4} mt={4}>
+      {t('face.several')}
+    </Text>
+  )
+}
+
+const Notes = ({ now }: { now: Setup }): ReactElement => (
+  <>
+    <RulesNote now={now} />
+    <SeveralNote faceId={now.faceId} />
+  </>
+)
+
 /** The offer of the discipline just picked, until it is answered. */
 export const useOffered = () => useState<{ disciplineId: string; offer: Offer }>()
 
@@ -487,7 +505,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
       )}
       {/* a live area: the note and the offer come after the picker has closed */}
       <Box aria-live="polite">
-        <RulesNote now={now} />
+        <Notes now={now} />
         {offer && (
           <OfferNote
             offer={offer}

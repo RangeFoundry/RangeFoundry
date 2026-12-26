@@ -11,6 +11,7 @@ import {
   type BullShape,
   bullShapes,
   centresOf,
+  markShapes,
   printOf,
   sheetOf,
   type View,
@@ -116,20 +117,17 @@ const colours = { black: ink, white: '#fff', green: 'var(--mantine-color-green-8
 
 /** A filled zone or a line of a bull; `thin` lines for a small picture. */
 function ZoneShape({ shape, thin }: { shape: BullShape; thin?: boolean | undefined }): ReactElement {
-  const { w, h, corner, y, fill, line } = shape
+  const { w, h, corner, arch, x = 0, y, fill, line } = shape
   const common = {
     fill: fill ? colours[fill] : 'none',
     stroke: line ? colours[line] : 'none',
     strokeWidth: line && thin ? 0.5 : 1,
     vectorEffect: 'non-scaling-stroke' as const,
   }
-  const zone =
-    corner === undefined ? (
-      <ellipse rx={w / 2} ry={h / 2} {...common} />
-    ) : (
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={corner} {...common} />
-    )
-  return y === undefined ? zone : <g transform={`translate(0 ${-y})`}>{zone}</g>
+  let zone = <ellipse rx={w / 2} ry={h / 2} {...common} />
+  if (corner !== undefined) zone = <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={corner} {...common} />
+  if (arch) zone = <path d={`M${-w / 2} ${h / 2}v${w / 2 - h}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${h / 2}z`} {...common} />
+  return y === undefined ? zone : <g transform={`translate(${x} ${-y})`}>{zone}</g>
 }
 
 /** The printed sheet, white, with every bull of the face on it and nothing beyond its edge; `thin` lines for a small picture. */
@@ -146,6 +144,9 @@ function Face({ face, thin }: { face: TargetFace; thin?: boolean }): ReactElemen
             <ZoneShape key={shape.key} shape={shape} thin={thin} />
           ))}
         </g>
+      ))}
+      {markShapes(face).map((shape) => (
+        <ZoneShape key={shape.key} shape={shape} />
       ))}
     </svg>
   )
@@ -1015,8 +1016,9 @@ function Behind(props: BehindProps): ReactElement {
 
 /** A small picture of `shots`, zoomed to them, on their face; hidden from a screen reader. */
 export function TargetThumb({ face, shots }: { face?: TargetFace | undefined; shots: readonly Point[] }): ReactElement {
+  const print = face && printOf(face)
   // square, whatever the shape of the paper
-  const view = viewOf(face && shots.length === 0 ? viewAt(printOf(face)) : undefined, onSheet(shots), true)
+  const view = viewOf(print && shots.length === 0 ? viewAt(print, print.cx, print.cy) : undefined, onSheet(shots), true)
   return (
     <svg
       aria-hidden="true"

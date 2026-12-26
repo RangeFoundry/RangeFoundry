@@ -32,6 +32,7 @@ export interface PrintedFace {
   /** `fill` where a ring is printed in another colour than the black or the paper around it. */
   readonly rings: readonly (PrintedRing & { readonly fill?: 'black' | 'white' | 'green' | undefined })[]
   readonly innerTen?: { readonly diameter: FaceLength } | undefined
+  /** 0 on a face without a black, which no photo search finds. */
   readonly blackDiameter: FaceLength
   /** That of a black area that is no circle, which the search does not find. */
   readonly blackHeight?: FaceLength | undefined
@@ -359,7 +360,7 @@ export function matchFaces<F extends PrintedFace = PrintedFace>(
   const found = concentric(black, rings)
   const out: FaceMatch<F>[] = []
   for (const face of faces) {
-    if (face.photoSearch === false) continue
+    if (face.photoSearch === false || face.blackDiameter.value === 0) continue
     const s = rho / (face.blackDiameter.value / 2)
     if (scale && Math.abs(black.semiMajor / (face.blackDiameter.value / 2) / scale - 1) > SCALE_TOLERANCE) continue
     const list = faceRings(face)
@@ -1054,9 +1055,9 @@ function unfitted<F extends PrintedFace = PrintedFace>(
 /** Whether the best match is applied without a question when its face is the only one of the `fits`. */
 const isSure = (top: FaceMatch): boolean => top.matched.length >= SURE_RINGS && top.score >= SURE_SCORE
 
-/** With `MIN_RINGS` matched rings the pencil gives the plane, else the edge of a round black alone (approximate). */
+/** With `MIN_RINGS` matched rings the pencil gives the plane, else the edge of a round black alone (approximate). None for a face without a black. */
 export function fitPicked<F extends PrintedFace = PrintedFace>(search: FaceSearch<F>, face: F): FaceFit<F> | undefined {
-  if (!search.black) return undefined
+  if (!search.black || face.blackDiameter.value === 0) return undefined
   const match = nth(matchFaces(search.black, search.rings, [face]), 0)
   const full = match.matched.length >= MIN_RINGS ? fitFace(search.black, match, search.blacks) : undefined
   if (full) return full

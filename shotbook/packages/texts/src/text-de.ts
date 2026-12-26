@@ -580,6 +580,7 @@ export const de: Texts = {
   'face.unknown': 'Diese Scheibe ist nicht im Katalog.',
   'face.own': 'Eigene Scheibe',
   'face.yours': 'Eigene Scheiben',
+  'face.several': 'Auf diesem Blatt sind mehrere Scheiben. Trage jede als eigene Gruppe ein.',
   'face.add': 'Eigene Scheibe anlegen',
   'face.edit': 'Scheibe ändern',
   'face.edit.note':

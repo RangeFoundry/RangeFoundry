@@ -240,18 +240,22 @@ describe('one-bull sheets pinned side by side', () => {
   })
 })
 
-it.each([
-  ['issf-10m-moving-target', 5],
-  ['issf-50m-moving-target', 0.8],
-] as const)('counts from the sheet centre on a photo of both bulls of %s', (id, pxPerMm) => {
-  const moving = faceById(id)
-  const camera = { width: 1200, height: 900, pxPerMm, depth: 5 }
-  const photo = render({ face: moving, bulls: true, camera, line: 1.5 / pxPerMm, noise: 2 })
+it('counts from the sheet centre on a photo of both bulls of issf-10m-moving-target', () => {
+  const moving = faceById('issf-10m-moving-target')
+  const camera = { width: 1200, height: 900, pxPerMm: 5, depth: 5 }
+  const photo = render({ face: moving, bulls: true, camera, line: 0.3, noise: 2 })
   const scale = defined(pickedScale(photo.image, moving))
   for (const b of defined(moving.bulls)) {
     const at = applyMatrix(scale.toTarget, project(photo.h, { x: b.x.value, y: b.y.value }))
     expect(Math.hypot(at.x - b.x.value / 1000, at.y - b.y.value / 1000)).toBeLessThan(0.001)
   }
+})
+
+it('takes no scale from a dark disc for a picked face that has no black', () => {
+  const lines = faceById('issf-50m-moving-target')
+  expect(lines.blackDiameter.value).toBe(0)
+  expect(pickedScale(image, lines, faces)).toBeUndefined()
+  expect(statedScale(image, [lines], { faces, insist: true })).toBeUndefined()
 })
 
 it('refuses a picked face when another of the faces fits the photo clearly better', () => {
