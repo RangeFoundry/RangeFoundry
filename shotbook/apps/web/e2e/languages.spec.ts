@@ -568,7 +568,7 @@ async function library(walk: Walk): Promise<void> {
   await expect(page.getByRole('list').getByRole('link').last()).toBeVisible()
   await check('disciplines-of-cartridge')
   // a drawing with a belt, one with notes, a shotshell in several lengths, a simple outline, a cartridge without dimensions and a pellet
-  for (const id of ['300-win-mag', '454-casull', '12', '7-x-67-r-luyven', '50-gi', '4-5-mm-diabolo', '16']) {
+  for (const id of ['300-win-mag', '454-casull', '12', '7-x-67-r-luyven', '50-gi', '4-5-mm-diabolo', '10']) {
     await page.goto(`./#/library/cartridges/${id}`)
     await expect(page.getByRole('heading', { name: t('library.disciplines') })).toBeVisible()
     await expect(page.getByText(t('cartridge.notJudged'))).toBeVisible()

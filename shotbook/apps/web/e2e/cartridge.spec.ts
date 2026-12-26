@@ -98,7 +98,7 @@ test('the page of a pistol cartridge leads to the disciplines that allow it and 
 })
 
 test('a cartridge no rule fits says what was looked at', async ({ page }) => {
-  await page.goto('./#/library/cartridges/16')
+  await page.goto('./#/library/cartridges/10')
   await expect(page.getByText(/^None of the calibre rules .* limits by size could not be compared\.$/)).toBeVisible()
   await expect(page.getByText(/^Disciplines without a calibre rule/)).toBeVisible()
 })
