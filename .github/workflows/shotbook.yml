@@ -2,12 +2,13 @@ name: shotbook
 # Install, lint, typecheck, tests, knip, spelling and the reference check of shotbook/; the app's bundle budget,
 # and its Playwright runs on a phone and a desktop size, in parallel parts. The target-recognition tests run in three
 # parallel parts; a pull request that changes neither target-recognition, a package it depends on nor a shared file skips them.
+# `all checks` is the one check main requires. It must report on every pull request, so pull_request has no path filter:
+# detect-scope skips the other jobs when nothing of shotbook changed.
 on:
   push:
     branches: [main]
     paths: ["shotbook/**", ".github/workflows/shotbook.yml"]
   pull_request:
-    paths: ["shotbook/**", ".github/workflows/shotbook.yml"]
 permissions:
   contents: read
 concurrency:
@@ -22,6 +23,8 @@ defaults:
     working-directory: shotbook
 jobs:
   check:
+    needs: detect-scope
+    if: needs.detect-scope.outputs.shotbook == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -55,6 +58,8 @@ jobs:
         run: pnpm --filter @rangefoundry/shotbook run size
 
   e2e:
+    needs: detect-scope
+    if: needs.detect-scope.outputs.shotbook == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -140,19 +145,20 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      shotbook: ${{ steps.scope.outputs.shotbook }}
       run: ${{ steps.scope.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Does the change reach target-recognition?
+      - name: Does the change reach shotbook, and target-recognition?
         id: scope
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then printf 'shotbook=true\nrun=true\n' >> "$GITHUB_OUTPUT"; exit 0; fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, .previous_filename // empty' > "$RUNNER_TEMP/changed.txt"
           node --input-type=module - "$RUNNER_TEMP/changed.txt" <<'EOF'
           import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
           const manifest = (folder) => JSON.parse(readFileSync(`packages/${folder}/package.json`, 'utf8'))
@@ -180,9 +186,12 @@ jobs:
             if (parts[1] !== 'packages' || parts.length === 3) return true
             return reach.has(parts[2])
           }
-          const run = readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean).some(reaches)
+          const changed = readFileSync(process.argv[2], 'utf8').split('\n').filter(Boolean)
+          const shotbook = changed.some((path) => path.startsWith('shotbook/') || path === '.github/workflows/shotbook.yml')
+          const run = changed.some(reaches)
+          console.log(`shotbook: ${shotbook ? 'reached' : 'not reached'}`)
           console.log(`target-recognition with its dependencies (${[...reach].join(', ')}): ${run ? 'reached' : 'not reached'}`)
-          appendFileSync(process.env.GITHUB_OUTPUT, `run=${run}\n`)
+          appendFileSync(process.env.GITHUB_OUTPUT, `shotbook=${shotbook}\nrun=${run}\n`)
           EOF
 
   detect-test:
@@ -218,3 +227,19 @@ jobs:
           pnpm --filter '@rangefoundry/target-recognition^...' run build
       - name: Tests, ${{ matrix.part.name }}
         run: pnpm exec vitest run --testTimeout=180000 ${{ matrix.part.args }}
+
+  # Main's ruleset requires this name. A new job of this workflow must be added to `needs`.
+  all-checks:
+    name: all checks
+    needs: [check, e2e, detect-scope, detect-test]
+    # without always() a failed job would skip this one, and a skipped check counts as passed
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every job passed or was skipped on purpose
+        working-directory: .
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq --exit-status 'map_values(.result) | ., all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS"
