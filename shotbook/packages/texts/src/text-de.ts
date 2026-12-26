@@ -315,6 +315,8 @@ export const de: Texts = {
   'group.statistics': 'Alle Werte',
 
   'result.picture': 'Ergebnis als Bild',
+  print: 'Drucken',
+  'print.photo': 'Auch dein Foto mit den Markierungen',
   'result.show': 'Auf dem Bild zeigen',
   'result.share': 'Ergebnis teilen',
   'result.save': 'Bild speichern',

@@ -1,37 +1,26 @@
 import { ActionIcon, Box, Button, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
-import {
-  CompareGrid,
-  colon,
-  forCompared,
-  type Overlay,
-  type Subject,
-  SubjectMark,
-  TargetView,
-  useText,
-} from '@rangefoundry/range-ui'
+import { CompareGrid, colon, forCompared, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
 import {
   type CompareItem,
   type CompareKind,
   chosenOf,
-  groupStatsOf,
   itemsOf,
   letters,
   type Pair,
   pairsOf,
-  summaryOf,
 } from '@rangefoundry/session-compare'
 import { compareSearch } from '@rangefoundry/session-compare/address'
 import { shownName } from '@rangefoundry/session-model'
-import { type Compared, cartridgeOpen, comparePicture, pointsPerShot, strayShots } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
 import { itemDay, itemText, missing, PickList, PickSheet } from '../ComparePicker.tsx'
+import { useCompared } from '../compared.ts'
+import { usePrint } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { useSuggestions } from '../suggestions.ts'
 import { AnchorLink, PageHead, wrapping } from '../ui.tsx'
 
 export const Route = createFileRoute('/compare')({ component: Compare, validateSearch: compareSearch })
@@ -77,37 +66,8 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
 /** The values and the shots of two picks or more. */
 function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolean }): ReactElement {
   const t = useText()
-  const { file } = useBook()
   const { display } = useSettings()
-  const scoring = useScoring()
-  const suggestions = useSuggestions()
-  const failed = chosen.map((c) => c.groups.filter((g) => groupStatsOf(g, scoring.faces).failed))
-  const subjects: (Subject & Compared)[] = chosen.map((c, i) => {
-    return {
-      label: letters[i] ?? '',
-      summary: summaryOf(c, scoring.faces, pointsPerShot(c.groups, scoring)),
-      groups: c.groups.filter((g) => !failed[i]?.includes(g)),
-      failed: c.groups.length > 0 && failed[i]?.length === c.groups.length,
-      cartridgeOpen: c.groups.some((g) => cartridgeOpen(file, c.session, g, scoring)),
-      distanceOpen: c.groups.every(
-        (g) =>
-          g.distance !== undefined ||
-          !groupStatsOf(g, scoring.faces).extremeSpread ||
-          suggestions(c.session, g).suggested.distance !== undefined,
-      ),
-    }
-  })
-  const strays = strayShots(subjects, scoring.faces)
-  const { distance, parts } = comparePicture(subjects, strays, scoring.faces)
-  const overlays: Overlay[] = chosen.map((c, i) => {
-    const { name, where } = itemText(c, t)
-    return {
-      label: `${letters[i]}${colon(t)}${[name, where].filter(Boolean).join(' · ')}`,
-      letter: letters[i],
-      shots: [],
-      ...parts[i],
-    }
-  })
+  const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
   const picture = (
     <>
       <Title order={2} size="h4" mb="xs">
@@ -131,19 +91,16 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
         component="section"
         aria-label={t('compare.values')}
       >
-        {failed.map(
-          (groups, i) =>
-            groups.length > 0 && (
-              <Text key={letters[i]} fw={700} mb="xs">
-                {`${letters[i]}, ${groups.map((g) => g.name || t('group.unnamed')).join(', ')}${colon(t)}${t('stat.failed')}`}
-              </Text>
-            ),
-        )}
+        {failed.map((line) => (
+          <Text key={line} fw={700} mb="xs">
+            {line}
+          </Text>
+        ))}
         <CompareGrid
           subjects={subjects}
           display={display}
           strays={strays}
-          note={chosen.some((c) => !c.group) ? t('compare.within') : undefined}
+          note={note}
           // on a phone before the table, to be seen at once
           picture={!wide && <Box className="compare-picture">{picture}</Box>}
         />
@@ -230,6 +187,21 @@ function usePicks() {
   }
 }
 
+/** The button that prints the comparison, where the browser can. */
+function Print({ chosen }: { chosen: readonly CompareItem[] }): ReactElement {
+  const { action, sheet } = usePrint({ chosen })
+  return (
+    <>
+      {action && (
+        <Button variant="default" leftSection={action.icon} disabled={action.disabled ?? false} onClick={action.run}>
+          {action.label}
+        </Button>
+      )}
+      {sheet}
+    </>
+  )
+}
+
 function Compare(): ReactElement {
   const t = useText()
   const { file } = useBook()
@@ -253,7 +225,7 @@ function Compare(): ReactElement {
   const list = { ...picks, faces, cartridges }
   return (
     <>
-      <PageHead title={t('nav.compare')} />
+      <PageHead title={t('nav.compare')} actions={chosen.length >= 2 && <Print chosen={chosen} />} />
       <Box className={wide ? 'compare-split' : undefined}>
         <Box ref={side} miw={0} tabIndex={-1} style={{ outline: 'none' }}>
           <Stack gap="xs" mb="sm">

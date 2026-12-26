@@ -322,6 +322,8 @@ export const pl: Texts = {
   'group.statistics': 'Wszystkie wartości',
 
   'result.picture': 'Wynik jako obraz',
+  print: 'Drukuj',
+  'print.photo': 'Także twoje zdjęcie ze znakami',
   'result.show': 'Pokaż na obrazie',
   'result.share': 'Udostępnij wynik',
   'result.save': 'Zapisz obraz',

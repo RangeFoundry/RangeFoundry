@@ -315,6 +315,8 @@ export const cs: Texts = {
   'group.statistics': 'Všechny hodnoty',
 
   'result.picture': 'Výsledek jako obrázek',
+  print: 'Vytisknout',
+  'print.photo': 'Také vaše fotka se značkami',
   'result.show': 'Zobrazit na obrázku',
   'result.share': 'Sdílet výsledek',
   'result.save': 'Uložit obrázek',
