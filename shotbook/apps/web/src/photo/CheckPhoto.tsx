@@ -497,7 +497,8 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const [changing, setChanging] = useState(false)
   const slow = useSlow(p.busy !== undefined)
   // the first search is still on its way: what depends on it comes once, in its place; a search that takes long can be helped with a scale by hand
-  const waits = !p.scale && p.busy !== undefined && !slow
+  const isFirst = !p.scale && p.busy !== undefined
+  const waits = isFirst && !slow
   useTold(props)
   // the page may be scrolled, or the screen too small for all above the photo
   useEffect(() => {
@@ -511,7 +512,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
         {/* a key: another photo starts with its own view and points */}
         <Fragment key={photo.src}>
           {!p.byHand && (
-            <Stack key={waits ? 'waits' : 'says'} className="photo-check-says" gap={4} justify="center">
+            <Stack key={isFirst ? 'waits' : 'says'} className="photo-check-says" gap={4} justify="center">
               <Status p={p} brief />
               {!p.busy && <StatusLine p={p} editing={editing} />}
             </Stack>
