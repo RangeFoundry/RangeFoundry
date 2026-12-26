@@ -13,4 +13,4 @@ It is before version 1.0: features, packages and file formats can still change.
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE). Catalogue data, the font and the logo have other terms, listed in the [Shotbook README](shotbook/README.md#license).
+[AGPL-3.0-or-later](LICENSE). The font and the logo have other terms, listed in the [Shotbook README](shotbook/README.md#license).

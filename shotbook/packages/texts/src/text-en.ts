@@ -583,8 +583,7 @@ export const en = {
   'settings.photosNotDeleted':
     'The photos were not deleted. Try again, or delete the data of this site in your browser.',
   'settings.privacy': 'Your sessions stay on this device until you save them to a file.',
-  'settings.licence':
-    'Shotbook by RangeFoundry. Copyright the RangeFoundry contributors. License: AGPL-3.0-or-later. Catalogue data: CC BY-SA 4.0.',
+  'settings.licence': 'Shotbook by RangeFoundry. Copyright the RangeFoundry contributors. License: AGPL-3.0-or-later.',
   'licences.title': 'All licenses',
   'settings.support': 'Support this project',
 

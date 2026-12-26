@@ -12,7 +12,7 @@ test('the build names what it holds, and Settings shows it, loaded only then, of
   page.on('request', (r) => loaded.push(r.url()))
   await start(page)
   await goTo(page, 'Settings')
-  await expect(page.getByRole('main')).toContainText('License: AGPL-3.0-or-later. Catalogue data: CC BY-SA 4.0.')
+  await expect(page.getByRole('main')).toContainText('License: AGPL-3.0-or-later.')
   await expect(page.getByRole('link', { name: 'Source code' })).toHaveAttribute(
     'href',
     'https://github.com/RangeFoundry/RangeFoundry/tree/main/shotbook',
@@ -29,7 +29,6 @@ test('the build names what it holds, and Settings shows it, loaded only then, of
   await expect(text).toContainText('not affiliated with or endorsed by the C.I.P. or the federations')
   for (const name of [
     '- Shotbook by RangeFoundry: AGPL-3.0-or-later',
-    '- The catalogue data in it: CC-BY-SA-4.0',
     /- react \([\d.]+\): MIT/,
     /- @mantine\/core \([\d.]+\): MIT/,
     /- onnxruntime-web \([\d.]+\): MIT/,

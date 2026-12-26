@@ -99,7 +99,6 @@ function licenses(): Plugin {
     fileName: 'licenses.txt',
     own: [
       own('Shotbook by RangeFoundry', 'AGPL-3.0-or-later'),
-      own('The catalogue data in it', 'CC-BY-SA-4.0'),
       own('The Shotbook icon and wordmark', 'LicenseRef-Brand', 'all rights reserved'),
     ],
     files: {
