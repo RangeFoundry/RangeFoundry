@@ -25,7 +25,8 @@ const icons = {
 const quiet = { variant: 'subtle', color: 'gray', c: 'dimmed' } as const
 
 /** Buttons where there is room; on a phone one button that opens them in a sheet. `leave` goes to the list after a change: it shows the result and the Undo. */
-export function SessionActions({ session, leave = false }: { session: Session; leave?: boolean }): ReactElement {
+export function SessionActions(props: { session: Session; leave?: boolean; print?: Action | undefined }): ReactElement {
+  const { session, leave = false, print } = props
   const t = useText()
   const { update, saveSession } = useBook()
   const saveCsv = useShotsCsv()
@@ -69,6 +70,7 @@ export function SessionActions({ session, leave = false }: { session: Session; l
       run: () => saveCsv?.([session], sessionFileName(session, '.csv')),
       disabled: !saveCsv,
     },
+    ...(print ? [print] : []),
     { label: t('session.duplicate'), icon: icons.duplicate, run: duplicate },
     { label: t('delete'), icon: icons.delete, run: () => setConfirmDelete(true) },
   ]

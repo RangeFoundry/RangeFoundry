@@ -309,6 +309,8 @@ export const sv: Texts = {
   'group.statistics': 'Alla värden',
 
   'result.picture': 'Resultat som bild',
+  print: 'Skriv ut',
+  'print.photo': 'Även ditt foto med markeringarna',
   'result.show': 'Visa på bilden',
   'result.share': 'Dela resultatet',
   'result.save': 'Spara bilden',

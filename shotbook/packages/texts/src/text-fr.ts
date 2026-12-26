@@ -318,6 +318,8 @@ export const fr: Texts = {
   'group.statistics': 'Toutes les valeurs',
 
   'result.picture': 'Résultat en image',
+  print: 'Imprimer',
+  'print.photo': 'Aussi votre photo avec les repères',
   'result.show': 'Montrer sur l’image',
   'result.share': 'Partager le résultat',
   'result.save': 'Enregistrer l’image',

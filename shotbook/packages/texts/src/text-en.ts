@@ -297,6 +297,8 @@ export const en = {
   'group.chooseValues': 'Choose values',
   'group.statistics': 'All values',
   'result.picture': 'Result as picture',
+  print: 'Print',
+  'print.photo': 'Also your photo with the marks',
 
   'entry.photo': 'Photo',
   'entry.photoNotLoaded': 'Photo could not be loaded. Check the connection, then reload the app. Your shots are kept.',

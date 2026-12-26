@@ -298,13 +298,14 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
       <Text size="xs" fw={700} aria-live="polite">
         {g.shotCount > 0 && g.smallSample ? t('stat.smallSample') : ''}
       </Text>
+      {/* print.css of the app leaves out what is said once for all groups, and what asks for a tap */}
       {readsLow(g.shotCount) && (
-        <Text size="xs" c="dimmed">
+        <Text size="xs" c="dimmed" className="on-screen">
           {t('stat.readsLow')}
         </Text>
       )}
       {g.cep && (
-        <Text size="xs" c="dimmed">
+        <Text size="xs" c="dimmed" className="on-screen">
           {t('stat.cepMeaning')}
         </Text>
       )}
@@ -314,7 +315,11 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
           {t(key)}
         </Text>
       ))}
-      {noAngles && <Text size="sm">{noAngles}</Text>}
+      {noAngles && (
+        <Text size="sm" className="on-screen">
+          {noAngles}
+        </Text>
+      )}
       {score && !('issue' in score) && <Excess of={score.excess} />}
     </Box>
   )

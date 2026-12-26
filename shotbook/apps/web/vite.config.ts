@@ -149,6 +149,8 @@ export default defineConfig(({ mode }) => {
       manifest: true,
       rolldownOptions: {
         output: {
+          // the first load holds the names of all chunks; 7 letters of the hash, the fewest rolldown takes, are enough
+          chunkFileNames: 'assets/[name]-[hash:7].js',
           // files of their own: in the entry, every update of the app would load them again
           codeSplitting: {
             groups: [
