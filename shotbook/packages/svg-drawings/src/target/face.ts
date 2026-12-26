@@ -78,7 +78,8 @@ export function printOf(face: PrintedFace): Area {
   const { blackDiameter: black, blackHeight = black, blackY, paper } = face
   const outer = face.rings[0]?.diameter.value ?? 0
   const height = face.rings[0]?.height?.value ?? outer
-  const margin = face.rings[0]?.shape === 'square' && !face.bulls ? 1 : 1.08
+  const isTarget = face.rings[0]?.shape === 'square' && !face.bulls && outer >= (paper?.width.value ?? 0)
+  const margin = isTarget ? 1 : 1.08
   const [left, right, low, high] = extentOf(face)
   const centre = { cx: (left + right) / 2, cy: (low + high) / 2 }
   const w = (right - left + Math.max(outer, black.value)) * margin

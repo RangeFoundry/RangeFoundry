@@ -216,10 +216,9 @@ export function scoreShot(face: ScoringFace, shot: Point, hole: number, outward 
 /** A shot in m from the center of its bull, and that center in m from the sheet center. */
 type ShotOnBull = { shot: Point; centre: Point }
 
-/** Whether the hole touches the outermost zone and the paper, if known: an inner ring can be higher than a sheet wider than high. */
+/** Whether the hole touches the paper or, where its size is not known, the outermost zone: an inner ring can be higher than a sheet wider than high, and wider than an outer zone that ends short of the paper's edge. */
 function touchesSheet({ rings, paper }: ScoringFace, { shot, centre }: ShotOnBull, g: number): boolean {
-  if (!touches(nth(rings, 0), shot, g)) return false
-  if (!paper) return true
+  if (!paper) return touches(nth(rings, 0), shot, g)
   const middle = bullCentre({ x: paper.x ?? { value: 0 }, y: paper.y ?? { value: 0 } })
   const onPaper = { x: shot.x + centre.x - middle.x, y: shot.y + centre.y - middle.y }
   return touches({ diameter: paper.width, height: paper.height, shape: 'square' }, onPaper, g)

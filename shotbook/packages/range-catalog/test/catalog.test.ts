@@ -39,7 +39,7 @@ it('counts tenths only in disciplines whose faces can all do them', () => {
 
 describe('data', () => {
   it('loads every kind once', async () => {
-    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 290, 1841, 85])
+    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([573, 291, 1841, 85])
     expect(await loadCartridges()).toBe(cartridges)
   })
 
@@ -73,6 +73,8 @@ describe('data', () => {
         const outer = rings[i - 1]
         if (!outer) continue
         expect(ring.value, id).toBeGreaterThan(outer.value)
+        // as wide as the target, while the 1 ends an inch before its edge
+        if (id === 'dcra-tr-long-range' && ring.value === 2) continue
         // a ring may be as wide as its sheet, and a long range one is higher than its sheet
         expect(ring.diameter.value, id).toBeLessThanOrEqual(outer.diameter.value)
         const shares = [ring.diameter.value / outer.diameter.value, heightOf(ring) / heightOf(outer)]
@@ -132,8 +134,9 @@ describe('the sheet of every face', () => {
   it('holds every bull', () => {
     for (const { id, bulls = [], paper } of faces) {
       if (!paper) continue
+      const { width, height, x = { value: 0 }, y = { value: 0 } } = paper
       const off = bulls.filter(
-        (b) => 2 * Math.abs(b.x.value) > paper.width.value || 2 * Math.abs(b.y.value) > paper.height.value,
+        (b) => 2 * Math.abs(b.x.value - x.value) > width.value || 2 * Math.abs(b.y.value - y.value) > height.value,
       )
       expect(off, id).toEqual([])
     }
@@ -245,7 +248,7 @@ describe('the BDMP faces with a square black', () => {
   )
 })
 
-describe('the BDMP faces whose lowest zone is the rest of the sheet', () => {
+describe('the faces whose lowest zone is the rest of the sheet', () => {
   // mm from the centre
   it.each([
     ['bdmp-pp1', 0, 0, 10],
@@ -263,6 +266,11 @@ describe('the BDMP faces whose lowest zone is the rest of the sheet', () => {
     ['bdmp-long-range-palma', 1200, 0, 5],
     ['bdmp-long-range-palma', 1500, 900, 5],
     ['bdmp-long-range-palma', 0, 940, 0],
+    // its 1 ends an inch before the edge of the target, its rings 2 and 3 do not
+    ['dcra-tr-long-range', 1150, 850, 1],
+    ['dcra-tr-long-range', 1210, 0, 2],
+    ['dcra-tr-long-range', 0, 905, 3],
+    ['dcra-tr-long-range', 1210, 905, 0],
   ])('scores a 9 mm hole on %s at %d, %d as %d', (id, x, y, value) => {
     const face = findById(faces, id)
     if (!face) throw new Error(`no face ${id}`)
