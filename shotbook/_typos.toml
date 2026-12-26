@@ -12,6 +12,7 @@ extend-exclude = [
   "packages/texts/glossary/",
   "packages/texts/src/text-??.ts",
   "packages/texts/src/privacy-??.ts",
+  "packages/texts/src/imprint.ts",
   "packages/guides/src/??/",
   "!packages/guides/src/en/",
   "!packages/texts/src/text-en.ts",
