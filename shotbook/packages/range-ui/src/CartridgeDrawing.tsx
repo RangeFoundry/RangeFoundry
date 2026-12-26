@@ -41,6 +41,20 @@ export function CartridgeDrawing(props: {
   )
 }
 
+/** The half widths of a case and their heights over the head: with its shoulder and neck where the sheet gives them all, else `body` wide all the way. */
+function caseSteps(values: Partial<Record<string, number>>, body: number, length: number): [number, number][] {
+  const { P2, L1, L2, H1, H2 } = values
+  const neck: [number, number][] =
+    P2 && L1 && L2 && H1 && H2
+      ? [
+          [P2 / 2, L1],
+          [H1 / 2, L2],
+          [H2 / 2, length],
+        ]
+      : [[body / 2, length]]
+  return [[body / 2, 0], ...neck]
+}
+
 /** Case and bullet as plain dashed shapes, upright and in true proportions, of a cartridge whose sheet gives too little for the drawing; nothing without a case length and a diameter. */
 export function SimpleOutline({ cartridge }: { cartridge: Cartridge }): ReactElement | null {
   const t = useText()
@@ -49,6 +63,8 @@ export function SimpleOutline({ cartridge }: { cartridge: Cartridge }): ReactEle
   if (!caseLength || !bulletDiameter || !overallLength || body === undefined) return null
   const [total, nose] = [overallLength.value, overallLength.value - caseLength.value]
   const [r, width] = [bulletDiameter.value / 2, Math.max(body, bulletDiameter.value) + 2]
+  const steps = caseSteps(sheet?.values ?? {}, body, caseLength.value)
+  const sides = [...steps, ...steps.toReversed().map(([x, y]) => [-x, y] as const)]
   const line = { stroke: 'currentColor', strokeWidth: 0.24, strokeDasharray: '1 0.6', fill: 'none' }
   return (
     <svg
@@ -57,7 +73,7 @@ export function SimpleOutline({ cartridge }: { cartridge: Cartridge }): ReactEle
       viewBox={`${-width / 2} -1 ${width} ${total + 2}`}
       style={{ display: 'block', margin: '0 auto', height: `min(60svh, ${8 * (total + 2)}px)` }}
     >
-      <rect x={-body / 2} y={nose} width={body} height={caseLength.value} {...line} />
+      <path d={`M${sides.map(([x, y]) => `${x} ${total - y}`).join('L')}Z`} {...line} />
       {nose > 0 && <path d={`M${-r} ${nose}Q${-r} ${nose / 3} 0 0Q${r} ${nose / 3} ${r} ${nose}`} {...line} />}
     </svg>
   )

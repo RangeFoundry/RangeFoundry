@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'One hole has no ring yet: tap it.' }],
     },
     {
-      text: 'A dashed ring with a question mark is unsure. Tap it, then {photo.isHole} or {photo.deleteMark}.',
+      text: 'A dashed ring is unsure. Tap it, then {photo.isHole} or {photo.deleteMark}.',
     },
     {
       text: 'Count once more, then tap {photo.addShots 5}.',

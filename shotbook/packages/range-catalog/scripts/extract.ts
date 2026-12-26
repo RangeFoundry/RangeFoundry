@@ -75,8 +75,12 @@ const shoulders: Record<string, [number, number][]> = {
   ],
 }
 
+/** Shot cartridges whose sheets draw an open, square mouth, though the case is longer than the chamber. */
+const openFronts: readonly string[] = ['9mm-flobert-plombs-carton', '9mm-flobert-plombs-metal']
+
 /** Whether the case ends over 0.3 mm past the chamber's mouth: its front is closed or crimped. */
 function closedFront(r: Source): true | undefined {
+  if (openFronts.includes(r.id)) return undefined
   const [own, chamber] = [dimension(r, 'L3'), dimension(r, 'L3', 'chamber')]
   const end = (chamber?.value ?? Infinity) + (dimension(r, 'h', 'chamber')?.value ?? 0)
   return own && own.value > end + 0.3 ? true : undefined

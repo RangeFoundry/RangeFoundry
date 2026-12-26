@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'Un foro non ha ancora un cerchio: toccalo.' }],
     },
     {
-      text: 'Un cerchio tratteggiato con un punto interrogativo è incerto. Toccalo, poi tocca {photo.isHole} o {photo.deleteMark}.',
+      text: 'Un cerchio tratteggiato è incerto. Toccalo, poi tocca {photo.isHole} o {photo.deleteMark}.',
     },
     {
       text: 'Conta ancora una volta, poi tocca {photo.addShots 5}.',

@@ -39,8 +39,20 @@ function Preview({ src, marks }: { src: string; marks: Marks }): ReactElement {
       <image href={src} width={width} height={height} />
       {all.map((m) => (
         <g key={`${m.x_px} ${m.y_px} ${m.dash}`} fill="none" strokeDasharray={m.dash}>
-          <circle cx={m.x_px} cy={m.y_px} r={(m.diameter_px ?? 0) / 2 + line} stroke="#fff" strokeWidth={line * 2} />
-          <circle cx={m.x_px} cy={m.y_px} r={(m.diameter_px ?? 0) / 2 + line} stroke="#c2255c" strokeWidth={line} />
+          <circle
+            cx={m.x_px}
+            cy={m.y_px}
+            r={(m.diameter_px ?? width / 50) / 2 + line}
+            stroke="#fff"
+            strokeWidth={line * 2}
+          />
+          <circle
+            cx={m.x_px}
+            cy={m.y_px}
+            r={(m.diameter_px ?? width / 50) / 2 + line}
+            stroke="#c2255c"
+            strokeWidth={line}
+          />
         </g>
       ))}
     </svg>

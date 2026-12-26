@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'votre photo, avec un cercle autour de chaque impact que l’app a trouvé.',
     },
     {
-      text: 'Comparez la photo avec votre papier. **La recherche manque des impacts.** Touchez chaque impact sans cercle. Un cercle en pointillé avec un point d’interrogation ne compte pas encore : touchez-le, puis {photo.isHole} ou {photo.deleteMark}.',
+      text: 'Comparez la photo avec votre papier. **La recherche manque des impacts.** Touchez chaque impact sans cercle. Un cercle en pointillé ne compte pas encore : touchez-le, puis {photo.isHole} ou {photo.deleteMark}.',
       see: 'autant de repères que de coups tirés.',
     },
     {

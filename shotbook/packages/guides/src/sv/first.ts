@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'ditt foto, med en cirkel runt varje träff som appen hittade.',
     },
     {
-      text: 'Jämför fotot med ditt papper. **Sökningen missar träffar.** Tryck på varje träff som saknar cirkel. En streckad cirkel med frågetecken räknas inte än: tryck på den och sedan på {photo.isHole} eller {photo.deleteMark}.',
+      text: 'Jämför fotot med ditt papper. **Sökningen missar träffar.** Tryck på varje träff som saknar cirkel. En streckad cirkel räknas inte än: tryck på den och sedan på {photo.isHole} eller {photo.deleteMark}.',
       see: 'lika många markeringar som du har skjutit skott.',
     },
     {

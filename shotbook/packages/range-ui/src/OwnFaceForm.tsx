@@ -111,7 +111,7 @@ function sizesOf({ rows, black, innerTen, width, height }: Draft, language: stri
   const rings = rows.toReversed().flatMap(({ value, size, white }): OwnRing[] => {
     const x = readNumber(value, language)
     if (x === undefined || !size.m) return []
-    return [{ value: x, diameter: size.m, ...(white && size.m <= blackDiameter && { white }) }]
+    return [{ value: x, diameter: size.m, ...(white && size.m < blackDiameter && { white }) }]
   })
   return {
     rings,
@@ -340,7 +340,7 @@ function Rings(props: {
             row={row}
             n={i + 1}
             unit={unit}
-            inBlack={!!row.size.m && !!black.m && row.size.m <= black.m}
+            inBlack={!!row.size.m && !!black.m && row.size.m < black.m}
             errorOf={errorOf}
             onChange={({ size = row.size.text, ...rest }) => {
               const next = { ...row, ...rest, size: size === row.size.text ? row.size : sizeFrom(size, display) }

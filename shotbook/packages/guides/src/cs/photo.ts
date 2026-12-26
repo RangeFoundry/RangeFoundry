@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'Jeden zásah ještě nemá kroužek: klepněte na něj.' }],
     },
     {
-      text: 'Čárkovaný kroužek s otazníkem je nejistý. Klepněte na něj a pak na {photo.isHole} nebo {photo.deleteMark}.',
+      text: 'Čárkovaný kroužek je nejistý. Klepněte na něj a pak na {photo.isHole} nebo {photo.deleteMark}.',
     },
     {
       text: 'Ještě jednou je spočítejte a klepněte na {photo.addShots 5}.',

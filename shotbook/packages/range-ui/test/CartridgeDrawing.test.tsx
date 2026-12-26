@@ -75,9 +75,13 @@ describe('CartridgeRecord', () => {
     expect(screen.getByRole('row', { name: 'l Case length 76.00 mm' })).toBeTruthy()
   })
 
-  it('gives a cartridge without a rim diameter a simple outline and says so', () => {
+  it('gives a cartridge without a rim diameter a simple outline with its neck and says so', () => {
     render(<CartridgeRecord cartridge={cartridge('7-x-67-r-luyven')} display={metric} />)
-    expect(drawing('7-x-67-r-luyven')).not.toBeNull()
+    // P1 at the head, P2 at L1, H1 at L2 and H2 at the mouth, 23.3 mm under the tip
+    const [side] = drawing('7-x-67-r-luyven')?.querySelector('path')?.getAttribute('d')?.split('L-') ?? []
+    expect(side?.match(/[\d.]+/g)?.map((n) => Number(Number(n).toFixed(3)))).toEqual([
+      6.135, 90, 5.735, 36.47, 4.12, 29.95, 4.12, 23.3,
+    ])
     expect(screen.getByText(/^A simple outline/)).toBeTruthy()
   })
 

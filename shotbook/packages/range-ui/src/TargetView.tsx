@@ -966,7 +966,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
         {loupe && (
           <Loupe {...loupe}>
             <Behind {...behind} />
-            {aim && <Cross p={mm(aim)} r={view.r / loupeZoom} />}
+            {shownAim && <Cross p={mm(shownAim)} r={view.r / loupeZoom} />}
             <LoupeShots shots={editing.shown} r={view.r} ring={photo !== undefined} />
           </Loupe>
         )}

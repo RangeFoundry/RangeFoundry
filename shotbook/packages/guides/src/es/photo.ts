@@ -25,7 +25,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed', caption: 'Un impacto aún no tiene círculo: tócalo.' }],
     },
     {
-      text: 'Un círculo discontinuo con un signo de interrogación es dudoso. Tócalo y después {photo.isHole} o {photo.deleteMark}.',
+      text: 'Un círculo discontinuo es dudoso. Tócalo y después {photo.isHole} o {photo.deleteMark}.',
     },
     {
       text: 'Cuenta otra vez y toca {photo.addShots 5}.',

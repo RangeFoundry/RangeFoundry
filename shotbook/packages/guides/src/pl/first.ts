@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'swoje zdjęcie z kółkiem wokół każdej przestrzeliny, którą znalazła aplikacja.',
     },
     {
-      text: 'Porównaj zdjęcie z papierem. **Wyszukiwanie pomija przestrzeliny.** Stuknij każdą przestrzelinę bez kółka. Przerywane kółko ze znakiem zapytania jeszcze się nie liczy: stuknij je, a potem {photo.isHole} lub {photo.deleteMark}.',
+      text: 'Porównaj zdjęcie z papierem. **Wyszukiwanie pomija przestrzeliny.** Stuknij każdą przestrzelinę bez kółka. Przerywane kółko jeszcze się nie liczy: stuknij je, a potem {photo.isHole} lub {photo.deleteMark}.',
       see: 'tyle znaków, ile było strzałów.',
     },
     {

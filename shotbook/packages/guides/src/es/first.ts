@@ -11,7 +11,7 @@ export const first: Guide = {
       see: 'tu foto, con un círculo alrededor de cada impacto que la app ha encontrado.',
     },
     {
-      text: 'Compara la foto con tu papel. **A la búsqueda se le escapan impactos.** Toca cada impacto sin círculo. Un círculo discontinuo con un signo de interrogación aún no cuenta: tócalo y después {photo.isHole} o {photo.deleteMark}.',
+      text: 'Compara la foto con tu papel. **A la búsqueda se le escapan impactos.** Toca cada impacto sin círculo. Un círculo discontinuo aún no cuenta: tócalo y después {photo.isHole} o {photo.deleteMark}.',
       see: 'tantas marcas como disparos has hecho.',
     },
     {
