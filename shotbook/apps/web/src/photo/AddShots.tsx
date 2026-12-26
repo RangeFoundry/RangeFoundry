@@ -1,11 +1,11 @@
 /** The last step of a photo: what the user has to know, and to answer, before its shots are saved. */
 import { ActionIcon, Alert, Button, Checkbox, Group, Stack, Text } from '@mantine/core'
-import { correctionsOf, counted, foundNothing, type PhotoShots, placer, shownOf } from '@rangefoundry/photo-marks'
+import { correctionsOf, counted, foundNothing, type PhotoShots, shotsOf, shownOf } from '@rangefoundry/photo-marks'
 import { marksOf, type Offer } from '@rangefoundry/photo-sharing'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { LineIcon, Sheet, useText } from '@rangefoundry/range-ui'
 import type { OwnFace, Session, Group as ShotGroup } from '@rangefoundry/session-model'
-import { type ReactElement, useRef, useState } from 'react'
+import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { version as appVersion } from '../../package.json'
 import { useBook } from '../book.tsx'
 import { offersSharing } from '../share/index.ts'
@@ -32,9 +32,11 @@ export function SetAim({ p, onSetAim }: { p: PhotoState; onSetAim: () => void })
   const t = useText()
   if (!p.scale || foundNothing(p.scale) || p.scale.face || p.marking.aim) return null
   return (
-    <Group gap="xs">
-      <Text size="sm">{t('photo.needsAim')}</Text>
-      <Button variant="default" onClick={onSetAim}>
+    <Group className="photo-needs" gap="xs" wrap="nowrap" justify="space-between">
+      <Text size="sm" role="status">
+        {t('photo.needsAim')}
+      </Text>
+      <Button flex="none" onClick={onSetAim}>
         {t('photo.setAim')}
       </Button>
     </Group>
@@ -55,18 +57,28 @@ export function SeveralBulls({ scale }: Pick<PhotoState, 'scale'>): ReactElement
 /** Saves the shots, in place of those the group has: the page says so above them. */
 export function SaveShots(props: {
   saving: Saving
+  /** What is missing before they can be saved, and the way to it. */
+  needs: ReactNode
   /** The group has a photo, which goes too. */
   hasOld: boolean
   onKeep: () => void
+  /** None without a photo to check after this one. */
+  onSkip: (() => void) | undefined
   onLeave: () => void
 }): ReactElement {
   const { n, ready, action, warning, ask } = props.saving
   const t = useText()
   return (
-    <Group className="action-bar photo-check-bar" gap="xs" wrap="nowrap">
+    <Group className="action-bar photo-check-bar" gap="xs">
+      {props.needs}
       <Button className="photo-check-save" flex={3} disabled={!ready} onClick={ask}>
         {n === 0 ? t('photo.addNone') : action}
       </Button>
+      {props.onSkip && (
+        <Button className="photo-skip" flex={2} variant="default" onClick={props.onSkip}>
+          {t('photo.batch.skip')}
+        </Button>
+      )}
       {warning ? (
         <Button flex={2} variant="default" onClick={props.onKeep}>
           {t(props.hasOld ? 'photo.keepOld' : 'photo.keepOldShots')}
@@ -220,15 +232,13 @@ export function useSaving(props: {
   const begun = useRef(false)
   const [asking, setAsking] = useState(false)
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
-  const place = scale && placer(scale, group, p.marking.aim)
-  const marks = counted(p.marking.marks)
+  const now = scale && shotsOf(p.marking, scale, group)
   const add = async (faceConfirmed: boolean) => {
-    if (!place) return
+    if (!now) return
     const faceId = group.faceId === undefined ? scale?.face?.id : undefined
-    const shots = marks.map(place)
     // the worker, which has the photo, ends with this screen
     const picture = await p.straighten(group)
-    props.onConfirm({ shots, faceId, faceConfirmed, picture }, offered ? offerOf(p, group, file.faces) : undefined)
+    props.onConfirm({ ...now, faceId, faceConfirmed, picture }, offered ? offerOf(p, group, file.faces) : undefined)
   }
   const give = (faceConfirmed = false) => {
     if (begun.current) return
@@ -238,7 +248,7 @@ export function useSaving(props: {
     props.onAdding(add(faceConfirmed))
   }
   const differs = useTwoFaces(scale, group) !== undefined
-  const n = marks.length
+  const n = counted(p.marking.marks).length
   const old = group.shots.length
   let warning = props.hasOld ? t('photo.replacesPhoto', { group: group.name }) : undefined
   if (old > 0) warning = t('photo.replaces', { n: old, group: group.name })
@@ -246,7 +256,7 @@ export function useSaving(props: {
     n,
     action: t(old > 0 ? 'photo.replaceWith' : 'photo.addShots', { n }),
     warning,
-    ready: place !== undefined && n > 0 && p.busy === undefined && !adding,
+    ready: now !== undefined && n > 0 && p.busy === undefined && !adding,
     ask: () => {
       if (differs || p.isGuess) setAsking(true)
       else give()

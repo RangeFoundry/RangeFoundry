@@ -38,7 +38,7 @@ export interface Group {
   name: string
   /** A target face of the catalogue, or one of the file's own `faces`. */
   faceId?: string
-  /** The face a photo search recognised, for the user to confirm: it goes once the group has a `faceId`, and no score uses it. */
+  /** The face a photo search recognised, for the user to confirm, or the one the user has cleared, where `leftOpen` has the face: it goes once the group has a `faceId`, and no score uses it. */
   suggestedFaceId?: string
   /** A discipline of the catalogue. */
   disciplineId?: string

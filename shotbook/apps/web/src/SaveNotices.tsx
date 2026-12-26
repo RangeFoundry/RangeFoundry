@@ -14,6 +14,7 @@ import { Confirm, Icon, Question, useAskedReload } from './ui.tsx'
 const icons = {
   stored: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 12.5l3 3l5-6',
   savedTo: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 12.5l3 3l5-6',
+  downloaded: 'M12 4v11M7 10.5l5 5l5-5M5 20h14',
   changedSince: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v6M12 16.5v.01',
   saving: 'M6 12v.01M12 12v.01M18 12v.01',
   notSaved: 'M12 4L2.5 20h19ZM12 10v5M12 17.5v.01',
@@ -50,7 +51,7 @@ function NotSaved(): ReactElement {
 /** The status of the work, and its words: in short where there is no room. */
 function useSaveStatus(): { status: SaveStatusKind; text: string; short?: string } {
   const t = useText()
-  const { ready, dirty, fileName, notStored, loadProblems, savingSince, holdsWork } = useBook()
+  const { ready, dirty, downloaded, fileName, notStored, loadProblems, savingSince, holdsWork } = useBook()
   const [now, setNow] = useState(0)
   useEffect(() => {
     const timer = savingSince !== undefined && setTimeout(() => setNow(savingSince + savingAfter), savingAfter)
@@ -65,6 +66,7 @@ function useSaveStatus(): { status: SaveStatusKind; text: string; short?: string
       holdsWork,
       fileName,
       dirty,
+      downloaded,
     },
     now,
   )
@@ -95,7 +97,7 @@ const untilKept = (unreadable: string | undefined) =>
 /** Under the save status: where the sessions are, since when, and a file as a backup. */
 function SaveDetails({ text }: { text: string }): ReactElement {
   const t = useText()
-  const { file, fileName, loadProblems, unreadable, notStored, storedAt, save } = useBook()
+  const { file, fileName, dirty, downloaded, loadProblems, unreadable, notStored, storedAt, save } = useBook()
   const hasSessions = file.sessions.length > 0
   return (
     <Stack gap="xs">
@@ -107,7 +109,8 @@ function SaveDetails({ text }: { text: string }): ReactElement {
       {storedAt && !notStored && (
         <Text size="sm">{t('save.lastStored', { time: dateTimeText(storedAt, t.language) })}</Text>
       )}
-      {hasSessions && !fileName && <Text size="sm">{t('save.noBackup')}</Text>}
+      {hasSessions && !fileName && !downloaded && <Text size="sm">{t('save.noBackup')}</Text>}
+      {downloaded && dirty && <Text size="sm">{t('save.downloaded.check')}</Text>}
       {!isEmptyFile(file) && (
         <Button variant="default" onClick={() => void save()}>
           {t('save.toFile')}
@@ -142,7 +145,7 @@ export function SaveStatus(): ReactElement {
               </Text>
             </Button>
           </Popover.Target>
-          <Popover.Dropdown>
+          <Popover.Dropdown maw="calc(100vw - 1rem)">
             <SaveDetails text={text} />
           </Popover.Dropdown>
         </Popover>
@@ -162,19 +165,28 @@ const PhotosStay = lazy(() =>
   ),
 )
 
+/** The technical words behind a plain message, in small. */
+const Details = ({ text }: { text: string | undefined }): ReactElement | null =>
+  text === undefined ? null : (
+    <Text size="xs" c="dimmed" my={4} style={{ overflowWrap: 'anywhere' }}>
+      {text}
+    </Text>
+  )
+
 /** The stored copy could not be read: say why, and offer what gets the user on; nothing is overwritten until they confirm. */
 function LoadProblems({ problems, onReload }: { problems: readonly string[]; onReload: () => void }): ReactElement {
   const t = useText()
-  const { file, unreadable, open, startFresh, saving } = useBook()
+  const { file, unreadable, loadDetails, open, startFresh, saving } = useBook()
   const [confirm, setConfirm] = useState(false)
   return (
     <Alert color="red" variant="outline" title={t('stored.title')} mb="md" role="alert">
-      <List size="sm" mb="sm">
+      <List size="sm">
         {problems.slice(0, 5).map((p) => (
           <List.Item key={p}>{p}</List.Item>
         ))}
       </List>
-      <Text size="sm" mb="sm">
+      <Details text={loadDetails} />
+      <Text size="sm" my="sm">
         {t(untilKept(unreadable))}
       </Text>
       <Group gap="xs">
@@ -242,7 +254,7 @@ function OldFileNotice(): ReactElement {
 /** Why the work is not kept on this device, or why a file was not opened or saved. */
 export function SaveNotices(): ReactElement {
   const t = useText()
-  const { loadProblems, notStored, partMissing, changedElsewhere, error } = useBook()
+  const { loadProblems, notStored, partMissing, changedElsewhere, error, errorDetails } = useBook()
   const { ask, ifNeeded, question } = useAskedReload()
   const photoNotDeleted = useNotDeleted()
   let title: TextKey = 'save.notStored.title'
@@ -266,6 +278,7 @@ export function SaveNotices(): ReactElement {
       {error && (
         <Alert color="red" variant="outline" mb="md" role="alert">
           {error}
+          <Details text={errorDetails} />
         </Alert>
       )}
       {photoNotDeleted && (

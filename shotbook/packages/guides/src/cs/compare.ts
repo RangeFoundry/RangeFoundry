@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Příliš málo ran:** střílejte s oběma dál. Několik skupin se počítá dohromady, když má každá sestava svou vlastní střelbu: nad seznamem vyberte {nav.sessions}.',
-    '**U velikostí je pomlčka:** některé skupině chybí vzdálenost. Nad tabulkou aplikace uvádí, které.',
+    '**Velikost se neporovnává:** některé skupině chybí vzdálenost, nebo je jen navržená. Nahoře v této skupině ji zadejte, nebo potvrďte. Nad tabulkou aplikace uvádí, která to je.',
     '**Nic není podbarvené:** malý rozdíl tam přesto může být. Více ran ho může ukázat.',
   ],
 }

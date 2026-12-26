@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'Ein Foto deiner Papierscheibe gibt dir die Größe deiner Gruppe.',
   steps: [
     {
-      text: 'Öffne {nav.sessions} und tippe auf {camera.take} oder {photo.choose}. Beim ersten Mal erklärt die App die Kamera: Tippe auf {continue} und erlaube sie dann. Am Computer wählst du eine Fotodatei oder ziehst sie auf die Seite.',
+      text: 'Öffne {nav.sessions} und tippe auf {camera.take} oder {photo.choose}. Beim ersten Mal erklärt die App die Kamera: Tippe auf {continue} und erlaube sie dann. Am Computer wählst du eine Fotodatei oder ziehst sie auf die Seite. Wählst du mehrere Fotos, wird aus jedem eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde.',
     },
     {
       text: 'Halte das Telefon gerade vor die Scheibe. Bring die ganze Scheibe in den Umriss und tippe auf den runden Knopf.',

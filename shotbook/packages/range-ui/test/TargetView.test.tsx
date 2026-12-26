@@ -129,13 +129,11 @@ describe('TargetView', () => {
     const more = [...shots, { x: mm(5), y: mm(6) }]
     rerender(screenOf(more))
     expect(viewBox()).toEqual(near)
-    const whole = screen.getByRole('button', { name: 'Whole target' })
-    expect(whole.getAttribute('aria-pressed')).toBe('false')
-    await userEvent.click(whole)
-    expect(whole.getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(screen.getByRole('button', { name: 'Whole target' }))
     expect(viewBox()[2]).toBeGreaterThan(100)
     // now with the new one
-    await userEvent.click(whole)
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom to shots' }))
+    expect(screen.getByRole('button', { name: 'Whole target' })).toBeTruthy()
     expect(viewBox()[2]).toBeLessThan(60)
     expect(viewBox()).not.toEqual(near)
   })
@@ -234,7 +232,7 @@ describe('a comparison on the TargetView', () => {
 })
 
 describe('a shot on the TargetView', () => {
-  it('opens the shot under a tap, places one beside it, and in Move opens the nearest', () => {
+  it('opens the shot that a screen reader clicks, places one beside it, and in Move opens the nearest', () => {
     const onOpenShot = vi.fn<(i: number) => void>()
     const onAddShot = vi.fn<(p: Point) => void>()
     const view = (mode: 'add' | 'move') => (
@@ -702,15 +700,18 @@ describe('a tap on the TargetView', () => {
     expect(spies.onAddShot).not.toHaveBeenCalled()
   })
 
-  it('that rests without a move is a tap: on a shot it opens it', () => {
-    render(view('add'))
-    finger('pointerDown', [110, 106])
-    rest()
-    finger('pointerUp', [110, 106])
-    tap(110, 106)
-    expect(spies.onOpenShot).toHaveBeenCalledOnce()
-    expect(spies.onAddShot).not.toHaveBeenCalled()
-  })
+  it.each([false, true])(
+    'on a shot sets a second one there, as two bullets go through one hole; rested: %s',
+    (rests) => {
+      render(view('add'))
+      finger('pointerDown', [110, 106])
+      if (rests) rest()
+      finger('pointerUp', [110, 106])
+      tap(110, 106)
+      expect(spies.onAddShot).toHaveBeenCalledOnce()
+      expect(spies.onOpenShot).not.toHaveBeenCalled()
+    },
+  )
 
   it('that moves at once scrolls the page: no loupe and no shot', () => {
     render(view('add'))
@@ -851,13 +852,6 @@ describe('a finger held on the TargetView', () => {
     finger('pointerUp', [110, 106])
     expect(spies.onOpenShot).not.toHaveBeenCalled()
     expect(spies.onAddShot).toHaveBeenCalledTimes(2)
-    // a drift is no slide
-    finger('pointerDown', [110, 106])
-    rest()
-    finger('pointerMove', [110, 107])
-    finger('pointerUp', [110, 107])
-    expect(spies.onOpenShot).toHaveBeenCalledOnce()
-    expect(spies.onAddShot).toHaveBeenCalledTimes(2)
   })
 
   it('has the loupe in the part of the target that no bar covers', () => {
@@ -989,7 +983,7 @@ describe('two fingers on the TargetView', () => {
   it.each(['add', 'move', 'delete', 'aim'] as const)('enlarge a part in %s and change nothing', async (mode) => {
     render(inMode(mode))
     const whole = viewBox()
-    expect(screen.getByRole('button', { name: 'Whole target' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Zoom to shots' })).toBeTruthy()
     spread()
     expect(loupe()).toBeNull()
     lift()

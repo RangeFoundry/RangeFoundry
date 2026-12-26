@@ -36,8 +36,7 @@ export interface DragProps {
   svg: RefObject<SVGSVGElement | null>
   mode: Drag['mode'] | undefined
   pointed: (e: Tap) => Under | undefined
-  /** `slid`: the pointer moved, and did not only rest. */
-  onEnd: (drag: Drag, slid: boolean) => void
+  onEnd: (drag: Drag) => void
 }
 
 export interface Dragging {
@@ -188,7 +187,7 @@ export function useDrag({ svg, mode, pointed, onEnd }: DragProps): Dragging {
     const s = start.current
     if (s?.id !== e.pointerId) return
     end(!drags(s))
-    if (s.drag.mode === mode && drags(s)) onEnd(s.drag, s.moved)
+    if (s.drag.mode === mode && drags(s)) onEnd(s.drag)
   }
   const lost = () => end(start.current === undefined)
   return {

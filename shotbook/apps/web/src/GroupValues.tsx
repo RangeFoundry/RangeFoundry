@@ -60,8 +60,10 @@ export function PinnedStats(
 }
 
 /** All values, once the row is tapped, with what of them to draw on the target; Choose values shows the pins that put them in the strip. */
-export function AllValues(props: ValuesProps & Pick<GroupStatsProps, 'open'> & { onTarget: ReactNode }): ReactElement {
-  const { stats, open, onTarget, ...ofScore } = props
+export function AllValues(
+  props: ValuesProps & Pick<GroupStatsProps, 'open' | 'suggested'> & { onTarget: ReactNode },
+): ReactElement {
+  const { stats, open, suggested, onTarget, ...ofScore } = props
   const t = useText()
   const { display, pins, togglePin } = useSettings()
   const [choosing, setChoosing] = useState(false)
@@ -79,6 +81,7 @@ export function AllValues(props: ValuesProps & Pick<GroupStatsProps, 'open'> & {
           display={display}
           {...ofScore}
           {...(open && { open })}
+          suggested={suggested}
           pinned={pins.filter(isGroupKey)}
           {...onPin}
         />

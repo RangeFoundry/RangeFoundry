@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Zu wenige Schüsse:** Schieß mit beiden weiter. Mehrere Gruppen zählen zusammen, wenn jeder Aufbau seine eigene Sitzung hat: Wähle über der Liste {nav.sessions}.',
-    '**Bei den Größen steht ein Strich:** Einer Gruppe fehlt die Entfernung. Über der Tabelle sagt die App, welcher.',
+    '**Eine Größe wird nicht verglichen:** Einer Gruppe fehlt die Entfernung, oder sie ist nur vorgeschlagen. Gib sie oben in der Gruppe an oder bestätige sie. Über der Tabelle sagt die App, welche Gruppe es ist.',
     '**Nichts ist hinterlegt:** Ein kleiner Unterschied kann trotzdem da sein. Mehr Schüsse können ihn zeigen.',
   ],
 }

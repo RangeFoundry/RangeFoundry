@@ -34,7 +34,8 @@ export const photo: Guide = {
   ],
   trouble: [
     '**Holes that touch** can share a ring or have none. Tap {photo.scaleAndHoles}, type how many shots there are and tap {photo.searchAgain}. A new search keeps the marks you placed, moved or confirmed.',
-    '**Some target faces have the same rings in another size.** Tap {setup.face}, then the one you shot.',
+    '**Two shots through one hole:** tap the ring of that hole, then {photo.markAgain}.',
+    '**Some target faces have the same rings in another size.** Tap {setup.face}, then the one you shot. If the shots are saved already, the app asks whether to measure them again on their photo.',
     '**The first photo takes long:** the app loads its hole search once, about 16 MB. After that, photos work offline too.',
   ],
 }

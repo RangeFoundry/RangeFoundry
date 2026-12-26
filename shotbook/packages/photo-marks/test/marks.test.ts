@@ -1,4 +1,4 @@
-import type { Group } from '@rangefoundry/session-model'
+import type { Group, Shot } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -12,6 +12,7 @@ import {
   noMarks,
   type PhotoScale,
   placer,
+  shotsOf,
   shownOf,
   withPhotoShots,
 } from '../src/index.ts'
@@ -67,8 +68,8 @@ it('keeps marks a picked face no longer finds, to check, and none that it finds 
   const places = (edit: MarkEdit, state = first) => markReducer(state, edit).marks.map((m) => [m.x, m.look])
   expect(places(other)).toEqual([[12, 'sure']])
   expect(places({ ...other, stay: true })).toEqual([
-    [50, 'unsure'],
     [12, 'sure'],
+    [50, 'unsure'],
   ])
   expect(places({ do: 'found', marks: [], stay: true })).toEqual([
     [10, 'unsure'],
@@ -76,6 +77,43 @@ it('keeps marks a picked face no longer finds, to check, and none that it finds 
   ])
   const deleted = markReducer(first, { do: 'delete', ids: [first.marks[1]?.id ?? ''] })
   expect(places({ ...other, stay: true }, deleted)).toEqual([[12, 'sure']])
+})
+
+it('keeps the numbers of the marks in a new search, also with one added by hand', () => {
+  const state = run(found, { do: 'place', at: { x: 90, y: 90 }, d: 8 }, found)
+  expect(state.marks.map((m) => m.x)).toEqual([10, 50, 90])
+})
+
+it('sets a second hole on a mark, and keeps both in a new search', () => {
+  const at = { x: 10, y: 10 }
+  const state = run(found, { do: 'place', at, d: 8, on: 'm1' })
+  expect(markReducer(state, found).marks.map((m) => [m.x, m.look])).toEqual([
+    [10, 'hand'],
+    [50, 'unsure'],
+    [10, 'hand'],
+  ])
+  expect(markReducer(state, { do: 'undo' }).marks).toEqual(run(found).marks)
+})
+
+it('measures the shots of a group again: a search adds and drops none, what is said of them stays, and so does their point of aim', () => {
+  const shot: Shot = { x: si(0.001), y: si(0), excluded: true, coldBore: true }
+  const shots = { marks: [{ id: 'm1', x: 60, y: 50, d: 8, look: 'hand' as const, shot }], aim: { x: 50, y: 60 } }
+  const state = run({ do: 'reset', shots }, found)
+  expect([state.marks, isCorrected(state)]).toEqual([shots.marks, false])
+  const byFace: PhotoScale = {
+    source: 'detected',
+    toTarget: [0.0002, 0, -0.01, 0, -0.0002, 0.01, 0, 0, 1],
+    pxPerM: 5000,
+    face: { id: 'f', name: 'F', approximate: false },
+    outlines: [],
+  }
+  const aimed = { id: 'g', name: 'g', aim: { x: si<'length'>(0), y: si<'length'>(-0.001) }, shots: [shot] }
+  const saved = shotsOf(state, byFace, aimed)
+  expect(saved?.shots).toEqual([{ ...shot, x: expect.closeTo(0.002, 9), y: expect.closeTo(0, 9) }])
+  expect(saved?.aim).toEqual({ x: expect.closeTo(0, 9), y: expect.closeTo(-0.002, 9) })
+  expect(withPhotoShots(aimed, { shots: [], ...saved }).aim).toEqual(saved?.aim)
+  const moved = markReducer(state, { do: 'place', at: { x: 1, y: 1 }, d: 8 })
+  expect(isCorrected(moved)).toBe(true)
 })
 
 it('counts only what the user did to the marks as a correction, not a new search', () => {
@@ -121,7 +159,7 @@ it('takes a search for no step: Undo and Redo go on with what the user did, on t
   // the deleted hole is there again with its own Undo, and the last Undo has nothing to take back
   expect(states.map(xs)).toEqual([
     [90, 30],
-    [90, 11, 30],
+    [11, 90, 30],
     [11, 30],
     [11, 30],
   ])
@@ -151,7 +189,7 @@ describe('Undo of the point of aim and of arrow presses', () => {
     const scaled = markReducer(moved, { ...found, aim: third })
     const undone = markReducer(scaled, { do: 'undo' })
     expect([scaled, undone].map((m) => [m.aim, m.marks.map(({ x }) => x), m.past.length])).toEqual([
-      [third, [90, 10, 50], 1],
+      [third, [10, 50, 90], 1],
       [third, [10, 50], 0],
     ])
     expect(markReducer(moved, found).aim).toEqual(second)
@@ -247,7 +285,7 @@ describe('a search with the number of shots', () => {
 
   it("counts the user's own marks, and brings no deleted one back", () => {
     const again = { ...found, missed, shots: 4 }
-    expect(placesAfter(found, { do: 'place', at: { x: 20, y: 90 }, d: 8 }, again)).toEqual([20, 10, 50, 30])
+    expect(placesAfter(found, { do: 'place', at: { x: 20, y: 90 }, d: 8 }, again)).toEqual([10, 50, 20, 30])
     expect(placesAfter(again, { do: 'delete', ids: ['m3'] }, again)).toEqual([10, 50, 30, 40])
   })
 })

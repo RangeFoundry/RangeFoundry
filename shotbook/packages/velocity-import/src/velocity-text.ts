@@ -30,7 +30,13 @@ import {
   type VelocityUnit,
 } from './velocity-cells.ts'
 
-export { type DecimalMark, type GapUse, isLikelyVelocity, type VelocityUnit } from './velocity-cells.ts'
+export {
+  type DecimalMark,
+  type GapUse,
+  isLikelyVelocity,
+  type VelocityUnit,
+  velocityRanges,
+} from './velocity-cells.ts'
 
 /** The largest file or pasted text read, in bytes: chronograph exports are a few KB. */
 export const maxVelocityFileBytes: number = 1024 * 1024
@@ -432,13 +438,30 @@ function linesOf(body: string): string[] {
   return lines
 }
 
-/** One line that lists velocities as in a sentence, "v0: 812 m/s, 815 m/s", as a line each; any other text as given. */
+/** The most that one velocity in a row of them is larger than another; a shot number or a charge beside them is farther off. */
+const maxRatio = 1.5
+
+/** `word` parted at each comma before three digits, unless that groups the thousands: "812,815", but "1,812". */
+const partsAtComma = (word: string): string[] =>
+  isLikelyVelocity(numberIn(word, '.') ?? 0) ? [word] : word.split(/,(?=\d{3})/)
+
+/** The velocities of `line` where it holds nothing else, "801 812 796 m/s", each with the unit that stands behind; undefined for any other line. */
+function rowOf(line: string): string[] | undefined {
+  const words = line.split(/[\s;]+|,(?=\s|$)/).filter(Boolean)
+  const units = new Set(words.flatMap((w) => unitCell(w) ?? []))
+  const cells = words.filter((w) => !unitCell(w)).flatMap(partsAtComma)
+  const sizes = cells.map((c) => [numberIn(c, '.') ?? 0, numberIn(c, ',') ?? 0].find((x) => isLikelyVelocity(x)) ?? 0)
+  const isRow = cells.length > 1 && units.size < 2 && Math.max(...sizes) <= maxRatio * Math.min(...sizes)
+  return isRow ? cells.map((c) => [c, ...units].join(' ')) : undefined
+}
+
+/** One line that lists velocities, "801 812 796" or as in a sentence, "v0: 812 m/s, 815 m/s", as a line each; any other text as given. */
 function oneEach(body: string): string {
-  const parts = body
-    .trim()
-    .replace(/^[^:\n]*:\s*/, '')
-    .split(/[,;] +/)
-  return parts.length > 1 && parts.every((p) => unitAfterNumber(p) && looksLikeVelocity(p)) ? parts.join('\n') : body
+  const line = body.trim().replace(/^[^:\n]*:\s*/, '')
+  if (line.includes('\n')) return body
+  const parts = line.split(/[,;] +/)
+  const isSentence = parts.length > 1 && parts.every((p) => unitAfterNumber(p) && looksLikeVelocity(p))
+  return (isSentence ? parts : rowOf(line))?.join('\n') ?? body
 }
 
 /** Finds the strings of velocities in `text`; throws a {@link VelocityTextError} when there is none, or too much. `use` answers the `question` of an earlier reading. */

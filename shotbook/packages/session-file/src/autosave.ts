@@ -52,7 +52,7 @@ export function indexedDbAutosave(name = 'shotbook'): AutosaveStore {
       try {
         return readShotbook(text)
       } catch (error) {
-        throw error instanceof ShotbookFileError ? new ShotbookFileError(error.problems, text) : error
+        throw error instanceof ShotbookFileError ? new ShotbookFileError(error.problems, text, error.details) : error
       }
     },
     changedElsewhere: async () => {

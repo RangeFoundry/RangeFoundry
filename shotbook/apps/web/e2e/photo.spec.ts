@@ -103,7 +103,7 @@ test('marks the holes of a photo; add, move and delete one, confirm, and undo th
   const own = page.getByRole('button', { name: /^Mark \d+, by you/ })
   const before = await own.getAttribute('aria-label')
   await own.focus()
-  await page.keyboard.press('Shift+ArrowLeft')
+  await page.keyboard.press('Alt+Shift+ArrowLeft')
   await expect(own).not.toHaveAttribute('aria-label', before ?? '')
   await tap(page, onPhoto(drawnHoles[0]))
   await expect(page.getByText(/^Mark \d+: tap the photo to move it\.$/)).toBeVisible()
@@ -246,12 +246,11 @@ test("a photo of another face than the group's says so", async ({ page }, info) 
   await expect(setupFace(page)).toContainText('300m Rifle')
 
   await page.getByRole('button', { name: 'Use 10m Air Rifle Target' }).click()
-  await readQuestion(page)
-  await askFace(page).getByRole('button', { name: 'Change face' }).click()
+  await sayChange(page)
   await searched(page)
   await expect(looks).toHaveCount(0)
   await expect(setupFace(page)).toHaveText(/10m Air Rifle Target/)
-  await expect(setupFace(page)).not.toHaveText(/Suggestion/)
+  await expect(setupFace(page)).not.toHaveText(/not set yet/)
   const n = Number((await add(page).textContent())?.match(/\d+/)?.[0])
   await addMarked(page)
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
@@ -274,6 +273,7 @@ test("Keep measures the photo by the group's face, and that stays until another 
   await sheet.getByRole('searchbox').fill('10m air rifle')
   await sheet.getByRole('searchbox').press('Enter')
   await expect(sheet).toHaveCount(0)
+  await sayChange(page)
   await closeSetup(page)
   await searched(page)
   await expectScale(page, 'Scale: the 10m Air Rifle Target on the photo.')
@@ -293,12 +293,14 @@ async function searchFor(page: Page, book: string, face: string, file: PhotoFile
 /** The scale line of the BDMP Nr. 1 target for `m` metres, and the button that says it is that one. */
 const expectBdmp = (page: Page, m: number) => expectScale(page, new RegExp(`^Scale: the .*für ${m} m on the photo\\.$`))
 /** Picks that target from the faces that look the same, which stand first in the list of the setup. */
-async function pickBdmp(page: Page, m: number): Promise<void> {
+/** `hasShots`: the group has some, and asks before they get another face. */
+async function pickBdmp(page: Page, m: number, hasShots = false): Promise<void> {
   const same = (await openFaces(page)).getByRole('region', { name: sameRings })
   await same
     .getByRole('button', { name: new RegExp(`für ${m} m`) })
     .first()
     .click()
+  if (hasShots) await sayChange(page)
   await closeSetup(page)
 }
 const sameRings = /^The photo looks the same for these faces of another size/
@@ -311,6 +313,10 @@ const savedCount = async (page: Page) =>
       .then((s) => /\d+/.exec(s ?? '')?.[0]),
   )
 const askFace = (page: Page) => page.getByRole('dialog', { name: 'Change the group’s face?' })
+const sayChange = async (page: Page) => {
+  await readQuestion(page)
+  await askFace(page).getByRole('button', { name: 'Change face' }).click()
+}
 const otherFace = (page: Page) => page.getByText(/^This looks like the /)
 
 test('a face of the same rings, first in the list of the setup, changes scale and group face; Undo takes both back', async ({
@@ -327,7 +333,7 @@ test('a face of the same rings, first in the list of the setup, changes scale an
   await closeSetup(page)
   await expectBdmp(page, 25)
 
-  await pickBdmp(page, 50)
+  await pickBdmp(page, 50, true)
   await searched(page)
   await expectBdmp(page, 50)
   await expect(otherFace(page)).toHaveCount(0)
@@ -737,7 +743,7 @@ test('setting the aim point moves no hole, by tap or by keyboard', async ({ page
   const aim = page.getByRole('button', { name: 'Point of aim' })
   await expect(aim).toBeFocused()
   const placed = await aim.getAttribute('transform')
-  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Alt+ArrowLeft')
   await expect(aim).not.toHaveAttribute('transform', placed ?? '')
   expect(await places()).toEqual(before)
   // the mark is no longer selected: a tap adds one

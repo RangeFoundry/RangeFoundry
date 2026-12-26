@@ -34,7 +34,8 @@ export const photo: Guide = {
   ],
   trouble: [
     '**Zásahy, které se dotýkají,** mohou mít společný kroužek, nebo žádný. Klepněte na {photo.scaleAndHoles}, zadejte počet ran a klepněte na {photo.searchAgain}. Nové hledání zachová značky, které jste umístili, přesunuli nebo potvrdili.',
-    '**Některé terče mají stejné kruhy v jiné velikosti.** Klepněte na {setup.face} a pak na ten, na který jste stříleli.',
+    '**Dvě rány jedním otvorem:** klepněte na kroužek tohoto zásahu a pak na {photo.markAgain}.',
+    '**Některé terče mají stejné kruhy v jiné velikosti.** Klepněte na {setup.face} a pak na ten, na který jste stříleli. Pokud už jsou rány uložené, aplikace se zeptá, zda je má na jejich fotce změřit znovu.',
     '**První fotka trvá dlouho:** aplikace jednou načte hledání zásahů, asi 16 MB. Potom fotky fungují i bez připojení.',
   ],
 }

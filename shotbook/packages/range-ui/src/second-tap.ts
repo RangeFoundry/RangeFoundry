@@ -109,10 +109,11 @@ export const isDouble = (now: Tap, last: Tap | undefined, px: number = onDrawing
 /**
  * The taps on a drawing, each told to `onTap` once with what `pointed` finds under it: where the pointer lifted, as a
  * browser moves the click of a finger onto the nearest mark. The second one of a double tap or a double click is none.
+ * `byPointer`: a screen reader clicks without one.
  */
 export function useTaps<E extends Element, U>(
   pointed: (e: MouseEvent<E>) => U | undefined,
-  onTap: (under: U) => void,
+  onTap: (under: U, byPointer: boolean) => void,
 ): { down: () => void; up: (e: Press<E>) => void; click: (e: MouseEvent<E>) => void } {
   const lifted = useRef<Tap & { under: U | undefined; finger: boolean }>(undefined)
   const counted = useRef<Tap>(undefined)
@@ -133,7 +134,7 @@ export function useTaps<E extends Element, U>(
       const under = up?.under ?? pointed(e)
       if (isAgain || !under) return
       counted.current = up
-      onTap(under)
+      onTap(under, up !== undefined)
     },
   }
 }

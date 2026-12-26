@@ -45,7 +45,7 @@ it('fills in rings of equal steps, takes a correction of one, and saves the face
     'Ring 9 is white',
   ])
   await userEvent.click(screen.getByRole('checkbox', { name: 'Ring 10 is white' }))
-  await type('Inner ten, if any (mm)', '25')
+  await type('Inner ten or inner ring, if any (mm)', '25')
   await press('Save target')
   expect(onSave).toHaveBeenCalledExactlyOnceWith({
     name: 'Club',
@@ -64,7 +64,7 @@ it.each([
   ['Diameter of ring 9 (mm)', '0', 'Enter a number above 0.'],
   ['Diameter of ring 9 (mm)', '-5', 'Enter a number above 0.'],
   ['Diameter of ring 9 (mm)', 'x', 'Enter a number.'],
-  ['Inner ten, if any (mm)', '10.4', 'Must be smaller than ring 10'],
+  ['Inner ten or inner ring, if any (mm)', '10.4', 'Must be smaller than ring 10'],
   ['Diameter of ring 9 (mm)', '10000.1', 'Enter a number up to 10000.'],
   ['Diameter of ring 10 (mm)', `0.${'0'.repeat(322)}5`, 'Enter a number above 0.'],
   ['Ring in row 1', '9'.repeat(400), 'Enter a number.'],
@@ -134,7 +134,7 @@ it.each<[string, Display, [name: string, text: string][]]>([
     [
       ['Diameter of ring 10 (mm)', '0.0000001'],
       ['Diameter of ring 9 (mm)', '0.00000010000001'],
-      ['Inner ten, if any (mm)', '0.00000009999999'],
+      ['Inner ten or inner ring, if any (mm)', '0.00000009999999'],
       ['Diameter of the black (mm)', '0.0000001'],
       ['Ring in row 2', '0.5'],
       ['Ring in row 1', '0.50000001'],

@@ -1,4 +1,6 @@
 export * from './text.ts'
+export { enCartridge } from './text-en-cartridge.ts'
 export { enCompare } from './text-en-compare.ts'
 export { enFace } from './text-en-face.ts'
+export { enImport } from './text-en-import.ts'
 export { enLicences } from './text-en-licences.ts'

@@ -20,6 +20,9 @@ export interface SuggestedDiscipline {
   hidden?: boolean | undefined
 }
 
+/** Where a suggested value comes from: the photo of the group, the discipline set on it or its session, the target before in the session, what the session itself says for the next one, or an earlier session. */
+export type SuggestionSource = 'photo' | 'discipline' | 'before' | 'session' | 'earlier'
+
 /** Most recent choices offered. */
 const recentCount = 5
 
@@ -58,11 +61,32 @@ export function facesFor(
   return [...new Set(chosen?.targets.map((t) => t.faceId))]
 }
 
+/** The groups of `session` before `group`, or all without one. */
+function groupsBefore({ groups }: Session, group: Group | undefined): Group[] {
+  const at = groups.findIndex((g) => g.id === group?.id)
+  return at < 0 ? groups : groups.slice(0, at)
+}
+
+/** Whether what `session` says for its next target is what the last group before `group`, or of all, was shot with: else the user has set it. */
+export function isFromBefore(session: Session, key: SetupKey, group?: Group): boolean {
+  const now: Setup = session
+  const last = groupsBefore(session, group).findLast((g) => g[key] !== undefined)
+  return last !== undefined && last[key] === now[key]
+}
+
+/** What may be suggested, and where it comes from. */
+interface Said {
+  from: SuggestionSource
+  setup: Setup
+}
+
 /** The session and its groups before `group`, or all without one, the last first. The session has what was said last, for the next group: one in between goes by those before it. */
-function saidBefore(session: Session, group: Group | undefined): Setup[] {
-  const at = group ? session.groups.findIndex((g) => g.id === group.id) : session.groups.length
-  const groups = session.groups.slice(0, at).toReversed()
-  return at < session.groups.length - 1 ? [...groups, session] : [session, ...groups]
+function saidBefore(session: Session, group: Group | undefined): Said[] {
+  const groups = groupsBefore(session, group)
+    .toReversed()
+    .map((setup): Said => ({ from: 'before', setup }))
+  const own: Said = { from: 'session', setup: session }
+  return groups.length < session.groups.length - 1 ? [...groups, own] : [own, ...groups]
 }
 
 /** What may be suggested to `group`, or without one to `session`, the likeliest first. */
@@ -71,20 +95,28 @@ function sourcesFor(
   session: Session,
   group: Group | undefined,
   disciplines: readonly SuggestedDiscipline[],
-): Setup[] {
+): Said[] {
   const sessions = newestFirst(file)
   const earlier = sessions.slice(sessions.findIndex((s) => s.id === session.id) + 1)
   const [faceId, ...others] = facesFor(session, group, disciplines)
   // with shots it is asked which of several faces they are on: another group does not know
   const isAsked = others.length > 0 && (group?.shots.length ?? 0) > 0
   return [
-    ...(group?.suggestedFaceId === undefined ? [] : [{ faceId: group.suggestedFaceId }]),
-    ...(faceId !== undefined && others.length === 0 ? [{ faceId }] : []),
-    ...saidBefore(session, group).map((s) => (isAsked && s !== session ? withSetup(s, { faceId: undefined }) : s)),
+    ...(group?.suggestedFaceId === undefined
+      ? []
+      : [{ from: 'photo' as const, setup: { faceId: group.suggestedFaceId } }]),
+    ...(faceId !== undefined && others.length === 0 ? [{ from: 'discipline' as const, setup: { faceId } }] : []),
+    ...saidBefore(session, group).map(({ from, setup }) => ({
+      from,
+      setup: isAsked && from === 'before' ? withSetup(setup, { faceId: undefined }) : setup,
+    })),
     // the discipline says more of the face than another day does
     ...earlier
       .flatMap((s): Setup[] => [...s.groups.toReversed(), s])
-      .map((s) => (faceId === undefined ? s : withSetup(s, { faceId: undefined }))),
+      .map((s) => ({
+        from: 'earlier' as const,
+        setup: faceId === undefined ? s : withSetup(s, { faceId: undefined }),
+      })),
   ]
 }
 
@@ -109,7 +141,8 @@ export function suggestionsFor(
 ): Setup {
   const sources = sourcesFor(file, session, group, disciplines)
   const now: Setup = group ?? session
-  const from = (key: keyof Setup): Setup => (now[key] === undefined && sources.find((s) => s[key] !== undefined)) || {}
+  const from = (key: SetupKey): Setup =>
+    (now[key] === undefined && sources.find((s) => s.setup[key] !== undefined)?.setup) || {}
   const { cartridgeId } = from('cartridgeId')
   const { distance } = from('distance')
   const { disciplineId } = from('disciplineId')
@@ -120,6 +153,21 @@ export function suggestionsFor(
   const isSeen = used === undefined || used === group?.suggestedFaceId
   const faceId = isSeen ? used : presentFace(currentFaceId(file, used), shot)
   return withSetup({}, { cartridgeId, faceId, distance, disciplineId: shot?.hidden ? undefined : disciplineId })
+}
+
+/** Where each value of {@link suggestionsFor} comes from. */
+export function suggestionSources(
+  file: ShotbookFile,
+  session: Session,
+  group?: Group,
+  disciplines: readonly SuggestedDiscipline[] = [],
+): { [K in SetupKey]?: SuggestionSource } {
+  const sources = sourcesFor(file, session, group, disciplines)
+  const of = (key: SetupKey) => {
+    const from = sources.find((s) => s.setup[key] !== undefined)?.from
+    return from === 'session' && isFromBefore(session, key, group) ? 'before' : from
+  }
+  return Object.fromEntries(setupKeys.map((key) => [key, of(key)]))
 }
 
 /** The part of `suggested` to offer: all but what `group` has left open. */
@@ -141,12 +189,6 @@ export function withSetup<T extends Setup>(item: T, values: SetupChange): T {
 /** The values the next target of a session is offered; the face is the one its photo shows. */
 const nextKeys = ['cartridgeId', 'distance', 'disciplineId'] as const
 
-/** What the next target of `session` is offered, all from one place, as values of several groups may not belong together: what the session itself says, else its last group with any of it. */
-export function nextSetup(session: Session): Setup {
-  const from = [session, ...session.groups.toReversed()].find((s) => nextKeys.some((key) => s[key] !== undefined))
-  return withSetup({}, Object.fromEntries(nextKeys.map((key) => [key, from?.[key]])))
-}
-
 /** `after`, where its last group was just given another setup than in `before`, with that as its own setup: it is offered to the next group. A value the group does not have stays on offer, unless it is that of a group before it; one taken away there stays too. */
 export function withNextSetup(before: Session, after: Session): Session {
   const [was, now] = [before.groups.at(-1), after.groups.at(-1)]
@@ -157,13 +199,15 @@ export function withNextSetup(before: Session, after: Session): Session {
   return withSetup(after, Object.fromEntries(values))
 }
 
-/** `group` with each of `values` set, or cleared where it is undefined: a cleared value stays open. */
+/** `group` with each of `values` set, or cleared where it is undefined: a cleared value stays open. Shots keep a cleared face as `suggestedFaceId`: it is offered no longer, but their places may come from its rings. */
 export function withGroupSetup({ leftOpen = [], suggestedFaceId, ...group }: Group, values: SetupChange): Group {
+  const cleared = group.shots.length > 0 && values.faceId === undefined ? (group.faceId ?? suggestedFaceId) : undefined
+  const measured = 'faceId' in values ? cleared : suggestedFaceId
   const open = setupKeys.filter((key) => (key in values ? values[key] === undefined : leftOpen.includes(key)))
   return {
     ...withSetup(group, values),
-    // the user has said what the face is, or that it stays open
-    ...(suggestedFaceId !== undefined && !('faceId' in values) && { suggestedFaceId }),
+    // gone once the user has said what the face is
+    ...(measured !== undefined && { suggestedFaceId: measured }),
     ...(open.length > 0 && { leftOpen: open }),
   }
 }
@@ -174,8 +218,12 @@ export function withFaceAsked({ leftOpen = [], ...group }: Group): Group {
   return { ...group, ...(open.length > 0 && { leftOpen: open }) }
 }
 
-/** The face the shots of `group` count from: its own, else the one a photo search recognised, before the user confirms it. */
-export const shotFaceId = ({ faceId, suggestedFaceId }: Group): string | undefined => faceId ?? suggestedFaceId
+/** The face whose rings may have measured the shots of `group`, also once the user has cleared it. */
+export const measuredFaceId = ({ faceId, suggestedFaceId }: Group): string | undefined => faceId ?? suggestedFaceId
+
+/** The face the shots of `group` count from: its own, else the one a photo search recognised, before the user confirms or clears it. */
+export const shotFaceId = (group: Group): string | undefined =>
+  group.leftOpen?.includes('faceId') ? group.faceId : measuredFaceId(group)
 
 /** The face `group` keeps when a photo shows another: its own, and a recognised one once shots count from it. */
 export const keptFaceId = (group: Group): string | undefined =>

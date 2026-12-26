@@ -20,7 +20,7 @@ export const enFace = {
   'face.addRing': 'Add a ring',
   'face.removeRing': 'Remove ring {ring}',
   'face.blackSize': 'Diameter of the black',
-  'face.innerTenSize': 'Inner ten, if any',
+  'face.innerTenSize': 'Inner ten or inner ring, if any',
   'face.sheetWidth': 'Sheet width, if known',
   'face.sheetHeight': 'Sheet height, if known',
   'face.larger': 'Must be larger than ring {ring}',

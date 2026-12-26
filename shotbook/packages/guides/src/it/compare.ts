@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Troppo pochi colpi:** spara ancora con entrambe. Più rosate contano insieme se ogni impostazione ha la propria sessione: scegli {nav.sessions} sopra l’elenco.',
-    '**Alle dimensioni c’è un trattino:** a una rosata manca la distanza. Sopra la tabella l’app dice a quale.',
+    '**Una dimensione non viene confrontata:** la distanza di una rosata manca o è solo suggerita. Impostala o confermala in alto in quella rosata. Sopra la tabella l’app dice quale.',
     '**Nulla ha lo sfondo colorato:** una piccola differenza può esserci lo stesso. Con più colpi può emergere.',
   ],
 }

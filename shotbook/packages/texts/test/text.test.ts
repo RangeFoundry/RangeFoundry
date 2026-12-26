@@ -4,8 +4,10 @@ import type { Plural, Texts } from '../src/text.ts'
 import { cs } from '../src/text-cs.ts'
 import { de } from '../src/text-de.ts'
 import { en as enFirst } from '../src/text-en.ts'
+import { enCartridge } from '../src/text-en-cartridge.ts'
 import { enCompare } from '../src/text-en-compare.ts'
 import { enFace } from '../src/text-en-face.ts'
+import { enImport } from '../src/text-en-import.ts'
 import { enLicences } from '../src/text-en-licences.ts'
 import { enSharing } from '../src/text-en-sharing.ts'
 import { es } from '../src/text-es.ts'
@@ -14,7 +16,7 @@ import { it as italian } from '../src/text-it.ts'
 import { pl } from '../src/text-pl.ts'
 import { sv } from '../src/text-sv.ts'
 
-const en = { ...enFirst, ...enCompare, ...enFace, ...enLicences, ...enSharing }
+const en = { ...enFirst, ...enCartridge, ...enCompare, ...enFace, ...enImport, ...enLicences, ...enSharing }
 const all: Record<string, Texts> = { en, de, fr, it: italian, es, cs, pl, sv }
 
 const formsOf = (text: string | Plural): string[] => (typeof text === 'string' ? [text] : Object.values(text))

@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'Una foto del tuo bersaglio di carta ti dà la dimensione della rosata.',
   steps: [
     {
-      text: 'Apri {nav.sessions} e tocca {camera.take} o {photo.choose}. La prima volta l’app spiega la fotocamera: tocca {continue}, poi consentine l’uso. Su un computer scegli un file con la foto o trascinalo sulla pagina.',
+      text: 'Apri {nav.sessions} e tocca {camera.take} o {photo.choose}. La prima volta l’app spiega la fotocamera: tocca {continue}, poi consentine l’uso. Su un computer scegli un file con la foto o trascinalo sulla pagina. Se scegli più foto, ognuna diventa una rosata a sé, nella sessione del giorno in cui è stata scattata.',
     },
     {
       text: 'Tieni il telefono dritto davanti al bersaglio. Porta tutto il bersaglio nel contorno e tocca il pulsante rotondo.',

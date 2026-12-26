@@ -225,14 +225,14 @@ function SessionScreen(): ReactElement {
         actions={
           !phone && (
             <>
-              <PhotoWays onStart={startPhoto} />
+              <PhotoWays many onStart={startPhoto} />
               {withoutPhoto}
               <SessionActions session={session} leave />
             </>
           )
         }
       />
-      <PhotoDrop onPhoto={startPhoto} />
+      <PhotoDrop many onPhotos={startPhoto} />
       <div className="session-grid">
         <GroupNav session={session} />
         <Stack className="session-groups" gap="sm">

@@ -1,6 +1,7 @@
 /** Catalogue records for the screens, loaded on first use. */
 import {
   disciplineChoice,
+  type FitCatalog,
   faceChoice,
   faceFederations,
   faceWidth,
@@ -79,6 +80,15 @@ export function useTargetFaces(): readonly TargetFace[] | undefined {
   const faces = useCatalogueFaces()
   const own = useBook().file.faces
   return useMemo(() => faces && (own ? [...faces, ...own.map(ownTargetFace)] : faces), [faces, own])
+}
+
+/** What says which values go together, once all of it is loaded: with a part of it one value could look like the only one, and nothing would speak against another. */
+export function useFitCatalog(): FitCatalog | undefined {
+  const cartridges = useCartridges()
+  const faces = useTargetFaces()
+  const disciplines = useDisciplines()
+  const rules = useCartridgeRules()
+  return cartridges && faces && disciplines && rules ? { cartridges, faces, disciplines, rules } : undefined
 }
 
 /** The faces to choose from: without those the user edited or deleted since, but for the `chosen` and the `suggested` one. */

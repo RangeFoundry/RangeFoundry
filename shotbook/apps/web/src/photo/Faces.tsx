@@ -46,9 +46,9 @@ export function FaceNote({ p, group }: { p: PhotoState; group: ShotGroup }): Rea
   return <Text size="sm">{t('photo.getsFace', { face: scale.face.name })}</Text>
 }
 
-/** Makes a face the group's, and the photo is searched again for it; with shots in the group only after a question. */
+/** Makes a face the group's, and the photo is searched again for it; `asks` first where the shots of the group would go with it. */
 export function useFacePick(
-  group: ShotGroup,
+  asks: boolean,
   onFace: (face: TargetFace) => void,
 ): { pick: (face: TargetFace) => void; question: ReactElement } {
   const t = useText()
@@ -57,7 +57,7 @@ export function useFacePick(
   const [asking, setAsking] = useState(false)
   return {
     pick: (face) => {
-      if (group.shots.length === 0) return onFace(face)
+      if (!asks) return onFace(face)
       setAsked(face)
       setAsking(true)
     },

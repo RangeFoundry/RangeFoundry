@@ -9,6 +9,7 @@ import {
   doubleText,
   goTo,
   goToGroup,
+  keepPlaces,
   openFile,
   openSetup,
   readQuestion,
@@ -99,6 +100,8 @@ test('a target entered from a group scores it, and an edit or a delete leaves th
   const yours = page.getByRole('region', { name: 'Your own targets' })
   await expect(yours.getByRole('listitem')).toHaveCount(1)
   await yours.getByRole('button', { name: /^Club target 2/ }).click()
+  await keepPlaces(page)
+  await expect(face(page)).toHaveText(/Club target 2$/)
   await closeSetup(page)
   await expectScore(page, 27)
 
@@ -113,6 +116,14 @@ test('a target entered from a group scores it, and an edit or a delete leaves th
   await goTo(page, 'Sessions')
   await openGroup(page)
   await expectScore(page, 27)
+  // the deleted one is still known as the face the shots were measured by
+  await openSetup(page)
+  await expect(face(page)).toHaveText(/Club target 2$/)
+  await face(page).click()
+  await page.getByRole('searchbox').fill('issf 50m rifle')
+  await page.getByRole('searchbox').press('Enter')
+  await keepPlaces(page)
+  await expect(face(page)).toContainText('50m Rifle Target')
 })
 
 test('a file of all sessions and one of a single session bring the target to another device', async ({

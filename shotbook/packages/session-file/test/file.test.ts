@@ -181,6 +181,8 @@ it('names the own target that is damaged, and by its place one without a name', 
   expect(problems).toContain('\nfaces[1].rings[0].diameter: ')
 })
 
+const noVersion = 'the file does not say of which version it is. It may be damaged.'
+const badField = 'a value is missing or wrong. The data may be damaged.'
 const notShotbook = 'not a Shotbook file, or a damaged one. Shotbook files end in .shotbook.json.'
 
 describe('malformed files', () => {
@@ -189,10 +191,10 @@ describe('malformed files', () => {
     ['this is no JSON', notShotbook],
     ['[]', notShotbook],
     ['{"format":"other","version":1,"sessions":[]}', notShotbook],
-    ['{"format":"shotbook","sessions":[]}', '"version" is not a whole number from 1'],
-    ['{"format":"shotbook","version":"1","sessions":[]}', '"version" is not a whole number from 1'],
-    ['{"format":"shotbook","version":0,"sessions":[]}', '"version" is not a whole number from 1'],
-    ['{"format":"shotbook","version":1.5,"sessions":[]}', '"version" is not a whole number from 1'],
+    ['{"format":"shotbook","sessions":[]}', noVersion],
+    ['{"format":"shotbook","version":"1","sessions":[]}', noVersion],
+    ['{"format":"shotbook","version":0,"sessions":[]}', noVersion],
+    ['{"format":"shotbook","version":1.5,"sessions":[]}', noVersion],
     [
       '{"format":"shotbook","version":6,"sessions":[]}',
       'the file is version 6, newer than this app reads (5): update Shotbook',
@@ -203,31 +205,35 @@ describe('malformed files', () => {
     ],
     ['{"format":"shotbook","version":1}', 'sessions: Invalid input: expected array, received undefined'],
   ])('refuses %j', (text, problem) => {
-    expect(problemsOf(() => parseShotbook(text))).toEqual([problem])
+    expect(problemsOf(() => parseShotbook(text)).at(-1)).toBe(problem)
   })
 
-  it('names the path of every bad field', () => {
+  it('says a bad value in plain words, and names the path of every bad field in the details', () => {
     const data = JSON.parse(v1Text)
     data.sessions[0].groups[1].shots[0].velocity = -800
     data.sessions[0].groups[1].meanRadius = 0.02
     data.sessions[1].distance = '100 m'
-    expect(problemsOf(() => parseShotbook(JSON.stringify(data)))).toEqual([
+    const details = [
       'sessions[0].groups[1].shots[0].velocity: expected a positive velocity in m/s',
       'sessions[0].groups[1]: Unrecognized key: "meanRadius"',
       'sessions[1].distance: expected a positive length in m',
-    ])
+    ]
+    const text = JSON.stringify(data)
+    expect(problemsOf(() => parseShotbook(text))).toEqual([badField, ...details])
+    expect(() => parseShotbook(text)).toThrow(
+      expect.objectContaining({ problems: [expect.objectContaining({ key: 'file.badField' })], details }),
+    )
   })
 
   it('refuses a file over the size limit before parsing it', async () => {
     const big = ' '.repeat(maxFileBytes + 1)
-    const problem = `the file is ${maxFileBytes + 1} bytes, more than the limit of ${maxFileBytes}`
+    // one byte over the limit is not said to be 16 MB
+    const problem = 'the file is 17 MB large. The app takes at most 16 MB.'
     expect(problemsOf(() => parseShotbook(big))).toEqual([problem])
     await expect(openShotbookFile(new Blob([big]))).rejects.toThrow(problem)
     // 'é' is two bytes in UTF-8, so this text is within the limit in characters but over it in bytes
     const wide = `"${'é'.repeat(maxFileBytes / 2)}"`
-    expect(problemsOf(() => parseShotbook(wide))).toEqual([
-      `the file is ${maxFileBytes + 2} bytes, more than the limit of ${maxFileBytes}`,
-    ])
+    expect(problemsOf(() => parseShotbook(wide))).toEqual([problem])
   })
 })
 
@@ -235,6 +241,9 @@ it('refuses to save a model that would not open again', () => {
   const file = parseShotbook(v1Text)
   const session = file.sessions[1]
   if (session) Object.assign(session, { date: 'yesterday' })
-  expect(problemsOf(() => serialiseShotbook(file))).toEqual(['sessions[1].date: expected a date as YYYY-MM-DD'])
+  expect(problemsOf(() => serialiseShotbook(file))).toEqual([
+    badField,
+    'sessions[1].date: expected a date as YYYY-MM-DD',
+  ])
   expect(problemsOf(() => serialiseShotbook({} as ShotbookFile))).toContain('format: expected format "shotbook"')
 })

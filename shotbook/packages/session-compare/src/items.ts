@@ -1,5 +1,5 @@
 /** The groups and sessions to pick from, and the values of a pick. */
-import type { Group, Session, ShotbookFile } from '@rangefoundry/session-model'
+import { type Group, type Session, type ShotbookFile, shownName } from '@rangefoundry/session-model'
 import {
   type Faces,
   faceOf,
@@ -20,6 +20,8 @@ export const letters: readonly string[] = ['A', 'B', 'C', 'D']
 export interface CompareItem {
   id: string
   session: Session
+  /** Which of the sessions of its day that have the same name and place it is, from 1; undefined where the day tells it apart. */
+  nth?: number
   /** The group itself; none for a session. */
   group?: Group
   groups: readonly Group[]
@@ -27,10 +29,17 @@ export interface CompareItem {
 
 /** What can be picked, the newest session first. */
 export function itemsOf(file: ShotbookFile, kind: CompareKind): CompareItem[] {
-  const sessions = file.sessions.toSorted((a, b) => b.date.localeCompare(a.date))
-  if (kind === 'sessions') return sessions.map((session) => ({ id: session.id, session, groups: session.groups }))
-  return sessions.flatMap((session) =>
-    session.groups.map((group) => ({ id: `${session.id}/${group.id}`, session, group, groups: [group] })),
+  const alike = Map.groupBy(file.sessions, (s) => JSON.stringify([s.date, shownName(s), s.place?.trim()]))
+  const nth = new Map([...alike.values()].filter((of) => of.length > 1).flatMap((of) => of.map((s, i) => [s, i + 1])))
+  const sessions = file.sessions
+    .toSorted((a, b) => b.date.localeCompare(a.date))
+    .map((session) => {
+      const n = nth.get(session)
+      return { session, ...(n !== undefined && { nth: n }) }
+    })
+  if (kind === 'sessions') return sessions.map((s) => ({ id: s.session.id, ...s, groups: s.session.groups }))
+  return sessions.flatMap((s) =>
+    s.session.groups.map((group) => ({ id: `${s.session.id}/${group.id}`, ...s, group, groups: [group] })),
   )
 }
 

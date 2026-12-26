@@ -4,10 +4,10 @@ import { inGroup, type Setup, withGroupSetup } from '@rangefoundry/session-model
 import type { ReactElement } from 'react'
 import { DetailsRow } from './SessionDetails.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
-import { useSetupText } from './setup-text.ts'
+import { useSetupMarks, useSetupText } from './setup-text.ts'
 
 export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, 'group'>>): ReactElement {
-  const { group, suggested, change } = props
+  const { group, suggested, from, change } = props
   const t = useText()
   const textOf = useSetupText()
   const shows = [
@@ -27,6 +27,8 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
       value={value}
       // the missing face is said once
       suggestion={value ? textOf(suggested) : line(suggested)}
+      mark={useSetupMarks()({ suggested, from }, !value)}
+      id="setup-row"
       // what is to be confirmed is shown in full
       twoLines={textOf(suggested) !== ''}
       onConfirm={() => change((s) => inGroup(s, group.id, (g) => withGroupSetup(g, suggested)))}

@@ -2,10 +2,11 @@ import { toSi } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
 import type { Group } from '../src/index.ts'
 import {
-  nextSetup,
+  measuredFaceId,
   offered,
   recent,
   type Session,
+  shotFaceId,
   suggestionsFor,
   withGroupSetup,
   withNextSetup,
@@ -127,6 +128,19 @@ describe('what a group says about its values', () => {
     expect(withGroupSetup(cleared, { cartridgeId: 'd' })).toEqual(group('g', { cartridgeId: 'd', distance: m(1) }))
   })
 
+  it('keep a cleared face for the places of the shots, but neither shown nor offered', () => {
+    const shots = [{ x: m(0), y: m(0) }]
+    const cleared = withGroupSetup(group('g', { shots, faceId: 'f' }), { faceId: undefined })
+    expect(cleared).toEqual(group('g', { shots, suggestedFaceId: 'f', leftOpen: ['faceId'] }))
+    expect([shotFaceId(cleared), measuredFaceId(cleared)]).toEqual([undefined, 'f'])
+    expect(offered({ faceId: 'f' }, cleared)).toEqual({})
+    expect(withGroupSetup(cleared, { distance: m(1), faceId: undefined })).toEqual({ ...cleared, distance: m(1) })
+    expect(withGroupSetup(cleared, { faceId: 'x' })).toEqual(group('g', { shots, faceId: 'x' }))
+    expect(withGroupSetup(group('g', { faceId: 'f' }), { faceId: undefined })).toEqual(
+      group('g', { leftOpen: ['faceId'] }),
+    )
+  })
+
   it('keep the face of a photo until the user says one, and never over a face that is set', () => {
     const photo = withPhotoFace(group('g', { leftOpen: ['faceId', 'distance'] }), 'f')
     expect(photo).toEqual(group('g', { suggestedFaceId: 'f', leftOpen: ['distance'] }))
@@ -181,22 +195,13 @@ describe('the face of a chosen discipline', () => {
   })
 })
 
-const nextOf = (over: Partial<Session>) => nextSetup(session('s', '2026-07-01', over))
-
-it('the setup named for the next target is of one place: of the session, else of its last group with one', () => {
-  const pistol = group('a', { cartridgeId: '9', distance: m(25), disciplineId: 'd' })
-  const rifle = group('b', { cartridgeId: '308', distance: m(100), faceId: 'f' })
-  expect(nextOf({ groups: [pistol, rifle, group('c')] })).toEqual({ cartridgeId: '308', distance: 100 })
-  expect(nextOf({ groups: [pistol, rifle], distance: m(50) })).toEqual({ distance: 50 })
-  expect(nextOf({ groups: [group('c')] })).toEqual({})
-})
-
 it('the last group takes the values of a group before it out of what is next, and not what was only said for the next', () => {
   const pistol = group('a', { cartridgeId: '9', distance: m(25), disciplineId: 'd' })
   const [empty, rifle] = [group('b'), group('b', { cartridgeId: '308' })]
   const after = (over: Partial<Session>) => {
     const before = session('s', '2026-07-01', { ...over, groups: [pistol, empty] })
-    return nextSetup(withNextSetup(before, { ...before, groups: [pistol, rifle] }))
+    const { id: _, date: __, groups, ...next } = withNextSetup(before, { ...before, groups: [pistol, rifle] })
+    return next
   }
   expect(after({ cartridgeId: '9', distance: m(25), disciplineId: 'd' })).toEqual({ cartridgeId: '308' })
   expect(after({ cartridgeId: '9', distance: m(300) })).toEqual({ cartridgeId: '308', distance: 300 })

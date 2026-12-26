@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Trop peu de coups :** continuez à tirer avec les deux. Plusieurs groupements comptent ensemble si chaque configuration a sa propre séance : choisissez {nav.sessions} au-dessus de la liste.',
-    '**Les tailles affichent un tiret :** il manque la distance à un groupement. Au-dessus du tableau, l’app dit auquel.',
+    '**Une taille n’est pas comparée :** la distance d’un groupement manque, ou n’est que suggérée. Indiquez-la ou confirmez-la en haut de ce groupement. Au-dessus du tableau, l’app dit lequel.',
     '**Rien n’a de fond coloré :** une petite différence peut quand même exister. Plus de coups peuvent la montrer.',
   ],
 }

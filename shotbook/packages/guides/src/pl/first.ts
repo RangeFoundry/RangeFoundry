@@ -4,7 +4,7 @@ export const first: Guide = {
   result: 'Jedno zdjęcie papierowej tarczy daje Ci wielkość grupy.',
   steps: [
     {
-      text: 'Otwórz {nav.sessions} i stuknij {camera.take} lub {photo.choose}. Za pierwszym razem aplikacja objaśnia aparat: stuknij {continue}, a potem zezwól na dostęp. Na komputerze wybierz plik ze zdjęciem albo upuść go na stronie.',
+      text: 'Otwórz {nav.sessions} i stuknij {camera.take} lub {photo.choose}. Za pierwszym razem aplikacja objaśnia aparat: stuknij {continue}, a potem zezwól na dostęp. Na komputerze wybierz plik ze zdjęciem albo upuść go na stronie. Jeśli wybierzesz kilka zdjęć, każde stanie się osobną grupą w treningu z dnia, w którym je zrobiono.',
     },
     {
       text: 'Trzymaj telefon prosto przed tarczą. Zmieść całą tarczę w obrysie i stuknij okrągły przycisk.',

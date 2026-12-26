@@ -47,10 +47,11 @@ function SameSession({ same, onAnswer }: { same: SameSessions; onAnswer: (answer
 /** Asks what an opened file needs an answer to before it changes the sessions on this device. */
 export function OpenQuestion(): ReactElement {
   const t = useText()
-  const { file, asking, answer, unreadable, dirty, fileName, error, save, saving } = useBook()
+  const { file, asking, answer, unreadable, dirty, downloaded, fileName, error, save, saving } = useBook()
   if (typeof asking === 'object') return <SameSession same={asking} onAnswer={answer} />
   const storedText = file.sessions.length > 0 ? 'stored.lostWithSessions' : 'stored.lost'
   const saved = !dirty && fileName && t('save.savedTo', { file: fileName })
+  const started = downloaded && `${t('save.downloaded')}. ${t('save.downloaded.check')}`
   return (
     <Confirm
       opened={asking === 'replace'}
@@ -61,7 +62,7 @@ export function OpenQuestion(): ReactElement {
           {/* the page behind the question says it too, but is hidden from screen readers */}
           <Text span display="block" mt="xs" fw={700} role="status">
             {/* nothing while the answered question fades out: the book holds the other file then */}
-            {asking && (saving ? t('save.saving') : saved || error)}
+            {asking && (saving ? t('save.saving') : saved || started || error)}
           </Text>
         </>
       }

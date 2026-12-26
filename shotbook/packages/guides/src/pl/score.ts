@@ -34,7 +34,7 @@ export const score: Guide = {
   },
   trouble: [
     '**Twojej tarczy nie ma na liście:** stuknij {setup.face}, potem {face.add}. Wpisz średnicę dziesiątki, odstęp i czarne pole. Aplikacja zachowa ją na tym urządzeniu i doda do zapisywanych plików.',
-    '**Brak punktów:** wybierz tarczę albo potwierdź sugerowaną. Niektóre tarcze wymagają też pola {setup.distance} lub {setup.discipline}. Same prędkości nie dają punktów.',
+    '**Brak punktów:** wybierz tarczę albo potwierdź sugerowaną. Niektóre tarcze wymagają też pola {setup.distance} lub {setup.discipline}, ustawionego lub potwierdzonego. Same prędkości nie dają punktów.',
     '**Nieznany rozmiar przestrzeliny:** wybierz swój śrut albo nabój ze średnicą pocisku.',
   ],
 }

@@ -12,7 +12,8 @@ type Zone = Pick<FaceRing, 'diameter' | 'height'>
 function Zones({ face, display }: { face: TargetFace; display: Display }): ReactElement {
   const t = useText()
   const zones: [string, Zone][] = face.rings.map((r) => [scoreText(r.value, display), r])
-  if (face.innerTen) zones.push([t('face.innerTen'), face.innerTen])
+  if (face.innerTen)
+    zones.push([t(face.rings.some((r) => r.value === 10) ? 'face.innerTen' : 'face.innerRing'), face.innerTen])
   const tall = zones.some(([, z]) => z.height)
   const text = (mm: number) => shown('length', display, mm / 1000)
   return (

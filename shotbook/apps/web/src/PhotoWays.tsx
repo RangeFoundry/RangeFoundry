@@ -1,37 +1,55 @@
 /** The ways to a photo of a target: from the camera, or one already taken. */
 import { Button, type ButtonProps, FileButton, Group, Stack, Text } from '@mantine/core'
 import { useSecondTap, useText } from '@rangefoundry/range-ui'
+import { today } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
 import { askOrientation, noteSeen, photoFiles, useCameraWay, useMouse } from './photo/camera.ts'
 import { Icon, wrapping } from './ui.tsx'
-import { type Start as AnyStart, unsavedIn, useOpenUnsaved } from './unsaved.ts'
+import { type Start as AnyStart, type Dated, unsavedIn, useOpenUnsaved } from './unsaved.ts'
 
-/** A photo, or the live camera to open. */
-type Start = Exclude<AnyStart, 'shared'>
+/** A photo just taken, or the live camera to open; a list: photos there already, each of the day it says. */
+type Start = Exclude<AnyStart, 'shared'> | readonly File[]
 
-/** Goes on with a photo, or the live camera, on the screen of a new group: in `session`, else in one of today. */
+/** `photos` with the day of each, in the order they were taken. */
+export async function dated(photos: readonly File[]): Promise<Dated[]> {
+  try {
+    return await (await import('./photo/taken.ts')).inOrderTaken(photos)
+  } catch (e) {
+    // the part did not load
+    console.error(e)
+    return photos.map((start) => ({ start, day: today() }))
+  }
+}
+
+/** Goes on with a photo, or the live camera, on the screen of a new group: in `session`, else in one of the day of the photo. Of several each gets a group, one after the other. */
 export function useStartPhoto(session?: string): (start: Start) => void {
   const t = useText()
   const { file } = useBook()
   const open = useOpenUnsaved()
-  return (start) => open(unsavedIn(file, start, (n) => t('group.defaultName', { n }), session))
+  const go = ([first, ...rest]: readonly Dated[]) =>
+    first && open(unsavedIn(file, first.start, (n) => t('group.defaultName', { n }), { ...first, from: session, rest }))
+  return (start) => {
+    if (typeof start === 'string' || start instanceof File) go([{ start, day: today() }])
+    else void dated(start).then(go)
+  }
 }
 
 interface PhotoWaysProps extends Pick<ButtonProps, 'disabled' | 'flex'> {
   onStart: (start: Start) => void
+  /** Several photos can be chosen. */
+  many?: boolean
   /** The live camera did not open: the phone's own takes the photo. */
   ownCamera?: boolean
 }
 
 /** Take photo and Choose photo; with a mouse, or without a camera, only the second. */
-export function PhotoWays({ onStart, ownCamera = false, ...look }: PhotoWaysProps): ReactElement {
+export function PhotoWays({ onStart, many = false, ownCamera = false, ...look }: PhotoWaysProps): ReactElement {
   const t = useText()
   const mouse = useMouse()
   const cameraWay = useCameraWay()
   const way = mouse ? 'none' : cameraWay
   const button = { ...wrapping, px: 8, ...look } as const
-  const onFile = (file: File | null) => file && onStart(file)
   const openCamera = async () => {
     // iOS answers only in a tap; before the note, its Continue is that tap
     if (noteSeen()) await askOrientation()
@@ -45,7 +63,7 @@ export function PhotoWays({ onStart, ownCamera = false, ...look }: PhotoWaysProp
         </Button>
       )}
       {(way === 'phone' || (way === 'live' && ownCamera)) && (
-        <FileButton accept="image/*" capture="environment" onChange={onFile}>
+        <FileButton accept="image/*" capture="environment" onChange={(file) => file && onStart(file)}>
           {(file) => (
             <Button {...file} {...button}>
               {t('camera.take')}
@@ -53,7 +71,14 @@ export function PhotoWays({ onStart, ownCamera = false, ...look }: PhotoWaysProp
           )}
         </FileButton>
       )}
-      <FileButton accept={photoFiles} onChange={onFile}>
+      <FileButton
+        accept={photoFiles}
+        multiple={many}
+        onChange={(chosen) => {
+          const files = [chosen].flat().filter((f) => f !== null)
+          if (files.length > 0) onStart(files)
+        }}
+      >
         {(file) => (
           <Button {...file} {...button} variant={way === 'none' ? 'filled' : 'default'}>
             {t('photo.choose')}
@@ -93,7 +118,7 @@ export function PhotoBar({ onStart }: Pick<PhotoWaysProps, 'onStart'>): ReactEle
       {/* room for the bar under the last card */}
       <div className="action-bar-room" />
       <Group className="action-bar" gap="xs" wrap="nowrap">
-        <PhotoWays flex={1} onStart={onStart} />
+        <PhotoWays flex={1} many onStart={onStart} />
       </Group>
     </>
   )

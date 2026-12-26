@@ -28,6 +28,8 @@ export interface HoleMark extends Point {
   look: 'sure' | 'unsure' | 'hand'
   /** Where searches found it, also once the user moved it: the last place, and the first when it is another; undefined for a mark the user placed. */
   foundAt?: readonly OldPlace[] | undefined
+  /** The shot of the group it stands for, when that is measured again: what is said of it stays. */
+  shot?: Shot | undefined
 }
 
 /** The marks, where a search found those the user deleted (no later search brings them back), and the point of aim, px. */
@@ -47,10 +49,13 @@ interface MarkStep extends Marks {
 /** The marks, what they were before each edit and before each Undo, and the last id given; a run of presses of the arrows is one step, and a search is none. */
 export interface Marking extends Marks, StepHistory<MarkStep> {
   lastId: number
+  /** They began as the shots of the group: a search only measures them again, and adds none. */
+  ofShots?: boolean
 }
 
 export type MarkEdit =
-  | { do: 'place'; at: Point; d: number }
+  /** `on`: a second hole right on that mark, which the user says is one too. */
+  | { do: 'place'; at: Point; d: number; on?: string }
   | { do: 'move'; id: string; to: Point; byKey?: boolean | undefined }
   | { do: 'aim'; to: Point; byKey?: boolean | undefined }
   | { do: 'delete'; ids: readonly string[] }
@@ -70,8 +75,8 @@ export type MarkEdit =
   | { do: 'redo' }
   /** Something else on the screen was changed: there is nothing left to redo. */
   | { do: 'moved-on' }
-  /** Another photo: nothing of this one counts for it. */
-  | { do: 'reset' }
+  /** Another photo: nothing of this one counts for it. `shots`: it is the group's own, with its shots as they lie on it. */
+  | { do: 'reset'; shots?: Pick<Marks, 'marks' | 'aim'> | undefined }
 
 /** An edit that is a step of Undo. */
 type StepEdit = Exclude<MarkEdit, { do: 'undo' | 'redo' | 'moved-on' | 'reset' | 'found' }>
@@ -121,8 +126,15 @@ function merged(
   const out = beside?.marks.filter(isNew) ?? []
   const outside = [...out, ...fill(shots - own.length - stayed.length - inside.length - out.length, beside?.missed)]
   const toCheck = stayed.map((m): HoleMark => ({ ...m, look: 'unsure' }))
+  const next = [...own, ...toCheck, ...asMarks(inside, lastId + 1)]
+  /** The number a mark had, or the one at its place: it keeps that, and a new one comes last. */
+  const numberOf = (m: HoleMark) => {
+    const same = marks.findIndex((o) => o.id === m.id)
+    const there = same < 0 ? marks.findIndex((o) => apart(o, m) < Math.max(o.d, m.d) / 2) : same
+    return there < 0 ? marks.length : there
+  }
   return {
-    marks: [...own, ...toCheck, ...asMarks(inside, lastId + 1)],
+    marks: next.toSorted((a, b) => numberOf(a) - numberOf(b)),
     beside: [...stayedOut, ...asMarks(outside, lastId + 1 + inside.length)],
   }
 }
@@ -131,7 +143,10 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
   const { marks, lastId } = state
   switch (edit.do) {
     case 'place':
-      return [...marks, { id: `m${lastId + 1}`, x: edit.at.x, y: edit.at.y, d: edit.d, look: 'hand' }]
+      return [
+        ...marks.map((m) => (m.id === edit.on ? { ...m, look: 'hand' as const } : m)),
+        { id: `m${lastId + 1}`, x: edit.at.x, y: edit.at.y, d: edit.d, look: 'hand' },
+      ]
     case 'move':
       return marks.map((m) => (m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand' } : m))
     case 'delete':
@@ -161,7 +176,8 @@ const withoutAims = (steps: readonly MarkStep[], now: Marks): readonly MarkStep[
   steps.filter((s, i) => s.marks !== (steps[i + 1] ?? now).marks)
 
 /** `state` after a new search, which is no step: Undo and Redo go on with the user's edits, each on what this search found. */
-function searched(state: Marking, edit: Extract<MarkEdit, { do: 'found' }>): Marking {
+function searched(state: Marking, given: Extract<MarkEdit, { do: 'found' }>): Marking {
+  const edit = state.ofShots ? { do: given.do, marks: [], aim: given.aim } : given
   let { lastId } = state
   const on = <T extends Marks>(marks: T): T => {
     const next = { ...marks, ...merged(marks, state.lastId, edit), ...(edit.aim && { aim: edit.aim }) }
@@ -184,8 +200,12 @@ function wentTo(state: Marking, now: Marks, way: 'undo' | 'redo'): Marking {
   return { ...state, ...to, ...stepped.history }
 }
 
+/** No marks, or the `shots` of the group to measure again. */
+const begun = (shots: Extract<MarkEdit, { do: 'reset' }>['shots']): Marking =>
+  shots ? { ...noMarks, ...shots, lastId: shots.marks.length, ofShots: true } : noMarks
+
 export function markReducer(state: Marking, edit: MarkEdit): Marking {
-  if (edit.do === 'reset') return noMarks
+  if (edit.do === 'reset') return begun(edit.shots)
   const { deleted } = state
   const now: Marks = { marks: state.marks, beside: state.beside, deleted, aim: state.aim }
   if (edit.do === 'undo' || edit.do === 'redo') return wentTo(state, now, edit.do)
@@ -194,6 +214,7 @@ export function markReducer(state: Marking, edit: MarkEdit): Marking {
   const { marks, beside } = after(state, edit)
   const gone = edit.do === 'delete' ? state.marks.filter((m) => edit.ids.includes(m.id)) : []
   return {
+    ...state,
     marks,
     beside,
     aim: edit.do === 'aim' ? edit.to : state.aim,
@@ -204,8 +225,8 @@ export function markReducer(state: Marking, edit: MarkEdit): Marking {
 }
 
 /** Whether the marks hold work of the user; what a new search changed is none. */
-export const isCorrected = ({ marks, deleted }: Marks): boolean =>
-  deleted.length > 0 || marks.some((m) => m.look === 'hand')
+export const isCorrected = ({ marks, deleted, past, ofShots }: Marking): boolean =>
+  ofShots ? past.length > 0 : deleted.length > 0 || marks.some((m) => m.look === 'hand')
 
 /** How many marks the user changed. */
 interface Corrections {
@@ -268,9 +289,25 @@ export function placer(
 /** The marks that are saved: all but the unsure ones nobody kept. */
 export const counted = (marks: readonly HoleMark[]): HoleMark[] => marks.filter((m) => m.look !== 'unsure')
 
+/** What the marks are as shots of `group`, and its point of aim where that is measured again with them; undefined while the point of aim is missing. */
+export function shotsOf(
+  { marks, aim, ofShots }: Marking,
+  scale: PhotoScale,
+  group: Group,
+): Pick<PhotoShots, 'shots' | 'aim'> | undefined {
+  const place = placer(scale, group, aim)
+  if (!place) return undefined
+  const movesAim = ofShots && scale.face && aim && (group.aim.x !== 0 || group.aim.y !== 0)
+  return {
+    shots: counted(marks).map((m) => ({ ...m.shot, ...place(m) })),
+    ...(movesAim && { aim: place(aim) }),
+  }
+}
+
 /** What a confirmed photo gives: the shots, and the face they count from when the group has none, to suggest for it unless the user said yes to it. */
 export interface PhotoShots {
   shots: Shot[]
+  aim?: TargetPoint
   faceId?: string | undefined
   /** The user was asked whether the photo shows this face, and said yes. */
   faceConfirmed?: boolean
@@ -279,11 +316,11 @@ export interface PhotoShots {
 }
 
 /** `group` with the shots of a photo in place of its own, and the face they count from, to confirm unless the user has: that of the shots replaced goes with them. */
-export const withPhotoShots = (group: Group, { shots, faceId, faceConfirmed }: PhotoShots): Group => {
+export const withPhotoShots = (group: Group, { shots, aim, faceId, faceConfirmed }: PhotoShots): Group => {
   const { suggestedFaceId: _, ...rest } = group
   const suggested = withPhotoFace({ ...rest, shots: [] }, faceId)
   // not where the group keeps another face
   const isSure = faceConfirmed === true && faceId !== undefined && suggested.suggestedFaceId === faceId
   const next = isSure ? withGroupSetup(suggested, { faceId }) : suggested
-  return { ...next, shots }
+  return { ...next, ...(aim && { aim }), shots }
 }

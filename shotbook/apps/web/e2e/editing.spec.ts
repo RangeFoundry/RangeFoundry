@@ -9,6 +9,7 @@ import {
   fixture,
   goTo,
   groupAction,
+  keepPlaces,
   newPhoto,
   openOldFile,
   openSetup,
@@ -86,6 +87,7 @@ test('two taps change the cartridge, the target face and the distance; Undo take
 
   await setup(page, 'Target face').click()
   await page.getByRole('region', { name: 'All' }).getByRole('listitem').first().getByRole('button').first().click()
+  await keepPlaces(page)
   await expect(setup(page, 'Target face')).not.toHaveText(/50m Rifle Target/)
 
   for (const [label, was] of [
@@ -164,6 +166,7 @@ test('a discipline shows its federation and distance, and offers its distance an
     .getByRole('button', { name: /^\.30 M1 Carbine/ })
     .click()
   await page.getByRole('button', { name: 'Use both' }).click()
+  await keepPlaces(page)
   await expect(setup(page, 'Distance')).toHaveText(/25 m/)
   await expect(setup(page, 'Target face')).not.toHaveText(/50m Rifle Target/)
 })
@@ -345,10 +348,10 @@ test('a typed list of velocities is one step for Undo, with its values in the ro
   await page.keyboard.type('997\n999')
   await sheet.getByRole('button', { name: 'Add 2 velocities' }).click()
   await expect(sheet.getByRole('button', { name: /^Edit velocity \d+$/ })).toHaveCount(5)
-  // one velocity or two: refused, and nothing is lost
-  await field.fill('810 812815')
+  // no velocity: refused, and nothing is lost
+  await field.fill('810 8')
   // not while it may still be being typed
-  const unread = page.getByText(/^Cannot read “812815” as a velocity in m\/s\./)
+  const unread = page.getByText(/^“8” is no velocity from 30 to 2000 m\/s\./)
   await expect(sheet.getByRole('button', { name: 'Add 1 velocity' })).toBeDisabled()
   await expect(field).not.toHaveAttribute('aria-invalid', 'true')
   await expect(unread).toHaveCount(0)
@@ -360,6 +363,9 @@ test('a typed list of velocities is one step for Undo, with its values in the ro
   await field.blur()
   await expect(unread).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Add 1 velocity' })).toBeDisabled()
+  // one velocity or two: no more typing makes it one, so it is said at once
+  await field.fill('810 812815')
+  await expect(page.getByText(/^“812815” is no velocity .* Put a space between two velocities\./)).toBeVisible()
   await expectAxe(page, 'velocities')
   await field.clear()
   await closeDetails(page)
@@ -599,6 +605,7 @@ test('Undo of a discipline takes its offer with it', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Use both' })).toHaveCount(0)
   await pick()
   await page.getByRole('button', { name: 'Use both' }).click()
+  await keepPlaces(page)
   await expect(setup(page, 'Distance')).toHaveText(/25 m/)
 })
 

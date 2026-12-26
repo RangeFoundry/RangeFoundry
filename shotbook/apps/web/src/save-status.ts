@@ -18,14 +18,17 @@ export interface SaveState {
   fileName: string | undefined
   /** Holds changes not known to be in that file. */
   dirty: boolean
+  /** A download of them was started: whether the file is there is not known. */
+  downloaded: boolean
 }
 
 /** `none`: nothing to say yet, or nothing to keep. */
-export type SaveStatusKind = 'none' | 'saving' | 'stored' | 'savedTo' | 'changedSince' | 'notSaved'
+export type SaveStatusKind = 'none' | 'saving' | 'stored' | 'savedTo' | 'changedSince' | 'downloaded' | 'notSaved'
 
 /** The status of `s` at the time `now`, ms. */
 export function saveStatusOf(s: SaveState, now: number): SaveStatusKind {
   if (!s.loaded) return 'none'
+  if (s.downloaded && s.dirty) return 'downloaded'
   const kept = s.on && !s.failed
   if (!kept && (s.dirty || !s.fileName)) return 'notSaved'
   if (kept && s.savingSince !== undefined && now - s.savingSince >= savingAfter) return 'saving'

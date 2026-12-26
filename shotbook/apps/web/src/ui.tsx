@@ -249,6 +249,7 @@ export function Confirm(props: {
       </Button>
       {props.between}
       <Button
+        {...wrapping}
         color="red"
         disabled={props.disabled ?? false}
         onClick={() => {

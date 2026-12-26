@@ -319,11 +319,11 @@ test('a new group starts with the photo; one tap in the setup row confirms what 
 }, info) => {
   await openGroup(page, info, '2')
   await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible()
-  await expect(page.getByText('Suggestion', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/, not set yet/).first()).toBeVisible()
   if (info.project.name === 'phone')
     await page.getByRole('button', { name: /^Confirm Cartridge, Target face, Distance/ }).click()
   else await page.getByRole('button', { name: 'Use all suggestions' }).click()
-  await expect(page.getByText('Suggestion', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/, not set yet/)).toHaveCount(0)
   await chooseTool(page, 'Add')
   await expect(page.getByText(/^Suggested target face, not confirmed/)).toHaveCount(0)
 })

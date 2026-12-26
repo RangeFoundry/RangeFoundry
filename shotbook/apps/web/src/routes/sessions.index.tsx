@@ -220,7 +220,7 @@ function FirstStart(props: {
   const { file, open, save } = useBook()
   return (
     <Stack maw={480} mb="md">
-      <PhotoField title={t('sessions.photo')} onStart={props.onStart} />
+      <PhotoField title={t('sessions.photo')} many onStart={props.onStart} />
       <Text>{t('sessions.first')}</Text>
       <Text size="sm" c="dimmed">
         {t('sessions.photoStays')}
@@ -263,7 +263,7 @@ function Sessions(): ReactElement {
           !isEmpty &&
           !phone && (
             <>
-              <PhotoWays onStart={startPhoto} />
+              <PhotoWays many onStart={startPhoto} />
               <Button variant="default" onClick={create}>
                 {withoutPhoto.label}
               </Button>
@@ -272,7 +272,7 @@ function Sessions(): ReactElement {
         }
       />
       <Suspense fallback={null}>
-        <PhotoDrop onPhoto={startPhoto} />
+        <PhotoDrop many onPhotos={startPhoto} />
       </Suspense>
       {/* not before the stored sessions are read */}
       {isEmpty && book.ready && <FirstStart onStart={startPhoto} create={create} />}

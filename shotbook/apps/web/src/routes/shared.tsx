@@ -6,6 +6,7 @@ import { newId, newSession, shownName } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useState } from 'react'
 import { useBook } from '../book.tsx'
+import { dated } from '../PhotoWays.tsx'
 import { useSettings } from '../settings.tsx'
 import { dropSharedPhoto, sharedPhoto } from '../shared-photo.ts'
 import { AnchorLink, Confirm, PageHead } from '../ui.tsx'
@@ -71,7 +72,7 @@ function DiscardPhoto(): ReactElement {
 function Shared(): ReactElement {
   const t = useText()
   const { file } = useBook()
-  const open = useOpenUnsaved(true)
+  const open = useOpenUnsaved()
   const { display } = useSettings()
   const navigate = useNavigate()
   const src = useSharedPhoto()
@@ -92,7 +93,12 @@ function Shared(): ReactElement {
       replace: true,
     })
   const nameOf = (n: number) => t('group.defaultName', { n })
-  const inNewSession = () => open(movedTo(unsavedIn(file, 'shared', nameOf), newSession(newId()), nameOf))
+  const inNewSession = async () => {
+    const photo = await sharedPhoto()
+    const [of] = photo ? await dated([new File([photo], 'shared')]) : []
+    const own = unsavedIn(file, 'shared', nameOf, of && { day: of.day })
+    open(movedTo(own, newSession(newId(), own.day), nameOf), { replace: true })
+  }
   return (
     <>
       <PageHead title={t('shared.title')} />
@@ -103,7 +109,7 @@ function Shared(): ReactElement {
       )}
       <Image src={src} alt={t('shared.photo')} mah={200} w="auto" maw="100%" fit="contain" mb="md" />
       <Group gap="xs" mb="md">
-        <Button onClick={inNewSession}>{t('sessions.new')}</Button>
+        <Button onClick={() => void inNewSession()}>{t('sessions.new')}</Button>
         <DiscardPhoto />
       </Group>
       <Stack gap="sm">
@@ -122,7 +128,10 @@ function Shared(): ReactElement {
                     {g.name || t('group.unnamed')}
                   </Button>
                 ))}
-                <Button variant="subtle" onClick={() => open(unsavedIn(file, 'shared', nameOf, s.id))}>
+                <Button
+                  variant="subtle"
+                  onClick={() => open(unsavedIn(file, 'shared', nameOf, { from: s.id }), { replace: true })}
+                >
                   {t('shared.newGroup')}
                 </Button>
               </Group>

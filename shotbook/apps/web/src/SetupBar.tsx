@@ -2,7 +2,7 @@
 import { Box, Button, CloseButton, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import { plainNumber } from '@rangefoundry/locale-format'
-import { findById, objectionTo, ownTargetFace, type TargetFace } from '@rangefoundry/range-catalog'
+import { type Discipline, findById, objectionTo, ownTargetFace, type TargetFace } from '@rangefoundry/range-catalog'
 import {
   CatalogPicker,
   type CatalogPickerProps,
@@ -15,6 +15,7 @@ import {
   twoReadings,
   useText,
   ValueButton,
+  type ValueButtonProps,
 } from '@rangefoundry/range-ui'
 import {
   facesFor,
@@ -24,13 +25,14 @@ import {
   type Session,
   type Setup,
   type SetupChange,
+  type SetupKey,
   type Group as ShotGroup,
   withFaceAsked,
   withGroupSetup,
   withSetup,
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
-import { type FormEvent, type ReactElement, useRef, useState } from 'react'
+import { type FormEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
 import {
   useCartridgeChoices,
@@ -42,10 +44,12 @@ import {
   useFaceChoices,
   useTargetFaces,
 } from './catalog.ts'
+import { useDraft } from './draft.tsx'
 import { type FitSection, type Place, useFits } from './fits.ts'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
+import type { Suggested } from './suggestions.ts'
 import { AnchorLink, wrapping } from './ui.tsx'
 
 /** The ids stored, or none when the text is no list of them. */
@@ -71,7 +75,7 @@ export function useFavourites(kind: 'cartridge' | 'face' | 'discipline') {
   return { favourites, onToggleFavourite }
 }
 
-interface PickerProps {
+interface PickerProps extends Pick<ValueButtonProps, 'mark' | 'id'> {
   label?: string
   value: string | undefined
   onChange: (id: string | undefined) => void
@@ -196,8 +200,21 @@ function stepAt(distance: number): number {
   return distance < 300 ? 25 : 100
 }
 
-/** A distance typed or stepped to in the display unit, from the one now, `value`; `onPick` gets m. */
-function TypedDistance({ value, onPick }: { value: number | undefined; onPick: (m: number) => void }): ReactElement {
+/** The distance that `typed` says, in the display unit, and whether it can be one. */
+function readDistance(typed: string, language: string) {
+  const x = readNumber(typed, language)
+  // no one types a distance to the mm: three decimals are the thousands of "1,000", or of "1.000" in German
+  const grouped = x !== undefined && /[.,]\d{3}$/.test(typed)
+  return { x, grouped, usable: x !== undefined && x > 0 && x <= farthest && !grouped }
+}
+
+/** A distance typed or stepped to in the display unit, from the one now, `value`; `onPick` gets m. `onTyped` hears of a text before that: the m it stands for, null for one that is no distance, undefined for the distance now. */
+function TypedDistance(props: {
+  value: number | undefined
+  onPick: (m: number) => void
+  onTyped: (m: number | null | undefined) => void
+}): ReactElement {
+  const { value, onPick, onTyped } = props
   const t = useText()
   const { display } = useSettings()
   const unit = display.units.range
@@ -205,21 +222,24 @@ function TypedDistance({ value, onPick }: { value: number | undefined; onPick: (
   const [now] = useState(() => (value === undefined ? undefined : rounded(unit.fromSi(value), 2)))
   const [stored] = useState(() => (now === undefined ? '' : plainNumber(now, language)))
   const [typed, setTyped] = useState(stored)
-  const x = readNumber(typed, language)
-  // no one types a distance to the mm: three decimals are the thousands of "1,000", or of "1.000" in German
-  const grouped = x !== undefined && /[.,]\d{3}$/.test(typed)
-  const usable = x !== undefined && x > 0 && x <= farthest && !grouped
+  const { x, grouped, usable } = readDistance(typed, language)
   let why = t('field.positive')
-  if (grouped)
+  if (grouped && x !== undefined)
     why = t('field.twoReadings', {
       grouped: typed.replace(/[.,]/, ''),
       decimal: plainNumber(rounded(x, 2), language),
     })
   else if (x === undefined) why = twoReadings(typed, language, t) ?? t('field.number')
   else if (x > farthest) why = t('field.atMost', { max: plainNumber(farthest, language) })
+  const type = (text: string) => {
+    setTyped(text)
+    const next = readDistance(text, language)
+    if (text.trim() === '' || text === stored || next.x === now) onTyped(undefined)
+    else onTyped(next.usable && next.x !== undefined ? unit.toSi(next.x) : null)
+  }
   const set = (e: FormEvent) => {
     e.preventDefault()
-    if (usable && x !== now) onPick(unit.toSi(x))
+    if (usable && x !== undefined && x !== now) onPick(unit.toSi(x))
   }
   return (
     <form onSubmit={set}>
@@ -230,7 +250,7 @@ function TypedDistance({ value, onPick }: { value: number | undefined; onPick: (
             label={t('setup.otherDistance', { unit: unit.symbol })}
             display={display}
             value={typed}
-            onChange={setTyped}
+            onChange={type}
             step={stepAt(x ?? 0)}
             min={5}
             max={farthest}
@@ -248,32 +268,13 @@ function TypedDistance({ value, onPick }: { value: number | undefined; onPick: (
   )
 }
 
-/** The distance, picked from those that fit, recent and usual ones, stepped to or typed. */
-export function DistancePicker(props: {
-  /** m */
-  value: number | undefined
-  onChange: (m: number) => void
-  /** m; shown while there is no value, for the user to confirm. */
-  suggestion: number | undefined
-  place: Place
-  /** The text of a button that opens the sheet, in place of the distance. */
-  action?: string
-}): ReactElement {
-  const { value, onChange, suggestion, place, action } = props
+/** The distances to pick from, m: those that fit, recent and usual ones, each once by its `name`. */
+function useDistances(place: Place, name: (m: number) => string) {
   const t = useText()
   const { file } = useBook()
-  const { display } = useSettings()
-  const [open, setOpen] = useState(false)
-  const unit = display.units.range
-  const name = (m: number) => shown('range', display, m)
-  const isNow = (m: number) => value !== undefined && name(m) === name(value)
-  const close = () => setOpen(false)
-  const pick = (m: number) => {
-    onChange(m)
-    close()
-  }
+  const unit = useSettings().display.units.range
   const listed = new Set<string>()
-  const sections = [
+  return [
     ...useFits('distance', place).map(({ title, ids }) => ({ title, ids: ids.map(Number) })),
     {
       title: t('setup.recent'),
@@ -282,9 +283,38 @@ export function DistancePicker(props: {
     { title: t('setup.usual'), ids: usual.map((x) => unit.toSi(x)) },
   ].map(({ title, ids }) => ({
     title,
-    // each once, by what the button shows
     distances: ids.filter((m) => !listed.has(name(m)) && listed.add(name(m))),
   }))
+}
+
+/** The distance, picked from those that fit, recent and usual ones, stepped to or typed. */
+export function DistancePicker(
+  props: Pick<ValueButtonProps, 'mark' | 'id'> & {
+    /** m */
+    value: number | undefined
+    onChange: (m: number) => void
+    /** m; shown while there is no value, for the user to confirm. */
+    suggestion: number | undefined
+    place: Place
+    /** The text of a button that opens the sheet, in place of the distance. */
+    action?: string
+  },
+): ReactElement {
+  const { value, onChange, suggestion, place, action } = props
+  const t = useText()
+  const { display } = useSettings()
+  const [open, setOpen] = useState(false)
+  const name = (m: number) => shown('range', display, m)
+  const isNow = (m: number) => value !== undefined && name(m) === name(value)
+  const { setDraft, finish, question } = useDraft()
+  const pick = (m: number) => {
+    onChange(m)
+    setDraft(undefined)
+    setOpen(false)
+  }
+  const onTyped = (m: number | null | undefined) =>
+    setDraft(m === undefined ? undefined : { ...(m !== null && { save: () => onChange(m) }) })
+  const sections = useDistances(place, name)
   return (
     <>
       {action ? (
@@ -296,11 +326,13 @@ export function DistancePicker(props: {
           label={t('setup.distance')}
           value={value === undefined ? undefined : name(value)}
           suggestion={suggestion === undefined ? undefined : name(suggestion)}
+          mark={props.mark}
+          id={props.id}
           onClick={() => setOpen(true)}
           onConfirm={() => suggestion !== undefined && onChange(suggestion)}
         />
       )}
-      <Sheet title={t('setup.distance')} opened={open} onClose={close}>
+      <Sheet title={t('setup.distance')} opened={open} onClose={() => finish(() => setOpen(false))}>
         <Stack gap="sm" pb="md">
           {sections.map(({ title, distances }) => (
             <Box key={title} component="section" aria-label={title} hidden={distances.length === 0}>
@@ -322,9 +354,10 @@ export function DistancePicker(props: {
               </SimpleGrid>
             </Box>
           ))}
-          <TypedDistance value={value} onPick={pick} />
+          <TypedDistance value={value} onPick={pick} onTyped={onTyped} />
         </Stack>
       </Sheet>
+      {question}
     </>
   )
 }
@@ -410,22 +443,38 @@ function SeveralNote({ faceId }: { faceId: string | undefined }): ReactElement |
   )
 }
 
-const Notes = ({ now }: { now: Setup }): ReactElement => (
-  <>
-    <RulesNote now={now} />
-    <SeveralNote faceId={now.faceId} />
-  </>
-)
+/** What there is to say of the setup `now`; a live area, as the note and the offer come after the picker has closed. */
+function LiveNotes(props: {
+  now: Setup
+  offer: Offer | undefined
+  /** With the offer when it is used. */
+  onAnswer: (used?: Offer) => void
+  children: ReactNode
+}): ReactElement {
+  const { now, offer, onAnswer, children } = props
+  return (
+    <Box aria-live="polite">
+      <RulesNote now={now} />
+      <SeveralNote faceId={now.faceId} />
+      {offer && <OfferNote offer={offer} onUse={() => onAnswer(offer)} onKeep={() => onAnswer()} />}
+      {children}
+    </Box>
+  )
+}
+
+/** Gives what the button of a value needs besides the value: its id, and where a suggestion comes from. */
+function useOfValue(from: Suggested['from']) {
+  const t = useText()
+  return (key: SetupKey) => ({ id: `setup-${key}`, mark: from[key] && t(`setup.from.${from[key]}`) })
+}
 
 /** The offer of the discipline just picked, until it is answered. */
 export const useOffered = () => useState<{ disciplineId: string; offer: Offer }>()
 
-export interface SetupBarProps {
+export interface SetupBarProps extends Suggested {
   session: Session
   /** The group on the screen, whose setup is shown; else that of the session, for its first group. */
   group?: ShotGroup
-  /** What to suggest for the values that are missing. */
-  suggested: Setup
   change: (edit: (s: Session) => Session) => void
   /** One value under the other, as in a sheet or a narrow column; else two beside each other. */
   column?: boolean
@@ -439,8 +488,12 @@ export interface SetupBarProps {
   offered?: ReturnType<typeof useOffered>
 }
 
+/** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */
+const leavesFace = (group: ShotGroup | undefined, picked: Discipline | undefined): boolean =>
+  group !== undefined && group.shots.length > 0 && !group.suggestedFaceId && facesOf(picked).length > 1
+
 export function SetupBar(props: SetupBarProps): ReactElement {
-  const { session, group, suggested, change, asksFace = true, column = false } = props
+  const { session, group, suggested, from, change, asksFace = true, column = false } = props
   const t = useText()
   const disciplines = useDisciplines()
   const bar = useRef<HTMLDivElement>(null)
@@ -452,6 +505,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
   const offer = offered?.disciplineId === now.disciplineId ? offered?.offer : undefined
   const set = (values: SetupChange, then = (g: ShotGroup) => g) =>
     change((s) => (group ? inGroup(s, group.id, (g) => then(withGroupSetup(g, values))) : withSetup(s, values)))
+  const ofValue = useOfValue(from)
   /** For a button that goes with what it sets. */
   const setFromBar = (values: SetupChange) => {
     bar.current?.focus({ preventScroll: true })
@@ -459,8 +513,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
   }
   const pickDiscipline = (id: string | undefined) => {
     const picked = id === undefined ? undefined : findById(disciplines ?? [], id)
-    // a photo saved without a discipline left the face open: now there is something to ask
-    set({ disciplineId: id }, group && group.shots.length > 0 && facesOf(picked).length > 1 ? withFaceAsked : undefined)
+    set({ disciplineId: id }, leavesFace(group, picked) ? withFaceAsked : undefined)
     const next = picked && offerOf(picked, now, group !== undefined)
     setOffered(next && { disciplineId: picked.id, offer: next })
   }
@@ -471,6 +524,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
           place={place}
           value={now.cartridgeId}
           suggestion={suggested.cartridgeId}
+          {...ofValue('cartridgeId')}
           top={props.cartridges}
           onChange={(id) => set({ cartridgeId: id })}
         />
@@ -479,6 +533,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
             place={place}
             value={group.faceId}
             suggestion={suggested.faceId}
+            {...ofValue('faceId')}
             top={props.faces}
             onChange={(id) => set({ faceId: id })}
           />
@@ -487,12 +542,14 @@ export function SetupBar(props: SetupBarProps): ReactElement {
           place={place}
           value={now.distance}
           suggestion={suggested.distance}
+          {...ofValue('distance')}
           onChange={(m) => set({ distance: si(m) })}
         />
         <DisciplinePicker
           place={place}
           value={now.disciplineId}
           suggestion={suggested.disciplineId}
+          {...ofValue('disciplineId')}
           onChange={pickDiscipline}
           // it comes with a distance and a face of its own suggestion
           onConfirm={(id) => set({ disciplineId: id })}
@@ -503,23 +560,17 @@ export function SetupBar(props: SetupBarProps): ReactElement {
           {t('setup.useAll')}
         </Button>
       )}
-      {/* a live area: the note and the offer come after the picker has closed */}
-      <Box aria-live="polite">
-        <Notes now={now} />
-        {offer && (
-          <OfferNote
-            offer={offer}
-            onUse={() => {
-              set(offer)
-              setOffered(undefined)
-            }}
-            onKeep={() => setOffered(undefined)}
-          />
-        )}
+      <LiveNotes
+        {...{ now, offer }}
+        onAnswer={(used) => {
+          if (used) set(used)
+          setOffered(undefined)
+        }}
+      >
         {group && asksFace && (
           <FaceQuestion {...{ session, group, suggested }} onPick={(faceId) => setFromBar({ faceId })} />
         )}
-      </Box>
+      </LiveNotes>
     </Box>
   )
 }

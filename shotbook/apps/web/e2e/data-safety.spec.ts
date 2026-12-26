@@ -114,7 +114,7 @@ test('the question before a file is opened can save the sessions first, under th
   const download = await downloading
   expect(download.suggestedFilename()).toBe('shotbook-2026-12-22.shotbook.json')
   expect(readFileSync(await download.path(), 'utf8')).toContain('My year')
-  await expect(dialog.getByRole('status')).toHaveText('Saved to shotbook-2026-12-22.shotbook.json')
+  await expect(dialog.getByRole('status')).toContainText('Download started')
   await dialog.getByRole('button', { name: 'Open and replace' }).click()
   await acceptLosses(page)
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
@@ -181,13 +181,20 @@ test('a full storage shows on the shot screen, with a file to save, until a save
   await page.getByRole('button', { name: 'Save to a file' }).click()
   const saved = JSON.parse(readFileSync(await (await download).path(), 'utf8'))
   expect(saved.sessions[0].groups[0].shots).toHaveLength(1)
+  // the save has ended, and the change is in no place that is known
+  const asked = page.waitForEvent('dialog')
+  const leaving = page.evaluate(() => location.reload())
+  const dialog = await asked
+  expect(dialog.type()).toBe('beforeunload')
+  await dialog.dismiss()
+  await leaving
 
   await page.evaluate(() => Reflect.set(window, 'full', false))
   await addShot(page, '4')
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(notSaved(page)).toHaveCount(0)
   expect(JSON.parse(await storedText(page)).sessions[0].groups[0].shots).toHaveLength(2)
-  await expect(page.locator('[data-save-announcer]')).toHaveText(/^Changed since /)
+  await expect(page.locator('[data-save-announcer]')).toHaveText('Saved on this device')
 })
 
 test('an unreadable copy is kept until the user has confirmed, and can be downloaded', async ({ page }) => {
@@ -583,7 +590,7 @@ test('"Save first" before a file of the system also saves velocities typed just 
   await replaces(page).getByRole('button', { name: 'Save first' }).click()
   // leaving the group added them, before the question
   expect(readFileSync(await (await downloading).path(), 'utf8')).toContain('802')
-  await expect(replaces(page).getByRole('status')).toHaveText(/^Saved to shotbook-/)
+  await expect(replaces(page).getByRole('status')).toContainText('Download started')
   await expect(sessionAt(page, 'Mine')).toContainText('2 velocities')
   await replaces(page).getByRole('button', { name: 'Open and replace' }).click()
   await expect(sessionAt(page, 'Theirs')).toBeVisible()

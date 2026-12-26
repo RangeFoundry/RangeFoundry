@@ -33,7 +33,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Too few shots to tell:** shoot more with both. Several groups count together if each setup has its own session: choose {nav.sessions} above the list.',
-    '**The sizes show a dash:** a group has no distance. Above the table, the app says which one.',
+    '**A size is not compared:** the distance of a group is missing, or only suggested. Set or confirm it at the top of that group. Above the table, the app says which one.',
     '**Nothing is shaded:** a small difference can still be there. More shots can show it.',
   ],
 }

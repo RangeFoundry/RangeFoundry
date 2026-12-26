@@ -24,6 +24,8 @@ export interface Subject {
   summary: Summary
   /** Its score is from the hole of an event while a cartridge waits to be confirmed. */
   cartridgeOpen?: boolean
+  /** Each distance its groups lack is suggested, and only has to be confirmed. */
+  distanceOpen?: boolean
   /** None of its groups can be worked out, which the caller says. */
   failed?: boolean
 }
@@ -76,6 +78,27 @@ function valueText({ kind, metric }: Row, d: Display, x: number): string {
   return formatQuantity(quantity[kind], d.units, x, d.language)
 }
 
+/** The value of a cell, or the size on the target of a group without a distance: where the row has another unit, its own stands below it, so that the column stays narrow and both are in view. */
+function CellValue({ row, d, cell }: { row: Row; d: Display; cell: Cell }): ReactElement {
+  const { value, length } = cell
+  if (value !== undefined) return <>{valueText(row, d, value)}</>
+  if (length === undefined) return <>–</>
+  const { kind } = row
+  return (
+    <>
+      {valueText({ ...row, kind: 'length' }, d, length)}
+      {kind !== 'length' && (
+        <>
+          {' '}
+          <Text span inherit display="block">
+            {d.units.length.symbol}
+          </Text>
+        </>
+      )}
+    </>
+  )
+}
+
 const shadeOf = (cell: Cell | undefined) => ({
   background: cell?.meaningful ? 'var(--mantine-primary-color-light)' : undefined,
   fontVariantNumeric: 'tabular-nums',
@@ -114,7 +137,13 @@ function MetricRow(props: { row: Row; subjects: readonly Subject[]; d: Display; 
   const unit = unitOf(row, d, t)
   return (
     <Table.Tr {...(minor && { fz: 'xs', c: 'dimmed' })}>
-      <Table.Th scope="row" pl={0} fz="clamp(0.75rem, 3.75vw, 0.875rem)" style={fixedColumn}>
+      {/* smaller beside four: sizes of 100 mm and more fit a phone 360 px wide */}
+      <Table.Th
+        scope="row"
+        pl={0}
+        fz={subjects.length > 3 ? 'clamp(0.75rem, 3.3vw, 0.8125rem)' : 'clamp(0.75rem, 3.75vw, 0.875rem)'}
+        style={fixedColumn}
+      >
         {/* two lines at most: the name, then its unit */}
         <Text span inherit style={{ whiteSpace: 'nowrap' }}>
           {t(names[row.metric])}
@@ -130,13 +159,9 @@ function MetricRow(props: { row: Row; subjects: readonly Subject[]; d: Display; 
       </Table.Th>
       {row.cells.map((c, i) => (
         <Table.Td key={subjects[i]?.label} style={shadeOf(two ? undefined : c)}>
-          {c.value === undefined ? (
-            '–'
-          ) : (
-            <Text span inherit fw={minor ? 400 : 700}>
-              {valueText(row, d, c.value)}
-            </Text>
-          )}
+          <Text span inherit fw={minor ? 400 : 700}>
+            <CellValue {...{ row, d }} cell={c} />
+          </Text>
           {!two && c.delta !== undefined && (
             <Text fz="clamp(0.75rem, 3.5vw, 0.875rem)" c="dimmed" component="span" display="block">
               <Delta row={row} cell={c} d={d} />
@@ -246,14 +271,18 @@ function Verdict({
         const alike = of.filter((s) => valuesOf(s) === values)
         return textOf(list(alike), values, alike.length)
       })
-  const noDistance = subjects.filter((s) => s.summary.noDistance).map((s) => s.label)
+  const lacking = subjects.filter((s) => s.summary.noDistance)
+  const [distanceOpen, noDistance] = [true, false].map((open) =>
+    t.list(lacking.filter((s) => (s.distanceOpen ?? false) === open).map((s) => s.label)),
+  )
   // a group that cannot be worked out lacks no shots
   const unclear = found.filter((s, i) => s.unclear && !subjects[0]?.failed && !subjects[i + 1]?.failed)
   const apart = found.filter((s) => s.apart)
   const differ = found.filter((s) => s.differs.length > 0)
   const same = found.filter((s) => s.differs.length === 0 && !s.unclear)
   const lines = [
-    ...(noDistance.length > 0 ? [t('compare.noDistance', { name: t.list(noDistance) })] : []),
+    ...(distanceOpen ? [t('compare.distanceOpen', { name: distanceOpen })] : []),
+    ...(noDistance ? [t('compare.noDistance', { name: noDistance })] : []),
     ...(unclear.length > 0 ? [t('compare.cannotTell', { others: list(unclear) })] : []),
     ...lineEach(
       found.filter((s) => !s.unclear),
@@ -369,8 +398,8 @@ function Notes({
   )
 }
 
-/** The heading of a subject's column; a phone has no room for the word baseline, and the sentences above name A as well. */
-function SubjectHead({ label, baseline }: { label: string; baseline: boolean }): ReactElement {
+/** The heading of a subject's column; a phone and a table of four have no room for the word baseline, and the sentences above name A as well. */
+function SubjectHead({ label, baseline, of }: { label: string; baseline: boolean; of: number }): ReactElement {
   const t = useText()
   if (!baseline) return <Table.Th scope="col">{label}</Table.Th>
   const full = t('compare.baseline', { name: label })
@@ -380,7 +409,7 @@ function SubjectHead({ label, baseline }: { label: string; baseline: boolean }):
         {label}
       </Text>
       <Text span inherit visibleFrom="xs">
-        {full}
+        {of < 4 ? full : label}
       </Text>
     </Table.Th>
   )
@@ -418,14 +447,19 @@ export function CompareGrid({ subjects, display, strays = [], note, picture }: C
         role="region"
         aria-label={t('compare.compared')}
       >
-        <Table striped={false} verticalSpacing={8} horizontalSpacing={4} fz="clamp(0.875rem, 4vw, 0.9375rem)">
+        <Table
+          striped={false}
+          verticalSpacing={8}
+          horizontalSpacing={subjects.length > 3 ? 3 : 4}
+          fz={subjects.length > 3 ? 'clamp(0.75rem, 3.3vw, 0.875rem)' : 'clamp(0.875rem, 4vw, 0.9375rem)'}
+        >
           <Table.Thead fz="xs">
             <Table.Tr>
               <Table.Th scope="col" pl={0} style={fixedColumn}>
                 {t('compare.value')}
               </Table.Th>
               {subjects.map((s, i) => (
-                <SubjectHead key={s.label} label={s.label} baseline={i === 0} />
+                <SubjectHead key={s.label} label={s.label} baseline={i === 0} of={subjects.length} />
               ))}
               {subjects.length === 2 && (
                 <Table.Th scope="col" style={{ whiteSpace: 'nowrap' }}>
