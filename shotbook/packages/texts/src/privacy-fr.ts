@@ -1,62 +1,103 @@
 import type { PrivacyPolicy } from './privacy.ts'
 
 export const fr: PrivacyPolicy = {
-  short:
-    '**En bref :** vos séances et vos photos restent sur votre appareil. Il n’y a ni compte, ni cookies, ni publicité, ni statistiques sur ce que vous faites. Quand l’app se charge, notre hébergeur GitHub voit votre adresse IP.',
-  scope: 'Cette page concerne Shotbook et la page d’accueil de RangeFoundry.',
-  responsible: 'Responsable',
-  device: {
-    title: 'Ce qui reste sur votre appareil',
+  title: 'Politique de confidentialité',
+  scope: {
+    title: '1. Champ d’application',
     text: [
-      '**Vos données :** votre navigateur enregistre sur cet appareil vos séances, vos propres cibles et les photos de vos groupements. Nous ne les recevons pas et ne pouvons pas les voir.',
-      '**Vos réglages :** par exemple la langue, les unités et les couleurs, et les messages que vous avez déjà vus.',
-      '**L’app elle-même :** ses fichiers et la recherche d’impacts, pour qu’elle fonctionne sans connexion.',
-      'Sans cela, l’app ne pourrait pas faire ce pour quoi vous l’ouvrez. C’est pourquoi elle ne demande pas de consentement (en droit allemand : § 25, al. 2, n° 2 TDDDG).',
-      'Tout cela reste jusqu’à ce que vous l’effaciez. Vous pouvez effacer vos séances, vos propres cibles et vos photos dans l’app, et le tout en une fois avec les données de site dans votre navigateur. Certains navigateurs effacent aussi ces données d’eux-mêmes après une longue absence.',
+      'La présente déclaration informe, conformément à l’art. 13 du règlement général sur la protection des données (RGPD), du traitement des données à caractère personnel lors de l’utilisation de l’app Shotbook et de la page d’accueil de RangeFoundry ainsi que lors d’une prise de contact.',
     ],
   },
-  photos: {
-    title: 'Appareil photo et photos',
-    text: [
-      'L’appareil photo ne s’allume que si vous le voulez, et votre navigateur vous le demande la première fois. L’app analyse vos photos et l’inclinaison de votre téléphone sur votre appareil, pas sur un serveur.',
-      'Quand vous enregistrez un fichier ou partagez un résultat en image, c’est vous qui décidez où il va.',
-    ],
+  controller: {
+    title: '2. Responsable du traitement',
+    text: ['Le responsable du traitement au sens de l’art. 4, point 7, du RGPD est :'],
   },
   hosting: {
-    title: 'Quand l’app se charge',
+    title: '3. Mise à disposition de l’app et de la page d’accueil (hébergement)',
     text: [
-      'Shotbook et la page d’accueil sont hébergés sur GitHub Pages. Quand vous les ouvrez, ou quand l’app se met à jour, GitHub reçoit votre adresse IP et les informations techniques habituelles, par exemple l’heure, le fichier demandé et le navigateur. GitHub enregistre l’adresse IP pour des raisons de sécurité. Nous ne voyons pas ces journaux.',
-      '**Pourquoi :** sans adresse IP, aucun serveur ne peut répondre. La base juridique est notre intérêt légitime à proposer l’app de façon sûre et fiable (art. 6, par. 1, point f du RGPD).',
-      '**Qui les reçoit :** GitHub B.V. aux Pays-Bas, GitHub, Inc. aux États-Unis, des sociétés affiliées comme Microsoft et leurs prestataires.',
-      '**États-Unis :** GitHub est certifié selon le cadre de protection des données UE–États-Unis. La Commission européenne a constaté que ce cadre assure une protection adéquate (art. 45 du RGPD). GitHub utilise aussi les clauses contractuelles types de l’UE (art. 46 du RGPD). La déclaration de confidentialité de GitHub contient des liens vers les deux.',
-      '**Combien de temps :** GitHub n’indique pas de durée fixe. Il conserve les données aussi longtemps que leur but ou la loi l’exige.',
+      '**Données traitées :** l’app et la page d’accueil sont mises à disposition au moyen du service GitHub Pages. Pour des raisons techniques, chaque demande de fichier communique à ce service votre adresse IP, le moment de la demande, le fichier demandé et les informations transmises par votre navigateur, notamment sur le navigateur, le système d’exploitation, la langue et la page consultée auparavant. Selon GitHub, l’adresse IP des visiteurs est journalisée et conservée à des fins de sécurité.',
+      'Des fichiers sont également demandés lorsque le navigateur recherche une nouvelle version de l’app, la charge ou charge à l’avance des éléments destinés à l’utilisation sans connexion internet. L’app et la page d’accueil n’intègrent aucun fichier provenant de serveurs d’autres fournisseurs. Le responsable du traitement ne conserve pas lui-même les données mentionnées et ne reçoit de GitHub aucun journal d’accès.',
+      '**Finalités :** fourniture et mise à jour de l’app et de la page d’accueil, utilisation de l’app sans connexion internet, sécurité du fonctionnement.',
+      '**Base juridique :** art. 6, par. 1, point f), du RGPD. L’intérêt légitime du responsable du traitement est de mettre à disposition l’app et la page d’accueil de manière sûre et fiable. Cela est techniquement impossible sans traitement de l’adresse IP.',
+      '**Destinataires :** GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Pays-Bas, et GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis ; selon GitHub, également des sociétés affiliées, dont Microsoft, et des prestataires de GitHub. La déclaration de confidentialité de GitHub précise les traitements effectués par GitHub.',
+      '**Transfert vers des pays tiers :** selon ses propres indications, GitHub traite des données à caractère personnel également aux États-Unis et dans d’autres pays. Pour les États-Unis, il existe une décision d’adéquation de la Commission européenne en faveur des entreprises certifiées au titre du cadre de protection des données UE - États-Unis (art. 45 du RGPD, décision d’exécution (UE) 2023/1795) ; GitHub est certifié à ce titre. Pour les transferts vers des pays sans décision d’adéquation, GitHub indique recourir en règle générale aux clauses contractuelles types de la Commission européenne (art. 46, par. 2, point c), du RGPD, décision d’exécution (UE) 2021/914). Le texte des clauses est accessible par le lien ci-dessous.',
+      '**Durée de conservation :** GitHub n’indique pas de durée fixe. Selon GitHub, la durée dépend de la finalité de la collecte et des obligations légales.',
+      '**Fourniture des données :** elle n’a pas de caractère réglementaire ou contractuel et ne conditionne pas la conclusion d’un contrat. Sans transmission de l’adresse IP, l’app et la page d’accueil ne peuvent toutefois pas être consultées.',
     ],
   },
   hostPolicy: 'Déclaration de confidentialité de GitHub (en anglais)',
-  contact: {
-    title: 'Quand vous nous contactez',
+  clauses: 'Clauses contractuelles types, décision d’exécution (UE) 2021/914',
+  device: {
+    title: '4. Stockage sur votre appareil',
     text: [
-      'Nous utilisons votre message et vos coordonnées uniquement pour vous répondre. C’est notre intérêt légitime (art. 6, par. 1, point f du RGPD). Notre fournisseur de messagerie nous y aide. Nous effaçons le tout dès que la question est réglée et qu’aucune loi ne nous oblige à le garder.',
+      'L’app stocke les informations suivantes dans les espaces de stockage prévus à cet effet par votre navigateur (IndexedDB, Local Storage, Session Storage, Cache Storage). L’app et la page d’accueil ne déposent pas de cookies.',
+      '**Enregistrements :** séances avec les informations que vous saisissez, telles que date, lieu, conditions, impacts, vitesses et notes, vos propres cibles et les photos de vos groupements. La finalité est la tenue de vos enregistrements.',
+      '**Réglages :** langue, unités, affichage et favoris choisis, messages déjà lus ou fermés, moment du dernier enregistrement et, jusqu’à la fermeture de l’onglet, positions de défilement des vues ouvertes. La finalité est de fournir l’app dans l’état que vous avez choisi.',
+      '**Fichiers du programme :** fichiers de l’app, y compris la recherche d’impacts. La finalité est l’utilisation de l’app sans connexion internet.',
+      '**Accès à des informations du navigateur :** l’app lit des informations de votre navigateur, telles que la langue préférée, le type de navigateur, la présence d’un appareil photo et le type de connexion internet. La finalité est d’adapter l’app à votre appareil. L’app ne stocke ni ne transmet ces informations ; ce que le navigateur transmet de lui-même lors de la demande de fichiers est décrit à la section 3.',
+      '**Base juridique :** le stockage et l’accès sont régis par le § 25 de la loi allemande sur la protection des données dans les télécommunications et les services numériques (TDDDG). Le consentement visé au § 25, al. 1, TDDDG n’est pas requis, car le stockage et l’accès sont strictement nécessaires pour fournir l’app que vous avez expressément demandée, y compris son utilisation sans connexion internet (§ 25, al. 2, n° 2, TDDDG). Dans la mesure où il s’agit également d’un traitement de données à caractère personnel par le responsable du traitement, la base juridique est l’art. 6, par. 1, point f), du RGPD ; l’intérêt légitime est la fourniture de ces fonctions.',
+      '**Destinataires :** aucun. L’app ne transmet les informations stockées ni au responsable du traitement, ni à GitHub, ni à d’autres tiers. Le responsable du traitement n’y a pas accès et ne peut donc ni les consulter, ni les rectifier, ni les effacer, ni les restaurer. Leur inclusion par votre navigateur ou votre système d’exploitation dans une sauvegarde ou une synchronisation dépend des réglages de ceux-ci.',
+      '**Durée de conservation :** les informations restent stockées jusqu’à ce que vous les effaciez. Vous pouvez effacer les séances, vos propres cibles et les photos dans l’app ; une cible effacée n’est plus proposée, mais ses données restent stockées pour les groupements déjà enregistrés. Vous effacez toutes les informations avec les données de site dans votre navigateur. L’app efface les fichiers du programme des anciennes versions après une mise à jour. Certains navigateurs effacent d’eux-mêmes les informations après une longue période sans utilisation.',
+      '**Fourniture des données :** elle est facultative. Sans ce stockage, vos enregistrements et réglages ne sont pas disponibles lors d’une consultation ultérieure.',
+    ],
+  },
+  photos: {
+    title: '5. Appareil photo, capteur de mouvement, photos et fichiers',
+    text: [
+      '**Appareil photo :** l’app n’accède à l’appareil photo que si vous ouvrez la prise de vue dans l’app et si l’accès est autorisé dans le navigateur. Le son n’est pas enregistré.',
+      '**Capteur de mouvement :** tant que l’appareil photo est ouvert dans l’app, celle-ci analyse l’inclinaison de l’appareil afin d’afficher des indications sur la façon de le tenir. Les valeurs ne sont pas stockées.',
+      '**Photos :** l’app analyse sur votre appareil les photos prises ou choisies afin de reconnaître la cible et les impacts. Parmi les métadonnées d’une photo, elle ne lit que le moment de la prise de vue. L’image stockée pour un groupement ne contient ni données de localisation ni données de l’appareil photo. Une photo que vous transmettez à Shotbook depuis une autre app est conservée provisoirement sur l’appareil jusqu’à sa reprise ; à défaut de reprise, elle est effacée lors d’un démarrage ultérieur de l’app.',
+      '**Fichiers et images de résultat :** l’app traite sur votre appareil les fichiers que vous ouvrez. Si vous enregistrez un fichier ou partagez un résultat en image, vous déterminez l’emplacement ou le destinataire.',
+      '**Finalité, base juridique, destinataires et durée de conservation :** la finalité est l’exécution de la fonction que vous avez choisie. Pour le reste, la section 4 s’applique. L’utilisation de ces fonctions est facultative ; les impacts peuvent aussi être saisis sans appareil photo ni photo.',
+    ],
+  },
+  contact: {
+    title: '6. Prise de contact',
+    text: [
+      '**Données traitées :** si vous prenez contact par e-mail ou par un autre moyen indiqué dans les mentions légales, le responsable du traitement traite vos coordonnées ainsi que le contenu et le moment de votre message.',
+      '**Finalité :** traitement de votre demande et réponse à celle-ci.',
+      '**Base juridique :** art. 6, par. 1, point f), du RGPD. L’intérêt légitime du responsable du traitement est de traiter les demandes qui lui sont adressées. Si vous exercez des droits prévus par le RGPD, la base juridique est l’art. 6, par. 1, point c), du RGPD en liaison avec l’art. 12 du RGPD.',
+      '**Destinataires :** le fournisseur de messagerie utilisé par le responsable du traitement, établi dans l’Union européenne ou en Suisse.',
+      '**Transfert vers des pays tiers :** dans la mesure où le fournisseur de messagerie traite des données en Suisse, le transfert est fondé sur la décision d’adéquation de la Commission européenne relative à la Suisse (art. 45 du RGPD, décision 2000/518/CE).',
+      '**Durée de conservation :** les données sont effacées dès que votre demande est définitivement traitée, sauf si une disposition légale impose leur conservation.',
+      '**Fourniture des données :** elle n’a pas de caractère réglementaire ou contractuel et ne conditionne pas la conclusion d’un contrat. Sans coordonnées, il n’est toutefois pas possible de répondre à votre demande.',
     ],
   },
   links: {
-    title: 'Liens vers d’autres sites',
+    title: '7. Liens vers d’autres fournisseurs',
     text: [
-      'Les liens, par exemple vers GitHub, Discord ou YouTube, ne transmettent rien tant que vous ne les ouvrez pas. Ensuite, les règles de l’autre site s’appliquent.',
+      'L’app et la page d’accueil contiennent des liens vers des pages d’autres fournisseurs, par exemple GitHub, Discord, YouTube et des fédérations de tir sportif. Ce n’est que lorsque vous ouvrez un lien que votre navigateur établit une connexion avec le fournisseur concerné et lui transmet notamment votre adresse IP. La présente déclaration ne s’applique pas à ces pages, y compris aux présences de RangeFoundry sur celles-ci.',
+    ],
+  },
+  automated: {
+    title: '8. Prise de décision automatisée',
+    text: [
+      'Il n’y a pas de prise de décision automatisée, y compris un profilage, au sens de l’art. 22, par. 1 et 4, du RGPD.',
     ],
   },
   rights: {
-    title: 'Vos droits',
+    title: '9. Droits des personnes concernées',
     text: [
-      'Vous pouvez demander quelles données nous avons sur vous, les faire corriger ou effacer et faire limiter leur utilisation. Quand la loi le prévoit, vous les recevez aussi dans un format courant (art. 15 à 20 du RGPD). Un e-mail suffit.',
-      'Vous pouvez déposer une réclamation auprès d’une autorité de protection des données, par exemple là où vous habitez (art. 77 du RGPD).',
-      'Vous n’êtes pas obligé de nous donner des données. Mais sans adresse IP l’app ne peut pas se charger, et sans vos coordonnées nous ne pouvons pas vous répondre. Aucune décision automatisée n’est prise à votre sujet.',
+      'Dans les conditions prévues par la loi, vous disposez à l’égard du responsable du traitement du droit d’accès aux données à caractère personnel vous concernant (art. 15 du RGPD), du droit de rectification (art. 16 du RGPD), du droit à l’effacement (art. 17 du RGPD) et du droit à la limitation du traitement (art. 18 du RGPD). Un droit à la portabilité des données (art. 20 du RGPD) n’existe que dans la mesure où le traitement est fondé sur le consentement ou sur un contrat et est effectué à l’aide de procédés automatisés.',
+      'Pour les exercer, un message aux coordonnées indiquées à la section 2 suffit. Le responsable du traitement ne dispose pas des données journalisées par GitHub ; vous pouvez aussi exercer vos droits sur ces données directement auprès de GitHub.',
     ],
   },
   objection: {
-    title: 'Votre droit d’opposition',
+    title: '10. Droit d’opposition',
     text: [
-      '**Quand nous utilisons des données sur la base d’un intérêt légitime, vous pouvez vous y opposer à tout moment, pour des raisons tenant à votre situation particulière (art. 21 du RGPD).** Un e-mail suffit. Nous arrêtons alors, sauf si des motifs légitimes et impérieux l’emportent ou si nous avons besoin des données pour des droits en justice.',
+      '**Vous avez le droit de vous opposer à tout moment, pour des raisons tenant à votre situation particulière, à un traitement des données à caractère personnel vous concernant fondé sur l’art. 6, par. 1, point f), du RGPD (art. 21, par. 1, du RGPD).** Le responsable du traitement ne traite alors plus les données à caractère personnel, à moins qu’il ne démontre qu’il existe des motifs légitimes et impérieux pour le traitement qui prévalent sur vos intérêts et vos droits et libertés, ou que le traitement ne serve à la constatation, à l’exercice ou à la défense de droits en justice. L’opposition peut être adressée sans formalité aux coordonnées indiquées à la section 2.',
+    ],
+  },
+  complaint: {
+    title: '11. Droit d’introduire une réclamation auprès d’une autorité de contrôle',
+    text: [
+      'Sans préjudice d’autres recours, vous avez le droit d’introduire une réclamation auprès d’une autorité de contrôle, en particulier dans l’État membre dans lequel se trouve votre résidence habituelle, votre lieu de travail ou le lieu où la violation aurait été commise, si vous considérez que le traitement de données à caractère personnel vous concernant constitue une violation du RGPD (art. 77 du RGPD). L’autorité de contrôle compétente pour le responsable du traitement est :',
+    ],
+  },
+  changes: {
+    title: '12. Modification de la présente déclaration',
+    text: [
+      'La présente déclaration est adaptée lorsque des modifications de l’app, des services utilisés ou de la situation juridique l’exigent. La version publiée sur cette page au moment considéré fait foi.',
     ],
   },
   version: 'Version du {date}. La version allemande fait foi.',

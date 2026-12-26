@@ -13,28 +13,37 @@ import type { Language } from './text.ts'
 /** Raise it with any change of what the policy says. */
 export const privacyDate = '2026-12-26'
 
-/** A heading with its paragraphs. */
+/** The data protection authority for who runs this copy of the app, named the same in every language. */
+export const authority =
+  'Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz, Hintere Bleiche 34, 55116 Mainz'
+
+/** A numbered heading with its paragraphs. The texts refer to parts by number. */
 export interface PrivacyPart {
   title: string
   text: readonly string[]
 }
 
-/** `**` marks bold words. It names GitHub Pages as the host: a copy of the app on another host needs other texts. */
+/** `**` marks bold words. It names the host, where the email provider is, and by the authority the state who runs this copy lives in: another copy of the app needs other texts. */
 export interface PrivacyPolicy {
-  short: string
-  scope: string
-  /** The heading over who runs this copy of the app. */
-  responsible: string
+  title: string
+  scope: PrivacyPart
+  /** The page adds who runs this copy of the app. */
+  controller: PrivacyPart
+  hosting: PrivacyPart
+  /** The names of the links to the privacy statement of the host and to the standard contractual clauses. */
+  hostPolicy: string
+  clauses: string
   device: PrivacyPart
   photos: PrivacyPart
-  hosting: PrivacyPart
-  /** The name of the link to the privacy statement of the host. */
-  hostPolicy: string
   contact: PrivacyPart
   links: PrivacyPart
+  automated: PrivacyPart
   rights: PrivacyPart
   /** The right to object, which the GDPR wants apart from the rest (Art. 21(4)). */
   objection: PrivacyPart
+  /** The page adds the `authority`. */
+  complaint: PrivacyPart
+  changes: PrivacyPart
   /** With the `{date}` of the version. */
   version: string
 }

@@ -1,63 +1,102 @@
 import type { PrivacyPolicy } from './privacy.ts'
 
 export const cs: PrivacyPolicy = {
-  short:
-    '**Stručně:** vaše střelby a fotky zůstávají ve vašem zařízení. Není tu žádný účet, žádné cookies, žádná reklama ani statistiky o tom, co děláte. Když se aplikace načítá, náš poskytovatel hostingu GitHub vidí vaši IP adresu.',
-  scope: 'Tato stránka platí pro Shotbook a pro úvodní stránku RangeFoundry.',
-  responsible: 'Správce údajů',
-  device: {
-    title: 'Co zůstává ve vašem zařízení',
+  title: 'Zásady ochrany soukromí',
+  scope: {
+    title: '1. Oblast působnosti',
     text: [
-      '**Vaše záznamy:** prohlížeč ukládá do tohoto zařízení vaše střelby, vlastní terče a fotky vašich skupin. My je nedostáváme a nevidíme.',
-      '**Vaše nastavení:** například jazyk, jednotky a barvy a to, která upozornění jste už viděli.',
-      '**Samotná aplikace:** její soubory a hledání zásahů, aby fungovala bez připojení.',
-      'Bez toho by aplikace nemohla dělat to, kvůli čemu ji otevíráte. Proto se neptá na souhlas (v německém právu § 25 odst. 2 č. 2 TDDDG).',
-      'Vše zůstává, dokud to nesmažete. Střelby, vlastní terče a fotky můžete smazat v aplikaci, všechno najednou smazáním dat webu v prohlížeči. Některé prohlížeče to smažou i samy, když delší dobu nepřijdete.',
+      'Tyto zásady informují podle čl. 13 obecného nařízení o ochraně osobních údajů (GDPR) o zpracování osobních údajů při používání aplikace Shotbook a úvodní stránky RangeFoundry a při navázání kontaktu.',
+    ],
+  },
+  controller: {
+    title: '2. Správce',
+    text: ['Správcem ve smyslu čl. 4 bodu 7 GDPR je:'],
+  },
+  hosting: {
+    title: '3. Poskytování aplikace a úvodní stránky (hosting)',
+    text: [
+      '**Zpracovávané údaje:** Aplikace a úvodní stránka jsou poskytovány prostřednictvím služby GitHub Pages. Při každém vyžádání souboru jsou této službě z technických důvodů sděleny vaše IP adresa, čas vyžádání, vyžádaný soubor a údaje, které odesílá váš prohlížeč, zejména o prohlížeči, operačním systému, jazyce a dříve navštívené stránce. Podle údajů společnosti GitHub se IP adresa návštěvníků zaznamenává a ukládá pro účely bezpečnosti.',
+      'Soubory se vyžadují také tehdy, když prohlížeč hledá novou verzi aplikace, načítá ji nebo předem načítá součásti pro používání bez připojení k internetu. Aplikace a úvodní stránka nevkládají soubory ze serverů jiných poskytovatelů. Správce uvedené údaje sám neukládá a od společnosti GitHub nedostává žádné záznamy o přístupech.',
+      '**Účely:** poskytování a aktualizace aplikace a úvodní stránky, používání aplikace bez připojení k internetu, bezpečnost provozu.',
+      '**Právní základ:** čl. 6 odst. 1 písm. f) GDPR. Oprávněný zájem správce spočívá v bezpečném a spolehlivém poskytování aplikace a úvodní stránky. Bez zpracování IP adresy to není technicky možné.',
+      '**Příjemci:** GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Nizozemsko, a GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, USA; podle údajů společnosti GitHub také přidružené společnosti, včetně společnosti Microsoft, a poskytovatelé služeb společnosti GitHub. Podrobnosti o zpracování společností GitHub obsahuje její prohlášení o ochraně soukromí.',
+      '**Předání do třetích zemí:** GitHub podle vlastních údajů zpracovává osobní údaje také v USA a v dalších zemích. Pro USA existuje rozhodnutí Evropské komise o odpovídající ochraně ve prospěch společností certifikovaných podle rámce EU–USA pro ochranu údajů (čl. 45 GDPR, prováděcí rozhodnutí (EU) 2023/1795); GitHub je podle něj certifikován. Pro předání do zemí bez rozhodnutí o odpovídající ochraně používá GitHub podle vlastních údajů zpravidla standardní smluvní doložky Evropské komise (čl. 46 odst. 2 písm. c) GDPR, prováděcí rozhodnutí (EU) 2021/914). Na znění doložek vede odkaz níže.',
+      '**Doba uložení:** GitHub neuvádí pevnou lhůtu. Podle údajů společnosti GitHub závisí doba na účelu shromáždění a na zákonných povinnostech.',
+      '**Poskytnutí údajů:** Není zákonným ani smluvním požadavkem ani požadavkem nutným pro uzavření smlouvy. Bez přenosu IP adresy však aplikaci ani úvodní stránku nelze načíst.',
+    ],
+  },
+  hostPolicy: 'Prohlášení společnosti GitHub o ochraně soukromí (anglicky)',
+  clauses: 'Standardní smluvní doložky, prováděcí rozhodnutí (EU) 2021/914',
+  device: {
+    title: '4. Ukládání ve vašem zařízení',
+    text: [
+      'Aplikace ukládá následující informace do úložišť, která k tomu má váš prohlížeč (IndexedDB, Local Storage, Session Storage, Cache Storage). Aplikace ani úvodní stránka neukládají soubory cookie.',
+      '**Záznamy:** střelby s vašimi údaji, například datem, místem, podmínkami, zásahy, rychlostmi a poznámkami, vlastní terče a fotky vašich skupin. Účelem je vedení vašich záznamů.',
+      '**Nastavení:** zvolený jazyk, jednotky, zobrazení a oblíbené položky, již přečtená nebo zavřená upozornění, čas posledního uložení a do zavření karty také pozice posunu otevřených zobrazení. Účelem je poskytování aplikace ve stavu, který jste zvolili.',
+      '**Soubory programu:** soubory aplikace včetně hledání zásahů. Účelem je používání aplikace bez připojení k internetu.',
+      '**Přístup k údajům prohlížeče:** Aplikace zjišťuje údaje vašeho prohlížeče, například preferovaný jazyk, druh prohlížeče, přítomnost fotoaparátu a druh připojení k internetu. Účelem je přizpůsobení aplikace vašemu zařízení. Aplikace tyto údaje neukládá ani nepřenáší; co při vyžádání souborů odesílá sám prohlížeč, je popsáno v oddílu 3.',
+      '**Právní základ:** Ukládání a přístup se řídí § 25 německého zákona o ochraně údajů v telekomunikacích a digitálních službách (TDDDG). Souhlas podle § 25 odst. 1 TDDDG není nutný, protože ukládání a přístup jsou nezbytně nutné k poskytnutí aplikace, kterou si výslovně přejete, včetně jejího používání bez připojení k internetu (§ 25 odst. 2 č. 2 TDDDG). Pokud jde zároveň o zpracování osobních údajů správcem, je právním základem čl. 6 odst. 1 písm. f) GDPR; oprávněný zájem spočívá v poskytování těchto funkcí.',
+      '**Příjemci:** žádní. Aplikace nepřenáší uložené informace správci, společnosti GitHub ani jiným třetím stranám. Správce k nim nemá přístup, a proto je nemůže zobrazit, opravit, vymazat ani obnovit. Zda je váš prohlížeč nebo operační systém zahrne do zálohy nebo synchronizace, závisí na jejich nastavení.',
+      '**Doba uložení:** Informace zůstávají uloženy, dokud je nevymažete. Střelby, vlastní terče a fotky můžete vymazat v aplikaci; vymazaný vlastní terč se již nenabízí, jeho údaje však zůstávají uloženy pro již zaznamenané skupiny. Všechny informace vymažete s daty webů ve svém prohlížeči. Soubory programu starších verzí aplikace po aktualizaci maže. Některé prohlížeče mažou informace po delší době nepoužívání samy.',
+      '**Poskytnutí údajů:** Je dobrovolné. Bez uložení nejsou vaše záznamy a nastavení při pozdějším otevření k dispozici.',
     ],
   },
   photos: {
-    title: 'Fotoaparát a fotky',
+    title: '5. Fotoaparát, pohybový senzor, fotky a soubory',
     text: [
-      'Fotoaparát se zapne, jen když chcete, a prohlížeč se vás napoprvé zeptá. Fotky a náklon telefonu aplikace vyhodnocuje ve vašem zařízení, ne na serveru.',
-      'Když uložíte soubor nebo sdílíte výsledek jako obrázek, rozhodujete vy, kam půjde.',
+      '**Fotoaparát:** Aplikace přistupuje k fotoaparátu jen tehdy, když v aplikaci otevřete fotografování a přístup je v prohlížeči povolen. Zvuk se nezaznamenává.',
+      '**Pohybový senzor:** Dokud je fotoaparát v aplikaci otevřený, vyhodnocuje aplikace náklon zařízení, aby mohla zobrazovat pokyny k jeho držení. Hodnoty se neukládají.',
+      '**Fotky:** Aplikace vyhodnocuje pořízené a vybrané fotky ve vašem zařízení, aby rozpoznala terč a zásahy. Z metadat fotky čte jen čas pořízení. Obrázek uložený ke skupině neobsahuje údaje o poloze ani o fotoaparátu. Fotka, kterou předáte aplikaci Shotbook z jiné aplikace, se do převzetí dočasně ukládá v zařízení; není-li převzata, vymaže se při pozdějším spuštění aplikace.',
+      '**Soubory a obrázky výsledků:** Soubory, které otevřete, zpracovává aplikace ve vašem zařízení. Když uložíte soubor nebo sdílíte výsledek jako obrázek, určujete místo uložení nebo příjemce vy.',
+      '**Účel, právní základ, příjemci a doba uložení:** Účelem je provedení funkce, kterou jste zvolili. V ostatním platí oddíl 4. Používání těchto funkcí je dobrovolné; zásahy lze zadat i bez fotoaparátu a bez fotky.',
     ],
   },
-  hosting: {
-    title: 'Když se aplikace načítá',
-    text: [
-      'Shotbook a úvodní stránka jsou umístěny na GitHub Pages. Když je otevřete nebo když se aplikace aktualizuje, GitHub dostane vaši IP adresu a obvyklé technické údaje, například čas, požadovaný soubor a prohlížeč. GitHub ukládá IP adresu kvůli bezpečnosti. My tyto záznamy nevidíme.',
-      '**Proč:** bez IP adresy nemůže žádný server odpovědět. Právním základem je náš oprávněný zájem nabízet aplikaci bezpečně a spolehlivě (čl. 6 odst. 1 písm. f) GDPR).',
-      '**Kdo je dostane:** GitHub B.V. v Nizozemsku, GitHub, Inc. v USA, propojené společnosti jako Microsoft a jejich poskytovatelé služeb.',
-      '**USA:** GitHub je certifikován podle rámce EU–USA pro ochranu údajů. Evropská komise rozhodla, že tento rámec zajišťuje odpovídající ochranu (čl. 45 GDPR). GitHub používá také standardní smluvní doložky EU (čl. 46 GDPR). Na obojí odkazuje prohlášení GitHubu o ochraně soukromí.',
-      '**Jak dlouho:** GitHub neuvádí pevnou dobu. Údaje uchovává, dokud to vyžaduje jejich účel nebo zákon.',
-    ],
-  },
-  hostPolicy: 'Prohlášení GitHubu o ochraně soukromí (anglicky)',
   contact: {
-    title: 'Když se nám ozvete',
+    title: '6. Navázání kontaktu',
     text: [
-      'Vaši zprávu a kontaktní údaje používáme jen k tomu, abychom vám odpověděli. To je náš oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR). Pomáhá nám s tím náš poskytovatel e-mailu. Obojí smažeme, jakmile je věc vyřízená a žádný zákon nám neukládá je uchovat.',
+      '**Zpracovávané údaje:** Obrátíte-li se na správce e-mailem nebo jiným způsobem uvedeným na stránce Provozovatel, zpracovává správce vaše kontaktní údaje a obsah a čas vašeho sdělení.',
+      '**Účel:** vyřízení a zodpovězení vaší žádosti.',
+      '**Právní základ:** čl. 6 odst. 1 písm. f) GDPR. Oprávněný zájem správce spočívá ve vyřizování žádostí, které jsou mu určeny. Uplatňujete-li práva podle GDPR, je právním základem čl. 6 odst. 1 písm. c) GDPR ve spojení s čl. 12 GDPR.',
+      '**Příjemci:** poskytovatel e-mailu, kterého správce používá, se sídlem v Evropské unii nebo ve Švýcarsku.',
+      '**Předání do třetích zemí:** Pokud poskytovatel e-mailu zpracovává údaje ve Švýcarsku, je předání založeno na rozhodnutí Evropské komise o odpovídající ochraně pro Švýcarsko (čl. 45 GDPR, rozhodnutí 2000/518/ES).',
+      '**Doba uložení:** Údaje se vymažou, jakmile je vaše žádost s konečnou platností vyřízena, ledaže právní předpis vyžaduje jejich uchování.',
+      '**Poskytnutí údajů:** Není zákonným ani smluvním požadavkem ani požadavkem nutným pro uzavření smlouvy. Bez kontaktních údajů však na vaši žádost nelze odpovědět.',
     ],
   },
   links: {
-    title: 'Odkazy na jiné stránky',
+    title: '7. Odkazy na jiné poskytovatele',
     text: [
-      'Odkazy, například na GitHub, Discord nebo YouTube, nic nepřenášejí, dokud je neotevřete. Pak platí pravidla dané stránky.',
+      'Aplikace a úvodní stránka obsahují odkazy na stránky jiných poskytovatelů, například GitHub, Discord, YouTube a střelecké svazy. Teprve když odkaz otevřete, naváže váš prohlížeč spojení s příslušným poskytovatelem a předá mu zejména vaši IP adresu. Na tyto stránky, včetně tamních prezentací RangeFoundry, se tyto zásady nevztahují.',
     ],
   },
+  automated: {
+    title: '8. Automatizované rozhodování',
+    text: ['K automatizovanému rozhodování, včetně profilování, ve smyslu čl. 22 odst. 1 a 4 GDPR nedochází.'],
+  },
   rights: {
-    title: 'Vaše práva',
+    title: '9. Práva subjektů údajů',
     text: [
-      'Můžete se zeptat, jaké údaje o vás máme, nechat je opravit nebo smazat a nechat omezit jejich zpracování. Kde to zákon stanoví, dostanete je také v běžném formátu (čl. 15 až 20 GDPR). Stačí e-mail.',
-      'Můžete si stěžovat u úřadu pro ochranu osobních údajů, například tam, kde bydlíte (čl. 77 GDPR).',
-      'Nemusíte nám dávat žádné údaje. Bez IP adresy se ale aplikace nenačte a bez kontaktních údajů vám nemůžeme odpovědět. Žádná automatická rozhodnutí o vás se nedělají.',
+      'Za podmínek stanovených právními předpisy máte vůči správci právo na přístup k osobním údajům, které se vás týkají (čl. 15 GDPR), na opravu (čl. 16 GDPR), na výmaz (čl. 17 GDPR) a na omezení zpracování (čl. 18 GDPR). Právo na přenositelnost údajů (čl. 20 GDPR) existuje jen tehdy, pokud je zpracování založeno na souhlasu nebo na smlouvě a provádí se automatizovaně.',
+      'K jejich uplatnění stačí sdělení na kontaktní údaje uvedené v oddílu 2. Údaje zaznamenané společností GitHub správce nemá k dispozici; práva k těmto údajům můžete uplatnit i přímo vůči společnosti GitHub.',
     ],
   },
   objection: {
-    title: 'Vaše právo vznést námitku',
+    title: '10. Právo vznést námitku',
     text: [
-      '**Když údaje zpracováváme na základě oprávněného zájmu, můžete kdykoli vznést námitku z důvodů týkajících se vaší konkrétní situace (čl. 21 GDPR).** Stačí e-mail. Pak s tím přestaneme, ledaže převáží závažné oprávněné důvody nebo údaje potřebujeme pro právní nároky.',
+      '**Z důvodů týkajících se vaší konkrétní situace máte právo kdykoli vznést námitku proti zpracování osobních údajů, které se vás týkají, na základě čl. 6 odst. 1 písm. f) GDPR (čl. 21 odst. 1 GDPR).** Správce pak osobní údaje dále nezpracovává, pokud neprokáže závažné oprávněné důvody pro zpracování, které převažují nad vašimi zájmy nebo právy a svobodami, nebo pokud zpracování neslouží k určení, výkonu nebo obhajobě právních nároků. Námitku lze zaslat neformálně na kontaktní údaje uvedené v oddílu 2.',
     ],
   },
-  version: 'Verze ze dne {date}. Rozhodující je německé znění.',
+  complaint: {
+    title: '11. Právo podat stížnost u dozorového úřadu',
+    text: [
+      'Aniž jsou dotčeny jiné prostředky ochrany, máte právo podat stížnost u dozorového úřadu, zejména v členském státě svého obvyklého bydliště, místa výkonu zaměstnání nebo místa, kde došlo k údajnému porušení, pokud se domníváte, že zpracováním osobních údajů, které se vás týkají, je porušeno GDPR (čl. 77 GDPR). Dozorovým úřadem příslušným pro správce je:',
+    ],
+  },
+  changes: {
+    title: '12. Změny těchto zásad',
+    text: [
+      'Tyto zásady se upravují, vyžadují-li to změny aplikace, používaných služeb nebo právního stavu. Rozhodující je znění zveřejněné v dané době na této stránce.',
+    ],
+  },
+  version: 'Znění ze dne {date}. Závazné je německé znění.',
 }

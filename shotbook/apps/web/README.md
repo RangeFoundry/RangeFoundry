@@ -25,11 +25,11 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 | `VITE_IMPRINT_NAME`, `VITE_IMPRINT_ADDRESS`, `VITE_IMPRINT_EMAIL` | Who runs this copy of the app: imprint and privacy policy; needed for sharing |
 | `VITE_IMPRINT_PHONE`, `VITE_IMPRINT_BUSINESS_ID`                  | Shown when set                                                                |
 
-**The privacy policy names GitHub Pages as the host.** If you host the app elsewhere, change the `src/privacy-<language>.ts` of [`packages/texts`](../../packages/texts/README.md) before you set the imprint. It also promises that the app sets no cookie and asks no other server; `e2e/privacy.spec.ts` checks that.
+**The privacy policy is written for one operator:** hosted on GitHub Pages, email provider in the EU or Switzerland, data protection authority of Rhineland-Palatinate. If any of this differs for your copy, change the `src/privacy-<language>.ts` of [`packages/texts`](../../packages/texts/README.md) before you set the imprint. It also says that the app sets no cookie and loads nothing from other servers; `e2e/privacy.spec.ts` checks that.
 
 **Sharing photos is off until the first two are set.** Without them the app offers no sharing and sends nothing. The build stops when only one of the two is set, or when a needed part of the imprint is missing.
 
-- Before you switch sharing on, complete the privacy policy: it does not yet say all the law asks about shared photos and the bot check.
+- Before you switch sharing on, complete the privacy policy: it does not yet say all the law asks about shared photos and the bot check, and sections 3 and 4 say that nothing is loaded from other servers, that there are no cookies and that nothing stored is sent.
 - To end sharing, set `VITE_SHARING_OFF=1` and keep the other values. Without the address nobody can delete a photo any more, and the app promised that they can.
 - `VITE_IMPRINT_NAME` goes with each photo as the one who gets the rights. The Worker takes only the name in its `RIGHTS_TO`, so change both together. Photos that wait with the old name are refused and stay on the device.
 - `consent/<version>.json` holds the texts a user agreed to, in every language. When one changes, raise `consentVersion` in `src/share/consent.ts` and run the tests, which write the new file. Never edit the file of a released version.

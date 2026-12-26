@@ -1,63 +1,104 @@
 import type { PrivacyPolicy } from './privacy.ts'
 
 export const en: PrivacyPolicy = {
-  short:
-    '**In short:** your sessions and photos stay on your device. There is no account, and there are no cookies, no ads and no statistics on what you do. When the app loads, our host GitHub sees your IP address.',
-  scope: 'This page covers Shotbook and the start page of RangeFoundry.',
-  responsible: 'Who is responsible',
-  device: {
-    title: 'What stays on your device',
+  title: 'Privacy policy',
+  scope: {
+    title: '1. Scope',
     text: [
-      '**Your entries:** your browser stores your sessions, your own target faces and the photos of your groups on this device. We do not get them and cannot see them.',
-      '**Your settings:** for example language, units and colors, and which notes you have already seen.',
-      '**The app itself:** its files and the hole search, so that it works without a connection.',
-      'Without this the app could not do what you open it for. That is why it does not ask for consent (in German law: § 25(2) no. 2 TDDDG).',
-      'It stays until you delete it. You can delete sessions, your own target faces and photos in the app, and everything at once by clearing the site data in your browser. Some browsers also delete it by themselves when you have not visited for a while.',
+      'This policy provides information pursuant to Art. 13 of the General Data Protection Regulation (GDPR) on the processing of personal data when the app Shotbook and the start page of RangeFoundry are used and when the controller is contacted.',
     ],
   },
-  photos: {
-    title: 'Camera and photos',
-    text: [
-      'The camera only starts when you want it to, and your browser asks you the first time. The app works on your photos, and on how you hold your phone, on your device and not on a server.',
-      'When you save a file or share a result as a picture, you decide where it goes.',
-    ],
+  controller: {
+    title: '2. Controller',
+    text: ['The controller within the meaning of Art. 4(7) GDPR is:'],
   },
   hosting: {
-    title: 'When the app loads',
+    title: '3. Provision of the app and the start page (hosting)',
     text: [
-      'Shotbook and the start page are hosted on GitHub Pages. When you open them, or when the app updates itself, GitHub gets your IP address and the usual technical details, for example the time, the file asked for and the browser. GitHub stores the IP address for security. We do not see these logs.',
-      '**Why:** without an IP address no server can answer. The legal basis is our legitimate interest in offering the app safely and reliably (Art. 6(1)(f) GDPR).',
-      '**Who gets them:** GitHub B.V. in the Netherlands, GitHub, Inc. in the USA, affiliated companies such as Microsoft, and their service providers.',
-      '**USA:** GitHub is certified under the EU-U.S. Data Privacy Framework. The EU Commission has found that this framework gives adequate protection (Art. 45 GDPR). GitHub also uses the standard contractual clauses of the EU (Art. 46 GDPR). The privacy statement of GitHub links to both.',
-      '**How long:** GitHub names no fixed period. It stores data for as long as the purpose or the law requires.',
+      '**Data processed:** The app and the start page are provided through the service GitHub Pages. For technical reasons, each request for a file discloses to that service your IP address, the time of the request, the file requested and the information that your browser sends along, in particular on the browser, operating system, language and page visited before. According to GitHub, the IP address of visitors is logged and stored for security purposes.',
+      'Files are also requested when the browser looks for a new version of the app, loads it, or loads components in advance for use without an internet connection. The app and the start page do not embed files from servers of other providers. The controller does not itself store the data mentioned and receives no access logs from GitHub.',
+      '**Purposes:** delivery and updating of the app and the start page, use of the app without an internet connection, security of operation.',
+      '**Legal basis:** Art. 6(1)(f) GDPR. The legitimate interest of the controller is to make the app and the start page available securely and reliably. This is not technically possible without processing the IP address.',
+      '**Recipients:** GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Netherlands, and GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, USA; according to GitHub also affiliates, including Microsoft, and service providers of GitHub. Details of the processing by GitHub are set out in its privacy statement.',
+      '**Transfer to third countries:** According to its own statement, GitHub also processes personal data in the USA and in other countries. For the USA there is an adequacy decision of the European Commission in favour of companies certified under the EU-U.S. Data Privacy Framework (Art. 45 GDPR, Implementing Decision (EU) 2023/1795); GitHub is certified under it. For transfers to countries without an adequacy decision, GitHub states that it generally relies on the standard contractual clauses of the European Commission (Art. 46(2)(c) GDPR, Implementing Decision (EU) 2021/914). The text of the clauses is linked below.',
+      '**Storage period:** GitHub does not specify a fixed period. According to GitHub, the period depends on the purpose of the collection and on legal obligations.',
+      '**Provision of the data:** It is neither a statutory nor a contractual requirement, nor a requirement necessary to enter into a contract. However, the app and the start page cannot be retrieved without transmission of the IP address.',
     ],
   },
   hostPolicy: 'Privacy statement of GitHub',
-  contact: {
-    title: 'When you contact us',
+  clauses: 'Standard contractual clauses, Implementing Decision (EU) 2021/914',
+  device: {
+    title: '4. Storage on your device',
     text: [
-      'We use your message and your contact details only to answer you. That is our legitimate interest (Art. 6(1)(f) GDPR). Our email provider helps us with it. We delete both once the matter is settled and no law requires us to keep them.',
+      'The app stores the following information in the storage areas that your browser provides for this (IndexedDB, Local Storage, Session Storage, Cache Storage). The app and the start page do not set cookies.',
+      '**Records:** sessions with the details you enter, such as date, place, conditions, hits, velocities and notes, your own target faces and the photos of your groups. The purpose is to keep your records.',
+      '**Settings:** the language, units, display and favourites chosen, notices already read or closed, the time of the last save and, until the tab is closed, the scroll positions of the views opened. The purpose is to provide the app in the state you have chosen.',
+      '**Program files:** the files of the app including the hole search. The purpose is the use of the app without an internet connection.',
+      '**Access to information of the browser:** The app reads information from your browser, such as the preferred language, the type of browser, whether there is a camera and the type of internet connection. The purpose is to adapt the app to your device. The app neither stores nor transmits this information; what the browser itself sends along when files are requested is described in section 3.',
+      '**Legal basis:** Storage and access are governed by § 25 of the German Telecommunications Digital Services Data Protection Act (TDDDG). Consent under § 25(1) TDDDG is not required because storage and access are strictly necessary to provide the app you have expressly requested, including its use without an internet connection (§ 25(2) no. 2 TDDDG). In so far as this also constitutes processing of personal data by the controller, the legal basis is Art. 6(1)(f) GDPR; the legitimate interest is the provision of these functions.',
+      '**Recipients:** none. The app transmits the stored information neither to the controller nor to GitHub or other third parties. The controller has no access to it and therefore cannot view, rectify, erase or restore it. Whether your browser or operating system includes it in a backup or synchronisation depends on their settings.',
+      '**Storage period:** The information remains stored until you delete it. You can delete sessions, your own target faces and photos in the app; an own target face that has been deleted is no longer offered, but its details remain stored for groups already recorded. You delete all information by clearing the site data in your browser. The app deletes program files of older versions after an update. Some browsers delete the information by themselves after a longer period without use.',
+      '**Provision of the data:** It is voluntary. Without the storage, your records and settings are not available when you open the app again.',
+    ],
+  },
+  photos: {
+    title: '5. Camera, motion sensor, photos and files',
+    text: [
+      '**Camera:** The app accesses the camera only when you open the camera in the app and access is permitted in the browser. Sound is not recorded.',
+      '**Motion sensor:** While the camera is open in the app, the app evaluates the tilt of the device in order to display hints on how to hold it. The values are not stored.',
+      '**Photos:** The app evaluates photos you take or select on your device in order to detect the target and the bullet holes. Of the metadata of a photo it reads only the time at which it was taken. The picture stored for a group contains neither location nor camera data. A photo that you hand over to Shotbook from another app is held on the device until it is taken over; if it is not taken over, it is deleted at a later start of the app.',
+      '**Files and result pictures:** The app processes files that you open on your device. If you save a file or share a result as a picture, you determine the place of storage or the recipient.',
+      '**Purpose, legal basis, recipients and storage period:** The purpose is to carry out the function you have chosen. In all other respects section 4 applies. The use of these functions is voluntary; hits can also be entered without a camera or a photo.',
+    ],
+  },
+  contact: {
+    title: '6. Contact',
+    text: [
+      '**Data processed:** If you make contact by email or by another means given in the imprint, the controller processes your contact details and the content and time of your message.',
+      '**Purpose:** handling and answering your request.',
+      '**Legal basis:** Art. 6(1)(f) GDPR. The legitimate interest of the controller is to handle requests addressed to them. If you exercise rights under the GDPR, the legal basis is Art. 6(1)(c) GDPR in conjunction with Art. 12 GDPR.',
+      '**Recipients:** the email provider used by the controller, established in the European Union or in Switzerland.',
+      '**Transfer to third countries:** In so far as the email provider processes data in Switzerland, the transfer is based on the adequacy decision of the European Commission for Switzerland (Art. 45 GDPR, Decision 2000/518/EC).',
+      '**Storage period:** The data are erased as soon as your request has been dealt with conclusively, unless a statutory provision requires their retention.',
+      '**Provision of the data:** It is neither a statutory nor a contractual requirement, nor a requirement necessary to enter into a contract. However, your request cannot be answered without contact details.',
     ],
   },
   links: {
-    title: 'Links to other sites',
+    title: '7. Links to other providers',
     text: [
-      'Links, for example to GitHub, Discord or YouTube, send nothing until you open them. Then the rules of the other site apply.',
+      'The app and the start page contain links to pages of other providers, such as GitHub, Discord, YouTube and shooting sports federations. Only when you open a link does your browser connect to the provider concerned and transmit to it, in particular, your IP address. This policy does not apply to those pages, including the presences of RangeFoundry there.',
+    ],
+  },
+  automated: {
+    title: '8. Automated decision-making',
+    text: [
+      'There is no automated decision-making, including profiling, within the meaning of Art. 22(1) and (4) GDPR.',
     ],
   },
   rights: {
-    title: 'Your rights',
+    title: '9. Rights of the data subject',
     text: [
-      'You can ask which data we have about you, have them corrected or deleted, and have their use restricted. Where the law provides for it, you also get them in a common format (Art. 15 to 20 GDPR). An email to us is enough.',
-      'You can complain to a data protection authority, for example where you live (Art. 77 GDPR).',
-      'You do not have to give us any data. But the app cannot load without an IP address, and we cannot answer you without your contact details. There are no automated decisions about you.',
+      'Under the conditions laid down by law, you have the right to obtain from the controller access to the personal data concerning you (Art. 15 GDPR), rectification (Art. 16 GDPR), erasure (Art. 17 GDPR) and restriction of processing (Art. 18 GDPR). A right to data portability (Art. 20 GDPR) exists only in so far as the processing is based on consent or on a contract and is carried out by automated means.',
+      'To exercise these rights, a message to the contact details given in section 2 is sufficient. The controller does not hold the data logged by GitHub; you can also exercise rights relating to those data directly against GitHub.',
     ],
   },
   objection: {
-    title: 'Your right to object',
+    title: '10. Right to object',
     text: [
-      '**Where we use data based on a legitimate interest, you can object at any time, on grounds relating to your particular situation (Art. 21 GDPR).** An email to us is enough. We then stop, unless compelling legitimate grounds outweigh yours or we need the data for legal claims.',
+      '**You have the right to object, on grounds relating to your particular situation, at any time to processing of personal data concerning you which is based on Art. 6(1)(f) GDPR (Art. 21(1) GDPR).** The controller will then no longer process the personal data unless the controller demonstrates compelling legitimate grounds for the processing which override your interests, rights and freedoms, or the processing serves the establishment, exercise or defence of legal claims. The objection can be sent informally to the contact details given in section 2.',
     ],
   },
-  version: 'As of {date}. The German version counts.',
+  complaint: {
+    title: '11. Right to lodge a complaint with a supervisory authority',
+    text: [
+      'Without prejudice to other remedies, you have the right to lodge a complaint with a supervisory authority, in particular in the Member State of your habitual residence, place of work or place of the alleged infringement, if you consider that the processing of personal data relating to you infringes the GDPR (Art. 77 GDPR). The supervisory authority competent for the controller is:',
+    ],
+  },
+  changes: {
+    title: '12. Changes to this policy',
+    text: [
+      'This policy is amended where changes to the app, to the services used or to the law so require. The version published on this page at the time applies.',
+    ],
+  },
+  version: 'As of {date}. The German version is binding.',
 }

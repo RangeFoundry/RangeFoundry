@@ -133,7 +133,7 @@ const partsOf = (policy: PrivacyPolicy) =>
     (typeof part === 'string' ? [part] : part.text).map((text) => [
       boldMarks(text),
       placeholders(text),
-      ...(text.match(/\b(?:6|15|20|21|25|45|46|77)\b/g) ?? []),
+      ...(text.match(/\b(?:\d{4}\/\d+|6|1[2-35-8]|2[015]|45|46|77)\b/g) ?? []),
     ]),
   ])
 

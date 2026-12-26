@@ -1,63 +1,104 @@
 import type { PrivacyPolicy } from './privacy.ts'
 
 export const pl: PrivacyPolicy = {
-  short:
-    '**W skrócie:** Twoje treningi i zdjęcia zostają na Twoim urządzeniu. Nie ma konta, plików cookie, reklam ani statystyk o tym, co robisz. Gdy aplikacja się wczytuje, nasz dostawca hostingu GitHub widzi Twój adres IP.',
-  scope: 'Ta strona dotyczy Shotbooka i strony startowej RangeFoundry.',
-  responsible: 'Administrator danych',
-  device: {
-    title: 'Co zostaje na Twoim urządzeniu',
+  title: 'Polityka prywatności',
+  scope: {
+    title: '1. Zakres stosowania',
     text: [
-      '**Twoje wpisy:** przeglądarka zapisuje na tym urządzeniu Twoje treningi, własne tarcze i zdjęcia Twoich grup. Nie dostajemy ich i nie możemy ich zobaczyć.',
-      '**Twoje ustawienia:** na przykład język, jednostki i kolory oraz to, które wskazówki już znasz.',
-      '**Sama aplikacja:** jej pliki i wyszukiwanie przestrzelin, żeby działała bez internetu.',
-      'Bez tego aplikacja nie mogłaby robić tego, po co ją otwierasz. Dlatego nie pyta o zgodę (w prawie niemieckim: § 25 ust. 2 pkt 2 TDDDG).',
-      'Wszystko zostaje, dopóki tego nie usuniesz. Treningi, własne tarcze i zdjęcia możesz usunąć w aplikacji, a wszystko naraz, usuwając dane witryny w przeglądarce. Niektóre przeglądarki usuwają to też same po dłuższej nieobecności.',
+      'Niniejsza polityka informuje zgodnie z art. 13 ogólnego rozporządzenia o ochronie danych (RODO) o przetwarzaniu danych osobowych podczas korzystania z aplikacji Shotbook i strony startowej RangeFoundry oraz w przypadku kontaktu.',
+    ],
+  },
+  controller: {
+    title: '2. Administrator',
+    text: ['Administratorem w rozumieniu art. 4 pkt 7 RODO jest:'],
+  },
+  hosting: {
+    title: '3. Udostępnianie aplikacji i strony startowej (hosting)',
+    text: [
+      '**Przetwarzane dane:** Aplikacja i strona startowa są udostępniane za pośrednictwem usługi GitHub Pages. Przy każdym pobraniu pliku usługa ta ze względów technicznych otrzymuje adres IP użytkownika, czas pobrania, żądany plik oraz informacje wysyłane przez przeglądarkę, w szczególności o przeglądarce, systemie operacyjnym, języku i poprzednio odwiedzonej stronie. Według informacji GitHub adres IP odwiedzających jest rejestrowany i przechowywany w celach bezpieczeństwa.',
+      'Pliki są pobierane również wtedy, gdy przeglądarka szuka nowej wersji aplikacji, wczytuje ją lub wczytuje z wyprzedzeniem składniki potrzebne do korzystania bez połączenia z internetem. Aplikacja i strona startowa nie dołączają plików z serwerów innych dostawców. Administrator sam nie przechowuje wymienionych danych i nie otrzymuje od GitHub dzienników dostępu.',
+      '**Cele:** dostarczanie i aktualizacja aplikacji i strony startowej, korzystanie z aplikacji bez połączenia z internetem, bezpieczeństwo działania.',
+      '**Podstawa prawna:** art. 6 ust. 1 lit. f) RODO. Prawnie uzasadniony interes administratora polega na bezpiecznym i niezawodnym udostępnianiu aplikacji i strony startowej. Bez przetwarzania adresu IP nie jest to technicznie możliwe.',
+      '**Odbiorcy:** GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Niderlandy, oraz GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, USA; według informacji GitHub także spółki powiązane, w tym Microsoft, oraz usługodawcy GitHub. Szczegóły przetwarzania przez GitHub zawiera jego oświadczenie o ochronie prywatności.',
+      '**Przekazywanie do państw trzecich:** Według własnych informacji GitHub przetwarza dane osobowe także w USA i w innych państwach. W odniesieniu do USA Komisja Europejska wydała decyzję stwierdzającą odpowiedni stopień ochrony w przypadku przedsiębiorstw certyfikowanych zgodnie z ramami ochrony danych UE–USA (art. 45 RODO, decyzja wykonawcza (UE) 2023/1795); GitHub posiada taką certyfikację. Przy przekazywaniu do państw, dla których nie wydano takiej decyzji, GitHub według własnych informacji stosuje co do zasady standardowe klauzule umowne Komisji Europejskiej (art. 46 ust. 2 lit. c) RODO, decyzja wykonawcza (UE) 2021/914). Link do treści klauzul znajduje się poniżej.',
+      '**Okres przechowywania:** GitHub nie podaje stałego okresu. Według informacji GitHub okres ten zależy od celu zbierania danych i obowiązków prawnych.',
+      '**Podanie danych:** Nie jest wymogiem ustawowym ani umownym ani warunkiem zawarcia umowy. Bez przesłania adresu IP nie można jednak wczytać aplikacji ani strony startowej.',
+    ],
+  },
+  hostPolicy: 'Oświadczenie GitHub o ochronie prywatności (po angielsku)',
+  clauses: 'Standardowe klauzule umowne, decyzja wykonawcza (UE) 2021/914',
+  device: {
+    title: '4. Przechowywanie na urządzeniu użytkownika',
+    text: [
+      'Aplikacja przechowuje następujące informacje w przeznaczonej do tego pamięci przeglądarki (IndexedDB, Local Storage, Session Storage, Cache Storage). Aplikacja i strona startowa nie zapisują plików cookie.',
+      '**Zapisy:** treningi z podanymi przez użytkownika informacjami, takimi jak data, miejsce, warunki, trafienia, prędkości i notatki, własne tarcze oraz zdjęcia grup. Celem jest prowadzenie zapisów użytkownika.',
+      '**Ustawienia:** wybrany język, jednostki, sposób wyświetlania i ulubione pozycje, przeczytane lub zamknięte wskazówki, czas ostatniego zapisu oraz, do zamknięcia karty, pozycje przewijania otwartych widoków. Celem jest udostępnianie aplikacji w stanie wybranym przez użytkownika.',
+      '**Pliki programu:** pliki aplikacji wraz z wyszukiwaniem przestrzelin. Celem jest korzystanie z aplikacji bez połączenia z internetem.',
+      '**Dostęp do informacji przeglądarki:** Aplikacja odczytuje informacje z przeglądarki, takie jak preferowany język, rodzaj przeglądarki, obecność aparatu i rodzaj połączenia z internetem. Celem jest dostosowanie aplikacji do urządzenia. Aplikacja nie przechowuje ani nie przesyła tych informacji; to, co przy pobieraniu plików wysyła sama przeglądarka, opisano w punkcie 3.',
+      '**Podstawa prawna:** Przechowywanie i dostęp reguluje § 25 niemieckiej ustawy o ochronie danych w telekomunikacji i usługach cyfrowych (TDDDG). Zgoda, o której mowa w § 25 ust. 1 TDDDG, nie jest wymagana, ponieważ przechowywanie i dostęp są bezwzględnie konieczne do udostępnienia aplikacji, której użytkownik wyraźnie zażądał, w tym do korzystania z niej bez połączenia z internetem (§ 25 ust. 2 pkt 2 TDDDG). W zakresie, w jakim stanowi to zarazem przetwarzanie danych osobowych przez administratora, podstawą prawną jest art. 6 ust. 1 lit. f) RODO; prawnie uzasadniony interes polega na udostępnianiu tych funkcji.',
+      '**Odbiorcy:** brak. Aplikacja nie przesyła przechowywanych informacji administratorowi, GitHub ani innym stronom trzecim. Administrator nie ma do nich dostępu i dlatego nie może ich przeglądać, sprostować, usunąć ani przywrócić. To, czy przeglądarka lub system operacyjny obejmie je kopią zapasową lub synchronizacją, zależy od ich ustawień.',
+      '**Okres przechowywania:** Informacje są przechowywane do czasu usunięcia ich przez użytkownika. Treningi, własne tarcze i zdjęcia można usunąć w aplikacji; usunięta własna tarcza nie jest już proponowana, jej dane pozostają jednak przechowywane dla zapisanych już grup. Wszystkie informacje usuwa się wraz z danymi witryn w przeglądarce. Pliki programu starszych wersji aplikacja usuwa po aktualizacji. Niektóre przeglądarki same usuwają informacje po dłuższym okresie nieużywania.',
+      '**Podanie danych:** Jest dobrowolne. Bez przechowywania zapisy i ustawienia nie są dostępne przy późniejszym otwarciu aplikacji.',
     ],
   },
   photos: {
-    title: 'Aparat i zdjęcia',
+    title: '5. Aparat, czujnik ruchu, zdjęcia i pliki',
     text: [
-      'Aparat włącza się tylko wtedy, gdy tego chcesz, a przeglądarka pyta Cię o to za pierwszym razem. Zdjęcia i nachylenie telefonu aplikacja analizuje na Twoim urządzeniu, a nie na serwerze.',
-      'Gdy zapisujesz plik lub udostępniasz wynik jako obraz, to Ty decydujesz, dokąd trafi.',
+      '**Aparat:** Aplikacja uzyskuje dostęp do aparatu tylko wtedy, gdy użytkownik otworzy w niej robienie zdjęcia, a dostęp jest dozwolony w przeglądarce. Dźwięk nie jest nagrywany.',
+      '**Czujnik ruchu:** Gdy aparat jest otwarty w aplikacji, analizuje ona nachylenie urządzenia, aby wyświetlać wskazówki co do jego trzymania. Wartości nie są przechowywane.',
+      '**Zdjęcia:** Aplikacja analizuje zrobione i wybrane zdjęcia na urządzeniu użytkownika, aby rozpoznać tarczę i przestrzeliny. Z metadanych zdjęcia odczytuje tylko czas jego wykonania. Obraz przechowywany dla grupy nie zawiera danych o lokalizacji ani danych aparatu. Zdjęcie przekazane do Shotbook z innej aplikacji jest tymczasowo przechowywane na urządzeniu do chwili przejęcia; jeżeli nie zostanie przejęte, jest usuwane przy późniejszym uruchomieniu aplikacji.',
+      '**Pliki i obrazy wyników:** Pliki otwierane przez użytkownika aplikacja przetwarza na jego urządzeniu. Gdy użytkownik zapisuje plik lub udostępnia wynik jako obraz, sam określa miejsce zapisu lub odbiorcę.',
+      '**Cel, podstawa prawna, odbiorcy i okres przechowywania:** Celem jest wykonanie funkcji wybranej przez użytkownika. W pozostałym zakresie obowiązuje punkt 4. Korzystanie z tych funkcji jest dobrowolne; trafienia można wprowadzić także bez aparatu i bez zdjęcia.',
     ],
   },
-  hosting: {
-    title: 'Gdy aplikacja się wczytuje',
-    text: [
-      'Shotbook i strona startowa są umieszczone na GitHub Pages. Gdy je otwierasz albo gdy aplikacja się aktualizuje, GitHub otrzymuje Twój adres IP i zwykłe dane techniczne, na przykład godzinę, żądany plik i przeglądarkę. GitHub zapisuje adres IP ze względów bezpieczeństwa. My nie widzimy tych dzienników.',
-      '**Dlaczego:** bez adresu IP żaden serwer nie może odpowiedzieć. Podstawą prawną jest nasz prawnie uzasadniony interes, czyli bezpieczne i niezawodne udostępnianie aplikacji (art. 6 ust. 1 lit. f RODO).',
-      '**Kto je otrzymuje:** GitHub B.V. w Niderlandach, GitHub, Inc. w USA, spółki powiązane, takie jak Microsoft, i ich usługodawcy.',
-      '**USA:** GitHub ma certyfikat Ram ochrony danych UE–USA. Komisja Europejska stwierdziła, że zapewniają one odpowiednią ochronę (art. 45 RODO). GitHub stosuje też standardowe klauzule umowne UE (art. 46 RODO). Oświadczenie GitHuba o ochronie prywatności zawiera linki do obu.',
-      '**Jak długo:** GitHub nie podaje stałego okresu. Przechowuje dane tak długo, jak wymaga tego ich cel lub prawo.',
-    ],
-  },
-  hostPolicy: 'Oświadczenie GitHuba o ochronie prywatności (po angielsku)',
   contact: {
-    title: 'Gdy się z nami kontaktujesz',
+    title: '6. Kontakt',
     text: [
-      'Twojej wiadomości i danych kontaktowych używamy tylko po to, żeby Ci odpowiedzieć. To nasz prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO). Pomaga nam w tym nasz dostawca poczty e-mail. Usuwamy jedno i drugie, gdy sprawa jest załatwiona i żadne prawo nie nakazuje nam ich zachować.',
+      '**Przetwarzane dane:** W przypadku kontaktu pocztą elektroniczną lub w inny sposób podany w nocie prawnej administrator przetwarza dane kontaktowe oraz treść i czas wiadomości.',
+      '**Cel:** rozpatrzenie sprawy i udzielenie odpowiedzi.',
+      '**Podstawa prawna:** art. 6 ust. 1 lit. f) RODO. Prawnie uzasadniony interes administratora polega na rozpatrywaniu kierowanych do niego spraw. W przypadku wykonywania praw wynikających z RODO podstawą prawną jest art. 6 ust. 1 lit. c) RODO w związku z art. 12 RODO.',
+      '**Odbiorcy:** dostawca poczty elektronicznej, z którego korzysta administrator, z siedzibą w Unii Europejskiej lub w Szwajcarii.',
+      '**Przekazywanie do państw trzecich:** W zakresie, w jakim dostawca poczty elektronicznej przetwarza dane w Szwajcarii, przekazanie odbywa się na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony w Szwajcarii (art. 45 RODO, decyzja 2000/518/WE).',
+      '**Okres przechowywania:** Dane są usuwane po ostatecznym załatwieniu sprawy, chyba że przepis prawa wymaga ich przechowywania.',
+      '**Podanie danych:** Nie jest wymogiem ustawowym ani umownym ani warunkiem zawarcia umowy. Bez danych kontaktowych nie można jednak udzielić odpowiedzi.',
     ],
   },
   links: {
-    title: 'Linki do innych stron',
+    title: '7. Linki do innych dostawców',
     text: [
-      'Linki, na przykład do GitHuba, Discorda lub YouTube, niczego nie przesyłają, dopóki ich nie otworzysz. Potem obowiązują zasady tamtej strony.',
+      'Aplikacja i strona startowa zawierają linki do stron innych dostawców, na przykład GitHub, Discord, YouTube i związków strzeleckich. Dopiero po otwarciu linku przeglądarka nawiązuje połączenie z danym dostawcą i przesyła mu w szczególności adres IP użytkownika. Niniejsza polityka nie dotyczy tych stron, w tym obecnych tam profili RangeFoundry.',
+    ],
+  },
+  automated: {
+    title: '8. Zautomatyzowane podejmowanie decyzji',
+    text: [
+      'Nie dochodzi do zautomatyzowanego podejmowania decyzji, w tym profilowania, w rozumieniu art. 22 ust. 1 i 4 RODO.',
     ],
   },
   rights: {
-    title: 'Twoje prawa',
+    title: '9. Prawa osób, których dane dotyczą',
     text: [
-      'Możesz zapytać, jakie dane o Tobie mamy, poprosić o ich poprawienie lub usunięcie oraz o ograniczenie ich przetwarzania. Gdy przewiduje to prawo, dostaniesz je też w powszechnie używanym formacie (art. 15–20 RODO). Wystarczy e-mail.',
-      'Możesz złożyć skargę do organu ochrony danych, na przykład tam, gdzie mieszkasz (art. 77 RODO).',
-      'Nie musisz podawać nam żadnych danych. Bez adresu IP aplikacja jednak się nie wczyta, a bez danych kontaktowych nie możemy Ci odpowiedzieć. Nie podejmujemy zautomatyzowanych decyzji na Twój temat.',
+      'Na warunkach określonych w przepisach użytkownikowi przysługuje wobec administratora prawo dostępu do dotyczących go danych osobowych (art. 15 RODO), prawo do ich sprostowania (art. 16 RODO), do usunięcia (art. 17 RODO) i do ograniczenia przetwarzania (art. 18 RODO). Prawo do przenoszenia danych (art. 20 RODO) przysługuje tylko w zakresie, w jakim przetwarzanie odbywa się na podstawie zgody lub umowy i w sposób zautomatyzowany.',
+      'Aby skorzystać z tych praw, wystarczy wiadomość na dane kontaktowe podane w punkcie 2. Administrator nie dysponuje danymi zarejestrowanymi przez GitHub; prawa dotyczące tych danych można wykonywać także bezpośrednio wobec GitHub.',
     ],
   },
   objection: {
-    title: 'Twoje prawo do sprzeciwu',
+    title: '10. Prawo do sprzeciwu',
     text: [
-      '**Gdy przetwarzamy dane na podstawie prawnie uzasadnionego interesu, możesz w każdej chwili wnieść sprzeciw z przyczyn związanych z Twoją szczególną sytuacją (art. 21 RODO).** Wystarczy e-mail. Wtedy przestajemy, chyba że przeważą ważne, prawnie uzasadnione podstawy albo potrzebujemy danych do roszczeń prawnych.',
+      '**Użytkownik ma prawo w dowolnym momencie wnieść sprzeciw – z przyczyn związanych z jego szczególną sytuacją – wobec przetwarzania dotyczących go danych osobowych opartego na art. 6 ust. 1 lit. f) RODO (art. 21 ust. 1 RODO).** Administratorowi nie wolno już wtedy przetwarzać tych danych osobowych, chyba że wykaże on istnienie ważnych prawnie uzasadnionych podstaw do przetwarzania, nadrzędnych wobec interesów, praw i wolności użytkownika, lub podstaw do ustalenia, dochodzenia lub obrony roszczeń. Sprzeciw można przesłać bez zachowania szczególnej formy na dane kontaktowe podane w punkcie 2.',
     ],
   },
-  version: 'Wersja z dnia {date}. Rozstrzyga wersja niemiecka.',
+  complaint: {
+    title: '11. Prawo do wniesienia skargi do organu nadzorczego',
+    text: [
+      'Bez uszczerbku dla innych środków ochrony prawnej użytkownik ma prawo wnieść skargę do organu nadzorczego, w szczególności w państwie członkowskim swojego zwykłego pobytu, swojego miejsca pracy lub miejsca popełnienia domniemanego naruszenia, jeżeli sądzi, że przetwarzanie dotyczących go danych osobowych narusza RODO (art. 77 RODO). Organem nadzorczym właściwym dla administratora jest:',
+    ],
+  },
+  changes: {
+    title: '12. Zmiany niniejszej polityki',
+    text: [
+      'Niniejsza polityka jest dostosowywana, gdy wymagają tego zmiany aplikacji, używanych usług lub stanu prawnego. Obowiązuje wersja opublikowana w danym czasie na tej stronie.',
+    ],
+  },
+  version: 'Wersja z dnia {date}. Wiążąca jest wersja niemiecka.',
 }
