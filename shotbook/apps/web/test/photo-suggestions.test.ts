@@ -13,7 +13,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { photoSources, photoSuggestions, type Seen, withPhotoGaps } from '../src/photo-suggestions.ts'
+import { photoSources, photoSuggestions, type Seen, sameAsBefore, withPhotoGaps } from '../src/photo-suggestions.ts'
 
 const catalog = {
   cartridges: await loadCartridges(),
@@ -264,4 +264,25 @@ it('never suggests an own target from an earlier group, on the photo or after sa
   // the discipline of the session gives a photo no face, nor after saving
   expect(laterOf({}, prone)).toEqual([undefined, undefined])
   expect(laterOf({ faceId: own.id })).toEqual([own.id, own.id])
+})
+
+it('takes over with one yes what the target before had, only for the face it had', () => {
+  const [cartridgeId, distance] = ['9-mm-luger', si<'length'>(25)]
+  const before: Group = { ...group, id: 'before', faceId: precision, cartridgeId, distance }
+  const now = { ...session, groups: [before, group] }
+  const all = { faceId: precision, cartridgeId, distance }
+  expect(sameAsBefore(now, group, precision, all)).toEqual(all)
+  // the photo shows another
+  expect(sameAsBefore(now, group, 'issf-50m-rifle', { ...all, faceId: 'issf-50m-rifle' })).toBeUndefined()
+  // what is suggested is not what that target had, or is not suggested
+  const far = si<'length'>(50)
+  expect(sameAsBefore(now, group, precision, { cartridgeId, distance: far })).toEqual({
+    faceId: precision,
+    cartridgeId,
+  })
+  expect(sameAsBefore(now, group, precision, { distance: far })).toBeUndefined()
+  // nobody has confirmed the face of that target, or there is none
+  const open: Group = { ...group, id: 'before', cartridgeId, distance, suggestedFaceId: precision }
+  expect(sameAsBefore({ ...now, groups: [open, group] }, group, precision, all)).toBeUndefined()
+  expect(sameAsBefore({ ...now, groups: [group, before] }, group, precision, all)).toBeUndefined()
 })

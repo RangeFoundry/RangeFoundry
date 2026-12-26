@@ -729,6 +729,8 @@ export const en = {
   'photo.quality.photoSize': 'The photo is only {n} px long. Use the original, not a smaller copy.',
   'photo.quality.framing': 'The black area is cut off. Show all of it.',
   'photo.ask.face': 'Is this the {face}?',
+  'photo.ask.same': 'Same as before: {what}?',
+  'photo.onlyFace': 'Only the target is the same',
   'photo.ask.scale': 'Is this scale right?',
   'photo.ask.size': 'The group size depends on it.',
   'photo.yesAdd': { one: 'Yes, save {n} shot', other: 'Yes, save {n} shots' },
