@@ -24,13 +24,14 @@ import type { CompareItem } from '@rangefoundry/session-compare'
 import { type Group, type Session, shotFaceId, shownName } from '@rangefoundry/session-model'
 import { bullOf, readsLow, sessionStats } from '@rangefoundry/session-stats'
 import type { ReactElement, ReactNode } from 'react'
-import { useTargetFaces } from './catalog.ts'
+import { useCatalogueFailed, useTargetFaces } from './catalog.ts'
 import { useCompared } from './compared.ts'
 import type { GroupResult } from './group-result.ts'
 import { useShown } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
 import { useGroupResult, useWeather } from './print.tsx'
 import { PrintPage, useOnPaper } from './print-page.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
 import { useSuggestions } from './suggestions.ts'
@@ -438,6 +439,15 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   )
 }
 
+/** The browser prints without the catalogue too: then faces, scores and names are missing. */
+function CatalogueMissing(): ReactElement | null {
+  const t = useText()
+  const { faces, disciplines, cartridges } = useScoring()
+  const failed = useCatalogueFailed()
+  if (faces && disciplines && cartridges) return null
+  return <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'loading.shown')}</Text>
+}
+
 function Pages({ of, onPhoto }: { of: Printed; onPhoto: boolean }): ReactElement {
   const t = useText()
   const { language } = useSettings().display
@@ -445,6 +455,7 @@ function Pages({ of, onPhoto }: { of: Printed; onPhoto: boolean }): ReactElement
   const title = 'session' in of ? (shownName(of.session) ?? day) : t('nav.compare')
   return (
     <PrintPage foot={title === day || day === '' ? title : `${day} · ${title}`}>
+      <CatalogueMissing />
       {'chosen' in of && <ComparePages chosen={of.chosen} />}
       {'group' in of && <GroupPages {...of} title={title} photo={onPhoto ? of.photo : undefined} />}
       {'session' in of && !('group' in of) && <SessionPages session={of.session} title={title} />}

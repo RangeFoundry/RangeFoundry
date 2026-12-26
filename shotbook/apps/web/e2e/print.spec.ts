@@ -40,7 +40,7 @@ async function toPaper(page: Page): Promise<void> {
   await page.emulateMedia({ media: 'print' })
 }
 
-/** The words of `all` that are on paper, whole: neither hidden nor cut off by what is around them. */
+/** The words of `all` that are on paper, whole: neither hidden, nor beside the page, nor cut off by what is around them. */
 const onPaper = (all: Locator) =>
   all.evaluateAll((elements) =>
     elements
@@ -52,7 +52,8 @@ const onPaper = (all: Locator) =>
           const isOut = box.left < left - 1 || box.right > right + 1 || box.top < top - 1 || box.bottom > bottom + 1
           return (style.overflow !== 'visible' && isOut) || isCut(around.parentElement)
         }
-        return box.width > 0 && e.checkVisibility({ visibilityProperty: true }) && !isCut(e.parentElement)
+        const isOff = box.left < -1 || box.right > document.documentElement.clientWidth + 1
+        return box.width > 0 && !isOff && e.checkVisibility({ visibilityProperty: true }) && !isCut(e.parentElement)
       })
       .map((e) => e.textContent?.trim()),
   )
@@ -134,4 +135,16 @@ test('each kind of page of the Library reaches the paper with all its rows, and 
   const answers = page.locator('main details > :not(summary)')
   expect(await answers.count()).toBeGreaterThan(1)
   expect(await onPaper(answers)).toHaveLength(await answers.count())
+})
+
+test('without the target faces the paper says that the catalogue is missing', async ({ page }, info) => {
+  await page.route('**/assets/target-faces-*.js', (route) => route.abort())
+  await openSession(page, info)
+  // the print command of the browser: Print waits for the catalogue
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+    await expect(page.locator('.print-sheet')).toBeAttached({ timeout: 100 })
+  }).toPass()
+  await toPaper(page)
+  expect(await onPaper(page.getByText(/^The catalogue could not be loaded/))).toHaveLength(1)
 })
