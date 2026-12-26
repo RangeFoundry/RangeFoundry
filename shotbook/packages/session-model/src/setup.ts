@@ -29,11 +29,15 @@ const recentCount = 5
 /** The sessions of each file sorted so far: the list of sessions asks for every group. A change makes a new file. */
 const sorted = new WeakMap<ShotbookFile, Session[]>()
 
-/** The sessions of `file`, newest first; of one day, the session made last comes first. */
+/** `sessions`, newest first; of one day, the session made last comes first. */
+export const newestOf = (sessions: readonly Session[]): Session[] =>
+  sessions.toReversed().toSorted((a, b) => b.date.localeCompare(a.date))
+
+/** The sessions of `file` as {@link newestOf} orders them. */
 export function newestFirst(file: ShotbookFile): readonly Session[] {
   const known = sorted.get(file)
   if (known) return known
-  const sessions = file.sessions.toReversed().toSorted((a, b) => b.date.localeCompare(a.date))
+  const sessions = newestOf(file.sessions)
   sorted.set(file, sessions)
   return sessions
 }

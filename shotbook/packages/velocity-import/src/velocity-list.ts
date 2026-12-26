@@ -1,5 +1,12 @@
 import { decimalMark } from '@rangefoundry/locale-format'
-import { isLikelyVelocity, numberIn, unitAfterNumber, type VelocityUnit, velocityRanges } from './velocity-cells.ts'
+import {
+  blanksBeforeUnit,
+  isLikelyVelocity,
+  numberIn,
+  unitAfterNumber,
+  type VelocityUnit,
+  velocityRanges,
+} from './velocity-cells.ts'
 
 /** The velocities in `text`, in its order and in `unit`, parted by spaces, commas, semicolons or lines; `unread` is the first word that is no likely velocity, such as "810815", and `unended` says that it may become one, as nothing follows it: "8", but not "abc" or "810815". */
 export function readVelocityList(
@@ -16,7 +23,7 @@ export function readVelocityList(
   const mayGrow = (part: string) =>
     /^\d[\d.,'’]*[a-z/]*$/i.test(part) && (valueOf(part) ?? 0) <= velocityRanges[unit][1]
   const values: number[] = []
-  const words = text.split(/[\s;]+/)
+  const words = text.replaceAll(blanksBeforeUnit, '').split(/[\s;]+/)
   for (const [i, word] of words.entries()) {
     // a comma before three digits or at the end parts: no velocity has three decimals; before fewer it is a decimal mark
     const parts = word.split(/,(?=\d{3}|$)/).filter(Boolean)

@@ -77,4 +77,4 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 
 The facts come from C.I.P. sheets and federation rule books. The project claims no rights in them and is not affiliated with or endorsed by the C.I.P. or the federations.
 
-License: code AGPL-3.0-or-later, the data in `src/data/` (`dist/data/` in the npm package) [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+License: AGPL-3.0-or-later, the data included

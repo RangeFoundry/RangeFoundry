@@ -3,6 +3,7 @@
  * The text stays the user's own: adding or removing one leaves the rest as it was typed, but for blanks at its end.
  */
 import type { Session } from './model.ts'
+import { newestOf } from './setup.ts'
 
 /** What of a long text is no short note to offer again. */
 const longest = 40
@@ -39,8 +40,7 @@ export function removeNote(text: string | undefined, note: string): string {
 /** The short notes of `sessions`, those used often and lately first, each as it was last written. */
 export function usedNotes(sessions: readonly Session[]): string[] {
   const used = new Map<string, { note: string; weight: number }>()
-  const newestFirst = sessions.toSorted((a, b) => b.date.localeCompare(a.date))
-  for (const [i, session] of newestFirst.entries())
+  for (const [i, session] of newestOf(sessions).entries())
     for (const note of new Set(notesIn(session.notes))) {
       if (note === '' || note.length > longest) continue
       const { note: written, weight } = used.get(key(note)) ?? { note, weight: 0 }

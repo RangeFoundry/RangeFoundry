@@ -1,16 +1,10 @@
 version = 1
 
-# Everything else: code, tests, scripts and documentation (LICENSES/AGPL-3.0-or-later.txt).
+# Everything else: code, catalogue data, tests, scripts and documentation (LICENSES/AGPL-3.0-or-later.txt).
 [[annotations]]
 path = "**"
 SPDX-FileCopyrightText = "2026 the RangeFoundry contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
-
-# Catalogue data, and the records the scoring and drawing tests read (LICENSES/CC-BY-SA-4.0.txt).
-[[annotations]]
-path = ["packages/range-catalog/src/data/**", "packages/shot-groups/test/fixtures/**", "packages/svg-drawings/test/fixtures/**"]
-SPDX-FileCopyrightText = "2026 the RangeFoundry contributors"
-SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 # The Shotbook icon and wordmark, copied from the RangeFoundry brand files: no open license (LICENSES/LicenseRef-Brand.txt).
 [[annotations]]

@@ -402,8 +402,8 @@ export function centredShots(
   faces: Faces | undefined,
 ): { group: Group; shots: CentredShot[] }[] {
   return groups.map((group) => {
-    const included = group.shots.map((s, i) => ({ ...s, number: i + 1 })).filter((s) => !s.excluded)
-    const { shots } = onBulls(faceOf(group, faces), included, group.aim)
+    const numbered = group.shots.map((s, i) => ({ ...s, number: i + 1 }))
+    const shots = onBulls(faceOf(group, faces), numbered, group.aim).shots.filter((s) => !s.excluded)
     const cx = shots.reduce((a, s) => a + s.x, 0) / shots.length
     const cy = shots.reduce((a, s) => a + s.y, 0) / shots.length
     return { group, shots: shots.map((s) => ({ x: si(s.x - cx), y: si(s.y - cy), number: s.number })) }

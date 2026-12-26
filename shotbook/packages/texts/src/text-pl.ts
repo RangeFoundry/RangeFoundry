@@ -765,8 +765,7 @@ export const pl: Texts = {
   'settings.photosNotDeleted':
     'Zdjęcia nie zostały usunięte. Spróbuj ponownie albo usuń dane tej strony w przeglądarce.',
   'settings.privacy': 'Twoje treningi zostają na tym urządzeniu, dopóki nie zapiszesz ich do pliku.',
-  'settings.licence':
-    'Shotbook by RangeFoundry. Copyright współtwórcy RangeFoundry. Licencja: AGPL-3.0-or-later. Dane katalogu: CC BY-SA 4.0.',
+  'settings.licence': 'Shotbook by RangeFoundry. Copyright współtwórcy RangeFoundry. Licencja: AGPL-3.0-or-later.',
   'licences.title': 'Wszystkie licencje',
   'licences.info': 'Poniżej są licencje wszystkiego, co zawiera ta aplikacja, po angielsku.',
   'licences.notLoaded': 'Nie udało się wczytać licencji. Sprawdź połączenie i wczytaj aplikację ponownie.',

@@ -769,7 +769,8 @@ describe('limits and other files', () => {
       least = Math.min(least, cpuTimeOf(part))
       most = Math.min(most, cpuTimeOf(whole))
     }
-    expect(most / least).toBeLessThan(8)
+    // Linux may add the time only every few ms, so that a short text counts as 0: less than 10 ms counts as 10
+    expect(most / Math.max(least, 10)).toBeLessThan(8)
     // two to three times the 2.3 s of a shared runner, the slowest machine it runs on
     expect(most).toBeLessThan(6000)
   })

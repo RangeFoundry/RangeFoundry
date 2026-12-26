@@ -84,9 +84,8 @@ To check the formatting of what you commit, run `git config core.hooksPath shotb
 
 ## License
 
-[AGPL-3.0-or-later](LICENSES/AGPL-3.0-or-later.txt), the hole model included. Exceptions:
+[AGPL-3.0-or-later](LICENSES/AGPL-3.0-or-later.txt), the catalogue data and the hole model included. Exceptions:
 
-- The catalogue data and the test records of scores and drawings are [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt).
 - The font in `apps/web/src/fonts` is [OFL-1.1](LICENSES/OFL-1.1.txt).
 - The Shotbook icon and wordmark in `apps/web/public/brand` are [not openly licensed](LICENSES/LicenseRef-Brand.txt).
 - The license texts in `packages/license-notices/texts` [belong to their authors](LICENSES/LicenseRef-License-Texts.txt).
