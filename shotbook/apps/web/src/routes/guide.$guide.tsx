@@ -15,7 +15,7 @@ import { createFileRoute, Navigate, useCanGoBack, useRouter } from '@tanstack/re
 import type { ReactElement } from 'react'
 import { GuideCard, Words } from '../guide-parts.tsx'
 import { GuidePicture } from '../guide-scenes.tsx'
-import { AnchorLink, Icon, PageHead } from '../ui.tsx'
+import { AnchorLink, Icon, PageHead, PrintButton } from '../ui.tsx'
 
 export const Route = createFileRoute('/guide/$guide')({ component: GuideScreen })
 
@@ -129,6 +129,7 @@ function GuidePage({ id }: { id: GuideId }): ReactElement {
             <AnchorLink to="/guide">{t('guide.title')}</AnchorLink>
           )
         }
+        actions={<PrintButton of={{ screen: t(`guide.title.${id}`) }} />}
       />
       <Stack gap="xl">
         <Text size="lg">{result}</Text>
@@ -149,7 +150,7 @@ function GuidePage({ id }: { id: GuideId }): ReactElement {
           </Stack>
         </section>
         {next ? (
-          <Box component="section" maw={480}>
+          <Box component="section" maw={480} className="on-screen">
             <Title order={2} size="h3" mb="sm">
               {labels.next}
             </Title>

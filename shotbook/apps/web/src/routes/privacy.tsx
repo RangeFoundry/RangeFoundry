@@ -7,7 +7,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { owner } from '../owner.ts'
 import { offersSharing, sharing } from '../share/index.ts'
 import { SharingPrivacy } from '../share/SharedPhotos.tsx'
-import { AnchorLink, PageHead, withBold } from '../ui.tsx'
+import { AnchorLink, PageHead, PrintButton, withBold } from '../ui.tsx'
 
 export const Route = createFileRoute('/privacy')({
   beforeLoad: () => {
@@ -42,7 +42,11 @@ function Privacy(): ReactElement {
   const date = new Date(`${privacyDate}T12:00`).toLocaleDateString(t.language, { dateStyle: 'long' })
   return (
     <Box maw={640}>
-      <PageHead title={t('privacy.title')} back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>} />
+      <PageHead
+        title={t('privacy.title')}
+        back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>}
+        actions={<PrintButton of={{ screen: t('privacy.title') }} />}
+      />
       <Stack gap="lg">
         <Stack gap="xs">
           <Text>

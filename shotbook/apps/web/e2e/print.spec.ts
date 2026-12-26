@@ -1,11 +1,20 @@
 /** What comes out of the printer: the paper is complete, whatever the screen folds away. */
 import { writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
+import { loadCartridges, loadDisciplines } from '@rangefoundry/range-catalog'
 import { groupAction, openFile, start } from './app.ts'
 
 const count = 60
 const at = (i: number) => ({ x: (i - 30) / 1000, y: (i % 7) / 1000 })
 const names = Array.from({ length: 15 }, (_, i) => `Group ${i + 1}`)
+
+/** The print window itself is not for a test; both ways to it start with this event. */
+async function startToPrint(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.print = () => void window.dispatchEvent(new Event('beforeprint'))
+  })
+  await start(page)
+}
 
 /** A session of 15 groups, the first with 60 shots and as many velocities. */
 async function openSession(page: Page, info: TestInfo): Promise<void> {
@@ -19,11 +28,7 @@ async function openSession(page: Page, info: TestInfo): Promise<void> {
   const path = info.outputPath('many.shotbook.json')
   const sessions = [{ id: 's', date: '2026-11-14', place: 'Club range', notes: 'my note', groups }]
   writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions }))
-  // the print window itself is not for a test; both ways to it start with this event
-  await page.addInitScript(() => {
-    window.print = () => void window.dispatchEvent(new Event('beforeprint'))
-  })
-  await start(page)
+  await startToPrint(page)
   await openFile(page, path)
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await expect(page.getByRole('heading', { name: /14 November 2026/, level: 1 })).toBeVisible()
@@ -76,4 +81,56 @@ test('every group and every shot reaches the paper', async ({ page }, info) => {
   expect(await onPaper(table('Velocities').locator('td:first-child'))).toEqual(numbers)
   // nothing of the screen beside it
   expect(await onPaper(page.locator('button'))).toEqual([])
+})
+
+test('each kind of page of the Library reaches the paper with all its rows, and a guide with its answers', async ({
+  page,
+}) => {
+  await startToPrint(page)
+  /** Prints the page at `address`; gives the page made for it. */
+  const printed = async (address: string) => {
+    await page.goto(`./#/${address}`)
+    await page.getByRole('button', { name: 'Print', exact: true }).click()
+    await toPaper(page)
+    return page.locator('.print-sheet')
+  }
+  /** Back to the screen, as with the next key. */
+  const back = async () => {
+    await page.emulateMedia({ media: null })
+    await page.keyboard.press('Shift')
+    await expect(page.locator('.print-sheet')).toHaveCount(0)
+  }
+  const [cartridges, disciplines] = await Promise.all([loadCartridges(), loadDisciplines()])
+  const target = page.locator('.print-sheet svg[role="group"]')
+
+  // a shell sold in several lengths: on screen one at a time
+  const shell = await printed('library/cartridges/12')
+  expect(await onPaper(shell.getByRole('heading', { name: '12/70' }))).toEqual(['12/70'])
+  expect(await onPaper(shell.getByRole('rowheader', { name: 'DSU' }))).toEqual(['DSU'])
+  await back()
+
+  const face = await printed('library/faces/issf-10m-air-rifle')
+  expect(await onPaper(target)).toHaveLength(1)
+  expect(await onPaper(face.getByRole('rowheader', { name: /^(10|Inner ten|ISSF)$/ }))).toHaveLength(3)
+  await back()
+
+  const discipline = await printed('library/disciplines/issf-10m-air-rifle')
+  expect(await onPaper(target)).toHaveLength(1)
+  expect(await onPaper(discipline.getByText('4,5 mm Diabolo'))).toHaveLength(1)
+  await back()
+
+  const federation = await printed('library/federations/issf')
+  const table = federation.locator('section').filter({ has: page.getByRole('heading', { name: /^Disciplines/ }) })
+  const own = disciplines.filter((d) => d.federation === 'issf')
+  expect(await onPaper(table.getByRole('rowheader'))).toHaveLength(own.length)
+  await back()
+
+  const list = await printed('library')
+  expect(await onPaper(list.getByRole('rowheader'))).toHaveLength(cartridges.length)
+  await back()
+
+  await printed('guide/data')
+  const answers = page.locator('main details > :not(summary)')
+  expect(await answers.count()).toBeGreaterThan(1)
+  expect(await onPaper(answers)).toHaveLength(await answers.count())
 })

@@ -73,6 +73,7 @@ All are optional. Set them in the environment or in `.env.local`, which git igno
 **Printing**
 
 - `src/PrintSheet.tsx` takes the place of the screen on paper. It is drawn in `beforeprint`, which waits for nothing, so it loads once a session, a group or a comparison is on the screen.
+- `src/PrintRecord.tsx` does the same for the pages and lists of the Library, with every row and nothing folded. Guides, legal texts and the list of sessions print as they are, with `src/print-screen.css`. All share the margins and the foot of `src/print-page.tsx`.
 - In a Home Screen app on an iPhone, `window.print()` does nothing and says nothing: the app shows no Print there.
 - Only Chromium puts our page numbers in the margins. Firefox and Safari print a head of their own.
 
