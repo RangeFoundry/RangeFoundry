@@ -574,6 +574,10 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
   return <ResultPicture {...{ session, group, look }} {...result} photo={kept.photo} overlays={overlays.show} />
 }
 
+/** Print, but not beside an open photo: it stands in place of the target, and its marks are not saved. */
+const useGroupPrint = ({ session, group, open, kept }: ScreenState) =>
+  usePrint(open.isOpen ? undefined : { session, group, photo: kept.photo })
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
@@ -589,8 +593,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const { isOpen } = open
   const switches = switchesOf(s)
   const { stats, score, countsTenths: tenths, open: openPoints } = result
-  // an open photo stands in place of the target, and its marks are not saved
-  const print = usePrint(isOpen ? undefined : { session, group, photo: kept.photo })
+  const print = useGroupPrint(s)
   const shownOn = { group, stats, overlays }
   const top = <GroupTop key="top" s={s} />
   // with keys: turning the phone changes the order, and the open photo stays
