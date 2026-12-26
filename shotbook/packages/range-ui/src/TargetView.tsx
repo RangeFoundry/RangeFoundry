@@ -886,6 +886,10 @@ function baseOf(props: TargetViewProps, bull: NamedBull | undefined, fit: Zoomed
   return viewOf(partOf(props, bull, mode !== 'view'), onSheet(points), fit !== undefined || overlays.length > 0)
 }
 
+/** How many shots a target with these props does not show, before two fingers enlarge a part of it. */
+export const shotsOutside = (props: TargetViewProps): number =>
+  outsideOf(baseOf(props, undefined, props.zoom?.zoomed.fit), props.shots ?? [])
+
 /** The number of the shot that is picked out, with its score where it has one. */
 function pickedOf({ selected, scores, countsTenths = false, display }: TargetViewProps) {
   const score = selected === undefined ? undefined : scores?.[selected]

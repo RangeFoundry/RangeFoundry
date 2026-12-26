@@ -24,8 +24,12 @@ import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useSettings } from './settings.tsx'
 
-/** For a button whose words may need a second line: a long name, or large text. */
-export const wrapping = { h: 'auto', py: 8, styles: { label: { whiteSpace: 'normal' } } } satisfies ButtonProps
+/** For a button whose words may need a second line: a long name, or large text, where also one word may be too wide. */
+export const wrapping = {
+  h: 'auto',
+  py: 8,
+  styles: { label: { whiteSpace: 'normal', overflowWrap: 'break-word' } },
+} satisfies ButtonProps
 
 const RouterAnchor = createLink(Anchor)
 
