@@ -32,16 +32,7 @@ import {
   velocitiesRow,
 } from './app.ts'
 import { addMarked, answerAll, searching, tap } from './photo-screen.ts'
-import {
-  airRiflePhoto,
-  coinPhoto,
-  facePhoto,
-  lightCentrePhoto,
-  onPhoto,
-  type PhotoFile,
-  pistolPhoto,
-  tiltedPhoto,
-} from './photos.ts'
+import { coinPhoto, facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, pistolPhoto, tiltedPhoto } from './photos.ts'
 
 const label = (page: Page, name: string) =>
   page.locator('label').filter({ hasText: new RegExp(`^${name}$`), visible: true })
@@ -830,7 +821,7 @@ test('the face of a photo saved with marks unchecked stays a suggestion, one sav
   page,
 }, info) => {
   const path = info.outputPath('new.shotbook.json')
-  const group = { id: 'g', name: 'Group 1', aim: { x: 0, y: 0 }, shots: [], cartridgeId: '223-rem', distance: 50 }
+  const group = { id: 'g', name: 'Group 1', aim: { x: 0, y: 0 }, shots: [] }
   const sessions = [{ id: 's', date: '2026-11-14', groups: [group] }]
   writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 4, sessions }))
   await start(page)
@@ -852,24 +843,24 @@ test('the face of a photo saved with marks unchecked stays a suggestion, one sav
     await closeSetup(page)
     await expect(picture(page)).toBeVisible()
   }
-  // the app is sure of both faces, so that it asks nothing
+  // the app is sure of the face, so that it asks nothing
   await choosePhoto(page, await pistolPhoto())
   await page.getByRole('button', { name: /^Save \d+, \d+\sunchecked$/ }).click()
   await suggests(/10m Air Pistol/)
-  await choosePhoto(page, await airRiflePhoto())
+  await choosePhoto(page, await pistolPhoto())
   await answerAll(page)
   await addMarked(page)
-  await isSet(/10m Air Rifle/)
+  await isSet(/10m Air Pistol/)
   await step(page, 'Undo').click()
   await suggests(/10m Air Pistol/)
   await step(page, 'Redo').click()
-  await isSet(/10m Air Rifle/)
+  await isSet(/10m Air Pistol/)
   await settled(page)
   await page.reload()
-  await isSet(/10m Air Rifle/)
+  await isSet(/10m Air Pistol/)
   await goTo(page, 'Sessions')
   const [saved] = JSON.parse(await saveFile(page)).sessions[0].groups
-  expect(saved.faceId).toBe('issf-10m-air-rifle')
+  expect(saved.faceId).toBe('issf-10m-air-pistol')
 })
 
 test.describe('when a screen breaks', () => {

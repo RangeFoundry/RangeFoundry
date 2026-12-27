@@ -498,11 +498,13 @@ test('with the shots on the target the search adds marks to check, up to that nu
   await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   await expect(add(page)).toHaveText(`Replace with ${now + 1} shots, ${39 - now} missing`)
   // or says that one of them missed the paper
+  await page.waitForTimeout(600)
   await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
   await expect(status).toHaveText(`${now + 1} of 40 marked. 1 miss, scores 0. ${others(38 - now)}`)
   await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
   await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   // a miss and a mark for the same shot are one too many, which the line says and lets the user take back
+  await page.waitForTimeout(600)
   await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
   await giveShots(page, now + 1)
   await expect(status).toHaveText(`${now + 1} marked and 1 miss, of ${now + 1} shots: 1 too many.`)
