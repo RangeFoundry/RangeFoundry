@@ -2,13 +2,22 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { fixture, goTo, newPhoto, openOldFile, readQuestion, saveFile, start, velocitiesRow } from './app.ts'
-import { addMarked, expectScale, giveShots, scaleRow, searchAgain, searching, setupFace, tap } from './photo-screen.ts'
+import {
+  add,
+  addMarked,
+  expectScale,
+  giveShots,
+  scaleRow,
+  searchAgain,
+  searching,
+  setupFace,
+  tap,
+} from './photo-screen.ts'
 import { coinPhoto, facePhoto, onPhoto, type PhotoFile, tiltedPhoto } from './photos.ts'
 
 const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
 const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
 const own = (page: Page) => page.getByRole('button', { name: /^Mark \d+, by you/ })
-const add = (page: Page) => page.getByRole('button', { name: /^(Save|Replace with) \d+ shots?$/ })
 const faceScale = (page: Page) => scaleRow(page).filter({ hasText: 'From the face' })
 const coinScale = (page: Page) => scaleRow(page).filter({ hasText: '1 €' })
 const question = (page: Page) => page.getByRole('dialog', { name: 'Discard this photo?' })

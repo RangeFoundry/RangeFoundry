@@ -21,8 +21,10 @@ const spies = {
 beforeEach(() => vi.clearAllMocks())
 
 /** The view with its selection held, as a screen does. */
-function Held(props: { start?: string; mode?: PhotoViewProps['mode']; of?: readonly PhotoMark[] }): ReactElement {
-  const { start, mode = 'add', of = marks } = props
+function Held(
+  props: Pick<PhotoViewProps, 'mode' | 'tapMoves'> & { start?: string; of?: readonly PhotoMark[] },
+): ReactElement {
+  const { start, mode = 'add', tapMoves, of = marks } = props
   const [selected, setSelected] = useState<string | undefined>(start)
   return (
     <PhotoView
@@ -31,6 +33,7 @@ function Held(props: { start?: string; mode?: PhotoViewProps['mode']; of?: reado
       size={size}
       marks={of}
       mode={mode}
+      tapMoves={tapMoves}
       placeLabel="Add mark"
       regions={[
         {
@@ -116,7 +119,7 @@ describe('PhotoView', () => {
     expect(spies.onPlace).toHaveBeenCalledTimes(times)
   })
 
-  it('moves the selected mark by a drag or a tap, which ends the selection; a drag beside it moves nothing', () => {
+  it('moves the selected mark by a drag; a drag beside it moves nothing, and a tap there only ends the selection', () => {
     render(<Held start="a" />)
     const svg = photo()
     drag(svg, [102, 100], [132, 110])
@@ -124,11 +127,18 @@ describe('PhotoView', () => {
     drag(svg, [300, 100], [340, 100])
     expect(spies.onMove).toHaveBeenCalledTimes(1)
     drag(svg, [200, 50], [200, 50])
-    expect(spies.onMove).toHaveBeenLastCalledWith('a', { x: 200, y: 50 })
+    expect(spies.onMove).toHaveBeenCalledTimes(1)
     expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
     expect(spies.onPlace).not.toHaveBeenCalled()
     drag(svg, [200, 20], [200, 20])
     expect(spies.onPlace).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([{ mode: 'move' }, { tapMoves: true }] as const)('moves the selected mark by a tap with %o', (props) => {
+    render(<Held start="a" {...props} />)
+    drag(photo(), [200, 50], [200, 50])
+    expect(spies.onMove.mock.calls).toEqual([['a', { x: 200, y: 50 }]])
+    expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
   })
 })
 
@@ -387,8 +397,8 @@ describe('a finger on the PhotoView', () => {
     rest()
     finger('pointerMove', 298, 100)
     finger('pointerUp', 298, 100)
-    // the selected one goes there
-    expect(spies.onMove.mock.calls).toEqual([['a', { x: 298, y: 100 }]])
+    // that only lets go of the selected one
+    nothingDone()
     // inside the hole of the other
     finger('pointerDown', 200, 50)
     rest()
