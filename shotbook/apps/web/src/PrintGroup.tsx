@@ -284,7 +284,7 @@ function pictureSize({ group, session, hasPhoto, high }: OfPage & { high: number
   // beside them the head, the setup and what the values mean; two pictures have the values below them too
   if (!hasPhoto) return { size: Math.min(Math.max(room - 36, 70), 115), isBeside: false }
   const isBeside = speeds > 0 && room - 66 < 57
-  return { size: isBeside ? Math.min(Math.max(room - 65, 42), 57) : Math.min(Math.max(room - 66, 50), 87), isBeside }
+  return { size: isBeside ? Math.min(Math.max(room - 69, 42), 57) : Math.min(Math.max(room - 66, 50), 87), isBeside }
 }
 
 interface OfPage {
