@@ -59,4 +59,9 @@ it('looks again on very dark black only, and keeps what was found when that fail
     expect(await withSecondLook(broken, request, found)).toBe(found)
     expect(looks).toBe(times)
   }
+  // no memory for the raised copy: the look fails before the model runs
+  const { image, pxPerM, holeDiameter } = await open('phone-black.jpg')
+  Object.defineProperty(image.data, 'length', { value: Number.MAX_SAFE_INTEGER })
+  expect(await withSecondLook(broken, { image, pxPerM, expectedHoleDiameter: holeDiameter }, found)).toBe(found)
+  expect(looks).toBe(1)
 })

@@ -88,7 +88,9 @@ export async function withSecondLook(
   const holePx = request.expectedHoleDiameter * request.pxPerM
   const { within } = searchArea(request)
   const region = darkBox(image, holePx, within)
-  const again = region && (await port.propose({ ...request, image: raised(image), region }).catch(() => undefined))
+  // async, so that no memory for the raised copy is a failed run too
+  const look = async () => region && port.propose({ ...request, image: raised(image), region })
+  const again = await look().catch(() => undefined)
   if (!again) return found
   const isNew = (p: HoleProposal) => {
     const at = centreOf(p)
