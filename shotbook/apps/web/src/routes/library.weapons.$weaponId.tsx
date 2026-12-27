@@ -10,6 +10,7 @@ import { useCartridges } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
 import { useSettings } from '../settings.tsx'
+import { clickText } from '../sight.ts'
 import { AnchorLink } from '../ui.tsx'
 import { shotsWith } from '../weapon-use.ts'
 
@@ -72,6 +73,7 @@ function WeaponScreen(): ReactElement {
               label={weapon.name}
               facts={[
                 [t('setup.cartridge'), cartridge ? recordLink('cartridges', cartridge) : cartridgeId],
+                [t('weapon.click'), weapon.click && clickText(weapon.click, display)],
                 [
                   t('weapon.notes'),
                   notes && <span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{notes}</span>,

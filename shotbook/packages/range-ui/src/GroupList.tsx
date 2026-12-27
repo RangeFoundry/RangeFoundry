@@ -2,7 +2,7 @@ import { Anchor, Box, Paper, Group as Row, Stack, Table, Text } from '@mantine/c
 import { useMediaQuery } from '@mantine/hooks'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import type { Group, Session } from '@rangefoundry/session-model'
-import { faceOpen, type GroupStats, type Score, type Size } from '@rangefoundry/session-stats'
+import { countedShots, faceOpen, type GroupStats, type Score, type Size } from '@rangefoundry/session-stats'
 import type { ReactElement } from 'react'
 import { fixedColumn } from './fixed-column.ts'
 import { colon, type Display, forSizes, scoreTexts, shown, shownTo } from './format.ts'
@@ -38,12 +38,11 @@ function Cards({ session, stats, display: d, href, setupText, score, faces }: Gr
     <Box component="section" aria-label={t('session.groups')}>
       <Stack gap="xs" component="ul" p={0} m={0} style={{ listStyle: 'none' }}>
         {session.groups.map((g, i) => {
-          const { shotCount = 0, extremeSpread, measured, velocity } = stats[i] ?? {}
+          const { shotCount = 0, missCount = 0, extremeSpread, measured, velocity } = stats[i] ?? {}
+          const fired = countedShots({ shotCount, missCount })
           const total = score(g)
           const count =
-            shotCount === 0 && velocity
-              ? t('count.velocities', { n: velocity.count })
-              : t('count.shots', { n: shotCount })
+            fired === 0 && velocity ? t('count.velocities', { n: velocity.count }) : t('count.shots', { n: fired })
           return (
             <li key={g.id}>
               <Paper
@@ -146,7 +145,7 @@ function Strings({ session, stats, display: d, href, setupText, score }: GroupLi
                     {setupText(g)}
                   </Text>
                 </Table.Th>
-                <Table.Td style={whole}>{st?.shotCount ?? 0}</Table.Td>
+                <Table.Td style={whole}>{st ? countedShots(st) : 0}</Table.Td>
                 {hasScore && <Table.Td style={whole}>{total ? scoreTexts(total, d).counted : '–'}</Table.Td>}
                 <Table.Td style={whole}>{sizeText(st?.extremeSpread, sizes)}</Table.Td>
                 <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes)}</Table.Td>

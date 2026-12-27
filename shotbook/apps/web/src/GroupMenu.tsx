@@ -1,4 +1,4 @@
-/** The menu of a group: to go to its session with all groups, to make a picture of its result, to print it, to rename it or its session, to add one without a photo, to remove its photo, and to delete it. */
+/** The menu of a group: to go to its session with all groups, to compare it, to make a picture of its result, to print it, to rename it or its session, to add one without a photo, to remove its photo, and to delete it. */
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import {
@@ -66,7 +66,7 @@ interface GroupMenuProps {
 type Asked = 'picture' | 'rename' | 'session' | 'delete'
 
 function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Action[] {
-  const { session, onRemovePhoto, picture, print, stays } = props
+  const { session, group, onRemovePhoto, picture, print, stays } = props
   const t = useText()
   const addGroup = useAddGroup(session)
   const navigate = useNavigate()
@@ -78,6 +78,11 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
             label: t('session.show'),
             icon: <Icon d="M4 6h16M4 12h16M4 18h16" size={20} />,
             run: () => void navigate({ to: '/sessions/$sessionId', params: { sessionId: session.id } }),
+          },
+          {
+            label: t('compare.this'),
+            icon: <Icon d="M4 4h7v16H4zM13 4h7v16h-7z" size={20} />,
+            run: () => void navigate({ to: '/compare', search: { pick: [`${session.id}/${group.id}`] } }),
           },
         ]),
     ...(picture

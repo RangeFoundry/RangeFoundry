@@ -167,6 +167,33 @@ test('without a face the scale is set by two points and the aim point', async ({
   expect(near(shots, { x: 16.8, y: -11.7 }, 1)).toBe(true)
 })
 
+test('a miss marked on a photo goes with it, or is stored with its shots', async ({ page }) => {
+  const group = async () => {
+    await goTo(page, 'Sessions')
+    const { shots, misses } = JSON.parse(await saveFile(page)).sessions[0].groups[0]
+    return [shots.length, misses]
+  }
+  const missOne = async () => {
+    await openPhoto(page)
+    await pick(page, await facePhoto())
+    await searched(page)
+    // more than the search fills up
+    await giveShots(page, 40)
+    const yes = page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ })
+    if (await yes.isVisible()) await yes.click()
+    await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
+    await expect(screen(page).getByRole('status').first()).toContainText('1 miss, scores 0.')
+    return marks(page).count()
+  }
+  await missOne()
+  await discard(page)
+  expect(await group()).toEqual([5, undefined])
+  const n = await missOne()
+  await addMarked(page)
+  await expect(page.getByText(`Shots replaced with ${n + 1} from the photo.`)).toBeVisible()
+  expect(await group()).toEqual([n, 1])
+})
+
 test('a cancelled photo saves nothing', async ({ page }) => {
   await openPhoto(page)
   await pick(page, await facePhoto())
@@ -427,6 +454,8 @@ for (const [disciplineId, scale] of [
     await expectScale(page, scale)
   })
 
+const others = (n: number) => `Tap where the other ${n} are.`
+
 test('with the shots on the target the search adds marks to check, up to that number', async ({ page }, info) => {
   const book = JSON.parse(readFileSync(fixture, 'utf8'))
   book.sessions[0].disciplineId = 'cmp-pistol-900'
@@ -461,10 +490,21 @@ test('with the shots on the target the search adds marks to check, up to that nu
   const yes = page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ })
   if (await yes.isVisible()) await yes.click()
   const now = await marks(page).count()
-  await expect(status).toHaveText(`${now} of 40 marked. Tap where the other ${40 - now} are.`)
+  await expect(status).toHaveText(`${now} of 40 marked. ${others(40 - now)}`)
   await marks(page).first().click({ force: true })
-  await expect(status).toHaveText(`${now + 1} of 40 marked. Tap where the other ${39 - now} are.`)
+  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   await expect(add(page)).toHaveText(`Replace with ${now + 1} shots, ${39 - now} missing`)
+  // or says that one of them missed the paper
+  await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
+  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(38 - now)} 1 miss, scores 0.`)
+  await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
+  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
+  // a miss and a mark for the same shot are one too many, which the line says and lets the user take back
+  await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
+  await giveShots(page, now + 1)
+  await expect(status).toHaveText(`${now + 1} marked and 1 miss, of ${now + 1} shots: 1 too many.`)
+  await screen(page).getByRole('button', { name: 'Take back a miss' }).click()
+  await expect(status).toHaveText(`${now + 1} of ${now + 1} marked.`)
   await giveShots(page, now - 1)
   await expect(status).toHaveText(`${now + 1} marked, ${now - 1} shots: 2 too many?`)
   // the number can still be changed with no mark left

@@ -97,7 +97,7 @@ const headerOf = ({ range, length, velocity }: UnitSystem, { hasStep, hasWeapon 
   'inner ten',
 ]
 
-/** The rows of `group`: its shots, then its velocities. */
+/** The rows of `group`: its shots, those that missed the paper, then its velocities. */
 function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, options: ShotsCsvOptions): string[][] {
   const { units, language, setupOf, placeOf, scoresOf, cartridges, faces, disciplines, weapons } = options
   const number = (value: number | undefined) => csvNumber(value, language)
@@ -105,7 +105,7 @@ function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, o
   const { cartridgeId, faceId, distance, disciplineId, weaponId } = setupOf(session, group)
   const scores = scoresOf(session, group)
   const weapon = hasWeapon ? [nameOf(weapons, weaponId)] : []
-  const row = (kind: 'shot' | 'velocity', entry: Partial<Shot & Reading>, i: number, last: string[]) => [
+  const row = (kind: 'shot' | 'miss' | 'velocity', entry: Partial<Shot & Reading>, i: number, last: string[]) => [
     csvText(session.id),
     csvText(session.date),
     csvText(session.place),
@@ -133,14 +133,20 @@ function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, o
     return row('shot', shot, i, [...onBull, ...weapon, score ? nameOf(disciplines, disciplineId) : '', ...scored])
   })
   const none = ['', '', '', '']
+  // a miss counts 0, in tenths too where the shots have them
+  const tenths = scores?.some((s) => s.decimal !== undefined) ? '0' : ''
+  const missed = scores ? [nameOf(disciplines, disciplineId), '0', tenths, 'false'] : none
+  const misses = Array.from({ length: group.misses ?? 0 }, (_, i) =>
+    row('miss', {}, i, [...none, ...weapon, ...missed]),
+  )
   const velocities = (group.velocities ?? []).map((reading, i) =>
     row('velocity', reading, i, [...none, ...weapon, ...none]),
   )
-  return [...shots, ...velocities]
+  return [...shots, ...misses, ...velocities]
 }
 
 /**
- * One row per shot of `sessions`, then one per velocity, each kind numbered from 1 in its group, as nobody knows which
+ * One row per shot of `sessions`, then one per shot that missed the paper and one per velocity, each kind numbered from 1 in its group, as nobody knows which
  * velocity belongs to which hole; each unit is named in its column header; lines end in CRLF (RFC 4180), and a
  * byte-order mark at the start tells a spreadsheet that the text is UTF-8. A spreadsheet set to a country with a decimal
  * comma parts cells at semicolons, so the separator goes with the decimal mark. The columns of the step are there only

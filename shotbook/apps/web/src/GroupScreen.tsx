@@ -69,6 +69,7 @@ import { ShotList } from './ShotList.tsx'
 import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useSettings } from './settings.tsx'
 import { ShareSheet } from './share/ShareSheet.tsx'
+import { useMoveText } from './sight.ts'
 import { useNoSingleText, useStages } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import { faceOf, LookSwitches, Overlaid, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
@@ -372,7 +373,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
         withGroupSetup(withPhotoShots(g, added), same),
         suggest.suggested,
       )
-    const n = added.shots.length
+    const n = added.shots.length + Math.max(0, added.misses ?? 0)
     if (own) {
       const saved = open.saveOwn(after)
       if (saved) {
@@ -687,6 +688,15 @@ function BottomBar({ s, switches }: { s: ScreenState; switches: ReactElement | u
   )
 }
 
+/** Which way the hits have to go: not while the face, the distance, the scale of the photo or a mark on it is open, as where the shots lie rests on them. */
+function useMove({ group, open, kept, result, suggest }: ScreenState): string | undefined {
+  const { faceId, distance } = suggest.suggested
+  const { marks } = open
+  const isOpen = (faceId ?? distance) !== undefined || result.open.some((o) => o !== 'score.cartridgeOpen')
+  const isUnread = marks !== undefined && (marks.toCheck || marks.shots.length === 0)
+  return useMoveText()(group, result.stats, { isOpen: isOpen || isUnread, onPhoto: open.isOpen || !!kept.photo })
+}
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
@@ -704,6 +714,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const switches = switchesOf(s)
   const { stats, score, countsTenths: tenths, open: openPoints } = result
   const print = useGroupPrint(s)
+  const move = useMove(s)
   const shownOn = { group, stats, overlays }
   const top = <GroupTop key="top" s={s} />
   // with keys: turning the phone changes the order, and the open photo stays
@@ -740,6 +751,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
             {...{ stats, score, countsTenths: tenths }}
             open={openPoints}
             noAngles={result.noAngles}
+            move={move}
             suggested={s.suggest.suggested}
             onTarget={!isOpen && (side ? <Overlaid {...shownOn} /> : <ShowOnTarget {...shownOn} />)}
           />

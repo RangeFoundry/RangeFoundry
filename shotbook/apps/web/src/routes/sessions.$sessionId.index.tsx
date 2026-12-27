@@ -1,14 +1,16 @@
 import { ActionIcon, Box, Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
-import { type Display, GroupList, useText, VelocityStats } from '@rangefoundry/range-ui'
+import { colon, type Display, GroupList, useText, VelocityStats } from '@rangefoundry/range-ui'
 import {
   findSession,
+  inGroup,
   maxNameLength,
   readName,
   type Session,
   shownName,
   withField,
+  withMisses,
   withSession,
 } from '@rangefoundry/session-model'
 import {
@@ -22,10 +24,12 @@ import {
 } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
 import { useTargetFaces } from '../catalog.ts'
 import { FoundFaces } from '../FoundFaces.tsx'
+import { focusTitle } from '../focus-title.ts'
 import { GroupNav } from '../GroupNav.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
@@ -158,6 +162,19 @@ function Result({ session }: { session: Session }): ReactElement {
     ...useSuggestions()(session),
     change: (edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done),
   }
+  const nameOf = (id: string) => session.groups.find((g) => g.id === id)?.name || t('group.unnamed')
+  const onMiss = (id: string) => {
+    const n = (session.groups.find((g) => g.id === id)?.misses ?? 0) + 1
+    flushSync(() =>
+      update((f) => withSession(f, session.id, (s) => inGroup(s, id, (g) => withMisses(g, 1))), {
+        text: [nameOf(id), t('shots.misses', { n })].join(colon(t)),
+        action: t('undo'),
+        focus: focusTitle,
+      }),
+    )
+    // the button goes with the last shot that is missing
+    if (document.activeElement === document.body) focusTitle()
+  }
   return (
     // beside each other on a computer: six groups and the note stay in view
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
@@ -181,7 +198,7 @@ function Result({ session }: { session: Session }): ReactElement {
           </Text>
         )}
       </Box>
-      <SessionScore session={session} />
+      <SessionScore session={session} onMiss={onMiss} groupName={session.groups.length > 1 ? nameOf : undefined} />
     </SimpleGrid>
   )
 }

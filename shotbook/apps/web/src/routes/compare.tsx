@@ -12,11 +12,11 @@ import {
   pairsOf,
 } from '@rangefoundry/session-compare'
 import { compareSearch } from '@rangefoundry/session-compare/address'
-import { shownName, weaponOf } from '@rangefoundry/session-model'
+import { shownName } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
-import { itemDay, itemText, missing, PickList, PickSheet } from '../ComparePicker.tsx'
+import { itemDay, itemText, joined, missing, PickList, PickSheet, useItemSetup } from '../ComparePicker.tsx'
 import { useCompared } from '../compared.ts'
 import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
@@ -28,13 +28,16 @@ export const Route = createFileRoute('/compare')({ component: Compare, validateS
 /** The picks with their marker and letter, each with a button to take it out. */
 function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove: (id: string) => void }): ReactElement {
   const t = useText()
-  const { file } = useBook()
+  const setupOf = useItemSetup()
   return (
     <SimpleGrid component="ul" cols={{ base: 1, sm: 2 }} spacing={4} p={0} m={0} style={{ listStyle: 'none' }}>
       {chosen.map((item, i) => {
         const { name, where } = itemText(item, t)
         const label = `${letters[i]}${colon(t)}${name}`
-        const weapons = [...new Set(item.groups.map((g) => weaponOf(file, g)?.name))].filter(Boolean).join(', ')
+        const { differs, same } = setupOf(item, chosen)
+        const isCompared = chosen.length > 1
+        // what is the same for all stands once under the values
+        const more = isCompared ? joined(differs, where) : joined(same, where)
         return (
           <Paper key={item.id} component="li" withBorder radius="md" pl="sm" className="compare-pick">
             <SubjectMark index={i} />
@@ -42,14 +45,10 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
               <Text fw={700} lh={1.3} truncate>
                 {label}
               </Text>
-              {where && (
-                <Text size="sm" c="dimmed" lh={1.3} truncate>
-                  {where}
-                </Text>
-              )}
-              {weapons && (
-                <Text size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
-                  {weapons}
+              {more && (
+                // one line on a phone, where the result is to stay in view
+                <Text size="sm" c="dimmed" lh={1.3} className="compare-pick-more" data-cut={isCompared || undefined}>
+                  {more}
                 </Text>
               )}
             </div>
@@ -75,6 +74,14 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
   const t = useText()
   const { display } = useSettings()
   const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
+  const setupOf = useItemSetup()
+  const named = overlays.map((o, i) => {
+    const item = chosen[i]
+    if (!item) return o
+    return { ...o, label: joined(o.label, setupOf(item, chosen).differs) }
+  })
+  // once for all of them; a name that has some of it leaves that out
+  const [same] = chosen.map((item) => setupOf(item, chosen).same).toSorted((a, b) => b.length - a.length)
   const picture = (
     <>
       <Title order={2} size="h4" mb="xs">
@@ -83,7 +90,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
       <TargetView
         label={t('compare.target')}
         display={forCompared(display, subjects)}
-        overlays={overlays}
+        overlays={named}
         angleAt={distance}
       />
     </>
@@ -111,6 +118,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
           // on a phone before the table, to be seen at once
           picture={!wide && <Box className="compare-picture">{picture}</Box>}
         />
+        {same && <Text size="sm">{`${subjects.map((s) => s.label).join(', ')}${colon(t)}${same}`}</Text>}
       </Paper>
       {wide && (
         <Paper withBorder radius="md" p="sm" miw={0}>

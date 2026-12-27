@@ -228,14 +228,19 @@ export interface Saving {
   question: ReactElement
 }
 
-/** The words of the button that saves `n` shots in place of the `old` ones, and in them the `gap`: the marks not checked, which are left out, else the shots without a mark. */
-function saveWords(p: PhotoState, n: number, old: number, t: Translate): { action: string; gap: string | undefined } {
-  const unsure = p.marking.marks.length - n
-  const missing = missingShots(p)
+/** The words of the button that saves `n` shots in place of those of `group`, and in them the `gap`: the marks not checked, which are left out, else the shots without a mark. */
+function saveWords(
+  p: PhotoState,
+  group: ShotGroup,
+  n: number,
+  t: Translate,
+): { action: string; gap: string | undefined } {
+  const unsure = p.marking.marks.filter((m) => m.look === 'unsure').length
+  const missing = missingShots(p, group)
   let gap = missing > 0 ? t('score.missing', { n: missing }) : undefined
   if (unsure > 0) gap = t('photo.unchecked', { n: unsure })
   let action = t(gap ? 'photo.save' : 'photo.addShots', { n })
-  if (old > 0) action = t('photo.replaceWith', { n })
+  if (group.shots.length > 0) action = t('photo.replaceWith', { n })
   // no line ends between the two numbers: "Save 5, 3" says something else
   return { action: gap ? `${action}, ${unbroken(gap)}` : action, gap }
 }
@@ -290,9 +295,10 @@ export function useSaving(props: {
     props.onAdding(add(faceConfirmed, confirmed))
   }
   const differs = useTwoFaces(scale, group) !== undefined
-  const n = counted(p.marking.marks).length
+  // a miss of this photo is one of its shots
+  const n = counted(p.marking.marks).length + Math.max(0, p.marking.misses)
   const old = group.shots.length
-  const { action: toSave, gap } = saveWords(p, n, old, t)
+  const { action: toSave, gap } = saveWords(p, group, n, t)
   const action = props.isExample ? t('example.values') : toSave
   let warning = props.hasOld ? t('photo.replacesPhoto', { group: group.name }) : undefined
   if (old > 0) warning = t('photo.replaces', { n: old, group: group.name })

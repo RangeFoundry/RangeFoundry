@@ -50,6 +50,19 @@ it('writes metric units: positions in mm, distance in m, velocity in m/s', () =>
   expect(lines[13]).toBe('')
 })
 
+it('has a row without a place for each shot that missed the paper, after the shots', () => {
+  const [session] = file.sessions.slice(-1)
+  if (!session) throw new Error('one')
+  const lines = csvOf(
+    [{ ...session, groups: session.groups.map((g) => ({ ...g, misses: 2 })) }],
+    presetUnits('metric-grams'),
+  ).split('\r\n')
+  expect(lines.filter((l) => l.includes(',miss,'))).toEqual([
+    '2026-12-13-a,2026-12-13,,Zero check,50,miss,1,,,,false,false,,,,,,,,,,,,',
+    '2026-12-13-a,2026-12-13,,Zero check,50,miss,2,,,,false,false,,,,,,,,,,,,',
+  ])
+})
+
 it('has the columns of the step only when a group has one', () => {
   const plain = file.sessions.map((s) => ({ ...s, groups: s.groups.map(({ step: _, ...g }) => g) }))
   const lines = csvOf(plain, presetUnits('metric-grams')).split('\r\n')
@@ -234,7 +247,8 @@ it('writes the weapon, then the discipline and the score of a shot, with a decim
   const session = { id: 's', date: '2026-12-20', groups: [{ ...target('g', 25), velocities: [{ velocity: 800 }] }] }
   const [read] = parseShotbook(JSON.stringify({ format: 'shotbook', version: 5, sessions: [session] })).sessions
   if (!read) throw new Error('fixture')
-  const lines = shotsCsv([read], {
+  const missed = { ...read, groups: read.groups.map((g) => ({ ...g, misses: 1 })) }
+  const lines = shotsCsv([missed], {
     units: presetUnits('metric-grams'),
     language: 'de',
     setupOf: () => ({ disciplineId: 'd', weaponId: 'w' }),
@@ -247,8 +261,9 @@ it('writes the weapon, then the discipline and the score of a shot, with a decim
   }).split('\r\n')
   expect(lines[0]?.endsWith(';weapon;discipline;rings;rings in tenths;inner ten')).toBe(true)
   expect(lines[1]?.endsWith(';0;0;My rifle;"Rapid; 25 m";9;9,4;false')).toBe(true)
+  expect(lines[2]?.endsWith(';miss;1;;;;false;false;;;;;;;;;My rifle;"Rapid; 25 m";0;0;false')).toBe(true)
   // nobody knows which velocity belongs to which hole
-  expect(lines[2]?.endsWith(';800;false;false;;;;;;;;;My rifle;;;;')).toBe(true)
+  expect(lines[3]?.endsWith(';800;false;false;;;;;;;;;My rifle;;;;')).toBe(true)
 })
 
 it('writes the id of a record the catalogue does not have', () => {

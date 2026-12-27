@@ -17,6 +17,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import type { Shot, Group as ShotGroup } from '@rangefoundry/session-model'
+import { canScore } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import type { Message } from '@rangefoundry/shotbook-texts'
 import {
@@ -32,6 +33,7 @@ import {
 import { CheckScale } from '../CheckScale.tsx'
 import { useGroupLayout } from '../layout.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
+import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
@@ -42,7 +44,7 @@ import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
-import { missingShots, ShotCount } from './ShotCount.tsx'
+import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
 import { holePx, type PhotoState } from './use-photo.ts'
 import { useSlow, Veil } from './Veil.tsx'
 
@@ -101,7 +103,7 @@ function useMarksOnPhoto(p: PhotoState, group: ShotGroup): PhotoMark[] {
   const t = useText()
   const { display } = useSettings()
   const place = p.scale && placer(p.scale, group, p.marking.aim)
-  const through = missingShots(p) > 0
+  const through = missingShots(p, group) > 0
   const marks = p.marking.marks.map(
     (m, i): PhotoMark => ({
       id: m.id,
@@ -220,15 +222,20 @@ function MarkedPhoto(props: {
 }
 
 /** How many holes are marked, of how many shots once the user gave that, and what to do about the others. */
-function CountText({ p, unsure }: { p: PhotoState; unsure: number }): ReactElement {
+function CountText({ p, group, unsure }: Pick<CheckPhotoProps, 'p' | 'group'> & { unsure: number }): ReactElement {
   const t = useText()
   const { shots, marking } = p
   const n = counted(marking.marks).length
-  const missing = missingShots(p)
+  const misses = missesOf(p, group)
+  const missing = missingShots(p, group)
   let next = missing > 0 ? t('photo.tapOthers', { n: missing }) : ''
   if (unsure > 0) next = t('photo.count.unsure', { n: unsure })
   const isGiven = shots !== undefined && !marking.ofShots
-  const over = n - (shots ?? n)
+  const over = isGiven ? n + misses - shots : 0
+  const overText = () => {
+    const all = { shots: t('count.shots', { n: shots ?? 0 }), over: t('score.tooMany', { n: over }) }
+    return misses > 0 ? t('photo.overMisses', { marked: n, n: misses, ...all }) : t('photo.overCount', { n, ...all })
+  }
   // one button in one place, before and after the number is given: the focus comes back to it
   return (
     <>
@@ -238,24 +245,31 @@ function CountText({ p, unsure }: { p: PhotoState; unsure: number }): ReactEleme
         </>
       )}
       {!marking.ofShots && (
-        <ShotCount p={p}>
-          {isGiven &&
-            (over > 0
-              ? t('photo.overCount', {
-                  n,
-                  shots: t('count.shots', { n: shots }),
-                  over: t('score.tooMany', { n: over }),
-                })
-              : t('photo.markedOf', { n, all: shots }))}
-        </ShotCount>
+        <ShotCount p={p}>{over > 0 ? overText() : isGiven && t('photo.markedOf', { n, all: shots })}</ShotCount>
       )}
       {isGiven && ` ${next}`}
+      {misses > 0 && over <= 0 && ` ${t('shots.misses', { n: misses })}.`}
     </>
   )
 }
 
+/** The other choice for a shot without a mark: it missed the paper; once none is left without, the way to take that back. The scale comes first, as without it nothing scores. */
+function Miss({ p, group }: Pick<CheckPhotoProps, 'p' | 'group'>): ReactElement | null {
+  const t = useText()
+  const offers = canScore(group, useScoring()) && !needsScale(p) && missingShots(p, group) > 0
+  // one of the two: a second button would push the photo down
+  if (!offers && missesOf(p, group) === 0) return null
+  return (
+    <Button variant="default" px="sm" onClick={() => p.edit({ do: 'miss', by: offers ? 1 : -1 })}>
+      {t(offers ? 'score.miss' : 'shots.missBack')}
+    </Button>
+  )
+}
+
 /** One line: what a tap does now, or how many holes are marked and how many need a yes, then whether the scale does. */
-function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing: Editing }): ReactElement {
+function StatusLine(props: Pick<CheckPhotoProps, 'p' | 'group'> & { editing: Editing }): ReactElement {
+  const { p, group } = props
+  const { mode, selected } = props.editing
   const t = useText()
   const { side } = useGroupLayout()
   const { marks } = p.marking
@@ -270,10 +284,11 @@ function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing
     <Group className="photo-check-status" gap="xs" justify="space-between">
       {/* with large text the button takes a line of its own */}
       <Text role="status" size="sm" flex="1 1 7rem">
-        {counts ? <CountText p={p} unsure={ids.length} /> : plain}
+        {counts ? <CountText p={p} group={group} unsure={ids.length} /> : plain}
       </Text>
       {/* beside the photo the values say so, on a phone they are below it */}
       {!side && rests && !asks && needsScale(p) && <CheckScale className="photo-check-scale" />}
+      {counts && <Miss p={p} group={group} />}
       {asks && (
         <Group gap={4} wrap="nowrap" flex="none">
           <PhotoMarkIcon look="unsure" />
@@ -386,8 +401,12 @@ function useChange(asks: boolean, onOpen: OnPhoto, onChange: () => void): { ask:
 export interface MarksNow {
   /** None before the scale is found, and accepted where it is a guess. */
   shots: Shot[]
+  /** How many more misses the group has with them. */
+  misses: number
   /** How many marks there are. */
   n: number
+  /** Some more wait for a yes. */
+  toCheck: boolean
   /** The user has to accept the scale or set it. */
   checkScale: boolean
   /** The face they count from, while the group has none. */
@@ -426,7 +445,9 @@ function useTold(props: CheckPhotoProps): void {
       const measured = scale && !foundNothing(scale) && !checkScale ? shotsOf(marking, scale, group) : undefined
       onMarks({
         shots: measured?.shots ?? [],
+        misses: marking.misses,
         n: counted(marking.marks).length,
+        toCheck: marking.marks.some((m) => m.look === 'unsure'),
         checkScale: checkScale && !byHand,
         faceId: group.faceId === undefined ? scale?.face?.id : undefined,
         steps: byHand ? undefined : { past: marking.past, future: marking.future, edit: p.edit },
@@ -558,7 +579,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           {!p.byHand && (
             <Stack key={isFirst ? 'waits' : 'says'} className="photo-check-says" gap={4} justify="center">
               <Status p={p} brief />
-              {!p.busy && <StatusLine p={p} editing={editing} />}
+              {!p.busy && <StatusLine {...{ p, editing }} group={props.group} />}
             </Stack>
           )}
           <div
