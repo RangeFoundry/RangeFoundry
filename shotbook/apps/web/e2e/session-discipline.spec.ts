@@ -1,6 +1,6 @@
 /** The discipline of a session, as all its targets together say. */
 import { expect, type Page, test } from '@playwright/test'
-import { readQuestion } from './app.ts'
+import { goTo, readQuestion, saveFile } from './app.ts'
 import { expectAxe, group, openSession } from './one-session.ts'
 
 const cartridgeId = '38-special'
@@ -39,6 +39,29 @@ test('a target that goes with no discipline of the others is named, and the list
   await sheet.getByRole('region').first().getByRole('listitem').first().getByRole('button').first().press('Enter')
   await expect(discipline(page)).not.toHaveText(/targets/)
   await expect(discipline(page)).toBeFocused()
+})
+
+test('a discipline for all targets asks for the distance again, but not of one that had it already', async ({
+  page,
+}, info) => {
+  const prone = { disciplineId: 'issf-50m-rifle-prone', leftOpen: ['distance'] }
+  await openSession(page, info, [group(1, undefined, { leftOpen: ['distance'] }), group(2, undefined, prone)])
+  await openPicker(page)
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  await sheet.getByRole('searchbox').fill('50m Rifle Prone')
+  await sheet
+    .getByRole('region', { name: 'Found' })
+    .getByRole('button', { name: /50m Rifle Prone.*ISSF/ })
+    .first()
+    .click()
+  await expect(discipline(page)).toHaveText(/Prone/)
+  await goTo(page, 'Sessions')
+  const [{ groups }] = JSON.parse(await saveFile(page)).sessions
+  expect(groups.map((g: typeof prone) => [g.disciplineId, g.leftOpen])).toEqual([
+    [prone.disciplineId, undefined],
+    [prone.disciplineId, ['distance']],
+  ])
 })
 
 test('the federation tapped above the list of disciplines is kept, and a search still finds the others', async ({

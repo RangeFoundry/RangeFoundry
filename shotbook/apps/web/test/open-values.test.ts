@@ -1,8 +1,13 @@
 import { loadCartridgeRules, loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
-import { expect, it } from 'vitest'
+import { renderHook, waitFor } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+import { useBullets } from '../src/OpenValues.tsx'
 import { openValues, withOpenSet, withRowsSet } from '../src/open-values.ts'
+
+const bulletsOf = vi.hoisted(() => vi.fn<(id: string, groups: readonly Group[]) => Promise<Map<string, number>>>())
+vi.mock('../src/photos.ts', async (original) => ({ ...(await original<object>()), bulletsOf }))
 
 const catalog = {
   cartridges: await loadCartridges(),
@@ -67,6 +72,10 @@ it('leaves out a target whose holes speak against the cartridge, one not of the 
       shot('small', { disciplineId: dsb, suggestedFaceId: rapid, leftOpen: ['cartridgeId'] }),
       shot('other', { ...all, suggestedFaceId: 'issf-10m-air-rifle' }),
       shot('cleared', { ...all, suggestedFaceId: rapid, leftOpen: ['faceId'] }),
+      // the button would set the distance, and the discipline that needs a face
+      shot('own', { disciplineId: dsb, faceId: 'issf-10m-air-rifle' }),
+      shot('without', { suggestedFaceId: rapid, leftOpen: ['faceId'] }),
+      shot('settled', { ...all, faceId: 'issf-10m-air-rifle' }),
     ],
     all,
     { small: 0.0057 },
@@ -76,6 +85,8 @@ it('leaves out a target whose holes speak against the cartridge, one not of the 
     ['small', { cartridgeId: '38-special', bullet: 0.0057, stated: expect.closeTo(0.0091, 3) }],
     ['other', 'offFace'],
     ['cleared', 'cleared'],
+    ['own', 'offFace'],
+    ['without', 'cleared'],
   ])
 })
 
@@ -106,4 +117,24 @@ it('takes the only distance of a discipline, and offers what was picked for all 
   const left = [shot('a', { leftOpen: ['faceId'] }), shot('b', { leftOpen: ['faceId'], suggestedFaceId: rapid })]
   const now = withOpenSet({ ...session, groups: left }, new Set(['a', 'b']), { disciplineId: dsb })
   expect(now.groups.map((g) => g.leftOpen)).toEqual([undefined, ['faceId']])
+})
+
+/** A session whose targets were shot on photos. */
+const photographed = (...ids: string[]): Session => ({
+  id: 's',
+  date: '2026-12-27',
+  groups: ids.map((id) => shot(id, { shots: [{ x: m(0.0011234), y: m(0) }] })),
+})
+
+it('says nothing of the holes until those of every target are read, also of one that has come back', async () => {
+  bulletsOf.mockResolvedValueOnce(new Map([['a', 0.0057]]))
+  const { result, rerender } = renderHook(useBullets, { initialProps: photographed('a') })
+  expect(result.current).toBeUndefined()
+  await waitFor(() => expect(result.current?.get('a')).toBe(0.0057))
+  const read = Promise.withResolvers<Map<string, number>>()
+  bulletsOf.mockReturnValueOnce(read.promise)
+  rerender(photographed('a', 'b'))
+  expect(result.current).toBeUndefined()
+  read.resolve(new Map([['b', 0.0078]]))
+  await waitFor(() => expect(result.current?.get('b')).toBe(0.0078))
 })
