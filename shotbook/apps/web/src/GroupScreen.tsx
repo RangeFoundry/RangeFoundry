@@ -613,7 +613,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) 
         )}
       </div>
     ),
-    list: <ShotList {...ofShots} picking={picking} />,
+    list: <ShotList {...ofShots} session={session} picking={picking} />,
   }
 }
 

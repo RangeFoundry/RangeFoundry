@@ -107,6 +107,8 @@ export interface ShotTableProps {
   selected?: number | undefined
   /** A row was tapped. */
   onSelect: (index: number) => void
+  /** One more row, below the shots. */
+  last?: ReactNode
 }
 
 const icons = {
@@ -287,6 +289,13 @@ export function ShotTable(props: ShotTableProps): ReactElement {
               .map(([s, i]) => (
                 <ShotRow key={i} {...props} shot={s} index={i} isSelected={selected === i} />
               ))}
+            {props.last && (
+              <Table.Tr>
+                <Table.Td colSpan={heads.length + 1} py={4}>
+                  {props.last}
+                </Table.Td>
+              </Table.Tr>
+            )}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>

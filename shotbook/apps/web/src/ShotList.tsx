@@ -2,11 +2,12 @@
 import { ActionIcon, Button, Group, Text } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import { LineIcon, ringTexts, Sheet, ShotForm, ShotTable, useText } from '@rangefoundry/range-ui'
-import { type Shot, shotFaceId, withMisses } from '@rangefoundry/session-model'
-import { canScore, scoreOf } from '@rangefoundry/session-stats'
+import { type Session, type Shot, shotFaceId, withMisses } from '@rangefoundry/session-model'
+import { canScore, scoreOf, sessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { useBlocker } from '@tanstack/react-router'
 import { type ReactElement, useRef, useState } from 'react'
+import { useBook } from './book.tsx'
 import { EntryList, type usePicked } from './EntryList.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useScoring } from './scoring.ts'
@@ -60,38 +61,53 @@ function AddShot({ onAdd }: { onAdd: (shot: Shot) => void }): ReactElement {
   )
 }
 
-/** The shots that missed the paper, below those on it: a row to take one back, and a button for one more where the target scores. */
-function Misses({ group, edit }: Pick<TargetPanelProps, 'group' | 'edit'>): ReactElement {
+/** Whether the shots its discipline asks for are all there, or more. Without a discipline nobody knows. */
+function useIsFull({ session, group }: Pick<ShotListProps, 'session' | 'group'>): boolean {
+  const { file } = useBook()
+  const records = useScoring()
+  const stages = sessionResults(file, session, records).results.flatMap((r) => r.stages)
+  return stages.some((s) => s.groups.includes(group.id) && (s.state === 'complete' || s.state === 'tooMany'))
+}
+
+/** How many shots missed the paper, with a button for one less and one more; null where there is none and none can be meant. */
+function useMisses({ session, group, edit }: Pick<ShotListProps, 'session' | 'group' | 'edit'>): ReactElement | null {
   const t = useText()
   const { misses = 0 } = group
   const offers = canScore(group, useScoring())
+  const isFull = useIsFull({ session, group })
+  if (misses === 0 && (!offers || isFull)) return null
+  const label = t('shots.missed')
   return (
-    <>
-      {misses > 0 && (
-        <Group justify="space-between" wrap="nowrap" gap="xs" mt={4}>
-          <Text fw={700}>{t('shots.misses', { n: misses })}</Text>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            aria-label={t('shots.missBack')}
-            onClick={() => {
-              // its row goes with the last one
-              if (misses === 1) focusTitle()
-              edit((g) => withMisses(g, -1), {
-                done: { text: t('shots.missTaken'), action: t('undo'), focus: focusTitle },
-              })
-            }}
-          >
-            <LineIcon path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" size={20} />
-          </ActionIcon>
-        </Group>
-      )}
-      {offers && (
-        <Button variant="subtle" px="xs" onClick={() => edit((g) => withMisses(g, 1), missed(misses + 1, t))}>
-          {t('score.miss')}
-        </Button>
-      )}
-    </>
+    <Group justify="space-between" wrap="nowrap" gap="xs">
+      <Text fw={700}>{label}</Text>
+      <Group wrap="nowrap" gap={4}>
+        <ActionIcon
+          variant="default"
+          aria-label={t('shots.missBack')}
+          disabled={misses === 0}
+          onClick={() => {
+            // the button goes off with the last one, or with its row
+            if (misses === 1) focusTitle()
+            edit((g) => withMisses(g, -1), {
+              done: { text: t('shots.missTaken'), action: t('undo'), focus: focusTitle },
+            })
+          }}
+        >
+          <LineIcon path="M5 12h14" size={20} />
+        </ActionIcon>
+        <Text miw="2ch" ta="center" fw={700}>
+          {misses}
+        </Text>
+        <ActionIcon
+          variant="default"
+          aria-label={t('step.more', { what: label })}
+          disabled={!offers}
+          onClick={() => edit((g) => withMisses(g, 1), missed(misses + 1, t))}
+        >
+          <LineIcon path="M5 12h14M12 5v14" size={20} />
+        </ActionIcon>
+      </Group>
+    </Group>
   )
 }
 
@@ -100,22 +116,22 @@ const missed = (n: number, t: Translate) => ({
   done: { text: t('shots.misses', { n }), action: t('undo'), focus: focusTitle },
 })
 
+interface ShotListProps
+  extends Pick<TargetPanelProps, 'group' | 'edit' | 'photo' | 'scores' | 'countsTenths' | 'selected' | 'onSelectShot'> {
+  session: Session
+  /** The shot whose sheet is open; the target opens one too. */
+  picking: ReturnType<typeof usePicked<Shot>>
+}
+
 /** A row lights its shot up on the target. */
-export function ShotList(
-  props: Pick<
-    TargetPanelProps,
-    'group' | 'edit' | 'photo' | 'scores' | 'countsTenths' | 'selected' | 'onSelectShot'
-  > & {
-    /** The shot whose sheet is open; the target opens one too. */
-    picking: ReturnType<typeof usePicked<Shot>>
-  },
-): ReactElement {
+export function ShotList(props: ShotListProps): ReactElement {
   const { group, photo, scores, countsTenths, edit, picking, selected, onSelectShot } = props
   const t = useText()
   const { display } = useSettings()
   const scoring = useScoring()
   const { faces, cartridges = [] } = scoring
   const scored = scoreOf(group, scoring)
+  const misses = useMisses(props)
   const bullet = findById(cartridges, group.cartridgeId ?? '')?.bulletDiameter
   return (
     <EntryList
@@ -144,6 +160,7 @@ export function ShotList(
           onFlyer={(index, flyer) =>
             edit((g) => ({ ...g, shots: g.shots.map((s, i) => (i === index ? withFlyer(s, flyer) : s)) }))
           }
+          last={misses}
           selected={selected}
           onSelect={(index) => onSelectShot(index === selected ? undefined : index)}
           onDelete={(index) => {
@@ -155,9 +172,11 @@ export function ShotList(
           }}
         />
       ) : (
-        !group.misses && <Text c="dimmed">{t('shots.none')}</Text>
+        <>
+          {!group.misses && <Text c="dimmed">{t('shots.none')}</Text>}
+          {misses}
+        </>
       )}
-      <Misses group={group} edit={edit} />
     </EntryList>
   )
 }
