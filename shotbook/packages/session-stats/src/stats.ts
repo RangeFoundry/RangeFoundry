@@ -189,9 +189,11 @@ export const isMeasured = ({ x, y }: { x: number; y: number }): boolean =>
 export const stackedIn = (points: readonly { x: number; y: number }[]): number =>
   timesAt(points).filter((n) => n === 0).length
 
-/** The included shots with an estimated place: no two holes on a photo have the very same middle, but typed places may. */
-const estimatedIn = ({ shots }: Group): number | undefined =>
-  stackedIn(shots.filter((s) => !s.excluded && isMeasured(s))) || undefined
+/** Whether `shots` that count have a measured place, and how many of those an estimated one: no two holes on a photo have the very same middle, but typed places may. */
+function measuredIn(shots: readonly { excluded?: boolean | undefined; isMeasured: boolean; onSheet: Point }[]) {
+  const measured = shots.filter((s) => !s.excluded && s.isMeasured)
+  return { measured: measured.length > 0, estimated: stackedIn(measured.map((s) => s.onSheet)) || undefined }
+}
 
 const angular = (angle: number): Angular => ({
   angle: si(angle),
@@ -283,7 +285,7 @@ function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace
   const { distance } = group
   need(isInReach(group), 'a shot or the distance of the group is too far off')
   // told before onBulls moves the shots of a bull
-  const shots = group.shots.map((s) => ({ ...s, isMeasured: isMeasured(s) }))
+  const shots = group.shots.map((s) => ({ ...s, isMeasured: isMeasured(s), onSheet: { x: s.x, y: s.y } }))
   const counted = onBulls(face, shots, group.aim)
   // no value read from it depends on the distance
   const g = groupStatistics({ ...counted, distance: distance ?? 1, confidenceLevel })
@@ -304,8 +306,7 @@ function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace
     sighterCount: group.shots.length - counted.shots.length,
     missCount: missesOf(group),
     smallSample: g.shotCount < smallSampleShots,
-    measured: counted.shots.some((s) => !s.excluded && s.isMeasured),
-    estimated: estimatedIn(group),
+    ...measuredIn(counted.shots),
     confidenceLevel,
     extremeSpread: at(g.extremeSpread),
     meanRadius: at(g.meanRadius),

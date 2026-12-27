@@ -450,17 +450,19 @@ function numbersOf({ show, view, marks, leastSize, values, picked }: GroupTextsP
     return spots ? [{ key: `n${i}`, text, size: high, from, spots }] : []
   }
   const times = timesAt(marks)
+  const at = picked && marks[picked.index]
+  const isPicked = (m: { x: number; y: number }) => m.x === at?.x && m.y === at.y
   const first = picked ? [picked.index + 1, picked.score].filter(Boolean).join(' · ') : ''
   const numbers = show.includes('numbers') ? marks.map((_, i) => `${i + 1}`) : []
   const texts = show.includes('values') && values ? values : numbers
-  const others = marks.flatMap((_, i) => {
+  const others = marks.flatMap((m, i) => {
     const [text, n = 0] = [isMany ? '' : (texts[i] ?? ''), times[i]]
-    if (i === picked?.index || n === 0 || (n === 1 && !text)) return []
+    if (isPicked(m) || n === 0 || (n === 1 && !text)) return []
     return numberOf(i, withTimes(text, n)).map((label) => ({ ...label, always: n > 1 }))
   })
   return [
     ...(picked
-      ? numberOf(picked.index, withTimes(first, times[picked.index]), size * framed).map((l) => ({
+      ? numberOf(picked.index, withTimes(first, marks.filter(isPicked).length), size * framed).map((l) => ({
           ...l,
           always: true,
         }))

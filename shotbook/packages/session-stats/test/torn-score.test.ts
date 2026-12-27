@@ -2,7 +2,16 @@ import { type Cartridge, loadTargetFaces } from '@rangefoundry/range-catalog'
 import type { Group, Point } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { compare, groupStats, groupSummary, type ScoringRecords, scoreOf, tornScore } from '../src/index.ts'
+import {
+  compare,
+  groupStats,
+  groupSummary,
+  type ScoringRecords,
+  scoreOf,
+  sessionStats,
+  sessionSummary,
+  tornScore,
+} from '../src/index.ts'
 
 const at = (x: number, y: number): Point => ({ x: si(x / 1000), y: si(y / 1000) })
 const faces = await loadTargetFaces()
@@ -88,6 +97,9 @@ describe('tornScore', () => {
 /** A group on the pistol face with `shots`. */
 const group = (shots: Point[]): Group => ({ ...on(pistol)[0], shots })
 
+/** A bull `x` mm to the right. */
+const bull = (x: number, sighter = false) => ({ x: { value: x }, y: { value: 0 }, sighter })
+
 describe('shots on the place of another', () => {
   const measured = [at(1.23456, 2.34567), at(-3.45678, 4.56789), at(5.67891, -6.78912), at(-7.89123, -2.91234)]
   const [first = at(0, 0)] = measured
@@ -96,6 +108,24 @@ describe('shots on the place of another', () => {
     expect(groupStats(group([...measured, first, first])).estimated).toBe(2)
     expect(groupStats(group(measured)).estimated).toBeUndefined()
     expect(groupStats(group([at(1, 2), at(1, 2), at(3, 4)])).estimated).toBeUndefined()
+    // two sighting shots on one place, and one at the same place of two bulls
+    const onSheet = [first, at(first.x * 1000 + 100, first.y * 1000)]
+    const sighters = [at(-99.87654, 1.23456), at(-99.87654, 1.23456)]
+    const bulls = [bull(0), bull(100), bull(-100, true)]
+    expect(groupStats(group([...onSheet, ...sighters]), 0.95, { bulls })).toMatchObject({
+      shotCount: 2,
+      sighterCount: 2,
+    })
+    expect(groupStats(group([...onSheet, ...sighters]), 0.95, { bulls }).estimated).toBeUndefined()
+  })
+
+  it('keep their sign in a session whose one group has no distance', () => {
+    const { distance: _, ...stacked } = group([...measured, first])
+    const session = sessionStats({ id: 's', date: '2026-12-26', groups: [stacked] })
+    const [, own] =
+      compare([groupSummary(groupStats(group(measured))), sessionSummary(session)]).find((r) => r.metric === 'cep')
+        ?.cells ?? []
+    expect(own).toMatchObject({ estimated: true })
   })
 
   it('are shown in a comparison, but their CEP is not tested', () => {

@@ -90,6 +90,23 @@ it('says to confirm a suggestion only where there is one', () => {
   expect(screen.getByText(/^No score: .*Choose one at the top\.$/)).toBeTruthy()
 })
 
+it('marks tenths of estimated places as about so, but not the whole rings of a face without tenths', () => {
+  const at = { x: mm(1.23456), y: mm(2.34567) }
+  const g: Group = { id: 'g', name: 'g', aim: { x: mm(0), y: mm(0) }, shots: [at, at] }
+  const rings = [100, 50].map((d, i) => ({ value: 9 + i, diameter: { value: d } }))
+  const shown = (decimal: boolean) => {
+    const score = groupScore(g, { id: 'f', rings, decimal, events: [] }, { bullet: mm(5.7) })
+    const { container, unmount } = render(
+      <GroupStats stats={groupStats(g)} display={metric} score={score} countsTenths show={['score']} />,
+    )
+    const text = container.textContent ?? ''
+    unmount()
+    return text
+  }
+  expect(shown(true)).toMatch(/Score≈/)
+  expect(shown(false)).toMatch(/Score20/)
+})
+
 it('says which bull holds too many shots, and that sighting shots do not count', async () => {
   const z18 = (await loadTargetFaces()).find((f) => f.id === 'bds-z18-pg')
   if (!z18) throw new Error('no sheet')

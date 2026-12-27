@@ -205,9 +205,11 @@ export function scoreWords(
 ): { counted: string; tenths: string | undefined; inner: string | false } {
   const x = r.score.innerTenCount
   const inner = r.score.shots.some(isX) ? 'stat.innerTens' : 'stat.innerHits'
-  const { counted, tenths } = scoreTexts(scoreTotal(r, countsTenths), d)
+  // whole rings on a face without tenths, whatever the discipline counts
+  const total = scoreTotal(r, countsTenths)
+  const { counted, tenths } = scoreTexts(total, d)
   return {
-    counted: aboutText(counted, countsTenths && estimated),
+    counted: aboutText(counted, total.countsTenths && estimated),
     tenths: tenths && `${aboutText(tenths, estimated)} ${t('score.inTenths')}`,
     inner: x > 0 && t(inner, { n: x }),
   }

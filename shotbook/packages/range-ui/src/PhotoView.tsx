@@ -468,23 +468,43 @@ function Drawings({ outlines, regions, unit }: Pick<PhotoViewProps, 'outlines' |
   )
 }
 
-/** How many marks lie on one place, beside all marks, as they are what the user looks at; a line leads there. */
-function Times({ marks, view }: { marks: readonly PhotoMark[]; view: PhotoWindow }): ReactElement {
+/** Where the sign of how many lie at `m` stands: beside all marks and in the view, away from the middle of the marks if it can. */
+function besideMarks(m: PhotoMark, marks: readonly PhotoMark[], view: PhotoWindow, height: number): PhotoPoint {
   const unit = view.w / 22
   const middle = midOf(marks)
+  const [dx, dy] = [m.x - middle.x, m.y - middle.y]
+  const out = Math.hypot(dx, dy) < m.r / 4 ? -Math.PI / 4 : Math.atan2(dy, dx)
+  const [w, h] = [unit * 0.9, unit * 0.7]
+  const kept = ({ x, y }: PhotoPoint) => ({
+    x: Math.min(Math.max(x, view.x + w), view.x + view.w - w),
+    y: Math.min(Math.max(y, view.y + h), view.y + height - h),
+  })
+  const isIn = (p: PhotoPoint) => kept(p).x === p.x && kept(p).y === p.y
+  const isTaken = ({ x, y }: PhotoPoint) =>
+    marks.some((o) => o.look !== 'aim' && Math.hypot(o.x - x, o.y - y) < drawnR(o, view) + unit * 0.9)
+  const from = drawnR(m, view) + unit
+  const at = (far: number, turn: number) => ({
+    x: m.x + far * Math.cos(out + turn),
+    y: m.y + far * Math.sin(out + turn),
+  })
+  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4].map((k) => (k * Math.PI) / 4))
+    for (let far = from; isIn(at(far, turn)); far += unit / 4) if (!isTaken(at(far, turn))) return at(far, turn)
+  // marks all over the view
+  return kept(at(from, 0))
+}
+
+/** How many marks lie on one place, beside all marks, as they are what the user looks at; a line leads there. */
+function Times(props: { marks: readonly PhotoMark[]; view: PhotoWindow; size: PhotoSize }): ReactElement {
+  const { marks, view, size } = props
+  const height = windowHeight(view, size)
+  const unit = view.w / 22
   const line = { vectorEffect: 'non-scaling-stroke' as const }
+  const isShown = (m: PhotoMark) => m.x >= view.x && m.x <= view.x + view.w && m.y >= view.y && m.y <= view.y + height
   return (
     <g aria-hidden="true" pointerEvents="none">
       {marks.map((m) => {
-        if (!m.times || m.times < 2) return null
-        const [dx, dy] = [m.x - middle.x, m.y - middle.y]
-        const angle = Math.hypot(dx, dy) < m.r / 4 ? -Math.PI / 4 : Math.atan2(dy, dx)
-        const at = (far: number) => ({ x: m.x + far * Math.cos(angle), y: m.y + far * Math.sin(angle) })
-        let far = drawnR(m, view) + unit
-        const isTaken = ({ x, y }: PhotoPoint) =>
-          marks.some((o) => o.look !== 'aim' && Math.hypot(o.x - x, o.y - y) < drawnR(o, view) + unit * 0.9)
-        while (isTaken(at(far))) far += unit / 4
-        const { x, y } = at(far)
+        if (!m.times || m.times < 2 || !isShown(m)) return null
+        const { x, y } = besideMarks(m, marks, view, height)
         return (
           <g key={m.id} data-times={m.times}>
             <line x1={m.x} y1={m.y} x2={x} y2={y} stroke="#fff" strokeWidth={4} {...line} />
@@ -898,7 +918,7 @@ function InFrame(props: FrameProps): ReactElement {
             ring={props.ring}
             onGo={(id) => focusMark(svg.current, id)}
           />
-          <Times marks={shown} view={view} />
+          <Times marks={shown} view={view} size={size} />
           {covered && <PhotoLoupe covered={covered} photo={picture} marks={shown} view={view} />}
         </svg>
         {props.over}

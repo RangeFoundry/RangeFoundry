@@ -595,6 +595,14 @@ describe('a torn hole', () => {
     expect(tornHole(beside(20))?.places).toHaveLength(6)
     // a mark that a shot between may join to it counts for where that lies
     expect(tornHole([...hole, mark(66, 62), mark(90, 90)])?.places).toHaveLength(4)
+    // holes of two sizes, whichever comes first
+    const [a, b, c] = [mark(0, 0), { ...mark(10.5, 0), d: 9 }, mark(20, 0)]
+    for (const marks of [
+      [a, b, c],
+      [b, a, c],
+      [c, a, b],
+    ])
+      expect(tornHole(marks)?.marks).toHaveLength(3)
     // the likeliest places lie elsewhere: they take none away from the one in the hole
     const weak = [mark(90, 20), mark(20, 90), mark(54, 54), mark(56, 56)]
     expect(tornHole(hole, weak, 1)?.places).toEqual([...hole, mark(54, 54)])

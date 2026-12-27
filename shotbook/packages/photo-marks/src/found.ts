@@ -64,7 +64,7 @@ export function isOffRings({ x, y, d }: Point & { d: number }, { outlines }: Pic
 
 type Round = Point & { d: number }
 
-/** Each of `marks` with all that it hangs together with, over steps of less than `reach` hole diameters. */
+/** Each of `marks` with all that it hangs together with, over steps of less than `reach` hole diameters, the mean of the two holes. */
 function chainsOf<M extends Round>(marks: readonly M[], reach: number): M[][] {
   const left = new Set(marks)
   const chains: M[][] = []
@@ -73,7 +73,7 @@ function chainsOf<M extends Round>(marks: readonly M[], reach: number): M[][] {
     const chain = [first]
     // it grows as it is gone through
     for (const m of chain) {
-      const near = [...left].filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < reach * m.d)
+      const near = [...left].filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < (reach * (m.d + o.d)) / 2)
       for (const o of near) left.delete(o)
       chain.push(...near)
     }

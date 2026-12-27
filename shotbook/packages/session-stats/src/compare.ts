@@ -182,13 +182,13 @@ function cepOf(
 const lacksDistance = (g: GroupStats) => g.extremeSpread !== undefined && g.distance === undefined
 
 /** What tells that some of `groups` have a size but no distance, and that size where only one group has any. */
-function withoutDistance(groups: readonly GroupStats[]): Pick<Summary, 'noDistance' | 'lengths'> {
+function withoutDistance(groups: readonly GroupStats[]): Pick<Summary, 'noDistance' | 'lengths' | 'estimated'> {
   if (!groups.some(lacksDistance)) return {}
   const [only, ...others] = groups.filter((g) => g.extremeSpread !== undefined)
   if (!only || others.length > 0) return { noDistance: true }
-  const { extremeSpread, meanRadius, cep } = only
+  const { extremeSpread, meanRadius, cep, estimated } = only
   const lengths = { extremeSpread: extremeSpread?.length, meanRadius: meanRadius?.length, cep: cep?.length }
-  return { noDistance: true, lengths }
+  return { noDistance: true, lengths, estimated }
 }
 
 /** A group to compare. */
