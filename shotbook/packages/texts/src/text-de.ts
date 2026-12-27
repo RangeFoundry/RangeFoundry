@@ -1293,5 +1293,6 @@ export const de: Texts = {
   'photo.batch.all.text': 'Sag einmal, was für alle diese Fotos gilt. Schon gespeicherte bleiben, wie sie sind.',
   'photo.batch.stop': 'Die Fotos verlassen?',
   'session.confirmFaces': { one: '{n} Scheibe bestätigen', other: '{n} Scheiben bestätigen' },
+  'session.facesScore': 'Bestätige sie, um die Ringe zu sehen.',
   'session.facesConfirmed': { one: '{n} Scheibe bestätigt.', other: '{n} Scheiben bestätigt.' },
 }

@@ -1350,6 +1350,7 @@ export const cs: Texts = {
     many: 'Potvrdit {n} terče',
     other: 'Potvrdit {n} terčů',
   },
+  'session.facesScore': 'Body se počítají až po potvrzení.',
   'session.facesConfirmed': {
     one: 'Potvrzen {n} terč.',
     few: 'Potvrzeny {n} terče.',

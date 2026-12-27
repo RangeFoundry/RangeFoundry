@@ -1376,6 +1376,7 @@ export const pl: Texts = {
     many: 'Potwierdź {n} tarcz',
     other: 'Potwierdź {n} tarczy',
   },
+  'session.facesScore': 'Punkty liczą się dopiero po potwierdzeniu.',
   'session.facesConfirmed': {
     one: 'Potwierdzono {n} tarczę.',
     few: 'Potwierdzono {n} tarcze.',

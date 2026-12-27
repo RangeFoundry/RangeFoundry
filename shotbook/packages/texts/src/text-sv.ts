@@ -1239,5 +1239,6 @@ export const sv: Texts = {
     'Ange en gång vad som gäller för alla dessa foton. De som redan är sparade förblir som de är.',
   'photo.batch.stop': 'Lämna fotona?',
   'session.confirmFaces': { one: 'Bekräfta {n} tavla', other: 'Bekräfta {n} tavlor' },
+  'session.facesScore': 'Bekräfta dem för att få poängen.',
   'session.facesConfirmed': { one: '{n} tavla bekräftad.', other: '{n} tavlor bekräftade.' },
 }

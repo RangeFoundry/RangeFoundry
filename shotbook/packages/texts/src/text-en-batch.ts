@@ -9,5 +9,6 @@ export const enBatch = {
   'photo.batch.all.text': 'Say once what holds for all these photos. Those already saved stay as they are.',
   'photo.batch.stop': 'Leave the photos?',
   'session.confirmFaces': { one: 'Confirm {n} target', other: 'Confirm {n} targets' },
+  'session.facesScore': 'Confirm them to get the score.',
   'session.facesConfirmed': { one: '{n} target confirmed.', other: '{n} targets confirmed.' },
 } as const

@@ -47,8 +47,11 @@ export function FoundFaces({ session }: { session: Session }): ReactElement | nu
           {its.length} × {findById(faces, id)?.name ?? id}
         </Text>
       ))}
-      <Text size="xs" fw={700} mb="xs">
+      <Text size="xs" fw={700}>
         {t('setup.from.photo')}
+      </Text>
+      <Text size="sm" mb="xs">
+        {t('session.facesScore')}
       </Text>
       <Button
         variant="default"

@@ -1269,5 +1269,6 @@ export const it: Texts = {
   'photo.batch.all.text': 'Indica una volta ciò che vale per tutte queste foto. Quelle già salvate restano come sono.',
   'photo.batch.stop': 'Lasciare le foto?',
   'session.confirmFaces': { one: 'Conferma {n} bersaglio', other: 'Conferma {n} bersagli' },
+  'session.facesScore': 'Confermali per avere il punteggio.',
   'session.facesConfirmed': { one: '{n} bersaglio confermato.', other: '{n} bersagli confermati.' },
 }
