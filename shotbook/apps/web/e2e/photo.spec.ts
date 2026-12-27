@@ -121,7 +121,7 @@ test('marks the holes of a photo; add, move and delete one, confirm, and undo th
   const count = Number((await add(page).textContent())?.match(/\d+/)?.[0])
   // the values are of the marks already
   await expect(strip.getByText(String(count), { exact: true })).toBeVisible()
-  await add(page).click()
+  await addMarked(page)
   await expect(page.getByText(`Shots replaced with ${count} from the photo.`)).toBeVisible()
   await expect(strip.getByText(String(count), { exact: true })).toBeVisible()
   const shots = await savedShots(page)
@@ -493,6 +493,7 @@ test('with the shots on the target the search adds marks to check, up to that nu
   await expect(status).toHaveText(`${now} of 40 marked. ${others(40 - now)}`)
   await marks(page).first().click({ force: true })
   await page.getByRole('button', { name: 'One more hole here' }).click()
+  await page.waitForTimeout(600)
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   await expect(add(page)).toHaveText(`Replace with ${now + 1} shots, ${39 - now} missing`)

@@ -335,6 +335,8 @@ test('a new group beside one from a photo gets suggestions from the groups befor
     await page.getByRole('button', { name: '300 m', exact: true }).click()
   })
   await expect(searching(page)).toBeHidden({ timeout: 90_000 })
+  await expect(page.locator('.photo-check-values')).toContainText('300 m')
+  await expect(page.locator('.photo-check-values')).not.toContainText('308')
   await addMarked(page)
   await expect(added(page)).toBeVisible()
   await groupAction(page, 'Add group')
@@ -350,8 +352,9 @@ test('a new group beside one from a photo gets suggestions from the groups befor
   // the other groups and the distance of the session are as they were, and it has the cartridge of the last one, for the next
   expect({ ...session, groups: session.groups.slice(0, old) }).toEqual({ ...before, cartridgeId: '308-win' })
   const [photo, typed] = session.groups.slice(old)
-  // what stood above the button is set
-  expect(photo).toMatchObject({ distance: 300, cartridgeId: '308-win' })
+  // no cartridge stood above the button
+  expect(photo).toMatchObject({ distance: 300 })
+  expect(photo).not.toHaveProperty('cartridgeId')
   expect(typed).toMatchObject({ cartridgeId: '308-win' })
   expect(typed).not.toHaveProperty('distance')
 })

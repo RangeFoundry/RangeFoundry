@@ -153,7 +153,7 @@ function MarkedPhoto(props: {
   onChange: () => void
 }): ReactElement {
   const { p, photo, group } = props
-  const { selected, setSelected, tap, setTap } = props.editing
+  const { selected, setSelected, keepSelected, tap, setTap } = props.editing
   const t = useText()
   const marks = useMarksOnPhoto(p, group, props.editing)
   const whole = wholeOf(p)
@@ -177,7 +177,11 @@ function MarkedPhoto(props: {
           setTap(undefined)
         } else placeAt(p, at, photo)
       }}
-      onMove={(id, to, byKey) => p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })}
+      onMove={(id, to, byKey) => {
+        // for the next drag, until a tap lets go of it
+        if (id === selected) keepSelected()
+        p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })
+      }}
       onDelete={(all) => {
         const ids = all.filter((id) => id !== 'aim')
         if (ids.length > 0) p.edit({ do: 'delete', ids })

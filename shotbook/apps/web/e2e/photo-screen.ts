@@ -126,10 +126,9 @@ export async function addMarked(page: Page, button = add(page)): Promise<void> {
   // a tap may have taken a mark: its tools stand where the values that saving confirms do
   const done = screen(page).getByRole('button', { name: 'Done', exact: true })
   await expect(button.or(done).first()).toBeVisible()
-  if (await done.isVisible()) {
-    await done.click()
-    await page.waitForTimeout(600)
-  }
+  if (await done.isVisible()) await done.click()
+  // a press at once after another would be the second of a double tap
+  await page.waitForTimeout(600)
   await button.click()
   const yes = page.getByRole('dialog').getByRole('button', { name: /^Yes, / })
   // the question comes at once, or the photo goes
@@ -137,6 +136,16 @@ export async function addMarked(page: Page, button = add(page)): Promise<void> {
   if (!(await yes.isVisible())) return
   await readQuestion(page)
   await yes.click()
+}
+
+/** Saves the shots from the question on the way out: the values above the save button are not confirmed there. */
+export async function saveOnLeaving(page: Page): Promise<void> {
+  await screen(page).getByRole('button', { name: 'Cancel', exact: true }).click()
+  await readQuestion(page)
+  await leaving(page)
+    .getByRole('button', { name: /^Save \d+/ })
+    .click()
+  await expect(photo(page)).toHaveCount(0)
 }
 
 /** The words of a running search beside the photo; the veil over it has them too. */
