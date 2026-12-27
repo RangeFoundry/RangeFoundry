@@ -1,5 +1,5 @@
 import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
-import type { Group } from '@rangefoundry/session-model'
+import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
 import { nextDistance, sessionResults } from '../src/index.ts'
@@ -26,8 +26,9 @@ const on = (faceId: string, right: readonly number[], disciplineId?: string): Gr
 })
 /** `count` shots in the middle: tens. */
 const tens = (count: number) => Array.from({ length: count }, () => 0)
-const resultsOf = (...groups: Group[]) => {
-  const session = { id: 's', date: '2026-12-26', groups }
+const resultsOf = (...groups: Group[]) => resultsIn({ groups })
+const resultsIn = (own: Pick<Session, 'groups' | 'distance'>) => {
+  const session = { id: 's', date: '2026-12-26', ...own }
   return sessionResults({ format: 'shotbook', version: 5, sessions: [session] }, session, catalogue)
 }
 
@@ -305,10 +306,12 @@ describe('a choice of distance on one face', () => {
     return m === undefined ? group : { ...group, distance: mm(m * 1000) }
   }
 
-  it('is told by the distance, also that of the other targets', () => {
-    expect(resultsOf(at(undefined, 15), at(25, 15)).results).toMatchObject([
-      { shots: 30, programme: 30, state: 'complete', stages: [{ names: ['25 metres'] }] },
-    ])
+  it('is told by the distance of the target, else that of the session', () => {
+    const at25 = [{ shots: 30, programme: 30, state: 'complete', stages: [{ names: ['25 metres'] }] }]
+    expect(resultsOf(at(undefined, 15), at(25, 15)).results).toMatchObject(at25)
+    expect(resultsIn({ distance: mm(25_000), groups: [at(undefined, 30)] }).results).toMatchObject(at25)
+    const own = resultsIn({ distance: mm(25_000), groups: [at(18.288, 30)] }).results
+    expect(own).toMatchObject([{ stages: [{ names: ['20 yards'] }] }])
   })
 
   it('offers the distance that was shot, and no other once its programme is complete', () => {
