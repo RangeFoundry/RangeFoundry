@@ -8,14 +8,13 @@ import {
   type Session,
   type ShotbookFile,
   sessionSchema,
-  withOwnDiscipline,
   withoutOwnDiscipline,
 } from '@rangefoundry/session-model'
 import { describe, expect, it } from 'vitest'
-import { oneSession, parseShotbook, serialiseShotbook, withFreeIds, withOwn } from '../src/index.ts'
+import { oneSession, parseShotbook, serialiseShotbook } from '../src/index.ts'
 
-const face = (id: string, diameter = 0.05): OwnFace =>
-  ownFaceSchema.parse({ id, name: id, rings: [{ value: 10, diameter }], blackDiameter: 0.05 })
+const face = (id: string): OwnFace =>
+  ownFaceSchema.parse({ id, name: id, rings: [{ value: 10, diameter: 0.05 }], blackDiameter: 0.05 })
 const discipline = (id: string, over: object = {}): OwnDiscipline =>
   ownDisciplineSchema.parse({ id, name: id, stages: [{ faceId: 'own', distance: 25, shots: 20 }], ...over })
 const shotIn = (disciplineId: string): Session =>
@@ -76,36 +75,5 @@ describe('one session on another device', () => {
     const one = sent(oneSession(shotIn('kombi'), all))
     expect(one.disciplines).toEqual([club, kombi])
     expect(one.faces).toEqual([face('own'), face('other')])
-  })
-
-  it('comes back without a second copy, and leaves what was changed here since', () => {
-    const back = withFreeIds(sent(file), file, () => 'free')
-    expect(withOwn(file, back)).toBe(file)
-    const renamed = withOwnDiscipline(file, { ...discipline('club'), name: 'New name' })
-    expect(
-      withOwn(
-        renamed,
-        withFreeIds(sent(file), renamed, () => 'free'),
-      ),
-    ).toBe(renamed)
-  })
-
-  it('keeps its result where its id stands for another programme, and is told once however often it comes', () => {
-    const here = withOwnDiscipline(file, discipline('club', { best: 10 }))
-    const come = () => withFreeIds(sent(file), here, () => 'free')
-    expect(come().sessions[0]?.groups[0]?.disciplineId).toBe('free')
-    const joined = withOwn(here, come())
-    expect(joined.disciplines).toEqual([discipline('club', { best: 10 }), { ...discipline('club'), id: 'free' }])
-    const again = withFreeIds(sent(file), joined, () => 'another')
-    expect(again.sessions[0]?.groups[0]?.disciplineId).toBe('free')
-    expect(withOwn(joined, again)).toBe(joined)
-  })
-
-  it('gets the free id of its own target on its stages too', () => {
-    const here = { ...emptyShotbookFile(), faces: [face('own', 0.02)] }
-    const { faces, disciplines, sessions } = withFreeIds(sent(file), here, () => 'free')
-    expect(faces?.[0]?.id).toBe('free')
-    expect(disciplines?.[0]?.stages[0]?.faceId).toBe('free')
-    expect(sessions[0]?.groups[0]?.faceId).toBe('free')
   })
 })
