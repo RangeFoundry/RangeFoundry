@@ -486,6 +486,8 @@ export const de: Texts = {
   'score.tooMany': { one: '{n} zu viel', other: '{n} zu viel' },
   'score.sighters':
     'Sind Probeschüsse dabei? Hake sie in der Liste der Schüsse unter „{flyer}“ an: Sie zählen nicht mehr.',
+  'score.best': 'Die besten {n} Schüsse zählen.',
+  'score.bestLater': 'Das ist die Summe aller Schüsse. Bei {all} Schuss zählen die besten {n}.',
   'score.alsoOwn': 'Der Präzisionsteil zählt auch als eigene Disziplin.',
   'stat.orConfirm': 'Du kannst auch den Vorschlag bestätigen.',
   'stat.noDistance': 'Keine Winkel: Die Entfernung steht noch nicht fest. Gib sie oben an.',

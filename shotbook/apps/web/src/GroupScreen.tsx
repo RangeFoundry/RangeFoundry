@@ -111,7 +111,8 @@ function useResult(session: Session, group: Group, suggested: Setup, marks: Mark
   return {
     ...result,
     noAngles: hasNoSingle ? t('stat.noSingle') : undefined,
-    stats: { ...stats, ...(marks && { shotCount: marks.n, smallSample: marks.n < smallSampleShots }) },
+    stats:
+      marks?.shots.length === 0 ? { ...stats, shotCount: marks.n, smallSample: marks.n < smallSampleShots } : stats,
     open: [...(marks?.checkScale ? (['stat.scaleOpen'] as const) : []), ...open],
   }
 }

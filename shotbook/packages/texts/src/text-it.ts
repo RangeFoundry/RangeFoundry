@@ -477,6 +477,8 @@ export const it: Texts = {
   'score.missing': { one: '{n} mancante', other: '{n} mancanti' },
   'score.tooMany': { one: '{n} di troppo', other: '{n} di troppo' },
   'score.sighters': 'Ci sono colpi di prova? Spuntali sotto «{flyer}» nell’elenco dei colpi: non contano più.',
+  'score.best': 'Contano i {n} colpi migliori.',
+  'score.bestLater': 'Questa è la somma di tutti i colpi. Con {all} colpi contano i {n} migliori.',
   'score.alsoOwn': 'La parte di precisione conta anche come disciplina a sé.',
   'stat.orConfirm': 'Puoi anche confermare il suggerimento.',
   'stat.noDistance': 'Nessun angolo: la distanza non è ancora definita. Indicala in alto.',

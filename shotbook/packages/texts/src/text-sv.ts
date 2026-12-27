@@ -470,6 +470,8 @@ export const sv: Texts = {
   'score.missing': { one: '{n} saknas', other: '{n} saknas' },
   'score.tooMany': { one: '{n} för många', other: '{n} för många' },
   'score.sighters': 'Är några provskott? Markera dem under ”{flyer}” i listan över skott: de räknas inte längre.',
+  'score.best': 'De {n} bästa skotten räknas.',
+  'score.bestLater': 'Det här är summan av alla skott. Med {all} skott räknas de {n} bästa.',
   'score.alsoOwn': 'Precisionsdelen räknas också som egen gren.',
   'stat.orConfirm': 'Du kan också bekräfta förslaget.',
   'stat.noDistance': 'Inga vinklar: avståndet är inte angivet än. Ange det högst upp.',
