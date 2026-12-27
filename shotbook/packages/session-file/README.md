@@ -47,5 +47,6 @@ The current version is 6. Older files open as version 6. A file without weapons 
 - It does not hold the session note: that is in the Shotbook file.
 - A text cell that starts like a formula gets a leading `'`, so a spreadsheet does not run it.
 - `x` and `y` are those of the file. `x from bull` and `y from bull` count from the bull the shot belongs to.
+- `discipline`, `rings`, `rings in tenths` and `inner ten` say what a shot scored, excluded and sighting shots too. They are empty for a group without a score, or with one that rests on something nobody confirmed.
 
 License: AGPL-3.0-or-later

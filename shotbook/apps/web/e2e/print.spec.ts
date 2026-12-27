@@ -152,10 +152,12 @@ test('the list of sessions prints the ones that the search found, with what it i
   page,
 }, info) => {
   const places = Array.from({ length: 60 }, (_, i) => (i % 2 === 0 ? 'North range' : 'South range'))
+  // one shot on the paper, two beside it
+  const missed = { id: 'g', name: '', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], misses: 2 }
   await open(
     page,
     info,
-    places.map((place, i) => ({ id: `s${i}`, date: '2026-11-14', place, groups: [] })),
+    places.map((place, i) => ({ id: `s${i}`, date: '2026-11-14', place, groups: i === 0 ? [missed] : [] })),
   )
   await page.getByRole('searchbox', { name: 'Search sessions' }).fill('north')
   await expect(page.getByRole('status').getByText('30 of 60')).toBeVisible()
@@ -163,6 +165,7 @@ test('the list of sessions prints the ones that the search found, with what it i
   await toPaper(page)
   expect(await onPaper(page.locator('.print-sheet').getByRole('rowheader'))).toHaveLength(30)
   await expect(page.locator('.print-sheet').getByText(/north \(30 of 60/)).toBeVisible()
+  await expect(page.locator('.print-sheet').getByRole('cell', { name: '3', exact: true })).toBeVisible()
 })
 
 const shotsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ x: (i % 9) / 1000, y: (i % 7) / 1000 }))
@@ -181,7 +184,8 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
     id: `m${i}`,
     name: `Sheet ${i + 1}`,
     faceId: i < 4 ? 'issf-25m-precision-50m-pistol' : 'issf-25m-rapid-fire-pistol',
-    shots: shotsOf(5),
+    // the first has a shot that missed the paper
+    ...(i === 0 ? { shots: shotsOf(4), misses: 1 } : { shots: shotsOf(5) }),
   }))
   const velocities = Array.from({ length: count }, (_, i) => ({
     velocity: 700 + i,
@@ -219,9 +223,10 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
   )
 
   await page.goto('./#/sessions/match')
-  await expect(page.getByRole('region', { name: 'Score' })).toContainText('400 of 400')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText('390 of 400')
   expect(await pagesOf(page)).toBe(1)
-  await expect(page.locator('.print-sheet header')).toContainText('400 of 400')
+  await expect(page.locator('.print-sheet header')).toContainText('390 of 400')
+  await expect(page.locator('.print-hits').first().locator('span')).toHaveText([/^10/, /^10/, /^10/, /^10/, '0'])
   await page.keyboard.press('Shift')
 
   await page.goto('./#/sessions/photo/groups/long')

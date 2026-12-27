@@ -77,6 +77,8 @@ interface Autosave {
   holdsWork: boolean
   /** The time of the last save, also of an earlier visit. */
   storedAt: Date | undefined
+  /** The same, while that save has the file as it is now. */
+  heldAt: Date | undefined
   loaded: Saver['loaded']
   /** Says before the first save that it will fail with `error`. */
   willFail: (error: unknown) => void
@@ -103,7 +105,7 @@ export function useAutosave(store: AutosaveStore, file: ShotbookFile, on: boolea
   const t = useText()
   const [error, setError] = useState<unknown>()
   const [savingSince, setSavingSince] = useState<number>()
-  const [holdsWork, setHoldsWork] = useState(false)
+  const [held, setHeld] = useState<ShotbookFile>()
   const [storedAt, setStoredAt] = useState(readStoredAt)
   const [saver] = useState(
     () =>
@@ -115,7 +117,7 @@ export function useAutosave(store: AutosaveStore, file: ShotbookFile, on: boolea
           if (since === undefined) leaveUnasked()
           else window.addEventListener('beforeunload', askToStay)
         },
-        onHeld: (held) => setHoldsWork(!isEmptyFile(held)),
+        onHeld: setHeld,
         onStored: () => {
           const now = new Date()
           setStoredAt(now)
@@ -160,8 +162,9 @@ export function useAutosave(store: AutosaveStore, file: ShotbookFile, on: boolea
     partMissing: error instanceof FileReaderError,
     changedElsewhere: error instanceof ChangedElsewhereError,
     savingSince,
-    holdsWork,
+    holdsWork: held !== undefined && !isEmptyFile(held),
     storedAt,
+    heldAt: held === file ? storedAt : undefined,
     loaded: saver.loaded,
     willFail: setError,
   }

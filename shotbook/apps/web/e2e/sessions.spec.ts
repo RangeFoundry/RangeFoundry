@@ -49,7 +49,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     await page.mouse.up()
 
     await page.getByRole('button', { name: 'Save file' }).focus()
-    for (let i = 0; i < 8 && !(await link.evaluate((e) => e === document.activeElement)); i++)
+    for (let i = 0; i < 9 && !(await link.evaluate((e) => e === document.activeElement)); i++)
       await page.keyboard.press('Tab')
     expect(rest.outlineStyle).toBe('none')
     expect((await look()).outlineStyle).toBe('solid')
@@ -65,7 +65,7 @@ test('the actions are on the card, beside its link, 44 px high, and pass axe', a
   const item = page.getByRole('listitem').filter({ has: novemberCard(page) })
   await expect(novemberCard(page).getByRole('button')).toHaveCount(0)
   const buttons = item.getByRole('button')
-  await expect(buttons).toHaveCount(phone ? 1 : 4)
+  await expect(buttons).toHaveCount(phone ? 1 : 5)
   for (const button of await buttons.all()) {
     await expect(button).toBeInViewport()
     const box = await button.boundingBox()
@@ -94,6 +94,7 @@ test('the actions are on the card, beside its link, 44 px high, and pass axe', a
     '',
     'Save as file',
     'Save shots as CSV',
+    'Compare',
     'Duplicate',
     'Delete',
   ])
@@ -225,7 +226,7 @@ test('the shots of one session, and of all, as a CSV file for a spreadsheet', as
   await page.reload()
   const german = await rowsOf(() => fileAction(page, de['file.csv'], 'Aktionen: Sitzungen'))
   const cells = german.rows.map((r) => r.split(';'))
-  expect(new Set(cells.map((c) => c.length))).toEqual(new Set([22]))
+  expect(new Set(cells.map((c) => c.length))).toEqual(new Set([26]))
   expect(cells.map((c) => c[9]?.replace(',', '.'))).toEqual(all.rows.map((r) => r.split(',')[9]))
   expect(german.rows.join()).toMatch(/;-?\d+,\d+;/)
 })

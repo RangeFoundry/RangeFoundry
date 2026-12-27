@@ -12,7 +12,7 @@ import {
   stateText,
   useText,
 } from '@rangefoundry/range-ui'
-import { type Session, shownName, today, weaponOf } from '@rangefoundry/session-model'
+import { type Session, shotsFired, shownName, today, weaponOf } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
@@ -148,7 +148,7 @@ function Totals({ sessions }: { sessions: readonly Session[] }): ReactElement {
   const day = today()
   const yearAgo = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`
   const row = (name: string, of: readonly Session[]) => {
-    const shots = of.reduce((n, s) => n + s.groups.reduce((m, g) => m + g.shots.length, 0), 0)
+    const shots = of.reduce((n, s) => n + s.groups.reduce((m, g) => m + shotsFired(g), 0), 0)
     return (
       <Table.Tr>
         <Table.Th scope="row" fw={400}>

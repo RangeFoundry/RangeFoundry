@@ -117,6 +117,8 @@ export interface GroupStats extends VelocityPart {
   excludedCount: number
   /** Shots on a bull for sighting shots, excluded ones too; neither in `shotCount` nor in `excludedCount`. */
   sighterCount: number
+  /** Shots that missed the paper: they count 0 in a score, and in no size. */
+  missCount: number
   /** Fewer than `smallSampleShots` included shots. */
   smallSample: boolean
   /** Some included shot is {@link isMeasured}: the sizes are no finer than that one. */
@@ -259,6 +261,8 @@ const isInReach = ({ distance = si(0), aim, shots }: Group) =>
 /** Whether the 4th power of each of `values`, which the intervals take, is still a number. */
 const workable = (values: readonly (number | undefined)[]) => values.every((x = 0) => Number.isFinite(x ** 4))
 
+const missesOf = ({ misses = 0 }: Group) => misses
+
 /** The statistics of {@link groupStats}; throws an `InputError` when a value is too far off to work with. */
 function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace, 'bulls'>): GroupStats {
   const { distance } = group
@@ -283,6 +287,7 @@ function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace
     shotCount: g.shotCount,
     excludedCount: g.excludedCount,
     sighterCount: group.shots.length - counted.shots.length,
+    missCount: missesOf(group),
     smallSample: g.shotCount < smallSampleShots,
     measured: counted.shots.some((s) => !s.excluded && s.isMeasured),
     confidenceLevel,
@@ -322,6 +327,7 @@ function freshStats(group: Group, confidenceLevel: number, face: Pick<ScoringFac
       shotCount,
       excludedCount: group.shots.length - shotCount,
       sighterCount: 0,
+      missCount: missesOf(group),
       smallSample: shotCount < smallSampleShots,
       confidenceLevel,
       coldBore: [],
@@ -338,6 +344,10 @@ interface Known {
 
 // kept by group, which is never changed but replaced: the list of sessions asks again at each part of the catalogue that loads
 const known = new WeakMap<Group, Known>()
+
+/** The shots that count for a score: the included ones and the misses. */
+export const countedShots = ({ shotCount, missCount }: Pick<GroupStats, 'shotCount' | 'missCount'>): number =>
+  shotCount + missCount
 
 /** Statistics of `group`, without angles when it has no distance; intervals at `confidenceLevel` (two-sided, default 0.95); on a `face` with several bulls each shot counts from the bull it belongs to, and sighting shots do not count. One that cannot be worked out is `failed`, so that it does not take the others with it. */
 export function groupStats(group: Group, confidenceLevel = 0.95, face: Pick<ScoringFace, 'bulls'> = {}): GroupStats {

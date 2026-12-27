@@ -226,8 +226,11 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
   expect(await storedText(page)).toBe(unreadable)
 
   await page.getByRole('button', { name: 'Start fresh' }).click()
+  await page.evaluate(() => localStorage.setItem('shotbook.fileAt', '1'))
   await dialog.getByRole('button', { name: 'Start fresh' }).click()
   await expect(page.getByRole('alert')).toHaveCount(0)
+  // no file held what comes now
+  expect(await page.evaluate(() => localStorage.getItem('shotbook.fileAt'))).toBeNull()
   // nothing to keep: no warning, and no claim of a save
   await expect(page.getByRole('banner').getByText(/saved|saving/i)).toHaveCount(0)
   await expect.poll(async () => JSON.parse(await storedText(page)).version).toBe(5)

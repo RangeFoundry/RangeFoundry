@@ -2,6 +2,7 @@ import { ActionIcon, Box, Group, SimpleGrid, Text } from '@mantine/core'
 import { formatNumber } from '@rangefoundry/locale-format'
 import type { Setup } from '@rangefoundry/session-model'
 import {
+  countedShots,
   type GroupScoreResult,
   type GroupStats as GroupStatistics,
   readsLow,
@@ -145,6 +146,8 @@ export interface GroupStatsProps extends PinProps<GroupStatKey> {
   open?: readonly ('score.cartridgeOpen' | 'stat.faceOpen' | 'stat.scaleOpen')[]
   /** Why there are no angles, where that is not for a distance to be set. */
   noAngles?: string | undefined
+  /** Which way the hits have to go to the point of aim, in words. */
+  move?: string | undefined
   /** What is suggested for the values that are missing. */
   suggested?: Setup | undefined
 }
@@ -217,19 +220,34 @@ function scoreCell(r: GroupScoreResult, props: GroupStatsProps, t: Translate): C
   }
 }
 
+/** How far the group lies from its aim, as an angle, and below it which way the hits have to go. */
+function offsetSub(angles: string | undefined, move: string | undefined): ReactNode {
+  if (!move) return angles
+  return (
+    <>
+      {lined(angles)}
+      <Text span display="block" size="sm" c="var(--mantine-color-text)">
+        {lined(move)}
+      </Text>
+    </>
+  )
+}
+
 function groupCells(
-  g: GroupStatistics,
+  { stats, move }: Pick<GroupStatsProps, 'stats' | 'move'>,
   d: Display,
   t: Translate,
   score: CellData<GroupStatKey> | undefined,
 ): CellData<GroupStatKey>[] {
+  const g = stats
   const offset = g.aimOffset
   return [
     {
       key: 'shots',
       label: t('stat.shots'),
-      value: g.shotCount,
+      value: countedShots(g),
       sub: inWords([
+        g.missCount > 0 && t('stat.misses', { n: g.missCount }),
         g.excludedCount > 0 && t('stat.excludedCount', { n: g.excludedCount }),
         g.sighterCount > 0 && t('stat.sighters', { n: g.sighterCount }),
       ]),
@@ -258,10 +276,12 @@ function groupCells(
       wide: true,
       label: t('stat.offset'),
       value: offset ? shownOffset('length', d, { x: offset.dx.length, y: offset.dy.length }, t) : none,
-      sub:
+      sub: offsetSub(
         offset?.dx.angle !== undefined && offset.dy.angle !== undefined
           ? shownOffset('correction', d, { x: offset.dx.angle, y: offset.dy.angle }, t)
           : undefined,
+        move,
+      ),
     },
   ]
 }
@@ -292,10 +312,11 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
     sizesMissing,
     noAngles: ___,
     suggested: ____,
+    move,
     ...pins
   } = props
   const t = useText()
-  const cells = groupCells(g, forSizes(d, g.measured), t, score && scoreCell(score, props, t))
+  const cells = groupCells({ stats: g, move }, forSizes(d, g.measured), t, score && scoreCell(score, props, t))
   if (pins.show) {
     const first = sizesMissing && cells.find((c) => c.key !== 'shots' && pins.show?.includes(c.key))
     return <Cells cells={cells.map((c) => (c === first ? { ...c, value: sizesMissing } : c))} pins={pins} />

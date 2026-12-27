@@ -5,10 +5,12 @@ import type { Plural, Texts } from '../src/text.ts'
 import { cs } from '../src/text-cs.ts'
 import { de } from '../src/text-de.ts'
 import { en as enFirst } from '../src/text-en.ts'
+import { enBackup } from '../src/text-en-backup.ts'
 import { enBatch } from '../src/text-en-batch.ts'
 import { enCartridge } from '../src/text-en-cartridge.ts'
 import { enCompare } from '../src/text-en-compare.ts'
 import { enDistance } from '../src/text-en-distance.ts'
+import { enExample } from '../src/text-en-example.ts'
 import { enFace } from '../src/text-en-face.ts'
 import { enImport } from '../src/text-en-import.ts'
 import { enInstall } from '../src/text-en-install.ts'
@@ -32,8 +34,10 @@ const en = {
   ...enDistance,
   ...enBatch,
   ...enTargets,
+  ...enExample,
   ...enFace,
   ...enImport,
+  ...enBackup,
   ...enInstall,
   ...enLicences,
   ...enProgress,

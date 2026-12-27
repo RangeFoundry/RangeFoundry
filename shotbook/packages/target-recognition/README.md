@@ -29,6 +29,8 @@ The search proposes, and a person has to check. On 193 real test photos, which w
 | A bullet stated, mean of three trainings  |          78 |                   66 |                    86 |
 | Exact size given, mean of three trainings |          81 |                   70 |                    90 |
 
+Faint holes on very dark black are missed most: they are as dark as the print, and only their torn rim shows.
+
 The bullet is the common one that fits best. No user can state the exact size on the photo: that row shows the model, not the app.
 
 The shipped model is the best of the three trainings. These photos also chose its training step, seed and threshold, and language models made the labels, so a new user may see less. Half of the photos needed 2 corrections or fewer, one in ten needed 7 or more. The figures are for the code of 25 December 2026, before the last update of the target catalogue. With it, the holes found and the marks that were right lie within 1 of 100 for the shipped model. All scores are in [`model/PROVENANCE.md`](model/PROVENANCE.md).
@@ -57,6 +59,7 @@ Points on the photo are in px from its top left edge. Points on the target are i
 **The holes**
 
 - `marks` are the holes, each with `confidence` and `sure`. `missed` are likely holes the search left out, for a caller that knows how many shots were fired.
+- Where at least 20 places, each one hole across, are darker than 30 of 255, the model runs once more there with the dark values raised. It adds the holes that only this run finds to `marks`, and they are never `sure`. If that run fails, the marks of the first one stand.
 - `beside` are marks past the edge of the paper, and marks off the rings and away from the group that are not clear, such as handwriting. `unresolved` are regions of touching holes it cannot count.
 - `holeDiameter` is the bullet's. It names the holes, but the model measures them on the photo: it tries up to 11 sizes on the whole photo and searches at the one where it finds most. With a fitted face it first tries the bullet's own size and keeps it when that clearly works. When it finds too little at any size, it goes by the bullet, or without one searches for small rifle holes on the photo's scale. Holes under about 1/110 of the photo's longer side are too small for this.
 - `size` holds the common bullet the holes look like when it is not the stated one, or the size of the holes itself when no common bullet leaves such holes. `sizeClear` says whether the photo shows it clearly. A bullet leaves holes up to a fifth smaller than itself, so a 9 mm one can look like 7.8 mm.

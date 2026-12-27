@@ -17,6 +17,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
+import { countedShots } from '@rangefoundry/session-stats'
 import { addEnglish, enResult, type TextKey } from '@rangefoundry/shotbook-texts'
 import { type CSSProperties, type ReactElement, useEffect, useId, useRef, useState } from 'react'
 import { useTargetFaces } from './catalog.ts'
@@ -85,7 +86,13 @@ function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords[
   const { stats, score, countsTenths } = props
   const t = useText()
   const display = forSizes(useSettings().display, stats.measured)
-  const values = [{ label: t('stat.shots'), value: `${stats.shotCount}`, subs: [] as string[] }]
+  const values = [
+    {
+      label: t('stat.shots'),
+      value: `${countedShots(stats)}`,
+      subs: textsOf([stats.missCount > 0 && t('stat.misses', { n: stats.missCount })]),
+    },
+  ]
   if (on.includes('score') && score && !('issue' in score)) {
     const { counted, tenths, inner } = scoreWords(score, countsTenths, display, t)
     values.push({ label: t('stat.score'), value: counted, subs: textsOf([tenths, inner]) })

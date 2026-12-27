@@ -6,7 +6,7 @@ import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
 import { AppIcon, useInstall } from './InstallButton.tsx'
-import { endCard, useCardOver } from './install-way.ts'
+import { endCard, useCardOver, useInstallWay } from './install-way.ts'
 
 addEnglish(enInstall)
 
@@ -30,14 +30,19 @@ export function InstallSettings(): ReactElement | null {
   )
 }
 
-/** Over the sessions once a group with shots is stored, until the user says "Not now" or installs. */
-export function InstallCard(): ReactElement | null {
-  const t = useText()
-  const { way, start, steps } = useInstall()
+/** Whether the card is over the sessions: once a group with shots is stored, until the user says "Not now" or installs. */
+export function useInstallCard(): boolean {
+  const way = useInstallWay()
   const over = useCardOver()
   const { file, holdsWork, notStored } = useBook()
   const hasShots = file.sessions.some((s) => s.groups.some((g) => g.shots.length > 0))
-  if (over || !way || !hasShots || !holdsWork || notStored) return null
+  return !over && way !== undefined && hasShots && holdsWork && !notStored
+}
+
+export function InstallCard(): ReactElement | null {
+  const t = useText()
+  const { way, start, steps } = useInstall()
+  if (!useInstallCard()) return null
   return (
     <Paper withBorder p="sm" mb="md" role="note" aria-label={t('install.action')}>
       <Group gap="sm" align="flex-start">

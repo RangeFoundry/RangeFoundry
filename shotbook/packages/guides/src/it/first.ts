@@ -5,7 +5,7 @@ export const first: Guide = {
   steps: [
     {
       text: 'Apri {nav.sessions} e tocca {camera.take}.',
-      note: 'Hai già una foto, o sei al computer? Tocca {photo.choose}. La prima volta Shotbook spiega a che cosa serve la fotocamera: tocca {continue}, poi consentine l’uso.',
+      note: 'Hai già una foto, o sei al computer? Tocca {photo.choose}. La prima volta Shotbook spiega a che cosa serve la fotocamera: tocca {continue}, poi consentine l’uso. Non hai un bersaglio a portata di mano? Nella prima schermata, ancora vuota, tocca {example.try}.',
       pictures: [{ name: 'start' }],
     },
     {

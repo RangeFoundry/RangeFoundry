@@ -16,8 +16,9 @@ import {
   useText,
   VelocityStats,
 } from '@rangefoundry/range-ui'
-import { type Group, type Session, type SetupKey, setupKeys } from '@rangefoundry/session-model'
+import { type Group, type Session, type SetupKey, setupKeys, shotsFired } from '@rangefoundry/session-model'
 import {
+  countedShots,
   type DisciplineResult,
   groupTotal,
   readsLow,
@@ -98,12 +99,12 @@ function useColumns(sheets: readonly Sheet[], hasScores: boolean): Column[] {
   return columns.filter((c): c is Column => c !== false && sheets.some((s) => c.of(s) !== undefined))
 }
 
-/** The scores of the shots that count, in the order they were fired: they add up to that of the group. */
+/** The scores of the shots that count, in the order they were fired, then a 0 for each miss: they add up to that of the group. */
 function Hits({ sheet: { group, result } }: { sheet: Sheet }): ReactElement {
   const { display } = useSettings()
   const { scores, countsTenths, stats } = result
   const face = findById(useScoring().faces ?? [], group.faceId ?? '')
-  if (!scores) return <>{stats.shotCount}</>
+  if (!scores) return <>{countedShots(stats)}</>
   return (
     <div className="print-hits">
       {scores.map((score, i) =>
@@ -112,6 +113,10 @@ function Hits({ sheet: { group, result } }: { sheet: Sheet }): ReactElement {
           <span key={i}>{ringTexts(score, countsTenths, display).counted}</span>
         ),
       )}
+      {Array.from({ length: stats.missCount }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a miss has nothing but its place
+        <span key={`miss ${i}`}>0</span>
+      ))}
     </div>
   )
 }
@@ -148,9 +153,11 @@ function SheetRow(props: {
   const t = useText()
   const difference = useDifference()
   const scoring = useScoring()
-  const { excludedCount, sighterCount } = result.stats
+  const { excludedCount, sighterCount, missCount } = result.stats
   const about = onlyTexts([
     keys.length > 0 && difference(values, keys),
+    // else a 0 stands among the shots
+    missCount > 0 && !result.scores && t('stat.misses', { n: missCount }),
     excludedCount > 0 && t('stat.excludedCount', { n: excludedCount }),
     sighterCount > 0 && t('stat.sighters', { n: sighterCount }),
   ])
@@ -324,7 +331,7 @@ function pictureSize(n: number, above: number): number {
 
 /** About how high the page of a session is above its targets, mm. */
 function heightAbove(session: Session, results: readonly DisciplineResult[]): number {
-  const lines = session.groups.reduce((n, g) => n + Math.max(1, Math.ceil(g.shots.length / 10)), 0)
+  const lines = session.groups.reduce((n, g) => n + Math.max(1, Math.ceil(shotsFired(g) / 10)), 0)
   const sums = results.reduce((n, r) => n + 1 + (r.stages.length > 1 ? r.stages.length : 0), 0)
   const speeds = session.groups.some((g) => g.velocities?.length) ? 30 : 0
   // the head, the setup and the names of the columns

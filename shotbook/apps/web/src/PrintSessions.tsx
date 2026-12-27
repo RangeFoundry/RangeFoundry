@@ -13,7 +13,7 @@ import {
   sizesOf,
   useText,
 } from '@rangefoundry/range-ui'
-import { newestOf, type Session, shownName } from '@rangefoundry/session-model'
+import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
@@ -119,7 +119,7 @@ function SessionRows({ session: s, lines }: { session: Session; lines: readonly 
             <Two of={[cartridge, distance]} />
           </Table.Td>
           <Table.Td className="print-number" {...shared}>
-            {s.groups.reduce((n, g) => n + g.shots.length, 0)}
+            {s.groups.reduce((n, g) => n + shotsFired(g), 0)}
           </Table.Td>
         </>
       )}

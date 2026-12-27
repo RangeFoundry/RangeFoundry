@@ -1,4 +1,4 @@
-/** What can be done with one session: save it to a file of its own, its shots to a table, duplicate it, delete it. */
+/** What can be done with one session: save it to a file of its own, its shots to a table, compare it, duplicate it, delete it. */
 import { ActionIcon, Group } from '@mantine/core'
 import { NameTip, sessionLabel, useText, useWide } from '@rangefoundry/range-ui'
 import { sessionFileName, withAdded } from '@rangefoundry/session-file'
@@ -16,12 +16,21 @@ import { Confirm, Icon } from './ui.tsx'
 const icons = {
   save: <Icon d="M12 4v11M7 11l5 5l5-5M4 20h16" size={20} />,
   table: <Icon d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14" size={20} />,
+  compare: <Icon d="M4 4h7v16H4zM13 4h7v16h-7z" size={20} />,
   duplicate: <Icon d="M9 9h11v11H9zM5 15H4V4h11v1" size={20} />,
   delete: <Icon d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" size={20} />,
 }
 
 /** The look of the buttons beside the title of a session, which stays the first thing seen. */
 const quiet = { variant: 'subtle', color: 'gray', c: 'dimmed' } as const
+
+const iconOf = (a: Action) => (
+  <NameTip key={a.label} label={a.label}>
+    <ActionIcon {...quiet} aria-label={a.label} onClick={a.run} disabled={a.disabled ?? false}>
+      {a.icon}
+    </ActionIcon>
+  </NameTip>
+)
 
 /** Buttons where there is room; on a phone one button that opens them in a sheet. `leave` goes to the list after a change: it shows the result and the Undo. */
 export function SessionActions(props: { session: Session; leave?: boolean; print?: Action | undefined }): ReactElement {
@@ -69,6 +78,12 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
       run: () => saveCsv?.([session], sessionFileName(session, '.csv')),
       disabled: !saveCsv,
     },
+    {
+      label: t('compare.this'),
+      icon: icons.compare,
+      run: () => void navigate({ to: '/compare', search: { kind: 'sessions', pick: [session.id] } }),
+      disabled: session.groups.length === 0,
+    },
     ...(print ? [print] : []),
     { label: t('session.duplicate'), icon: icons.duplicate, run: duplicate },
     { label: t('delete'), icon: icons.delete, run: () => setConfirmDelete(true) },
@@ -78,13 +93,7 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
     <>
       {!phone && (
         <Group gap={0} wrap="nowrap" role="group" aria-label={t('session.actions', of)}>
-          {actions.map((a) => (
-            <NameTip key={a.label} label={a.label}>
-              <ActionIcon {...quiet} aria-label={a.label} onClick={a.run} disabled={a.disabled ?? false}>
-                {a.icon}
-              </ActionIcon>
-            </NameTip>
-          ))}
+          {actions.map(iconOf)}
         </Group>
       )}
       {menu && (

@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Usa un bersaglio nuovo e metti la carta ben piana.',
-      note: 'Shotbook può scambiare per fori la carta strappata, il nastro adesivo e i tratti di penna.',
+      note: 'Appoggialo su una superficie opaca in tinta unita, non su un altro bersaglio. Shotbook può scambiare per fori la carta strappata, il nastro adesivo e i tratti di penna.',
     },
     {
       text: 'Scatta la foto di fronte, con luce uniforme.',
