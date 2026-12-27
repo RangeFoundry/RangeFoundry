@@ -114,7 +114,7 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
     'Datenschutz',
     'Shotbook by RangeFoundry',
     'Shotbook',
-  ].map((name) => new RegExp(String.raw`(?<!\p{L})${escaped(name)}(?!\p{L})`, 'gu'))
+  ].map((name) => new RegExp(String.raw`(?<!\p{L})${escaped(plainSpaces(name))}(?!\p{L})`, 'gu'))
   // each part once: a list of 30 names splits in more ways than can be tried
   const answers = new Map<string, boolean>()
   const isKnown = (text: string): boolean => {
@@ -148,7 +148,7 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
   }
   // the id of a shared photo, before a name can match a part of it
   data.unshift(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g)
-  return (text) => isKnown(text) || isKnown(data.reduce((rest, name) => rest.replaceAll(name, '#'), text))
+  return (text) => isKnown(text) || isKnown(data.reduce((rest, name) => rest.replaceAll(name, '#'), plainSpaces(text)))
 }
 
 /** Every text a user can see or hear on the screen. */
