@@ -29,22 +29,22 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Avec {mode.add}, touchez chaque impact qui n’a pas de repère.',
+      text: 'Sous la photo, touchez chaque image qui ne montre pas d’impact.',
+      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Le bouton dit alors ce qui est retenu, par exemple {photo.isHole}. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
+      pictures: [{ name: 'unsure' }],
+    },
+    {
+      text: 'Touchez chaque impact qui n’a pas de repère.',
       note: 'Shotbook marque les impacts, mais il en oublie, même sur de bonnes photos. Passez donc vos coups en revue un par un. Laissez le doigt sur un impact pour le voir en plus grand ; cela pose un nouveau repère, même tout près d’un autre.',
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Un repère est en pointillé ? Touchez-le et décidez.',
-      note: 'Ici, Shotbook n’est pas sûr, donc ce repère ne compte pas encore. Touchez {photo.isHole} ou {photo.deleteMark}.',
-      pictures: [{ name: 'unsure' }],
-    },
-    {
-      text: 'Comptez encore une fois, puis touchez {photo.addShots 5}.',
+      text: 'Comptez encore une fois, puis touchez {photo.right 5}.',
       see: 'vos coups sur votre photo.',
     },
   ],
   trouble: [
-    '**Des impacts se touchent.** Ils peuvent partager un repère ou n’en avoir aucun. Touchez {photo.howMany} et choisissez le nombre. Touchez ensuite là où sont les autres, même sur un repère. Shotbook ne peut pas distinguer de nombreux coups dans un seul trou déchiré : prenez une photo entre les séries, ou une cible neuve.',
+    '**Des impacts se touchent.** Ils peuvent partager un repère ou n’en avoir aucun. Choisissez le nombre de coups sous la photo. Touchez ensuite là où sont les autres. S’il y a déjà un repère, touchez {photo.markAgain}. Shotbook ne peut pas distinguer de nombreux coups dans un seul trou déchiré : prenez une photo entre les séries, ou une cible neuve.',
     '**Deux coups sont passés par le même trou.** Touchez le repère de ce trou, puis {photo.markAgain}.',
     '**Shotbook a choisi la mauvaise cible.** Certaines ont les mêmes zones dans une autre taille. Touchez {setup.face}, puis celle sur laquelle vous avez tiré. Si les coups sont déjà enregistrés, Shotbook demande s’il faut les mesurer à nouveau sur leur photo.',
     '**La première photo prend un peu plus de temps.** La recherche d’impacts se charge une fois, environ 0,8 Mo : d’elle-même peu après l’ouverture de Shotbook, ou avec votre première photo. Ensuite, les photos marchent aussi hors connexion.',

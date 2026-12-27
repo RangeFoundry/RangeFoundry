@@ -20,7 +20,23 @@ export async function pick(page: Page, file: PhotoFile): Promise<void> {
 export const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
 export const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
 export const add = (page: Page) =>
-  page.getByRole('button', { name: /^(Save|Replace with) \d+( shots?)?(, \d+\s(unchecked|missing))?$/ })
+  page.getByRole('button', { name: /^(Save|Right, save|Replace with) \d+( shots?)?(, \d+\s(unchecked|missing))?$/ })
+/** The button that takes what is said of the marks to check. */
+export const answer = (page: Page) =>
+  page.getByRole('button', {
+    name: /^(It is a hole|All \d+ are holes|\d+ (is a hole|are holes), \d+ not|It is no hole|None is a hole)$/,
+  })
+
+/** Answers on the marks to check as the panel has it, until none is left: those on the rings are holes, those off them are none. */
+export async function answerAll(page: Page): Promise<void> {
+  const unsure = page.getByRole('button', { name: /^Mark \d+, to check/ })
+  for (let left = await unsure.count(); left > 0; left = await unsure.count()) {
+    // a press at once would be the second of a double tap
+    await page.waitForTimeout(400)
+    await answer(page).click()
+    await expect.poll(() => unsure.count()).toBeLessThan(left)
+  }
+}
 
 /** The open photo with what it is asked and what it goes by; the setup and the values of the group are above it. */
 export const screen = (page: Page) => page.getByRole('group', { name: 'Check the holes' })
@@ -65,11 +81,12 @@ export async function openFaces(page: Page): Promise<Locator> {
   return list
 }
 
-/** Opens the question for the number of shots, beside the count of the marks. */
+/** Opens the question for the number of shots, beside the count of the marks; it comes once no mark is left to check. */
 export async function openShots(page: Page): Promise<Locator> {
+  await answerAll(page)
   await screen(page)
     .getByRole('button', {
-      name: /^(How many shots\?|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
+      name: /^(Other|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
     })
     .click()
   const sheet = page.getByRole('dialog', { name: 'How many shots?' })
@@ -140,8 +157,12 @@ export async function onScreen(page: Page, at: { x: number; y: number }): Promis
   await photo(page).scrollIntoViewIfNeeded()
   const place = await find()
   if (place.seen) return place
-  await page.getByRole('button', { name: 'Fit photo' }).click()
-  await expect.poll(async () => (await find()).seen).toBe(true)
+  await page.getByRole('button', { name: /^(Fit photo|Whole target)$/ }).click()
+  await expect(async () => {
+    if ((await find()).seen) return
+    await page.getByRole('button', { name: 'Zoom out' }).click()
+    expect((await find()).seen).toBe(true)
+  }).toPass({ timeout: 10_000 })
   return find()
 }
 

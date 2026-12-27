@@ -46,11 +46,6 @@
   width: fit-content;
 }
 
-/* three buttons in the width of a picture */
-.guide-tools .mantine-Button-root {
-  padding-inline: 4px;
-}
-
 .guide-tap > svg:last-child {
   position: absolute;
   top: 55%;

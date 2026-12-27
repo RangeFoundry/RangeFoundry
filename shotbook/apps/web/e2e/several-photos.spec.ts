@@ -13,7 +13,6 @@ import {
   saveFile,
   sideways,
   start,
-  tool,
 } from './app.ts'
 import { addMarked, choose, closeForAll, expectAxe, leaving, marks, photo, pick, searched } from './photo-screen.ts'
 import { facePhoto, type PhotoFile, takenPhoto } from './photos.ts'
@@ -144,8 +143,8 @@ test('Skip asks what becomes of corrected marks, and goes on after Save and afte
   ])
   const correct = async () => {
     await searched(page)
-    await tool(page, 'Delete').click()
     await marks(page).first().click()
+    await page.getByRole('button', { name: 'Delete mark' }).click()
     await skip(page).click()
     await readQuestion(page)
     // the others are not given up
@@ -193,7 +192,7 @@ for (const [locale, choosing] of [
           const bar = await boxOf(page, '.action-bar')
           const view = await boxOf(page, '.photo-check-view')
           const zoom = await boxOf(page, '.photo-check-view button')
-          const tools = await boxOf(page, '.photo-check-area > *')
+          const tools = await boxOf(page, '.photo-check-panel')
           places.push({ height: view.height, toBar: bar.y - zoom.end, toolsToBar: bar.y - tools.end })
         }
         await page.setViewportSize({ width: 390, height: 844 })

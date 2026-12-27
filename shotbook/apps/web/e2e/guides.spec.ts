@@ -45,7 +45,7 @@ test('the first guide leads from the empty app to a group size', async ({ page }
   const face = page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Target face/ })
   await expect(face).toContainText('50m Rifle Target')
   await closeSetup(page)
-  await addMarked(page, page.getByRole('button', { name: named('Save 6 shots') }))
+  await addMarked(page, page.getByRole('button', { name: named('Right, save 6 shots') }))
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
   const strip = page.getByRole('region', { name: 'Pinned statistics' })
   const size = strip.getByText(/mm$/).first()

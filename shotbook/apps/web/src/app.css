@@ -413,21 +413,21 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 /* the target as high as the screen leaves it: all else on the first screen is about so high */
 .group-grid {
   --target-height: max(13rem, calc(100dvh - 36.25rem));
-  /* on a phone the photo comes first: over it stand the title, one to three lines and the tools */
-  --over-photo: 26rem;
+  /* on a phone the photo comes first: the title stands over it, and what is asked under it is in view too */
+  --over-photo: 28.5rem;
 }
 
 /* a lower screen has the room of the way back for the third line */
 @media (max-width: 30em) and (min-height: 40.01em) {
   .group-grid {
-    --over-photo: 27.25rem;
+    --over-photo: 29.75rem;
   }
 }
 
 /* the title takes one more here */
 @media (max-width: 24em) and (min-height: 40.01em) {
   .group-grid {
-    --over-photo: 29.25rem;
+    --over-photo: 31.75rem;
   }
 }
 
@@ -1659,28 +1659,58 @@ g:focus:not(:focus-visible) {
   color: var(--mantine-color-orange-4);
 }
 
-/* one or two lines: the photo stays where it is once the search has ended */
-.photo-check-says {
-  min-height: 2.875rem;
+/* as high for each task: what is below it stays where it is */
+.photo-check-panel {
+  min-height: 9.5rem;
 }
 
-/* three beside a button, whose words take two */
-@media (max-width: 30em) {
-  .photo-check-says {
-    min-height: 4.125rem;
-  }
+.photo-check-panel .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+}
 
-  .photo-check-status .mantine-Button-root {
-    max-width: 8rem;
-    height: auto;
-    min-height: 44px;
-    padding-inline: 0.5rem;
-  }
+.photo-check-panel .mantine-Button-label {
+  white-space: normal;
+  line-height: 1.2;
+}
 
-  .photo-check-status .mantine-Button-label {
-    white-space: normal;
-    line-height: 1.2;
-  }
+/* a mark to check, enlarged, with what it is taken for */
+.photo-check-hole {
+  position: relative;
+  flex: 0 1 5rem;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.photo-check-hole .shot-cut {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 0 2px;
+}
+
+.photo-check-hole[aria-checked="true"] {
+  border-color: var(--mantine-color-blue-filled);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-blue-filled);
+}
+
+/* crossed out */
+.photo-check-hole[aria-checked="false"]::after {
+  position: absolute;
+  inset: 3px 3px auto;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(to top right, transparent 47%, #fff 47% 48.5%, #111 48.5% 51.5%, #fff 51.5% 53%, transparent 53%),
+    linear-gradient(to bottom right, transparent 47%, #fff 47% 48.5%, #111 48.5% 51.5%, #fff 51.5% 53%, transparent 53%);
+  content: "";
 }
 
 /* so much comes here with the end of the first search */
@@ -1805,8 +1835,6 @@ g:focus:not(:focus-visible) {
   padding-block: 0.25rem;
 }
 
-/* as high as the switch it stands in for */
-.photo-check-mark .mantine-Button-root,
 .photo-check-bar .mantine-Button-root {
   height: auto;
   min-height: 52px;
@@ -1814,7 +1842,7 @@ g:focus:not(:focus-visible) {
   padding: 4px 8px;
 }
 
-:is(.photo-check-side, .photo-check-mark, .photo-check-bar) .mantine-Button-label {
+:is(.photo-check-side, .photo-check-bar) .mantine-Button-label {
   white-space: normal;
   /* two lines fit the bar */
   line-height: 1.25;
@@ -1852,31 +1880,10 @@ g:focus:not(:focus-visible) {
   }
 }
 
-/* beside a photo as wide as a phone held sideways */
+/* a phone held sideways: two lines of it fit the bar */
 @media (min-width: 35em) and (max-height: 31.25em) {
-  [data-side] .photo-check-area:not(:has(.photo-check-hand)) {
-    flex-direction: row;
-  }
-
-  [data-side] .photo-check-area > .photo-check-view {
-    flex: 1;
-    min-width: 0;
-  }
-
-  /* two lines of it fit the bar */
   .photo-check-save {
     font-size: var(--mantine-font-size-md);
-  }
-
-  [data-side] .photo-check-area > .photo-check-mark {
-    flex-direction: column;
-    width: 5.5rem;
-  }
-
-  [data-side] .photo-check-area > .mode-switch {
-    flex: none;
-    align-self: start;
-    width: 5.5rem;
   }
 }
 

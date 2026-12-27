@@ -29,22 +29,22 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Välj {mode.add} och tryck på varje träff som saknar markering.',
+      text: 'Tryck under fotot på varje bild som inte visar en träff.',
+      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Knappen säger sedan vad som gäller, till exempel {photo.isHole}. Markeringar utanför ringarna är redan överstrukna: tryck bara på dem om det är en träff där. Inga bilder? Då finns det inget att kontrollera.',
+      pictures: [{ name: 'unsure' }],
+    },
+    {
+      text: 'Tryck på varje träff som saknar markering.',
       note: 'Shotbook markerar träffarna men missar några, även på bra foton. Gå därför igenom dina skott ett i taget. Låt fingret vila på en träff, så visas den förstorad och får en ny markering, även tätt bredvid en annan.',
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Är en markering streckad? Tryck på den och bestäm.',
-      note: 'Shotbook vet inte säkert här, så markeringen räknas inte än. Tryck på {photo.isHole} eller {photo.deleteMark}.',
-      pictures: [{ name: 'unsure' }],
-    },
-    {
-      text: 'Räkna en gång till och tryck sedan på {photo.addShots 5}.',
+      text: 'Räkna en gång till och tryck sedan på {photo.right 5}.',
       see: 'dina skott på ditt foto.',
     },
   ],
   trouble: [
-    '**Träffar går i varandra.** De kan dela på en markering eller inte ha någon. Tryck på {photo.howMany} och välj antalet. Tryck sedan där de andra är, även på en markering. Många skott i ett enda uppslitet hål kan Shotbook inte skilja åt: ta foton mellan serierna eller använd en ny tavla.',
+    '**Träffar går i varandra.** De kan dela på en markering eller inte ha någon. Välj antalet skott under fotot. Tryck sedan där de andra är. Finns det redan en markering där, tryck på {photo.markAgain}. Många skott i ett enda uppslitet hål kan Shotbook inte skilja åt: ta foton mellan serierna eller använd en ny tavla.',
     '**Två skott gick genom samma hål.** Tryck på hålets markering och sedan på {photo.markAgain}.',
     '**Shotbook valde fel tavla.** Vissa har samma ringar i en annan storlek. Tryck på {setup.face} och sedan på den du sköt på. Om skotten redan är sparade frågar Shotbook om de ska mätas igen på fotot.',
     '**Det första fotot tar lite längre tid.** Träffsökningen laddas en gång, ungefär 0,8 MB: av sig själv strax efter att Shotbook har öppnats, eller med ditt första foto. Sedan fungerar foton även utan anslutning.',

@@ -387,7 +387,7 @@ test('the photo screen names the session and its setup, and changes both before 
   await expect(face).toContainText('50m Rifle Target')
   const cut = await face.evaluate((e) => [...e.querySelectorAll('*')].map((c) => c.scrollWidth - c.clientWidth))
   expect(Math.max(...cut)).toBeLessThanOrEqual(0)
-  const fit = await page.getByRole('button', { name: 'Fit photo', exact: true }).boundingBox()
+  const fit = await page.getByRole('button', { name: 'Whole target', exact: true }).boundingBox()
   expect(Math.min(fit?.width ?? 0, fit?.height ?? 0)).toBeGreaterThanOrEqual(43.9)
   if (window) await page.setViewportSize(window)
 
@@ -653,7 +653,7 @@ test('the cartridge and the distance of a session are suggested on a photo and o
   await expect(page.getByRole('main').getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
 })
 
-test('one yes takes over the target and the distance of the target before, but not for a photo of another target', async ({
+test('saving confirms the target and the distance written above the button, but not the distance for another target', async ({
   page,
 }, info) => {
   await photoIn(page, info, {}, await facePhoto())
@@ -675,20 +675,21 @@ test('one yes takes over the target and the distance of the target before, but n
       return view && values && Boolean(view.compareDocumentPosition(values) & Node.DOCUMENT_POSITION_FOLLOWING)
     })
     expect(isFirst).toBe(isPhone(info))
-    await add(page).click()
   }
+  const written = page.locator('.photo-check-values')
   await next(await facePhoto())
-  const same = page.getByRole('dialog', { name: 'Same as before: 50m Rifle Target · 50 m?' })
-  await expect(same.getByRole('button', { name: 'Only the target is the same' })).toBeVisible()
-  await readQuestion(page)
-  await same.getByRole('button', { name: /^Yes, / }).click()
+  await expect(written).toContainText('Saving also confirms:50m Rifle Target · 50 m')
+  await expect(written).toContainText('Still open: Cartridge')
+  await expect(add(page)).toHaveText(/^Right, save /)
+  await add(page).click()
   await expect(added(page)).toBeVisible()
   await expect(strip(page).getByText(/^Score/)).toBeVisible()
   // nothing to confirm; no cartridge was set for either target
   await expect(strip(page).getByRole('button')).toHaveText(['Choose cartridge'])
 
   await next(await pistolPhoto())
-  await expect(page.getByRole('dialog', { name: /^Same as before/ })).toHaveCount(0)
+  await expect(written).toContainText('10m Air Pistol Target')
+  await expect(written).not.toContainText('50 m')
 })
 
 test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({

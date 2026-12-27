@@ -1,7 +1,7 @@
 /** The screen that checks a photo: what fits on it, the part of the photo it starts with, and its hints. */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { fixture, openOldFile, readQuestion, start, tool } from './app.ts'
+import { fixture, openOldFile, readQuestion, start } from './app.ts'
 import { fingersOf, middleOf } from './fingers.ts'
 import {
   add,
@@ -36,11 +36,11 @@ const boxOf = async (part: Locator) => {
   if (!box) throw new Error('no box')
   return { ...box, right: box.x + box.width, bottom: box.y + box.height }
 }
-/** The controls to judge a photo by: its tools, the line of status and Add. */
+/** The controls to judge a photo by: its buttons, the panel with what is saved, and Add. */
 const parts = (page: Page) => [
   page.getByRole('button', { name: 'Zoom in' }),
-  page.locator('.photo-check-status'),
-  tool(page, 'Move'),
+  page.getByRole('button', { name: 'Whole target' }),
+  page.locator('.photo-check-panel'),
   add(page),
 ]
 
@@ -52,7 +52,7 @@ async function check(page: Page, file: PhotoFile, book = fixture): Promise<void>
   await searched(page)
 }
 
-test('photo, tools, status and Add are on one screen without scrolling', async ({ page }, info) => {
+test('photo, panel and Add are on one screen without scrolling', async ({ page }, info) => {
   await check(page, await facePhoto())
   const sizes = isPhone(page)
     ? [
@@ -79,7 +79,7 @@ test('photo, tools, status and Add are on one screen without scrolling', async (
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(isPhone(page) ? 50 : 44)
 })
 
-test('the photo starts at the face, and Fit shows all of it', async ({ page }) => {
+test('the photo starts at the marks, and a button shows the whole face', async ({ page }) => {
   await check(page, await facePhoto())
   const picture = photo(page).locator('image')
   const [view, whole] = [await boxOf(photo(page)), await boxOf(picture)]
@@ -89,22 +89,20 @@ test('the photo starts at the face, and Fit shows all of it', async ({ page }) =
     expect(at.x).toBeGreaterThan(view.x)
     expect(at.x).toBeLessThan(view.right)
   }
-  await page.getByRole('button', { name: 'Fit photo' }).click()
-  const fitted = await boxOf(picture)
-  expect(fitted.width).toBeLessThanOrEqual(view.width + 1)
-  expect(fitted.height).toBeLessThanOrEqual(view.height + 1)
+  await page.getByRole('button', { name: 'Whole target' }).click()
+  await expect(page.getByRole('button', { name: 'Whole target' })).toBeDisabled()
+  expect((await boxOf(picture)).width).toBeLessThan(whole.width)
 })
 
-test('what to do with a selected mark is in view, in place of the modes', async ({ page }) => {
+test('what to do with a selected mark is in view, in place of what is saved', async ({ page }) => {
   await check(page, await facePhoto())
   const count = await marks(page).count()
   await tap(page, onPhoto(drawnHoles[0]))
-  for (const name of ['Delete mark', 'Done'])
+  for (const name of ['Move', 'Delete mark', 'Done'])
     await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
-  await expect(add(page)).toBeInViewport({ ratio: 1 })
-  await expect(tool(page, 'Move')).toHaveCount(0)
+  await expect(add(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await expect(tool(page, 'Move')).toBeVisible()
+  await expect(add(page)).toBeInViewport({ ratio: 1 })
   await expect(marks(page)).toHaveCount(count)
 })
 
@@ -197,10 +195,11 @@ test('on a small phone the photo and Save are in view, and a swipe over the phot
   const bar = await boxOf(page.locator('.photo-check-bar'))
   const view = await boxOf(photo(page))
   expect(view.bottom).toBeLessThanOrEqual(bar.y)
-  const says = page.locator('.photo-check-says')
+  // what the button confirms is never out of view beside it
+  const says = page.locator('.photo-check-panel')
   await expect(says).toBeInViewport({ ratio: 1 })
-  expect((await boxOf(says)).y).toBeGreaterThan((await boxOf(page.getByRole('banner'))).bottom)
-  expect(view.y).toBeGreaterThan((await boxOf(says)).bottom)
+  expect((await boxOf(says)).y).toBeGreaterThanOrEqual(view.bottom)
+  expect((await boxOf(says)).bottom).toBeLessThanOrEqual(bar.y)
   await page.screenshot({ path: info.outputPath('small.png') })
   const touch = await fingersOf(page)
   const from = await middleOf(says)

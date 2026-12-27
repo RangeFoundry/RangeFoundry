@@ -1,5 +1,5 @@
 /** The photo under a finger: the loupe while a mark is set or dragged. */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { fixture, openOldFile, start } from './app.ts'
 import { type At, clicksOf, fingersOf, middleOf } from './fingers.ts'
 import { marks, onScreen, openPhoto, photo, pick, screen, searched } from './photo-screen.ts'
@@ -9,6 +9,8 @@ const loupe = (page: Page) => photo(page).locator('[data-loupe]')
 const cross = (page: Page) => loupe(page).locator('g[transform]').first().getAttribute('transform')
 /** Free of marks, mm on the target. */
 const free = (page: Page) => onScreen(page, onPhoto({ x: 40, y: 5 }))
+/** So far, px, from the middle of `mark` a finger is beside it, and near enough for a tap to take it. */
+const besideOf = async (mark: Locator) => ((await mark.locator('circle').first().boundingBox())?.width ?? 0) / 2 + 6
 const undo = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Undo', exact: true })
 
 test.beforeEach(async ({ page }, info) => {
@@ -49,13 +51,25 @@ test('a finger that rests on the photo gets the loupe, and the mark lands at its
 
 test('a mark dragged by a finger is seen in the loupe where it lands', async ({ page }, info) => {
   const touch = await fingersOf(page)
-  await screen(page).getByText('Move', { exact: true }).click()
   const mark = marks(page).first()
+  const first = await middleOf(mark)
+  const pull = async (grip: At) => {
+    await touch('touchStart', [grip])
+    for (const by of [10, 20, 30]) await touch('touchMove', [{ x: grip.x - by, y: grip.y + by }])
+  }
+  // one that is not selected stays where it is
+  await pull(first)
+  await touch('touchEnd', [])
+  await expect(undo(page)).toBeDisabled()
+  await photo(page).scrollIntoViewIfNeeded()
+  const at = await middleOf(mark)
+  await touch('touchStart', [at])
+  await touch('touchEnd', [])
+  await expect(mark).toHaveAttribute('aria-pressed', 'true')
   const from = await middleOf(mark)
   // beside its middle, as a finger comes down
   const grip = { x: from.x + 7, y: from.y + 4 }
-  await touch('touchStart', [grip])
-  for (const by of [10, 20, 30]) await touch('touchMove', [{ x: grip.x - by, y: grip.y + by }])
+  await pull(grip)
   await expect(loupe(page)).toBeVisible()
   await page.screenshot({ path: info.outputPath('drag.png') })
   await touch('touchEnd', [])
@@ -91,7 +105,9 @@ test('a second finger, a turn of the phone and a cancelled touch drop it, and no
   }
   for (const [name, end] of Object.entries(ends)) {
     await page.setViewportSize({ width: 390, height: 844 })
+    // may need a button to be in view
     const from = await free(page)
+    const before = clicks()
     const to = { x: from.x + 8, y: from.y }
     await touch('touchStart', [from])
     await expect(loupe(page)).toBeVisible()
@@ -100,22 +116,25 @@ test('a second finger, a turn of the phone and a cancelled touch drop it, and no
     await expect(loupe(page), name).toHaveCount(0)
     if (name !== 'a cancelled touch') await touch('touchEnd', [])
     await page.waitForTimeout(300)
-    expect(clicks(), name).toBe(0)
+    expect(clicks(), name).toBe(before)
     await expect(undo(page), name).toBeDisabled()
   }
   // one that rested and lifted sends none either
   await page.setViewportSize({ width: 390, height: 844 })
-  await touch('touchStart', [await free(page)])
+  const last = await free(page)
+  const before = clicks()
+  await touch('touchStart', [last])
   await expect(loupe(page)).toBeVisible()
   await touch('touchEnd', [])
   await page.waitForTimeout(300)
   await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
-  expect(clicks()).toBe(0)
+  expect(clicks()).toBe(before)
 })
 
 test('the page stays under a finger that rested on the whole photo', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.getByRole('button', { name: 'Fit photo' }).click()
+  const out = page.getByRole('button', { name: 'Zoom out' })
+  while (await out.isEnabled()) await out.click()
   const touch = await fingersOf(page)
   const scrolled = () => page.evaluate(() => scrollY)
   await photo(page).scrollIntoViewIfNeeded()
@@ -141,7 +160,7 @@ test('the page stays under a finger that rested on the whole photo', async ({ pa
 test('a finger that rests on a hole beside a marked one marks it too', async ({ page }) => {
   const touch = await fingersOf(page)
   const mark = await middleOf(marks(page).first())
-  const beside = { x: mark.x + 12, y: mark.y }
+  const beside = { x: mark.x + (await besideOf(marks(page).first())), y: mark.y }
   await touch('touchStart', [beside])
   await expect(loupe(page)).toBeVisible()
   await touch('touchEnd', [])
@@ -177,13 +196,25 @@ test('a tap near a mark selects it, and one more sets a mark where the finger wa
     await touch('touchEnd', [])
   }
   const mark = await middleOf(marks(page).first())
-  const beside = { x: mark.x + 12, y: mark.y }
+  const beside = { x: mark.x + (await besideOf(marks(page).first())), y: mark.y }
   await tap(beside)
   await expect(marks(page).first()).toHaveAttribute('aria-pressed', 'true')
   await expect(marks(page)).toHaveCount(drawnHoles.length)
   await screen(page).getByRole('button', { name: 'New hole here' }).click()
   await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
   expect(distance(await middleOf(marks(page).last()), beside)).toBeLessThan(1)
+  // the same tap again, and a slow drag from there: it moves the selected mark, and sets none
+  const from = { x: 2 * mark.x - beside.x, y: mark.y }
+  await tap(from)
+  await expect(marks(page).first()).toHaveAttribute('aria-pressed', 'true')
+  await touch('touchStart', [from])
+  await expect(loupe(page)).toBeVisible()
+  await page.waitForTimeout(500)
+  for (const by of [4, 9, 16]) await touch('touchMove', [{ x: from.x - by, y: from.y }])
+  await touch('touchEnd', [])
+  await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
+  expect(distance(await middleOf(marks(page).first()), { x: mark.x - 16, y: mark.y })).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await tap(await free(page))
   await expect(marks(page)).toHaveCount(drawnHoles.length + 2)
 })

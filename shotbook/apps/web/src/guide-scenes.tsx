@@ -7,7 +7,6 @@ import {
   type Display,
   forSizes,
   GroupStats,
-  ModeSwitch,
   OptionButton,
   overlayLines,
   SessionList,
@@ -76,29 +75,15 @@ const CameraView = (): ReactElement => (
   </Stack>
 )
 
-const Missed = (): ReactElement => (
-  <Stack gap="xs">
-    <ModeSwitch value="add" onChange={still} />
-    <Drawn name="missed" />
-  </Stack>
-)
+const Missed = (): ReactElement => <Drawn name="missed" />
 
 function Unsure(): ReactElement {
   const t = useText()
   return (
     <Stack gap="xs">
-      <Group gap={4} grow preventGrowOverflow={false} className="guide-tools">
-        <Button {...wrapping} variant="light">
-          {t('photo.isHole')}
-        </Button>
-        <Button {...wrapping} variant="default">
-          {t('photo.deleteMark')}
-        </Button>
-        <Button {...wrapping} variant="default">
-          {t('photo.done')}
-        </Button>
-      </Group>
       <Drawn name="unsure" />
+      <Text size="sm">{t('photo.areHoles', { n: 1 })}</Text>
+      <Button {...wrapping}>{t('photo.isHole')}</Button>
     </Stack>
   )
 }
@@ -134,7 +119,7 @@ function Save(): ReactElement {
   return (
     <Tap>
       <Button {...wrapping} fullWidth>
-        {t('photo.addShots', { n: holes.length })}
+        {t('photo.right', { n: holes.length })}
       </Button>
     </Tap>
   )

@@ -29,22 +29,22 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'W trybie {mode.add} stuknij każdą przestrzelinę, która nie ma znaku.',
+      text: 'Pod zdjęciem stuknij każdy obrazek, na którym nie ma przestrzeliny.',
+      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Przycisk mówi potem, co obowiązuje, na przykład {photo.isHole}. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
+      pictures: [{ name: 'unsure' }],
+    },
+    {
+      text: 'Stuknij każdą przestrzelinę, która nie ma znaku.',
       note: 'Shotbook zaznacza przestrzeliny, ale niektóre pomija, także na dobrych zdjęciach. Przejrzyj więc swoje strzały jeden po drugim. Przytrzymaj palec na przestrzelinie, żeby zobaczyć ją w powiększeniu; to dodaje nowy znak, także tuż obok innego.',
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Jakiś znak ma przerywaną linię? Stuknij go i zdecyduj.',
-      note: 'Tego Shotbook nie jest pewien, więc znak jeszcze się nie liczy. Stuknij {photo.isHole} lub {photo.deleteMark}.',
-      pictures: [{ name: 'unsure' }],
-    },
-    {
-      text: 'Policz jeszcze raz, a potem stuknij {photo.addShots 5}.',
+      text: 'Policz jeszcze raz, a potem stuknij {photo.right 5}.',
       see: 'swoje strzały na zdjęciu.',
     },
   ],
   trouble: [
-    '**Przestrzeliny się stykają.** Mogą mieć wspólny znak albo nie mieć żadnego. Stuknij {photo.howMany} i wybierz liczbę. Potem stuknij tam, gdzie są pozostałe, także na znaku. Wielu strzałów w jednej rozdartej przestrzelinie Shotbook nie rozróżni: rób zdjęcia między seriami albo weź nową tarczę.',
+    '**Przestrzeliny się stykają.** Mogą mieć wspólny znak albo nie mieć żadnego. Pod zdjęciem wybierz liczbę strzałów. Potem stuknij tam, gdzie są pozostałe. Jeśli jest tam już znak, stuknij {photo.markAgain}. Wielu strzałów w jednej rozdartej przestrzelinie Shotbook nie rozróżni: rób zdjęcia między seriami albo weź nową tarczę.',
     '**Dwa strzały w jednej przestrzelinie.** Stuknij jej znak, a potem {photo.markAgain}.',
     '**Shotbook wybrał złą tarczę.** Niektóre mają te same pierścienie w innym rozmiarze. Stuknij {setup.face}, a potem tę, do której strzelasz. Jeśli strzały są już zapisane, Shotbook zapyta, czy zmierzyć je ponownie na ich zdjęciu.',
     '**Przy pierwszym zdjęciu trwa to trochę dłużej.** Model do wyszukiwania przestrzelin pobiera się raz, około 0,8 MB: sam, krótko po otwarciu Shotbooka, albo przy pierwszym zdjęciu. Potem zdjęcia działają też bez połączenia.',

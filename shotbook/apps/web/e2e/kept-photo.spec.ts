@@ -31,7 +31,7 @@ import {
   startSession,
   velocitiesRow,
 } from './app.ts'
-import { addMarked, searching, tap } from './photo-screen.ts'
+import { addMarked, answerAll, searching, tap } from './photo-screen.ts'
 import {
   airRiflePhoto,
   coinPhoto,
@@ -337,7 +337,7 @@ test('each shot of the list shows its own place on the photo, also once it moved
 
   await goToGroup(page, 'Group 2')
   await choosePhoto(page, await lightCentrePhoto())
-  await page.getByRole('button', { name: /^All \d are holes$/ }).click()
+  await answerAll(page)
   await page.getByRole('button', { name: 'The scale is right' }).click()
   await page.getByRole('button', { name: /^Replace with 9 shots$/ }).click()
   await page.getByRole('button', { name: 'Show all 9' }).click()
@@ -818,7 +818,7 @@ test('leaving right after Add on the photo screen keeps the new group and its ph
   await expect(view).toBeVisible({ timeout: 30_000 })
   await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await tap(page, onPhoto({ x: 0, y: 65 }))
-  await page.getByRole('button', { name: /^Save \d+ shots?$/ }).click()
+  await page.getByRole('button', { name: /^(Right, save|Save) \d+ shots?$/ }).click()
   await leaveAtOnce(page, /^Yes, save \d+ shots?$/, 1)
   await expect(page.getByText(onePhoto)).toBeVisible()
   await page.goBack()

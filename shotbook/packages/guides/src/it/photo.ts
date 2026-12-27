@@ -29,22 +29,22 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Con {mode.add}, tocca ogni foro che non ha un segno.',
+      text: 'Sotto la foto, tocca ogni immagine che non mostra un foro.',
+      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Il pulsante dice poi che cosa vale, per esempio {photo.isHole}. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
+      pictures: [{ name: 'unsure' }],
+    },
+    {
+      text: 'Tocca ogni foro che non ha un segno.',
       note: 'Shotbook segna i fori, ma qualcuno gli sfugge, anche con foto buone. Ripassa quindi i tuoi colpi uno per uno. Tieni il dito fermo su un foro per vederlo più grande: così metti un nuovo segno, anche subito accanto a un altro.',
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Un segno è tratteggiato? Toccalo e decidi.',
-      note: 'Qui Shotbook non è sicuro, quindi il segno non conta ancora. Tocca {photo.isHole} o {photo.deleteMark}.',
-      pictures: [{ name: 'unsure' }],
-    },
-    {
-      text: 'Conta ancora una volta, poi tocca {photo.addShots 5}.',
+      text: 'Conta ancora una volta, poi tocca {photo.right 5}.',
       see: 'i tuoi colpi sulla tua foto.',
     },
   ],
   trouble: [
-    '**Alcuni fori si toccano.** Possono avere un segno in comune o non averne nessuno. Tocca {photo.howMany} e scegli il numero. Poi tocca dove si trovano gli altri, anche su un segno. Shotbook non può distinguere tanti colpi in un unico foro strappato: scatta una foto tra una serie e l’altra, o usa un bersaglio nuovo.',
+    '**Alcuni fori si toccano.** Possono avere un segno in comune o non averne nessuno. Scegli il numero dei colpi sotto la foto. Poi tocca dove si trovano gli altri. Se lì c’è già un segno, tocca {photo.markAgain}. Shotbook non può distinguere tanti colpi in un unico foro strappato: scatta una foto tra una serie e l’altra, o usa un bersaglio nuovo.',
     '**Due colpi sono passati per lo stesso foro.** Tocca il segno di quel foro, poi {photo.markAgain}.',
     '**Shotbook ha scelto il bersaglio sbagliato.** Alcuni hanno gli stessi anelli in un’altra misura. Tocca {setup.face}, poi quello su cui hai sparato. Se i colpi sono già salvati, Shotbook chiede se misurarli di nuovo sulla loro foto.',
     '**La prima foto richiede un po’ più di tempo.** La ricerca dei fori si carica una volta, circa 0,8 MB: da sola, poco dopo l’apertura di Shotbook, o con la tua prima foto. Dopo, le foto funzionano anche senza connessione.',
