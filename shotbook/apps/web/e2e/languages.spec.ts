@@ -23,7 +23,7 @@ import { pl } from '../../../packages/texts/src/text-pl.ts'
 import { sv } from '../../../packages/texts/src/text-sv.ts'
 import { imprint, shareUrl } from '../playwright.config.ts'
 import { fileAction, readQuestion, withoutPickers } from './app.ts'
-import { searching } from './photo-screen.ts'
+import { pressAdd, searching } from './photo-screen.ts'
 import { facePhoto } from './photos.ts'
 
 const federations = await loadFederations()
@@ -463,7 +463,8 @@ async function enterPhoto(walk: Walk): Promise<void> {
 async function sharePhoto({ page, t, check }: Walk): Promise<void> {
   await page.getByRole('checkbox', { name: t('share.offer') }).check()
   const forms = [1, 2, 5].map((n) => escaped(t('photo.replaceWith', { n })).replace(String(n), String.raw`\d+`))
-  await page.getByRole('button', { name: new RegExp(`^(${forms.join('|')})$`) }).click()
+  const save = page.getByRole('button', { name: new RegExp(`^(${forms.join('|')})$`) })
+  await pressAdd(page, save)
   // the face changed above is a guess
   await expect(page.getByRole('dialog').getByText(t('photo.ask.size'))).toBeVisible()
   await check('photo-ask', '[role="dialog"]')
@@ -476,7 +477,7 @@ async function sharePhoto({ page, t, check }: Walk): Promise<void> {
   await readQuestion(page)
   await other.getByRole('button', { name: t('cancel'), exact: true }).click()
   await expect(other).toHaveCount(0)
-  await page.getByRole('button', { name: new RegExp(`^(${forms.join('|')})$`) }).click()
+  await pressAdd(page, save)
   const yes = [1, 2, 5].map((n) => escaped(t('photo.yesReplace', { n })).replace(String(n), String.raw`\d+`))
   await page.getByRole('button', { name: new RegExp(`^(${yes.join('|')})$`) }).click()
   const sheet = page.getByRole('dialog', { name: t('share.title') })

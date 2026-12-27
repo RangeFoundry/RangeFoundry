@@ -31,7 +31,7 @@ import {
   startSession,
   velocitiesRow,
 } from './app.ts'
-import { addMarked, answerAll, searching, tap } from './photo-screen.ts'
+import { addMarked, answerAll, pressAdd, searching, tap } from './photo-screen.ts'
 import { coinPhoto, facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, pistolPhoto, tiltedPhoto } from './photos.ts'
 
 const label = (page: Page, name: string) =>
@@ -809,7 +809,7 @@ test('leaving right after Add on the photo screen keeps the new group and its ph
   await expect(view).toBeVisible({ timeout: 30_000 })
   await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await tap(page, onPhoto({ x: 0, y: 65 }))
-  await page.getByRole('button', { name: /^(Right, save|Save) \d+ shots?$/ }).click()
+  await pressAdd(page)
   await leaveAtOnce(page, /^Yes, save \d+ shots?$/, 1)
   await expect(page.getByText(onePhoto)).toBeVisible()
   await page.goBack()

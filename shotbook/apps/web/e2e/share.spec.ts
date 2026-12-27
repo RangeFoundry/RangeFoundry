@@ -6,7 +6,7 @@ import { faceById } from '../../../packages/target-recognition/test/face-render.
 import { startWorker } from '../../intake/test/worker.ts'
 import { imprint, intakeUrl, shareUrl } from '../playwright.config.ts'
 import { fixture, goTo, goToGroup, openFile, openOldFile, renameOwner, sideways, start } from './app.ts'
-import { add, addMarked, expectAxe, openPhoto, photo, pick, searched, tap } from './photo-screen.ts'
+import { addMarked, expectAxe, openPhoto, photo, pick, pressAdd, searched, tap } from './photo-screen.ts'
 import { drawnHoles, facePhoto, onPhoto, onPistolPhoto, type PhotoFile, pistolPhoto, pistolSheet } from './photos.ts'
 
 declare global {
@@ -102,7 +102,7 @@ async function addShots(page: Page, share: boolean, open = () => openOldFile(pag
     await expect(page.getByRole('checkbox', { name: offer })).not.toBeChecked()
     await page.getByRole('checkbox', { name: offer }).check()
   }
-  await add(page).click()
+  await pressAdd(page)
   await expect(page.getByText(/^(Added \d+ shots|Shots replaced with \d+) from the photo\.$/)).toBeVisible()
 }
 
@@ -286,7 +286,7 @@ test.describe('the marks of the search', () => {
     await searched(page)
     await expect(page.getByRole('button', { name: '7 outside the rings left out · Show' })).toBeVisible()
     await page.getByRole('checkbox', { name: offer }).check()
-    await add(page).click()
+    await pressAdd(page)
     await sayYes(page)
     await expect(sheet(page).getByText('Sent. Thank you.')).toBeVisible()
     const [sent] = await page.evaluate(() => window.sent)
@@ -565,7 +565,7 @@ test('a build without an upload address offers no sharing and sends nothing', as
   await searched(page)
   await expect(photo(page)).toBeVisible()
   await expect(page.getByText(/share/i)).toHaveCount(0)
-  await add(page).click()
+  await pressAdd(page)
   await expect(page.getByText(/^(Added \d+ shots|Shots replaced with \d+) from the photo\.$/)).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await goTo(page, 'Settings')

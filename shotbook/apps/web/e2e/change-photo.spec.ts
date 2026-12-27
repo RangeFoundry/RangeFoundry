@@ -7,6 +7,7 @@ import {
   addMarked,
   expectScale,
   giveShots,
+  pressAdd,
   scaleRow,
   searchAgain,
   searching,
@@ -152,7 +153,7 @@ test('a photo replaces the shots and the photo of a group, one Undo brings both 
   await expect(page.getByRole('button', { name: 'Keep old shots' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('replace.png'), fullPage: true })
   const n = Number((await add(page).textContent())?.match(/\d+/)?.[0])
-  await add(page).click()
+  await pressAdd(page)
   await expect(page.getByText(`Shots replaced with ${n} from the photo.`)).toBeVisible()
   await expect(rows).toHaveCount(n)
   await expect(velocitiesRow(page)).toContainText('4 · mean 811')

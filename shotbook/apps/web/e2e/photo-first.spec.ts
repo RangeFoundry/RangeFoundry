@@ -29,6 +29,7 @@ import {
   leaving,
   pick,
   press,
+  pressAdd,
   scaleRow,
   searched,
   searching,
@@ -227,7 +228,7 @@ test('a photo started from an older session goes into it, and Cancel leads back 
   await takePhoto(page, info, false)
   await confirmFace(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await back(page, 'All').click()
   await expect(session).toBeVisible()
@@ -263,7 +264,7 @@ test('on a day with a session the photo goes into it as a new, scored group, whi
     await expect(setup(page, 'Target face')).toContainText('50m Rifle Target')
     await expect(useAll(page)).toHaveCount(0)
   })
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   // on a phone the setup is opened and closed twice
   expect(await taps(page)).toBe(isPhone(info) ? 8 : 3)
@@ -692,7 +693,7 @@ test('saving confirms the target and the distance written above the button, but 
   await expect(written).toContainText('Saving also confirms:50m Rifle Target · 50 m')
   await expect(written).toContainText('Still open: Cartridge')
   await expect(add(page)).toHaveText(/^Right, save /)
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await expect(strip(page).getByText(/^Score/)).toBeVisible()
   // nothing to confirm; no cartridge was set for either target
@@ -790,7 +791,7 @@ test('what a photo added is said on its group only', async ({ page }, info) => {
   await takePhoto(page, info)
   await confirmFace(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
@@ -803,7 +804,7 @@ test('a second photo in a new group cannot take the group away', async ({ page }
   await takePhoto(page, info)
   await confirmFace(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await newPhoto(page)
   const chooser = page.waitForEvent('filechooser')
