@@ -199,6 +199,7 @@ export const fr: Texts = {
     other:
       '{n} séances sont dans la liste mais pas dans le graphique : trop peu de coups, ou leurs parties ne se distinguent pas.',
   },
+  'results.onlyFull': 'Seules les séances avec exactement {n} coups sont dans le graphique.',
   'results.weighted': 'Dans une séance incomplète, chaque partie compte autant que dans le programme entier.',
   'results.chart': 'Points par coup de {n} séances, la plus ancienne à gauche. Le tableau a les mêmes valeurs.',
   'results.stages': 'Points par coup selon la partie, {n} dernières séances',

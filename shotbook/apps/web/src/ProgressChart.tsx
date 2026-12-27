@@ -100,7 +100,9 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
   const { language } = display
   const { compared, mean } = progress
   const [first, last] = [points[0]?.result, points.at(-1)?.result]
-  const most = Math.max(...points.map(({ result: r }) => (r.max ?? Number.POSITIVE_INFINITY) / (r.programme ?? 1)))
+  const most = Math.max(
+    ...points.map(({ result: r }) => (r.max ?? Number.POSITIVE_INFINITY) / (r.best ?? r.programme ?? 1)),
+  )
   const scale = scaleOf(
     points.map((p) => p.perShot),
     most,

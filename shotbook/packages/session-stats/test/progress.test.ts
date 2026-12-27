@@ -133,10 +133,36 @@ describe('the best result', () => {
     const { best } = progressOf([...(over ? [over] : []), ...sums([370, 375, 375, 360])])
     expect([best?.score?.rings, best?.session.id]).toEqual([375, 's1'])
   })
+})
 
-  it('is missing where the sum is not the result of a match, as only the best shots count', () => {
-    expect(progressOf(sums([120], { max: undefined })).best).toBeUndefined()
+describe('a match of which the best 10 of 13 count', () => {
+  const colt = 'mlaic-7-colt'
+  /** `tens` in the middle and `eights` 70 mm beside it. */
+  const shot = (tens: number, eights: number) =>
+    progressIn(colt, on(precision, tens, 0, colt), on(precision, eights, 70, colt))
+
+  it('has the points per shot of those ten, and can be the best result', () => {
+    // 9 tens and one of the four eights
+    expect(shot(9, 4)).toMatchObject({ perShot: [9.8], best: { score: { rings: 98 }, max: 100 } })
   })
+
+  it.each([
+    ['fewer', 3],
+    ['more', 5],
+  ])('has no value with %s shots, as the mean of all is another one', (_, eights) => {
+    expect(shot(9, eights)).toMatchObject({ perShot: [undefined], counted: 0 })
+    expect(shot(9, eights).best).toBeUndefined()
+  })
+})
+
+it('keeps the choices of a match apart, as another distance gives other points', () => {
+  const prone = 'nsra-50-yd-prone-40'
+  const [metres, yards] = [on('issf-50m-rifle', 40, 0, prone), on('nsra-1989-long-range-50-yd', 40, 0, prone)]
+  const by = resultsByDiscipline(fileOf(['2026-12-01', metres, yards], ['2026-12-02', metres]), records)
+  expect([...by].map(([key, results]) => [key, results.length, results[0]?.max])).toEqual([
+    [`${prone}~2`, 2, 400],
+    [`${prone}~1`, 1, 400],
+  ])
 })
 
 it('gives the mean of each stage over the results compared', () => {

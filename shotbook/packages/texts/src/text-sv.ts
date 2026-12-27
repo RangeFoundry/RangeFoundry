@@ -190,6 +190,7 @@ export const sv: Texts = {
     one: '{n} pass finns i listan men inte i diagrammet: för få skott, eller så går dess delar inte att skilja åt.',
     other: '{n} pass finns i listan men inte i diagrammet: för få skott, eller så går deras delar inte att skilja åt.',
   },
+  'results.onlyFull': 'Bara pass med exakt {n} skott finns i diagrammet.',
   'results.weighted': 'I ett ofullständigt pass räknas varje del lika mycket som i hela programmet.',
   'results.chart': 'Poäng per skott i {n} pass, det äldsta till vänster. Tabellen har samma värden.',
   'results.stages': 'Poäng per skott efter del, senaste {n} passen',

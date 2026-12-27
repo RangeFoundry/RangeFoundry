@@ -23,6 +23,7 @@ export const enProgress = {
     one: '{n} session is in the list but not in the chart: too few shots, or its stages cannot be told apart.',
     other: '{n} sessions are in the list but not in the chart: too few shots, or their stages cannot be told apart.',
   },
+  'results.onlyFull': 'Only sessions with all {n} shots, and no more, are in the chart.',
   'results.weighted': 'In an incomplete session, each stage counts as much as in the full programme.',
   'results.chart': 'Points per shot of {n} sessions, the oldest at the left. The table has the same values.',
   'results.stages': 'Points per shot by stage, last {n} sessions',

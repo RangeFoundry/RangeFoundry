@@ -10,13 +10,21 @@ export interface PastResult extends DisciplineResult {
   session: Session
 }
 
-/** The results of each discipline that has one, newest first; the one shot last comes first. Needs the faces and the disciplines of `r`. */
+/** What the results of one discipline have in common: its id, and the programme where its rules leave a choice. Those of two choices are never compared: another distance or target gives other points. */
+export function resultKey({
+  disciplineId,
+  choice,
+}: Pick<DisciplineResult, 'disciplineId' | 'choice'>): string | undefined {
+  return disciplineId === undefined || choice === undefined ? disciplineId : `${disciplineId}~${choice}`
+}
+
+/** The results of each discipline that has one by `resultKey`, newest first; the one shot last comes first. Needs the faces and the disciplines of `r`. */
 export function resultsByDiscipline(file: ShotbookFile, r: ScoringRecords): Map<string, PastResult[]> {
   const by = new Map<string, PastResult[]>()
   for (const session of newestOf(file.sessions))
     for (const result of sessionResults(file, session, r).results) {
-      const { disciplineId: id } = result
-      if (id !== undefined) by.set(id, [...(by.get(id) ?? []), { ...result, session }])
+      const key = resultKey(result)
+      if (key !== undefined) by.set(key, [...(by.get(key) ?? []), { ...result, session }])
     }
   return by
 }
@@ -46,7 +54,7 @@ export interface Progress {
   compared?: { n: number; last: number; before: number; change: 'higher' | 'lower' | 'none' }
   /** The mean of all of them, while they are too few to compare. */
   mean?: number
-  /** The highest of the complete results with a maximum, of equal ones the first shot. */
+  /** The highest of the complete results, of equal ones the first shot. */
   best?: PastResult
   /** The mean points per shot of each stage in the last `n` results that count, or in all while they are too few to compare; none with a single stage. */
   stages: { names: string[]; faceId: string; perShot: number }[]
@@ -67,10 +75,12 @@ const pointsOf = ({ score }: Pick<StageResult, 'score'>, inTenths: boolean) =>
  * The points per shot of `result`, each stage with the weight it has in the programme, so that a day with more shots of
  * the easy stage does not look like a good one. Undefined where a stage has less than half its shots, or nothing tells
  * the shots of several stages apart and the programme is not complete; without a known programme, with fewer than
- * `enoughShots`.
+ * `enoughShots`. Where only the best shots of a programme count, it is theirs, and undefined with a shot less or more:
+ * the mean of all shots is lower than that of the best ones.
  */
 function perShotOf(result: DisciplineResult, inTenths: boolean): number | undefined {
-  const { programme, shots, stages, state } = result
+  const { best, programme, shots, stages, state } = result
+  if (best !== undefined) return state === 'complete' ? pointsOf(result, inTenths) / best : undefined
   if (programme === undefined) return shots < enoughShots ? undefined : pointsOf(result, inTenths) / shots
   const isMixed = state !== 'complete' && stages.some((s) => s.names.length > 1)
   if (isMixed || stages.some((s) => s.shots * 2 < (s.programme ?? 0))) return undefined

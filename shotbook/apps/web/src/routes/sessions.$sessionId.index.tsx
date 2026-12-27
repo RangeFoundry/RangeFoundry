@@ -15,6 +15,7 @@ import {
   cartridgeOpen,
   groupTotal,
   isOffFace,
+  resultKey,
   type SessionStats,
   sessionResults,
   sessionStats,
@@ -150,7 +151,7 @@ function Result({ session }: { session: Session }): ReactElement {
   const { faces, disciplines } = records
   const results = faces && disciplines ? sessionResults(file, session, records).results : []
   // that of a stage has the page of the whole beside it
-  const own = results.flatMap((r) => (r.stageOf === undefined && r.disciplineId !== undefined ? [r.disciplineId] : []))
+  const own = results.flatMap((r) => (r.stageOf === undefined ? (resultKey(r) ?? []) : []))
   return (
     // beside each other on a computer: six groups and the note stay in view
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>

@@ -2,7 +2,7 @@
 import { Button, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
-import { type Display, forSizes, outOf, shown, stateText, useText } from '@rangefoundry/range-ui'
+import { type Display, forSizes, outOf, resultName, shown, stateText, useText } from '@rangefoundry/range-ui'
 import { type Session, today } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
@@ -46,6 +46,14 @@ type Results = NonNullable<ReturnType<typeof useResults>>
 
 const nameIn = (records: readonly { id: string; name: string }[], id: string) => findById(records, id)?.name ?? id
 
+/** The name of the discipline of `key`, with its target or distance where another choice of it was shot too. */
+function nameOf(key: string, { by, records }: Results): string {
+  const name = nameIn(records.disciplines, key.split('~')[0] ?? key)
+  const last = [...by.values()].flatMap(([result]) => result ?? [])
+  const [own] = by.get(key) ?? []
+  return own === undefined ? name : resultName(name, own, last, (id) => nameIn(records.faces, id))
+}
+
 /** A table under a heading; without `heads` the title says what it holds. */
 function Section(props: {
   title: string
@@ -84,22 +92,22 @@ function Section(props: {
   )
 }
 
-function ByDiscipline({ by, records }: Results): ReactElement {
+function ByDiscipline(results: Results): ReactElement {
   const t = useText()
   const { display } = useSettings()
   return (
     <Section title={t('results.byDiscipline')} heads={[t('setup.discipline'), t('results.last')]}>
-      {[...by].map(([id, results]) => {
-        const [last] = results
-        const { best } = progressOf(results)
+      {[...results.by].map(([key, its]) => {
+        const [last] = its
+        const { best } = progressOf(its)
         return (
-          <Table.Tr key={id}>
+          <Table.Tr key={key}>
             <Table.Td className="link-line">
-              <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: id }}>
-                {nameIn(records.disciplines, id)}
+              <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: key }}>
+                {nameOf(key, results)}
               </AnchorLink>
               <Text size="sm" c="dimmed">
-                {t('results.sessions', { n: results.length })}
+                {t('results.sessions', { n: its.length })}
               </Text>
             </Table.Td>
             <Table.Td pl="sm" {...numbers}>
@@ -306,8 +314,14 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
     return value === undefined ? [] : [{ result, perShot: value }]
   })
   const leftOut = perShot.length - counted
+  // of the best 10 of 13 there is no fair value with 12 shots or 14
+  const ofBest = of.find((r) => r.best !== undefined && r.programme !== undefined)
   const notes = [
-    leftOut > 0 && t('results.leftOut', { n: leftOut }),
+    ofBest?.best !== undefined && t('score.best', { n: ofBest.best }),
+    leftOut > 0 &&
+      (ofBest?.programme === undefined
+        ? t('results.leftOut', { n: leftOut })
+        : t('results.onlyFull', { n: ofBest.programme })),
     points.some((p) => p.result.state === 'incomplete' && p.result.stages.length > 1) && t('results.weighted'),
   ].filter((note) => typeof note === 'string')
   return (
@@ -405,7 +419,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
   const own = results.by.get(disciplineId) ?? []
   const progress = progressOf(own)
   const some = all ? own : own.slice(0, firstShown)
-  const name = nameIn(results.records.disciplines, disciplineId)
+  const name = nameOf(disciplineId, results)
   const inTime = <InTime {...results} of={some} progress={progress} />
   const pages = (
     <OnPaper {...results} all={own} name={name}>

@@ -200,6 +200,7 @@ export const pl: Texts = {
     many: '{n} treningów jest na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić ich części.',
     other: '{n} treningu jest na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić ich części.',
   },
+  'results.onlyFull': 'Na wykresie są tylko treningi z dokładną liczbą strzałów: {n}.',
   'results.weighted': 'W niepełnym treningu każda część liczy się tyle, ile w całym programie.',
   'results.chart': 'Punkty na strzał, liczba treningów {n}, najstarszy po lewej. Tabela ma te same wartości.',
   'results.stages': 'Punkty na strzał według części, ostatnie treningi: {n}',

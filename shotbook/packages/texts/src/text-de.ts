@@ -198,6 +198,7 @@ export const de: Texts = {
     other:
       '{n} Sitzungen stehen in der Liste, aber nicht im Diagramm: zu wenige Schüsse, oder die Teile lassen sich nicht trennen.',
   },
+  'results.onlyFull': 'Im Diagramm stehen nur Sitzungen mit genau {n} Schüssen.',
   'results.weighted': 'In einer unvollständigen Sitzung zählt jeder Teil so viel wie im ganzen Programm.',
   'results.chart': 'Ringe je Schuss von {n} Sitzungen, die älteste links. Die Tabelle hat dieselben Werte.',
   'results.stages': 'Ringe je Schuss nach Teil, letzte {n} Sitzungen',

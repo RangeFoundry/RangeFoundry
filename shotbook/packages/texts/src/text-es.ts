@@ -196,6 +196,7 @@ export const es: Texts = {
     one: '{n} sesión está en la lista pero no en el gráfico: muy pocos disparos, o sus partes no se distinguen.',
     other: '{n} sesiones están en la lista pero no en el gráfico: muy pocos disparos, o sus partes no se distinguen.',
   },
+  'results.onlyFull': 'En el gráfico solo están las sesiones con exactamente {n} disparos.',
   'results.weighted': 'En una sesión incompleta, cada parte cuenta tanto como en el programa entero.',
   'results.chart':
     'Puntos por disparo de {n} sesiones, la más antigua a la izquierda. La tabla tiene los mismos valores.',

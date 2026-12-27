@@ -193,6 +193,7 @@ export const cs: Texts = {
     many: '{n} střelby je v seznamu, ale ne v grafu: málo ran, nebo nelze rozlišit jejich části.',
     other: '{n} střeleb je v seznamu, ale ne v grafu: málo ran, nebo nelze rozlišit jejich části.',
   },
+  'results.onlyFull': 'V grafu jsou jen střelby s přesným počtem ran: {n}.',
   'results.weighted': 'V neúplné střelbě má každá část stejnou váhu jako v celém programu.',
   'results.chart': 'Body na ránu, počet střeleb {n}, nejstarší vlevo. Tabulka má stejné hodnoty.',
   'results.stages': 'Body na ránu podle části, počet posledních střeleb: {n}',

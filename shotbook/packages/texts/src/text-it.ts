@@ -194,6 +194,7 @@ export const it: Texts = {
     one: '{n} sessione è nell’elenco ma non nel grafico: troppo pochi colpi, o le sue parti non si distinguono.',
     other: '{n} sessioni sono nell’elenco ma non nel grafico: troppo pochi colpi, o le loro parti non si distinguono.',
   },
+  'results.onlyFull': 'Nel grafico ci sono solo le sessioni con esattamente {n} colpi.',
   'results.weighted': 'In una sessione incompleta ogni parte conta quanto nel programma intero.',
   'results.chart': 'Punti per colpo di {n} sessioni, la più vecchia a sinistra. La tabella ha gli stessi valori.',
   'results.stages': 'Punti per colpo per parte, ultime {n} sessioni',
