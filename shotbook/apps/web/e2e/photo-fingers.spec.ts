@@ -149,7 +149,9 @@ test('a finger that rests on a hole beside a marked one marks it too', async ({ 
   expect(distance(await middleOf(marks(page).last()), beside)).toBeLessThan(1)
 })
 
-test('a finger that slides into a marked hole, or rests there, marks one that overlaps it', async ({ page }) => {
+test('a finger that slides into a marked hole marks one that overlaps it; one that rests there selects', async ({
+  page,
+}) => {
   const touch = await fingersOf(page)
   const mark = await middleOf(marks(page).first())
   const inside = { x: mark.x + 4, y: mark.y }
@@ -159,10 +161,11 @@ test('a finger that slides into a marked hole, or rests there, marks one that ov
   await touch('touchEnd', [])
   await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
   expect(distance(await middleOf(marks(page).last()), inside)).toBeLessThan(1)
-  await touch('touchStart', [await middleOf(marks(page).nth(1))])
+  await touch('touchStart', [await middleOf(marks(page).first())])
   await expect(loupe(page)).toBeVisible()
   await touch('touchEnd', [])
-  await expect(marks(page)).toHaveCount(drawnHoles.length + 2)
+  await expect(marks(page).first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
 })
 
 test('a tap near a mark selects it, and one more sets a mark where the finger was; on free paper one tap does', async ({

@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'V režimu {mode.add} klepněte na každý zásah, který nemá značku.',
-      note: 'Shotbook zásahy označí, ale některé přehlédne, i na dobrých fotkách. Projděte proto své rány jednu po druhé. Když na zásahu podržíte prst, uvidíte ho větší a vždy přidáte novou značku, i vedle jiné nebo na ní.',
+      note: 'Shotbook zásahy označí, ale některé přehlédne, i na dobrých fotkách. Projděte proto své rány jednu po druhé. Když na zásahu podržíte prst, uvidíte ho větší a přidáte novou značku, i těsně vedle jiné.',
       pictures: [{ name: 'missed' }],
     },
     {

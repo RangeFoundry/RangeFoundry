@@ -392,17 +392,22 @@ describe('a finger on the PhotoView', () => {
     expect(spies.onPlace.mock.calls).toEqual([[{ x: 203, y: 52 }]])
   })
 
-  it('that rests on a mark, or slides there from elsewhere, places one on it, and lets go of the selected one', () => {
-    render(<Held start="b" />)
+  it('that rests on a mark selects it, and one that slides there from elsewhere places one', () => {
+    render(<Held />)
     finger('pointerDown', 104, 100)
     rest()
-    finger('pointerUp', 104, 100)
-    expect(spies.onSelect.mock.calls).toEqual([[undefined]])
+    // a drift off the mark is no slide
+    finger('pointerMove', 107, 100)
+    finger('pointerUp', 107, 100)
+    expect(spies.onSelect).toHaveBeenLastCalledWith('a')
+    nothingDone()
+    // inside the hole of the other
     finger('pointerDown', 200, 50)
     rest()
     finger('pointerMove', 298, 100)
     finger('pointerUp', 298, 100)
-    expect(spies.onPlace.mock.calls).toEqual([[{ x: 104, y: 100 }], [{ x: 298, y: 100 }]])
+    expect(spies.onPlace.mock.calls).toEqual([[{ x: 298, y: 100 }]])
+    expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
   })
 
   it('that rests beside a mark places one there, as near as a hole that touches it', () => {

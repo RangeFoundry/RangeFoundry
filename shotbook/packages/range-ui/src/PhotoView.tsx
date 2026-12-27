@@ -64,7 +64,7 @@ export interface PhotoViewProps {
   src: string
   size: PhotoSize
   marks: readonly PhotoMark[]
-  /** `add`: a tap places a mark, or selects the one right under it, a finger also the one near it; a finger that rests always places one. `move`: a drag moves any mark, not only the selected one. `delete`: a tap deletes a mark, a dragged box those inside. */
+  /** `add`: a tap places a mark, or selects the one right under it, a finger also the one near it; one that rests on a mark selects it, elsewhere it places one. `move`: a drag moves any mark, not only the selected one. `delete`: a tap deletes a mark, a dragged box those inside. */
   mode?: Exclude<EditMode, 'aim'>
   selected?: string | undefined
   /** In Add too, a tap on a free place moves the selected mark there, as it does in Move; else it only lets go of it: a hole marked right stays where it is. A finger then takes a mark as a mouse does. */
@@ -346,10 +346,12 @@ function tappedAt(props: GestureProps, under: ReturnType<typeof pointIn>, byFing
   )
 }
 
-/** A finger that rested lifted with the cross of the loupe at `p`; `slid`: it looked for another place first. */
-function rested(props: GestureProps, p: PhotoPoint, slid: boolean): void {
-  if (props.mode !== 'add' || props.tapMoves) return tapped(props, slid ? undefined : crossedMark(props, p, loupeR), p)
-  // also on a mark, or with one selected: only a tap takes a mark or lets go
+/** A finger that rested lifted with the cross of the loupe at `p`; `from`: where it came down, if it only rested. */
+function rested(props: GestureProps, p: PhotoPoint, from: PhotoPoint | undefined): void {
+  // a slow tap, which may drift off a small mark
+  const on = from && crossedMark(props, from, drawnR)
+  if (on || props.mode !== 'add' || props.tapMoves) return tapped(props, on, p)
+  // also with a mark selected: only a tap lets go of it
   props.svg.current?.focus({ preventScroll: true })
   if (props.selected !== undefined) props.onSelect(undefined)
   props.onPlace(p)
@@ -416,7 +418,7 @@ function useGestures(props: GestureProps) {
     const p = at({ x: e.clientX, y: e.clientY })
     if (g.held) {
       const to = settable(g.to)
-      if (to) rested(props, to, g.moved)
+      if (to) rested(props, to, g.moved ? undefined : g.from)
     } else if (!g.moved) tap(e, p)
     else if (g.corner) {
       // a box still open when the mode changes deletes nothing

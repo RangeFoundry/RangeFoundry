@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'In {mode.add}, tap each hole that has no mark.',
-      note: 'Shotbook marks the holes, but it misses some, even on good photos. So go through your shots one by one. Rest your finger on a hole to see it larger; that always sets a new mark, also beside or on another.',
+      note: 'Shotbook marks the holes, but it misses some, even on good photos. So go through your shots one by one. Rest your finger on a hole to see it larger; that also sets a new mark right beside another.',
       pictures: [{ name: 'missed' }],
     },
     {
