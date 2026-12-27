@@ -228,30 +228,24 @@ function CountText({ p, group, unsure }: Pick<CheckPhotoProps, 'p' | 'group'> & 
   const n = counted(marking.marks).length
   const misses = missesOf(p, group)
   const missing = missingShots(p, group)
-  const marked = t('photo.marked', { n })
   let next = missing > 0 ? t('photo.tapOthers', { n: missing }) : ''
   if (unsure > 0) next = t('photo.count.unsure', { n: unsure })
   const isGiven = shots !== undefined && !marking.ofShots
-  const over = isGiven && misses > 0 ? n + misses - shots : 0
-  const overText = () =>
-    t('photo.overMisses', {
-      marked: n,
-      n: misses,
-      shots: t('count.shots', { n: shots ?? 0 }),
-      over: t('score.tooMany', { n: over }),
-    })
+  const over = isGiven ? n + misses - shots : 0
+  const overText = () => {
+    const all = { shots: t('count.shots', { n: shots ?? 0 }), over: t('score.tooMany', { n: over }) }
+    return misses > 0 ? t('photo.overMisses', { marked: n, n: misses, ...all }) : t('photo.overCount', { n, ...all })
+  }
   // one button in one place, before and after the number is given: the focus comes back to it
   return (
     <>
       {!isGiven && (
         <>
-          <b>{marked}</b> {next}{' '}
+          <b>{t('photo.marked', { n })}</b> {next}{' '}
         </>
       )}
       {!marking.ofShots && (
-        <ShotCount p={p}>
-          {over > 0 ? overText() : isGiven && (shots < n ? marked : t('photo.markedOf', { n, all: shots }))}
-        </ShotCount>
+        <ShotCount p={p}>{over > 0 ? overText() : isGiven && t('photo.markedOf', { n, all: shots })}</ShotCount>
       )}
       {isGiven && ` ${next}`}
       {misses > 0 && over <= 0 && ` ${t('shots.misses', { n: misses })}.`}
@@ -288,7 +282,7 @@ function StatusLine(props: Pick<CheckPhotoProps, 'p' | 'group'> & { editing: Edi
   const { marks } = p.marking
   const i = marks.findIndex((m) => m.id === selected)
   const ids = marks.filter((m) => m.look === 'unsure').map((m) => m.id)
-  const plain = i >= 0 ? t('photo.moveMark', { n: i + 1 }) : t(photoLabels[mode])
+  const plain = i >= 0 ? t(mode === 'move' ? 'photo.moveMark' : 'photo.dragMark', { n: i + 1 }) : t(photoLabels[mode])
   const rests = i < 0 && mode === 'add'
   // without a mark too, as the number may fill them up
   const counts = rests && (marks.length > 0 || !p.marking.ofShots)

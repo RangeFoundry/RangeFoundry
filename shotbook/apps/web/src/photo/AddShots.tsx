@@ -3,8 +3,9 @@ import { ActionIcon, Alert, Button, Checkbox, Group, Stack, Text } from '@mantin
 import { correctionsOf, counted, foundNothing, type PhotoShots, shotsOf, shownOf } from '@rangefoundry/photo-marks'
 import { marksOf, type Offer } from '@rangefoundry/photo-sharing'
 import type { TargetFace } from '@rangefoundry/range-catalog'
-import { LineIcon, Sheet, useText } from '@rangefoundry/range-ui'
+import { LineIcon, Sheet, unbroken, useText } from '@rangefoundry/range-ui'
 import type { OwnFace, Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { version as appVersion } from '../../package.json'
 import { useBook } from '../book.tsx'
@@ -12,6 +13,7 @@ import { sameAsBefore } from '../photo-suggestions.ts'
 import { useSetupText } from '../setup-text.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
+import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
 /** The marks past the edge of the paper or on writing off the rings, which are no shots on the target, or a miss. */
@@ -104,6 +106,8 @@ function ScaleQuestion(props: {
   group: ShotGroup
   /** The shots to save. */
   n: number
+  /** The words of the button that asked, where a yes leaves marks out or shots lack one. */
+  short: string | undefined
   /** What a yes confirms with the face, as it was for the target before. */
   same: Setup | undefined
   opened: boolean
@@ -111,7 +115,7 @@ function ScaleQuestion(props: {
   onPickFace: (face: TargetFace) => void
   onClose: () => void
 }): ReactElement {
-  const { p, session, group, n, same, opened, onYes, onPickFace, onClose } = props
+  const { p, session, group, n, short, same, opened, onYes, onPickFace, onClose } = props
   const t = useText()
   const textOf = useSetupText()
   const faces = useTwoFaces(p.scale, group)
@@ -129,6 +133,7 @@ function ScaleQuestion(props: {
         <Text>
           {scaleText(p.scale, t)} {t('photo.ask.size')}
         </Text>
+        {short && <Text fw={700}>{short}</Text>}
         {faces ? (
           <TakeFace p={p} faces={faces} onPick={onPickFace} onDone={onClose} />
         ) : (
@@ -214,13 +219,30 @@ export interface Saving {
   ready: boolean
   /** They are on their way to the group. */
   adding: boolean
-  /** The words of the button that saves them. */
+  /** The words of the button that saves them, with the marks it leaves out or the shots that lack one. */
   action: string
   /** What that replaces, where the group has shots or a photo. */
   warning: string | undefined
   /** Saves them, after a question where the face or the scale is a guess, or the target is the same as before. */
   ask: () => void
   question: ReactElement
+}
+
+/** The words of the button that saves `n` shots in place of those of `group`, and in them the `gap`: the marks not checked, which are left out, else the shots without a mark. */
+function saveWords(
+  p: PhotoState,
+  group: ShotGroup,
+  n: number,
+  t: Translate,
+): { action: string; gap: string | undefined } {
+  const unsure = p.marking.marks.filter((m) => m.look === 'unsure').length
+  const missing = missingShots(p, group)
+  let gap = missing > 0 ? t('score.missing', { n: missing }) : undefined
+  if (unsure > 0) gap = t('photo.unchecked', { n: unsure })
+  let action = t(gap ? 'photo.save' : 'photo.addShots', { n })
+  if (group.shots.length > 0) action = t('photo.replaceWith', { n })
+  // no line ends between the two numbers: "Save 5, 3" says something else
+  return { action: gap ? `${action}, ${unbroken(gap)}` : action, gap }
 }
 
 export function useSaving(props: {
@@ -274,11 +296,12 @@ export function useSaving(props: {
   // a miss of this photo is one of its shots
   const n = counted(p.marking.marks).length + Math.max(0, p.marking.misses)
   const old = group.shots.length
+  const { action, gap } = saveWords(p, group, n, t)
   let warning = props.hasOld ? t('photo.replacesPhoto', { group: group.name }) : undefined
   if (old > 0) warning = t('photo.replaces', { n: old, group: group.name })
   return {
     n,
-    action: t(old > 0 ? 'photo.replaceWith' : 'photo.addShots', { n }),
+    action,
     warning,
     adding,
     ready: now !== undefined && n > 0 && p.busy === undefined && !adding,
@@ -292,6 +315,7 @@ export function useSaving(props: {
         session={session}
         group={group}
         n={n}
+        short={differs ? undefined : gap && action}
         same={same}
         opened={asking}
         onYes={(confirmed) => give(true, confirmed)}

@@ -19,7 +19,8 @@ export async function pick(page: Page, file: PhotoFile): Promise<void> {
 
 export const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
 export const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
-export const add = (page: Page) => page.getByRole('button', { name: /^(Save|Replace with) \d+ shots?$/ })
+export const add = (page: Page) =>
+  page.getByRole('button', { name: /^(Save|Replace with) \d+( shots?)?(, \d+\s(unchecked|missing))?$/ })
 
 /** The open photo with what it is asked and what it goes by; the setup and the values of the group are above it. */
 export const screen = (page: Page) => page.getByRole('group', { name: 'Check the holes' })
@@ -68,7 +69,7 @@ export async function openFaces(page: Page): Promise<Locator> {
 export async function openShots(page: Page): Promise<Locator> {
   await screen(page)
     .getByRole('button', {
-      name: /^(How many shots\?|\d+ of \d+ marked\.|\d+ holes? marked\.|\d+ marked and .+ too many\.)$/,
+      name: /^(How many shots\?|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
     })
     .click()
   const sheet = page.getByRole('dialog', { name: 'How many shots?' })

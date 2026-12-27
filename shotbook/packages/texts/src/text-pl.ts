@@ -1091,6 +1091,7 @@ export const pl: Texts = {
   'photo.mark.unsure': 'Znak {n}, do sprawdzenia',
   'photo.mark.hand': 'Znak {n}, Twój',
   'photo.moveMark': 'Znak {n}: stuknij zdjęcie, żeby go przesunąć.',
+  'photo.dragMark': 'Znak {n}: przeciągnij go, żeby go przesunąć.',
   'photo.keys': 'Strzałki przechodzą od znaku do znaku. Alt i strzałka przesuwają znak, z Shift dziesięć razy dalej.',
   'photo.isHole': 'To przestrzelina',
   'photo.markAgain': 'Jeszcze jedna tutaj',
@@ -1148,6 +1149,13 @@ export const pl: Texts = {
     many: 'Zapisz {n} strzałów',
     other: 'Zapisz {n} strzału',
   },
+  'photo.save': 'Zapisz {n}',
+  'photo.unchecked': {
+    one: '{n} do sprawdzenia',
+    few: '{n} do sprawdzenia',
+    many: '{n} do sprawdzenia',
+    other: '{n} do sprawdzenia',
+  },
   'photo.addNone': 'Zapisz strzały',
   'photo.check': 'Sprawdź przestrzeliny',
   'photo.marked': {
@@ -1163,6 +1171,7 @@ export const pl: Texts = {
     many: 'Zaznaczono {marked} i {n} pudeł, {shots}: {over}.',
     other: 'Zaznaczono {marked} i {n} pudła, {shots}: {over}.',
   },
+  'photo.overCount': 'Zaznaczono {n}, {shots}: {over}?',
   'photo.tapOthers': {
     one: 'Stuknij tam, gdzie brakuje {n}.',
     few: 'Stuknij tam, gdzie brakuje {n}.',

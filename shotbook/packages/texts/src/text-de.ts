@@ -1040,6 +1040,7 @@ export const de: Texts = {
   'photo.mark.unsure': 'Markierung {n}, zu prüfen',
   'photo.mark.hand': 'Markierung {n}, von dir',
   'photo.moveMark': 'Markierung {n}: Tippe auf das Foto, um sie zu verschieben.',
+  'photo.dragMark': 'Markierung {n}: Ziehe sie, um sie zu verschieben.',
   'photo.keys':
     'Die Pfeiltasten gehen von Markierung zu Markierung. Alt und ein Pfeil verschieben eine Markierung, mit Umschalt zehnmal so weit.',
   'photo.isHole': 'Ist ein Schussloch',
@@ -1088,6 +1089,8 @@ export const de: Texts = {
   'photo.severalBulls':
     'Die Scheibe {face} hat mehrere Spiegel, und das Foto verrät nicht, welcher das ist. Die Ringe können falsch sein: Eine 10 kann als 0 zählen. Nimm ein Foto, das alle Spiegel zeigt.',
   'photo.addShots': { one: '{n} Schuss speichern', other: '{n} Schüsse speichern' },
+  'photo.save': '{n} speichern',
+  'photo.unchecked': { one: '{n} ungeprüft', other: '{n} ungeprüft' },
   'photo.addNone': 'Schüsse speichern',
   'photo.check': 'Löcher prüfen',
   'photo.marked': { one: '{n} Loch markiert.', other: '{n} Löcher markiert.' },
@@ -1096,6 +1099,7 @@ export const de: Texts = {
     one: '{marked} markiert und {n} daneben, {shots}: {over}.',
     other: '{marked} markiert und {n} daneben, {shots}: {over}.',
   },
+  'photo.overCount': '{n} markiert, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tippe, wo noch {n} fehlt.', other: 'Tippe, wo die anderen {n} sind.' },
   'photo.howMany': 'Wie viele Schüsse?',
   'photo.flag': 'prüfen',
