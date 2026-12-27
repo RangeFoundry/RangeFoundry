@@ -277,6 +277,7 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
   const undo = useUndo(stored, group.id, {
     marks: open.marks?.steps,
     update: own && updateUnsaved,
+    keepsDistance: placeIn(batchNow(), own, group.id) !== undefined,
   })
   const { change } = undo
   const edit: Change<Group> = (next, kind) => change((s) => inGroup(s, group.id, next), kind)

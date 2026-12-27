@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Good to know',
     points: [
       '**On a computer,** you can also drop the photo on the page.',
-      '**Several photos?** Choose them together. Each becomes a group of its own, in the session of the day it was taken. Say once what holds for all of them. While you check one, Shotbook searches the next; the small pictures at the top lead to each photo.',
+      '**Several photos?** Choose them together. Each becomes a group of its own, in the session of the day it was taken. Say once what holds for all of them. The small pictures at the top lead to each photo. The targets found are confirmed together, on the page of the session.',
     ],
   },
   trouble: [

@@ -59,6 +59,12 @@ it('sets what holds for several photos, but leaves a session its own discipline'
   // the next target of the session is offered the same
   expect(fresh.session).toMatchObject(setup)
   expect(fresh.isChanged).toBe(false)
+  // the discipline would hold for the targets that are there already
+  const open = session('open', { groups: [group('a')] })
+  const beside = unsavedIn(fileOf(open), 'camera', name, { setup })
+  expect(beside.session.groups[0]).toEqual(open.groups[0])
+  expect(groupOf(beside)).toMatchObject({ cartridgeId: 'c', distance: 50 })
+  expect(groupOf(beside)).not.toHaveProperty('disciplineId')
 })
 
 it('takes the group to another session with what the user set for it, and names it anew unless the user did', () => {

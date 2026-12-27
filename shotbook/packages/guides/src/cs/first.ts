@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Dobré vědět',
     points: [
       '**Na počítači** můžete fotku také přetáhnout na stránku.',
-      '**Více fotek?** Vyberte je najednou. Z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla fotka pořízena. Co platí pro všechny, zadáte jednou. Zatímco jednu kontrolujete, Shotbook už prohledává další. Malé obrázky nahoře vedou ke každé fotce.',
+      '**Více fotek?** Vyberte je najednou. Z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla fotka pořízena. Co platí pro všechny, zadáte jednou. Malé obrázky nahoře vedou ke každé fotce. Rozpoznané terče potvrdíte najednou, na stránce střelby.',
     ],
   },
   trouble: [

@@ -98,7 +98,7 @@ export type NameOf = (n: number) => string
 /** Where a photo goes: `from` is the session the user came from, `into` another one to put it in. */
 interface Goal extends Partial<Pick<Unsaved, 'from' | 'day' | 'taken' | 'at'>> {
   into?: string | undefined
-  /** What it is shot with, as far as the user has said so for several photos; a session that has a discipline keeps it. */
+  /** What it is shot with, as far as the user has said so for several photos; the discipline only in a session without targets, as it holds for all of them. */
   setup?: Setup | undefined
   /** Those of the catalogue, once they are loaded: they say which one is no longer offered. */
   disciplines?: readonly SuggestedDiscipline[] | undefined
@@ -117,7 +117,8 @@ export function unsavedIn(
   const group = withSetup(newGroup(newId(), nameOf(session.groups.length + 1)), { disciplineId: ofSession })
   const withIt = { ...session, groups: [...session.groups, group] }
   const { disciplineId, ...others } = setup
-  const said = ofSession === undefined && disciplineId !== undefined ? setup : others
+  const isFree = ofSession === undefined && session.groups.length === 0
+  const said = isFree && disciplineId !== undefined ? setup : others
   return {
     session: withNextSetup(withIt, withSetupAt(withIt, group.id, said)),
     groupId: group.id,

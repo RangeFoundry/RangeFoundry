@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Gut zu wissen',
     points: [
       '**Am Computer** kannst du das Foto auch auf die Seite ziehen.',
-      '**Mehrere Fotos?** Wähle sie zusammen aus. Aus jedem wird eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde. Was für alle gilt, sagst du einmal. Während du eines prüfst, durchsucht Shotbook schon die nächsten. Die kleinen Bilder oben führen zu jedem Foto.',
+      '**Mehrere Fotos?** Wähle sie zusammen aus. Aus jedem wird eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde. Was für alle gilt, sagst du einmal. Die kleinen Bilder oben führen zu jedem Foto. Die erkannten Scheiben bestätigst du zusammen, auf der Seite der Sitzung.',
     ],
   },
   trouble: [

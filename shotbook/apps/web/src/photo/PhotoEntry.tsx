@@ -25,7 +25,7 @@ import { CheckPhoto, type CheckPhotoProps } from './CheckPhoto.tsx'
 import { ChoosePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { silentFor } from './detector.ts'
 import { useFacePick } from './Faces.tsx'
-import { savesData } from './files.ts'
+import { hasRoom, savesData } from './files.ts'
 import { sureSize } from './HoleSize.tsx'
 import { loadSaid } from './stated.ts'
 import { bulletOf, type PhotoState, type ShotsOn, usePhoto } from './use-photo.ts'
@@ -157,7 +157,7 @@ function usePhotoOf(
   return { p, saved: faceChanged && !again ? 'photo.onlyFaceSaved' : 'photo.nothingSaved' }
 }
 
-/** Searches the other photos chosen with this one, one at a time, while the user checks it: not before what holds for all of them is said, nor with a data saver on. */
+/** Searches the other photos chosen with this one, one at a time, while the user checks it: not before what holds for all of them is said, nor with little memory or a data saver on. */
 function useAhead({ session, unsaved }: Pick<PhotoEntryProps, 'session' | 'unsaved'>, p: PhotoState): void {
   const { file } = useBook()
   const { language } = useText()
@@ -198,7 +198,7 @@ function useAhead({ session, unsaved }: Pick<PhotoEntryProps, 'session' | 'unsav
   })
   // once the open one is searched, or did not open
   const isDone = p.busy === undefined && (p.photo !== undefined || p.error !== undefined)
-  const isFree = batch?.isAsked === true && isDone && !savesData()
+  const isFree = batch?.isAsked === true && isDone && hasRoom() && !savesData()
   /** The searches one after the other, also where they begin anew. */
   const last = useRef(Promise.resolve())
   const said = batch?.setup

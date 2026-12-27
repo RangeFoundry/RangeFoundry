@@ -1238,4 +1238,6 @@ export const sv: Texts = {
   'photo.batch.all.text':
     'Ange en gång vad som gäller för alla dessa foton. De som redan är sparade förblir som de är.',
   'photo.batch.stop': 'Lämna fotona?',
+  'session.confirmFaces': { one: 'Bekräfta {n} tavla', other: 'Bekräfta {n} tavlor' },
+  'session.facesConfirmed': { one: '{n} tavla bekräftad.', other: '{n} tavlor bekräftade.' },
 }

@@ -1278,4 +1278,6 @@ export const fr: Texts = {
   'photo.batch.all.text':
     'Indiquez une fois ce qui vaut pour toutes ces photos. Celles déjà enregistrées restent telles quelles.',
   'photo.batch.stop': 'Quitter les photos ?',
+  'session.confirmFaces': { one: 'Confirmer {n} cible', other: 'Confirmer {n} cibles' },
+  'session.facesConfirmed': { one: '{n} cible confirmée.', other: '{n} cibles confirmées.' },
 }

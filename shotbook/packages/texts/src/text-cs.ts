@@ -1342,6 +1342,18 @@ export const cs: Texts = {
   'photo.batch.saved': 'Uloženo',
   'photo.batch.skipped': 'Přeskočeno',
   'photo.batch.all': 'Pro všechny fotky',
-  'photo.batch.all.text': 'Řekni jednou, co platí pro všechny tyto fotky. Už uložené zůstanou, jak jsou.',
+  'photo.batch.all.text': 'Řekněte jednou, co platí pro všechny tyto fotky. Už uložené zůstanou, jak jsou.',
   'photo.batch.stop': 'Opustit fotky?',
+  'session.confirmFaces': {
+    one: 'Potvrdit {n} terč',
+    few: 'Potvrdit {n} terče',
+    many: 'Potvrdit {n} terče',
+    other: 'Potvrdit {n} terčů',
+  },
+  'session.facesConfirmed': {
+    one: 'Potvrzen {n} terč.',
+    few: 'Potvrzeny {n} terče.',
+    many: 'Potvrzeno {n} terče.',
+    other: 'Potvrzeno {n} terčů.',
+  },
 }

@@ -1270,4 +1270,6 @@ export const es: Texts = {
   'photo.batch.all': 'Para todas las fotos',
   'photo.batch.all.text': 'Indica una vez lo que vale para todas estas fotos. Las ya guardadas se quedan como están.',
   'photo.batch.stop': '¿Salir de las fotos?',
+  'session.confirmFaces': { one: 'Confirmar {n} blanco', other: 'Confirmar {n} blancos' },
+  'session.facesConfirmed': { one: '{n} blanco confirmado.', other: '{n} blancos confirmados.' },
 }

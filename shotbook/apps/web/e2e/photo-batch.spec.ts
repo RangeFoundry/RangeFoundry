@@ -1,7 +1,8 @@
 /** Several photos chosen together: searched ahead, reached by their small pictures, and asked about once. */
-import { expect, type Page, test } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import type { Session } from '@rangefoundry/session-model'
-import { goTo, readQuestion, saveFile, start } from './app.ts'
+import { closeSetup, goTo, openFile, openSetup, readQuestion, saveFile, start } from './app.ts'
 import { addMarked, choose, expectAxe, leaving, marks, searched } from './photo-screen.ts'
 import { takenPhoto } from './photos.ts'
 
@@ -10,6 +11,25 @@ const at = (page: Page, n: number) => page.getByRole('heading', { name: `Photo $
 const strip = (page: Page) => page.getByRole('navigation', { name: 'Photos' }).getByRole('button')
 const states = (page: Page) => strip(page).locator('.mantine-Text-root').allTextContents()
 const saved = async (page: Page): Promise<Session[]> => JSON.parse(await saveFile(page)).sessions
+
+/** What the browser says of the memory of the device, GB. */
+const hasMemory = (page: Page, value: number | undefined) =>
+  page.addInitScript((gb) => Object.defineProperty(navigator, 'deviceMemory', { value: gb }), value)
+
+/** Opens a file with this one session. */
+async function openSession(page: Page, info: TestInfo, session: object) {
+  const path = info.outputPath('one.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions: [session] }))
+  await start(page)
+  await openFile(page, path)
+}
+const target = (n: number, own: object) => ({
+  id: `g${n}`,
+  name: `Group ${n}`,
+  aim: { x: 0, y: 0 },
+  shots: Array.from({ length: 5 }, () => ({ x: 0, y: 0 })),
+  ...own,
+})
 
 /** Notes what the page asks its photo workers for. */
 const noteRequests = (page: Page) =>
@@ -30,6 +50,7 @@ const searches = (page: Page) =>
 
 test('the other photos are searched while the first is checked, and open without another search', async ({ page }) => {
   test.slow()
+  await hasMemory(page, 8)
   await noteRequests(page)
   await start(page)
   await choose(page, [await taken(0), await taken(1), await taken(2)], true)
@@ -51,15 +72,24 @@ test('the other photos are searched while the first is checked, and open without
   expect(await searches(page)).toBe(3)
 })
 
-test('with a data saver on no photo is searched ahead', async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
-  await noteRequests(page)
-  await start(page)
-  await choose(page, [await taken(0), await taken(1)])
-  await searched(page)
-  await page.waitForTimeout(1000)
-  expect(await searches(page)).toBe(1)
-})
+for (const [name, memory, saveData] of [
+  ['with a data saver on', 8, true],
+  ['with less memory', 4, false],
+  ['where the browser does not say the memory, as on an iPhone,', undefined, false],
+] as const)
+  test(`${name} no photo is searched ahead`, async ({ page }) => {
+    await hasMemory(page, memory)
+    await page.addInitScript(
+      (value) => Object.defineProperty(navigator, 'connection', { value: { saveData: value } }),
+      saveData,
+    )
+    await noteRequests(page)
+    await start(page)
+    await choose(page, [await taken(0), await taken(1)])
+    await searched(page)
+    await page.waitForTimeout(1000)
+    expect(await searches(page)).toBe(1)
+  })
 
 test('a small picture leads to its photo, a saved one to its group, and the way back asks for those not checked', async ({
   page,
@@ -129,6 +159,9 @@ test('discipline, cartridge and distance are asked once and hold for all photos'
     await page.getByRole('dialog', { name: 'Distance' }).getByRole('textbox').fill(typed)
     await page.keyboard.press('Enter')
   }
+  await searched(page)
+  // it opened by itself, before the photo was there
+  await expect(sheet.locator(':focus')).toHaveCount(1)
   await readQuestion(page)
   await expectAxe(page, 'for all photos')
   await sheet.getByRole('button', { name: /^Cartridge/ }).click()
@@ -139,20 +172,63 @@ test('discipline, cartridge and distance are asked once and hold for all photos'
   await distance('50')
   await expect(sheet.getByRole('button', { name: /^Distance/ })).toContainText('50 m')
   await readQuestion(page)
-  await sheet.getByRole('button', { name: 'Done' }).click()
-  await searched(page)
+  await sheet.getByRole('button', { name: 'Done' }).press('Enter')
+  await expect(page.getByRole('button', { name: /^For all photos/ })).toBeFocused()
   // it was said for all: no question that something set for this photo is lost
   await page.getByRole('button', { name: 'Skip photo' }).click()
   for (const n of [2, 3]) {
     await expect(at(page, n)).toBeVisible()
     await searched(page)
+    if (n === 2) {
+      await openSetup(page)
+      await page
+        .getByRole('group', { name: 'Setup' })
+        .getByRole('button', { name: /^Distance/ })
+        .click()
+      await distance('25')
+      await closeSetup(page)
+    }
     await addMarked(page)
   }
   await expect(page.getByRole('heading', { name: '3 August 2025 Group 2', level: 1 })).toBeVisible()
   await goTo(page, 'Sessions')
   const [session] = await saved(page)
   expect(session?.groups.map((g) => [g.cartridgeId, g.distance])).toEqual([
-    ['22-long-rifle', 50],
+    ['22-long-rifle', 25],
     ['22-long-rifle', 50],
   ])
+  expect(session?.distance).toBe(50)
+})
+
+test('beside older targets of the session the one question leaves out the discipline, which holds for them too', async ({
+  page,
+}, info) => {
+  await openSession(page, info, { id: 's', date: '2025-08-03', groups: [target(1, {})] })
+  await choose(page, [await taken(0), await taken(1)], true)
+  const sheet = page.getByRole('dialog', { name: 'For all photos' })
+  await expect(sheet.getByRole('button', { name: /^Cartridge/ })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /^Discipline/ })).toHaveCount(0)
+})
+
+test('the faces found on several photos are confirmed at once, with an Undo', async ({ page }, info) => {
+  const [precision, rapid] = ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fire-pistol']
+  const own = { disciplineId: 'dsb-25m-grosskaliber-38', cartridgeId: '38-special', distance: 25 }
+  const found = [precision, rapid, precision].map((id, i) => target(i + 1, { ...own, suggestedFaceId: id }))
+  // not of the discipline, and one the user has cleared
+  const other = target(4, { ...own, suggestedFaceId: 'issf-10m-air-rifle' })
+  const cleared = target(5, { ...own, suggestedFaceId: precision, leftOpen: ['faceId'] })
+  await openSession(page, info, { id: 's', date: '2025-08-03', ...own, groups: [...found, other, cleared] })
+  await page.goto('./#/sessions/s')
+  const confirm = page.getByRole('button', { name: 'Confirm 3 targets' })
+  await expect(page.getByText(/^2 × .*[Pp]recision/)).toBeVisible()
+  await expect(page.getByText(/^1 × .*[Rr]apid/)).toBeVisible()
+  await expectAxe(page, 'found faces')
+  await confirm.press('Enter')
+  await expect(page.getByRole('status').getByText('3 targets confirmed.')).toBeVisible()
+  await expect(confirm).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo face' }).click()
+  await confirm.click()
+  await goTo(page, 'Sessions')
+  const [session] = await saved(page)
+  expect(session?.groups.map((g) => g.faceId)).toEqual([precision, rapid, precision, undefined, undefined])
 })

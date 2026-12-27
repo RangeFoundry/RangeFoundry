@@ -25,6 +25,7 @@ import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
 import { useTargetFaces } from '../catalog.ts'
+import { FoundFaces } from '../FoundFaces.tsx'
 import { GroupNav } from '../GroupNav.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
@@ -299,6 +300,7 @@ function SessionScreen(): ReactElement {
         <Stack className="session-groups" gap="sm">
           {/* a key: the offer of a discipline is for this session */}
           <Result key={session.id} session={session} />
+          <FoundFaces session={session} />
           <Title order={2} size="h4">
             {t('session.groups')}
           </Title>

@@ -23,6 +23,8 @@ addEnglish(enBatch)
 /** What the user says once; the face is the one each photo shows. */
 const keys = ['disciplineId', 'cartridgeId', 'distance'] as const satisfies readonly SetupKey[]
 
+const rowId = 'batch-setup'
+
 /** Sets `said` for all photos not saved yet: on the open one now, on the others when they open. No step of Undo, which would take it back on one alone. */
 function sayForAll(said: Setup): void {
   const [batch, own] = [batchNow(), unsavedNow()]
@@ -52,16 +54,24 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
   const parts = { session: all, suggested: offered(suggested, { leftOpen: isSaid }), from, change }
   const close = () => {
     setOpen(false)
+    // it opened by itself: there is nowhere to go back to
+    if (!batch.isAsked) document.getElementById(rowId)?.focus()
     setBatch({ ...batch, isAsked: true })
   }
   return (
     <>
-      <ValueButton label={t('photo.batch.all')} value={textOf(setup) || undefined} onClick={() => setOpen(true)} />
+      <ValueButton
+        id={rowId}
+        label={t('photo.batch.all')}
+        value={textOf(setup) || undefined}
+        onClick={() => setOpen(true)}
+      />
       <Sheet title={t('photo.batch.all')} opened={open} onClose={close}>
         <Stack gap="sm">
           <Text size="sm">{t('photo.batch.all.text')}</Text>
           <SimpleGrid cols={1} spacing={4}>
-            <SessionDiscipline {...parts} />
+            {/* it holds for the whole session: with other targets in it, that is where it is changed */}
+            {session.groups.length === 1 && <SessionDiscipline {...parts} />}
             <SessionDistance {...parts} />
             <SetupBar {...parts} column />
           </SimpleGrid>

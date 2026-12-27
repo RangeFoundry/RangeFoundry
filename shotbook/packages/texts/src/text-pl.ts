@@ -1370,4 +1370,16 @@ export const pl: Texts = {
   'photo.batch.all': 'Dla wszystkich zdjęć',
   'photo.batch.all.text': 'Podaj raz, co dotyczy wszystkich tych zdjęć. Już zapisane pozostaną bez zmian.',
   'photo.batch.stop': 'Opuścić zdjęcia?',
+  'session.confirmFaces': {
+    one: 'Potwierdź {n} tarczę',
+    few: 'Potwierdź {n} tarcze',
+    many: 'Potwierdź {n} tarcz',
+    other: 'Potwierdź {n} tarczy',
+  },
+  'session.facesConfirmed': {
+    one: 'Potwierdzono {n} tarczę.',
+    few: 'Potwierdzono {n} tarcze.',
+    many: 'Potwierdzono {n} tarcz.',
+    other: 'Potwierdzono {n} tarczy.',
+  },
 }
