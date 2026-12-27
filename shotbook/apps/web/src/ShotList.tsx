@@ -1,8 +1,9 @@
 /** The shots of a group in a table, and a sheet that adds one by its X and Y. */
 import { ActionIcon, Button, Group, Text } from '@mantine/core'
+import { findById } from '@rangefoundry/range-catalog'
 import { LineIcon, ringTexts, Sheet, ShotForm, ShotTable, useText } from '@rangefoundry/range-ui'
 import { type Shot, shotFaceId, withMisses } from '@rangefoundry/session-model'
-import { canScore } from '@rangefoundry/session-stats'
+import { canScore, scoreOf } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { useBlocker } from '@tanstack/react-router'
 import { type ReactElement, useRef, useState } from 'react'
@@ -101,15 +102,21 @@ const missed = (n: number, t: Translate) => ({
 
 /** A row lights its shot up on the target. */
 export function ShotList(
-  props: Pick<TargetPanelProps, 'group' | 'edit' | 'scores' | 'countsTenths' | 'selected' | 'onSelectShot'> & {
+  props: Pick<
+    TargetPanelProps,
+    'group' | 'edit' | 'photo' | 'scores' | 'countsTenths' | 'selected' | 'onSelectShot'
+  > & {
     /** The shot whose sheet is open; the target opens one too. */
     picking: ReturnType<typeof usePicked<Shot>>
   },
 ): ReactElement {
-  const { group, scores, countsTenths, edit, picking, selected, onSelectShot } = props
+  const { group, photo, scores, countsTenths, edit, picking, selected, onSelectShot } = props
   const t = useText()
   const { display } = useSettings()
-  const { faces } = useScoring()
+  const scoring = useScoring()
+  const { faces, cartridges = [] } = scoring
+  const scored = scoreOf(group, scoring)
+  const bullet = findById(cartridges, group.cartridgeId ?? '')?.bulletDiameter
   return (
     <EntryList
       title={t('shots.title')}
@@ -130,6 +137,9 @@ export function ShotList(
           face={faceOf(shotFaceId(group), faces)}
           scores={scores}
           countsTenths={countsTenths}
+          photo={photo}
+          // 0 where the middle of the hole counts
+          hole={(scored && !('issue' in scored) && scored.hole) || (bullet && bullet.value / 1000)}
           onEdit={(index) => picking.pick(index)}
           onFlyer={(index, flyer) =>
             edit((g) => ({ ...g, shots: g.shots.map((s, i) => (i === index ? withFlyer(s, flyer) : s)) }))

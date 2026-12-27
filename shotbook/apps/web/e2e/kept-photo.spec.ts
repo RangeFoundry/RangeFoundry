@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
+import sharp from 'sharp'
 import {
   acceptLosses,
   chooseTool,
@@ -31,7 +32,16 @@ import {
   velocitiesRow,
 } from './app.ts'
 import { addMarked, searching, tap } from './photo-screen.ts'
-import { airRiflePhoto, coinPhoto, facePhoto, onPhoto, type PhotoFile, pistolPhoto, tiltedPhoto } from './photos.ts'
+import {
+  airRiflePhoto,
+  coinPhoto,
+  facePhoto,
+  lightCentrePhoto,
+  onPhoto,
+  type PhotoFile,
+  pistolPhoto,
+  tiltedPhoto,
+} from './photos.ts'
 
 const label = (page: Page, name: string) =>
   page.locator('label').filter({ hasText: new RegExp(`^${name}$`), visible: true })
@@ -260,6 +270,7 @@ test('a group opens on its photo, and on the drawing in the same size while the 
   await expect(behind(page)).toBeVisible()
   await settled(page)
   await expect(picture(page)).toBeHidden()
+  await expect(page.locator('.shot-cut')).toHaveCount(0)
   await expect(target(page).locator('ellipse').first()).toBeVisible()
   expect(await size()).toEqual(before)
   if (phone)
@@ -274,6 +285,65 @@ test('a group opens on its photo, and on the drawing in the same size while the 
   await expect(shots(page)).toHaveCount(7)
   await removePhoto(page)
   await expect(picture(page)).toHaveCount(0)
+})
+
+test('each shot of the list shows its own place on the photo, also once it moved, and a group without a photo none', async ({
+  page,
+}, info) => {
+  const file = JSON.parse(readFileSync(fixture, 'utf8'))
+  // here the middle of the hole counts, not its edge
+  const byMiddle = { faceId: 'bds-z9-25m-kurzwaffe', disciplineId: 'bdmp-pfg-1', distance: 25 }
+  Object.assign(file.sessions[0].groups[1], byMiddle)
+  const path = info.outputPath('two-groups.shotbook.json')
+  writeFileSync(path, JSON.stringify(file))
+  await start(page)
+  await openOldFile(page, path)
+  await openGroup(page)
+  const list = page.getByRole('region', { name: 'Shots', exact: true })
+  const cuts = list.locator('.shot-cut')
+  await expect(list.getByRole('row')).toHaveCount(6)
+  await expect(cuts).toHaveCount(0)
+
+  await choosePhoto(page, await facePhoto())
+  await page.getByRole('button', { name: /^Replace with 6 shots$/ }).click()
+  await expect(cuts).toHaveCount(6)
+  /** How light the middle of each picture is: the holes are light and lie on black. */
+  const middles = async () => {
+    const all: number[] = []
+    for (const cut of await cuts.all()) {
+      await expect(cut).toBeVisible()
+      const { data, info: size } = await sharp(await cut.screenshot())
+        .greyscale()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      all.push(data[(Math.floor(size.height / 2) * size.width + Math.floor(size.width / 2)) * size.channels] ?? 0)
+    }
+    return all
+  }
+  for (const light of await middles()) expect(light).toBeGreaterThan(170)
+  await list.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: info.outputPath('cuts.png') })
+
+  await shots(page).first().focus()
+  await chooseTool(page, 'Move')
+  // 10 mm to the side, off its hole
+  for (let n = 0; n < 10; n++) await shots(page).first().press('Alt+Shift+ArrowRight')
+  const [moved, ...others] = await middles()
+  expect(moved).toBeLessThan(90)
+  for (const light of others) expect(light).toBeGreaterThan(170)
+
+  await removePhoto(page)
+  await expect(cuts).toHaveCount(0)
+
+  await goToGroup(page, 'Group 2')
+  await choosePhoto(page, await lightCentrePhoto())
+  await page.getByRole('button', { name: /^All \d are holes$/ }).click()
+  await page.getByRole('button', { name: 'The scale is right' }).click()
+  await page.getByRole('button', { name: /^Replace with 9 shots$/ }).click()
+  await page.getByRole('button', { name: 'Show all 9' }).click()
+  await expect(cuts).toHaveCount(9)
+  // grey holes on a face that is black and white
+  for (const light of await middles()) expect(Math.abs(light - 110)).toBeLessThan(30)
 })
 
 test('the drawing chosen last opens each group, until the photo is chosen again', async ({ page }) => {
@@ -1102,7 +1172,7 @@ test.describe('in German', () => {
       ['drawn', 'Gezeichnete Scheibe'],
     ] as const) {
       await label(page, way).click()
-      await expect(page.locator('svg image')).toHaveCount(name === 'photo' ? 1 : 0)
+      await expect(page.locator('.group-target svg image')).toHaveCount(name === 'photo' ? 1 : 0)
       await settled(page)
       await page.screenshot({ path: info.outputPath(`${name}-de.png`) })
     }
