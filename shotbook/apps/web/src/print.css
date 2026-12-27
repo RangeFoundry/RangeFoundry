@@ -265,6 +265,8 @@
   }
 
   .print-scores :is(td, th):first-child {
+    /* a long name of a face, which spans two columns, would take it from the names of the groups */
+    min-width: 19mm;
     white-space: normal;
   }
 
