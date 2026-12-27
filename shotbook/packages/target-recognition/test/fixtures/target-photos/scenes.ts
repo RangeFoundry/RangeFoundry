@@ -37,7 +37,7 @@ const NIGHT_RIM: Rgb = [76, 74, 72]
 /** The black of a face in a photo exposed for its light paper, and the faint rim of a hole in it. */
 const DEEP: Rgb = [15, 15, 16]
 const DEEP_HOLE: Rgb = [9, 9, 10]
-const DEEP_RIM: Rgb = [36, 35, 34]
+const DEEP_RIM: Rgb = [40, 39, 38]
 
 export const scenes: Scene[] = [
   {
@@ -253,6 +253,8 @@ function sceneAt(s: Scene, x: number, y: number, phase: number[]): Rgb {
     const edge =
       rv * (1 + 0.06 * Math.sin(5 * a + defined(phase[2 * i])) + 0.03 * Math.sin(11 * a + defined(phase[2 * i + 1])))
     const color = holeColorAt(s, d, edge, rv)
+    // on the paper the rim is as light as that
+    if (color === DEEP_RIM && faceAt(s, x, y) !== DEEP) return PAPER
     if (color) return color
   }
   return faceAt(s, x, y)

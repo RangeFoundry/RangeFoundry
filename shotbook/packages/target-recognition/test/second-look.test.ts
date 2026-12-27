@@ -26,17 +26,17 @@ async function open(file: 'phone-black.jpg' | 'phone-night.jpg') {
   return { image, pxPerM, holeDiameter: visibleDiameterPx / pxPerM, holes }
 }
 
-/** The app's search at the size of the holes on the photo, in px. */
+/** The app's search with no bullet stated, in px. */
 async function searched(file: Parameters<typeof open>[0]) {
   const { image, pxPerM, holeDiameter, holes } = await open(file)
   const target = { toTarget: [1, 0, 0, 0, 1, 0, 0, 0, 1] as const, pxPerM }
-  const { marks, missed } = await detectHoles(image, target, { holeDiameter, exact: true, model: { manifest, run } })
+  const { marks, missed } = await detectHoles(image, target, { model: { manifest, run } })
   const { matched, false: wrong } = matchHoles(marks, holes, holeDiameter * pxPerM)
   return { matched, wrong, sure: marks.filter((m) => m.sure).length, missed: missed.length }
 }
 
 it('adds the holes with only a faint rim on very dark black, to check, and marks ordinary black as before', async () => {
-  // three holes on the paper, eight on the black; two of these were only likely missed ones before
+  // three holes on the paper, eight on the black; seven of these were only likely missed ones before
   expect(await searched('phone-black.jpg')).toEqual({ matched: 11, wrong: 0, sure: 3, missed: 0 })
   expect(await searched('phone-night.jpg')).toEqual({ matched: 10, wrong: 0, sure: 10, missed: 0 })
 })
