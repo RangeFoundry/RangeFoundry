@@ -753,10 +753,10 @@ export const en = {
   'photo.size.guess': 'This size rests on a guessed scale.',
   'photo.shots': 'Shots on this target',
   'photo.leftOut': {
-    one: '{n} mark outside the rings is left out.',
-    other: '{n} marks outside the rings are left out.',
+    one: '{n} outside the rings left out',
+    other: '{n} outside the rings left out',
   },
-  'photo.showLeftOut': 'Show to check',
+  'photo.showLeftOut': 'Show',
   'photo.allHoles': 'All {n} are holes',
   'photo.getsFace':
     'Positions count from the centre of the {face} on the photo, which is suggested as the group’s face.',

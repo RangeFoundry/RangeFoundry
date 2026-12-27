@@ -26,13 +26,15 @@ export interface FoundMark extends Point {
   /** 0 to 1. */
   confidence: number
   sure: boolean
+  /** Left out, as it lies off the rings, but as clear as a shot that missed them. */
+  clearMiss?: true
 }
 
 export interface FoundMarks {
   marks: FoundMark[]
   /** Where the hole model most likely missed a hole, the likeliest first. */
   missed: FoundMark[]
-  /** What was left out of the marks and of `missed`, as it lies past the edge of the paper or, not clear, off the rings. */
+  /** What was left out of the marks and of `missed`, as it lies past the edge of the paper or off the rings. */
   beside: Pick<FoundMarks, 'marks' | 'missed'>
 }
 

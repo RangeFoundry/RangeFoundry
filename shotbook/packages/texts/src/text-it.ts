@@ -1125,10 +1125,10 @@ export const it: Texts = {
   'photo.size.guess': 'Questa misura si basa su una scala stimata.',
   'photo.shots': 'Colpi su questo bersaglio',
   'photo.leftOut': {
-    one: '{n} segno fuori dagli anelli è escluso.',
-    other: '{n} segni fuori dagli anelli sono esclusi.',
+    one: '{n} fuori dagli anelli, escluso',
+    other: '{n} fuori dagli anelli, esclusi',
   },
-  'photo.showLeftOut': 'Mostra da controllare',
+  'photo.showLeftOut': 'Mostra',
   'photo.allHoles': 'Tutti e {n} sono fori',
   'photo.getsFace':
     'Le posizioni partono dal centro del bersaglio {face} nella foto, che viene suggerito per la rosata.',

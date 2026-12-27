@@ -18,21 +18,6 @@ import { sizeFound } from './HoleSize.tsx'
 import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
-/** The marks past the edge of the paper or on writing off the rings, which are no shots on the target, or a miss. */
-export function LeftOut({ p }: { p: PhotoState }): ReactElement | null {
-  const t = useText()
-  const n = p.marking.beside.length
-  if (n === 0) return null
-  return (
-    <Group gap="xs">
-      <Text size="sm">{t('photo.leftOut', { n })}</Text>
-      <Button variant="default" onClick={() => p.edit({ do: 'show-beside' })}>
-        {t('photo.showLeftOut')}
-      </Button>
-    </Group>
-  )
-}
-
 /** Asks for the point of aim, from which the positions count where the photo shows no face. */
 export function SetAim({ p, onSetAim }: { p: PhotoState; onSetAim: () => void }): ReactElement | null {
   const t = useText()
@@ -95,7 +80,14 @@ export function SaveShots(props: {
     <Group className="action-bar photo-check-bar" gap="xs">
       {props.needs}
       {/* one button for all steps: the second tap of a double tap on an answer must not save */}
-      <Button data-once className="photo-check-save" flex={3} disabled={disabled ?? false} onClick={onClick}>
+      <Button
+        data-once
+        className="photo-check-save"
+        flex={3}
+        disabled={disabled ?? false}
+        aria-describedby={props.first ? undefined : 'photo-check-confirms'}
+        onClick={onClick}
+      >
         {words}
       </Button>
       {props.onSkip && (

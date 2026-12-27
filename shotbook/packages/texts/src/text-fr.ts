@@ -1136,10 +1136,10 @@ export const fr: Texts = {
   'photo.size.guess': 'Cette taille repose sur une échelle estimée.',
   'photo.shots': 'Coups sur cette cible',
   'photo.leftOut': {
-    one: '{n} repère hors des zones est laissé de côté.',
-    other: '{n} repères hors des zones sont laissés de côté.',
+    one: '{n} hors des zones, laissé de côté',
+    other: '{n} hors des zones, laissés de côté',
   },
-  'photo.showLeftOut': 'Afficher pour vérifier',
+  'photo.showLeftOut': 'Afficher',
   'photo.allHoles': 'Les {n} sont des impacts',
   'photo.getsFace': 'Les positions partent du centre de la cible {face} sur la photo, suggérée pour le groupement.',
   'photo.asksFace':

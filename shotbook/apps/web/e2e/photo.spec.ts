@@ -661,11 +661,11 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   const note = page.getByText('The holes look smaller than 9 mm Luger, about 4.5 mm.', { exact: true })
   await expect(scaleRow(page)).toContainText('check')
   for (const p of pistolSheet.shots) expect(await marksAt(page, p)).toEqual(['found'])
-  // the pin, the miss and the dot in the middle are left to check
+  // the dot in the middle is left to check
   await answer(page).click()
-  await expect(add(page)).toHaveText('Save 6, 2 unchecked')
+  await expect(add(page)).toHaveText(/^(Right, save|Save) 6 shots$/)
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(add(page)).toHaveText('Save 5, 3 unchecked')
+  await expect(add(page)).toHaveText('Save 5, 1 unchecked')
 
   // about that size first, all others below; closing it changes nothing
   await openScale(page)
@@ -733,7 +733,7 @@ for (const [faceId, scale, note] of [
     if (note) await expect(looksLike(page)).toHaveText('The holes look larger than 4,6 X 30, about 8 mm.')
   })
 
-test('marks off the rings are asked about last and alone, and one counts only once it is tapped; a double tap on the answer saves nothing', async ({
+test('marks off the rings are asked about once shown, last and alone, and one counts only once it is tapped; a double tap on the answer saves nothing', async ({
   page,
 }, info) => {
   await openPistol(page, info.outputPath('answer.shotbook.json'), '9-mm-luger')
@@ -745,13 +745,17 @@ test('marks off the rings are asked about last and alone, and one counts only on
   await holes.click()
   await expect(answer(page)).toHaveText('It is a hole')
   await answer(page).dblclick()
-  await expect(holes).toHaveCount(2)
+  await expect(holes).toHaveCount(0)
+  // a press at once would be the second of a double tap
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: '7 outside the rings left out · Show' }).click()
+  await expect(holes).toHaveCount(4)
   for (const hole of await holes.all()) await expect(hole).not.toBeChecked()
   await expect(answer(page)).toHaveText('None is a hole')
-  await expect(add(page)).toHaveText('Save 6, 2 unchecked')
+  await expect(add(page)).toHaveText('Save 6, 7 unchecked')
   await expectAxe(page, 'marks off the rings')
   await holes.first().click()
-  await expect(answer(page)).toHaveText('1 is a hole, 1 not')
+  await expect(answer(page)).toHaveText('1 is a hole, 3 not')
   // another photo starts with none tapped, though its marks have the same ids
   await page.getByRole('button', { name: 'Change photo' }).click()
   const chooser = page.waitForEvent('filechooser')
@@ -761,9 +765,15 @@ test('marks off the rings are asked about last and alone, and one counts only on
   await searched(page)
   await expect(holes).toHaveCount(1)
   await answer(page).click()
-  await expect(holes).toHaveCount(2)
+  await expect(holes).toHaveCount(0)
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: '7 outside the rings left out · Show' }).click()
+  await expect(holes).toHaveCount(4)
   await expect(answer(page)).toHaveText('None is a hole')
   await holes.first().click()
+  await answer(page).click()
+  await expect(holes).toHaveCount(3)
+  await page.waitForTimeout(600)
   await answer(page).click()
   await expect(holes).toHaveCount(0)
   await expect(marks(page)).toHaveCount(7)
@@ -772,38 +782,45 @@ test('marks off the rings are asked about last and alone, and one counts only on
 
 test('marks beside the paper are told, and a tap shows them to check', async ({ page }, info) => {
   await openPistol(page, info.outputPath('beside.shotbook.json'), '4-6-x-30')
-  const line = page.getByText('5 marks outside the rings are left out.')
-  await expect(line).toBeVisible()
-  await page.getByRole('button', { name: 'Show to check' }).click()
+  const line = page.getByRole('button', { name: '7 outside the rings left out · Show' })
+  // also on a phone, above the bar that saves
+  await expect(line).toBeInViewport({ ratio: 1 })
+  await line.click()
   await expect(page.getByText(/ outside the rings /)).toHaveCount(0)
-  for (const p of pistolSheet.backstop) await expect.poll(() => marksAt(page, p)).toEqual(['to check'])
+  const out = [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss]
+  for (const p of out) await expect.poll(() => marksAt(page, p)).toEqual(['to check'])
   await expect(add(page)).toHaveText(/^Save 5, \d+\sunchecked$/)
   await expectAxe(page, 'marks beside the paper')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(line).toBeVisible()
-  for (const p of pistolSheet.backstop) expect(await marksAt(page, p)).toEqual([])
+  for (const p of out) expect(await marksAt(page, p)).toEqual([])
 })
 
-test('only holes on the target count: none in the backstop, and a pin or a miss on the paper when confirmed', async ({
+test('only holes on the target count: none in the backstop, and a miss on the paper when shown and confirmed', async ({
   page,
 }, info) => {
   // the list has no air pistol pellet: this bullet is 4.65 mm wide
   await openPistol(page, info.outputPath('pellet.shotbook.json'), '4-6-x-30')
   await expect(scaleRow(page)).not.toContainText('check')
-  for (const p of pistolSheet.backstop) expect(await marksAt(page, p)).toEqual([])
-  expect(await marksAt(page, pistolSheet.pin)).toEqual(['to check'])
-  expect(await marksAt(page, pistolSheet.miss)).toEqual(['to check'])
+  const out = [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss]
+  for (const p of out) expect(await marksAt(page, p)).toEqual([])
   const before = Number((await add(page).textContent())?.match(/\d+/)?.[0])
+  // a tap still adds one in the backstop, which is then not shown a second time
+  await tap(page, onPistolPhoto(pistolSheet.backstop[0]))
+  await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 1}\\b`))
+  await page.getByRole('button', { name: /^6 outside the rings left out/ }).click()
+  // a press at once would be the second of a double tap
+  await page.waitForTimeout(600)
+  await expect.poll(() => marksAt(page, pistolSheet.miss)).toEqual(['to check'])
+  expect(await marksAt(page, pistolSheet.backstop[0])).toEqual(['by you'])
   // by key: the buttons on the photo are over it
   const at = onPistolPhoto(pistolSheet.miss)
   const all = await placesOf(marks(page))
   const miss = all.findIndex((m) => Math.hypot(m.x - at.x * 1200, m.y - at.y * 900) < 3 * 4.5)
   await marks(page).nth(miss).press('Enter')
   await page.getByRole('button', { name: 'It is a hole', exact: true }).click()
-  await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 1}\\b`))
-  // a tap still adds one in the backstop
-  await tap(page, onPistolPhoto(pistolSheet.backstop[0]))
   await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 2}\\b`))
+  await page.waitForTimeout(600)
   // more shots than holes: the search still offers none beside the paper, but tells them
   await giveShots(page, 30)
   await searchAgain(page)

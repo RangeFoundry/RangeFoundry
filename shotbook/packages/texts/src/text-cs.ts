@@ -1200,12 +1200,12 @@ export const cs: Texts = {
   'photo.size.guess': 'Tato velikost vychází z odhadnutého měřítka.',
   'photo.shots': 'Rány na tomto terči',
   'photo.leftOut': {
-    one: '{n} značka mimo kruhy je vynechaná.',
-    few: '{n} značky mimo kruhy jsou vynechané.',
-    many: '{n} značky mimo kruhy je vynecháno.',
-    other: '{n} značek mimo kruhy je vynecháno.',
+    one: '{n} mimo kruhy vynechaná',
+    few: '{n} mimo kruhy vynechané',
+    many: '{n} mimo kruhy vynecháno',
+    other: '{n} mimo kruhy vynecháno',
   },
-  'photo.showLeftOut': 'Ukázat ke kontrole',
+  'photo.showLeftOut': 'Ukázat',
   'photo.allHoles': 'Všechny jsou zásahy ({n})',
   'photo.getsFace': 'Polohy se počítají od středu terče {face} na fotce. Ten se navrhuje jako terč skupiny.',
   'photo.asksFace':

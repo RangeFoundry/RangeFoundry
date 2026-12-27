@@ -1,6 +1,6 @@
 /** The panel under the photo, with one thing at a time: the mark selected, then the marks to check, then the shots without one and what is saved with them. */
 import { Box, Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
-import { counted, foundNothing, type HoleMark, isOffRings, placer } from '@rangefoundry/photo-marks'
+import { counted, foundNothing, type HoleMark, isOffRings, leftOutOf, placer } from '@rangefoundry/photo-marks'
 import { colon, ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
 import { type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
 import { canScore } from '@rangefoundry/session-stats'
@@ -124,6 +124,26 @@ type Answer = ReturnType<typeof useAnswer>
 /** A photo px as a mm of the target. */
 const mm = (px: number) => si<'length'>(px / 1000)
 
+/** The marks past the edge of the paper or off the rings, which are no shots on the target, or a miss: a tap brings them to check. */
+function LeftOut({ p }: Pick<PanelProps, 'p'>): ReactElement | null {
+  const t = useText()
+  const n = leftOutOf(p.marking).length
+  if (n === 0) return null
+  return (
+    <Button
+      data-once
+      className="photo-check-left-out"
+      variant="subtle"
+      px={0}
+      fz="sm"
+      fw={400}
+      onClick={() => p.edit({ do: 'show-beside' })}
+    >
+      {t('photo.leftOut', { n })} · {t('photo.showLeftOut')}
+    </Button>
+  )
+}
+
 /** The marks to check, enlarged: a tap crosses one out, or takes it back. */
 function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Answer }): ReactElement {
   const t = useText()
@@ -136,6 +156,7 @@ function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Ans
         <CountText p={p} group={group} /> {n > marks.length && `${t('photo.count.unsure', { n })}. `}
         {t(areOff ? 'photo.areHolesBeside' : 'photo.areHoles', { n: marks.length })}
       </Text>
+      <LeftOut p={p} />
       <Group gap={6} align="center">
         {marks.map((m) => (
           <UnstyledButton
@@ -267,7 +288,8 @@ function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): R
   const isNew = setupKeys.some((key) => confirms[key] !== undefined)
   return (
     <Group className="photo-check-values" gap="xs" justify="space-between">
-      <Box flex="1 1 9rem" miw={0}>
+      {/* read with the button that saves */}
+      <Box id="photo-check-confirms" flex="1 1 9rem" miw={0}>
         <Text size="sm" c="dimmed" lh={1.3}>
           {isNew ? t('photo.confirms') : t('setup.label')}
         </Text>
@@ -319,6 +341,7 @@ function Ready({ p, group, editing, saving, isExample }: PanelProps & { isExampl
         {/* beside the photo it is in view, on a phone below; of a guess the button that saves asks */}
         {!side && !hasScale && <CheckScale className="photo-check-scale" />}
       </Group>
+      <LeftOut p={p} />
       {!isExample && saving.n > 0 && <WhatIsSaved group={group} saving={saving} />}
     </>
   )

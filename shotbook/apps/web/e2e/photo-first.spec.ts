@@ -26,6 +26,7 @@ import {
   discard as cancel,
   expectAxe,
   expectScale,
+  giveShots,
   leaving,
   pick,
   press,
@@ -635,6 +636,7 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   await page.screenshot({ path: info.outputPath('own.png') })
   // while the scale is set by hand they are not on the screen, and saving confirms none
   await expect(add(page)).toHaveText(/^Right, save /)
+  await expect(add(page)).toHaveAccessibleDescription(/9 mm Luger · 25 m/)
   await setScaleByHand(page)
   await expect(written).toHaveCount(0)
   await expect(add(page)).toHaveText(/^Save \d+ shots$/)
@@ -664,6 +666,30 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   await openValues(page)
   await expect(page.getByRole('main').getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
 })
+
+for (const isGiven of [true, false])
+  test(`one press saves with what it confirms in view, ${isGiven ? 'below the number of shots given' : 'below marks left out'}`, async ({
+    page,
+  }, info) => {
+    const photo = isGiven ? await lightCentrePhoto('issf-25m-precision-50m-pistol') : await pistolPhoto()
+    await photoIn(page, info, { cartridgeId: isGiven ? '9-mm-luger' : '4-6-x-30', distance: 25 }, photo)
+    await answerAll(page)
+    await expect(page.getByRole('button', { name: / outside the rings left out · Show$/ })).toHaveCount(isGiven ? 0 : 1)
+    await expect(add(page)).toHaveText(/^Right, save \d+ shots$/)
+    if (isGiven) await giveShots(page, Number((await add(page).textContent())?.match(/\d+/)?.[0]))
+    await expect(add(page)).toHaveText(/^Right, save \d+ shots$/)
+    await page.locator('.photo-check-values').scrollIntoViewIfNeeded()
+    // a press at once would be the second of a double tap
+    await page.waitForTimeout(600)
+    await press(page, add(page))
+    // of a guessed scale it asks first
+    if (isGiven)
+      await page
+        .getByRole('dialog', { name: /^Is this the / })
+        .getByRole('button', { name: /^Yes, / })
+        .click()
+    await expect(added(page)).toBeVisible()
+  })
 
 test('saving confirms the target and the distance written above the button, but not the distance for another target', async ({
   page,

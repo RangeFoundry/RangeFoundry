@@ -70,7 +70,7 @@ describe('detectTarget and detectHoles', async () => {
   })
 })
 
-it('finds a hole outside the fitted face, on paper the outline leaves out', async () => {
+it('finds a hole outside the fitted face, on paper the outline leaves out, and tells it as left out', async () => {
   // the paper right of 27 mm lies in shadow, so the outline ends there, with a hole at 34 mm outside the 22.75 mm face
   const { sheet: _, ...base } = photoScene(face, 'whole', 4.5)
   const edge = project(render({ ...base, holes: [] }).h, { x: 27, y: 0 }).x
@@ -82,7 +82,8 @@ it('finds a hole outside the fitted face, on paper the outline leaves out', asyn
     holeDiameter: BULLET,
     model: { manifest, run: await onnxRun(modelBytes) },
   })
-  expect(found.marks.some((m) => Math.hypot(m.x - 0.034, m.y) < BULLET / 2)).toBe(true)
+  const there = (m: { x: number; y: number }) => Math.hypot(m.x - 0.034, m.y) < BULLET / 2
+  expect([found.marks.some(there), found.beside.marks.some(there)]).toEqual([false, true])
 })
 
 it('maps px counted from the edges, as taps are, to the face centre', async () => {
@@ -158,11 +159,10 @@ describe('a photo of ten bulls of a sheet of 36, a hole in each of five', () => 
     const target = await detectTarget(hung, { faces, holeDiameter: 0.0057 })
     expect(target).toMatchObject({ source: 'detected', face: { id: 'bds-z18-pg' } })
     const model = { manifest, run: await onnxRun(modelBytes) }
-    const { marks } = await detectHoles(hung, target, { holeDiameter: 0.0057, model })
+    const { marks, beside } = await detectHoles(hung, target, { holeDiameter: 0.0057, model })
     const sure = marks.filter((m) => m.sure)
     // the model finds those in the backstop too
-    expect(marks).toHaveLength(holes.length + backstop.length)
-    expect(sure).toHaveLength(holes.length)
+    expect([marks, sure, beside.marks].map((m) => m.length)).toEqual([holes.length, holes.length, backstop.length])
     for (const shot of holes)
       expect(Math.min(...sure.map((m) => Math.hypot(m.x * 1000 - shot.x, m.y * 1000 - shot.y)))).toBeLessThan(2)
   })

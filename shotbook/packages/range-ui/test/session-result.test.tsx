@@ -2,7 +2,7 @@ import type { DisciplineResult, StageResult } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { SessionResult } from '../src/index.ts'
+import { SessionResult, tallyText } from '../src/index.ts'
 import { metric, render } from './render.tsx'
 
 const rings = (sum: number) => ({ rings: sum, tenths: undefined, countsTenths: false })
@@ -104,4 +104,13 @@ it('shows groups without a discipline by target face, with no state', () => {
   expect(shown([match(faces, { ...open, disciplineId: undefined, max: 100, cartridgeOpen: true })])).toBe(
     'Score | 90 of 100 | Face f | 45 of 50 | Face g | 45 of 50 | The cartridge is not confirmed.',
   )
+})
+
+const shots = (n: number, value: number, innerTen = false) => Array.from({ length: n }, () => ({ value, innerTen }))
+
+it('counts the inner tens apart, of few shots and of many, and not the inner ring of a face without a 10', () => {
+  const line = (...of: ReturnType<typeof shots>[]) => tallyText(of.flat(), false, metric)?.replaceAll('\u00a0', ' ')
+  expect(line(shots(2, 10, true), shots(1, 10), shots(1, 9))).toBe('10 X · 10 X · 10 · 9')
+  expect(line(shots(2, 10, true), shots(3, 10), shots(6, 9))).toBe('2×10 X · 3×10 · 6×9')
+  expect(line(shots(4, 5, true), shots(7, 5))).toBe('11×5')
 })

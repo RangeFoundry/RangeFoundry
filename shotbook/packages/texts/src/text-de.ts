@@ -1146,10 +1146,10 @@ export const de: Texts = {
   'photo.size.guess': 'Diese Größe beruht auf einem geschätzten Maßstab.',
   'photo.shots': 'Schüsse auf dieser Scheibe',
   'photo.leftOut': {
-    one: '{n} Markierung außerhalb der Ringe ist weggelassen.',
-    other: '{n} Markierungen außerhalb der Ringe sind weggelassen.',
+    one: '{n} außerhalb der Ringe weggelassen',
+    other: '{n} außerhalb der Ringe weggelassen',
   },
-  'photo.showLeftOut': 'Zum Prüfen zeigen',
+  'photo.showLeftOut': 'Zeigen',
   'photo.allHoles': 'Alle {n} sind Schusslöcher',
   'photo.getsFace':
     'Positionen zählen von der Mitte der Scheibe {face} auf dem Foto. Sie wird der Gruppe vorgeschlagen.',
