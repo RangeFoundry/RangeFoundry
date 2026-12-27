@@ -5,15 +5,16 @@ The data of Shotbook: sessions with groups, groups with shots and velocities. It
 ```js
 import { newId, newSession, shotbookFileSchema } from '@rangefoundry/session-model'
 
-shotbookFileSchema.parse({ format: 'shotbook', version: 5, sessions: [newSession(newId())] })
+shotbookFileSchema.parse({ format: 'shotbook', version: 6, sessions: [newSession(newId())] })
 ```
 
 - Values are in SI units. An edit returns a new value and leaves the old one as it was.
 - Velocities are a list of the group, not tied to its shots.
 - Cartridges, faces and disciplines are only ids, so a file reads without the catalogue.
-- `faces` of a file are the round target faces the user entered. The sizes behind an id never change: `withOwnFace` adds an edited face under a new id and retires the old one, and `withoutOwnFace` only retires it. So every group keeps its rings and its score. A new name alone keeps the id. To join two files, `withFreeFaceIds` gives a face an id of its own where the other file has other sizes under it (that of an earlier copy, where there is one), and `withFaces` offers no face that one of the two retired.
+- `faces` of a file are the round target faces the user entered. The sizes behind an id never change: `withOwnFace` adds an edited face under a new id and retires the old one, and `withoutOwnFace` only retires it. So every group keeps its rings and its score. A new name alone keeps the id. To join two files, `withFreeFaceIds` gives a face an id of its own where the other file has other sizes under it (that of an earlier copy, where there is one), and `withOwn` offers no face that one of the two retired.
+- `weapons` of a file are the user's own: a name, and optional a cartridge, a note and `click`, the angle one click of its sight moves the hits by. A change keeps the id, as no score depends on a weapon, and `withoutOwnWeapon` only retires it. A session and its groups hold one by `weaponId`; reading a file drops an id that names none of its weapons. `misses` of a group are its shots that hit no paper. `inOldestVersion` leaves out a retired weapon that nothing uses, and gives a file without weapons and misses version 5, which older apps read.
 - Statistics are never stored. The schemas refuse keys they do not know.
-- A group without a cartridge, distance or discipline has none. `suggestionsFor` proposes values from the photo, earlier groups, the only face of the discipline set on the group or its session, and older sessions, for the user to confirm.
+- A group without a cartridge, distance or discipline has none. `suggestionsFor` proposes values from the photo, the weapon set on the group, earlier groups, the only face of the discipline set on the group or its session, and older sessions, for the user to confirm.
 - Wind and light are one English text each, such as `strong from NE; gusts at the berm`. `readCondition` takes it apart. Text in another form is a note.
 - A session has one note, `notes`, for all its groups: free text. A short note in it ends at a semicolon or a line end: `addNote` and `removeNote` change one, `usedNotes` lists the user's own, those used often and lately first. Notes that groups and shots had in earlier files are dropped when read.
 - `recorded`, `undone` and `redone` keep one undo history for anything that is replaced as a whole. `changeOf` says what an edit of a group changed.

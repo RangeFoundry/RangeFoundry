@@ -11,18 +11,24 @@ import {
   type ListState,
   type RecordKind,
   RecordList,
+  RecordRows,
   useText,
 } from '@rangefoundry/range-ui'
+import { ownWeapons } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useMemo, useState } from 'react'
+import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue } from '../catalog.ts'
 import { addressOf, keepList, kindOf, kinds, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
+import { OwnWeaponSheet } from '../OwnWeaponSheet.tsx'
 import { readAddress } from '../read-address.ts'
 import { useSettings } from '../settings.tsx'
-import { PageHead, PrintButton } from '../ui.tsx'
+import { UndoNotice } from '../UndoNotice.tsx'
+import { AnchorLink, PageHead, PrintButton } from '../ui.tsx'
+import { shotsWith } from '../weapon-use.ts'
 
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
 
@@ -78,6 +84,50 @@ function Faces(): ReactElement {
   )
 }
 
+/** The user's own weapons by name: a few, so without filters. */
+function Weapons(): ReactElement {
+  const t = useText()
+  const book = useBook()
+  const cartridges = useCartridges()
+  const address = Route.useSearch()
+  const navigate = useNavigate()
+  const [adding, setAdding] = useState(false)
+  useEffect(() => keepList(address), [address])
+  const { file } = book
+  const weapons = ownWeapons(file).toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true }))
+  return (
+    <>
+      <Button className="words-wrap" variant="default" mb="md" onClick={() => setAdding(true)}>
+        {t('weapon.add')}
+      </Button>
+      {book.ready && weapons.length === 0 && <Text>{t('weapon.none')}</Text>}
+      <RecordRows
+        label={t('library.weapons')}
+        rows={weapons.map(({ id, name, cartridgeId = '' }) => ({
+          id,
+          name: (
+            <AnchorLink to="/library/weapons/$weaponId" params={{ weaponId: id }}>
+              {name}
+            </AnchorLink>
+          ),
+          facts: [
+            findById(cartridges ?? [], cartridgeId)?.name ?? cartridgeId,
+            t('count.shots', { n: shotsWith(file.sessions, id) }),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        }))}
+      />
+      <OwnWeaponSheet
+        opened={adding}
+        onClose={() => setAdding(false)}
+        onSaved={({ id }) => void navigate({ to: '/library/weapons/$weaponId', params: { weaponId: id } })}
+      />
+      <UndoNotice undo={book} />
+    </>
+  )
+}
+
 function Disciplines(): ReactElement {
   const t = useText()
   const catalogue = useCatalogue()
@@ -105,7 +155,13 @@ function Federations(): ReactElement {
   return <List of="federations" list={list} />
 }
 
-const lists = { cartridges: Cartridges, faces: Faces, disciplines: Disciplines, federations: Federations }
+const lists = {
+  cartridges: Cartridges,
+  faces: Faces,
+  weapons: Weapons,
+  disciplines: Disciplines,
+  federations: Federations,
+}
 
 function Library(): ReactElement {
   const t = useText()

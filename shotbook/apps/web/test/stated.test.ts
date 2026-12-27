@@ -39,7 +39,7 @@ it("states the group's face, else those of its discipline, else none", () => {
   expect(ids(group())).toEqual([])
 })
 
-const used = (sessions: Session[]) => usedFederations({ format: 'shotbook', version: 5, sessions }, catalog)
+const used = (sessions: Session[]) => usedFederations({ format: 'shotbook', version: 6, sessions }, catalog)
 
 it('names the federations the user shot with, the last one first', () => {
   const nra = session('2026-01-01', { groups: [group('nra-a-51')] })

@@ -14,7 +14,7 @@ export const score: Guide = {
     },
     {
       text: 'Is that what you shot? Tap {setup.useBoth}.',
-      note: 'If not, choose {setup.face} and {setup.distance} yourself. Choose your {setup.cartridge} too.',
+      note: 'If not, choose {setup.face} and {setup.distance} yourself. Choose your {setup.cartridge} too. If you like, add your {setup.weapon}: Shotbook keeps it under {nav.library}.',
       pictures: [{ name: 'offer' }],
     },
     {

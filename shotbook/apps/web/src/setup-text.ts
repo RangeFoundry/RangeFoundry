@@ -1,6 +1,7 @@
 /** A setup in words. */
 import { colon, shown, useText } from '@rangefoundry/range-ui'
 import { type Group, type Session, type Setup, setupKeys, withSetup } from '@rangefoundry/session-model'
+import { useBook } from './book.tsx'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
 import { useSettings } from './settings.tsx'
 import { useFollows, useNoSingleText } from './stages.ts'
@@ -9,9 +10,10 @@ import type { Suggested } from './suggestions.ts'
 const nameOf = (records: readonly { id: string; name: string }[] | undefined, id: string | undefined) =>
   id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
 
-/** Gives what a setup says in one line: cartridge, face, distance and discipline, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
+/** Gives what a setup says in one line: cartridge, face, distance, discipline and weapon, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
 export function useSetupText(): (setup: Setup, noFace?: string, distance?: string) => string {
   const { display } = useSettings()
+  const { weapons } = useBook().file
   const [cartridges, faces, disciplines] = [useCartridges(), useTargetFaces(), useDisciplines()]
   return (s, noFace, distance) =>
     [
@@ -19,6 +21,7 @@ export function useSetupText(): (setup: Setup, noFace?: string, distance?: strin
       nameOf(faces, s.faceId) ?? noFace,
       distance ?? (s.distance === undefined ? undefined : shown('range', display, s.distance)),
       nameOf(disciplines, s.disciplineId),
+      nameOf(weapons, s.weaponId),
     ]
       .filter(Boolean)
       .join(' · ')

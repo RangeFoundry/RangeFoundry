@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { emptyShotbookFile, type ShotbookFile } from '@rangefoundry/session-model'
+import { emptyShotbookFile, ownWeaponSchema, type ShotbookFile } from '@rangefoundry/session-model'
 import { describe, expect, it } from 'vitest'
 import { maxFileBytes, openShotbookFile, parseShotbook, ShotbookFileError, serialiseShotbook } from '../src/index.ts'
 
@@ -73,7 +73,7 @@ describe('the setup of a version 1 file', () => {
     data.sessions[1].groups.push({ ...data.sessions[1].groups[0], id: 'g2' })
     delete data.sessions[1].groups[1].distance
     second.groups[1].distance = 100
-    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 5 })
+    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 6 })
   })
 
   it('is written as the current version, so a value taken from a group does not come back from its session', () => {
@@ -127,8 +127,8 @@ it('opens a version 4 file with and without a face to confirm and values left op
   expect(() => parseShotbook(wrong)).toThrow('sessions[0].groups[0].leftOpen[0]')
 })
 
-it('opens a version 4 file unchanged as version 5', () => {
-  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 5 })
+it('opens a version 4 file unchanged as version 6', () => {
+  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 6 })
 })
 
 it('opens a file with notes of a session, a group and a shot: only that of the session stays, with all sessions, groups and shots', () => {
@@ -140,7 +140,7 @@ it('opens a file with notes of a session, a group and a shot: only that of the s
   group.notes = 'Warm barrel'
   group.shots[0].notes = 'Pulled'
   const file = parseShotbook(JSON.stringify(noted))
-  expect(file).toEqual(kept)
+  expect(file).toEqual({ ...kept, version: 6 })
   expect(JSON.parse(serialiseShotbook(file))).toEqual(kept)
 })
 
@@ -162,6 +162,54 @@ it('opens a version 5 file with own targets unchanged, and drops none when it is
   ]
   const both = { ...JSON.parse(saved('v4')), version: 5, faces }
   expect(JSON.parse(serialiseShotbook(parseShotbook(JSON.stringify(both))))).toEqual(both)
+})
+
+it('is written as version 5, byte for byte, until it holds a weapon or a miss', () => {
+  const text = `${JSON.stringify({ ...JSON.parse(saved('v4')), version: 5 }, null, 2)}\n`
+  const file = parseShotbook(text)
+  expect(serialiseShotbook(file)).toBe(text)
+  // the user took a suggested weapon away, and deleted the session it came from
+  const [session] = file.sessions
+  if (!session) throw new Error('fixture')
+  const groups = session.groups.map((g) => ({ ...g, leftOpen: [...(g.leftOpen ?? []), 'weaponId' as const] }))
+  const taken = { ...file, sessions: [{ ...session, groups }, ...file.sessions.slice(1)] }
+  expect(serialiseShotbook(taken)).toBe(text)
+  // an empty list from another program, and a deleted weapon that nothing uses
+  for (const weapons of [[], [{ id: 'a', name: 'Club rifle', retired: true as const }]])
+    expect(serialiseShotbook({ ...file, weapons })).toBe(text)
+  const missed = { ...file, sessions: [{ ...session, groups: session.groups.map((g) => ({ ...g, misses: 1 })) }] }
+  expect(JSON.parse(serialiseShotbook(missed)).version).toBe(6)
+  expect(parseShotbook(serialiseShotbook(missed))).toEqual(missed)
+})
+
+it('with weapons is written as version 6 and opens again as it was', () => {
+  const { sessions, ...rest } = parseShotbook(saved('v4'))
+  const [session] = sessions
+  if (!session) throw new Error('fixture')
+  const file: ShotbookFile = {
+    ...rest,
+    sessions: [{ ...session, weaponId: 'a', groups: session.groups.map((g) => ({ ...g, weaponId: 'b' })) }],
+    weapons: [
+      ownWeaponSchema.parse({ id: 'a', name: 'Club rifle', cartridgeId: '308-win', notes: 'Bedded', click: 0.0001 }),
+      { id: 'b', name: 'Old one', retired: true },
+    ],
+  }
+  const text = serialiseShotbook(file)
+  expect(JSON.parse(text).version).toBe(6)
+  expect(parseShotbook(text)).toEqual(file)
+  // one in the Library that nothing uses stays
+  const unused = { ...file, sessions: [], weapons: [{ id: 'c', name: 'New one' }] }
+  expect(parseShotbook(serialiseShotbook(unused))).toEqual(unused)
+})
+
+it('opens a session whose weapon is none of the file as one without a weapon', () => {
+  const { sessions, ...rest } = parseShotbook(saved('v4'))
+  const lost = sessions.map((s) => ({
+    ...s,
+    weaponId: 'nowhere',
+    groups: s.groups.map((g) => ({ ...g, weaponId: 'nowhere' })),
+  }))
+  expect(parseShotbook(JSON.stringify({ ...rest, sessions: lost }))).toEqual({ ...rest, sessions })
 })
 
 it.each([
@@ -196,8 +244,8 @@ describe('malformed files', () => {
     ['{"format":"shotbook","version":0,"sessions":[]}', noVersion],
     ['{"format":"shotbook","version":1.5,"sessions":[]}', noVersion],
     [
-      '{"format":"shotbook","version":6,"sessions":[]}',
-      'the file is version 6, newer than this app reads (5): update Shotbook',
+      '{"format":"shotbook","version":7,"sessions":[]}',
+      'the file is version 7, newer than this app reads (6): update Shotbook',
     ],
     [
       '{"format":"shotbook","version":1,"sessions":[null]}',

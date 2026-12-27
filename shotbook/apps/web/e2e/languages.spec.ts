@@ -568,6 +568,32 @@ async function otherPlaces(walk: Walk): Promise<void> {
   }
 }
 
+/** The weapons of the user's own: none yet, the form, one, its page and the question before it goes. */
+async function weapon({ page, t, check }: Walk): Promise<void> {
+  await page.goto('./#/library?kind=weapons')
+  const add = page.getByRole('button', { name: t('weapon.add') })
+  await expect(add).toBeVisible()
+  await check('weapons-none')
+  await add.click()
+  await page
+    .getByRole('dialog')
+    .getByRole('textbox', { name: t('session.name') })
+    .fill('1')
+  await check('weapon-form')
+  await page.getByRole('button', { name: t('weapon.save') }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '1', exact: true, level: 1 })).toBeVisible()
+  await check('weapon')
+  await page.getByRole('button', { name: t('delete'), exact: true }).click()
+  await check('weapon-delete')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: t('delete'), exact: true })
+    .click()
+  await expect(page.getByText(t('weapon.deleted'))).toBeVisible()
+  await check('weapon-deleted')
+}
+
 /** Every kind of list with its filters, and a page of each. */
 async function library(walk: Walk): Promise<void> {
   const { page, t, check } = walk
@@ -589,6 +615,7 @@ async function library(walk: Walk): Promise<void> {
     await expect(page.getByRole('main').getByRole('table').first()).toBeVisible()
     await check(path.replace('/', '-'))
   }
+  await weapon(walk)
   await page.goto('./#/library?kind=disciplines&cartridge=9-mm-luger&rules=check')
   await expect(page.getByRole('list').getByRole('link').last()).toBeVisible()
   await check('disciplines-of-cartridge')
