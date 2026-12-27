@@ -618,6 +618,7 @@ async function ownDiscipline({ page, t, check }: Walk): Promise<void> {
   await check('own-discipline')
   await page.getByRole('button', { name: t('delete'), exact: true }).click()
   await check('own-discipline-delete')
+  await readQuestion(page)
   await page
     .getByRole('dialog')
     .getByRole('button', { name: t('delete'), exact: true })
