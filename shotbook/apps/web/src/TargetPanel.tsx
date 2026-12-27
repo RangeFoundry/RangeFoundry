@@ -1,5 +1,5 @@
 /** The target of a group with its result: a tap picks out a shot, or with a tool adds, moves or deletes shots, or sets the aim point. */
-import { Box, Button, Group, SegmentedControl, Stack, Text } from '@mantine/core'
+import { Box, Button, Group, Popover, SegmentedControl, Stack, Text } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import {
   type EditMode,
@@ -13,16 +13,21 @@ import {
   type TargetViewProps,
   type TargetZoom,
   useText,
+  useWindow,
   WholeTargetButton,
 } from '@rangefoundry/range-ui'
-import { type Shot, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
-import type { GroupStats, RingScore } from '@rangefoundry/session-stats'
-import { type KeyboardEvent, type ReactElement, type RefObject, useRef, useState } from 'react'
+import { type Session, type Shot, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
+import { type GroupStats, type RingScore, resultKey, sessionResults } from '@rangefoundry/session-stats'
+import { type KeyboardEvent, type ReactElement, type RefObject, useEffect, useRef, useState } from 'react'
+import { useBook } from './book.tsx'
 import { useTargetFaces } from './catalog.ts'
+import { useGroupLayout } from './layout.ts'
 import type { Overlays } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { readStored, writeStored } from './stored.ts'
+import { AnchorLink } from './ui.tsx'
 import type { Change } from './undo.tsx'
 
 /** The face with `id`; undefined without one, or while the `faces` load. */
@@ -107,8 +112,56 @@ const targetLabels = {
   look: 'target.label.look',
 } as const
 
-/** Chooses what the target of a phone shows, in a sheet that leaves the target in view. */
-export function ShowOnTarget(props: { group: ShotGroup; stats: GroupStats; overlays: Overlays }): ReactElement {
+interface ShownOnTarget {
+  session: Session
+  group: ShotGroup
+  stats: GroupStats
+  overlays: Overlays
+  /** The shots have a ring score. */
+  scored: boolean
+}
+
+/** Chooses what the target shows: on a phone in a sheet, else in a box beside the target, both of which leave the target in view. */
+export const ShowOnTarget = (props: ShownOnTarget): ReactElement =>
+  useGroupLayout().side ? <InBox {...props} /> : <InSheet {...props} />
+
+function InBox(props: ShownOnTarget): ReactElement {
+  const t = useText()
+  const [opened, setOpened] = useState(false)
+  useWindow(opened, () => setOpened(false))
+  useEffect(() => {
+    // what the box lies over waits: a control half under it could not be hit
+    const under = [...document.querySelectorAll<HTMLElement>('.group-grid > :not(.group-left)')]
+    for (const e of under) e.inert = opened
+    return () => {
+      for (const e of under) e.inert = false
+    }
+  }, [opened])
+  return (
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="right-end"
+      shadow="xl"
+      trapFocus
+      returnFocus
+      // as under the sheet: a tap beside it only closes it
+      withOverlay
+      overlayProps={{ backgroundOpacity: 0 }}
+    >
+      <Popover.Target>
+        <Button fullWidth mb="xs" variant="default" onClick={() => setOpened(!opened)}>
+          {t('overlay.title')}
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown className="on-target" p="xs" aria-label={t('overlay.title')}>
+        <Overlaid {...props} />
+      </Popover.Dropdown>
+    </Popover>
+  )
+}
+
+function InSheet(props: ShownOnTarget): ReactElement {
   const t = useText()
   const [from, setFrom] = useState<number>()
   const [below, setBelow] = useState(0)
@@ -145,12 +198,36 @@ export function ShowOnTarget(props: { group: ShotGroup; stats: GroupStats; overl
   )
 }
 
+/** The way to the results of the discipline of `group`, with all its shots, once there is another session. */
+function AllResults({ session, group }: Pick<ShownOnTarget, 'session' | 'group'>): ReactElement | null {
+  const t = useText()
+  const { file } = useBook()
+  const records = useScoring()
+  if (group.disciplineId === undefined || file.sessions.length < 2) return null
+  // that of a stage has the page of the whole beside it
+  const result = sessionResults(file, session, records).results.find(
+    (r) => r.stageOf === undefined && r.groups.some((g) => g.id === group.id),
+  )
+  const key = result && resultKey(result)
+  return key === undefined ? null : (
+    <Text size="sm" className="link-line">
+      <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: key }}>
+        {t('results.over')}
+      </AnchorLink>
+    </Text>
+  )
+}
+
 /** The values that a tap draws on the target. */
-export function Overlaid(props: { group: ShotGroup; stats: GroupStats; overlays: Overlays }): ReactElement {
-  const { group, stats, overlays } = props
+function Overlaid({ session, group, stats, overlays, scored }: ShownOnTarget): ReactElement {
   const { display } = useSettings()
   const face = faceOf(shotFaceId(group), useTargetFaces())
-  return <TargetOptions {...overlays} stats={stats} display={display} sheet={hasBulls(face)} />
+  return (
+    <>
+      <TargetOptions {...overlays} {...{ stats, display, scored }} sheet={hasBulls(face)} />
+      <AllResults {...{ session, group }} />
+    </>
+  )
 }
 
 /** Escape ends the tool also from a control of the target, or of the open photo, that stands elsewhere. */

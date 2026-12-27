@@ -1,7 +1,15 @@
 import { Box, Flex, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText, monthYearText } from '@rangefoundry/locale-format'
 import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
-import { type Faces, faceOf, faceOpen, groupStats, type SessionResults, smallestOf } from '@rangefoundry/session-stats'
+import {
+  type Faces,
+  faceOf,
+  faceOpen,
+  groupStats,
+  isFinal,
+  type SessionResults,
+  smallestOf,
+} from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
 import { colon, type Display, forSizes, ofProgramme, outOf, resultName, scoreTexts, shown, unbroken } from './format.ts'
@@ -74,36 +82,52 @@ const disciplineLine = (s: Session, p: CardProps, { results }: SessionResults): 
     (id) => p.disciplineName?.(id) ?? id,
   )
 
-/** "50m Rifle: 143 of 400 (150.2 in tenths) · 15 of 40 shots" for each discipline, "Score 26 of 30" without one. */
-const scoreLines = (p: CardProps, t: Translate, { results }: SessionResults): string[] =>
-  results.map((r) => {
+const noResults: SessionResults = { results: [], scored: 0, groups: 0 }
+
+/** The scores of a session, a line for each: "392 of 400 · 50m Rifle · 401.2 in tenths", one that is not final as small as the rest, with the shots it has: "143 of 400 · 50m Rifle · 15 of 40 shots". */
+function Scores({ of, ...p }: CardProps & { of: SessionResults }): ReactElement[] {
+  const t = useText()
+  return of.results.map((r) => {
     const { disciplineId: id } = r
     const tenths = r.score && scoreTexts(r.score, p.display).tenths
     const name =
-      id === undefined
-        ? `${t('stat.score')} `
-        : `${resultName(p.disciplineName?.(id) ?? id, r, results, p.faceName)}${colon(t)}`
-    const total = [outOf(r, p.display, t), tenths && `(${tenths} ${t('score.inTenths')})`].filter(Boolean).join(' ')
-    return [`${name}${total}`, r.state !== 'complete' && ofProgramme(r, t)].filter(Boolean).join(' · ')
+      id === undefined ? t('stat.score') : resultName(p.disciplineName?.(id) ?? id, r, of.results, p.faceName)
+    const about = [name, tenths && `${tenths} ${t('score.inTenths')}`, r.state !== 'complete' && ofProgramme(r, t)]
+    return (
+      <Text key={name} size="sm" style={{ overflowWrap: 'anywhere' }}>
+        <Text
+          span
+          {...(isFinal(r, of) ? { size: 'xl', fw: 700, lh: 1.3 } : { size: 'sm' })}
+          style={{ fontVariantNumeric: 'tabular-nums' }}
+        >
+          {unbroken(outOf(r, p.display, t) ?? '–')}
+        </Text>
+        {unbroken(['', ...about.filter(Boolean)].join(' · '))}
+      </Text>
+    )
   })
+}
 
-const noResults: SessionResults = { results: [], scored: 0, groups: 0 }
-
-/** What `s` was shot for, its scores and what it holds: a line for each score but the last, which goes with the rest. */
-function resultLines(s: Session, p: CardProps, t: Translate, of: SessionResults): string[] {
+/** What `s` holds, and small its smallest group where the scores come first. */
+function countLine(
+  s: Session,
+  p: CardProps,
+  t: Translate,
+  { results: of, best }: { results: SessionResults; best: Smallest | undefined },
+): string {
   const { scored, groups } = of
-  const scores = scoreLines(p, t, of)
   const shots = s.groups.reduce((n, g) => n + shotsFired(g), 0)
   const velocities = s.groups.reduce((n, g) => n + (g.velocities?.length ?? 0), 0)
-  const last = [
+  return [
     disciplineLine(s, p, of),
-    scores.at(-1),
-    scored > 0 && scored < groups && t('sessions.scoreIn', { n: scored, all: groups }),
+    scored > 0 && scored < groups && `${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups })}`,
     t('count.groups', { n: s.groups.length }),
     t('count.shots', { n: shots }),
     velocities > 0 && t('count.velocities', { n: velocities }),
+    of.results.length > 0 && best && `${t('sessions.bestGroup')} ${sizeWords(best, p.display, t)}`,
   ]
-  return [...scores.slice(0, -1), last.filter(Boolean).join(' · ')]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** The size of the smallest group, an angle where the distances differ. */
@@ -113,6 +137,12 @@ export function bestSize({ by, group }: Smallest, display: Display): string {
     ? shown('correction', display, angle)
     : shown('length', forSizes(display, group.measured), length)
 }
+
+/** That size in a line, of a few shots with their number. */
+const sizeWords = (best: Smallest, display: Display, t: Translate) =>
+  [bestSize(best, display), best.group.smallSample && `(${t('count.shots', { n: best.group.shotCount })})`]
+    .filter(Boolean)
+    .join(' ')
 
 /** That size, of a few shots only with their number. */
 function BestGroup({ best, display }: { best: Smallest; display: Display }) {
@@ -143,11 +173,11 @@ function cardLines(
   s: Session,
   p: CardProps,
   t: Translate,
-  of: { results: SessionResults; open: boolean; failed: Session['groups'] },
+  of: { results: SessionResults; best: Smallest | undefined; open: boolean; failed: Session['groups'] },
 ) {
   return [
     setupLine(s, p),
-    ...resultLines(s, p, t, of.results),
+    countLine(s, p, t, of),
     of.results.results.some((r) => r.cartridgeOpen) && t('score.cartridgeOpen'),
     of.open && t('stat.faceOpen'),
     of.failed.length > 0 &&
@@ -166,7 +196,8 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
   const name = shownName(s)
   const day = dayText(s.date, display.language)
   const [note] = s.notes?.trim().split('\n') ?? []
-  const lines = cardLines(s, props, t, { results: results ?? noResults, open, failed })
+  const of = results ?? noResults
+  const lines = cardLines(s, props, t, { results: of, best, open, failed })
   return (
     <Paper
       withBorder
@@ -190,8 +221,15 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
           </Text>
           {name && <Text size="sm">{day}</Text>}
         </Box>
-        {best !== undefined && <BestGroup best={best} display={display} />}
+        {best !== undefined && of.results.length === 0 && <BestGroup best={best} display={display} />}
       </Flex>
+      <Scores {...props} of={of} />
+      {/* its room, so that the cards below stay where they are */}
+      {results === null && (
+        <Text size="xl" lh={1.3}>
+          {'\u00a0'}
+        </Text>
+      )}
       {lines.map((line) => (
         <Text key={line} size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
           {line}

@@ -23,8 +23,7 @@ export const numbers: Guide = {
       pictures: [{ name: 'cep' }],
     },
     {
-      text: 'Když chcete vidět hodnotu na terči, klepněte na ni v části {group.statistics}.',
-      note: 'Na telefonu nejdřív klepněte na {overlay.title}.',
+      text: 'Když chcete vidět hodnotu na terči, klepněte na ni v části {overlay.title}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

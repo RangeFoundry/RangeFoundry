@@ -127,6 +127,25 @@ test('a target entered from a group scores it, and an edit or a delete leaves th
   await expect(face(page)).toContainText('50m Rifle Target')
 })
 
+test('its shots count in whole rings also in a discipline that counts tenths', async ({ page }, info) => {
+  const rings = [
+    { value: 9, diameter: 0.1 },
+    { value: 10, diameter: 0.05 },
+  ]
+  const own = { id: 'own', name: 'Club target', rings, blackDiameter: 0.1 }
+  const shots = [{ x: 0, y: 0 }]
+  const setup = { faceId: 'own', disciplineId: 'issf-50m-rifle-prone', cartridgeId: '9-mm-luger', distance: 50 }
+  const group = { id: 'g', name: 'Group 1', aim: { x: 0, y: 0 }, shots, misses: 1, ...setup }
+  const sessions = [{ id: 's', date: '2026-11-14', groups: [group] }]
+  const path = info.outputPath('own.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 6, faces: [own], sessions }))
+  await start(page)
+  await openFile(page, path)
+  await openGroup(page)
+  await expectScore(page, 10)
+  await expect(page.getByText('10 · 0', { exact: true }).filter({ visible: true })).toHaveCount(1)
+})
+
 test('a file of all sessions and one of a single session bring the target to another device', async ({
   page,
   browser,

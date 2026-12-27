@@ -29,7 +29,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     await openOldFile(page, fixture)
     const link = novemberCard(page)
     // the discipline and faces are loaded, so the card has its height
-    await expect(link.getByText(/Score \d/)).toBeVisible()
+    await expect(link.getByText(/\d\sin tenths/)).toBeVisible()
     const look = () =>
       link.evaluate((e) => {
         const { backgroundColor, borderTopColor, outlineStyle, cursor } = getComputedStyle(e)
