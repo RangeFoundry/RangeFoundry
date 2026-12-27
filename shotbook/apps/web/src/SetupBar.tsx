@@ -653,7 +653,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
   const t = useText()
   const { offer, endOffer, pick } = useDisciplinePick(props)
   const differs = !group && disciplinesIn(session).length > 1
-  const mark = from.disciplineId && t(`setup.from.${from.disciplineId}`)
+  const mark = differs ? undefined : from.disciplineId && t(`setup.from.${from.disciplineId}`)
   // an earlier session says nothing where the targets do
   const byTargets = useSaidByTargets(session)
   return (

@@ -25,14 +25,13 @@ test('a target that goes with no discipline of the others is named, and the list
   page,
 }, info) => {
   await openSession(page, info, [...precision, group(5, 25, { faceId: 'issf-50m-rifle', cartridgeId })])
-  const words = /Go with all targets but Group 5: \d+/
-  await expect(discipline(page)).toHaveText(words)
+  await expect(discipline(page)).toHaveText(/Go with most targets: \d+ Not with: Group 5$/)
   await discipline(page).press('Enter')
   await readQuestion(page)
   const sheet = page.getByRole('dialog', { name: 'Discipline' })
-  await expect(sheet.getByRole('region').first()).toHaveAccessibleName(words)
+  await expect(sheet.getByRole('region').first()).toHaveAccessibleName(/Go with all targets but Group 5: \d+/)
   await expectAxe(page)
   await sheet.getByRole('region').first().getByRole('listitem').first().getByRole('button').first().press('Enter')
-  await expect(discipline(page)).not.toHaveText(words)
+  await expect(discipline(page)).not.toHaveText(/targets/)
   await expect(discipline(page)).toBeFocused()
 })

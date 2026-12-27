@@ -1310,6 +1310,8 @@ export const pl: Texts = {
   'stat.noSingle': 'Brak kątów: ta tarcza nie ma jednej odległości.',
   'setup.goWithAll': 'Pasują do wszystkich tarcz: {n}',
   'setup.goWithBut': 'Pasują do wszystkich tarcz oprócz {names}: {n}',
+  'setup.goWithMost': 'Pasują do większości tarcz: {n}',
+  'setup.notWith': 'Nie do: {names}',
   'setup.from.targets': 'Pasuje do wszystkich tarcz, jeszcze niepotwierdzone',
   'setup.from.targetsBut': 'Pasuje do wszystkich tarcz oprócz: {names}, jeszcze niepotwierdzone',
   'photo.batch.nav': 'Zdjęcia',

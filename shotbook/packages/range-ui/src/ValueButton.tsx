@@ -12,7 +12,7 @@ export interface ValueButtonProps {
   twoLines?: boolean | undefined
   /** A value the user has not confirmed: shown lighter, with a button that confirms it. */
   suggestion?: string | undefined
-  /** Says that it is not set yet, and where it comes from. */
+  /** Says that it is not set yet, and where it comes from; or stands below `empty`. */
   mark?: string | undefined
   /** The value is only a part, and the suggestion is what it lacks: both show. */
   partly?: boolean
@@ -49,6 +49,7 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
   const t = useText()
   const button = useRef<HTMLButtonElement>(null)
   const open = (value === undefined || partly) && suggestion !== undefined
+  const isNoted = open || (value === undefined && props.empty !== undefined && mark !== undefined)
   return (
     <Group
       wrap="nowrap"
@@ -76,7 +77,7 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
           {label}
         </Text>{' '}
         <ValueText {...props} isLight={value === undefined && open} />
-        {open && (
+        {isNoted && (
           <>
             {' '}
             <Text component="span" display="block" size="xs" lh={1.3} fw={700} style={{ whiteSpace: 'pre-line' }}>
