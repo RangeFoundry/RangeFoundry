@@ -744,7 +744,8 @@ export const cs: Texts = {
   'face.edit': 'Upravit terč',
   'face.edit.note':
     'Skupiny, které jste na tento terč už stříleli, si nechají staré kruhy. Má-li se některá počítat podle nových, vyberte v ní terč znovu.',
-  'face.kept': 'Tento terč jste zadali vy. Zůstává v tomto zařízení a ukládá se do vašich souborů.',
+  'face.kept':
+    'Toto je váš vlastní terč. Zůstává v tomto zařízení a ukládá se do vašich souborů. Můžete ho sdílet odkazem.',
   'face.delete.title': 'Smazat tento terč?',
   'face.delete.text': 'Už ho nepůjde vybrat. Skupiny na něj střílené si nechají své kruhy i výsledek.',
   'face.equalSteps': 'Kruhy ve stejných krocích',
@@ -855,7 +856,8 @@ export const cs: Texts = {
     many: '{n} rány, nejvýše {rings} bodů',
     other: '{n} ran, nejvýše {rings} bodů',
   },
-  'discipline.kept': 'Tuto disciplínu jste zadali vy. Zůstává v tomto zařízení a ukládá se do vašich souborů.',
+  'discipline.kept':
+    'Toto je vaše vlastní disciplína. Zůstává v tomto zařízení a ukládá se do vašich souborů. Můžete ji sdílet odkazem.',
   'discipline.uses': {
     one: '{n} střelba má tuto disciplínu. Její výsledek se změní s ní.',
     few: '{n} střelby mají tuto disciplínu. Jejich výsledky se změní s ní.',
@@ -867,6 +869,27 @@ export const cs: Texts = {
   'discipline.delete.text': 'Už ji nepůjde vybrat. Střelby s ní si nechají její název, své rány i výsledek.',
   'discipline.deleted': 'Disciplína smazána.',
   'discipline.discard': 'Tato disciplína ještě není uložená.',
+
+  // a discipline or a target shared by a link
+  'link.share': 'Sdílet',
+  'link.copy': 'Kopírovat odkaz',
+  'link.copied': 'Odkaz zkopírován.',
+  'link.byHand': 'Sdílení tu nefunguje. Zkopírujte tento odkaz ručně:',
+  'link.long': 'Odkaz je dlouhý, počet znaků: {n}. Aplikace na zprávy ho může zkrátit, v e-mailu zůstane celý.',
+  'link.tooLong': 'Na odkaz je to příliš velké. S méně částmi, terči nebo kruhy se to zmenší.',
+  'link.paste': 'Přidat z odkazu',
+  'link.field': 'Odkaz',
+  'link.show': 'Zobrazit',
+  'link.discipline': 'Tuto disciplínu někdo sdílel odkazem. Nic se neuloží, dokud ji nepřidáte.',
+  'link.face': 'Tento terč někdo sdílel odkazem. Nic se neuloží, dokud ho nepřidáte.',
+  'link.add': 'Přidat',
+  'link.added': 'Přidáno z odkazu.',
+  'link.here': 'V tomto zařízení už to máte:',
+  'link.app':
+    'Používáte Shotbook jako nainstalovanou aplikaci? Zkopírujte odkaz a vložte ho v ní: {library}, {list}, „{button}“.',
+  'link.broken': 'Tento odkaz je poškozený nebo neúplný. Zkopírujte ho celý, nebo si ho nechte poslat znovu.',
+  'link.newer': 'Tento odkaz pochází z novějšího Shotbooku. Načtěte aplikaci znovu a pak odkaz otevřete ještě jednou.',
+
   'federation.unknown': 'Tento svaz není v katalogu.',
 
   // the page of a cartridge

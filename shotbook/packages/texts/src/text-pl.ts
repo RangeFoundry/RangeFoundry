@@ -759,7 +759,8 @@ export const pl: Texts = {
   'face.edit': 'Edytuj tarczę',
   'face.edit.note':
     'Grupy już ostrzelane na tej tarczy zachowują stare pierścienie. Aby policzyć którąś według nowych, wybierz w niej tarczę jeszcze raz.',
-  'face.kept': 'To tarcza wpisana przez ciebie. Zostaje na tym urządzeniu i trafia do zapisywanych plików.',
+  'face.kept':
+    'To twoja własna tarcza. Zostaje na tym urządzeniu i trafia do zapisywanych plików. Możesz ją udostępnić linkiem.',
   'face.delete.title': 'Usunąć tę tarczę?',
   'face.delete.text': 'Nie będzie można jej już wybrać. Grupy ostrzelane na niej zachowają pierścienie i wynik.',
   'face.equalSteps': 'Pierścienie w równych odstępach',
@@ -870,7 +871,8 @@ export const pl: Texts = {
     many: '{n} strzałów, najwyżej {rings} pkt',
     other: '{n} strzału, najwyżej {rings} pkt',
   },
-  'discipline.kept': 'To konkurencja wpisana przez ciebie. Zostaje na tym urządzeniu i trafia do zapisywanych plików.',
+  'discipline.kept':
+    'To twoja własna konkurencja. Zostaje na tym urządzeniu i trafia do zapisywanych plików. Możesz ją udostępnić linkiem.',
   'discipline.uses': {
     one: '{n} trening ma tę konkurencję. Jego wynik zmieni się razem z nią.',
     few: '{n} treningi mają tę konkurencję. Ich wyniki zmienią się razem z nią.',
@@ -883,6 +885,27 @@ export const pl: Texts = {
     'Nie będzie można jej już wybrać. Treningi z nią zachowają jej nazwę, swoje strzały i wynik.',
   'discipline.deleted': 'Usunięto konkurencję.',
   'discipline.discard': 'Ta konkurencja nie jest jeszcze zapisana.',
+
+  // a discipline or a target shared by a link
+  'link.share': 'Udostępnij',
+  'link.copy': 'Kopiuj link',
+  'link.copied': 'Skopiowano link.',
+  'link.byHand': 'Udostępnianie tu nie działa. Skopiuj ten link ręcznie:',
+  'link.long': 'Link jest długi, liczba znaków: {n}. Komunikator może go uciąć, w e-mailu zostanie cały.',
+  'link.tooLong': 'To za dużo na link. Mniej etapów, tarcz lub pierścieni go skróci.',
+  'link.paste': 'Dodaj z linku',
+  'link.field': 'Link',
+  'link.show': 'Pokaż',
+  'link.discipline': 'Tę konkurencję udostępniono linkiem. Nic się nie zapisze, dopóki jej nie dodasz.',
+  'link.face': 'Tę tarczę udostępniono linkiem. Nic się nie zapisze, dopóki jej nie dodasz.',
+  'link.add': 'Dodaj',
+  'link.added': 'Dodano z linku.',
+  'link.here': 'Masz to już na tym urządzeniu:',
+  'link.app':
+    'Używasz Shotbooka jako zainstalowanej aplikacji? Skopiuj link i wklej go w niej: {library}, {list}, „{button}”.',
+  'link.broken': 'Ten link jest uszkodzony lub niepełny. Skopiuj go w całości albo poproś o niego jeszcze raz.',
+  'link.newer': 'Ten link pochodzi z nowszego Shotbooka. Wczytaj aplikację ponownie i otwórz link jeszcze raz.',
+
   'federation.unknown': 'Tego związku nie ma w katalogu.',
 
   // the page of a cartridge

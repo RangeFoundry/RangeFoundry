@@ -259,7 +259,7 @@ function More(props: {
 }
 
 /** The targets of the stages, and all shots with the most they can score. */
-function Preview({ draft, faces }: { draft: DisciplineDraft; faces: readonly TargetFace[] }): ReactElement {
+export function Preview({ draft, faces }: { draft: DisciplineDraft; faces: readonly TargetFace[] }): ReactElement {
   const t = useText()
   const { display } = useSettings()
   const { stages } = draft

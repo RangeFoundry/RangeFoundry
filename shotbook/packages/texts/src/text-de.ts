@@ -719,7 +719,7 @@ export const de: Texts = {
   'face.edit.note':
     'Gruppen, die du schon auf diese Scheibe geschossen hast, behalten die alten Ringe. Soll eine mit den neuen zählen, wähle die Scheibe dort noch einmal.',
   'face.kept':
-    'Diese Scheibe hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',
+    'Das ist deine eigene Scheibe. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst. Du kannst sie als Link teilen.',
   'face.delete.title': 'Diese Scheibe löschen?',
   'face.delete.text':
     'Du kannst sie dann nicht mehr wählen. Gruppen auf dieser Scheibe behalten ihre Ringe und ihr Ergebnis.',
@@ -828,7 +828,7 @@ export const de: Texts = {
   'discipline.also.shots': '{name} hat eine andere Schusszahl: {n}.',
   'discipline.sum': { one: '{n} Schuss, höchstens {rings} Ringe', other: '{n} Schuss, höchstens {rings} Ringe' },
   'discipline.kept':
-    'Diese Disziplin hast du angelegt. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',
+    'Das ist deine eigene Disziplin. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst. Du kannst sie als Link teilen.',
   'discipline.uses': {
     one: '{n} Sitzung hat diese Disziplin. Ihr Ergebnis ändert sich mit.',
     other: '{n} Sitzungen haben diese Disziplin. Ihre Ergebnisse ändern sich mit.',
@@ -839,6 +839,29 @@ export const de: Texts = {
     'Du kannst sie nicht mehr wählen. Sitzungen mit ihr behalten ihren Namen, ihre Schüsse und ihr Ergebnis.',
   'discipline.deleted': 'Disziplin gelöscht.',
   'discipline.discard': 'Diese Disziplin ist noch nicht gespeichert.',
+
+  // a discipline or a target shared by a link
+  'link.share': 'Teilen',
+  'link.copy': 'Link kopieren',
+  'link.copied': 'Link kopiert.',
+  'link.byHand': 'Teilen geht hier nicht. Kopiere diesen Link von Hand:',
+  'link.long':
+    'Der Link ist lang: {n} Zeichen. Ein Messenger schneidet ihn vielleicht ab, in einer E-Mail bleibt er ganz.',
+  'link.tooLong': 'Das ist zu groß für einen Link. Mit weniger Teilen, Scheiben oder Ringen wird es kleiner.',
+  'link.paste': 'Aus Link hinzufügen',
+  'link.field': 'Link',
+  'link.show': 'Anzeigen',
+  'link.discipline': 'Diese Disziplin wurde per Link geteilt. Gespeichert wird erst, wenn du sie hinzufügst.',
+  'link.face': 'Diese Scheibe wurde per Link geteilt. Gespeichert wird erst, wenn du sie hinzufügst.',
+  'link.add': 'Hinzufügen',
+  'link.added': 'Aus dem Link hinzugefügt.',
+  'link.here': 'Das hast du auf diesem Gerät schon:',
+  'link.app':
+    'Nutzt du Shotbook als installierte App? Kopiere den Link und füge ihn dort ein: {library}, {list}, „{button}“.',
+  'link.broken':
+    'Dieser Link ist beschädigt oder nicht vollständig. Kopiere ihn ganz oder lass ihn dir noch einmal schicken.',
+  'link.newer': 'Dieser Link kommt aus einem neueren Shotbook. Lade die App neu und öffne den Link noch einmal.',
+
   'federation.unknown': 'Dieser Verband ist nicht im Katalog.',
 
   // the page of a cartridge

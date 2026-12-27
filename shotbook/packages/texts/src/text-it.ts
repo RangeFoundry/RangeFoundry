@@ -702,7 +702,8 @@ export const it: Texts = {
   'face.edit': 'Modifica bersaglio',
   'face.edit.note':
     'Le rosate già sparate su questo bersaglio mantengono i vecchi anelli. Per contarne una con i nuovi, scegli lì di nuovo il bersaglio.',
-  'face.kept': 'Hai inserito tu questo bersaglio. Resta su questo dispositivo e va nei file che salvi.',
+  'face.kept':
+    'È un tuo bersaglio. Resta su questo dispositivo e va nei file che salvi. Puoi condividerlo con un link.',
   'face.delete.title': 'Eliminare questo bersaglio?',
   'face.delete.text': 'Non potrai più sceglierlo. Le rosate sparate su questo bersaglio mantengono anelli e punteggio.',
   'face.equalSteps': 'Anelli a intervalli uguali',
@@ -808,7 +809,8 @@ export const it: Texts = {
   'discipline.also.distance': '{name} si spara a {distance}.',
   'discipline.also.shots': '{name} ha un altro numero di colpi: {n}.',
   'discipline.sum': { one: '{n} colpo, al massimo {rings} punti', other: '{n} colpi, al massimo {rings} punti' },
-  'discipline.kept': 'Hai inserito tu questa disciplina. Resta su questo dispositivo e va nei file che salvi.',
+  'discipline.kept':
+    'È una tua disciplina. Resta su questo dispositivo e va nei file che salvi. Puoi condividerla con un link.',
   'discipline.uses': {
     one: '{n} sessione ha questa disciplina. Il suo risultato seguirà la modifica.',
     other: '{n} sessioni hanno questa disciplina. I loro risultati seguiranno la modifica.',
@@ -819,6 +821,26 @@ export const it: Texts = {
     'Non potrai più sceglierla. Le sessioni con questa disciplina ne mantengono il nome, i colpi e il risultato.',
   'discipline.deleted': 'Disciplina eliminata.',
   'discipline.discard': 'Questa disciplina non è ancora salvata.',
+
+  // a discipline or a target shared by a link
+  'link.share': 'Condividi',
+  'link.copy': 'Copia link',
+  'link.copied': 'Link copiato.',
+  'link.byHand': 'Qui la condivisione non ha funzionato. Copia questo link a mano:',
+  'link.long': 'Il link è lungo: {n} caratteri. Un’app di messaggi può tagliarlo; un’e-mail lo lascia intero.',
+  'link.tooLong': 'È troppo grande per un link. Con meno fasi, bersagli o anelli diventa più piccolo.',
+  'link.paste': 'Aggiungi da un link',
+  'link.field': 'Link',
+  'link.show': 'Mostra',
+  'link.discipline': 'Questa disciplina è stata condivisa con un link. Non viene salvato nulla finché non la aggiungi.',
+  'link.face': 'Questo bersaglio è stato condiviso con un link. Non viene salvato nulla finché non lo aggiungi.',
+  'link.add': 'Aggiungi',
+  'link.added': 'Aggiunto dal link.',
+  'link.here': 'È già su questo dispositivo:',
+  'link.app': 'Usi Shotbook come app installata? Copia il link e incollalo lì: {library}, {list}, “{button}”.',
+  'link.broken': 'Questo link è danneggiato o incompleto. Copialo per intero o fattelo mandare di nuovo.',
+  'link.newer': 'Questo link viene da uno Shotbook più recente. Ricarica l’app, poi apri di nuovo il link.',
+
   'federation.unknown': 'Questa federazione non è nel catalogo.',
 
   // the page of a cartridge

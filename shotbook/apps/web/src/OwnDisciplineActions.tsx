@@ -9,6 +9,7 @@ import { type ReactElement, useState } from 'react'
 import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
 import { SessionRows } from './SessionRows.tsx'
+import { useShareEntry } from './ShareEntry.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
 import { ButtonLink, Confirm } from './ui.tsx'
 
@@ -21,11 +22,13 @@ export function OwnDisciplineActions({ discipline }: { discipline: Discipline })
   const book = useBook()
   const navigate = useNavigate()
   const [deleting, setDeleting] = useState(false)
+  const share = useShareEntry('disciplines', discipline)
   const button = { className: 'words-wrap', variant: 'default' } as const
   return (
     <>
       <Text mb="md">{t('discipline.kept')}</Text>
       <Group gap="xs">
+        {share.button}
         <ButtonLink {...button} to="/library/design" search={{ edit: id }}>
           {t('discipline.edit')}
         </ButtonLink>
@@ -36,6 +39,7 @@ export function OwnDisciplineActions({ discipline }: { discipline: Discipline })
           {t('delete')}
         </Button>
       </Group>
+      {share.said}
       <SessionRows
         sessions={sessionsIn({ sessions: newestFirst(book.file) }, id)}
         none={t('weapon.noSessions')}

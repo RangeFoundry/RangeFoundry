@@ -66,7 +66,7 @@ window.addEventListener('storage', (e) => {
 export const isHomeScreenApp = (): boolean => navigator.standalone === true
 
 /** The app runs in a window of its own, from the Home Screen or the app list. */
-const isInstalled = (): boolean => window.matchMedia('(display-mode: standalone)').matches || isHomeScreenApp()
+export const isInstalled = (): boolean => window.matchMedia('(display-mode: standalone)').matches || isHomeScreenApp()
 
 /** Safari on an iPhone or iPad, which calls itself a Mac; not another browser or an app's web view, whose menus differ. */
 const isIosSafari = (): boolean =>

@@ -72,7 +72,11 @@ function FaceScreen(): ReactElement {
               display={display}
               link={recordLink}
             />
-            {isOwnFace(face) ? <OwnFaceActions id={face.id} /> : <Disciplines face={face} catalogue={catalogue} />}
+            {isOwnFace(face) ? (
+              <OwnFaceActions id={face.id} name={face.name} />
+            ) : (
+              <Disciplines face={face} catalogue={catalogue} />
+            )}
           </>
         )
       }

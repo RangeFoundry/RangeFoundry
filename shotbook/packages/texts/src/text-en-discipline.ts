@@ -24,7 +24,8 @@ export const enDiscipline = {
   'discipline.also.distance': '{name} is shot at {distance}.',
   'discipline.also.shots': '{name} has another number of shots: {n}.',
   'discipline.sum': { one: '{n} shot, at most {rings} points', other: '{n} shots, at most {rings} points' },
-  'discipline.kept': 'You entered this discipline. It stays on this device and goes into the files you save.',
+  'discipline.kept':
+    'This is your own discipline. It stays on this device and goes into the files you save. You can share it by a link.',
   'discipline.uses': {
     one: '{n} session has this discipline. Its result will follow the change.',
     other: '{n} sessions have this discipline. Their results will follow the change.',

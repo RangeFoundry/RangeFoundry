@@ -1,4 +1,4 @@
-import { Button, Tabs, Text } from '@mantine/core'
+import { Button, Group, Tabs, Text } from '@mantine/core'
 import { disciplinesFor, findById } from '@rangefoundry/range-catalog'
 import {
   cartridgeList,
@@ -21,6 +21,7 @@ import { type ReactElement, useEffect, useMemo, useState } from 'react'
 import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useFederationPlaces } from '../catalog.ts'
+import { FromLink } from '../FromLink.tsx'
 import { addressOf, keepList, kindOf, kinds, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
@@ -88,9 +89,12 @@ function Faces(): ReactElement {
   const [adding, setAdding] = useState(false)
   return (
     <>
-      <Button className="words-wrap" variant="default" mb="md" onClick={() => setAdding(true)}>
-        {t('face.add')}
-      </Button>
+      <Group gap="xs" mb="md">
+        <Button className="words-wrap" variant="default" onClick={() => setAdding(true)}>
+          {t('face.add')}
+        </Button>
+        <FromLink />
+      </Group>
       <List of="faces" list={useSearched(list)} />
       <OwnFaceSheet
         opened={adding}
@@ -165,9 +169,12 @@ function Disciplines(): ReactElement {
   const book = useBook()
   return (
     <>
-      <ButtonLink className="words-wrap" variant="default" mb="md" to="/library/design">
-        {t('discipline.add')}
-      </ButtonLink>
+      <Group gap="xs" mb="md">
+        <ButtonLink className="words-wrap" variant="default" to="/library/design">
+          {t('discipline.add')}
+        </ButtonLink>
+        <FromLink />
+      </Group>
       <List of="disciplines" list={useSearched(list)} />
       <UndoNotice undo={book} />
     </>
