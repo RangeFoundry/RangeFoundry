@@ -10,7 +10,8 @@ import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { version as appVersion } from '../../package.json'
 import { useBook } from '../book.tsx'
 import { useFitCatalog } from '../catalog.ts'
-import { confirmedWith, isOffDiscipline, targetBefore } from '../photo-suggestions.ts'
+import type { Reason } from '../open-values.ts'
+import { confirmedWith, targetBefore, whyOpen } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
 import { sizeFound } from './HoleSize.tsx'
@@ -235,8 +236,8 @@ export interface Saving {
   yes: string
   /** What that confirms. */
   confirms: Setup
-  /** It confirms nothing, as the face is none of the discipline. */
-  offFace: boolean
+  /** Why it leaves a value open that the photo or the session says. */
+  why: Reason | undefined
   /** What that replaces, where the group has shots or a photo. */
   warning: string | undefined
   /** Saves them, after a question where the face or the scale is a guess; `plain` where the values to confirm were not in view: it confirms none of them. */
@@ -278,15 +279,15 @@ const isSaid = (scale: PhotoState['scale'], { faceId }: Setup, before: ShotGroup
   faceId !== undefined &&
   before?.faceId === faceId
 
-/** What saving confirms, and whether it is nothing because of the face; without a `catalog` nothing. */
+/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. */
 const confirmsOf = (
-  at: Parameters<typeof confirmedWith>[0],
+  at: Parameters<typeof whyOpen>[0],
   seen: Parameters<typeof confirmedWith>[1],
   suggested: Setup,
   catalog: ReturnType<typeof useFitCatalog>,
-): Pick<Saving, 'confirms' | 'offFace'> => ({
+): Pick<Saving, 'confirms' | 'why'> => ({
   confirms: catalog ? confirmedWith(at, seen, suggested, catalog) : {},
-  offFace: catalog !== undefined && isOffDiscipline(at, seen, suggested, catalog),
+  why: catalog && whyOpen(at, seen, suggested, catalog),
 })
 
 export function useSaving(props: {
@@ -324,7 +325,7 @@ export function useSaving(props: {
   const seen = { faceId: scale?.face?.id, bullet: sizeFound(p) }
   // while the scale is set by hand the values are not on the screen
   const known = props.isExample || p.byHand ? undefined : catalog
-  const { confirms, offFace } = confirmsOf({ session, group }, seen, props.suggested, known)
+  const { confirms, why } = confirmsOf({ file, session, group }, seen, props.suggested, known)
   const add = async (faceConfirmed: boolean, confirmed?: Setup) => {
     if (!now) return
     const faceId = group.faceId === undefined ? seen.faceId : undefined
@@ -353,7 +354,7 @@ export function useSaving(props: {
     action,
     yes,
     confirms,
-    offFace,
+    why,
     warning: replaced(group, props.hasOld, t),
     adding,
     ready: now !== undefined && n > 0 && p.busy === undefined && !adding,

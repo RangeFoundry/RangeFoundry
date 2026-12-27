@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Below the photo, tap each picture that shows no hole.',
-      note: 'Shotbook is not sure about these marks, so they do not count yet. The button then says what holds, such as {photo.isHole}. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
+      note: 'Shotbook is not sure about these marks, so they do not count yet. Then tap the button with the answer, such as {photo.isHole}, until no pictures are left. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -35,7 +35,7 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tap {photo.right 5}.',
+      text: 'Tap {photo.right 5} or {photo.addShots 5}.',
       note: 'Your button shows your own number. If Shotbook asks about the target face or the scale, check it and say yes. Above it stands what is confirmed with the shots. Is something wrong there? Tap {photo.changeValues}.',
       see: 'your group, with a number beside each shot.',
       pictures: [{ name: 'save' }],

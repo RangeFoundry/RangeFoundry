@@ -439,14 +439,18 @@ describe('a finger on the selected mark of the PhotoView', () => {
     expect(spies.onMove.mock.calls).toEqual([['a', { x: 103, y: 100 }]])
   })
 
-  it('that comes down on another mark within its reach moves neither', () => {
-    const near: PhotoMark = { id: 'c', x: 112, y: 100, r: 5, look: 'sure', label: 'Mark 3, found' }
-    render(<Held start="a" of={[...marks, near]} />)
-    finger('pointerDown', 111, 100)
-    finger('pointerMove', 141, 100)
-    finger('pointerUp', 141, 100)
-    expect(spies.onMove).not.toHaveBeenCalled()
-  })
+  // while a tap moves the selected mark it goes through the others
+  it.each([false, true])(
+    'that comes down on another mark within its reach moves neither, tap moves: %s',
+    (tapMoves) => {
+      const near: PhotoMark = { id: 'c', x: 112, y: 100, r: 5, look: 'sure', label: 'Mark 3, found', through: tapMoves }
+      render(<Held start="a" of={[...marks, near]} tapMoves={tapMoves} />)
+      finger('pointerDown', 111, 100)
+      finger('pointerMove', 141, 100)
+      finger('pointerUp', 141, 100)
+      expect(spies.onMove).not.toHaveBeenCalled()
+    },
+  )
 })
 
 describe('a finger over a mark of the PhotoView', () => {

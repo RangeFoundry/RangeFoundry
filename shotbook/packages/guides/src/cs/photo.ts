@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Pod fotkou klepněte na každý obrázek, na kterém není zásah.',
-      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. Tlačítko pak říká, co platí, například {photo.isHole}. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
+      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. Pak klepněte na tlačítko s odpovědí, například {photo.isHole}, dokud nějaké obrázky zbývají. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Ještě jednou spočítejte značky a pak klepněte na {photo.right 5}.',
+      text: 'Ještě jednou spočítejte značky a pak klepněte na {photo.right 5} nebo {photo.addShots 5}.',
       see: 'své rány na své fotce.',
     },
   ],

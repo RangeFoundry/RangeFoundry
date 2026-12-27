@@ -58,7 +58,7 @@ import { useOverlays } from './overlays.ts'
 import { dated, useStartPhoto } from './PhotoWays.tsx'
 import type { SavedShots } from './photo/AddShots.tsx'
 import type { MarksNow } from './photo/CheckPhoto.tsx'
-import { type Seen, usePhotoSuggestions, withPhotoGaps } from './photo-suggestions.ts'
+import { type Seen, usePhotoSuggestions, withConfirmed, withPhotoGaps } from './photo-suggestions.ts'
 import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
 import { usePrint } from './print.tsx'
 import { PlaceAndWeather } from './SessionDetails.tsx'
@@ -365,7 +365,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
     const after = (g: Group) =>
       withPhotoGaps(
         { file, session, disciplines, hasStages },
-        withGroupSetup(withPhotoShots(g, added), confirmed),
+        withConfirmed(withPhotoShots(g, added), confirmed),
         suggest.suggested,
       )
     const n = added.shots.length + Math.max(0, added.misses ?? 0)

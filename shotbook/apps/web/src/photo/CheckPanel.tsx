@@ -10,6 +10,7 @@ import { type ReactElement, useState } from 'react'
 import { CheckScale } from '../CheckScale.tsx'
 import { openSetup } from '../focus-title.ts'
 import { useGroupLayout } from '../layout.ts'
+import { useReason } from '../OpenValues.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { useSetupValues } from '../setup-text.ts'
@@ -256,7 +257,8 @@ function Miss({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | nul
 /** What the button that saves confirms, and with it what is set already: the face, the cartridge and the distance, each missing one by its name, and the weapon of the target before. */
 function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): ReactElement {
   const t = useText()
-  const { confirms, offFace } = saving
+  const { confirms, why } = saving
+  const reason = useReason()
   const values = useSetupValues()({ ...group, ...confirms })
   const names = { faceId: 'setup.face', cartridgeId: 'setup.cartridge', distance: 'setup.distance' } as const
   const keys = ['faceId', 'cartridgeId', 'distance'] as const
@@ -272,9 +274,9 @@ function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): R
         <Text size="sm" fw={700} lh={1.3}>
           {[...keys.map((key) => values[key]), weapon].filter(Boolean).join(' · ')}
         </Text>
-        {offFace && (
+        {why && (
           <Text size="sm" lh={1.3}>
-            {t('setup.offFace')}
+            {reason(why)}
           </Text>
         )}
         {missing.length > 0 && (

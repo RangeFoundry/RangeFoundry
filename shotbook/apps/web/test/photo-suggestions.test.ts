@@ -13,7 +13,14 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { confirmedWith, photoSources, photoSuggestions, type Seen, withPhotoGaps } from '../src/photo-suggestions.ts'
+import {
+  confirmedWith,
+  photoSources,
+  photoSuggestions,
+  type Seen,
+  withConfirmed,
+  withPhotoGaps,
+} from '../src/photo-suggestions.ts'
 
 const catalog = {
   cartridges: await loadCartridges(),
@@ -293,4 +300,10 @@ it('confirms with the shots what is suggested, but nothing that the holes, the f
   expect(withShots({ faceId: precision }, empty, { ...group, faceId: precision }).faceId).toBeUndefined()
   // a face that is none of the discipline: one of the two is wrong
   expect(withShots({ faceId: 'issf-50m-rifle' }, session, group, { ...all, faceId: 'issf-50m-rifle' })).toEqual({})
+})
+
+it('leaves what the user has set or cleared since the shots were confirmed', () => {
+  const since: Group = { ...group, distance: si<'length'>(50), leftOpen: ['cartridgeId'] }
+  const next = withConfirmed(since, { faceId: precision, cartridgeId: '9-mm-luger', distance: si<'length'>(25) })
+  expect(next).toEqual({ ...since, faceId: precision })
 })

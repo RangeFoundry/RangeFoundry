@@ -21,7 +21,7 @@ export const first: Guide = {
     },
     {
       text: 'Sous la photo, touchez chaque image qui ne montre pas d’impact.',
-      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Le bouton dit alors ce qui est retenu, par exemple {photo.isHole}. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
+      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Touchez ensuite le bouton avec la réponse, par exemple {photo.isHole}, jusqu’à ce qu’il ne reste plus d’images. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -36,7 +36,7 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Touchez {photo.right 5}.',
+      text: 'Touchez {photo.right 5} ou {photo.addShots 5}.',
       note: 'Votre bouton affiche votre nombre de coups. Si Shotbook pose une question sur la cible ou l’échelle, vérifiez et dites oui. Au-dessus se trouve ce qui est confirmé avec les coups. Quelque chose est faux ? Touchez {photo.changeValues}.',
       see: 'votre groupement, avec un numéro à côté de chaque coup.',
       pictures: [{ name: 'save' }],

@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Pod zdjęciem stuknij każdy obrazek, na którym nie ma przestrzeliny.',
-      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Przycisk mówi potem, co obowiązuje, na przykład {photo.isHole}. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
+      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Potem stuknij przycisk z odpowiedzią, na przykład {photo.isHole}, aż nie będzie już obrazków. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -35,7 +35,7 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Stuknij {photo.right 5}.',
+      text: 'Stuknij {photo.right 5} lub {photo.addShots 5}.',
       note: 'Na przycisku zobaczysz swoją liczbę strzałów. Jeśli Shotbook zapyta o tarczę lub skalę, sprawdź je i potwierdź. Nad nim widać, co zostanie potwierdzone razem ze strzałami. Coś się nie zgadza? Stuknij {photo.changeValues}.',
       see: 'swoją grupę z numerem przy każdym strzale.',
       pictures: [{ name: 'save' }],
