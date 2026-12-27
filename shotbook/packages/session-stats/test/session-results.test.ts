@@ -228,6 +228,17 @@ it('offers the distance of the first stage that lacks shots, and none after the 
   expect(next(sheet(undefined, 10))).toBe(15)
   expect(next(...[5, 10, 15, 20].map((m) => sheet(m, 5)))).toBe(20)
   expect(next(...[5, 10, 15, 20].map((m) => sheet(m, 10)))).toBeUndefined()
+  // a target the discipline is not shot on
+  expect(next({ ...sheet(undefined, 40), faceId: air })).toBe(5)
+})
+
+it('counts shots without a distance for the stages on their face', () => {
+  const match = 'cmp-national-match-pistol'
+  const discipline = disciplines.find((d) => d.id === match)
+  const { distance: _, ...rapidFire } = on('nra-b-8', tens(20), match)
+  const now = { ...rapidFire, id: 'now', faceId: 'nra-b-6', shots: [] }
+  const session = { id: 's', date: '2026-12-26', groups: [rapidFire, now] }
+  expect(discipline && nextDistance(session, now, discipline, faces)).toBe(45.72)
 })
 
 describe('a match of which the best shots count', () => {
@@ -317,10 +328,14 @@ describe('a choice of distance on one face', () => {
   it('offers the distance that was shot, and no other once its programme is complete', () => {
     const discipline = disciplines.find((d) => d.id === light)
     const now = at(undefined, 0)
+    const session = { id: 's', date: '2026-12-26' }
     const offered = (...groups: Group[]) =>
-      discipline && nextDistance({ id: 's', date: '2026-12-26', groups: [...groups, now] }, now, discipline, faces)
+      discipline && nextDistance({ ...session, groups: [...groups, now] }, now, discipline, faces)
     expect(offered(at(25, 15))).toBe(25)
     expect(offered(at(25, 30))).toBeUndefined()
+    // the other choice is over, not the one of this session
+    const both = { ...session, distance: mm(25_000), groups: [at(18.288, 30), now] }
+    expect(discipline && nextDistance(both, now, discipline, faces)).toBe(25)
   })
 })
 

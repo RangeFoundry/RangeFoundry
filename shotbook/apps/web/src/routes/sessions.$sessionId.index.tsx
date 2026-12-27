@@ -11,7 +11,15 @@ import {
   withField,
   withSession,
 } from '@rangefoundry/session-model'
-import { cartridgeOpen, groupTotal, isOffFace, type SessionStats, sessionStats } from '@rangefoundry/session-stats'
+import {
+  cartridgeOpen,
+  groupTotal,
+  isOffFace,
+  resultKey,
+  type SessionStats,
+  sessionResults,
+  sessionStats,
+} from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { useAddGroup } from '../add-group.ts'
@@ -137,7 +145,13 @@ function SessionTitle({
 
 /** What the session is shot for, and its score. */
 function Result({ session }: { session: Session }): ReactElement {
-  const { update } = useBook()
+  const t = useText()
+  const { file, update } = useBook()
+  const records = useScoring()
+  const { faces, disciplines } = records
+  const results = faces && disciplines ? sessionResults(file, session, records).results : []
+  // that of a stage has the page of the whole beside it
+  const own = results.flatMap((r) => (r.stageOf === undefined ? (resultKey(r) ?? []) : []))
   const setup: Omit<SetupBarProps, 'group'> = {
     session,
     ...useSuggestions()(session),
@@ -146,13 +160,25 @@ function Result({ session }: { session: Session }): ReactElement {
   return (
     // beside each other on a computer: six groups and the note stay in view
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
-      {/* dense: what the discipline offers goes below both */}
-      <Box
-        display="grid"
-        style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(7rem, 1fr)', gridAutoFlow: 'dense', columnGap: 4 }}
-      >
-        <SessionDiscipline {...setup} />
-        <SessionDistance {...setup} />
+      <Box>
+        {/* dense: what the discipline offers goes below both */}
+        <Box
+          display="grid"
+          style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(7rem, 1fr)', gridAutoFlow: 'dense', columnGap: 4 }}
+        >
+          <SessionDiscipline {...setup} />
+          <SessionDistance {...setup} />
+        </Box>
+        {own.length > 0 && file.sessions.length > 1 && (
+          <Text size="sm" className="link-line">
+            <AnchorLink
+              to="/sessions/results/{-$disciplineId}"
+              params={{ disciplineId: own.length > 1 ? undefined : own[0] }}
+            >
+              {t('results.over')}
+            </AnchorLink>
+          </Text>
+        )}
       </Box>
       <SessionScore session={session} />
     </SimpleGrid>

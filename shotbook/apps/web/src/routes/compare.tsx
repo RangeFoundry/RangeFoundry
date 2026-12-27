@@ -18,7 +18,7 @@ import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react
 import { useBook } from '../book.tsx'
 import { itemDay, itemText, missing, PickList, PickSheet } from '../ComparePicker.tsx'
 import { useCompared } from '../compared.ts'
-import { usePrint } from '../print.tsx'
+import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { AnchorLink, PageHead, wrapping } from '../ui.tsx'
@@ -191,21 +191,6 @@ function usePicks() {
   }
 }
 
-/** The button that prints the comparison, where the browser can. */
-function Print({ chosen }: { chosen: readonly CompareItem[] }): ReactElement {
-  const { action, sheet } = usePrint({ chosen })
-  return (
-    <>
-      {action && (
-        <Button variant="default" leftSection={action.icon} disabled={action.disabled ?? false} onClick={action.run}>
-          {action.label}
-        </Button>
-      )}
-      {sheet}
-    </>
-  )
-}
-
 function Compare(): ReactElement {
   const t = useText()
   const { file } = useBook()
@@ -229,7 +214,7 @@ function Compare(): ReactElement {
   const list = { ...picks, faces, cartridges }
   return (
     <>
-      <PageHead title={t('nav.compare')} actions={chosen.length >= 2 && <Print chosen={chosen} />} />
+      <PageHead title={t('nav.compare')} actions={chosen.length >= 2 && <PrintButton of={{ chosen }} />} />
       <Box className={wide ? 'compare-split' : undefined}>
         <Box ref={side} miw={0} tabIndex={-1} style={{ outline: 'none' }}>
           <Stack gap="xs" mb="sm">

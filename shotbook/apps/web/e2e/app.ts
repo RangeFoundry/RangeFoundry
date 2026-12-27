@@ -223,6 +223,8 @@ const detailsRows = { place: /^Place and weather /, next: /^Offered for the next
 /** Opens the sheet with date, place and weather of the session on the screen, with what its next target is offered, or with its note. */
 export async function openDetails(page: Page, part: keyof typeof detailsRows = 'place'): Promise<void> {
   await page.getByRole('button', { name: detailsRows[part] }).click()
+  // one that was closed just before still fades out
+  await expect(page.getByRole('dialog')).toHaveCount(1)
   await expect(page.getByRole('dialog')).toBeVisible()
   await readQuestion(page)
 }
