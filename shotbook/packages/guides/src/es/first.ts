@@ -19,15 +19,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Toca cada impacto que no tenga marca.',
-      note: 'Shotbook marca los impactos, pero se le escapan algunos. Así que ten el papel a tu lado, repasa tus disparos uno por uno y añade los que falten.',
-      pictures: [{ name: 'missed' }],
+      text: 'Debajo de la foto, toca cada imagen en la que no haya un impacto.',
+      note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. El botón dice entonces lo que vale, por ejemplo {photo.isHole}. Las marcas fuera de las zonas ya están tachadas: tócalas solo si allí hay un impacto. ¿No hay imágenes? Entonces no hay nada que revisar.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: '¿Hay una marca con línea discontinua? Tócala y decide.',
-      note: 'Aquí Shotbook no está seguro, así que la marca aún no cuenta. Toca {photo.isHole} o {photo.deleteMark}.',
+      text: 'Toca cada impacto que no tenga marca.',
+      note: 'Shotbook marca los impactos, pero se le escapan algunos. Así que ten el papel a tu lado, repasa tus disparos uno por uno y añade los que falten.',
       see: 'tantas marcas como disparos has hecho.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Comprueba qué pone arriba en {setup.face}.',
@@ -35,8 +35,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Toca {photo.addShots 5}.',
-      note: 'En tu botón aparece tu propio número. Si Shotbook pregunta por el blanco o la escala, compruébalo y di que sí.',
+      text: 'Toca {photo.right 5}.',
+      note: 'En tu botón aparece tu propio número. Si Shotbook pregunta por el blanco o la escala, compruébalo y di que sí. Encima pone lo que se confirma con los disparos. ¿Hay algo mal? Toca {photo.changeValues}.',
       see: 'tu agrupación, con un número junto a cada disparo.',
       pictures: [{ name: 'save' }],
     },
@@ -50,11 +50,11 @@ export const first: Guide = {
     title: 'Conviene saberlo',
     points: [
       '**En un ordenador** también puedes soltar la foto en la página.',
-      '**¿Varias fotos?** Elígelas juntas. Cada una se convierte en una agrupación propia, en la sesión del día en que se hizo. Lo que vale para todas lo indicas una vez. Las imágenes pequeñas de arriba llevan a cada foto. Los blancos reconocidos se confirman juntos, en la página de la sesión.',
+      '**¿Varias fotos?** Elígelas juntas. Cada una se convierte en una agrupación propia, en la sesión del día en que se hizo. Lo que vale para todas lo indicas una vez. Las imágenes pequeñas de arriba llevan a cada foto. Después de la última ves la sesión. En {session.open} está lo que falta por confirmar: un toque lo aplica a todos los blancos.',
     ],
   },
   trouble: [
-    '**Hay una marca, pero ningún impacto.** Elige {delete} y toca la marca.',
+    '**Hay una marca, pero ningún impacto.** Toca la marca y después {photo.deleteMark}.',
     '**No se ha encontrado ningún blanco.** Toca {setup.face}, elige el tuyo y toca {scale.fitFace}.',
     '**Tu blanco no encaja o no está en la lista.** Usa {scale.twoPoints}: toca los dos extremos de una distancia que conozcas, como un borde del papel, y después tu punto de puntería. Escribe la distancia y toca {scale.use}.',
     '**No tienes ninguna foto.** Toca {sessions.withoutPhoto} y después el lugar de cada disparo. En un teléfono, si ya tienes sesiones, {sessions.withoutPhoto} está en el menú ⋮.',

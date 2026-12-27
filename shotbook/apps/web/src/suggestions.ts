@@ -1,5 +1,5 @@
 /** Which suggestions go together: each value may come from another group, the session or the photo. */
-import { type Cartridge, type Discipline, excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
+import { type Cartridge, type Discipline, excludes, type FitCatalog, findById, fits } from '@rangefoundry/range-catalog'
 import {
   disciplinesIn,
   type Group,
@@ -16,12 +16,13 @@ import {
   withSetup,
 } from '@rangefoundry/session-model'
 import { sameRings, stageDistances } from '@rangefoundry/session-stats'
+import { si } from '@rangefoundry/units'
 import { useBook } from './book.tsx'
 import { useDisciplines, useFitCatalog } from './catalog.ts'
 import { withNextStage } from './stages.ts'
 
-/** Where each suggested value comes from; `face`: it goes with the target on the photo. */
-export type Sources = { [K in SetupKey]?: SuggestionSource | 'face' }
+/** Where each suggested value comes from; `face`: it goes with the target on the photo; `only`: the target face is shot at no other distance. */
+export type Sources = { [K in SetupKey]?: SuggestionSource | 'face' | 'only' }
 
 /** What to suggest, and where it comes from. */
 export interface Suggested {
@@ -198,8 +199,54 @@ export function fitting(suggested: Setup, set: Setup, catalog: FitCatalog | unde
   return add(chosen, order, (kept) => kept)
 }
 
-/** What to suggest for `group`, or without one for the next group of `session`, in what earlier groups and sessions say. A face goes with the discipline that alone speaks for it. */
+/** The one value that goes with the face, and with the distance where one is set; undefined with none or several. */
+export function onlyOf(part: 'distance' | 'disciplineId', set: Pick<Setup, 'faceId' | 'distance'>, all: FitCatalog) {
+  const catalog = { ...all, disciplines: all.disciplines.filter((d) => !d.hidden) }
+  const said = part === 'distance' || set.distance === undefined ? 1 : 2
+  const found = fits(part, set, [], catalog).filter((f) => f.by.includes('faceId') && f.by.length >= said)
+  const [value, ...others] = found.flatMap((f) => f.values)
+  return others.length === 0 ? value : undefined
+}
+
+/** The distance of `discipline` when it is shot at one alone; undefined for one with stages at several, or at metres or yards. */
+export function distanceOfOnly(discipline: Discipline | undefined, faces: FitCatalog['faces']): Setup['distance'] {
+  if (!discipline || discipline.distance.unit === 'm/yd' || stageDistances(discipline, faces).length > 1)
+    return undefined
+  return si<'length'>(discipline.distance.value / 1000)
+}
+
+/** `found` with the only distance of the discipline, or without one of the face, where nothing but an older session says one: only of a discipline and a face that themselves are of this session. */
+function withOnlyDistance(found: Suggested, item: Setup & Pick<Group, 'leftOpen'>, catalog: FitCatalog): Suggested {
+  const { suggested, from } = found
+  const isSaid = suggested.distance !== undefined && from.distance !== 'earlier'
+  if (item.distance !== undefined || isSaid || item.leftOpen?.includes('distance')) return found
+  const now = (key: 'disciplineId' | 'faceId') => item[key] ?? (from[key] === 'earlier' ? undefined : suggested[key])
+  const [disciplineId, faceId] = [now('disciplineId'), now('faceId')]
+  if (disciplineId !== undefined) {
+    const distance = distanceOfOnly(findById(catalog.disciplines, disciplineId), catalog.faces)
+    return distance === undefined
+      ? found
+      : { suggested: { ...suggested, distance }, from: { ...from, distance: 'discipline' } }
+  }
+  const only = faceId === undefined ? undefined : onlyOf('distance', { faceId }, catalog)
+  return only === undefined
+    ? found
+    : { suggested: { ...suggested, distance: si<'length'>(Number(only)) }, from: { ...from, distance: 'only' } }
+}
+
+/** What to suggest for `group`, or without one for the next group of `session`, in what earlier groups and sessions say. A face goes with the discipline that alone speaks for it, and both with the only distance they are shot at. */
 export function suggestionsIn(
+  file: ShotbookFile,
+  session: Session,
+  group: Group | undefined,
+  lists: Parameters<typeof suggestedIn>[3],
+): Suggested {
+  const found = suggestedIn(file, session, group, lists)
+  return lists.catalog ? withOnlyDistance(found, group ?? session, lists.catalog) : found
+}
+
+/** {@link suggestionsIn} without the distances that nobody said. */
+function suggestedIn(
   file: ShotbookFile,
   session: Session,
   group: Group | undefined,

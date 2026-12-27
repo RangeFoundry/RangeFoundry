@@ -6,6 +6,7 @@ import {
   counted,
   isCorrected,
   isGuess,
+  isOffRings,
   isStep,
   type MarkEdit,
   markReducer,
@@ -366,6 +367,42 @@ describe('the marks beside the paper', () => {
   })
 })
 
+describe('the marks left out', () => {
+  const beside = { marks: [10, 30].map((x) => ({ x, y: 200, d: 8, confidence: 0.1, sure: false })), missed: [] }
+
+  it('hold back a weak place on the rings only when they are clear, with the number given before the search or after', () => {
+    const missed = [{ x: 90, y: 90, d: 8, confidence: 0.3, sure: false }]
+    const on = (clear: boolean) => {
+      const marks = [{ x: 10, y: 200, d: 8, confidence: 0.8, sure: false, ...(clear && { clearMiss: true as const }) }]
+      const search = { ...found, missed, beside: { marks, missed: [] } }
+      const states = [run({ ...search, shots: 3 }), run(search, { do: 'fill', shots: 3, missed })]
+      return states.map((s) => [s.marks.length, left(s).length])
+    }
+    expect(on(true)).toEqual([
+      [2, 1],
+      [2, 1],
+    ])
+    expect(on(false)).toEqual([
+      [3, 1],
+      [3, 1],
+    ])
+  })
+
+  it('are not shown on a hole the user marked up to one hole beside it, by a tap or a drag', () => {
+    const state = run({ ...found, beside })
+    const at = { x: 17, y: 200 }
+    const [id = ''] = state.marks.map((m) => m.id)
+    for (const edit of [
+      { do: 'place', at, d: 8 },
+      { do: 'move', id, to: at },
+    ] as const) {
+      const shown = markReducer(markReducer(state, edit), { do: 'show-beside' })
+      expect(shown.marks.filter((m) => m.y === 200).map((m) => m.x)).toEqual(expect.arrayContaining([17, 30]))
+      expect(shown.marks.some((m) => m.x === 10 && m.y === 200)).toBe(false)
+    }
+  })
+})
+
 describe('a deleted mark', () => {
   const first = run(found)
   const id = first.marks[0]?.id ?? ''
@@ -513,4 +550,27 @@ describe('the shots of a photo', () => {
     // not over one the user said
     expect(withPhotoShots({ ...group, faceId: 'mine' }, added)).not.toHaveProperty('suggestedFaceId')
   })
+})
+
+it('takes the answer on several marks as one step: the holes are kept, the others are not found again', () => {
+  const unsure = [10, 50, 90].map((x) => ({ x, y: 50, d: 8, confidence: 0.4, sure: false }))
+  const start = run({ do: 'found', marks: unsure })
+  const [a = '', b = '', c = ''] = start.marks.map((m) => m.id)
+  const said = markReducer(start, { do: 'keep', ids: [a], gone: [b] })
+  expect(said.marks.map((m) => [m.id, m.look === 'unsure'])).toEqual([
+    [a, false],
+    [c, true],
+  ])
+  expect(markReducer(said, { do: 'found', marks: unsure }).marks.map((m) => m.x)).toEqual([10, 90])
+  expect(markReducer(said, { do: 'undo' }).marks).toEqual(start.marks)
+})
+
+it('takes a hole for one off the rings only where it touches none', () => {
+  const ring = Array.from({ length: 72 }, (_, i) => {
+    const angle = (i * Math.PI) / 36
+    return { x: 100 + 50 * Math.cos(angle), y: 100 + 50 * Math.sin(angle) }
+  })
+  const isOff = (x: number, outlines = [ring]) => isOffRings({ x, y: 100, d: 10 }, { outlines })
+  expect([100, 140, 154, 156, 200].map((x) => isOff(x))).toEqual([false, false, false, true, true])
+  expect(isOff(200, [])).toBe(false)
 })

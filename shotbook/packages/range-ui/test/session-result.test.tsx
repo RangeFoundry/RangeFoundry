@@ -1,4 +1,5 @@
 import type { DisciplineResult, StageResult } from '@rangefoundry/session-stats'
+import { si } from '@rangefoundry/units'
 import { screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { SessionResult, tallyText } from '../src/index.ts'
@@ -14,6 +15,7 @@ const stage = (name: string, shots: number, over: Partial<StageResult> = {}): St
   max: 200,
   state: 'complete',
   groups: [],
+  waiting: 0,
   ...over,
 })
 const match = (stages: StageResult[], over: Partial<DisciplineResult> = {}): DisciplineResult => ({
@@ -26,12 +28,19 @@ const match = (stages: StageResult[], over: Partial<DisciplineResult> = {}): Dis
   groups: [],
   stages,
   cartridgeOpen: false,
+  waiting: 0,
   ...over,
 })
 /** What is shown of `results`, scored in 2 of `groups` groups. */
 const shown = (results: DisciplineResult[], groups = 2) => {
   const names = { disciplineName: (id: string) => `Match ${id}`, faceName: (id: string) => `Face ${id}` }
-  const { unmount } = render(<SessionResult of={{ results, scored: 2, groups }} display={metric} {...names} />)
+  const { unmount } = render(
+    <SessionResult
+      of={{ results, scored: 2, groups, waiting: results[0]?.waiting ?? 0 }}
+      display={metric}
+      {...names}
+    />,
+  )
   const text = [...screen.getByRole('region', { name: 'Score' }).querySelectorAll('p')]
     .map((p) => p.textContent)
     .join(' | ')
@@ -55,6 +64,14 @@ it('says in words which stage lacks shots, and which has too many and how to lea
   expect(shown([match([many, stage('Fast', 20)], { max: undefined, state: 'tooMany' })])).toBe(
     'Match d | 405 | Slow | 225 | 25 of 20 shots | Fast | 180 of 200 | 45 of 40 shots: 5 too many (Slow) | Are there sighters among them? Tick them under “Flyer” in the list of shots: they no longer count.',
   )
+})
+
+it('gives the sum so far while targets wait to count, and calls no saved shot missing', () => {
+  const none = stage('Fast', 0, { score: undefined, state: 'incomplete', waiting: 2 })
+  const slow = stage('Slow', 20, { waiting: 2 })
+  const group = { id: 'g', name: '', aim: { x: si<'length'>(0), y: si<'length'>(0) }, shots: [] }
+  const half = match([slow, none], { state: 'incomplete', waiting: 2, groups: [group, group] })
+  expect(shown([half], 4)).toBe('Match d | 180 | Slow | 180 | Sum so far from 2 of 4 targets')
 })
 
 it('says that the best shots count, and before the match is complete that the sum is that of all', () => {

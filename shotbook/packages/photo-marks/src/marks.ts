@@ -29,6 +29,8 @@ export interface HoleMark extends Point {
   look: 'sure' | 'unsure' | 'hand'
   /** Where searches found it, also once the user moved it: the last place, and the first when it is another; undefined for a mark the user placed. */
   foundAt?: readonly OldPlace[] | undefined
+  /** Left out, but likely one of the shots. */
+  clearMiss?: true
   /** The shot of the group it stands for, when that is measured again: what is said of it stays. */
   shot?: Shot | undefined
 }
@@ -62,8 +64,8 @@ export type MarkEdit =
   | { do: 'move'; id: string; to: Point; byKey?: boolean | undefined }
   | { do: 'aim'; to: Point; byKey?: boolean | undefined }
   | { do: 'delete'; ids: readonly string[] }
-  /** The user says these are holes. */
-  | { do: 'keep'; ids: readonly string[] }
+  /** The user says these are holes, and those `gone` are none. */
+  | { do: 'keep'; ids: readonly string[]; gone?: readonly string[] }
   /** One more shot missed the paper, or one less. */
   | { do: 'miss'; by: 1 | -1 }
   /**
@@ -112,10 +114,17 @@ function refound(m: HoleMark, found: readonly FoundMark[]): HoleMark {
 
 /** New marks where a search found them, with ids from `firstId` on. */
 const asMarks = (found: readonly FoundMark[], firstId: number): HoleMark[] =>
-  found.map(({ x, y, d, sure }, i) => {
+  found.map(({ x, y, d, sure, clearMiss }, i) => {
     const look = sure ? 'sure' : 'unsure'
-    return { id: `m${firstId + i}`, x, y, d, look, foundAt: [placeOf({ x, y })] }
+    return { id: `m${firstId + i}`, x, y, d, look, foundAt: [placeOf({ x, y })], ...(clearMiss && { clearMiss }) }
   })
+
+/** The marks left out, without those whose hole the user marked: shown too, it would count twice. */
+export const leftOutOf = ({ marks, beside }: Pick<Marks, 'marks' | 'beside'>): HoleMark[] =>
+  beside.filter((b) => !marks.some((m) => m.look === 'hand' && apart(m, b) < b.d))
+
+/** How many of the marks left out are likely shots: no weaker place is offered for one of them. */
+const clearMisses = (now: Pick<Marks, 'marks' | 'beside'>) => leftOutOf(now).filter((m) => m.clearMiss).length
 
 /** How many of the `shots` can have left a hole. */
 const onPaper = (shots: number | undefined, misses: number) => (shots === undefined ? 0 : shots - misses)
@@ -136,8 +145,9 @@ function merged(
   const isNew = (f: FoundMark) => !known.some((m) => apart(m, f) < f.d * m.reach)
   const all = found.filter(isNew)
   const fill = (missing: number, from: readonly FoundMark[] = []) => from.filter(isNew).slice(0, Math.max(0, missing))
-  const inside = [...all, ...fill(shots - own.length - stayed.length - all.length, missed)]
   const out = beside?.marks.filter(isNew) ?? []
+  const clear = clearMisses({ marks: own, beside: [...stayedOut, ...asMarks(out, 0)] })
+  const inside = [...all, ...fill(shots - own.length - stayed.length - all.length - clear, missed)]
   const outside = [...out, ...fill(shots - own.length - stayed.length - inside.length - out.length, beside?.missed)]
   const toCheck = stayed.map((m): HoleMark => ({ ...m, look: 'unsure' }))
   const next = [...own, ...toCheck, ...asMarks(inside, lastId + 1)]
@@ -153,8 +163,16 @@ function merged(
   }
 }
 
+/** The marks that `edit` deletes. */
+const goneWith = (edit: StepEdit): readonly string[] => {
+  if (edit.do === 'delete') return edit.ids
+  return (edit.do === 'keep' && edit.gone) || []
+}
+
 function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>): readonly HoleMark[] {
-  const { marks, lastId } = state
+  const { lastId } = state
+  const gone = goneWith(edit)
+  const marks = gone.length === 0 ? state.marks : state.marks.filter((m) => !gone.includes(m.id))
   switch (edit.do) {
     case 'place':
       return [
@@ -164,7 +182,6 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
     case 'move':
       return marks.map((m) => (m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand' } : m))
     case 'delete':
-      return marks.filter((m) => !edit.ids.includes(m.id))
     case 'aim':
     case 'miss':
       return marks
@@ -175,11 +192,8 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
 
 /** The marks after an edit, and those still left out beside the paper. */
 function after(state: Marking, edit: StepEdit): Pick<Marks, 'marks' | 'beside'> {
-  const { marks, beside } = state
-  if (edit.do === 'show-beside') return { marks: [...marks, ...beside], beside: [] }
-  // the user marked the hole of one left out: shown later, it would count twice
-  const left = edit.do === 'place' ? beside.filter((m) => apart(m, edit.at) >= m.d / 2) : beside
-  return { marks: edited(state, edit), beside: left }
+  if (edit.do === 'show-beside') return { marks: [...state.marks, ...leftOutOf(state)], beside: [] }
+  return { marks: edited(state, edit), beside: state.beside }
 }
 
 /** What a press of an arrow moves, else undefined. */
@@ -218,7 +232,10 @@ function filled(state: Marking, { shots, missed }: Extract<MarkEdit, { do: 'fill
     const own = kept.filter((m) => m.look === 'hand')
     const known = [...own.map(placeOf), ...own.flatMap((m) => m.foundAt ?? []), ...now.deleted]
     const fresh = missed.filter((f) => !known.some((m) => apart(m, f) < f.d * m.reach))
-    const joined = fresh.slice(0, Math.max(0, onPaper(shots, now.misses) - kept.length))
+    const joined = fresh.slice(
+      0,
+      Math.max(0, onPaper(shots, now.misses) - kept.length - clearMisses({ marks: kept, beside: now.beside })),
+    )
     return { ...now, marks: [...kept, ...asMarks(joined, state.lastId + 1)] }
   }
   const lastId = state.lastId + missed.length
@@ -247,7 +264,7 @@ export function markReducer(state: Marking, edit: MarkEdit): Marking {
   if (edit.do === 'found') return searched(state, edit)
   if (edit.do === 'fill') return filled(state, edit)
   const { marks, beside } = after(state, edit)
-  const gone = edit.do === 'delete' ? state.marks.filter((m) => edit.ids.includes(m.id)) : []
+  const gone = state.marks.filter((m) => goneWith(edit).includes(m.id))
   return {
     ...state,
     marks,

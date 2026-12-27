@@ -143,7 +143,9 @@ test('the distance is stepped to or typed, the one of the discipline comes first
   await page.getByRole('button', { name: /^Discipline/ }).click()
   await page.getByRole('searchbox').fill('m1 carbine 25m')
   await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: 'Use it' }).click()
+  // its only distance is suggested, not set
+  await expect(distance(page)).toHaveText(/25 m.*From the discipline, not set yet/)
+  await page.getByRole('button', { name: /^Confirm Distance/ }).click()
   await distance(page).click()
   const sheet = page.getByRole('dialog', { name: 'Distance' })
   await expect(sheet.getByRole('region', { name: /^Fits / }).getByRole('button')).toHaveText(['25 m'])

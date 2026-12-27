@@ -90,8 +90,8 @@ export type DetectedTarget<F extends PrintedFace = PrintedFace> = TargetScale<F>
   paperEdge: boolean
 }
 
-/** A proposed shot: target m, `confidence` 0..1; `sure` at or above the sure tier where the mark lies on the target (`onTarget`). */
-export type Mark = { x: number; y: number; diameter: number; confidence: number; sure: boolean }
+/** A proposed shot: target m, `confidence` 0..1; `sure` at or above the sure tier where the mark lies on the target (`onTarget`). `clearMiss`: left out, but as clear as a shot that missed the rings. */
+export type Mark = { x: number; y: number; diameter: number; confidence: number; sure: boolean; clearMiss?: true }
 
 /** An area of touching holes the detector cannot count: its corners in target m and about how many holes it holds. */
 export type UnresolvedRegion = { outline: Point[]; holes: number }
@@ -558,7 +558,7 @@ async function sizedHoles<F extends PrintedFace>(
 }
 
 /** A mark, or with `found` false a likely missed hole. */
-type Candidate = HoleProposal & { sure: boolean; found: boolean; off?: Off | undefined }
+type Candidate = HoleProposal & { sure: boolean; found: boolean; off?: Off | undefined; clearMiss?: true }
 
 /**
  * Proposes the holes on `image`, the one `target` was found or set on, in target m. With the model, a stated `holeDiameter` gives
@@ -606,10 +606,16 @@ export async function detectHoles<F extends PrintedFace>(
   }
 }
 
+/** From this confidence on a mark off the rings is seldom handwriting; chosen on 106 labelled photos. */
+const CLEAR = 0.6
+
 /** The marks, with the rings of a face known those off them or the paper and away from the group left out, however clear: most are writing, a string or a pin, and the caller can offer them. */
 function withoutOff({ fit }: TargetScale, marks: readonly Candidate[]): Candidate[] {
   if (!fit || fit.approximate) return [...marks]
-  return marks.map((m) => (m.found && m.off ? { ...m, off: 'left-out' } : m))
+  return marks.map((m) => {
+    if (!m.found || !m.off || m.off === 'left-out') return m
+    return { ...m, off: 'left-out', ...(m.confidence >= CLEAR && { clearMiss: true }) }
+  })
 }
 
 /** The diameter a mark is drawn with, image px: with nothing stated that of the holes, else that of the size told, a bullet they look like or their own measured size where no common bullet leaves such, or without one that of the stated bullet. */
@@ -654,9 +660,10 @@ async function classicalHoles(request: ProposalRequest): Promise<Proposals> {
   }
 }
 
-function markOf(m: HoleProposal & { sure: boolean }, { toTarget, pxPerM }: TargetScale): Mark {
+function markOf(m: HoleProposal & Pick<Mark, 'sure' | 'clearMiss'>, { toTarget, pxPerM }: TargetScale): Mark {
   const at = applyMatrix(toTarget, m.centre ? edge(m.centre) : m)
-  return { x: at.x, y: at.y, diameter: m.diameter / pxPerM, confidence: m.confidence, sure: m.sure }
+  const { confidence, sure, clearMiss } = m
+  return { x: at.x, y: at.y, diameter: m.diameter / pxPerM, confidence, sure, ...(clearMiss && { clearMiss }) }
 }
 
 const regionOf = (f: FlaggedRegion, { toTarget }: TargetScale): UnresolvedRegion => ({

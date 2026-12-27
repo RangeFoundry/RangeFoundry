@@ -17,6 +17,8 @@ export interface GroupPhoto {
   places: readonly Point[]
   /** The group has no shots left to tell it by. */
   emptied?: boolean
+  /** The bullet its holes clearly speak for, m. */
+  bullet?: number
 }
 
 /** A change of the store. */

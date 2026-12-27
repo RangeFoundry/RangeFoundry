@@ -9,6 +9,7 @@ import {
   resultName,
   scoreTexts,
   shown,
+  soFar,
   stateText,
   useText,
 } from '@rangefoundry/range-ui'
@@ -124,8 +125,8 @@ function ByDiscipline(results: Results): ReactElement {
             <Table.Td pl="sm" {...numbers}>
               {last && outOf(last, display, t)}
               {last?.state && last.state !== 'complete' && (
-                <Text size="sm" c="dimmed">
-                  {t(`results.${last.state}`)}
+                <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
+                  {soFar(last, t) ?? t(`results.${last.state}`)}
                 </Text>
               )}
               {/* no column of its own: a narrow phone has no room for a third */}

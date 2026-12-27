@@ -231,6 +231,10 @@ it('leaves out the holes in the backstop, also more than on the target, a pin in
   expect(out.flatMap((p) => near(found.marks, p))).toEqual([])
   expect(out.map((p) => near(found.beside.marks, p).map((m) => m.sure))).toEqual(out.map(() => [false]))
   expect(found.beside.marks).toHaveLength(out.length)
+  // those in the backstop are no shots at this target
+  expect(out.map((p) => near(found.beside.marks, p).some((m) => m.clearMiss))).toEqual(
+    out.map((p) => !backstop.includes(p)),
+  )
   expect(shots.map((p) => near(found.marks, p).map((m) => m.sure))).toEqual(shots.map(() => [true]))
 })
 

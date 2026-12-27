@@ -217,6 +217,7 @@ async function detect(request: DetectRequest, id: number): Promise<Detection> {
     d: m.diameter * target.pxPerM,
     confidence: m.confidence,
     sure: m.sure,
+    ...(m.clearMiss && { clearMiss: m.clearMiss }),
   })
   const { fit } = target
   const marks = found.marks.map(onPhoto)

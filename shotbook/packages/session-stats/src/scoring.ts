@@ -1,5 +1,12 @@
 /** Ring scores of groups on their target faces, with the event and hole size the group's discipline and cartridge give. */
-import { type Group, type Session, type ShotbookFile, shotsFired, suggestionsFor } from '@rangefoundry/session-model'
+import {
+  type Group,
+  offered,
+  type Session,
+  type ShotbookFile,
+  shotsFired,
+  suggestionsFor,
+} from '@rangefoundry/session-model'
 import type { FaceEvent, FaceLength, ScoringFace } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
 import type { Summary } from './compare.ts'
@@ -233,6 +240,19 @@ export function cartridgeOpen(file: ShotbookFile, session: Session, group: Group
     return next !== undefined && !('issue' in next) && Math.abs(next.hole - now.hole) > 1e-9
   }
   return isOther(pellet.id, [pellet]) || isOther(suggestionsFor(file, session, group).cartridgeId)
+}
+
+/** Whether `group` has shots that count but no score yet, as its face, its distance or the hole is not given: its session or its discipline speaks of a face with rings. Shots on plain paper wait for none, whatever an earlier session was shot on, nor do those whose face the user has cleared. */
+export function awaitsScore(file: ShotbookFile, session: Session, group: Group, r: ScoringRecords): boolean {
+  if (countedShots(statsOf(group, r)) === 0) return false
+  if (group.faceId !== undefined) {
+    const score = scoreOf(group, r)
+    return score !== undefined && 'issue' in score && ['no-distance', 'hole-size'].includes(score.issue.code)
+  }
+  if (group.leftOpen?.includes('faceId')) return false
+  const said = suggestionsFor({ ...file, sessions: [session] }, session, group, r.disciplines)
+  const { faceId } = offered(said, group)
+  return canScore(faceId === undefined ? group : { ...group, faceId }, r)
 }
 
 /** Whether the sizes of `group` rest on a face nobody confirmed: a sheet of several bulls that a photo search recognised. */

@@ -72,7 +72,7 @@ export function useGroupFor(): (batch: Batch, at: number, before?: LeftAt) => Un
   }
 }
 
-/** Goes from the photo `from` to the one the user wants, else to the next to check: in place of this screen with `replace`. */
+/** Goes from the photo `from` to the one the user wants, else to the next to check: in place of this screen with `replace`; after the last one to the session, but not while a skipped one can be reached only from here. */
 export function useNextPhoto(): (from: LeftAt, replace: boolean) => void {
   const router = useRouter()
   const openUnsaved = useOpenUnsaved()
@@ -81,7 +81,16 @@ export function useNextPhoto(): (from: LeftAt, replace: boolean) => void {
     const batch = batchNow()
     if (!batch) return
     const at = batch.next ?? openBeside(batch, from.at)[0]
-    if (at === undefined) return
+    if (at === undefined) {
+      if (batch.photos.every((p) => p.saved))
+        void router.navigate({
+          to: '/sessions/$sessionId',
+          params: { sessionId: from.session.id },
+          replace,
+          ignoreBlocker: true,
+        })
+      return
+    }
     const { saved } = batch.photos[at] ?? {}
     setBatch({ ...batch, next: undefined })
     notePhoto(at, { isSkipped: false })

@@ -19,15 +19,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Klepněte na každý zásah, který nemá značku.',
-      note: 'Shotbook zásahy označí, ale některé přehlédne. Mějte proto papír vedle sebe, projděte své rány jednu po druhé a doplňte, co chybí.',
-      pictures: [{ name: 'missed' }],
+      text: 'Pod fotkou klepněte na každý obrázek, na kterém není zásah.',
+      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. Tlačítko pak říká, co platí, například {photo.isHole}. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Je některá značka čárkovaná? Klepněte na ni a rozhodněte.',
-      note: 'U té si Shotbook není jistý, proto se zatím nepočítá. Klepněte na {photo.isHole} nebo {photo.deleteMark}.',
+      text: 'Klepněte na každý zásah, který nemá značku.',
+      note: 'Shotbook zásahy označí, ale některé přehlédne. Mějte proto papír vedle sebe, projděte své rány jednu po druhé a doplňte, co chybí.',
       see: 'tolik značek, kolik jste vystřelili ran.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Nahoře zkontrolujte {setup.face}.',
@@ -35,8 +35,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Klepněte na {photo.addShots 5}.',
-      note: 'Na tlačítku uvidíte svůj počet ran. Když se Shotbook zeptá na terč nebo měřítko, zkontrolujte je a potvrďte.',
+      text: 'Klepněte na {photo.right 5}.',
+      note: 'Na tlačítku uvidíte svůj počet ran. Když se Shotbook zeptá na terč nebo měřítko, zkontrolujte je a potvrďte. Nad ním vidíte, co se spolu s ranami potvrdí. Není tam něco správně? Klepněte na {photo.changeValues}.',
       see: 'svou skupinu s číslem u každé rány.',
       pictures: [{ name: 'save' }],
     },
@@ -50,11 +50,11 @@ export const first: Guide = {
     title: 'Dobré vědět',
     points: [
       '**Na počítači** můžete fotku také přetáhnout na stránku.',
-      '**Více fotek?** Vyberte je najednou. Z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla fotka pořízena. Co platí pro všechny, zadáte jednou. Malé obrázky nahoře vedou ke každé fotce. Rozpoznané terče potvrdíte najednou, na stránce střelby.',
+      '**Více fotek?** Vyberte je najednou. Z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla fotka pořízena. Co platí pro všechny, zadáte jednou. Malé obrázky nahoře vedou ke každé fotce. Po poslední uvidíte střelbu. V části {session.open} je to, co ještě potvrdit: jedním klepnutím to nastavíte pro všechny terče.',
     ],
   },
   trouble: [
-    '**Je tam značka, ale žádný zásah.** Vyberte {delete} a pak klepněte na značku.',
+    '**Je tam značka, ale žádný zásah.** Klepněte na značku a pak na {photo.deleteMark}.',
     '**Terč se nenašel.** Klepněte na {setup.face}, vyberte svůj a klepněte na {scale.fitFace}.',
     '**Váš terč nesedí, nebo není v seznamu.** Použijte {scale.twoPoints}: klepněte na oba konce vzdálenosti, kterou znáte, třeba okraje papíru, a pak na svůj záměrný bod. Zadejte vzdálenost a klepněte na {scale.use}.',
     '**Nemáte fotku.** Klepněte na {sessions.withoutPhoto}, pak na místo každé rány. Na telefonu, kde už střelby jsou, najdete {sessions.withoutPhoto} v nabídce ⋮.',

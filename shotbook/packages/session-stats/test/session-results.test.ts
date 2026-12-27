@@ -2,7 +2,7 @@ import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { nextDistance, sessionResults } from '../src/index.ts'
+import { isFinal, nextDistance, sessionResults } from '../src/index.ts'
 
 const mm = (x: number) => si<'length'>(x / 1000)
 const [faces, disciplines, cartridges] = await Promise.all([loadTargetFaces(), loadDisciplines(), loadCartridges()])
@@ -43,7 +43,7 @@ describe('a match on two target faces', () => {
 
   it('adds up each stage out of what its programme allows', () => {
     const { results, ...rest } = resultsOf(...half, ...half, ...half, ...half)
-    expect(rest).toEqual({ scored: 8, groups: 8 })
+    expect(rest).toEqual({ scored: 8, groups: 8, waiting: 0 })
     expect(results).toMatchObject([
       {
         disciplineId: dsb,
@@ -62,10 +62,58 @@ describe('a match on two target faces', () => {
   })
 })
 
+/** How many wait in the session, in each result and in each stage of the first. */
+const waitingOf = (...groups: Group[]) => {
+  const { results, waiting } = resultsOf(...groups)
+  return [waiting, ...results.map((r) => r.waiting), ...(results[0]?.stages.map((s) => s.waiting) ?? [])]
+}
+
+/** Which results of the session are shown large. */
+const isLarge = (...groups: Group[]) => {
+  const of = resultsOf(...groups)
+  return of.results.map((r) => isFinal(r, of))
+}
+
+it('counts the targets that wait for their face, but no shots on plain paper', () => {
+  const open = (own: Partial<Group>) => {
+    const { faceId: _, ...rest } = on(rapid, fast.at)
+    return { ...rest, ...own }
+  }
+  const done = on(precision, five.at, dsb)
+  // of the discipline, of a photo that shows a face, and of another discipline
+  expect(waitingOf(done, open({ disciplineId: dsb }), open({ suggestedFaceId: rapid }))).toEqual([2, 2, 2, 2])
+  expect(waitingOf(done, open({ disciplineId: 'issf-50m-rifle-prone' }))).toEqual([0, 0, 0, 0])
+  expect(waitingOf({ ...open({}), leftOpen: ['faceId'] })).toEqual([0])
+  expect(waitingOf(open({}))).toEqual([0])
+  // the user has cleared the face: that is the answer
+  expect(waitingOf(done, open({ disciplineId: dsb, leftOpen: ['faceId'] }))).toEqual([0, 0, 0, 0])
+  // a complete match waits for nothing, whatever else was shot
+  const match = [on(precision, tens(20), dsb), on(rapid, tens(20), dsb)]
+  for (const own of [{ disciplineId: dsb }, { suggestedFaceId: rapid }, { disciplineId: dsb, suggestedFaceId: air }])
+    expect(waitingOf(...match, open(own))).toEqual([0, 0, 0, 0])
+  // so it is shown large, and a sum so far never is
+  expect(isLarge(...match, open({ disciplineId: dsb }))).toEqual([true])
+  expect(isLarge(done, open({ disciplineId: dsb }))).toEqual([false])
+  const { disciplineId: _, ...alone } = done
+  expect(isLarge(alone, open({ suggestedFaceId: rapid }))).toEqual([false])
+})
+
+it('keeps the complete part of a match that is a discipline of its own, while the rest of it waits', () => {
+  const kombi = disciplines.find((d) => d.targets.some((x) => x.alsoScoredAs !== undefined && x.shots === 20))
+  const part = kombi?.targets.find((x) => x.alsoScoredAs !== undefined)
+  if (!kombi || !part) throw new Error('no such match')
+  const { faceId: _, ...rest } = on(rapid, tens(5), kombi.id)
+  const { results } = resultsOf(on(part.faceId, tens(20), kombi.id), rest)
+  expect(results.map((r) => [r.disciplineId, r.waiting])).toEqual([
+    [kombi.id, 1],
+    [part.alsoScoredAs, 0],
+  ])
+})
+
 describe('a match with other shots than its programme', () => {
   it('is incomplete with a stage half shot, and names the stage without a shot', () => {
     const { results, ...rest } = resultsOf(on(rapid, [], dsb), on(precision, five.at, dsb))
-    expect(rest).toEqual({ scored: 1, groups: 2 })
+    expect(rest).toEqual({ scored: 1, groups: 2, waiting: 0 })
     expect(results).toMatchObject([
       { score: { rings: 40 }, shots: 5, programme: 40, max: 400, state: 'incomplete', stages: [{}, { shots: 0 }] },
     ])
@@ -401,6 +449,6 @@ describe('the maximum', () => {
   })
 
   it('is missing without a result: a session without a score has none', () => {
-    expect(resultsOf(on(precision, []))).toEqual({ results: [], scored: 0, groups: 1 })
+    expect(resultsOf(on(precision, []))).toEqual({ results: [], scored: 0, groups: 1, waiting: 0 })
   })
 })

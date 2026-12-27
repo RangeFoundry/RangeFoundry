@@ -93,8 +93,8 @@ it('takes the face away with the discipline it comes from, and offers that of th
   // where it fits it stays
   const fits = { ...newSession('s'), ...prone, groups: [group('b')] }
   expect(suggest(fits)).toEqual({
-    suggested: { ...rifle, ...prone },
-    from: { faceId: 'discipline', disciplineId: 'session' },
+    suggested: { ...rifle, ...prone, ...at(50) },
+    from: { faceId: 'discipline', disciplineId: 'session', distance: 'discipline' },
   })
 })
 

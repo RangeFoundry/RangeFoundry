@@ -16,6 +16,8 @@ import {
 import {
   add,
   addMarked,
+  answer,
+  answerAll,
   deleteMarks,
   discard,
   expectAxe,
@@ -119,7 +121,7 @@ test('marks the holes of a photo; add, move and delete one, confirm, and undo th
   const count = Number((await add(page).textContent())?.match(/\d+/)?.[0])
   // the values are of the marks already
   await expect(strip.getByText(String(count), { exact: true })).toBeVisible()
-  await add(page).click()
+  await addMarked(page)
   await expect(page.getByText(`Shots replaced with ${count} from the photo.`)).toBeVisible()
   await expect(strip.getByText(String(count), { exact: true })).toBeVisible()
   const shots = await savedShots(page)
@@ -179,8 +181,7 @@ test('a miss marked on a photo goes with it, or is stored with its shots', async
     await searched(page)
     // more than the search fills up
     await giveShots(page, 40)
-    const yes = page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ })
-    if (await yes.isVisible()) await yes.click()
+    await answerAll(page)
     await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
     await expect(screen(page).getByRole('status').first()).toContainText('1 miss, scores 0.')
     return marks(page).count()
@@ -470,9 +471,9 @@ test('with the shots on the target the search adds marks to check, up to that nu
   await openPhoto(page)
   await pick(page, await clumpPhoto())
   await searched(page)
+  await answerAll(page)
   const found = await marks(page).count()
   const unsure = page.getByRole('button', { name: /^Mark \d+, to check/ })
-  const toCheck = await unsure.count()
   // the series the discipline states for the face is a suggestion, and one tap fills up without a new search
   const sheet = await openShots(page)
   await expectAxe(page, 'shots on this target')
@@ -480,26 +481,30 @@ test('with the shots on the target the search adds marks to check, up to that nu
   await expect.poll(() => marks(page).count()).toBeGreaterThan(found)
   await giveShots(page, found + 1)
   await expect(marks(page)).toHaveCount(found + 1)
-  await expect(unsure).toHaveCount(toCheck + 1)
+  await expect(unsure).toHaveCount(1)
 
-  // with nothing left to check, the user taps where the others are, also on a mark
+  // with nothing left to check, the user taps where the others are, or on a mark for one more in its hole
   const status = screen(page).getByRole('status').first()
-  await page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ }).click()
+  await answerAll(page)
   await expect(status).toHaveText(`${found + 1} of ${found + 1} marked.`)
   await giveShots(page, 40)
-  const yes = page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ })
-  if (await yes.isVisible()) await yes.click()
+  await answerAll(page)
   const now = await marks(page).count()
   await expect(status).toHaveText(`${now} of 40 marked. ${others(40 - now)}`)
   await marks(page).first().click({ force: true })
+  await page.getByRole('button', { name: 'One more hole here' }).click()
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   await expect(add(page)).toHaveText(`Replace with ${now + 1} shots, ${39 - now} missing`)
   // or says that one of them missed the paper
+  await page.waitForTimeout(600)
   await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
-  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(38 - now)} 1 miss, scores 0.`)
+  await expect(status).toHaveText(`${now + 1} of 40 marked. 1 miss, scores 0. ${others(38 - now)}`)
   await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
   await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   // a miss and a mark for the same shot are one too many, which the line says and lets the user take back
+  await page.waitForTimeout(600)
   await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
   await giveShots(page, now + 1)
   await expect(status).toHaveText(`${now + 1} marked and 1 miss, of ${now + 1} shots: 1 too many.`)
@@ -656,8 +661,8 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   await expect(scaleRow(page)).toContainText('check')
   for (const p of pistolSheet.shots) expect(await marksAt(page, p)).toEqual(['found'])
   // the dot in the middle is left to check
-  await page.getByRole('button', { name: 'It is a hole' }).click()
-  await expect(add(page)).toHaveText('Save 6 shots')
+  await answer(page).click()
+  await expect(add(page)).toHaveText(/^(Right, save|Save) 6 shots$/)
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(add(page)).toHaveText('Save 5, 1 unchecked')
 
@@ -727,11 +732,44 @@ for (const [faceId, scale, note] of [
     if (note) await expect(looksLike(page)).toHaveText('The holes look larger than 4,6 X 30, about 8 mm.')
   })
 
+test('marks off the rings are asked about once shown, last and alone, and one counts only once it is tapped; a double tap on the answer saves nothing', async ({
+  page,
+}, info) => {
+  await openPistol(page, info.outputPath('answer.shotbook.json'), '9-mm-luger')
+  const holes = page.getByRole('switch', { name: /^It is a hole: Mark \d+, to check: / })
+  await expect(holes).toHaveCount(1)
+  await expect(holes).toBeChecked()
+  await holes.click()
+  await expect(answer(page)).toHaveText('It is no hole')
+  await holes.click()
+  await expect(answer(page)).toHaveText('It is a hole')
+  await answer(page).dblclick()
+  await expect(holes).toHaveCount(0)
+  // a press at once would be the second of a double tap
+  await page.waitForTimeout(600)
+  await page.getByRole('button', { name: '7 outside the rings left out · Show' }).click()
+  await expect(holes).toHaveCount(4)
+  for (const hole of await holes.all()) await expect(hole).not.toBeChecked()
+  await expect(answer(page)).toHaveText('None is a hole')
+  await expect(add(page)).toHaveText('Save 6, 7 unchecked')
+  await expectAxe(page, 'marks off the rings')
+  await holes.first().click()
+  await expect(answer(page)).toHaveText('1 is a hole, 3 not')
+  await answer(page).click()
+  await expect(holes).toHaveCount(3)
+  await page.waitForTimeout(600)
+  await answer(page).click()
+  await expect(holes).toHaveCount(0)
+  await expect(marks(page)).toHaveCount(7)
+  await expect(add(page)).toHaveText(/^(Right, save|Save) 7 shots$/)
+})
+
 test('marks beside the paper are told, and a tap shows them to check', async ({ page }, info) => {
   await openPistol(page, info.outputPath('beside.shotbook.json'), '4-6-x-30')
-  const line = page.getByText('7 marks outside the rings are left out.')
-  await expect(line).toBeVisible()
-  await page.getByRole('button', { name: 'Show to check' }).click()
+  const line = page.getByRole('button', { name: '7 outside the rings left out · Show' })
+  // also on a phone, above the bar that saves
+  await expect(line).toBeInViewport({ ratio: 1 })
+  await line.click()
   await expect(page.getByText(/ outside the rings /)).toHaveCount(0)
   const out = [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss]
   for (const p of out) await expect.poll(() => marksAt(page, p)).toEqual(['to check'])
@@ -750,16 +788,13 @@ test('only holes on the target count: none in the backstop, and a miss on the pa
   await expect(scaleRow(page)).not.toContainText('check')
   const out = [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss]
   for (const p of out) expect(await marksAt(page, p)).toEqual([])
-  // more shots than holes: the search still offers none off the rings, but tells them
-  await giveShots(page, 30)
-  await searchAgain(page)
-  await searched(page)
-  for (const p of out) expect(await marksAt(page, p)).toEqual([])
   const before = Number((await add(page).textContent())?.match(/\d+/)?.[0])
   // a tap still adds one in the backstop, which is then not shown a second time
   await tap(page, onPistolPhoto(pistolSheet.backstop[0]))
   await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 1}\\b`))
-  await page.getByRole('button', { name: 'Show to check' }).click()
+  await page.getByRole('button', { name: /^6 outside the rings left out/ }).click()
+  // a press at once would be the second of a double tap
+  await page.waitForTimeout(600)
   await expect.poll(() => marksAt(page, pistolSheet.miss)).toEqual(['to check'])
   expect(await marksAt(page, pistolSheet.backstop[0])).toEqual(['by you'])
   // by key: the buttons on the photo are over it
@@ -767,8 +802,14 @@ test('only holes on the target count: none in the backstop, and a miss on the pa
   const all = await placesOf(marks(page))
   const miss = all.findIndex((m) => Math.hypot(m.x - at.x * 1200, m.y - at.y * 900) < 3 * 4.5)
   await marks(page).nth(miss).press('Enter')
-  await page.getByRole('button', { name: 'It is a hole' }).click()
+  await page.getByRole('button', { name: 'It is a hole', exact: true }).click()
   await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 2}\\b`))
+  await page.waitForTimeout(600)
+  // more shots than holes: the search still offers none beside the paper, but tells them
+  await giveShots(page, 30)
+  await searchAgain(page)
+  await searched(page)
+  for (const p of pistolSheet.backstop.slice(1)) expect(await marksAt(page, p)).toEqual([])
 })
 
 test('setting the aim point moves no hole, by tap or by keyboard', async ({ page }) => {
@@ -790,7 +831,7 @@ test('setting the aim point moves no hole, by tap or by keyboard', async ({ page
   const before = await places()
   // what to do with a mark stands in the place of the tools
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await page.getByRole('button', { name: 'Set aim', exact: true }).click()
+  await page.getByRole('button', { name: 'Set aim point', exact: true }).click()
   await expect(chosen).toHaveCount(0)
   // shown for the keyboard only
   await page.getByRole('button', { name: 'Place aim' }).press('Enter')

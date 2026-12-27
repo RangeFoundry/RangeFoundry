@@ -2,10 +2,10 @@ import { Box, Button, Flex, Paper, Stack, Text } from '@mantine/core'
 import { type DisciplineResult, isFinal, type SessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
-import { colon, type Display, ofProgramme, outOf, resultName, scoreTexts } from './format.ts'
+import { colon, type Display, ofProgramme, outOf, resultName, scoreTexts, soFar } from './format.ts'
 import { useText } from './text.ts'
 
-/** "25 of 40 shots: 15 missing (Duell)", with the stages that lack them or have too many where there are several. */
+/** "25 of 40 shots: 15 missing (Duell)", with the stages that lack them or have too many where there are several; while targets wait to count, from how many the sum is, as no shot that is saved is missing. */
 export function stateText(result: DisciplineResult, t: Translate): string | undefined {
   const { stages, state } = result
   const part = (of: 'incomplete' | 'tooMany', key: 'score.missing' | 'score.tooMany') => {
@@ -15,6 +15,7 @@ export function stateText(result: DisciplineResult, t: Translate): string | unde
     const names = stages.length > 1 ? its.flatMap((s) => s.names).join(', ') : ''
     return [`${t(key, { n })}${names && ` (${names})`}`]
   }
+  if (result.waiting > 0) return [soFar(result, t), ...part('tooMany', 'score.tooMany')].join(' · ')
   if (state === undefined) return undefined
   const lacks = [...part('tooMany', 'score.tooMany'), ...part('incomplete', 'score.missing')]
   return [ofProgramme(result, t), lacks.join(', ')].filter(Boolean).join(colon(t))
@@ -25,6 +26,7 @@ export const resultNotes = (result: DisciplineResult, t: Translate): string[] =>
   [
     stateText(result, t),
     result.best !== undefined &&
+      result.waiting === 0 &&
       result.programme !== undefined &&
       t(result.state === 'complete' ? 'score.best' : 'score.bestLater', { n: result.best, all: result.programme }),
     result.stageOf !== undefined && t('score.alsoOwn'),
@@ -96,7 +98,8 @@ function Miss({ result, onMiss, groupName }: Pick<NameProps, 'onMiss' | 'groupNa
   const [stage, ...others] = result.stages.filter((s) => s.state === 'incomplete' && s.shots > 0)
   const id = stage?.lacking
   // the shots of a stage that counts twice are those of the whole beside it
-  if (!onMiss || id === undefined || others.length > 0 || result.stageOf !== undefined) return null
+  if (!onMiss || id === undefined || others.length > 0 || result.stageOf !== undefined || result.waiting > 0)
+    return null
   return (
     <Button className="words-wrap" variant="subtle" px="xs" onClick={() => onMiss(id)}>
       {[groupName?.(id), t('score.miss')].filter(Boolean).join(colon(t))}
@@ -129,14 +132,17 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string; 
         final={final}
       />
       {stages.length > 1 &&
-        stages.map((s) => (
-          <Line
-            key={`${s.faceId} ${s.names.join(', ')}`}
-            name={s.names.join(', ') || faceName(s.faceId)}
-            value={outOf(s, display, t)}
-            small={s.state === 'complete' ? undefined : ofProgramme(s, t)}
-          />
-        ))}
+        // while targets wait, no one knows that a stage has no shots
+        stages
+          .filter((s) => s.shots > 0 || result.waiting === 0)
+          .map((s) => (
+            <Line
+              key={`${s.faceId} ${s.names.join(', ')}`}
+              name={s.names.join(', ') || faceName(s.faceId)}
+              value={outOf(s, display, t)}
+              small={s.state === 'complete' ? undefined : ofProgramme(s, t)}
+            />
+          ))}
       {resultNotes(result, t).map((note) => (
         <Text key={note} size="sm" c="dimmed" lh={1.35}>
           {note}
@@ -158,7 +164,7 @@ export type SessionResultProps = NameProps & { of: SessionResults }
 /** The score of a session by discipline, each out of the most its programme allows; nothing while no group has one. */
 export function SessionResult({ of, ...names }: SessionResultProps): ReactElement | null {
   const t = useText()
-  const { results, scored, groups } = of
+  const { results, scored, groups, waiting } = of
   if (results.length === 0) return null
   const nameOf = resultNames(results, names, t)
   return (
@@ -168,7 +174,7 @@ export function SessionResult({ of, ...names }: SessionResultProps): ReactElemen
           <OneResult key={nameOf[i]} {...names} result={result} name={nameOf[i] ?? ''} final={isFinal(result, of)} />
         ))}
       </Stack>
-      {scored < groups && (
+      {scored + waiting < groups && (
         <Text size="sm" c="dimmed" mt={4}>
           {`${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups })}`}
         </Text>

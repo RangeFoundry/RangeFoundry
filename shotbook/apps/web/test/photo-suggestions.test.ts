@@ -13,7 +13,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { photoSources, photoSuggestions, type Seen, sameAsBefore, withPhotoGaps } from '../src/photo-suggestions.ts'
+import { confirmedWith, photoSources, photoSuggestions, type Seen, withPhotoGaps } from '../src/photo-suggestions.ts'
 
 const catalog = {
   cartridges: await loadCartridges(),
@@ -232,7 +232,7 @@ it('suggests the only face of the discipline set on the group once the search ha
     mine,
     photoSuggestions(mine, then, {}, catalog),
   )
-  expect(saved.leftOpen).toEqual(['cartridgeId', 'distance'])
+  expect(saved.leftOpen).toEqual(['cartridgeId'])
   expect(offered(suggestionsFor(file([then]), then, saved, catalog.disciplines), saved).faceId).toBe(faceId)
 })
 
@@ -275,23 +275,22 @@ it('offers beside a photo the distance of the next stage, and asks for it again 
   expect(withPhotoGaps(book, photo, {}).leftOpen).toContain('distance')
 })
 
-it('takes over with one yes what the target before had, only for the face it had', () => {
-  const [cartridgeId, distance] = ['9-mm-luger', si<'length'>(25)]
-  const before: Group = { ...group, id: 'before', faceId: precision, cartridgeId, distance }
-  const now = { ...session, groups: [before, group] }
-  const all = { faceId: precision, cartridgeId, distance }
-  expect(sameAsBefore(now, group, precision, all)).toEqual(all)
-  // the photo shows another
-  expect(sameAsBefore(now, group, 'issf-50m-rifle', { ...all, faceId: 'issf-50m-rifle' })).toBeUndefined()
-  // what is suggested is not what that target had, or is not suggested
-  const far = si<'length'>(50)
-  expect(sameAsBefore(now, group, precision, { cartridgeId, distance: far })).toEqual({
-    faceId: precision,
-    cartridgeId,
-  })
-  expect(sameAsBefore(now, group, precision, { distance: far })).toBeUndefined()
-  // nobody has confirmed the face of that target, or there is none
-  const open: Group = { ...group, id: 'before', cartridgeId, distance, suggestedFaceId: precision }
-  expect(sameAsBefore({ ...now, groups: [open, group] }, group, precision, all)).toBeUndefined()
-  expect(sameAsBefore({ ...now, groups: [group, before] }, group, precision, all)).toBeUndefined()
+it('confirms with the shots what is suggested, but nothing that the holes, the face or the discipline contradict', () => {
+  const distance = si<'length'>(25)
+  const noWeapon: Setup = { faceId: precision, cartridgeId: '9-mm-luger', distance }
+  const all: Setup = { ...noWeapon, weaponId: 'w' }
+  const withShots = (seen: Seen, now: Session = empty, own = group, suggestion = all) =>
+    confirmedWith({ session: now, group: own }, seen, suggestion, catalog)
+  // a weapon only as on the target before, with the same face
+  expect(withShots({ faceId: precision })).toEqual(noWeapon)
+  const before: Group = { ...group, id: 'before', faceId: precision, weaponId: 'w' }
+  expect(withShots({ faceId: precision }, { ...empty, groups: [before, group] })).toEqual(all)
+  expect(withShots({ faceId: precision }, { ...empty, groups: [group, before] })).toEqual(noWeapon)
+  // holes of another bullet
+  expect(withShots({ faceId: precision, bullet: 0.0056 })).toEqual({ faceId: precision, distance })
+  // the photo shows another face than the one suggested, or the group has one
+  expect(withShots({ faceId: 'issf-50m-rifle' }).faceId).toBeUndefined()
+  expect(withShots({ faceId: precision }, empty, { ...group, faceId: precision }).faceId).toBeUndefined()
+  // a face that is none of the discipline: one of the two is wrong
+  expect(withShots({ faceId: 'issf-50m-rifle' }, session, group, { ...all, faceId: 'issf-50m-rifle' })).toEqual({})
 })

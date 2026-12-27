@@ -1,7 +1,7 @@
 /** What a search of a photo found, for the marks: every point is in px of the photo, y down, but for the place of the straightened picture. */
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import type { Matrix, Point } from '@rangefoundry/shot-groups'
-import type { TargetSource } from '@rangefoundry/target-recognition'
+import { insidePolygon, type TargetSource } from '@rangefoundry/target-recognition'
 
 export interface PhotoScale {
   source: TargetSource | 'picked' | 'measured'
@@ -26,6 +26,8 @@ export interface FoundMark extends Point {
   /** 0 to 1. */
   confidence: number
   sure: boolean
+  /** Left out, as it lies off the rings, but as clear as a shot that missed them. */
+  clearMiss?: true
 }
 
 export interface FoundMarks {
@@ -44,4 +46,39 @@ export interface StraightPicture {
   top: number
   width: number
   height: number
+}
+
+const spanOf = (vs: readonly number[]) => ({ from: Math.min(...vs), to: Math.max(...vs) })
+
+/** Whether a hole touches no ring: neither inside an outline of the `scale` nor on one. Without any nothing tells, and it is taken for one that does. */
+export function isOffRings({ x, y, d }: Point & { d: number }, { outlines }: Pick<PhotoScale, 'outlines'>): boolean {
+  const touches = (outline: Point[]) => {
+    const [xs, ys] = [spanOf(outline.map((p) => p.x)), spanOf(outline.map((p) => p.y))]
+    const [dx, dy] = [(xs.from + xs.to) / 2 - x, (ys.from + ys.to) / 2 - y]
+    // its point nearest to the middle
+    const by = d / 2 / Math.max(Math.hypot(dx, dy), d / 2)
+    return insidePolygon({ x: x + dx * by, y: y + dy * by }, outline)
+  }
+  return outlines.length > 0 && !outlines.some(touches)
+}
+
+/** Whether three of the marks or more lie in one hole: each of them touches one in the middle. */
+export const isTorn = (marks: readonly (Point & { d: number })[]): boolean =>
+  marks.some((m) => marks.filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < 1.25 * m.d).length > 2)
+
+/** The points that a view of the photo starts on: the `marks`, but never closer than a third of the largest face; undefined without a face or a mark. */
+export function startOn(marks: readonly (Point & { d: number })[], { outlines }: PhotoScale): Point[] | undefined {
+  if (marks.length === 0 || outlines.length === 0) return undefined
+  const around = marks.flatMap(({ x, y, d }) => [
+    { x: x - d, y: y - d },
+    { x: x + d, y: y + d },
+  ])
+  const widthOf = (points: readonly Point[]) => {
+    const { from, to } = spanOf(points.map((p) => p.x))
+    return to - from
+  }
+  const least = Math.max(...outlines.map(widthOf)) / 6
+  const [xs, ys] = [spanOf(around.map((p) => p.x)), spanOf(around.map((p) => p.y))]
+  const [x, y] = [(xs.from + xs.to) / 2, (ys.from + ys.to) / 2]
+  return [...around, { x: x - least, y }, { x: x + least, y }]
 }

@@ -12,6 +12,7 @@ import {
 } from '@rangefoundry/session-model'
 import { addEnglish, enBatch } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
+import { focusTitle } from './focus-title.ts'
 import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
 import { useSetupText } from './setup-text.ts'
 import type { Suggested } from './suggestions.ts'
@@ -22,8 +23,6 @@ addEnglish(enBatch)
 
 /** What the user says once; the face is the one each photo shows. */
 const keys = ['disciplineId', 'cartridgeId', 'weaponId', 'distance'] as const satisfies readonly SetupKey[]
-
-const rowId = 'batch-setup'
 
 /** Sets `said` for all photos not saved yet: on the open one now, on the others when they open. No step of Undo, which would take it back on one alone. */
 function sayForAll(said: Setup): void {
@@ -57,18 +56,13 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
   const parts = { session: all, suggested: offered(suggested, { leftOpen }), from, change }
   const close = () => {
     setOpen(false)
-    // it opened by itself: there is nowhere to go back to
-    if (!batch.isAsked) document.getElementById(rowId)?.focus()
+    // it opened by itself: there is nowhere to go back to, and the photo stays in view
+    if (!batch.isAsked) focusTitle()
     setBatch({ ...batch, isAsked: true })
   }
   return (
     <>
-      <ValueButton
-        id={rowId}
-        label={t('photo.batch.all')}
-        value={textOf(setup) || undefined}
-        onClick={() => setOpen(true)}
-      />
+      <ValueButton label={t('photo.batch.all')} value={textOf(setup) || undefined} onClick={() => setOpen(true)} />
       <Sheet title={t('photo.batch.all')} opened={open} onClose={close}>
         <Stack gap="sm">
           <Text size="sm">{t('photo.batch.all.text')}</Text>

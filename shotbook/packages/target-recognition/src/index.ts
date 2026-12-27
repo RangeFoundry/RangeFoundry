@@ -60,7 +60,7 @@ export {
   type QualityProblem,
   type TargetLayout,
 } from './photo-quality.ts'
-export { clamp, components, median1 } from './raster-ops.ts'
+export { clamp, components, insidePolygon, median1 } from './raster-ops.ts'
 export {
   type FindReferenceObjectOptions,
   findReferenceObject,

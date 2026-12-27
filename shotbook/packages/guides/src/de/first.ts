@@ -19,15 +19,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Tippe auf jedes Loch, das keine Markierung hat.',
-      note: 'Shotbook markiert die Löcher, übersieht aber manche. Leg also das Papier neben dich, geh deine Schüsse einzeln durch und ergänze, was fehlt.',
-      pictures: [{ name: 'missed' }],
+      text: 'Tippe unter dem Foto auf jedes Bild, das kein Schussloch zeigt.',
+      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Der Knopf sagt dann, was gilt, zum Beispiel {photo.isHole}. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Ist eine Markierung gestrichelt? Tippe darauf und entscheide.',
-      note: 'Hier ist sich Shotbook nicht sicher, deshalb zählt die Markierung noch nicht. Tippe auf {photo.isHole} oder {photo.deleteMark}.',
+      text: 'Tippe auf jedes Loch, das keine Markierung hat.',
+      note: 'Shotbook markiert die Löcher, übersieht aber manche. Leg also das Papier neben dich, geh deine Schüsse einzeln durch und ergänze, was fehlt.',
       see: 'so viele Markierungen, wie du Schüsse abgegeben hast.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Sieh nach, was oben bei {setup.face} steht.',
@@ -35,8 +35,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tippe auf {photo.addShots 5}.',
-      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Fragt Shotbook nach der Scheibe oder dem Maßstab, prüfe die Angabe und bestätige sie, wenn sie stimmt.',
+      text: 'Tippe auf {photo.right 5}.',
+      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Fragt Shotbook nach der Scheibe oder dem Maßstab, prüfe die Angabe und bestätige sie, wenn sie stimmt. Darüber steht, was mit den Schüssen bestätigt wird. Stimmt dort etwas nicht? Tippe auf {photo.changeValues}.',
       see: 'deine Gruppe, mit einer Nummer an jedem Schuss.',
       pictures: [{ name: 'save' }],
     },
@@ -50,11 +50,11 @@ export const first: Guide = {
     title: 'Gut zu wissen',
     points: [
       '**Am Computer** kannst du das Foto auch auf die Seite ziehen.',
-      '**Mehrere Fotos?** Wähle sie zusammen aus. Aus jedem wird eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde. Was für alle gilt, sagst du einmal. Die kleinen Bilder oben führen zu jedem Foto. Die erkannten Scheiben bestätigst du zusammen, auf der Seite der Sitzung.',
+      '**Mehrere Fotos?** Wähle sie zusammen aus. Aus jedem wird eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde. Was für alle gilt, sagst du einmal. Die kleinen Bilder oben führen zu jedem Foto. Nach dem letzten siehst du die Sitzung. Unter {session.open} steht, was noch nicht bestätigt ist: Ein Tipp übernimmt es für alle Scheiben.',
     ],
   },
   trouble: [
-    '**Da ist eine Markierung, aber kein Loch.** Wähle {delete} und tippe auf die Markierung.',
+    '**Da ist eine Markierung, aber kein Loch.** Tippe auf die Markierung, dann auf {photo.deleteMark}.',
     '**Es wurde keine Scheibe gefunden.** Tippe auf {setup.face}, wähle deine und tippe auf {scale.fitFace}.',
     '**Deine Scheibe passt nicht oder fehlt in der Liste.** Nimm {scale.twoPoints}: Tippe auf beide Enden einer Strecke, die du kennst, etwa einer Papierkante, dann auf deinen Haltepunkt. Gib den Abstand der Punkte ein und tippe auf {scale.use}.',
     '**Du hast kein Foto.** Tippe auf {sessions.withoutPhoto}, dann auf die Stelle jedes Schusses. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',

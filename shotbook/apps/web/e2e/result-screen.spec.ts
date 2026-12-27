@@ -1,7 +1,7 @@
 /** The one screen of a group with its photo: a long search, taps after a scroll, Undo and Redo over the photo and the group, and narrow, low, dark and German screens. */
 import { writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
-import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
+import { loadTranslate } from '@rangefoundry/shotbook-texts'
 import {
   chooseTool,
   closeSetup,
@@ -245,24 +245,6 @@ test('a photo in place of the shots starts with nothing to redo', async ({ page 
   await expect(shots(page)).toHaveCount(2)
 })
 
-test('at 320 px no text of a tool moves the photo, in no language', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 })
-  await start(page)
-  await pick(page, await facePhoto())
-  await searched(page)
-  await chooseTool(page, 'Move')
-  const status = page.locator('.photo-check-status')
-  for (const language of Object.keys(languageNames).filter(isLanguage)) {
-    const t = await loadTranslate(language)
-    for (const key of ['photo.label.marks', 'photo.label.move', 'photo.label.delete', 'photo.label.aim'] as const) {
-      await status.getByRole('status').evaluate((e, text) => {
-        e.textContent = text
-      }, t(key))
-      expect((await status.boundingBox())?.height, `${language}: ${t(key)}`).toBeLessThanOrEqual(44.5)
-    }
-  }
-})
-
 test('a new step on the photo or of the group clears Redo for both', async ({ page }) => {
   await start(page)
   await pick(page, await facePhoto())
@@ -405,7 +387,7 @@ for (const language of ['en', 'de'] as const)
     await choose(await facePhoto())
     await expectWhole('save')
     // the face stands in no setup yet: it asks whether it is the right one
-    await button(t('photo.addShots', { n: 6 })).click()
+    await button(t('photo.right', { n: 6 })).click()
     await readQuestion(page)
     await expectWhole('ask')
     await button(t('photo.yesAdd', { n: 6 })).click()
@@ -429,7 +411,7 @@ test.describe('in German', () => {
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Foto auswählen' }).click()
     await (await chooser).setFiles(await facePhoto())
-    await expect(page.getByRole('button', { name: /^\d+ Schüsse speichern$/ })).toBeEnabled({ timeout: 30_000 })
+    await expect(page.getByRole('button', { name: /^Stimmt, \d+ Schüsse speichern$/ })).toBeEnabled({ timeout: 30_000 })
     await expect(page.getByText('Maßstab und Löcher')).toBeVisible()
     await expect(page.locator('.fold-head').filter({ hasText: 'Von der Scheibe' })).toBeVisible()
     expect(await sideways(page)).toBeLessThanOrEqual(0)

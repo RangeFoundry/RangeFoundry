@@ -19,15 +19,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Tryck på varje träff som saknar markering.',
-      note: 'Shotbook markerar träffarna men missar några. Ha därför papperet bredvid dig, gå igenom dina skott ett i taget och lägg till det som fattas.',
-      pictures: [{ name: 'missed' }],
+      text: 'Tryck under fotot på varje bild som inte visar en träff.',
+      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Knappen säger sedan vad som gäller, till exempel {photo.isHole}. Markeringar utanför ringarna är redan överstrukna: tryck bara på dem om det är en träff där. Inga bilder? Då finns det inget att kontrollera.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Är en markering streckad? Tryck på den och bestäm.',
-      note: 'Shotbook vet inte säkert här, så markeringen räknas inte än. Tryck på {photo.isHole} eller {photo.deleteMark}.',
+      text: 'Tryck på varje träff som saknar markering.',
+      note: 'Shotbook markerar träffarna men missar några. Ha därför papperet bredvid dig, gå igenom dina skott ett i taget och lägg till det som fattas.',
       see: 'lika många markeringar som du har skjutit skott.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Kontrollera vad som står vid {setup.face} högst upp.',
@@ -35,8 +35,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tryck på {photo.addShots 5}.',
-      note: 'På din knapp står ditt eget antal. Om Shotbook frågar om tavlan eller skalan, kontrollera och svara ja.',
+      text: 'Tryck på {photo.right 5}.',
+      note: 'På din knapp står ditt eget antal. Om Shotbook frågar om tavlan eller skalan, kontrollera och svara ja. Ovanför står vad som bekräftas tillsammans med skotten. Är något fel där? Tryck på {photo.changeValues}.',
       see: 'din träffbild, med ett nummer vid varje skott.',
       pictures: [{ name: 'save' }],
     },
@@ -50,11 +50,11 @@ export const first: Guide = {
     title: 'Bra att veta',
     points: [
       '**På en dator** kan du också släppa fotot på sidan.',
-      '**Flera foton?** Välj dem tillsammans. Varje foto blir en egen träffbild, i passet för den dag då det togs. Det som gäller för alla anger du en gång. De små bilderna högst upp leder till varje foto. De igenkända tavlorna bekräftar du tillsammans, på passets sida.',
+      '**Flera foton?** Välj dem tillsammans. Varje foto blir en egen träffbild, i passet för den dag då det togs. Det som gäller för alla anger du en gång. De små bilderna högst upp leder till varje foto. Efter det sista ser du passet. Under {session.open} står det som inte är bekräftat: ett tryck ställer in det för alla tavlor.',
     ],
   },
   trouble: [
-    '**Det finns en markering men ingen träff.** Välj {delete} och tryck sedan på markeringen.',
+    '**Det finns en markering men ingen träff.** Tryck på markeringen och sedan på {photo.deleteMark}.',
     '**Ingen tavla hittades.** Tryck på {setup.face}, välj din och tryck på {scale.fitFace}.',
     '**Din tavla passar inte, eller finns inte i listan.** Använd {scale.twoPoints}: tryck på båda ändarna av en sträcka du känner till, till exempel en papperskant, och sedan på din riktpunkt. Skriv avståndet och tryck på {scale.use}.',
     '**Du har inget foto.** Tryck på {sessions.withoutPhoto}, sedan på platsen för varje skott. Har du redan pass på telefonen finns {sessions.withoutPhoto} i menyn ⋮.',

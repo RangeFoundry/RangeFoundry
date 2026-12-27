@@ -1,0 +1,350 @@
+/** The panel under the photo, with one thing at a time: the mark selected, then the marks to check, then the shots without one and what is saved with them. */
+import { Box, Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
+import { counted, foundNothing, type HoleMark, isOffRings, leftOutOf, placer } from '@rangefoundry/photo-marks'
+import { colon, ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
+import { type Setup, type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
+import { canScore } from '@rangefoundry/session-stats'
+import type { Point } from '@rangefoundry/shot-groups'
+import { si } from '@rangefoundry/units'
+import { type ReactElement, useState } from 'react'
+import { CheckScale } from '../CheckScale.tsx'
+import { openSetup } from '../focus-title.ts'
+import { useGroupLayout } from '../layout.ts'
+import { useScoring } from '../scoring.ts'
+import { useSettings } from '../settings.tsx'
+import { useSetupValues } from '../setup-text.ts'
+import type { MainStep, Saving } from './AddShots.tsx'
+import { needsScale } from './CheckRows.tsx'
+import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
+import { holePx, type PhotoState } from './use-photo.ts'
+
+/** The selected mark, and what the next tap on the photo does where that is not to set or select one; each step of Undo and each edit lets go of both. */
+export function useMarkEditing({ marking }: PhotoState) {
+  const [picked, setPicked] = useState<{ id: string; beside?: Point | undefined; stays?: boolean }>()
+  const [tap, setTap] = useState<'move' | 'aim'>()
+  const { future } = marking
+  const [seen, setSeen] = useState(future)
+  if (future !== seen) {
+    setSeen(future)
+    setPicked(picked?.stays ? { id: picked.id } : undefined)
+    setTap(undefined)
+  }
+  return {
+    selected: picked?.id,
+    /** Where a finger tapped that took the selected mark from beside it. */
+    beside: picked?.beside,
+    setSelected: (id: string | undefined, beside?: Point) => {
+      setPicked(id === undefined ? undefined : { id, beside })
+      setTap(undefined)
+    },
+    /** The selected mark stays so after the next edit. */
+    keepSelected: () => setPicked(picked && { ...picked, stays: true }),
+    tap,
+    setTap: (next: typeof tap) => {
+      setTap(next)
+      if (next === 'aim') setPicked(undefined)
+    },
+  }
+}
+export type Editing = ReturnType<typeof useMarkEditing>
+
+interface PanelProps {
+  p: PhotoState
+  photo: NonNullable<PhotoState['photo']>
+  group: ShotGroup
+  editing: Editing
+  saving: Saving
+}
+
+/** Names the mark `m`, the one at `i`, with its place. */
+export function useMarkLabel(p: PhotoState, group: ShotGroup): (m: HoleMark, i: number) => string {
+  const t = useText()
+  const { display } = useSettings()
+  const place = p.scale && placer(p.scale, group, p.marking.aim)
+  return (m, i) =>
+    [t(`photo.mark.${m.look}`, { n: i + 1 }), ...(place ? [shownPlace(place(m), display, t)] : [])].join(': ')
+}
+
+/** The mark on whose hole a point lies: one placed there is a second hole in it. */
+const markUnder = ({ marking }: PhotoState, at: Point): string | undefined =>
+  marking.marks.find((m) => Math.hypot(m.x - at.x, m.y - at.y) < m.d / 2)?.id
+
+/** A new mark where the user points. */
+export const placeAt = (p: PhotoState, at: Point, photo: PanelProps['photo']) =>
+  p.edit({ do: 'place', at, d: holePx(p.scale, p.found?.holeSize ?? p.hole, photo), on: markUnder(p, at) })
+
+/** So many marks are asked about at a time: more are not looked at one by one. */
+const atOnce = 4
+
+/** The marks to check next: first those on the rings, and only then the ones off them, which are seldom holes: no answer is about both. */
+function toCheckNow({ marking, scale }: PhotoState): { marks: HoleMark[]; areOff: boolean; n: number } {
+  const all = marking.marks.filter((m) => m.look === 'unsure')
+  const isOff = (m: HoleMark) => scale !== undefined && isOffRings(m, scale)
+  const on = all.filter((m) => !isOff(m))
+  const areOff = on.length === 0
+  return { marks: (areOff ? all : on).slice(0, atOnce), areOff, n: all.length }
+}
+
+/** The answer on the marks to check: one on the rings is a hole unless the user crosses it out, one off them only when the user says so. */
+export function useAnswer(p: PhotoState) {
+  const t = useText()
+  const [said, setSaid] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const { marks, areOff, n } = toCheckNow(p)
+  const isHole = (m: HoleMark) => said.get(m.id) ?? !areOff
+  const holes = marks.filter(isHole)
+  const none = marks.length - holes.length
+  const words = () => {
+    if (holes.length === 0) return t('photo.noneHoles', { n: none })
+    if (none > 0) return t('photo.someHoles', { n: holes.length, none })
+    return holes.length === 1 ? t('photo.isHole') : t('photo.allHoles', { n: holes.length })
+  }
+  return {
+    marks,
+    areOff,
+    n,
+    isHole,
+    flip: (m: HoleMark) => setSaid(new Map(said).set(m.id, !isHole(m))),
+    /** Takes the holes, and deletes the others. */
+    give: {
+      words: words(),
+      onClick: () =>
+        p.edit({
+          do: 'keep',
+          ids: holes.map((m) => m.id),
+          gone: marks.filter((m) => !isHole(m)).map((m) => m.id),
+        }),
+    } satisfies MainStep,
+  }
+}
+type Answer = ReturnType<typeof useAnswer>
+
+/** A photo px as a mm of the target. */
+const mm = (px: number) => si<'length'>(px / 1000)
+
+/** The marks past the edge of the paper or off the rings, which are no shots on the target, or a miss: a tap brings them to check. */
+function LeftOut({ p }: Pick<PanelProps, 'p'>): ReactElement | null {
+  const t = useText()
+  const n = leftOutOf(p.marking).length
+  if (n === 0) return null
+  return (
+    <Button
+      data-once
+      className="photo-check-left-out"
+      variant="subtle"
+      px={0}
+      fz="sm"
+      fw={400}
+      onClick={() => p.edit({ do: 'show-beside' })}
+    >
+      {t('photo.leftOut', { n })} · {t('photo.showLeftOut')}
+    </Button>
+  )
+}
+
+/** The marks to check, enlarged: a tap crosses one out, or takes it back. */
+function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Answer }): ReactElement {
+  const t = useText()
+  const labelOf = useMarkLabel(p, group)
+  const { marks, areOff, n, isHole, flip } = answer
+  const picture = { src: photo.src, left: mm(0), top: mm(0), width: mm(photo.width), height: mm(photo.height) }
+  return (
+    <>
+      <Text role="status" size="sm">
+        <CountText p={p} group={group} /> {n > marks.length && `${t('photo.count.unsure', { n })}. `}
+        {t(areOff ? 'photo.areHolesBeside' : 'photo.areHoles', { n: marks.length })}
+      </Text>
+      <LeftOut p={p} />
+      <Group gap={6} align="center">
+        {marks.map((m) => (
+          <UnstyledButton
+            key={m.id}
+            className="photo-check-hole"
+            role="switch"
+            aria-checked={isHole(m)}
+            aria-label={`${t('photo.isHole')}: ${labelOf(m, p.marking.marks.indexOf(m))}`}
+            onClick={() => flip(m)}
+          >
+            <ShotCut photo={picture} shot={{ x: mm(m.x), y: mm(-m.y), excluded: !isHole(m) }} hole={mm(m.d)} />
+            <span>{t(isHole(m) ? 'photo.hole' : 'photo.notHole')}</span>
+          </UnstyledButton>
+        ))}
+        <Button data-once variant="subtle" px={6} disabled={!saving.ready} onClick={() => saving.ask(true)}>
+          {saving.action}
+        </Button>
+      </Group>
+    </>
+  )
+}
+
+/** What to do with the selected mark, beside a drag: the button in the bar lets go of it. */
+function MarkTools({ p, photo, group, editing }: PanelProps): ReactElement | null {
+  const { selected, beside, keepSelected, tap, setTap } = editing
+  const t = useText()
+  const i = p.marking.marks.findIndex((m) => m.id === selected)
+  const mark = p.marking.marks[i]
+  if (!mark) return null
+  const again = () => {
+    // several shots in one hole follow each other
+    if (missingShots(p, group) > 1) keepSelected()
+    p.edit({ do: 'place', at: mark, d: mark.d, on: mark.id })
+  }
+  return (
+    <>
+      <Text role="status" size="sm">
+        {t(tap === 'move' ? 'photo.moveMark' : 'photo.dragMark', { n: i + 1 })}
+        {missingShots(p, group) > 0 && (
+          <>
+            {' '}
+            <CountText p={p} group={group} />
+          </>
+        )}
+      </Text>
+      <SimpleGrid className="photo-check-mark" cols={2} spacing={6} verticalSpacing={6}>
+        {mark.look === 'unsure' && (
+          <Button data-once variant="light" onClick={() => p.edit({ do: 'keep', ids: [mark.id] })}>
+            {t('photo.isHole')}
+          </Button>
+        )}
+        {beside ? (
+          <Button data-once variant="default" onClick={() => placeAt(p, beside, photo)}>
+            {t('photo.newHole')}
+          </Button>
+        ) : (
+          mark.look !== 'unsure' && (
+            <Button data-once variant="default" onClick={again}>
+              {t('photo.markAgain')}
+            </Button>
+          )
+        )}
+        <Button
+          variant="default"
+          aria-pressed={tap === 'move'}
+          onClick={() => setTap(tap === 'move' ? undefined : 'move')}
+        >
+          {t('photo.move')}
+        </Button>
+        <Button data-once variant="default" onClick={() => p.edit({ do: 'delete', ids: [mark.id] })}>
+          {t('photo.deleteMark')}
+        </Button>
+      </SimpleGrid>
+    </>
+  )
+}
+
+/** Whether the user gave the number of shots. */
+const isGiven = ({ shots, marking }: PhotoState) => shots !== undefined && !marking.ofShots
+
+/** How many holes are marked, of how many shots once the user gave that. */
+function CountText({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement {
+  const t = useText()
+  const { shots = 0, marking } = p
+  const n = counted(marking.marks).length
+  const misses = missesOf(p, group)
+  const missed = misses > 0 && ` ${t('shots.misses', { n: misses })}.`
+  if (!isGiven(p))
+    return (
+      <>
+        <b>{t('photo.marked', { n })}</b>
+        {missed}
+      </>
+    )
+  const over = n + misses - shots
+  const all = { shots: t('count.shots', { n: shots }), over: t('score.tooMany', { n: over }) }
+  const tooMany =
+    misses > 0 ? t('photo.overMisses', { marked: n, n: misses, ...all }) : t('photo.overCount', { n, ...all })
+  return (
+    <>
+      <ShotCount p={p}>{over > 0 ? tooMany : t('photo.markedOf', { n, all: shots })}</ShotCount>
+      {over <= 0 && missed}
+    </>
+  )
+}
+
+/** The other choice for a shot without a mark: it missed the paper; once none is left without, the way to take that back. The scale comes first, as without it nothing scores. */
+function Miss({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | null {
+  const t = useText()
+  const offers = canScore(group, useScoring()) && !needsScale(p) && missingShots(p, group) > 0
+  if (!offers && missesOf(p, group) === 0) return null
+  return (
+    <Button data-once variant="default" px="sm" onClick={() => p.edit({ do: 'miss', by: offers ? 1 : -1 })}>
+      {t(offers ? 'score.miss' : 'shots.missBack')}
+    </Button>
+  )
+}
+
+/** What the button that saves confirms, and with it what is set already: the face, the cartridge and the distance, each missing one by its name, and the weapon of the target before. */
+function WhatIsSaved({ group, confirms }: { group: ShotGroup; confirms: Setup }): ReactElement {
+  const t = useText()
+  const values = useSetupValues()({ ...group, ...confirms })
+  const names = { faceId: 'setup.face', cartridgeId: 'setup.cartridge', distance: 'setup.distance' } as const
+  const keys = ['faceId', 'cartridgeId', 'distance'] as const
+  const missing = keys.filter((key) => values[key] === undefined)
+  const weapon = confirms.weaponId === undefined ? undefined : values.weaponId
+  const isNew = setupKeys.some((key) => confirms[key] !== undefined)
+  return (
+    <Group className="photo-check-values" gap="xs" justify="space-between">
+      <Box flex="1 1 9rem" miw={0}>
+        <Text size="sm" c="dimmed" lh={1.3}>
+          {isNew ? t('photo.confirms') : t('setup.label')}
+        </Text>
+        <Text size="sm" fw={700} lh={1.3}>
+          {[...keys.map((key) => values[key]), weapon].filter(Boolean).join(' · ')}
+        </Text>
+        {missing.length > 0 && (
+          <Text size="sm" c="dimmed" lh={1.3}>
+            {`${t('session.open')}${colon(t)}${missing.map((key) => t(names[key])).join(', ')}`}
+          </Text>
+        )}
+      </Box>
+      <Button variant="subtle" px={6} flex="none" onClick={openSetup}>
+        {t('photo.changeValues')}
+      </Button>
+    </Group>
+  )
+}
+
+/** With nothing left to check: the shots that lack a mark, or the question whether there were more, and what is saved. */
+function Ready({ p, group, editing, saving, isExample }: PanelProps & { isExample: boolean }): ReactElement {
+  const t = useText()
+  const { side } = useGroupLayout()
+  const { marks, ofShots } = p.marking
+  const missing = missingShots(p, group)
+  const hasScale = p.scale !== undefined && !foundNothing(p.scale)
+  const asks = !ofShots && !isGiven(p)
+  return (
+    <>
+      <Group className="photo-check-status" gap="xs" justify="space-between">
+        <Text role="status" size="sm" flex="1 1 7rem">
+          {(marks.length > 0 || !ofShots) && <CountText p={p} group={group} />}{' '}
+          {missing > 0 && t('photo.tapOthers', { n: missing })}
+          {asks && t('photo.moreShots')}
+        </Text>
+        {asks && <ShotCount p={p} than={counted(marks).length + missesOf(p, group)} />}
+        <Miss p={p} group={group} />
+        {/* with the rings of a face the positions count from its centre */}
+        {p.scale && !p.scale.face && p.marking.aim && (
+          <Button variant="default" px="sm" onClick={() => editing.setTap('aim')}>
+            {t('photo.setAim')}
+          </Button>
+        )}
+        {/* beside the photo it is in view, on a phone below; of a guess the button that saves asks */}
+        {!side && !hasScale && <CheckScale className="photo-check-scale" />}
+      </Group>
+      <LeftOut p={p} />
+      {!isExample && saving.n > 0 && <WhatIsSaved group={group} confirms={saving.confirms} />}
+    </>
+  )
+}
+
+export function CheckPanel(props: PanelProps & { answer: Answer; isExample: boolean }): ReactElement {
+  const { p, editing, answer } = props
+  const t = useText()
+  if (editing.tap === 'aim')
+    return (
+      <Text role="status" size="sm">
+        {t('photo.label.aim')}
+      </Text>
+    )
+  if (p.marking.marks.some((m) => m.id === editing.selected)) return <MarkTools {...props} />
+  return answer.marks.length > 0 ? <ToCheck {...props} /> : <Ready {...props} />
+}

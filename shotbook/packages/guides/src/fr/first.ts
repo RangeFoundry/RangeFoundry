@@ -20,15 +20,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Touchez chaque impact qui n’a pas de repère.',
-      note: 'Shotbook marque les impacts, mais il en oublie. Gardez donc le papier à côté de vous, passez vos coups en revue un par un et ajoutez ceux qui manquent.',
-      pictures: [{ name: 'missed' }],
+      text: 'Sous la photo, touchez chaque image qui ne montre pas d’impact.',
+      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Le bouton dit alors ce qui est retenu, par exemple {photo.isHole}. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Un repère est en pointillé ? Touchez-le et décidez.',
-      note: 'Ici, Shotbook n’est pas sûr, donc ce repère ne compte pas encore. Touchez {photo.isHole} ou {photo.deleteMark}.',
+      text: 'Touchez chaque impact qui n’a pas de repère.',
+      note: 'Shotbook marque les impacts, mais il en oublie. Gardez donc le papier à côté de vous, passez vos coups en revue un par un et ajoutez ceux qui manquent.',
       see: 'autant de repères que de coups tirés.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Vérifiez ce qu’indique {setup.face} en haut.',
@@ -36,8 +36,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Touchez {photo.addShots 5}.',
-      note: 'Votre bouton affiche votre nombre de coups. Si Shotbook pose une question sur la cible ou l’échelle, vérifiez et dites oui.',
+      text: 'Touchez {photo.right 5}.',
+      note: 'Votre bouton affiche votre nombre de coups. Si Shotbook pose une question sur la cible ou l’échelle, vérifiez et dites oui. Au-dessus se trouve ce qui est confirmé avec les coups. Quelque chose est faux ? Touchez {photo.changeValues}.',
       see: 'votre groupement, avec un numéro à côté de chaque coup.',
       pictures: [{ name: 'save' }],
     },
@@ -51,11 +51,11 @@ export const first: Guide = {
     title: 'Bon à savoir',
     points: [
       '**Sur un ordinateur,** vous pouvez aussi déposer la photo sur la page.',
-      '**Plusieurs photos ?** Choisissez-les ensemble. Chacune devient un groupement à part, dans la séance du jour où elle a été prise. Ce qui vaut pour toutes, vous l’indiquez une fois. Les petites images en haut mènent à chaque photo. Les cibles reconnues se confirment ensemble, sur la page de la séance.',
+      '**Plusieurs photos ?** Choisissez-les ensemble. Chacune devient un groupement à part, dans la séance du jour où elle a été prise. Ce qui vaut pour toutes, vous l’indiquez une fois. Les petites images en haut mènent à chaque photo. Après la dernière, vous voyez la séance. Sous {session.open} se trouve ce qui n’est pas confirmé : un seul geste le reprend pour toutes les cibles.',
     ],
   },
   trouble: [
-    '**Il y a un repère, mais pas d’impact.** Choisissez {delete}, puis touchez le repère.',
+    '**Il y a un repère, mais pas d’impact.** Touchez le repère, puis {photo.deleteMark}.',
     '**Aucune cible n’a été trouvée.** Touchez {setup.face}, choisissez la vôtre et touchez {scale.fitFace}.',
     '**Votre cible ne s’ajuste pas, ou n’est pas dans la liste.** Prenez {scale.twoPoints} : touchez les deux bouts d’une distance que vous connaissez, comme un bord du papier, puis votre point visé. Saisissez la distance et touchez {scale.use}.',
     '**Vous n’avez pas de photo.** Touchez {sessions.withoutPhoto}, puis l’endroit de chaque coup. Sur un téléphone, si vous avez déjà des séances, vous trouvez {sessions.withoutPhoto} dans le menu ⋮.',

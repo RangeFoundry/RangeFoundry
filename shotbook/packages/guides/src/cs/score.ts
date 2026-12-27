@@ -37,7 +37,7 @@ export const score: Guide = {
       '**Více černých středů?** Každý má svůj střed a kruhy. Rány na nástřelný střed a vyřazené rány se nepočítají do bodů ani do skupiny.',
       '**Rána šla mimo terč?** Pod seznamem {shots.title} klepněte na {score.miss}. Patří pak k vašim ranám a má 0 bodů.',
       '**Celé body, nebo desetiny?** Počítá se jako ve vaší disciplíně, většinou v celých bodech. Pokud terč umožňuje i desetiny, je součet na desetiny malým písmem vedle bodů. Pokud vaše disciplína počítá desetiny, vidíte jen tento součet. Vnitřní desítka body nepřidá.',
-      '**Výsledek celé střelby?** Pole {setup.discipline} nastavte jednou, nahoře ve střelbě: platí pro všechny její terče. Pod ním je součet a nejvyšší možný výsledek, každá část a kolik ran chybí nebo je navíc. U kombinované disciplíny (Kombi) má přesná část i vlastní výsledek.',
+      '**Výsledek celé střelby?** Pole {setup.discipline} nastavte jednou, nahoře ve střelbě: platí pro všechny její terče. Pod ním je součet a nejvyšší možný výsledek, každá část a kolik ran chybí nebo je navíc. Dokud některé terče nejsou potvrzené, vidíte průběžný součet a z kolika terčů je. U kombinované disciplíny (Kombi) má přesná část i vlastní výsledek.',
     ],
   },
   trouble: [

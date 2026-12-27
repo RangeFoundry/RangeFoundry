@@ -34,7 +34,7 @@ import {
   withSetup,
   withSetupAt,
 } from '@rangefoundry/session-model'
-import { isOffFace, stageDistances } from '@rangefoundry/session-stats'
+import { isOffFace } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { type FormEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
@@ -553,7 +553,7 @@ const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChan
 
 /** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */
 const leavesFace = (group: ShotGroup, picked: Discipline | undefined): boolean =>
-  group.shots.length > 0 && !group.suggestedFaceId && facesOf(picked).length > 1
+  group.shots.length > 0 && !group.suggestedFaceId && facesOf(picked).length > 0
 
 /** Sets or clears the discipline of `session`, from its `group` or for all of it, and keeps what the one just picked offers. */
 function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarProps, keyof Suggested>) {
@@ -575,10 +575,9 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
       const text = groups.every((g) => g.disciplineId === id)
         ? t('session.disciplineChanged')
         : t('session.disciplineChangedAt', { n: changed.length })
-      const hasStages = next && faces && stageDistances(next, faces).length > 1
       const asked = (g: ShotGroup) => {
-        if (g.disciplineId !== id) return g
-        const again = hasStages ? withAsked(g, 'distance') : g
+        if (!next || g.disciplineId !== id) return g
+        const again = withAsked(g, 'distance')
         return leavesFace(g, next) ? withAsked(again) : again
       }
       change(

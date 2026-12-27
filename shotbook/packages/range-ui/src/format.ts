@@ -106,18 +106,27 @@ export const scoreTexts = (
 }
 
 /** How a session scored in a discipline or a stage of it. */
-type Counted = Pick<StageResult, 'score' | 'shots' | 'programme' | 'max'>
+type Counted = Pick<StageResult, 'score' | 'shots' | 'programme' | 'max' | 'waiting'>
 
-/** "372 of 400", or the sum alone where nothing says the most there can be; nothing without a score. */
-export function outOf({ score, max }: Counted, d: Display, t: Translate): string | undefined {
+/** "372 of 400", or the sum alone where nothing says the most there can be, or targets still wait to count; nothing without a score. */
+export function outOf({ score, max, waiting }: Counted, d: Display, t: Translate): string | undefined {
   if (!score) return undefined
   const { counted } = scoreTexts(score, d)
-  return max === undefined ? counted : t('score.outOf', { score: counted, max: scoreText(max, d, score.countsTenths) })
+  return max === undefined || waiting > 0
+    ? counted
+    : t('score.outOf', { score: counted, max: scoreText(max, d, score.countsTenths) })
 }
 
-/** "15 of 40 shots", where the programme says how many. */
-export const ofProgramme = ({ shots, programme }: Counted, t: Translate): string | undefined =>
-  programme === undefined ? undefined : t('score.shotsOf', { n: shots, all: programme })
+/** "15 of 40 shots", where the programme says how many and no target waits to count. */
+export const ofProgramme = ({ shots, programme, waiting }: Counted, t: Translate): string | undefined =>
+  programme === undefined || waiting > 0 ? undefined : t('score.shotsOf', { n: shots, all: programme })
+
+/** "Sum so far, from 4 of 8 targets", while targets of `result` wait to count. */
+export const soFar = (
+  { groups, waiting }: Pick<DisciplineResult, 'groups' | 'waiting'>,
+  t: Translate,
+): string | undefined =>
+  waiting > 0 ? t('score.soFar', { n: groups.length, all: groups.length + waiting }) : undefined
 
 /** `name`, the discipline of `result`, with its target face where `results` has several of that discipline, one for each choice of target; with its stage where they are on one face. */
 export function resultName(
