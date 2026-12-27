@@ -1,9 +1,10 @@
 /** The points per shot of sessions, one mark for each. */
 import { Box, Group, Text } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
-import { type Display, useText } from '@rangefoundry/range-ui'
+import { type Display, outOf, stateText, useText } from '@rangefoundry/range-ui'
 import type { PastResult, Progress } from '@rangefoundry/session-stats'
-import type { ReactElement, ReactNode } from 'react'
+import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react'
+import { AnchorLink } from './ui.tsx'
 
 const height = 200
 const area = { left: 40, top: 10, bottom: height - 24 }
@@ -53,9 +54,14 @@ function Key({ sample, children }: { sample: ReactNode; children: ReactNode }): 
 const line = { stroke: 'currentColor', strokeWidth: 2 }
 const dashes = '5 4'
 
+interface Point {
+  result: PastResult
+  perShot: number
+}
+
 export interface ProgressChartProps {
   /** The results with points per shot, the oldest first. */
-  points: readonly { result: PastResult; perShot: number }[]
+  points: readonly Point[]
   progress: Progress
   display: Display
   /** As wide as the paper. */
@@ -96,15 +102,114 @@ function Legend(props: {
   )
 }
 
-/** The chart, with the means that the statement over it names as lines. */
+/** The index of the point that is picked, the last one until another is, and the way to pick one. */
+function usePicked(points: ProgressChartProps['points']) {
+  const [id, setId] = useState<string>()
+  const found = points.findIndex((p) => p.result.session.id === id)
+  const at = found < 0 ? points.length - 1 : found
+  return [at, (i: number) => setId(points[i]?.result.session.id)] as const
+}
+
+/** Under the chart: the day, the result and the points per shot of the point that is picked, with the way to its session. */
+function PickedPoint({ of: { result, perShot }, display }: { of: Point; display: Display }): ReactElement {
+  const t = useText()
+  const state = result.state === 'complete' ? undefined : stateText(result, t)
+  return (
+    <Text className="link-line">
+      <AnchorLink to="/sessions/$sessionId" params={{ sessionId: result.session.id }}>
+        {dayText(result.session.date, display.language)}
+      </AnchorLink>
+      : <b>{outOf(result, display, t)}</b>
+      {[`${t('stat.pointsPerShot')} ${formatNumber(perShot, 2, display.language)}`, state]
+        .filter(Boolean)
+        .map((text) => ` · ${text}`)
+        .join('')}
+    </Text>
+  )
+}
+
+/** Around the chart: a click or a tap picks the nearest point, and a slider that is not seen has the keys and a screen reader. The points lie between the parts `from` and `to` of its width. */
+function Picker(props: {
+  points: readonly Point[]
+  at: number
+  display: Display
+  onPick: (at: number) => void
+  from: number
+  to: number
+  children: ReactNode
+}): ReactElement {
+  const { points, at, display, onPick, from, to } = props
+  const t = useText()
+  const result = points[at]?.result
+  const pickNearest = (e: MouseEvent<HTMLElement>) => {
+    const { left, width } = e.currentTarget.getBoundingClientRect()
+    const i = Math.floor((((e.clientX - left) / width - from) / (to - from)) * points.length)
+    onPick(Math.min(Math.max(i, 0), points.length - 1))
+    // the arrows go on from here
+    e.currentTarget.querySelector('input')?.focus({ preventScroll: true })
+  }
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the slider in it has the keys; on the slider a finger would pick by its own scale, and while it scrolls the page
+    <div className="chart" onClick={pickNearest}>
+      <input
+        type="range"
+        aria-label={t('results.pick')}
+        aria-valuetext={result && `${dayText(result.session.date, display.language)}: ${outOf(result, display, t)}`}
+        min={0}
+        max={points.length - 1}
+        value={at}
+        onChange={(e) => onPick(Number(e.currentTarget.value))}
+      />
+      {props.children}
+    </div>
+  )
+}
+
+/** The lines of the scale with their values, and the first and the last day. */
+function Axes(props: {
+  points: readonly Point[]
+  scale: readonly number[]
+  right: number
+  y: (value: number) => number
+  shown: (value: number) => string
+  language: string
+}): ReactElement {
+  const { points, scale, right, y, shown, language } = props
+  const [first, last] = [points[0]?.result, points.at(-1)?.result]
+  return (
+    <g fontSize="11" fill="var(--mantine-color-dimmed)">
+      {scale.map((value) => (
+        <g key={value}>
+          <path d={`M${area.left} ${y(value)}H${right}`} stroke="var(--mantine-color-default-border)" />
+          <text x={area.left - 6} y={y(value) + 4} textAnchor="end">
+            {shown(value)}
+          </text>
+        </g>
+      ))}
+      {first && last && (
+        <>
+          <text x={area.left} y={height - 6}>
+            {dayText(first.session.date, language)}
+          </text>
+          <text x={right} y={height - 6} textAnchor="end">
+            {dayText(last.session.date, language)}
+          </text>
+        </>
+      )}
+    </g>
+  )
+}
+
+/** The chart, with the means that the statement over it names as lines; a tap or the arrows pick a point. */
 export function ProgressChart(props: ProgressChartProps): ReactElement {
   const { points, progress, display, onPaper = false } = props
+  const [at, pick] = usePicked(points)
+  const picked = onPaper ? undefined : points[at]
   const width = onPaper ? 720 : 360
   const right = width - 8
   const t = useText()
   const { language } = display
   const { compared, mean } = progress
-  const [first, last] = [points[0]?.result, points.at(-1)?.result]
   const most = Math.max(
     ...points.map(({ result: r }) => (r.max ?? Number.POSITIVE_INFINITY) / (r.best ?? r.programme ?? 1)),
   )
@@ -129,46 +234,39 @@ export function ProgressChart(props: ProgressChartProps): ReactElement {
       />
     )
   }
+  const chart = (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      role="img"
+      aria-label={t('results.chart', { n: points.length })}
+      style={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}
+    >
+      <Axes {...{ points, scale, right, y, shown, language }} />
+      {compared && points.length > compared.n && level(compared.before, compared.n, compared.n, dashes)}
+      {compared && level(compared.last, compared.n, 0)}
+      {mean !== undefined && level(mean, points.length, 0)}
+      {picked && (
+        <circle cx={x(at)} cy={y(picked.perShot)} r={r + 4} fill="none" stroke="currentColor" strokeWidth={2} />
+      )}
+      {points.map(({ result, perShot }, i) => (
+        <MarkShape key={result.session.id} mark={result.state} x={x(i)} y={y(perShot)} r={r} />
+      ))}
+    </svg>
+  )
   return (
     <Box maw={onPaper ? undefined : 480}>
       <Text size="sm" c="dimmed">
         {t('stat.pointsPerShot')}
       </Text>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        width="100%"
-        role="img"
-        aria-label={t('results.chart', { n: points.length })}
-        style={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}
-      >
-        {scale.map((value) => (
-          <g key={value} fontSize="11" fill="var(--mantine-color-dimmed)">
-            <path d={`M${area.left} ${y(value)}H${right}`} stroke="var(--mantine-color-default-border)" />
-            <text x={area.left - 6} y={y(value) + 4} textAnchor="end">
-              {shown(value)}
-            </text>
-          </g>
-        ))}
-        {first && last && (
-          <g fontSize="11" fill="var(--mantine-color-dimmed)">
-            <text x={area.left} y={height - 6}>
-              {dayText(first.session.date, language)}
-            </text>
-            <text x={right} y={height - 6} textAnchor="end">
-              {dayText(last.session.date, language)}
-            </text>
-          </g>
-        )}
-        {compared && points.length > compared.n && level(compared.before, compared.n, compared.n, dashes)}
-        {compared && level(compared.last, compared.n, 0)}
-        {mean !== undefined && level(mean, points.length, 0)}
-        {points.map(({ result, perShot }, i) => (
-          <g key={result.session.id}>
-            <title>{`${dayText(result.session.date, language)}: ${shown(perShot)}`}</title>
-            <MarkShape mark={result.state} x={x(i)} y={y(perShot)} r={r} />
-          </g>
-        ))}
-      </svg>
+      {picked ? (
+        <Picker {...{ points, at, display }} onPick={pick} from={area.left / width} to={right / width}>
+          {chart}
+        </Picker>
+      ) : (
+        chart
+      )}
+      {picked && <PickedPoint of={picked} display={display} />}
       <Legend points={points} progress={progress} shown={shown} />
     </Box>
   )

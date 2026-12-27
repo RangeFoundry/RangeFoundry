@@ -1,5 +1,5 @@
 /** The one screen of a group: its target with the result, and in the same place a photo whose holes are to check. A group from a photo is on it before it is in a file. */
-import { Alert, Button, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group as Row, SimpleGrid, Stack, Text } from '@mantine/core'
 import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import {
@@ -72,7 +72,7 @@ import { ShareSheet } from './share/ShareSheet.tsx'
 import { useMoveText } from './sight.ts'
 import { useNoSingleText, useStages } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
-import { faceOf, LookSwitches, Overlaid, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
+import { faceOf, LookSwitches, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
 import { type Change, useUndo } from './undo.tsx'
 import {
@@ -324,6 +324,7 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
     undo.moved(to, flip)
     flip()
   }
+  const result = useResult(session, open.shown, suggest.suggested, open.marks)
   return {
     session,
     group,
@@ -345,8 +346,8 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
     suggest,
     set: (values: SetupChange) => changeSetup((s) => withSetupAt(s, group.id, values)),
     look: { zoom, onPhoto, setOnPhoto },
-    result: useResult(session, open.shown, suggest.suggested, open.marks),
-    overlays: useOverlays(),
+    result,
+    overlays: useOverlays(result.scores !== undefined),
   }
 }
 type ScreenState = ReturnType<typeof useScreen>
@@ -495,11 +496,11 @@ function Replaces({ group, hasPhoto }: { group: Group; hasPhoto: boolean }): Rea
 function Pinned({ s }: { s: ScreenState }): ReactElement {
   const { session, group, open, set, result } = s
   const { suggested } = s.suggest
-  const { stats, score, countsTenths: tenths, open: openPoints } = result
+  const { stats, score, tally, countsTenths: tenths, open: openPoints } = result
   const t = useText()
   return (
     <PinnedStats
-      {...{ stats, score, countsTenths: tenths }}
+      {...{ stats, score, tally, countsTenths: tenths }}
       isDraft={open.isOpen}
       sizesMissing={open.marks?.checkScale && <CheckScale />}
       scoreMissing={
@@ -599,7 +600,8 @@ function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) 
       <div className="group-left">
         <TargetPanel {...ofShots} {...{ look, tool, setTool, low, stats, overlays }} onOpenShot={picking.pick} />
         {notice}
-        {own?.isExample && (side ? <AfterExample onDone={open.close} /> : switchesOf(s))}
+        {own?.isExample && (side ? <AfterExample onDone={open.close} /> : <Row gap="xs">{switchesOf(s, side)}</Row>)}
+        {side && onTargetOf(s)}
         {/* those chosen already come first */}
         {!hasMore && !own?.isExample && (
           <MorePhotos
@@ -639,11 +641,23 @@ function useBatchNav({ session, group, own, open, next }: ScreenState): {
   return { photos: <BatchNav {...{ batch, at, onGo }} asks={open.isOpen ? 0 : n} />, n }
 }
 
-/** What to show of the target, once there is something on it. */
-function switchesOf({ open, group, kept, look }: ScreenState): ReactElement | undefined {
+/** What of the values shows on the target, once there are shots. */
+function onTargetOf({ session, group, overlays, result: { stats, scores } }: ScreenState): ReactElement | undefined {
+  if (group.shots.length === 0) return undefined
+  return <ShowOnTarget {...{ session, group, stats, overlays }} scored={scores !== undefined} />
+}
+
+/** What to show of the target, once there is something on it; at the `side` of a target the values have a button under it. */
+function switchesOf(s: ScreenState, side: boolean): ReactElement | undefined {
+  const { open, group, kept, look } = s
   const hasPhoto = kept.photo !== undefined
   if (open.isOpen || (group.shots.length === 0 && !hasPhoto)) return undefined
-  return <LookSwitches look={look} shots={group.shots} hasPhoto={hasPhoto} />
+  return (
+    <>
+      <LookSwitches look={look} shots={group.shots} hasPhoto={hasPhoto} />
+      {!side && onTargetOf(s)}
+    </>
+  )
 }
 
 /** The picture of the result, once there are shots and no photo is open. */
@@ -694,7 +708,7 @@ function useMove({ group, open, kept, result, suggest }: ScreenState): string | 
 
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
-  const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
+  const { session, group, own, open, undo, change, edit, kept, result, question } = s
   const { side } = useGroupLayout()
   const [{ offer, saved }, setThen] = useState<Then>({})
   const goOn = useEffectEvent((left: LeftAt) => s.next(left, false))
@@ -706,11 +720,10 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const { photos, n: toCheck } = useBatchNav(s)
   const { target, list } = useTargetParts(s, notice, toCheck > 0)
   const { isOpen } = open
-  const switches = switchesOf(s)
-  const { stats, score, countsTenths: tenths, open: openPoints } = result
+  const switches = switchesOf(s, side)
+  const { stats, score, tally, countsTenths: tenths, open: openPoints } = result
   const print = useGroupPrint(s)
   const move = useMove(s)
-  const shownOn = { group, stats, overlays }
   const top = <GroupTop key="top" s={s} />
   // with keys: turning the phone changes the order, and the open photo stays
   const place = (
@@ -743,12 +756,11 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           <Typed s={s} notice={notice} />
           {!isOpen && list}
           <AllValues
-            {...{ stats, score, countsTenths: tenths }}
+            {...{ stats, score, tally, countsTenths: tenths }}
             open={openPoints}
             noAngles={result.noAngles}
             move={move}
             suggested={s.suggest.suggested}
-            onTarget={!isOpen && (side ? <Overlaid {...shownOn} /> : <ShowOnTarget {...shownOn} />)}
           />
         </Stack>
       </div>
