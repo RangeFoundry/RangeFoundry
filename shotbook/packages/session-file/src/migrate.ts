@@ -42,7 +42,7 @@ const upgrades: readonly ((data: FileData) => FileData)[] = [
   ({ sessions, ...data }) => ({ ...data, sessions: Array.isArray(sessions) ? sessions.map(withOwnSetup) : sessions }),
   // version 5 only adds the optional `faces`, the user's own targets
   (data) => data,
-  // version 6 only adds the optional `weapons`, the user's own, and the `weaponId` of a session and a group
+  // version 6 only adds the optional `weapons`, the user's own, the `weaponId` of a session and a group, and the `misses` of a group
   (data) => data,
 ]
 

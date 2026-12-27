@@ -26,7 +26,7 @@ It does not merge the sessions of two files. `oneSession` takes along the user's
 
 ## Versions of the file
 
-The current version is 6. Older files open as version 6. A file without weapons is still written as version 5, so that older apps read it. For version 6 they say that the file is newer.
+The current version is 6. Older files open as version 6. A file without weapons and misses is still written as version 5, so that older apps read it. For version 6 they say that the file is newer.
 
 | Version | Added                                                                                                     |
 | ------- | --------------------------------------------------------------------------------------------------------- |
@@ -34,7 +34,7 @@ The current version is 6. Older files open as version 6. A file without weapons 
 | 3       | `name` of a session                                                                                       |
 | 4       | Cartridge, discipline and distance of each group, `suggestedFaceId`, `leftOpen` (values the user cleared) |
 | 5       | `faces`, the target faces the user entered                                                                |
-| 6       | `weapons`, the weapons the user entered, and the `weaponId` of a session and a group                      |
+| 6       | `weapons`, those the user entered; `weaponId` of a session and a group; `misses` of a group               |
 
 - Velocities on shots move to the list of the group. `readShotbook` then names `shotVelocities` in `losses` and returns the old data in `old`, so the app can offer it before it writes.
 - `notes` of a group or a shot, which version 5 could hold, are dropped.

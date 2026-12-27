@@ -16,11 +16,13 @@ export const isEmptyFile = ({
 }: Pick<ShotbookFile, 'sessions' | 'faces' | 'weapons'>): boolean =>
   sessions.length === 0 && ![...faces, ...weapons].some((own) => !own.retired)
 
-/** `file` as it is written: without a weapon in the version before weapons, which an app that does not know them reads too. A weapon left open says nothing there. */
+/** `file` as it is written: without a weapon and without misses in the version before both, which an app that does not know them reads too. A weapon left open says nothing there. */
 export function inOldestVersion(file: ShotbookFile): Omit<ShotbookFile, 'version'> & { version: number } {
   const { weapons = [], sessions } = file
-  const isUsed = sessions.some((s) => [s, ...s.groups].some((x) => x.weaponId !== undefined))
-  if (weapons.length > 0 || isUsed) return { ...file, version: fileVersion }
+  const isNew = sessions.some(
+    (s) => s.weaponId !== undefined || s.groups.some((g) => (g.weaponId ?? g.misses) !== undefined),
+  )
+  if (weapons.length > 0 || isNew) return { ...file, version: fileVersion }
   return {
     ...file,
     version: 5,

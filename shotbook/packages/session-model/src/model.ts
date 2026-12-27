@@ -52,6 +52,8 @@ export interface Group {
   aim: Point
   step?: Step
   shots: Shot[]
+  /** Shots that hit no paper: each scores 0, and none has a place. Without it nobody said that one missed. */
+  misses?: number
   /** In the order they were measured or typed; not tied to `shots`, so the counts may differ. */
   velocities?: Reading[]
 }
@@ -113,6 +115,8 @@ export interface OwnWeapon {
   /** A cartridge of the catalogue: the one it fires. */
   cartridgeId?: string
   notes?: string
+  /** The angle one click of its sight moves the hits by. */
+  click?: Si<'angle'>
   /** Deleted: kept for the groups shot with it, and no longer offered. */
   retired?: true
 }
@@ -128,7 +132,7 @@ export interface ShotbookFile {
   weapons?: OwnWeapon[]
 }
 
-const siUnits = { length: 'm', velocity: 'm/s', temperature: 'K' } as const
+const siUnits = { length: 'm', velocity: 'm/s', temperature: 'K', angle: 'rad' } as const
 
 /** A finite number of quantity `kind` in its SI unit; `positive` refuses zero and below. */
 function quantity<K extends keyof typeof siUnits>(kind: K, positive = false) {
@@ -204,6 +208,7 @@ export const groupSchema: z.ZodType<Group> = z
     aim: pointSchema,
     step: stepSchema.exactOptional(),
     shots: z.array(storedShotSchema),
+    misses: z.int('expected a whole number').positive('expected at least 1').exactOptional(),
     velocities: z.array(readingSchema).exactOptional(),
     notes: z.unknown().optional(),
   })
@@ -271,6 +276,7 @@ export const ownWeaponSchema: z.ZodType<OwnWeapon> = z.strictObject({
   name: z.string().min(1, 'expected a name'),
   cartridgeId: id.exactOptional(),
   notes: z.string().exactOptional(),
+  click: quantity('angle', true).exactOptional(),
   retired: z.literal(true).exactOptional(),
 })
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { emptyShotbookFile, type ShotbookFile } from '@rangefoundry/session-model'
+import { emptyShotbookFile, ownWeaponSchema, type ShotbookFile } from '@rangefoundry/session-model'
 import { describe, expect, it } from 'vitest'
 import { maxFileBytes, openShotbookFile, parseShotbook, ShotbookFileError, serialiseShotbook } from '../src/index.ts'
 
@@ -164,7 +164,7 @@ it('opens a version 5 file with own targets unchanged, and drops none when it is
   expect(JSON.parse(serialiseShotbook(parseShotbook(JSON.stringify(both))))).toEqual(both)
 })
 
-it('is written as version 5, byte for byte, until it holds a weapon', () => {
+it('is written as version 5, byte for byte, until it holds a weapon or a miss', () => {
   const text = serialiseShotbook(parseShotbook(JSON.stringify({ ...JSON.parse(saved('v4')), version: 5 })))
   expect(JSON.parse(text)).toEqual({ ...JSON.parse(saved('v4')), version: 5 })
   const file = parseShotbook(text)
@@ -175,6 +175,9 @@ it('is written as version 5, byte for byte, until it holds a weapon', () => {
   const groups = session.groups.map((g) => ({ ...g, leftOpen: [...(g.leftOpen ?? []), 'weaponId' as const] }))
   const taken = { ...file, sessions: [{ ...session, groups }, ...file.sessions.slice(1)] }
   expect(JSON.parse(serialiseShotbook(taken))).toEqual(JSON.parse(text))
+  const missed = { ...file, sessions: [{ ...session, groups: session.groups.map((g) => ({ ...g, misses: 1 })) }] }
+  expect(JSON.parse(serialiseShotbook(missed)).version).toBe(6)
+  expect(parseShotbook(serialiseShotbook(missed))).toEqual(missed)
 })
 
 it('with weapons is written as version 6 and opens again as it was', () => {
@@ -185,7 +188,7 @@ it('with weapons is written as version 6 and opens again as it was', () => {
     ...rest,
     sessions: [{ ...session, weaponId: 'a', groups: session.groups.map((g) => ({ ...g, weaponId: 'b' })) }],
     weapons: [
-      { id: 'a', name: 'Club rifle', cartridgeId: '308-win', notes: 'Bedded' },
+      ownWeaponSchema.parse({ id: 'a', name: 'Club rifle', cartridgeId: '308-win', notes: 'Bedded', click: 0.0001 }),
       { id: 'b', name: 'Old one', retired: true },
     ],
   }
