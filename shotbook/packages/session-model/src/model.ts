@@ -1,7 +1,7 @@
 import type { Si } from '@rangefoundry/units'
 import { z } from 'zod'
 import { fileVersion } from './empty.ts'
-import { maxFaceSize } from './limits.ts'
+import { maxFaceSize, maxStageDistance, maxStageShots, maxStages } from './limits.ts'
 import { type SetupKey, setupKeys, withSetup } from './setup.ts'
 
 /** A point on the target in m: x to the right, y up, from the face centre. */
@@ -40,7 +40,7 @@ export interface Group {
   faceId?: string
   /** The face a photo search recognised, for the user to confirm, or the one the user has cleared, where `leftOpen` has the face: it goes once the group has a `faceId`, and no score uses it. */
   suggestedFaceId?: string
-  /** A discipline of the catalogue. */
+  /** A discipline of the catalogue, or one of the file's own `disciplines`. */
   disciplineId?: string
   /** A cartridge of the catalogue. */
   cartridgeId?: string
@@ -73,7 +73,7 @@ export interface Session {
   /** Day of the session, YYYY-MM-DD. */
   date: string
   place?: string
-  /** A discipline of the catalogue. */
+  /** A discipline of the catalogue, or one of the file's own `disciplines`. */
   disciplineId?: string
   /** A cartridge of the catalogue. */
   cartridgeId?: string
@@ -121,6 +121,32 @@ export interface OwnWeapon {
   retired?: true
 }
 
+/** One stage of an {@link OwnDiscipline}. */
+export interface OwnStage {
+  name?: string
+  /** A target face of the catalogue, or one of the file's own `faces`. */
+  faceId: string
+  distance: Si<'length'>
+  shots: number
+  /** The event of the face whose rules say how a hole counts, from the discipline it was copied from; without one the hole of the cartridge counts. */
+  eventId?: string
+  /** The discipline that its shots count for as well. */
+  alsoScoredAs?: string
+}
+
+/** A discipline the user entered. A change keeps its id: the results of its sessions follow. */
+export interface OwnDiscipline {
+  id: string
+  name: string
+  stages: OwnStage[]
+  /** Tenths count, not whole rings. */
+  tenths?: true
+  /** How many shots count, the best ones, where not all do. */
+  best?: number
+  /** Deleted: kept for the sessions shot in it, and no longer offered. */
+  retired?: true
+}
+
 /** A Shotbook file. Statistics are computed from it, never stored in it. */
 export interface ShotbookFile {
   format: 'shotbook'
@@ -130,6 +156,8 @@ export interface ShotbookFile {
   faces?: OwnFace[]
   /** The user's own weapons. */
   weapons?: OwnWeapon[]
+  /** The user's own disciplines. */
+  disciplines?: OwnDiscipline[]
 }
 
 const siUnits = { length: 'm', velocity: 'm/s', temperature: 'K', angle: 'rad' } as const
@@ -280,6 +308,34 @@ export const ownWeaponSchema: z.ZodType<OwnWeapon> = z.strictObject({
   retired: z.literal(true).exactOptional(),
 })
 
+const ownStageSchema: z.ZodType<OwnStage> = z.strictObject({
+  name: z.string().min(1, 'expected a name').exactOptional(),
+  faceId: id,
+  distance: z.custom<Si<'length'>>(
+    (value) => typeof value === 'number' && value > 0 && value <= maxStageDistance,
+    `expected a distance over 0 and up to ${maxStageDistance} m`,
+  ),
+  shots: z.int('expected a whole number').min(1, 'expected at least 1').max(maxStageShots),
+  eventId: id.exactOptional(),
+  alsoScoredAs: id.exactOptional(),
+})
+
+export const ownDisciplineSchema: z.ZodType<OwnDiscipline> = z
+  .strictObject({
+    id,
+    name: z.string().min(1, 'expected a name'),
+    stages: z.array(ownStageSchema).min(1, 'expected at least one stage').max(maxStages),
+    tenths: z.literal(true).exactOptional(),
+    best: z.int('expected a whole number').min(1, 'expected at least 1').exactOptional(),
+    retired: z.literal(true).exactOptional(),
+  })
+  .superRefine(({ stages, best }, ctx) => {
+    if (best !== undefined && best >= stages.reduce((n, s) => n + s.shots, 0))
+      ctx.addIssue({ code: 'custom', message: 'expected fewer than all shots', path: ['best'] })
+    if (stages.filter((s) => s.alsoScoredAs !== undefined).length > 1)
+      ctx.addIssue({ code: 'custom', message: 'expected at most one that counts twice', path: ['stages'] })
+  })
+
 /** `file` without the weapon of a session or a group that is none of its own: it names nothing, and only another program writes one. */
 function withKnownWeapons(file: ShotbookFile): ShotbookFile {
   const known = new Set(file.weapons?.map((w) => w.id))
@@ -295,10 +351,12 @@ export const shotbookFileSchema: z.ZodType<ShotbookFile> = z
     sessions: z.array(sessionSchema),
     faces: z.array(ownFaceSchema).exactOptional(),
     weapons: z.array(ownWeaponSchema).exactOptional(),
+    disciplines: z.array(ownDisciplineSchema).exactOptional(),
   })
   .superRefine((file, ctx) => {
     uniqueIds(file.sessions, ctx, ['sessions'])
     uniqueIds(file.faces ?? [], ctx, ['faces'])
     uniqueIds(file.weapons ?? [], ctx, ['weapons'])
+    uniqueIds(file.disciplines ?? [], ctx, ['disciplines'])
   })
   .transform(withKnownWeapons)

@@ -9,6 +9,7 @@ import { enBackup } from '../src/text-en-backup.ts'
 import { enBatch } from '../src/text-en-batch.ts'
 import { enCartridge } from '../src/text-en-cartridge.ts'
 import { enCompare } from '../src/text-en-compare.ts'
+import { enDiscipline } from '../src/text-en-discipline.ts'
 import { enDistance } from '../src/text-en-distance.ts'
 import { enExample } from '../src/text-en-example.ts'
 import { enFace } from '../src/text-en-face.ts'
@@ -31,6 +32,7 @@ const en = {
   ...enFirst,
   ...enCartridge,
   ...enCompare,
+  ...enDiscipline,
   ...enDistance,
   ...enBatch,
   ...enTargets,

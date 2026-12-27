@@ -41,13 +41,16 @@ export interface ScoredDiscipline {
   /** How many shots count, the best ones, where that is not all of them. */
   best?: number | undefined
   targets: readonly (ScoredTarget & {
+    /** The distance of the stage where the discipline states it, else that of its event. */
+    distance?: FaceLength | undefined
     stage?: string | undefined
     shots?: number | undefined
     alsoScoredAs?: string | undefined
     /** Only the targets of one number are added up. */
     choice?: number | undefined
   })[]
-  earlier?: readonly ScoredTarget[] | undefined
+  /** With `now`, the shots count for the stage on that face. */
+  earlier?: readonly (ScoredTarget & { now?: string | undefined })[] | undefined
 }
 
 /** The catalogue records scoring reads, such as those of `@rangefoundry/range-catalog`; lengths in mm. */
@@ -107,7 +110,7 @@ function eventOf(
 /** `face`; where it is an `earlier` one of the discipline that stood for a face with the same rings, on the sheet of that one. */
 function onItsSheet(face: ScoredFace, { disciplineId = '' }: Group, r: ScoringRecords): ScoredFace {
   const discipline = findById(r.disciplines ?? [], disciplineId)
-  if (!discipline?.earlier?.some((t) => t.faceId === face.id)) return face
+  if (!discipline?.earlier?.some((t) => t.faceId === face.id && t.now === undefined)) return face
   const meant = r.faces?.find((f) => discipline.targets.some((t) => t.faceId === f.id) && sameRings(f, face))
   return meant ? { ...face, paper: meant.paper } : face
 }
@@ -141,6 +144,14 @@ function scoreByDistance(group: Group, face: ScoredFace, bullet: ReturnType<type
   return others.every((other) => sameScore(first, other)) ? first : { issue: { code: 'no-distance', params: {} } }
 }
 
+/** `group` at the distance its discipline states for `face`, where the group has none of its own and that is the only one. */
+function atItsDistance(group: Group, face: ScoredFace, { disciplines = [] }: ScoringRecords): Group {
+  const { targets = [] } = disciplines.find((d) => d.id === group.disciplineId) ?? {}
+  const [mm, ...others] = new Set(targets.flatMap((t) => (t.faceId === face.id ? (t.distance?.value ?? []) : [])))
+  if (group.distance !== undefined || mm === undefined || others.length > 0) return group
+  return { ...group, distance: si(mm / 1000) }
+}
+
 /** The score of {@link scoreOf}. */
 function freshScore(group: Group, r: ScoringRecords): GroupScoreResult | undefined {
   const face = r.faces?.find((f) => f.id === group.faceId)
@@ -149,7 +160,7 @@ function freshScore(group: Group, r: ScoringRecords): GroupScoreResult | undefin
   const bullet = bulletOf(group, r)
   return chosen
     ? groupScore(group, onItsSheet(chosen.face, group, r), { event: chosen.id, bullet })
-    : scoreByDistance(group, face, bullet)
+    : scoreByDistance(atItsDistance(group, face, r), face, bullet)
 }
 
 // kept by group, which like a list of records is never changed but replaced: the list of sessions asks again each time it opens

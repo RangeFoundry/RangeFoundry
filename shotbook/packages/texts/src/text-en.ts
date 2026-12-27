@@ -476,7 +476,7 @@ export const en = {
     'Are there sighters among them? Tick them under “{flyer}” in the list of shots: they no longer count.',
   'score.best': 'The best {n} shots count.',
   'score.bestLater': 'This is the sum of all shots. With {all} shots, the best {n} count.',
-  'score.alsoOwn': 'The precision part also counts as its own discipline.',
+  'score.alsoOwn': 'This part also counts as its own discipline.',
   // behind why there is no angle or score
   'stat.orConfirm': 'You can also confirm the suggestion.',
   'stat.noDistance': 'No angles: the distance is not set yet. Set it at the top.',
@@ -523,7 +523,7 @@ export const en = {
   'library.overall': 'Overall',
   'library.federation': 'Federation',
   'library.intro':
-    'Cartridges, target faces, disciplines and federations. You can add targets and weapons of your own.',
+    'Cartridges, target faces, disciplines and federations. You can add targets, weapons and disciplines of your own.',
   'library.federations': 'Federations',
   'library.filters': 'Filters',
   'library.filtersSet': 'Filters ({n})',
@@ -577,6 +577,8 @@ export const en = {
   'discipline.pellets': 'Air gun pellets',
   'discipline.calibre': 'Calibre: {calibre}',
   'discipline.noRule': 'The catalogue has no calibre rule for this discipline.',
+  'discipline.own': 'Your own discipline',
+  'discipline.yours': 'Your own disciplines',
   'federation.unknown': 'This federation is not in the catalogue.',
 
   // the page of a cartridge

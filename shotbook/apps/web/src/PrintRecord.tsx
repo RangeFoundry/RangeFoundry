@@ -17,6 +17,7 @@ import {
   faceFederations,
   faceWidth,
   findById,
+  isOwnDiscipline,
   isOwnFace,
   settles,
   type TargetFace,
@@ -28,8 +29,8 @@ import {
   FaceRecord,
   FederationRecord,
   type FoundRows,
-  federationText,
   openConditions,
+  ownerText,
   type RecordLink,
   shotsOf,
   shown,
@@ -37,7 +38,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import type { ReactElement, ReactNode } from 'react'
-import { useCartridgeRules, useCartridges, useCatalogue } from './catalog.ts'
+import { useCartridgeRules, useCartridges, useCatalogue, useTargetFaces } from './catalog.ts'
 import { PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
 import { useSettings } from './settings.tsx'
 
@@ -138,7 +139,7 @@ function ByFederation(props: {
     <Rows
       title={{ text: title, n: disciplines.length, of }}
       rows={sorted.map(({ first, all }) => [
-        federationText(catalogue.federations, first.federation),
+        ownerText(catalogue.federations, first.federation, t),
         <>
           {all.map(nameOf).join(' · ')}
           {asks?.(first) && (
@@ -220,16 +221,17 @@ function DisciplinePage({ of: discipline, from }: { of: Discipline; from: Loaded
   const { catalogue, cartridges, rules } = from
   const rule = rules.find((r) => r.disciplines.includes(discipline.id))
   const shot = rule ? cartridgesOf(rule, cartridges) : cartridgesNamedIn(discipline, cartridges)
-  const faces = [...new Set(discipline.targets.map((x) => x.faceId))].flatMap(
-    (id) => findById(catalogue.faces, id) ?? [],
-  )
+  // with those the user has deleted
+  const all = useTargetFaces() ?? []
+  const faces = [...new Set(discipline.targets.map((x) => x.faceId))].flatMap((id) => findById(all, id) ?? [])
   return (
     <>
       <Box className="print-record">
         <DisciplineRecord
           discipline={discipline}
           federation={findById(catalogue.federations, discipline.federation)}
-          faces={catalogue.faces}
+          faces={faces}
+          disciplines={catalogue.disciplines}
           display={display}
           link={plain}
         />
@@ -243,7 +245,8 @@ function DisciplinePage({ of: discipline, from }: { of: Discipline; from: Loaded
         ))}
       </div>
       <Text fw={700}>{t('face.notTrueSize')}</Text>
-      <section>
+      {/* no rules say what an own one is shot with */}
+      <section hidden={isOwnDiscipline(discipline)}>
         <Title order={2} size="h4">
           {t('library.cartridges')}
         </Title>

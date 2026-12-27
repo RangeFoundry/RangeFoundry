@@ -2,6 +2,7 @@
 import {
   compareDisciplines,
   compareTargetFaces,
+  type Discipline,
   disciplineChoice,
   type FitCatalog,
   faceChoice,
@@ -9,6 +10,7 @@ import {
   faceIn,
   faceWidth,
   findById,
+  isOwnDiscipline,
   loadCartridgeRules,
   loadCartridges,
   loadDisciplines,
@@ -19,8 +21,10 @@ import {
   type TargetFace,
 } from '@rangefoundry/range-catalog'
 import { type Catalogue, type Choice, type Display, shown, shownTo, useText } from '@rangefoundry/range-ui'
+import type { ShotbookFile } from '@rangefoundry/session-model'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useBook } from './book.tsx'
+import { ownDisciplineRecord } from './own-discipline.ts'
 import { type FederationPlace, federationsFirst, usedFederations } from './photo/used-federations.ts'
 import { useSettings } from './settings.tsx'
 
@@ -75,7 +79,7 @@ function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean) =
 export const useCartridges = recordsHook(loadCartridges)
 export const useCartridgeRules = recordsHook(loadCartridgeRules)
 const useCatalogueFaces = recordsHook(loadTargetFaces)
-export const useDisciplines = recordsHook(loadDisciplines)
+const useCatalogueDisciplines = recordsHook(loadDisciplines)
 const useFederations = recordsHook(loadFederations)
 const useResultsPart = recordsHook(async () => [(await import('./session-results.ts')).sessionResults])
 
@@ -98,6 +102,26 @@ export function useTargetFaces(): readonly TargetFace[] | undefined {
   const faces = known && facesIn(known, language)
   const own = useBook().file.faces
   return useMemo(() => faces && (own ? [...faces, ...own.map(ownTargetFace)] : faces), [faces, own])
+}
+
+/** The disciplines last joined with the user's own: the same records on every screen, as a score is kept as long as they are. */
+let withOwnOnes: ({ known: readonly Discipline[]; all: readonly Discipline[] } & Own) | undefined
+type Own = Pick<ShotbookFile, 'disciplines' | 'faces'>
+
+function joinedWith(known: readonly Discipline[], { disciplines, faces }: Own): readonly Discipline[] {
+  if (!disciplines?.length) return known
+  const last = withOwnOnes
+  if (last?.known === known && last.disciplines === disciplines && last.faces === faces) return last.all
+  const all = [...known, ...disciplines.map((d) => ownDisciplineRecord(d, faces))]
+  withOwnOnes = { known, disciplines, all, ...(faces && { faces }) }
+  return all
+}
+
+/** The disciplines of the catalogue, and the user's own; one deleted since is hidden, and kept only for the sessions shot in it. */
+export function useDisciplines(): readonly Discipline[] | undefined {
+  const known = useCatalogueDisciplines()
+  const { file } = useBook()
+  return known && joinedWith(known, file)
 }
 
 /** What says which values go together, once all of it is loaded: with a part of it one value could look like the only one, and nothing would speak against another. */
@@ -131,8 +155,10 @@ export function regionOf(language: string): string | undefined {
 /** The faces, the disciplines and the federations, which refer to each other, once all are loaded. */
 export function useCatalogue(): Catalogue | undefined {
   const faces = useOfferedFaces()
-  const disciplines = useDisciplines()
+  const all = useDisciplines()
   const federations = useFederations()
+  // the catalogue shows those of its own that no picker offers, but none the user has deleted
+  const disciplines = useMemo(() => all?.filter((d) => !(d.hidden && isOwnDiscipline(d))), [all])
   return useMemo(
     () => (faces && disciplines && federations ? { faces, disciplines, federations } : undefined),
     [faces, disciplines, federations],
@@ -152,7 +178,8 @@ export function useFederationPlaces() {
   return useMemo(() => {
     const all: FederationPlace[] = JSON.parse(asked)
     const place = new Map(all.map((f, i) => [f.id, { near: f.near, i }]))
-    const placeOf = (id: string) => place.get(id)?.i ?? all.length
+    // the user's own come first
+    const placeOf = (id: string) => (id === ownFederation ? -1 : (place.get(id)?.i ?? all.length))
     return {
       all,
       compare: (a: string, b: string) => placeOf(a) - placeOf(b),
@@ -262,6 +289,7 @@ export function useFaceChoices(chosen?: string, suggested?: string): readonly Ch
 
 /** The disciplines to pick from; a hidden one only when it is among `used`. */
 export function useDisciplineChoices(...used: (string | undefined)[]): readonly Choice[] | undefined {
+  const t = useText()
   const disciplines = useDisciplines()
   const federation = useFederationName()
   const { compare, nearOf } = useFederationPlaces()
@@ -270,13 +298,11 @@ export function useDisciplineChoices(...used: (string | undefined)[]): readonly 
       federation &&
       disciplines
         ?.toSorted((a, b) => compare(a.federation, b.federation) || compareDisciplines(a, b))
-        .map((d) => ({
-          ...disciplineChoice(d, federation(d.federation)),
-          group: federation(d.federation),
-          near: nearOf(d.federation),
-          hidden: d.hidden,
-        })),
-    [disciplines, federation, compare, nearOf],
+        .map((d) => {
+          const owner = isOwnDiscipline(d) ? t('discipline.own') : federation(d.federation)
+          return { ...disciplineChoice(d, owner), group: owner, near: nearOf(d.federation), hidden: d.hidden }
+        }),
+    [disciplines, federation, compare, nearOf, t],
   )
   const kept = used.join()
   return useMemo(() => choices?.filter((c) => !c.hidden || kept.split(',').includes(c.id)), [choices, kept])

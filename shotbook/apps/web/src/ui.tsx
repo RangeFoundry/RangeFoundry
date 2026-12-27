@@ -40,6 +40,9 @@ export const AnchorLink: LinkComponent<typeof Anchor> = (props) => (
   <RouterAnchor activeOptions={{ exact: true }} {...props} />
 )
 
+/** A router link drawn as a button. */
+export const ButtonLink = createLink((props: ButtonProps & ComponentProps<'a'>) => <Button component="a" {...props} />)
+
 /** A text whose bold words stand between `**`. */
 export const withBold = (text: string): ReactNode =>
   text.split('**').map((part, i) => (i % 2 === 1 ? <b key={part}>{part}</b> : part))

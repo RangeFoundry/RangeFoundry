@@ -10,6 +10,7 @@ export const score: Guide = {
     },
     {
       text: 'Tryck på {setup.discipline}, sök efter din och välj den.',
+      note: 'Finns inte din? Skapa den själv: {nav.library}, {library.disciplines}.',
       see: 'avståndet och tavlan för den här grenen.',
     },
     {

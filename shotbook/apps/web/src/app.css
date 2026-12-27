@@ -83,6 +83,12 @@ body {
   padding-block: 8px;
 }
 
+/* a link has no middle of its own, as a button has */
+a.words-wrap {
+  display: inline-grid;
+  align-items: center;
+}
+
 .words-wrap .mantine-Button-label {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -1963,6 +1969,36 @@ g:focus:not(:focus-visible) {
 
   .own-face-drawing > * {
     max-width: none;
+  }
+}
+
+/* an own discipline as it is typed: its targets and its points stand above Save, or beside the fields and in view where there is room */
+.discipline-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.discipline-preview svg {
+  width: 72px;
+  height: 72px;
+}
+
+@media (min-width: 48em) {
+  .discipline-form {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 1rem 1.5rem;
+    align-items: start;
+  }
+
+  .discipline-fields {
+    grid-column: 1;
+  }
+
+  .discipline-preview {
+    position: sticky;
+    top: calc(var(--app-shell-header-height) + 1rem);
+    grid-row: 1 / span 2;
+    grid-column: 2;
   }
 }
 

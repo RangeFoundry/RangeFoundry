@@ -5,6 +5,7 @@ import {
   disciplinesFor,
   type FitCatalog,
   findById,
+  isOwnDiscipline,
 } from '@rangefoundry/range-catalog'
 import { type CatalogPickerProps, useText } from '@rangefoundry/range-ui'
 import { disciplinesIn, type Group, newestFirst, type Session, type ShotbookFile } from '@rangefoundry/session-model'
@@ -96,9 +97,9 @@ function bestOf<T extends { bySheets: number[] }>(all: readonly T[]): T | undefi
 
 /**
  * What the targets of `session` say of its discipline: one that goes with all of them, else with the most, never by the
- * face of the most alone. Shot before comes first, then the federation shot most, or without any one that `isNear`, then
+ * face of the most alone. Shot before comes first, then the user's own, then the federation shot most, or without any one that `isNear`, then
  * what its programme has and which cartridge its rules allow. The federation only orders them: it makes none the one to
- * name. Undefined where none has a face of the catalogue that the user has set, and once a discipline is set.
+ * name. Undefined where none has a face that the user has set and a discipline is shot on, and once a discipline is set.
  */
 export function disciplineOfTargets(
   file: ShotbookFile,
@@ -107,7 +108,9 @@ export function disciplineOfTargets(
   isNear: (federation: string) => boolean,
 ): OfTargets | undefined {
   const targets = targetsOf(session)
-  const own = new Set(file.faces?.map((f) => f.id))
+  const said = catalog.disciplines.filter(isOwnDiscipline).flatMap((d) => [...d.targets, ...(d.earlier ?? [])])
+  // the catalogue says nothing of an own face, but a discipline of the user's own may
+  const own = new Set(file.faces?.flatMap((f) => (said.some((s) => s.faceId === f.id) ? [] : [f.id])))
   if (targets.every((g) => own.has(g.faceId ?? ''))) return undefined
   const goes = goingWith(targets, catalog)
   const all = catalog.disciplines.flatMap((d) => (d.hidden ? [] : [{ d, its: goes(d) }]))
@@ -122,7 +125,7 @@ export function disciplineOfTargets(
     .map(({ d, its }) => {
       const { over, full, broken } = programmeFit(d, its, catalog.faces, shotsOf)
       const at = shot.ids.indexOf(d.id)
-      const near = shot.sessions.size === 0 && isNear(d.federation) ? 0 : 1
+      const near = isOwnDiscipline(d) || (shot.sessions.size === 0 && isNear(d.federation)) ? 0 : 1
       const byUser = [at < 0 ? 1 : 0, -(shot.sessions.get(d.federation) ?? 0), near]
       const bySheets = [over, -full, forIt.get(d.id)?.allowed ? 0 : 1]
       const onOther = its.filter((g) => d.targets.every((t) => t.faceId !== g.faceId)).length
@@ -139,7 +142,7 @@ export function disciplineOfTargets(
     return last && over <= programmeFit(d, goingWith(last, catalog)(d), catalog.faces, shotsOf).over
   })
   // a federation that is neither near nor shot before is not named past one that is
-  const isHome = (d: Discipline) => isNear(d.federation) || shot.sessions.has(d.federation)
+  const isHome = (d: Discipline) => isOwnDiscipline(d) || isNear(d.federation) || shot.sessions.has(d.federation)
   const best = bestOf(again.length > 0 ? again : alike)
   const named = best && (isHome(best.d) || !alike.some((a) => isHome(a.d))) ? best : undefined
   const ids = alike.map(({ d }) => d.id)

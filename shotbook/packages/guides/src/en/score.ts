@@ -10,6 +10,7 @@ export const score: Guide = {
     },
     {
       text: 'Tap {setup.discipline}, search for yours and choose it.',
+      note: 'Is yours not there? Make it yourself: {nav.library}, {library.disciplines}.',
       see: 'the distance and the target face of this discipline.',
     },
     {
