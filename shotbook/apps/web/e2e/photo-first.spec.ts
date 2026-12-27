@@ -635,6 +635,7 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   await page.screenshot({ path: info.outputPath('own.png') })
   // while the scale is set by hand they are not on the screen, and saving confirms none
   await expect(add(page)).toHaveText(/^Right, save /)
+  await expect(add(page)).toHaveAccessibleDescription(/9 mm Luger · 25 m/)
   await setScaleByHand(page)
   await expect(written).toHaveCount(0)
   await expect(add(page)).toHaveText(/^Save \d+ shots$/)

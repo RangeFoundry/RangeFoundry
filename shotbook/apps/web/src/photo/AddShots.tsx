@@ -79,7 +79,14 @@ export function SaveShots(props: {
     <Group className="action-bar photo-check-bar" gap="xs">
       {props.needs}
       {/* one button for all steps: the second tap of a double tap on an answer must not save */}
-      <Button data-once className="photo-check-save" flex={3} disabled={disabled ?? false} onClick={onClick}>
+      <Button
+        data-once
+        className="photo-check-save"
+        flex={3}
+        disabled={disabled ?? false}
+        aria-describedby={props.first ? undefined : 'photo-check-confirms'}
+        onClick={onClick}
+      >
         {words}
       </Button>
       {props.onSkip && (

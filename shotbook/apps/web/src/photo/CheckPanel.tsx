@@ -286,7 +286,8 @@ function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): R
   const isNew = setupKeys.some((key) => confirms[key] !== undefined)
   return (
     <Group className="photo-check-values" gap="xs" justify="space-between">
-      <Box flex="1 1 9rem" miw={0}>
+      {/* read with the button that saves */}
+      <Box id="photo-check-confirms" flex="1 1 9rem" miw={0}>
         <Text size="sm" c="dimmed" lh={1.3}>
           {isNew ? t('photo.confirms') : t('setup.label')}
         </Text>
