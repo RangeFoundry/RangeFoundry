@@ -263,7 +263,9 @@ const workable = (values: readonly (number | undefined)[]) => values.every((x = 
 function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace, 'bulls'>): GroupStats {
   const { distance } = group
   need(isInReach(group), 'a shot or the distance of the group is too far off')
-  const counted = onBulls(face, group.shots, group.aim)
+  // told before onBulls moves the shots of a bull
+  const shots = group.shots.map((s) => ({ ...s, isMeasured: isMeasured(s) }))
+  const counted = onBulls(face, shots, group.aim)
   // no value read from it depends on the distance
   const g = groupStatistics({ ...counted, distance: distance ?? 1, confidenceLevel })
   const at = (length: number | undefined) => (length === undefined ? undefined : size(length, distance))
@@ -282,7 +284,7 @@ function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace
     excludedCount: g.excludedCount,
     sighterCount: group.shots.length - counted.shots.length,
     smallSample: g.shotCount < smallSampleShots,
-    measured: group.shots.some((s) => !s.excluded && isMeasured(s)),
+    measured: counted.shots.some((s) => !s.excluded && s.isMeasured),
     confidenceLevel,
     extremeSpread: at(g.extremeSpread),
     meanRadius: at(g.meanRadius),

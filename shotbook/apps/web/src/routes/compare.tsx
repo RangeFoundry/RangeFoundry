@@ -135,11 +135,15 @@ function Pairs({ pairs, onPick }: { pairs: readonly Pair[]; onPick: (ids: string
               return (
                 <span key={item.id} className="compare-pair-side">
                   <SubjectMark index={i} />
-                  {/* the day tells the two apart, so so the text breaks; only what stands last is cut */}
-                  <Text component="span" lineClamp={3} lh={1.3}>
-                    <b>{`${letters[i]}${colon(t)}${name}`}</b>
-                    {more.map((part) => part && `, ${part}`)}
-                  </Text>
+                  <span>
+                    <Text component="span" lineClamp={2} lh={1.3} fw={700}>
+                      {`${letters[i]}${colon(t)}${name}`}
+                    </Text>
+                    {/* the day tells the two apart, so it stands first, and a long name cuts none of it */}
+                    <Text component="span" lineClamp={2} lh={1.3}>
+                      {more.filter(Boolean).join(', ')}
+                    </Text>
+                  </span>
                 </span>
               )
             })}

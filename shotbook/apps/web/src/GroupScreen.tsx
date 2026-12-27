@@ -102,7 +102,8 @@ function useResult(session: Session, group: Group, suggested: Setup, marks: Mark
   const { stats, open, ...result } = useGroupResult()(session, group, suggested)
   return {
     ...result,
-    stats: { ...stats, ...(marks && { shotCount: marks.n, smallSample: marks.n < smallSampleShots }) },
+    stats:
+      marks?.shots.length === 0 ? { ...stats, shotCount: marks.n, smallSample: marks.n < smallSampleShots } : stats,
     open: [...(marks?.checkScale ? (['stat.scaleOpen'] as const) : []), ...open],
   }
 }

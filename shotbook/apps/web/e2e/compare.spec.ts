@@ -239,7 +239,7 @@ test('the first screen offers pairs, and one tap compares them', async ({ page }
   await expect(pairs).toHaveCount(3)
   for (const pair of await pairs.all()) await expect(pair).toBeInViewport({ ratio: 1 })
   const first = pairs.filter({ hasText: 'Same cartridge, target face and distance' })
-  await expect(first).toContainText(/A: Group 3, 29 November 2026.*B: Group 3, 6 December 2026/)
+  await expect(first).toContainText(/A: Group 3\s*29 November 2026.*B: Group 3\s*6 December 2026/)
   await first.click()
   await expect(page.getByRole('button', { name: 'Remove A: Group 3' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'B − A' })).toBeInViewport()
@@ -251,7 +251,7 @@ test('at 320 px a long name leaves the date of a pair in view', async ({ page },
   test.skip(info.project.name !== 'phone', 'the width is set here')
   const group = {
     id: 'g',
-    name: 'A long name of a group with a new load',
+    name: 'The longest name a group can have, with a new load, another scope and the wind from the left side now',
     cartridgeId: '308-win',
     faceId: 'issf-50m-rifle',
     distance: 100,
