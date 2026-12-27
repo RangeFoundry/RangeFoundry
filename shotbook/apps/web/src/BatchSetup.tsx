@@ -1,5 +1,5 @@
 /** The one question for several photos chosen together: the discipline, the cartridge, the weapon and the distance of them all. */
-import { Button, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Button, Group, SimpleGrid, Stack, Text } from '@mantine/core'
 import { Sheet, useText, ValueButton } from '@rangefoundry/range-ui'
 import {
   offered,
@@ -71,7 +71,9 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
             <SessionDistance {...parts} />
             <SetupBar {...parts} column />
           </SimpleGrid>
-          <Button onClick={close}>{t('done')}</Button>
+          <Group className="sheet-foot" grow>
+            <Button onClick={close}>{t('done')}</Button>
+          </Group>
         </Stack>
       </Sheet>
     </>

@@ -7,10 +7,11 @@ import type { TextKey } from '@rangefoundry/shotbook-texts'
 import { lazy, type ReactElement, Suspense, useEffect, useState } from 'react'
 import { useBook } from './book.tsx'
 import { download } from './file-io.ts'
+import { focusTitle } from './focus-title.ts'
 import { forgetFile } from './last-file.ts'
 import { sayNotDeleted, useNotDeleted } from './photo-failure.ts'
 import { type SaveStatusKind, saveStatusOf, savingAfter } from './save-status.ts'
-import { Confirm, Icon, Question, useAskedReload } from './ui.tsx'
+import { Confirm, Icon, Question, useAskedReload, wrapping } from './ui.tsx'
 
 const icons = {
   stored: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 12.5l3 3l5-6',
@@ -26,7 +27,7 @@ function NotSaved(): ReactElement {
   const t = useText()
   const { file, save } = useBook()
   return (
-    <Group gap="xs" wrap="nowrap">
+    <Group className="save-warning" gap="xs" wrap="nowrap">
       <Group gap={4} wrap="nowrap" c="red">
         <Icon d={icons.notSaved} size={18} />
         <Text size="sm" fw={700}>
@@ -177,7 +178,7 @@ const Details = ({ text }: { text: string | undefined }): ReactElement | null =>
 /** The stored copy could not be read: say why, and offer what gets the user on; nothing is overwritten until they confirm. */
 function LoadProblems({ problems, onReload }: { problems: readonly string[]; onReload: () => void }): ReactElement {
   const t = useText()
-  const { file, unreadable, loadDetails, open, startFresh, saving } = useBook()
+  const { file, unreadable, isStoredNewer, loadDetails, open, startFresh, saving } = useBook()
   const [confirm, setConfirm] = useState(false)
   return (
     <Alert color="red" variant="outline" title={t('stored.title')} mb="md" role="alert">
@@ -190,20 +191,21 @@ function LoadProblems({ problems, onReload }: { problems: readonly string[]; onR
       <Text size="sm" my="sm">
         {t(untilKept(unreadable))}
       </Text>
-      <Group gap="xs">
+      <Group gap="xs" className="notice-ways">
         {unreadable === undefined ? (
           <Button variant="default" onClick={onReload}>
             {t('reload')}
           </Button>
         ) : (
           <>
-            <Button variant="default" onClick={() => download(unreadable, 'unreadable-sessions.json')}>
+            {isStoredNewer && <Button onClick={onReload}>{t('reload')}</Button>}
+            <Button {...wrapping} variant="default" onClick={() => download(unreadable, 'unreadable-sessions.json')}>
               {t('stored.download')}
             </Button>
-            <Button variant="default" onClick={() => void open()}>
+            <Button {...wrapping} variant="default" onClick={() => void open()}>
               {t('stored.openOther')}
             </Button>
-            <Button variant="outline" color="red" onClick={() => setConfirm(true)}>
+            <Button {...wrapping} variant="outline" color="red" onClick={() => setConfirm(true)}>
               {t('stored.startFresh')}
             </Button>
           </>
@@ -258,7 +260,8 @@ function OldFileNotice(): ReactElement {
 /** Why the work is not kept on this device, or why a file was not opened or saved. */
 export function SaveNotices(): ReactElement {
   const t = useText()
-  const { loadProblems, notStored, partMissing, changedElsewhere, error, errorDetails } = useBook()
+  const { loadProblems, notStored, partMissing, changedElsewhere, error, errorDetails, isFileNewer, dismissError } =
+    useBook()
   const { ask, ifNeeded, question } = useAskedReload()
   const photoNotDeleted = useNotDeleted()
   let title: TextKey = 'save.notStored.title'
@@ -280,9 +283,26 @@ export function SaveNotices(): ReactElement {
         </Alert>
       )}
       {error && (
-        <Alert color="red" variant="outline" mb="md" role="alert">
+        <Alert
+          color="red"
+          variant="outline"
+          mb="md"
+          role="alert"
+          withCloseButton
+          closeButtonLabel={t('close')}
+          onClose={() => {
+            // the button goes with the notice
+            focusTitle()
+            dismissError()
+          }}
+        >
           {error}
           <Details text={errorDetails} />
+          {isFileNewer && (
+            <Button mt="sm" display="block" onClick={ifNeeded}>
+              {t('reload')}
+            </Button>
+          )}
         </Alert>
       )}
       {photoNotDeleted && (

@@ -14,6 +14,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
+import { useMounted } from '@mantine/hooks'
 import { formatQuantity, plainNumber, type Quantity } from '@rangefoundry/locale-format'
 import { dropClick, readNumber, twoReadings, useSecondTap, useText, useWindow } from '@rangefoundry/range-ui'
 import { isEmptyFile } from '@rangefoundry/session-model'
@@ -64,6 +65,15 @@ export const Icon = ({ d, size = 22 }: { d: string; size?: number }): ReactEleme
   </svg>
 )
 
+/** For a title: a word too long for its line is parted with a hyphen where the browser knows how. */
+export const titleWrap = {
+  overflowWrap: 'break-word',
+  hyphens: 'auto',
+  // only long words
+  hyphenateLimitChars: '12 4 4',
+  minWidth: 0,
+} as const
+
 export const maker = 'Shotbook by RangeFoundry'
 
 let firstScreen = true
@@ -95,13 +105,13 @@ export function PageHead({
   return (
     <Stack {...(tight ? { gap: 0 } : { gap: 4, mb: 'md' })} className={tight ? 'page-head-tight' : undefined}>
       {back && (
-        <Text size="sm" className="link-line on-screen" style={{ overflowWrap: 'anywhere' }}>
-          ‹ {back}
+        <Text size="sm" className="link-line back-line on-screen" style={{ overflowWrap: 'anywhere' }}>
+          {back}
         </Text>
       )}
       <Group justify="space-between" align="center" gap="sm">
         {heading || (
-          <Title order={1} size="h2" tabIndex={-1} style={{ overflowWrap: 'anywhere' }}>
+          <Title order={1} size="h2" tabIndex={-1} style={titleWrap}>
             {title}
           </Title>
         )}
@@ -195,6 +205,8 @@ export function UnitField(props: {
 export function Question({ text, children, ...modal }: { text: ReactNode } & ModalProps): ReactElement {
   const { zIndex } = useWindow(modal.opened, modal.onClose, modal.closeOnEscape === false)
   const dropSecond = useSecondTap(modal.opened)
+  // closed at the first render: the window notes where the focus was only as it turns open
+  const isMounted = useMounted()
   // the Escape that closes a sheet and so asks would reach this window too, and close it again
   const [listening, setListening] = useState(false)
   useEffect(() => {
@@ -206,6 +218,7 @@ export function Question({ text, children, ...modal }: { text: ReactNode } & Mod
       centered
       zIndex={zIndex}
       {...modal}
+      opened={isMounted && modal.opened}
       closeOnEscape={listening && modal.closeOnEscape !== false}
       onClickCapture={(e) => {
         // the system counts the clicks: 2 for the second one of a double click, wherever the first one went
@@ -232,8 +245,8 @@ export function Confirm(props: {
   subject?: string
   text: ReactNode
   action: string
-  /** A button between Cancel and the action. */
-  between?: ReactNode
+  /** The button of what is best done first: the filled one, between Cancel and the action. */
+  first?: ReactNode
   /** The action has to wait. */
   disabled?: boolean
   onConfirm: () => void
@@ -260,9 +273,10 @@ export function Confirm(props: {
       <Button variant="default" onClick={props.onClose}>
         {t('cancel')}
       </Button>
-      {props.between}
+      {props.first}
       <Button
         {...wrapping}
+        variant={props.first ? 'outline' : 'filled'}
         color="red"
         disabled={props.disabled ?? false}
         onClick={() => {
@@ -290,12 +304,14 @@ export function MenuButton(
 /** Loads the app again while something is not stored here: `ask` asks first, `ifNeeded` only when work would be lost. The screen draws `question`. */
 export function useAskedReload(): { ask: () => void; ifNeeded: () => void; question: ReactElement } {
   const t = useText()
-  const { file, dirty, reload } = useBook()
+  const { file, dirty, notStored, reload } = useBook()
   const [asked, setAsked] = useState(false)
   const ask = () => setAsked(true)
+  const askIfLost = dirty && !isEmptyFile(file) ? ask : reload
   return {
     ask,
-    ifNeeded: dirty && !isEmptyFile(file) ? ask : reload,
+    // the browser itself asks where a save is still under way
+    ifNeeded: notStored === undefined ? () => location.reload() : askIfLost,
     question: (
       <Confirm
         opened={asked}
@@ -321,7 +337,7 @@ export function NotLoaded({ children, sayKept }: { children: string; sayKept?: b
         {kept ? [children, t('broken.kept')].join(' ') : children}
       </Text>
       {/* browsers may keep a failed import until the page is loaded again; Safari on an iPhone does not ask by itself */}
-      <Button variant="default" onClick={notStored === undefined ? () => location.reload() : ifNeeded}>
+      <Button variant="default" onClick={ifNeeded}>
         {t('entry.reloadApp')}
       </Button>
       {question}

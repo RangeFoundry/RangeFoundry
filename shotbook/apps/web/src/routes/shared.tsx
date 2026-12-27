@@ -11,7 +11,7 @@ import { dated } from '../PhotoWays.tsx'
 import { movedTo } from '../save-unsaved.ts'
 import { useSettings } from '../settings.tsx'
 import { dropSharedPhoto, sharedPhoto } from '../shared-photo.ts'
-import { AnchorLink, Confirm, PageHead } from '../ui.tsx'
+import { ButtonLink, Confirm, PageHead } from '../ui.tsx'
 import { unsavedIn, useOpenUnsaved } from '../unsaved.ts'
 
 export const Route = createFileRoute('/shared')({
@@ -84,8 +84,9 @@ function Shared(): ReactElement {
   if (src === null)
     return (
       <>
-        <PageHead title={t('shared.none')} back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>} />
-        <Text>{t('shared.none.text')}</Text>
+        <PageHead title={t('shared.none')} />
+        <Text mb="md">{t('shared.none.text')}</Text>
+        <ButtonLink to="/sessions">{t('sessions.go')}</ButtonLink>
       </>
     )
   const openIn = (sessionId: string, groupId: string) =>

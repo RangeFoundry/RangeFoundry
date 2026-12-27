@@ -12,6 +12,7 @@
   --finger: max(44px, 1.4em);
   /* the bar with the places at the bottom: a picture over a word */
   --places: max(64px, 38px + 1.25 * var(--mantine-font-size-xs));
+  --header: 52px;
 }
 
 /* the weakest selector: each rule that asks for more wins */
@@ -183,6 +184,12 @@ a.words-wrap {
 .link-line > :is(a, button) {
   display: inline-flex;
   align-items: center;
+}
+
+/* the sign of the way back is a part of the link, but not of its name for a screen reader */
+.back-line > :is(a, button)::before {
+  content: "‹" / "";
+  margin-inline-end: 0.25em;
 }
 
 /* text buttons in the blue of the links; Mantine's is nearly white in dark; those of the header are grey */
@@ -369,6 +376,30 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 
 .notice .mantine-Text-root {
   flex: 1;
+  min-width: 0;
+}
+
+/* the X of a red notice, for a finger; its sign stays where it was */
+:root .mantine-Alert-closeButton {
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px 0 0;
+}
+
+/* these may take a second line: the words keep the room of a few, and the button goes below them */
+:is(.undo-line, .update-notice) .mantine-Text-root {
+  flex-basis: 8rem;
+}
+
+/* what to do about a notice: below each other where there is no room beside */
+.notice-ways > button {
+  max-width: 100%;
+}
+
+@media (max-width: 29.99em) {
+  .notice-ways > button {
+    flex: 1 1 100%;
+  }
 }
 
 .notice .mantine-Button-root {
@@ -805,6 +836,15 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   flex-wrap: wrap;
 }
 
+/* its button holds the room of the X, which so never takes a line alone */
+.undo-line .mantine-Button-root {
+  margin-inline-end: calc(44px + var(--mantine-spacing-xs));
+}
+
+.undo-line .mantine-Button-root + .mantine-CloseButton-root {
+  margin-inline-start: calc(-44px - var(--mantine-spacing-xs));
+}
+
 .look-bar,
 .photo-check-bar {
   display: flex;
@@ -1180,6 +1220,26 @@ footer .nav-link {
 @media (max-width: 19.99em) {
   :root {
     --places: 96px;
+  }
+
+  /* what is not saved, over the way to save it */
+  :root:has(.save-warning > button) {
+    --header: 104px;
+  }
+
+  .save-warning {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 4px;
+  }
+
+  .save-warning .mantine-Button-root {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .save-warning :is(.mantine-Text-root, .mantine-Button-label) {
+    font-size: min(var(--mantine-font-size-sm), 5.5vw);
   }
 
   footer .mantine-Group-root {
@@ -1654,6 +1714,22 @@ g:focus:not(:focus-visible) {
   padding-bottom: calc(var(--mantine-spacing-sm) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-body);
+}
+
+/* the last button of a sheet, in view however long the sheet is */
+.sheet-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--mantine-spacing-md))
+    calc(-1 * (var(--mantine-spacing-md) + env(safe-area-inset-bottom, 0px)));
+  padding: 8px var(--mantine-spacing-md) calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--mantine-color-body);
+}
+
+/* what has the focus is not hidden behind it (WCAG 2.4.11) */
+.mantine-Drawer-content:has(.sheet-foot) {
+  scroll-padding-bottom: 5rem;
 }
 
 /* the open photo, as high with its tools as the target it takes the place of */

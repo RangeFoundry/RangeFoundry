@@ -80,7 +80,7 @@ test('text typed key by key is kept in every text field', async ({ page }) => {
   ])
 })
 
-test('opening a file after a reload asks before it replaces the sessions', async ({ page }) => {
+test('opening a file after a reload asks before it replaces the sessions', async ({ page }, info) => {
   await start(page)
   await newSession(page, 'My year')
   await expect.poll(() => storedText(page)).toContain('My year')
@@ -89,10 +89,35 @@ test('opening a file after a reload asks before it replaces the sessions', async
   await openFile(page, fixture)
   const dialog = page.getByRole('dialog', { name: 'Replace the sessions on this device?' })
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  // back to where the file was opened, from the first question too, whose part loads with it
+  const opener = info.project.name === 'phone' ? 'Actions: Sessions' : 'Open file'
+  await expect(page.getByRole('button', { name: opener, exact: true })).toBeFocused()
+  await expect(page.getByRole('link', { name: /My year/ })).toBeVisible()
+
+  // all is stored: a reload for a file of a newer version loses nothing, and does not ask
+  const newer = info.outputPath('newer.shotbook.json')
+  writeFileSync(newer, '{"format":"shotbook","version":99,"sessions":[]}')
+  await openFile(page, newer)
+  await page.getByRole('alert').getByRole('button', { name: 'Reload' }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /My year/ })).toBeVisible()
 
   await openFile(page, fixture)
+  await expect(dialog).toBeVisible()
+  // its words stay until it is gone
+  await page.evaluate(() => {
+    const said = new Set<string | null>()
+    const question = document.querySelector('[role="dialog"]')
+    const look = () => {
+      if (question?.isConnected) {
+        said.add(question.textContent)
+        requestAnimationFrame(look)
+      } else Object.assign(window, { said: said.size })
+    }
+    look()
+  })
   await dialog.getByRole('button', { name: 'Open and replace' }).click()
+  await expect.poll(() => page.evaluate(() => Number(Reflect.get(window, 'said')))).toBe(1)
   await acceptLosses(page)
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /My year/ })).toHaveCount(0)
@@ -207,6 +232,10 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
   await newSession(page, 'Unstored')
   await expect(notSaved(page)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save to a file' })).toBeVisible()
+
+  // it is of a newer version: the first way on is a reload, which asks as the new session is in no copy
+  await page.getByRole('alert').getByRole('button', { name: 'Reload' }).click()
+  await page.getByRole('dialog', { name: 'Reload the sessions?' }).getByRole('button', { name: 'Cancel' }).click()
 
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download the stored copy' }).click()

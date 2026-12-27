@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fileAction, fillPlace, fixture, goTo, openOldFile, start, startSession } from './app.ts'
+import { fileAction, fillPlace, fixture, goTo, openFile, openOldFile, start, startSession } from './app.ts'
 
 test('opens offline once loaded: the app, its sessions and the catalogue', async ({ page, context }) => {
   await start(page)
@@ -18,6 +18,9 @@ test('opens offline once loaded: the app, its sessions and the catalogue', async
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
+  // the question before a file is opened is a part of its own
+  await openFile(page, fixture)
+  await page.getByRole('dialog', { name: 'Replace the sessions on this device?' }).getByLabel('Close').click()
   await goTo(page, 'Library')
   await page.getByRole('tab', { name: 'Target faces' }).click()
   await page.getByRole('textbox', { name: 'Search target faces' }).fill('50m rifle')

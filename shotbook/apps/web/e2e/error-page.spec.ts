@@ -49,7 +49,10 @@ test('a screen that throws says so, keeps the way to the others and saves the se
   const title = page.getByRole('heading', { name: 'This screen does not work', level: 1 })
   await expect(title).toBeFocused()
   await expect(page.getByText('Your sessions are still on this device.')).toBeVisible()
-  await expect(page.getByText('broken on purpose')).toBeVisible()
+  const details = page.getByRole('group').filter({ hasText: 'broken on purpose' })
+  await expect(details).not.toHaveAttribute('open')
+  await page.getByText('Technical details').click()
+  await expect(details).toHaveAttribute('open')
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   expect(await sessionsSaved(page)).toBe(2)
 

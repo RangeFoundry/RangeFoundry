@@ -11,7 +11,7 @@ import {
   type Step,
   textParts,
 } from '@rangefoundry/shotbook-guides'
-import { createFileRoute, Navigate, useCanGoBack, useRouter } from '@tanstack/react-router'
+import { createFileRoute, useCanGoBack, useRouter } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { GuideCard, Words } from '../guide-parts.tsx'
 import { GuidePicture } from '../guide-scenes.tsx'
@@ -166,8 +166,26 @@ function GuidePage({ id }: { id: GuideId }): ReactElement {
   )
 }
 
+/** An address without a guide: says so above all there are. */
+function UnknownGuide(): ReactElement {
+  const t = useText()
+  return (
+    <Box maw={1000}>
+      <PageHead title={t('guide.title')} />
+      <Text mb="md">{t('guide.unknown')}</Text>
+      <ul className="guide-cards">
+        {guideIds.map((id) => (
+          <li key={id}>
+            <GuideCard id={id} />
+          </li>
+        ))}
+      </ul>
+    </Box>
+  )
+}
+
 function GuideScreen(): ReactElement {
   const { guide } = Route.useParams()
   // each guide is a screen of its own, whose title takes the focus
-  return isGuideId(guide) ? <GuidePage key={guide} id={guide} /> : <Navigate to="/guide" replace />
+  return isGuideId(guide) ? <GuidePage key={guide} id={guide} /> : <UnknownGuide />
 }

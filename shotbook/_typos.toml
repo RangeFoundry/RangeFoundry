@@ -24,5 +24,5 @@ extend-exclude = [
 ]
 
 [default]
-# ids of disciplines with a German name; the Portuguese federation; labels of the German app in a test
-extend-ignore-re = ["bsb-[a-z0-9-]+", "bds-[a-z0-9-]+", "fpt-[a-z0-9-]+", "ssv-[a-z0-9-]+", "FPT", "'(Dein |Neues )?Foto( auswählen)?'", "'Intervall'"]
+# ids of disciplines with a German name; the Portuguese federation; labels of the German app in a test; the German words of the page for a broken app
+extend-ignore-re = ["bsb-[a-z0-9-]+", "bds-[a-z0-9-]+", "fpt-[a-z0-9-]+", "ssv-[a-z0-9-]+", "FPT", "'(Dein |Neues )?Foto( auswählen)?'", "'Intervall'", '''(?s)\n  de: \{.*?\n  \}''', '''(?s)\[\s+'de',.*?\]''']

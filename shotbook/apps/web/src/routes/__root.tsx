@@ -1,19 +1,20 @@
 import { AppShell, Box, Button, Center, Group, Loader, Paper, Text, useComputedColorScheme } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactElement, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useBlankSessions } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
 import { CatalogueNotice } from '../CatalogueState.tsx'
 import { ErrorPage } from '../ErrorPage.tsx'
 import { InstallButton } from '../InstallButton.tsx'
 import { LegalLinks } from '../LegalLinks.tsx'
+import { latePart } from '../late.ts'
 import { useLow } from '../layout.ts'
-import { LaunchedFile, OpenQuestion } from '../OpenFile.tsx'
+import { LaunchedFile } from '../OpenFile.tsx'
 import { startOffline } from '../offline.ts'
 import { SaveNotices, SaveStatus } from '../SaveNotices.tsx'
 import { ThemeSwitch } from '../Theme.tsx'
-import { AnchorLink, Icon, PageHead } from '../ui.tsx'
+import { ButtonLink, Icon, PageHead } from '../ui.tsx'
 
 export const Route = createRootRoute({
   component: Root,
@@ -103,8 +104,8 @@ function UpdateNotice(): ReactElement | null {
   }, [])
   if (!updated) return null
   return (
-    <Paper className="update-notice" withBorder p="xs" pl="sm" mb="md" role="status">
-      <Group justify="space-between" wrap="nowrap" gap="xs">
+    <Paper className="notice update-notice" withBorder mb="md" role="status">
+      <Group justify="space-between" gap="xs">
         <Text size="sm">{t('app.updated')}</Text>
         <Button variant="subtle" onClick={() => setUpdated(false)}>
           {t('close')}
@@ -126,7 +127,31 @@ function useBarColour(): void {
 
 function NotFound(): ReactElement {
   const t = useText()
-  return <PageHead title={t('app.notFound')} back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>} />
+  return (
+    <>
+      <PageHead title={t('app.notFound')} />
+      <Text mb="md">{t('app.notFound.text')}</Text>
+      <ButtonLink to="/sessions">{t('sessions.go')}</ButtonLink>
+    </>
+  )
+}
+
+const useQuestion = latePart(() => import('../OpenQuestion.tsx'))
+
+/** The questions of an opened file: they load with the first one, and stay while the answered one fades out. */
+function FileQuestion(): ReactElement | undefined {
+  const { asking, answer, sayNotAsked } = useBook()
+  const part = useQuestion(asking !== undefined)
+  const failed = part === 'failed'
+  // the read file is dropped, and the next one tries again
+  const drop = useEffectEvent(() => {
+    answer()
+    sayNotAsked()
+  })
+  useEffect(() => {
+    if (failed) drop()
+  }, [failed])
+  return failed ? undefined : part && <part.OpenQuestion />
 }
 
 /** The logo for a light header and for a dark one; the one that does not show is not loaded. */
@@ -157,7 +182,7 @@ function Root(): ReactElement {
   return (
     <AppShell
       // in calc(), as Mantine turns px into rem: the bars take no more of a phone where the text is large
-      header={{ height: 'calc(52px)' }}
+      header={{ height: 'var(--header)' }}
       navbar={{ width: 120, breakpoint: 'sm', collapsed: { mobile: true, desktop: low } }}
       footer={{ height: { base: low ? 0 : 'var(--places)', sm: 0 } }}
       padding="md"
@@ -201,7 +226,7 @@ function Root(): ReactElement {
             {ready && <SaveNotices />}
             {ready && <LaunchedFile />}
             <CatalogueNotice />
-            <OpenQuestion />
+            <FileQuestion />
           </div>
           {ready ? (
             <Outlet />

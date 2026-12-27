@@ -26,7 +26,7 @@ it('runs every step from the file version on, and sets each new version', () => 
 it('leaves a file of the latest version as it is', () => {
   const file = { format: 'shotbook', version: 3, entries: [] }
   expect(migrate(file, steps)).toBe(file)
-  expect(() => migrate({ ...file, version: 4 }, steps)).toThrow('newer than this app reads (3)')
+  expect(() => migrate({ ...file, version: 4 }, steps)).toThrow('This app reads up to 3.')
 })
 
 it('ends at the file version of the model', () => {

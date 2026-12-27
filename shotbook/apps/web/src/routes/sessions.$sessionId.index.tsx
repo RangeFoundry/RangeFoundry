@@ -46,7 +46,7 @@ import { useSettings } from '../settings.tsx'
 import { useGroupText } from '../setup-text.ts'
 import { useSuggestions } from '../suggestions.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
-import { AnchorLink, PageHead } from '../ui.tsx'
+import { AnchorLink, ButtonLink, PageHead, titleWrap } from '../ui.tsx'
 
 export const Route = createFileRoute('/sessions/$sessionId/')({ component: SessionScreen })
 
@@ -127,7 +127,7 @@ function SessionTitle({
       {/* keeps its room under the field, or the button that a tap goes to would move away as the field closes */}
       <Box style={{ gridArea: '1 / 1', ...(editing && { visibility: 'hidden' }) }}>
         <Group gap={4} wrap="nowrap">
-          <Title order={1} size="h2" tabIndex={-1} onClick={open} style={{ cursor: 'text', overflowWrap: 'anywhere' }}>
+          <Title order={1} size="h2" tabIndex={-1} onClick={open} style={{ cursor: 'text', ...titleWrap }}>
             {name ?? date}
           </Title>
           <ActionIcon ref={button} variant="subtle" color="gray" aria-label={t('session.rename')} onClick={open}>
@@ -195,7 +195,7 @@ function Result({ session }: { session: Session }): ReactElement {
           <SessionDiscipline {...setup} />
           <SessionDistance {...setup} />
         </Box>
-        {own.length > 0 && file.sessions.length > 1 && (
+        {own.length > 0 && (
           <Text size="sm" className="link-line">
             <AnchorLink
               to="/sessions/results/{-$disciplineId}"
@@ -271,8 +271,9 @@ function NotFound(): ReactElement {
   }
   return (
     <>
-      <PageHead title={t('session.notFound')} back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>} />
-      <Text>{t('session.notHere')}</Text>
+      <PageHead title={t('session.notFound')} />
+      <Text mb="md">{t('session.notHere')}</Text>
+      <ButtonLink to="/sessions">{t('sessions.go')}</ButtonLink>
       <UndoNotice undo={{ notice, undo: undoHere }} />
     </>
   )
