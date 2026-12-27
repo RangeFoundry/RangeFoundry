@@ -143,3 +143,29 @@ it('offers the distance of the next stage on the face it offers', () => {
   const { suggested } = suggest({ ...newSession('s'), ...match, ...at(22.86), groups: [first, group('b', match)] })
   expect(suggested).toMatchObject({ faceId: 'nra-b-8', ...at(22.86) })
 })
+
+it('offers no weapon of another kind or calibre than the discipline, or without one than the cartridge', () => {
+  const weapons = [
+    { id: 'pistol', name: 'Pistol', cartridgeId: '9-mm-luger' },
+    { id: 'rimfire', name: 'Rifle', cartridgeId: '22-long-rifle' },
+    { id: 'revolver', name: 'Revolver', cartridgeId: '357-magnum' },
+    { id: 'plain', name: 'No cartridge' },
+  ]
+  const offer = (weaponId: string, set: Partial<Group>, now: Partial<Session> = {}) => {
+    const older = { ...newSession('o'), date: '2020-01-01', groups: [group('a', { weaponId })] }
+    const session = { ...newSession('s'), ...now, groups: [group('b', set)] }
+    const file = { format: 'shotbook' as const, version: 7 as const, sessions: [older, session], weapons }
+    return suggestionsIn(file, session, session.groups[0], { disciplines: catalog.disciplines, catalog }).suggested
+      .weaponId
+  }
+  const air = { disciplineId: 'issf-10m-air-rifle' }
+  expect(offer('pistol', air)).toBeUndefined()
+  expect(offer('pistol', prone)).toBeUndefined()
+  expect(offer('rimfire', prone)).toBe('rimfire')
+  // nothing says what it fires
+  expect(offer('plain', air)).toBe('plain')
+  expect(offer('pistol', { cartridgeId: '22-long-rifle' })).toBeUndefined()
+  expect(offer('revolver', { cartridgeId: '38-special' })).toBe('revolver')
+  // set by the user for the next target
+  expect(offer('rimfire', air, { weaponId: 'pistol' })).toBe('pistol')
+})

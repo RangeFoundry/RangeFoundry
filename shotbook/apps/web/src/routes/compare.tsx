@@ -16,12 +16,21 @@ import { shownName } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
-import { itemDay, itemText, joined, missing, PickList, PickSheet, useItemSetup } from '../ComparePicker.tsx'
+import {
+  isComparable,
+  itemDay,
+  itemText,
+  joined,
+  missing,
+  PickList,
+  PickSheet,
+  useItemSetup,
+} from '../ComparePicker.tsx'
 import { useCompared } from '../compared.ts'
 import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { AnchorLink, PageHead, wrapping } from '../ui.tsx'
+import { ButtonLink, PageHead, wrapping } from '../ui.tsx'
 
 export const Route = createFileRoute('/compare')({ component: Compare, validateSearch: compareSearch })
 
@@ -173,10 +182,12 @@ function Pairs({ pairs, onPick }: { pairs: readonly Pair[]; onPick: (ids: string
   )
 }
 
+const noPicks: string[] = []
+
 /** The kind and the picks, kept in the address, so Back and a reload have them; a change replaces it: Back leaves the screen instead of undoing ticks one by one. */
 function usePicks() {
   const { file } = useBook()
-  const { kind = 'groups' as const, pick = [] } = Route.useSearch()
+  const { kind = 'groups' as const, pick = noPicks } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const items = useMemo(() => itemsOf(file, kind), [file, kind])
   const chosen = chosenOf(items, pick)
@@ -196,34 +207,43 @@ function usePicks() {
   const restart = (next: CompareKind) => void navigate({ replace: true, search: compareSearch({ kind: next }) })
   return {
     chosen,
+    /** There is nothing to pick, nor to take out. */
+    isEmpty: chosen.length === 0 && !file.sessions.some(isComparable),
     pairs: useMemo(() => pairsOf(items), [items]),
     onPick,
     /** Some pick is not in the file. */
     gone: found < pick.length,
     /** The address has more than can be compared. */
     tooMany: found > chosen.length,
-    list: { kind, items, picked: chosen.map((c) => c.id), onToggle, onKind: restart, onClear: () => restart(kind) },
+    // a pick without a shot, from a link, stays to be taken out
+    list: {
+      kind,
+      items: useMemo(() => items.filter((i) => isComparable(i) || pick.includes(i.id)), [items, pick]),
+      picked: chosen.map((c) => c.id),
+      onToggle,
+      onKind: restart,
+      onClear: () => restart(kind),
+    },
   }
 }
 
 function Compare(): ReactElement {
   const t = useText()
-  const { file } = useBook()
   const { faces, cartridges } = useScoring()
-  const { chosen, pairs, onPick, gone, tooMany, list: picks } = usePicks()
+  const { chosen, isEmpty, pairs, onPick, gone, tooMany, list: picks } = usePicks()
   const [adding, setAdding] = useState(false)
   const add = useRef<HTMLButtonElement>(null)
   const side = useRef<HTMLDivElement>(null)
   // room for the list beside the result; without it the list is a sheet
   const wide = useMediaQuery('(min-width: 62em)', false, { getInitialValueInEffect: false })
-  if (!file.sessions.some((s) => s.groups.length > 0))
+  if (isEmpty)
     return (
       <>
         <PageHead title={t('nav.compare')} />
         <Text c="dimmed">{t('compare.nothing')}</Text>
-        <Text py={10}>
-          <AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>
-        </Text>
+        <ButtonLink to="/sessions" mt="md" {...wrapping}>
+          {t('sessions.go')}
+        </ButtonLink>
       </>
     )
   const list = { ...picks, faces, cartridges }

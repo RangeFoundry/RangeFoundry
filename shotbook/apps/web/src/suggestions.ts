@@ -1,5 +1,13 @@
 /** Which suggestions go together: each value may come from another group, the session or the photo. */
-import { type Cartridge, type Discipline, excludes, type FitCatalog, findById, fits } from '@rangefoundry/range-catalog'
+import {
+  type Cartridge,
+  type Discipline,
+  disciplinesFor,
+  excludes,
+  type FitCatalog,
+  findById,
+  fits,
+} from '@rangefoundry/range-catalog'
 import {
   disciplinesIn,
   type Group,
@@ -13,6 +21,7 @@ import {
   setupKeys,
   suggestionSources,
   suggestionsFor,
+  weaponOf,
   withSetup,
 } from '@rangefoundry/session-model'
 import { sameRings, stageDistances } from '@rangefoundry/session-stats'
@@ -70,6 +79,43 @@ const ruledOut = perCartridge((cartridge, { rules }) => {
 function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
   const cartridge = findById(catalog.cartridges, cartridgeId)
   return cartridge !== undefined && ruledOut(cartridge, catalog).has(disciplineId)
+}
+
+/** The disciplines whose limits hold a cartridge, or that name it: some rifles fire pistol cartridges. */
+const holding = perCartridge(
+  (cartridge, catalog) => new Set(disciplinesFor(cartridge, catalog).map(({ discipline }) => discipline.id)),
+)
+
+const usualFirearm: Partial<Record<NonNullable<Cartridge['kind']>, Discipline['firearm']>> = {
+  rifle: 'rifle',
+  handgun: 'pistol',
+}
+
+/** `discipline` is shot with another kind of firearm, or its rules ask for another cartridge than `fires`. */
+function isWeaponOfOther(fires: Cartridge, { id, firearm }: Discipline, catalog: FitCatalog): boolean {
+  const usual = fires.kind && usualFirearm[fires.kind]
+  const isOtherKind = usual !== undefined && firearm !== undefined && firearm !== usual
+  return ruledOut(fires, catalog).has(id) || (isOtherKind && !holding(fires, catalog).has(id))
+}
+
+/** Cartridges of another kind or bullet: 38 Special and 357 Mag. are of one calibre. */
+const isOtherCalibre = (a: Cartridge, b: Cartridge): boolean =>
+  a.kind !== b.kind || Math.abs((a.bulletDiameter?.value ?? 0) - (b.bulletDiameter?.value ?? 0)) > 0.05
+
+/** A weapon for the cartridge `fires` does not go with the discipline of `setup`, or without one with its cartridge. */
+function isOtherWeapon(fires: Cartridge, { disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
+  const discipline = findById(catalog.disciplines, disciplineId)
+  if (discipline) return isWeaponOfOther(fires, discipline, catalog)
+  const shot = findById(catalog.cartridges, cartridgeId)
+  return shot !== undefined && isOtherCalibre(shot, fires)
+}
+
+/** `found` without a weapon that does not go with the discipline, or without one with the cartridge; the one the user has set for the next target stays. */
+function withFittingWeapon(found: Suggested, file: ShotbookFile, item: Setup, catalog: FitCatalog): Suggested {
+  const { suggested, from } = found
+  const fires = findById(catalog.cartridges, weaponOf(file, suggested)?.cartridgeId ?? '')
+  if (!fires || from.weaponId === 'session' || !isOtherWeapon(fires, { ...suggested, ...item }, catalog)) return found
+  return { from, suggested: withSetup(suggested, { weaponId: undefined }) }
 }
 
 /** The discipline is shot on other faces. */
@@ -242,7 +288,9 @@ export function suggestionsIn(
   lists: Parameters<typeof suggestedIn>[3],
 ): Suggested {
   const found = suggestedIn(file, session, group, lists)
-  return lists.catalog ? withOnlyDistance(found, group ?? session, lists.catalog) : found
+  const { catalog } = lists
+  const item = group ?? session
+  return catalog ? withFittingWeapon(withOnlyDistance(found, item, catalog), file, item, catalog) : found
 }
 
 /** {@link suggestionsIn} without the distances that nobody said. */

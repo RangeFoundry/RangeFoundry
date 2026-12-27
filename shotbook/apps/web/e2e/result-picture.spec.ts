@@ -340,11 +340,11 @@ test('leaves out what is switched off, with its marks, also the next time', asyn
 test('has the score that the screen shows', async ({ page }, info) => {
   await openShots(page, info, scored)
   const strip = page.getByRole('region', { name: 'Pinned statistics' })
-  const [, onScreen] = /Score(\d+\s\([\d.]+ in tenths)\)/.exec((await strip.textContent()) ?? '') ?? []
-  expect(onScreen).toBeDefined()
+  const [, rings, tenths] = /Score(\d+) ([\d.]+ in tenths)/.exec((await strip.textContent()) ?? '') ?? []
+  expect(tenths).toBeDefined()
   await openPicture(page)
   const words = (await picture(page).getAttribute('alt')) ?? ''
-  expect(words).toContain(`Score: ${onScreen?.replace(/\s/, ' ')}, 1 inner ten).`)
+  expect(words).toContain(`Score: ${rings} (${tenths}, 1 inner ten).`)
 })
 
 test('in German at 320 px with large text no letter of the buttons is cut off', async ({ page }, info) => {

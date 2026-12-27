@@ -230,21 +230,22 @@ html {
   container-type: inline-size;
 }
 
-/* the chosen values of both stats components in one row: four fit a phone, where a label may take two lines; more scroll sideways */
+/* more values than four on a phone would leave the target little room: they scroll away */
+@media (max-width: 30em) {
+  .stats-strip:has(.stats-strip-cells > :nth-child(5)) {
+    position: static;
+  }
+}
+
+/* the chosen values of both stats components, in as many rows as they need */
 .stats-strip-cells {
   display: flex;
-  gap: var(--mantine-spacing-sm);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  /* the room that a button in it takes taps in */
-  margin-block: -0.375rem;
-  padding-block: 0.375rem;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--mantine-spacing-sm);
 }
 
 .stats-strip-cells > * {
   flex: 1 1 auto;
-  align-items: end;
   min-width: min-content;
 }
 
@@ -823,6 +824,30 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   border: 1px solid var(--mantine-color-default-border);
 }
 
+/* on a phone held sideways the picture stands beside its options */
+@media (max-height: 30em) and (min-width: 34em) {
+  .result-sheet {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .result-sheet > * {
+    grid-column: 2;
+  }
+
+  .result-sheet > .result-picture {
+    grid-row: 1 / span 5;
+    grid-column: 1;
+    max-width: 40vw;
+    max-height: max(8rem, 100dvh - 13rem);
+  }
+
+  .result-sheet > .sheet-foot {
+    grid-column: 1 / -1;
+  }
+}
+
 .group-target > [role="status"]:empty {
   position: absolute;
 }
@@ -1364,13 +1389,11 @@ header:has(nav) .mantine-Button-label {
   }
 }
 
-/* on a phone: two lines of two; more than four scroll sideways */
+/* on a phone two beside each other */
 @container (max-width: 21em) {
   .stats-strip-cells {
     display: grid;
-    grid-template-rows: auto auto;
-    grid-auto-flow: column;
-    grid-auto-columns: calc(50% - var(--mantine-spacing-sm) / 2);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 0;
   }
 }
@@ -1378,7 +1401,7 @@ header:has(nav) .mantine-Button-label {
 /* large text on a phone: a value keeps its unit in view */
 @container (max-width: 12em) {
   .stats-strip-cells {
-    grid-auto-columns: minmax(min-content, auto);
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
   }
 
   .stats-strip-cells .mantine-Text-root {
@@ -1387,11 +1410,6 @@ header:has(nav) .mantine-Button-label {
 
   .stats-strip-cells .mantine-Button-label {
     font-size: min(1em, 8.5cqw);
-  }
-
-  /* what stands behind it */
-  .stats-strip-cells .mantine-Text-root .mantine-Text-root {
-    font-size: min(var(--text-fz), 4.5cqw);
   }
 }
 
@@ -1626,7 +1644,8 @@ g:focus:not(:focus-visible) {
   min-height: calc(85dvh - 6rem);
 }
 
-.compare-list {
+.compare-list,
+.compare-find {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
@@ -1683,6 +1702,10 @@ g:focus:not(:focus-visible) {
   padding-inline: var(--mantine-spacing-sm);
 }
 
+.compare-setup {
+  overflow-wrap: anywhere;
+}
+
 .compare-row + .compare-row {
   border-top: 1px solid var(--mantine-color-default-border);
 }
@@ -1714,6 +1737,52 @@ g:focus:not(:focus-visible) {
   padding-bottom: calc(var(--mantine-spacing-sm) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-body);
+}
+
+/* a low screen, or large text: the room is for the rows, which name the picks as well */
+@media (max-height: 30em) {
+  .mantine-Drawer-content:has(.compare-picker) {
+    height: calc(100% - 1rem) !important;
+    max-height: none !important;
+  }
+
+  .compare-picker {
+    gap: var(--mantine-spacing-xs);
+    min-height: calc(100dvh - 6rem);
+  }
+
+  .compare-find {
+    flex-flow: row wrap;
+  }
+
+  .compare-find > * {
+    flex: 1 1 12rem;
+  }
+
+  .compare-more {
+    display: none;
+  }
+
+  .compare-bar {
+    padding-block: 4px;
+  }
+
+  .compare-row .mantine-Checkbox-label {
+    padding-block: 4px;
+  }
+
+  .compare-setup {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* large text on a phone: the words need the width */
+@media (max-height: 30em) and (max-width: 20em) {
+  .compare-row .mantine-Group-root > svg {
+    display: none;
+  }
 }
 
 /* the last button of a sheet, in view however long the sheet is */

@@ -4,7 +4,8 @@ import { type Setup, withSetupAt } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { DetailsRow } from './SessionDetails.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
-import { useSetupMarks, useSetupText } from './setup-text.ts'
+import { useSetupMarks } from './setup-marks.tsx'
+import { useSetupText } from './setup-text.ts'
 import { useDistanceText, useFollows } from './stages.ts'
 
 export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, 'group'>>): ReactElement {

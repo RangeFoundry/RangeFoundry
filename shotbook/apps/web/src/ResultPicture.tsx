@@ -54,6 +54,8 @@ const unseen: CSSProperties & Record<`--${string}`, string> = {
   '--target-height': '450px',
   '--mantine-color-default-border': 'var(--mantine-color-gray-4)',
   '--mantine-color-dimmed': 'var(--mantine-color-gray-6)',
+  '--mantine-color-body': '#fff',
+  '--mantine-color-text': '#000',
 }
 
 /** What the user can leave out of the picture. */
@@ -293,7 +295,7 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
   const { canShare, share, notShared } = useShare(file)
   const { onClickCapture } = useOncePressed()
   return (
-    <Stack gap="sm" onClickCapture={onClickCapture}>
+    <Stack gap="sm" className="result-sheet" onClickCapture={onClickCapture}>
       {photo && (
         <Group gap="xs" grow>
           <LookSwitches look={{ zoom, onPhoto, setOnPhoto }} shots={[]} hasPhoto />
@@ -312,7 +314,13 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
           {t('result.notShared')}
         </Text>
       )}
-      <Group gap="xs" grow preventGrowOverflow={false}>
+      <Text size="sm" c="dimmed">
+        {t('result.private')}
+      </Text>
+      <div ref={ref} style={unseen}>
+        <TargetView {...target} />
+      </div>
+      <Group className="sheet-foot" gap="xs" grow preventGrowOverflow={false}>
         {canShare && (
           <Button {...wrapping} disabled={!isNow} onClick={() => void share()}>
             {t('result.share')}
@@ -328,12 +336,6 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
           {t('result.save')}
         </Button>
       </Group>
-      <Text size="sm" c="dimmed">
-        {t('result.private')}
-      </Text>
-      <div ref={ref} style={unseen}>
-        <TargetView {...target} />
-      </div>
     </Stack>
   )
 }

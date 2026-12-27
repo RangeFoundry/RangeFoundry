@@ -17,6 +17,7 @@ import { bulletsOf } from './photos.ts'
 import { DistancePicker, FacePicker } from './SetupBar.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
+import { useNotSet } from './setup-marks.tsx'
 import { useSetupText, useSetupValues } from './setup-text.ts'
 import { AnchorLink, wrapping } from './ui.tsx'
 
@@ -54,12 +55,11 @@ function useNames(): (groups: readonly Group[]) => string {
 
 /** Each source with its values: what the button sets, in full. */
 function Row({ row: { groups, suggested, from } }: { row: Open['rows'][number] }): ReactElement {
-  const t = useText()
-  const [namesOf, textOf] = [useNames(), useSetupText()]
+  const [namesOf, textOf, notSet] = [useNames(), useSetupText(), useNotSet()]
   const bySource = Map.groupBy(
     // the face first, which is on the target itself
     (['faceId', ...setupKeys] as const).filter((key, i, all) => suggested[key] !== undefined && all.indexOf(key) === i),
-    (key) => t(`setup.from.${from[key] ?? 'earlier'}`),
+    (key) => notSet(from[key]),
   )
   return (
     <div>

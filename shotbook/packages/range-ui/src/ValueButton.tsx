@@ -1,5 +1,5 @@
 import { ActionIcon, Group, Text, UnstyledButton } from '@mantine/core'
-import { type MouseEventHandler, type ReactElement, useRef } from 'react'
+import { type MouseEventHandler, type ReactElement, type ReactNode, useRef } from 'react'
 import { useText } from './text.ts'
 
 export interface ValueButtonProps {
@@ -12,8 +12,8 @@ export interface ValueButtonProps {
   twoLines?: boolean | undefined
   /** A value the user has not confirmed: shown lighter, with a button that confirms it. */
   suggestion?: string | undefined
-  /** Says that it is not set yet, and where it comes from; or stands below `empty`. */
-  mark?: string | undefined
+  /** Says that it is not set yet, and where it comes from; or stands below `empty`. One of a value that is `partly` there, if no plain text, names the suggestion itself. */
+  mark?: ReactNode
   /** The value is only a part, and the suggestion is what it lacks: both show. */
   partly?: boolean
   onClick: MouseEventHandler<HTMLButtonElement>
@@ -24,10 +24,27 @@ export interface ValueButtonProps {
   disabled?: boolean
 }
 
-/** What the button says: the value, else the suggestion, else what to do. */
-function ValueText(props: ValueButtonProps & { isLight: boolean }): ReactElement {
+const tick = (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+)
+
+/** What the button says: the value, else the suggestion, else what to do; nothing where the mark names the suggestion. */
+function ValueText(props: ValueButtonProps & { isLight: boolean }): ReactElement | null {
   const { value, suggestion, empty, twoLines, isLight } = props
   const t = useText()
+  if (isLight && props.partly && typeof props.mark !== 'string') return null
   return (
     <Text
       component="span"
@@ -69,6 +86,8 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
         disabled={disabled}
         aria-haspopup="dialog"
         flex={1}
+        // words for a screen reader stay in it
+        pos="relative"
         miw={0}
         h="100%"
         px="xs"
@@ -98,19 +117,7 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
             onConfirm?.()
           }}
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
+          {tick}
         </ActionIcon>
       )}
     </Group>

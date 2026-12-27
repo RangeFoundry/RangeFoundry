@@ -28,6 +28,8 @@ export const overlayColours: readonly string[] = [
   'var(--overlay, var(--mantine-color-teal-9))',
   'var(--overlay, var(--mantine-color-grape-7))',
 ]
+/** `colour` for letters, lighter on the dark page: at least 4.5:1. */
+const letterColour = (colour: string) => `light-dark(${colour}, color-mix(in srgb, ${colour} 50%, #fff))`
 /** So that the circles differ by more than colour. */
 const dashes = [undefined, '9 4', '2 4', '10 3 2 3']
 
@@ -47,9 +49,12 @@ const circleOf = (r: number) =>
   Array.from({ length: 49 }, (_, i) => ({ x: r * Math.cos((i * Math.PI) / 24), y: r * Math.sin((i * Math.PI) / 24) }))
 
 const line = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
-const edge = { ...line, stroke: '#fff', strokeWidth: 5, strokeOpacity: 0.85 }
+/** The page shows through the drawing, dark in the dark theme; on paper it is white. */
+const ground = 'var(--mantine-color-body)'
+const ink = 'var(--mantine-color-text)'
+const edge = { ...line, stroke: ground, strokeWidth: 5, strokeOpacity: 0.85 }
 
-/** The CEP of each of `overlays`, under their shots. The white edges come first, so that one circle shows through the gaps of another as large. */
+/** The CEP of each of `overlays`, under their shots. The edges come first, so that one circle shows through the gaps of another as large. */
 export function OverlayCircles({ overlays }: { overlays: readonly Overlay[] }): ReactElement {
   const ceps = cepsOf(overlays)
   return (
@@ -87,6 +92,7 @@ interface OverlayValuesProps {
     size: number
     anchor: 'middle'
     colour: string | undefined
+    edge: string
     children: ReactNode
   }) => ReactElement
 }
@@ -115,7 +121,7 @@ export function OverlayValues(props: OverlayValuesProps): ReactElement | null {
       const text = `${t('stat.cep')} ${letter} ${aboutText(sizeText(cep), estimated)}`
       const gaps = [0.15, 0.6, 1.2, 1.6, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10, 12]
       const spots = around({ x: 0, y: 0, r: cep * 1000 }, { text, size }, gaps)
-      return { key: letter, text, size, colour: overlayColours[i % 4] ?? '', spots }
+      return { key: letter, text, size, colour: letterColour(overlayColours[i % 4] ?? ink), spots }
     }),
   ]
   const marks = [
@@ -130,16 +136,24 @@ export function OverlayValues(props: OverlayValuesProps): ReactElement | null {
     <g aria-hidden="true" pointerEvents="none" data-overlay-values>
       {/* the centre of every subject */}
       <path d={`M${-k} 0H${k}M0 ${-k}V${k}`} {...edge} />
-      <path d={`M${-k} 0H${k}M0 ${-k}V${k}`} {...line} stroke="#212529" strokeWidth={2} />
+      <path d={`M${-k} 0H${k}M0 ${-k}V${k}`} {...line} stroke={ink} strokeWidth={2} />
       {strays.map(({ text, x, y }) => (
         <g key={text}>
           <circle cx={x} cy={y} r={ring} {...edge} />
-          <circle data-stray cx={x} cy={y} r={ring} {...line} stroke="#212529" strokeWidth={2.5} />
+          <circle data-stray cx={x} cy={y} r={ring} {...line} stroke={ink} strokeWidth={2.5} />
         </g>
       ))}
       {placed(labels, marks, area).map(({ key, text, at, colour }) => (
         // the letters stand on their base line, about a third of their height under the middle
-        <Letters key={key} anchor="middle" x={at.x} y={at.y + size * 0.36} size={size} colour={colour}>
+        <Letters
+          key={key}
+          anchor="middle"
+          x={at.x}
+          y={at.y + size * 0.36}
+          size={size}
+          colour={colour ?? ink}
+          edge={ground}
+        >
           {text}
         </Letters>
       ))}

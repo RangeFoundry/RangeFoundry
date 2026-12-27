@@ -1,18 +1,35 @@
 /** Types the velocities of a group, several at once. */
-import { Button, Stack, Textarea } from '@mantine/core'
+import { Button, Stack, Text, Textarea } from '@mantine/core'
 import { type Display, twoReadings, useText } from '@rangefoundry/range-ui'
 import type { Reading } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { readVelocityList, velocityRanges } from '@rangefoundry/velocity-import'
 import { type ReactElement, useRef, useState } from 'react'
 import { useLeaving } from './leaving.ts'
-import { Confirm } from './ui.tsx'
+import { Confirm, wrapping } from './ui.tsx'
 
-/** A field for a list of velocities in the display unit, and a button that adds them. `finish` adds them too before it goes on, and asks only before it drops a text that cannot be read. */
+/** Adds what is typed; while that is nothing it is off and says why. */
+function AddButton(props: { n: number; isOff: boolean; isEmpty: boolean; onAdd: () => void }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      <Button {...wrapping} mih={52} px="xs" fz="lg" disabled={props.isOff} onClick={props.onAdd}>
+        {t('import.add', { n: props.n })}
+      </Button>
+      {props.isEmpty && (
+        <Text size="sm" c="dimmed">
+          {t('velocities.typeFirst')}
+        </Text>
+      )}
+    </>
+  )
+}
+
+/** A field for a list of velocities in the display unit, and a button that adds them. `finish` adds them too before it goes on, and asks only before it drops a text that cannot be read; `isWaiting` while there are some to add. */
 export function useVelocityEntry(
   display: Display,
   onAdd: (velocities: Reading[]) => void,
-): { field: ReactElement; finish: (goOn: () => void) => void } {
+): { field: ReactElement; finish: (goOn: () => void) => void; isWaiting: boolean } {
   const t = useText()
   const [text, setText] = useState('')
   const [focused, setFocused] = useState(false)
@@ -56,18 +73,15 @@ export function useVelocityEntry(
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
       />
-      <Button
-        h={52}
-        px="xs"
-        fz="lg"
-        disabled={values.length === 0 || unread !== undefined}
-        onClick={() => {
+      <AddButton
+        n={values.length}
+        isOff={values.length === 0 || unread !== undefined}
+        isEmpty={!typed}
+        onAdd={() => {
           add()
           field.current?.focus()
         }}
-      >
-        {t('import.add', { n: values.length })}
-      </Button>
+      />
       <Confirm
         opened={(closing ?? leave) !== undefined}
         title={t('velocities.discard.title')}
@@ -85,5 +99,5 @@ export function useVelocityEntry(
       />
     </Stack>
   )
-  return { field: entry, finish }
+  return { field: entry, finish, isWaiting: values.length > 0 && unread === undefined }
 }

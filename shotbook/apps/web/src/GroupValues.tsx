@@ -48,8 +48,7 @@ export function PinnedStats(
       aria-label={t('group.pinned')}
       role="region"
     >
-      {/* one row: more pins scroll sideways, so the target keeps its place; focusable to scroll by keyboard */}
-      <Box className="stats-strip-cells" tabIndex={0}>
+      <Box className="stats-strip-cells">
         <GroupStats stats={stats} display={display} {...ofScore} show={pins.filter(isGroupKey)} />
         <VelocityStats stats={stats} display={display} show={pins.filter(isVelocityKey)} />
       </Box>
