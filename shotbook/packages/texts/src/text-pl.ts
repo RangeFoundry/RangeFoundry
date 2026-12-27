@@ -1110,6 +1110,7 @@ export const pl: Texts = {
   'photo.keys': 'Strzałki przechodzą od znaku do znaku. Alt i strzałka przesuwają znak, z Shift dziesięć razy dalej.',
   'photo.isHole': 'To przestrzelina',
   'photo.markAgain': 'Jeszcze jedna tutaj',
+  'photo.newHole': 'Nowa tutaj',
   'photo.deleteMark': 'Usuń znak',
   'photo.done': 'Gotowe',
   'photo.label.aim': 'Zdjęcie: stuknij swój punkt celowania',
