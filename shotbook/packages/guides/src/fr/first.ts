@@ -51,7 +51,7 @@ export const first: Guide = {
     title: 'Bon à savoir',
     points: [
       '**Sur un ordinateur,** vous pouvez aussi déposer la photo sur la page.',
-      '**Plusieurs photos ?** Choisissez-les ensemble. Chacune devient un groupement à part, dans la séance du jour où elle a été prise.',
+      '**Plusieurs photos ?** Choisissez-les ensemble. Chacune devient un groupement à part, dans la séance du jour où elle a été prise. Ce qui vaut pour toutes, vous l’indiquez une fois. Pendant que vous en vérifiez une, Shotbook cherche déjà dans les suivantes. Les petites images en haut mènent à chaque photo.',
     ],
   },
   trouble: [

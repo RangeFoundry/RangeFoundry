@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Conviene saberlo',
     points: [
       '**En un ordenador** también puedes soltar la foto en la página.',
-      '**¿Varias fotos?** Elígelas juntas. Cada una se convierte en una agrupación propia, en la sesión del día en que se hizo.',
+      '**¿Varias fotos?** Elígelas juntas. Cada una se convierte en una agrupación propia, en la sesión del día en que se hizo. Lo que vale para todas lo indicas una vez. Mientras revisas una, Shotbook ya busca en las siguientes. Las imágenes pequeñas de arriba llevan a cada foto.',
     ],
   },
   trouble: [

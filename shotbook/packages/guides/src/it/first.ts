@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Buono a sapersi',
     points: [
       '**Al computer** puoi anche trascinare la foto sulla pagina.',
-      '**Più foto?** Sceglile insieme. Ognuna diventa una rosata a sé, nella sessione del giorno in cui è stata scattata.',
+      '**Più foto?** Sceglile insieme. Ognuna diventa una rosata a sé, nella sessione del giorno in cui è stata scattata. Ciò che vale per tutte lo indichi una volta. Mentre ne controlli una, Shotbook cerca già nelle successive. Le piccole immagini in alto portano a ogni foto.',
     ],
   },
   trouble: [

@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Warto wiedzieć',
     points: [
       '**Na komputerze** możesz też przeciągnąć zdjęcie na stronę.',
-      '**Kilka zdjęć?** Wybierz je razem. Każde stanie się osobną grupą w treningu z dnia, w którym je zrobiono.',
+      '**Kilka zdjęć?** Wybierz je razem. Każde stanie się osobną grupą w treningu z dnia, w którym je zrobiono. To, co dotyczy wszystkich, podajesz raz. Gdy sprawdzasz jedno, Shotbook przeszukuje już następne. Małe obrazki u góry prowadzą do każdego zdjęcia.',
     ],
   },
   trouble: [
