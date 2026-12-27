@@ -1,24 +1,31 @@
 /** Print on the pages that are no session, group or comparison. A page of text prints as it is, with the margins and the foot of all printed pages; one of the Library has a page of its own, which loads when it is wanted. */
-import { Text } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
+import type { Session } from '@rangefoundry/session-model'
 import { type ReactElement, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { latePart } from './late.ts'
 import type { PrintableRecord } from './PrintRecord.tsx'
-import listCss from './print-list.css?inline'
-import { PrintFoot, PrintNow, useOnPaper } from './print-page.tsx'
+import { PrintSessions } from './PrintSessions.tsx'
+import { PrintFoot, PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
 import screenCss from './print-screen.css?inline'
 import { PrintFailed } from './ui.tsx'
 
-/** The screen itself under its title. That of the sessions is a list, with what it is searched for; its Print stands in a menu. */
-type PrintableScreen = { screen: string; query?: undefined } | { screen: string; query: string }
+/** The screen itself under its title. */
+interface PrintableScreen {
+  screen: string
+}
 
-export type PrintablePage = PrintableRecord | PrintableScreen
+/** The list of sessions, with what it is searched for; its Print stands in a menu. */
+interface PrintableSessions {
+  sessions: readonly Session[]
+  query: string
+}
+
+export type PrintablePage = PrintableRecord | PrintableScreen | PrintableSessions
 
 const useRecord = latePart(() => import('./PrintRecord.tsx'))
 
-function PrintScreen({ of: { screen, query } }: { of: PrintableScreen }): ReactElement {
-  const t = useText()
+function PrintScreen({ of: { screen } }: { of: PrintableScreen }): ReactElement {
   // what is folded is opened for the paper alone
   useLayoutEffect(() => {
     const folded = [...document.querySelectorAll<HTMLDetailsElement>('main details:not([open])')]
@@ -29,12 +36,7 @@ function PrintScreen({ of: { screen, query } }: { of: PrintableScreen }): ReactE
   }, [])
   return (
     <>
-      <style>{query === undefined ? screenCss : screenCss + listCss}</style>
-      {query && (
-        <Text className="on-paper">
-          {t('sessions.search')}: {query}
-        </Text>
-      )}
+      <style>{screenCss}</style>
       {/* after all of the screen */}
       {createPortal(<PrintFoot foot={screen} />, document.querySelector('main') ?? document.body)}
     </>
@@ -42,15 +44,23 @@ function PrintScreen({ of: { screen, query } }: { of: PrintableScreen }): ReactE
 }
 
 export function PrintPages({ of }: { of: PrintablePage }): ReactElement | null {
-  const isScreen = 'screen' in of
-  const record = useRecord(!isScreen)
+  const t = useText()
+  const isRecord = !('screen' in of || 'sessions' in of)
+  const record = useRecord(isRecord)
   const isOn = useOnPaper()
   if (record === 'failed') return <PrintFailed />
-  if (!isScreen) return record ? <record.PrintRecord of={of} /> : null
-  return (
-    <>
-      {of.query === undefined && <PrintNow />}
-      {isOn && <PrintScreen of={of} />}
-    </>
-  )
+  if ('sessions' in of)
+    return isOn ? (
+      <PrintPage foot={t('nav.sessions')}>
+        <PrintSessions {...of} />
+      </PrintPage>
+    ) : null
+  if ('screen' in of)
+    return (
+      <>
+        <PrintNow />
+        {isOn && <PrintScreen of={of} />}
+      </>
+    )
+  return record ? <record.PrintRecord of={of} /> : null
 }

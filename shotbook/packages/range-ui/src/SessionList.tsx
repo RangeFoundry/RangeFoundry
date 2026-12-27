@@ -34,8 +34,13 @@ export interface SessionListProps {
 export const sessionLabel = (session: Session, language: string): string =>
   [dayText(session.date, language), shownName(session) ?? session.place].filter(Boolean).join(', ')
 
+type Smallest = NonNullable<ReturnType<typeof smallestOf>>
+
 /** The smallest of the groups of `session` that can be compared, undefined while no group has 2 shots; and the groups that cannot be worked out. */
-function sizesOf(session: Session, faces: Faces | undefined) {
+export function sizesOf(
+  session: Session,
+  faces: Faces | undefined,
+): { best: Smallest | undefined; failed: Session['groups'] } {
   const stats = session.groups.map((g) => groupStats(g, undefined, faceOf(g, faces)))
   return { best: smallestOf(stats), failed: session.groups.filter((_, i) => stats[i]?.failed) }
 }
@@ -101,18 +106,23 @@ function resultLines(s: Session, p: CardProps, t: Translate, of: SessionResults)
   return [...scores.slice(0, -1), last.filter(Boolean).join(' · ')]
 }
 
-/** The size of the smallest group, an angle where the distances differ; of a few shots only with their number. */
-function BestGroup({ best, display }: { best: NonNullable<ReturnType<typeof smallestOf>>; display: Display }) {
-  const t = useText()
-  const { by, group } = best
+/** The size of the smallest group, an angle where the distances differ. */
+export function bestSize({ by, group }: Smallest, display: Display): string {
   const { length = 0, angle = 0 } = group.extremeSpread ?? {}
+  return by === 'angle'
+    ? shown('correction', display, angle)
+    : shown('length', forSizes(display, group.measured), length)
+}
+
+/** That size, of a few shots only with their number. */
+function BestGroup({ best, display }: { best: Smallest; display: Display }) {
+  const t = useText()
+  const { group } = best
   return (
     // its label breaks before the size leaves the side of the title, which keeps 6rem and the gap
     <Box flex="none" maw="max(5.5rem, 100% - 7rem)" ta="right">
       <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
-        {by === 'angle'
-          ? shown('correction', display, angle)
-          : shown('length', forSizes(display, group.measured), length)}
+        {bestSize(best, display)}
       </Text>
       <Text size="xs" c="dimmed">
         {t('sessions.bestGroup')}

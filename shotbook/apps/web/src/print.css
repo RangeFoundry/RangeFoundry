@@ -6,14 +6,8 @@
 }
 
 @media print {
-  body > :not(.print-sheet),
-  .on-screen {
+  body > :not(.print-sheet) {
     display: none !important;
-  }
-
-  /* the sizes of Mantine follow it; its least one, xs, is 7.6 pt */
-  :root {
-    font-size: 13.5px;
   }
 
   /* for a printer in black and white: letters and lines black, which it draws sharp, and the black of a target light grey with dark rings */
@@ -21,9 +15,11 @@
     --target-height: 62mm;
     --mantine-color-dimmed: #000;
     --mantine-color-dark-9: #000;
+    --mantine-color-anchor: #000;
     --mantine-color-default-border: #999;
     --face-black: #d9d9d9;
     --face-line: #000;
+    --overlay: #000;
     color: #000;
     font-variant-numeric: tabular-nums;
     /* no ground behind a difference, the line beside it is enough */
@@ -72,13 +68,13 @@
     break-after: avoid;
   }
 
-  .print-sheet :is(tr, figure),
+  .print-sheet :is(tr:not(.print-rows tr), figure),
   .print-whole {
     break-inside: avoid;
   }
 
   /* no table starts with a row or two at the foot of a page */
-  .print-sheet tr:nth-child(-n + 3):not(:last-child) {
+  .print-sheet tr:nth-child(-n + 3):not(:last-child, .print-rows tr) {
     break-after: avoid;
   }
 
@@ -269,6 +265,8 @@
   }
 
   .print-scores :is(td, th):first-child {
+    /* a long name of a face, which spans two columns, would take it from the names of the groups */
+    min-width: 19mm;
     white-space: normal;
   }
 
@@ -343,8 +341,71 @@
   }
 
   .print-compared {
-    --target-height: 90mm;
-    margin-bottom: 3mm;
+    --target-height: 66mm;
+    /* 7.6 pt, which goes with the drawing */
+    --letters: 1.26;
+    margin-bottom: 2mm;
+  }
+
+  /* the ground of the column that stays in view on a phone would lie over the lines */
+  .print-compare th {
+    background: none !important;
+  }
+
+  .print-compared svg text {
+    font-size: calc(var(--size) * var(--letters));
+  }
+
+  .print-compare:has(> .print-pick ~ .print-pick ~ .print-pick) .print-compared {
+    --target-height: 50mm;
+    --letters: 1.65;
+  }
+
+  /* a word may pass the frame */
+  .print-compared svg {
+    overflow: visible !important;
+  }
+
+  .print-pick {
+    display: flex;
+    gap: 2mm;
+    margin-top: 1mm;
+  }
+
+  .print-pick p {
+    line-height: 1.25;
+  }
+
+  .print-pick small {
+    display: block;
+  }
+
+  /* two to four on one page */
+  .print-compare .mantine-Stack-root {
+    gap: 0.5mm;
+    margin: 1.5mm 0;
+    line-height: 1.25;
+  }
+
+  .print-compare :is(td, th, tr) {
+    font-size: 8.5pt !important;
+  }
+
+  /* the difference beside its value */
+  .print-compare td > span + span {
+    display: inline !important;
+    margin-left: 2mm;
+    font-size: inherit !important;
+  }
+
+  .print-compare details {
+    margin-top: 2mm;
+  }
+
+  .print-compare details p {
+    margin-top: 0;
+    font-size: 7.6pt;
+    line-height: 1.25;
   }
 
   /* what each mark stands for is said at the top */
@@ -401,6 +462,10 @@
     grid-column: 1 / -1;
   }
 
+  .print-figure svg text {
+    fill: #000;
+  }
+
   .print-figure svg[role="img"] {
     width: 100% !important;
     min-width: 0 !important;
@@ -408,28 +473,87 @@
     background: none !important;
   }
 
-  /* a shell in each of its lengths: two to a page */
-  .print-figure:has(h2) svg[role="img"] {
-    max-height: 95mm;
-  }
-
-  .print-rows {
+  :is(.print-list, .print-rows) {
     overflow-wrap: break-word;
   }
 
-  .print-rows :is(td, th) {
+  :is(.print-list, .print-rows) :is(td, th) {
     vertical-align: top;
+    font-weight: 400;
   }
 
-  .print-rows tbody th {
-    min-width: 40mm;
+  .print-list thead th {
+    vertical-align: bottom;
+    font-weight: 700;
   }
 
-  /* a number needs no more room than it is wide: the rest is for the names */
-  .print-rows thead th:not(:first-child, :last-child),
-  .print-rows thead ~ tbody td:not(:last-child) {
-    width: 1%;
+  .print-sheet .print-list {
+    --table-horizontal-spacing: 0.7mm !important;
+    --table-vertical-spacing: 0.35mm !important;
+    font-size: 8pt;
+    line-height: 1.15;
+  }
+
+  /* else the discipline takes the room */
+  .print-list thead th:nth-child(2) {
+    min-width: 29mm;
+  }
+
+  .print-list small:not(:empty) {
+    display: block;
+  }
+
+  .print-list tbody + tbody {
+    border-top: 0.3pt solid var(--table-border-color);
+  }
+
+  .print-list tbody:has(> :nth-child(-n + 4):last-child) {
+    break-inside: avoid;
+  }
+
+  .print-list tr:has(+ tr > .print-note) {
+    border-bottom: 0;
+  }
+
+  .print-list .print-note {
+    padding-top: 0;
+    font-size: 7.6pt;
+    line-height: 1.2;
+  }
+
+  /* the date is never cut */
+  .print-list tbody th,
+  .print-number:is(td) {
     white-space: nowrap;
+  }
+
+  .print-sheet .print-number {
+    width: 1%;
+    text-align: right;
+  }
+
+  /* short rows, in two halves beside each other */
+  .print-half {
+    columns: 2;
+    column-gap: 6mm;
+  }
+
+  .print-rows tr:not(.print-title) > :first-child:not(:last-child) {
+    padding-left: 0 !important;
+  }
+
+  .print-rows tbody small {
+    display: block;
+  }
+
+  .print-rows .print-title th {
+    padding: 0 0 0.5mm;
+  }
+
+  .print-title h2 {
+    display: inline;
+    margin-right: 2mm;
+    font-size: 10.5pt;
   }
 
   .print-faces {
@@ -461,6 +585,8 @@
     min-height: 0;
     padding-block: 0;
     color: inherit;
+    font-size: inherit;
+    line-height: inherit;
   }
 
   /* what scrolls on the screen would not break over pages */

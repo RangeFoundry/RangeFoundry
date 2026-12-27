@@ -4,7 +4,7 @@ import type { Point, Shot } from '@rangefoundry/session-model'
 import type { GroupStats } from '@rangefoundry/session-stats'
 import { printOf, type View, viewAt, viewOf } from '@rangefoundry/svg-drawings/target'
 import { si } from '@rangefoundry/units'
-import type { ReactElement } from 'react'
+import { type ReactElement, useCallback, useEffect, useRef } from 'react'
 import type { Display } from './format.ts'
 import { around, type Label, linesOf, type Mark, placed } from './label-places.ts'
 import { drawn, Face, Grid, hasBulls, Lettering, onSheet, photoArea, type TargetPhoto } from './TargetView.tsx'
@@ -160,21 +160,47 @@ const Signs = ({ of, mm }: { of: readonly Stroke[]; mm: number }): ReactElement 
 
 const part = (of: number, whole: number) => `${(of / whole) * 100}%`
 
-/** The part `area` of the photo, as wide as what is around it. */
-const PhotoPart = ({ of, area }: { of: TargetPhoto; area: Area }): ReactElement => (
-  <img
-    src={of.src}
-    alt=""
-    style={{
-      position: 'absolute',
-      maxWidth: 'none',
-      left: part(of.left * 1000 - area.x, area.w),
-      top: part(-of.top * 1000 - area.y, area.h),
-      width: part(of.width * 1000, area.w),
-      height: part(of.height * 1000, area.h),
-    }}
-  />
-)
+/** Px per mm on paper of a photo: about 250 dpi. */
+const sharpness = 10
+
+/** The part `area` of the photo, as wide as what is around it, with `mm` of it on 1 mm of the paper. A printer makes blocks of px that are too few: drawn anew over them they are smooth. */
+function PhotoPart({ of, area, mm }: { of: TargetPhoto; area: Area; mm: number }): ReactElement {
+  const { x, y, w, h } = area
+  const [left, top, width, height] = [of.left * 1000, -of.top * 1000, of.width * 1000, of.height * 1000]
+  const photo = useRef<HTMLImageElement>(null)
+  const paper = useRef<HTMLCanvasElement>(null)
+  const k = sharpness / mm
+  const draw = useCallback(() => {
+    const [img, canvas] = [photo.current, paper.current]
+    if (!img?.complete || img.naturalWidth === 0 || !canvas) return
+    canvas.width = Math.round(w * k)
+    canvas.height = Math.round(h * k)
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(img, (left - x) * k, (top - y) * k, width * k, height * k)
+  }, [x, y, w, h, k, left, top, width, height])
+  useEffect(draw, [draw])
+  return (
+    <>
+      <img
+        ref={photo}
+        src={of.src}
+        alt=""
+        onLoad={draw}
+        style={{
+          position: 'absolute',
+          maxWidth: 'none',
+          left: part(left - x, w),
+          top: part(top - y, h),
+          width: part(width, w),
+          height: part(height, h),
+        }}
+      />
+      <canvas ref={paper} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
+    </>
+  )
+}
 
 /** The numbers of the shots and the values of the rings, each where it covers none of `marks`, the shots, nor a sign. */
 function textsOf(
@@ -273,7 +299,7 @@ export function PaperTarget(props: PaperTargetProps): ReactElement {
       className="paper-target"
       style={{ position: 'relative', overflow: 'hidden', width: `${w / mm}mm`, height: `${h / mm}mm` }}
     >
-      {photo && <PhotoPart of={photo} area={area} />}
+      {photo && <PhotoPart of={photo} area={area} mm={mm} />}
       <svg
         role="img"
         aria-label={label}

@@ -20,6 +20,7 @@ import {
 } from '@rangefoundry/svg-drawings/target'
 import { si } from '@rangefoundry/units'
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactElement,
@@ -328,6 +329,9 @@ function PhotoRing(props: { x: number; y: number; r: number; line: number; shot:
   )
 }
 
+/** For the paper, where a small drawing makes its letters larger. */
+const sized = (size: number): CSSProperties & { '--size': string } => ({ '--size': `${size}px` })
+
 /** Text on the drawing with an edge that keeps it readable on black and on white. */
 export const Lettering = (props: {
   x: number
@@ -344,6 +348,7 @@ export const Lettering = (props: {
     x={props.x}
     y={props.y}
     fontSize={props.size}
+    style={sized(props.size)}
     fontWeight={700}
     fill={props.colour ?? ink}
     stroke="#fff"
@@ -1203,6 +1208,8 @@ export function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | '
   const from = (c: number) => Math.ceil((c - view.r) / step) * step
   const steps: number[] = []
   for (let v = 0; v <= (2 * view.r) / step; v++) steps.push(v * step)
+  // on paper what lies beyond the edge is not cut off
+  const hasRoom = (at: number, centre: number) => at <= centre + view.r
   const line = {
     stroke: 'var(--mantine-color-default-border)',
     strokeWidth: 1,
@@ -1212,8 +1219,24 @@ export function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | '
     <g aria-hidden="true">
       {steps.map((d) => (
         <g key={d} data-grid>
-          <line x1={from(view.cx) + d} x2={from(view.cx) + d} y1={-view.cy - view.r} y2={-view.cy + view.r} {...line} />
-          <line y1={from(-view.cy) + d} y2={from(-view.cy) + d} x1={view.cx - view.r} x2={view.cx + view.r} {...line} />
+          {hasRoom(from(view.cx) + d, view.cx) && (
+            <line
+              x1={from(view.cx) + d}
+              x2={from(view.cx) + d}
+              y1={-view.cy - view.r}
+              y2={-view.cy + view.r}
+              {...line}
+            />
+          )}
+          {hasRoom(from(-view.cy) + d, -view.cy) && (
+            <line
+              y1={from(-view.cy) + d}
+              y2={from(-view.cy) + d}
+              x1={view.cx - view.r}
+              x2={view.cx + view.r}
+              {...line}
+            />
+          )}
         </g>
       ))}
       <line x1={view.cx - view.r} x2={view.cx + view.r} y1={0} y2={0} {...line} stroke="var(--mantine-color-dimmed)" />

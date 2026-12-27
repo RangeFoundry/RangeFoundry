@@ -1,5 +1,5 @@
 /** The licences of the app and of everything in it, from the file the build writes (vite.config.ts). */
-import { Loader, Text, Title } from '@mantine/core'
+import { Text, Title } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { addEnglish, enLicences } from '@rangefoundry/shotbook-texts'
 import { Fragment, type ReactElement, useEffect, useState } from 'react'
@@ -40,13 +40,13 @@ export function Licenses(): ReactElement {
       <PageHead
         title={t('licences.title')}
         back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>}
-        actions={<PrintButton of={{ screen: t('licences.title') }} />}
+        actions={text && <PrintButton of={{ screen: t('licences.title') }} />}
       />
       <Text mb="md">
         {t('settings.licence')} {t('licences.info')}
       </Text>
       <Text mb="md">{t('licences.notAffiliated')}</Text>
-      {text === undefined && <Loader aria-label={t('loading')} />}
+      {text === undefined && <Text c="dimmed">{t('loading.shown')}</Text>}
       {text === null && <NotLoaded>{t('licences.notLoaded')}</NotLoaded>}
       {text && (
         <div lang="en">

@@ -52,29 +52,44 @@ export type PrintableRecord =
 /** On paper a name leads nowhere. */
 const plain: RecordLink = (_, { name }) => name
 
-/** A table under its heading; nothing without rows. */
-function Rows(props: { title?: string; heads?: readonly string[]; rows: readonly (readonly ReactNode[])[] }) {
-  const { title, heads = [], rows } = props
-  if (rows.length === 0) return null
+/** A table; its heads, and over them its heading with the name of the record, stand again on each page. Nothing without rows. */
+function Rows(props: {
+  title?: { text: string; n: number; of: string }
+  heads?: readonly string[]
+  rows: readonly (readonly ReactNode[])[]
+  /** The columns that hold numbers. */
+  numbers?: readonly number[]
+  /** In two halves beside each other. */
+  half?: boolean
+}) {
+  const { title, heads = [], rows, numbers = [], half = false } = props
+  const [first] = rows
+  if (!first) return null
+  const classOf = (column: number) => (numbers.includes(column) ? 'print-number' : undefined)
   return (
-    <section>
-      {title && (
-        <Title order={2} size="h4">
-          {title} ({rows.length})
-        </Title>
-      )}
-      <Table verticalSpacing={2} horizontalSpacing={6} className="print-rows">
-        {heads.length > 0 && (
-          <Table.Thead>
+    <section className={half ? 'print-half' : undefined}>
+      <Table className="print-rows">
+        <Table.Thead>
+          {title && (
+            <Table.Tr className="print-title">
+              <Table.Th colSpan={first.length}>
+                <Title order={2}>
+                  {title.text} ({title.n})
+                </Title>
+                <small>{title.of}</small>
+              </Table.Th>
+            </Table.Tr>
+          )}
+          {heads.length > 0 && (
             <Table.Tr>
-              {heads.map((head) => (
-                <Table.Th key={head} scope="col">
+              {heads.map((head, i) => (
+                <Table.Th key={head} scope="col" className={classOf(i)}>
                   {head}
                 </Table.Th>
               ))}
             </Table.Tr>
-          </Table.Thead>
-        )}
+          )}
+        </Table.Thead>
         <Table.Tbody>
           {rows.map(([name, ...cells], i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the rows of a printed table do not change
@@ -82,7 +97,9 @@ function Rows(props: { title?: string; heads?: readonly string[]; rows: readonly
               <Table.Th scope="row">{name}</Table.Th>
               {cells.map((cell, j) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: nor do its columns
-                <Table.Td key={j}>{cell}</Table.Td>
+                <Table.Td key={j} className={classOf(j + 1)}>
+                  {cell}
+                </Table.Td>
               ))}
             </Table.Tr>
           ))}
@@ -95,13 +112,15 @@ function Rows(props: { title?: string; heads?: readonly string[]; rows: readonly
 /** Disciplines by their federation, each with all its names in one cell: a cartridge or a face may have hundreds. */
 function ByFederation(props: {
   title: string
+  /** The name of the record that they belong to. */
+  of: string
   disciplines: readonly Discipline[]
   catalogue: Catalogue
   /** What the rules ask for in one of them. */
   asks?: (d: Discipline) => string
 }): ReactElement | null {
   const t = useText()
-  const { title, disciplines, catalogue, asks } = props
+  const { title, of, disciplines, catalogue, asks } = props
   const groups = Map.groupBy(disciplines.toSorted(compareDisciplines), (d) =>
     JSON.stringify([d.federation, asks?.(d) ?? '']),
   )
@@ -111,30 +130,25 @@ function ByFederation(props: {
     const [x, y] = [federation(a.first), federation(b.first)]
     return x && y ? compareFederations(x, y) : 0
   })
-  if (disciplines.length === 0) return null
+  // of two with one name the number tells which is which
+  const names = Map.groupBy(disciplines, (d) => `${d.federation} ${d.name}`)
+  const nameOf = (d: Discipline) =>
+    [(names.get(`${d.federation} ${d.name}`)?.length ?? 0) > 1 && d.number, d.name].filter(Boolean).join(' ')
   return (
-    <section>
-      <Title order={2} size="h4">
-        {title} ({disciplines.length})
-      </Title>
-      <Table verticalSpacing={2} horizontalSpacing={6} className="print-rows">
-        <Table.Tbody>
-          {sorted.map(({ first, all }) => (
-            <Table.Tr key={all.map((d) => d.id).join(' ')}>
-              <Table.Th scope="row">{federationText(catalogue.federations, first.federation)}</Table.Th>
-              <Table.Td>
-                {all.map((d) => d.name).join(' · ')}
-                {asks?.(first) && (
-                  <Text size="xs" c="dimmed">
-                    {t('library.rules')}: {asks(first)}
-                  </Text>
-                )}
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </section>
+    <Rows
+      title={{ text: title, n: disciplines.length, of }}
+      rows={sorted.map(({ first, all }) => [
+        federationText(catalogue.federations, first.federation),
+        <>
+          {all.map(nameOf).join(' · ')}
+          {asks?.(first) && (
+            <small>
+              {t('library.rules')}: {asks(first)}
+            </small>
+          )}
+        </>,
+      ])}
+    />
   )
 }
 
@@ -155,9 +169,10 @@ function CartridgePage({ of: cartridge, from }: { of: Cartridge; from: Loaded })
     <>
       {cartridge.aliases && <Text>{t('cartridge.otherNames', { names: cartridge.aliases.join(', ') })}</Text>}
       <CartridgeSheets cartridge={cartridge} display={display} />
-      <ByFederation title={t('cartridge.allowed')} disciplines={of(true)} catalogue={catalogue} />
+      <ByFederation title={t('cartridge.allowed')} of={cartridge.name} disciplines={of(true)} catalogue={catalogue} />
       <ByFederation
         title={t('cartridge.check')}
+        of={cartridge.name}
         disciplines={of(false)}
         catalogue={catalogue}
         asks={(d) => openConditions(ruleOf.get(d.id), t).join(' · ')}
@@ -184,12 +199,15 @@ function FacePage({ of: face, catalogue }: { of: TargetFace; catalogue: Catalogu
           link={plain}
         />
       </Box>
-      {on.length > 0 && <ByFederation title={t('face.disciplines')} disciplines={on} catalogue={catalogue} />}
+      {on.length > 0 && (
+        <ByFederation title={t('face.disciplines')} of={face.name} disciplines={on} catalogue={catalogue} />
+      )}
       {on.length === 0 && !isOwnFace(face) && (
         <Rows
-          title={t('face.disciplines')}
+          title={{ text: t('face.disciplines'), n: face.events.length, of: face.name }}
           heads={[t('library.sort.name'), t('setup.distance')]}
           rows={face.events.map((e) => [e.name, shown('range', display, e.distance.value / 1000)])}
+          numbers={[1]}
         />
       )}
     </>
@@ -243,7 +261,8 @@ function DisciplinePage({ of: discipline, from }: { of: Discipline; from: Loaded
               rule.rule,
               ...(rule.read
                 ? [
-                    rule.read.edition,
+                    // the name of the rule may have it
+                    ...(rule.rule.includes(rule.read.edition) ? [] : [rule.read.edition]),
                     dayText(rule.read.date, display.language),
                     t('library.page', { n: rule.read.page }),
                   ]
@@ -270,8 +289,9 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
         <FederationRecord federation={federation} disciplines={own.length} faces={on.length} />
       </Box>
       <Rows
-        title={t('library.disciplines')}
+        title={{ text: t('library.disciplines'), n: own.length, of: federation.name }}
         heads={[t('library.sort.name'), t('setup.distance'), t('stat.shots'), t('library.faces')]}
+        numbers={[1, 2]}
         rows={own.map((d) => [
           [d.number, d.name].filter(Boolean).join(' '),
           distanceText(d.distance),
@@ -280,15 +300,16 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
         ])}
       />
       <Rows
-        title={t('library.faces')}
+        title={{ text: t('library.faces'), n: on.length, of: federation.name }}
         heads={[t('library.sort.name'), t('library.width'), t('library.rings')]}
+        numbers={[1, 2]}
         rows={on.map((f) => [f.name, shown('length', display, faceWidth(f).value / 1000), f.rings.length])}
       />
     </>
   )
 }
 
-function ListPage({ found: { rows, words } }: { found: FoundRows }): ReactElement {
+function ListPage({ found: { rows, heads, words } }: { found: FoundRows }): ReactElement {
   const t = useText()
   return (
     <>
@@ -298,7 +319,12 @@ function ListPage({ found: { rows, words } }: { found: FoundRows }): ReactElemen
       <Text size="sm" c="dimmed">
         {t('library.found', { n: rows.length })}
       </Text>
-      <Rows rows={rows.map((r) => [r.name, r.facts])} />
+      <Rows
+        heads={heads.length > 0 ? [t('library.sort.name'), ...heads] : []}
+        rows={rows.map((r) => [r.name, ...r.cells])}
+        numbers={heads.map((_, i) => i + 1)}
+        half
+      />
     </>
   )
 }

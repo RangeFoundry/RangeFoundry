@@ -1931,6 +1931,23 @@ g:focus:not(:focus-visible) {
 }
 
 @media print {
+  /* the sizes of Mantine follow it; its least one, xs, is 7.6 pt */
+  :root {
+    font-size: 13.5px;
+  }
+
+  main {
+    --mantine-line-height: 1.35;
+    --mantine-line-height-md: 1.35;
+    --mantine-line-height-sm: 1.35;
+    line-height: 1.35;
+  }
+
+  /* the screen puts the focus on its title, which a keyboard makes visible */
+  main h1:focus-visible {
+    outline: none;
+  }
+
   /* a menu, a sheet or a question that is open, with the layer under it, which would leave the page blank */
   body > [data-portal] {
     display: none !important;
@@ -1974,6 +1991,52 @@ g:focus:not(:focus-visible) {
   .mantine-SegmentedControl-label[data-active] {
     color: #000 !important;
     text-decoration: underline;
+  }
+
+  /* nothing is to tap on paper, but for the pictures of the guides */
+  .mantine-Button-root:not(.guide-picture *),
+  .mantine-ActionIcon-root:not(.guide-picture *),
+  :is(.mode-switch, .photo-check-count, [data-empty], .on-screen):not(.guide-picture *),
+  .fold-head[aria-expanded="false"]:not(:has(> :nth-child(2):not(svg)), .guide-picture *),
+  .mantine-Input-section:not(.guide-picture *),
+  .group-nav li:not(.page-head-tight :has([aria-current])) {
+    display: none;
+  }
+
+  .page-head-tight {
+    margin-top: 0;
+  }
+
+  /* what stands in a field, as text */
+  .mantine-Input-input:not(.guide-picture *) {
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .mantine-Input-input::placeholder {
+    color: transparent;
+  }
+
+  .mantine-SegmentedControl-indicator {
+    display: none;
+  }
+
+  /* no finger taps it there */
+  main a:not(.guide-picture *) {
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  /* on or off */
+  .mantine-Switch-track {
+    print-color-adjust: exact;
+  }
+
+  .fold-head > svg:not(.guide-picture *) {
+    display: none;
   }
 
   /* nor is room left for them */

@@ -457,7 +457,9 @@ export function CompareGrid(props: CompareGridProps): ReactElement {
   const t = useText()
   const [differencesOnly, setDifferencesOnly] = useState(false)
   const { all, inTenths } = rowsOf(subjects)
-  const rows = differencesOnly ? onlyDifferences(all) : all
+  // on paper no row that says nothing
+  const withValue = all.filter((r) => !onPaper || r.cells.some((c) => c.value !== undefined || c.length !== undefined))
+  const rows = differencesOnly ? onlyDifferences(all) : withValue
   const [a, b] = subjects
   const d = forCompared(display, subjects)
   return (
