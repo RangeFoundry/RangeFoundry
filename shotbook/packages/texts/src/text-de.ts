@@ -217,6 +217,10 @@ export const de: Texts = {
   'session.all': 'Alle',
   'session.next': 'Vorschlag für die nächste Scheibe',
   'session.disciplineChanged': 'Disziplin für alle Scheiben der Sitzung geändert.',
+  'session.disciplineChangedAt': {
+    one: 'Disziplin für {n} Scheibe geändert.',
+    other: 'Disziplin für {n} Scheiben geändert.',
+  },
   'session.disciplines': 'Die Scheiben haben verschiedene',
   'session.noDiscipline': 'Ohne Disziplin',
   'session.noGroups': 'Noch keine Gruppen. Lege eine an, um Schüsse einzutragen.',

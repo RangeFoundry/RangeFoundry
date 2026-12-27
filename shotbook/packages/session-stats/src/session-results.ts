@@ -122,9 +122,14 @@ function inOrder(of: readonly Scored[], stages: readonly (number | undefined)[])
 
 /** `discipline` as `of` shot it: where its rules leave a choice of distance or class, once for each choice with shots. */
 function programmesOf(of: readonly Scored[], discipline: ScoredDiscipline | undefined, faces: readonly ScoredFace[]) {
-  const choiceOf = ({ faceId }: Scored) => {
+  const choiceOf = ({ faceId, group: { distance } }: Scored) => {
     const on = discipline && faceOn(faceId, discipline, faces)
-    return discipline?.targets.find((t) => t.faceId === on)?.choice
+    const targets = discipline?.targets.filter((t) => t.faceId === on) ?? []
+    const events = findFace(on ?? '', faces)?.events
+    // of several on one face the one nearest the distance, without a distance the first; catalogue lengths are mm
+    const away = ({ eventId }: (typeof targets)[number]) =>
+      Math.abs((events?.find((e) => e.id === eventId)?.distance.value ?? 0) / 1000 - (distance ?? 0))
+    return (distance === undefined ? targets : targets.toSorted((a, b) => away(a) - away(b)))[0]?.choice
   }
   return [...Map.groupBy(of, choiceOf)].map(([choice, its]) => ({
     its,

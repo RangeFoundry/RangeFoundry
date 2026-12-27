@@ -244,9 +244,11 @@ export function withSetupAt(session: Session, id: string, values: SetupChange): 
   return { ...next, groups: next.groups.map((g) => (g.id === id ? withGroupSetup(g, values) : g)) }
 }
 
-/** The discipline a new group of `session` takes over, first the one its groups share, as the page shows that: none that is no longer offered, as `disciplines` say. */
-export function nextDiscipline(session: Session, disciplines: readonly SuggestedDiscipline[] = []): string | undefined {
-  const id = disciplineOf(session) ?? session.disciplineId
+/** The discipline a new group of `session` takes over, first the one its groups share, as the page shows that: none that is no longer offered, as `disciplines` say; while they load only the shared one. */
+export function nextDiscipline(session: Session, disciplines?: readonly SuggestedDiscipline[]): string | undefined {
+  const shared = disciplineOf(session)
+  if (!disciplines) return shared
+  const id = shared ?? session.disciplineId
   return disciplines.some((d) => d.id === id && d.hidden) ? undefined : id
 }
 

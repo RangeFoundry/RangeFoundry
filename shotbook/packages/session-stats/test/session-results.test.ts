@@ -207,6 +207,22 @@ describe('a match that leaves a choice of distance or class', () => {
     ])
   })
 
+  it('goes by the distance where both are shot on one face, without a distance by the first', () => {
+    const { distance: _, ...open } = on('nsra-pistol-pl14', tens(30), 'nsra-light-sport-rifle')
+    const [near, far] = [18_288, 25_000].map((x) => ({ ...open, id: `at ${x}`, distance: mm(x) }))
+    if (!near || !far) throw new Error('two')
+    const [at20Yards, at25Metres] = ['20 yards', '25 metres'].map((name) => ({
+      shots: 30,
+      programme: 30,
+      max: 300,
+      state: 'complete',
+      stages: [{ names: [name] }],
+    }))
+    expect(resultsOf(near, far).results).toMatchObject([at20Yards, at25Metres])
+    expect(resultsOf(far).results).toMatchObject([at25Metres])
+    expect(resultsOf(open).results).toMatchObject([at20Yards])
+  })
+
   it.each([
     ['its three positions on the face of the distance', 'cmp-smallbore-3-position', metres, 60],
     ['one programme where both are shot on one face', 'nsra-light-sport-rifle', 'nsra-pistol-pl14', 30],

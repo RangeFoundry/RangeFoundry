@@ -198,6 +198,10 @@ export const en = {
   'session.all': 'All',
   'session.next': 'Offered for the next target',
   'session.disciplineChanged': 'Discipline changed for all targets of the session.',
+  'session.disciplineChangedAt': {
+    one: 'Discipline changed for {n} target.',
+    other: 'Discipline changed for {n} targets.',
+  },
   'session.disciplines': 'The targets have different ones',
   'session.noDiscipline': 'Without a discipline',
   'session.noGroups': 'No groups yet. Add one to enter shots.',
