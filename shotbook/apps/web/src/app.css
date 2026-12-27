@@ -1719,10 +1719,10 @@ g:focus:not(:focus-visible) {
   line-height: 1.2;
 }
 
-/* one line of text, with the room of a finger */
+/* one line of text, with the room of a finger, up to its neighbours but not over them */
 .photo-check-left-out {
   align-self: flex-start;
-  margin-block: -0.5rem;
+  margin-block: -6px;
   text-align: start;
 }
 
@@ -1883,8 +1883,10 @@ g:focus:not(:focus-visible) {
 /* a tap on the text beside it counts too */
 .photo-check-count::after {
   position: absolute;
-  inset: 0;
-  min-height: 44px;
+  /* centred on its line, so that it covers nothing below */
+  inset: 50% 0 auto;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
   content: "";
 }
 
