@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Wenige Schüsse ergeben nur grobe Zahlen.** Eine SD von 10 aus 5 Schüssen kann für alles von 6 bis 29 stehen. Aus 20 Schüssen sind es 8 bis 15. Shotbook zeigt diesen Bereich unter der SD.',
       '**Sag immer dazu, wie viele Schüsse es waren.** Mit demselben Gewehr werden Gruppen aus 10 Schüssen etwa ein Viertel größer als Gruppen aus 5.',
+      '**Wohin müssen die Treffer?** Das steht ab 5 Schüssen unter {stat.offset}, wenn {setup.distance} und Haltepunkt angegeben sind, und stimmt nur, wenn das Foto aufrecht ist. {sight.chance} heißt: Schieß mehr, bevor du die Visierung verstellst.',
     ],
   },
   trouble: [

@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Pochi colpi danno valori approssimativi.** Una deviazione standard di 10 su 5 colpi può voler dire qualsiasi cosa tra 6 e 29. Su 20 colpi, tra 8 e 15. Shotbook mostra questo intervallo sotto la deviazione standard.',
       '**Di’ sempre quanti colpi erano.** Con la stessa carabina, le rosate da 10 risultano circa un quarto più grandi di quelle da 5.',
+      '**Da che parte vanno spostati i colpi?** Da 5 colpi in su è scritto sotto {stat.offset}, se {setup.distance} e punto mirato sono indicati, ed è giusto solo se la foto è dritta. {sight.chance} vuol dire: spara di più prima di regolare le mire.',
     ],
   },
   trouble: [

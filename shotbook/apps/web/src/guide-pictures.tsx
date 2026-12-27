@@ -65,6 +65,19 @@ const mark = ({ x, y }: { x: number; y: number }, sure = true) => (
 const [fourth, last] = farthest
 const marked = holes.slice(0, 4).map((hole) => mark(hole))
 
+/** The upper left part of the sheet on `ground`, which shows through its holes: their torn edge is all that stands out where it is dark. */
+const onGround = (ground: string) => (
+  <>
+    <rect width="100" height="100" fill={ground} />
+    <g transform="translate(-6 -6) scale(1.5)">
+      {target}
+      {holes.map(({ x, y }) => (
+        <circle key={x} cx={x} cy={y} r="2.3" fill={ground} stroke="#777" strokeWidth="0.4" />
+      ))}
+    </g>
+  </>
+)
+
 /** The holes alone, close up. */
 const closeUp = (lines: ReactNode) => (
   <>
@@ -207,6 +220,8 @@ const drawings = {
       </>
     ),
   },
+  light: { draw: onGround('#d9c7a3') },
+  dark: { draw: onGround('#1f1d1b') },
   marked: {
     draw: (
       <>

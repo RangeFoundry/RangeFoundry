@@ -5,7 +5,11 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Use a fresh target and lay the paper flat.',
-      note: 'Lay it on a plain, matte surface, not on another target. Shotbook can take torn paper, tape and pen strokes for holes.',
+      note: 'Lay it on a plain, matte surface, not on another target. Nothing dark should be behind it: it shows through the holes, and those in the black are then hard to see. Shotbook can take torn paper, tape and pen strokes for holes.',
+      pictures: [
+        { name: 'light', caption: '**✓** easy to see' },
+        { name: 'dark', caption: '**✗** dark behind it' },
+      ],
     },
     {
       text: 'Take the photo straight from the front, in even light.',
@@ -40,7 +44,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Holes touch each other.** They can share a mark or have none. Tap {photo.howMany} and choose the number. Then tap where the others are, also on a mark.',
+    '**Holes touch each other.** They can share a mark or have none. Tap {photo.howMany} and choose the number. Then tap where the others are, also on a mark. Shotbook cannot tell many shots in one torn hole apart: take a photo between the series, or use a new target.',
     '**Two shots went through one hole.** Tap the mark of that hole, then {photo.markAgain}.',
     '**Shotbook chose the wrong target face.** Some have the same rings in another size. Tap {setup.face}, then the one you shot. If the shots are saved already, Shotbook asks whether to measure them again on their photo.',
     '**The first photo takes a little longer.** The hole search loads once, about 0.8 MB: by itself soon after Shotbook opens, or with your first photo. After that, photos work offline too.',

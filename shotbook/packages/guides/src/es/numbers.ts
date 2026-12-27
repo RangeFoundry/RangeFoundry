@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Pocos disparos dan valores aproximados.** Una desviación estándar de 10 con 5 disparos puede significar cualquier cosa entre 6 y 29. Con 20 disparos, entre 8 y 15. Shotbook muestra este intervalo debajo de la desviación estándar.',
       '**Di siempre cuántos disparos fueron.** Con la misma carabina, las agrupaciones de 10 salen más o menos un cuarto más grandes que las de 5.',
+      '**¿Hacia dónde hay que mover los impactos?** A partir de 5 disparos está escrito debajo de {stat.offset}, si has indicado {setup.distance} y punto de puntería, y solo es correcto si la foto está derecha. {sight.chance} quiere decir: haz más disparos antes de ajustar la mira.',
     ],
   },
   trouble: [

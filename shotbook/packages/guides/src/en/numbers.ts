@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Few shots give rough numbers.** An SD of 10 from 5 shots can stand for anything from 6 to 29. From 20 shots, it is 8 to 15. Shotbook shows this range below the SD.',
       '**Always say how many shots it was.** With the same rifle, groups of 10 come out about a quarter larger than groups of 5.',
+      '**Which way do the hits have to go?** From 5 shots on, this stands below {stat.offset} if {setup.distance} and point of aim are set, and it is right only if the photo is upright. {sight.chance} means: shoot more before you adjust the sight.',
     ],
   },
   trouble: [
