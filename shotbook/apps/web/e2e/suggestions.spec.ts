@@ -45,7 +45,8 @@ const setup = (page: Page, label: string) => bar(page).getByRole('button', { nam
 const confirm = (page: Page, label: string) =>
   bar(page).getByRole('button', { name: new RegExp(`^Confirm ${label}: `) })
 const useAll = (page: Page) => page.getByRole('button', { name: 'Use all suggestions' })
-const suggested = (page: Page) => bar(page).getByText(/, not set yet/)
+/** The suggested values, without the heading over them. */
+const suggested = (page: Page) => bar(page).getByText(/^(?!Suggestions).*, not set yet/)
 const link = (page: Page, name: string | RegExp) => page.getByRole('link', { name }).first()
 
 async function savedSessions(page: Page) {
