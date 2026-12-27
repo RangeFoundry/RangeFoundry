@@ -1266,6 +1266,8 @@ g:focus:not(:focus-visible) {
   align-items: center;
   gap: var(--mantine-spacing-xs);
   min-width: 0;
+  /* a long name may have no space */
+  overflow-wrap: anywhere;
 }
 
 /* on a phone all of it is in the first screen, below two picks and what they show */
