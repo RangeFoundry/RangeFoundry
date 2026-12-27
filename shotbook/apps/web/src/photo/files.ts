@@ -24,6 +24,11 @@ const connection = () =>
 /** Whether the user asked the browser to save data; also in the photo worker. */
 export const savesData = (): boolean => connection()?.saveData === true
 
+/** Whether the browser says that the device has the memory to search a photo beside the open one; Chromium only, not in the DOM types. */
+export const hasRoom = (): boolean =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above
+  ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 8
+
 /** Whether both files are on the device. */
 async function hasPhotoFiles(): Promise<boolean> {
   const cache = await caches.open(cacheName)

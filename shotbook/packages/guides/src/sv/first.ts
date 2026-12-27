@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Bra att veta',
     points: [
       '**På en dator** kan du också släppa fotot på sidan.',
-      '**Flera foton?** Välj dem tillsammans. Varje foto blir en egen träffbild, i passet för den dag då det togs.',
+      '**Flera foton?** Välj dem tillsammans. Varje foto blir en egen träffbild, i passet för den dag då det togs. Det som gäller för alla anger du en gång. De små bilderna högst upp leder till varje foto. De igenkända tavlorna bekräftar du tillsammans, på passets sida.',
     ],
   },
   trouble: [

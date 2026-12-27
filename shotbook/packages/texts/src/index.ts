@@ -1,4 +1,5 @@
 export * from './text.ts'
+export { enBatch } from './text-en-batch.ts'
 export { enCartridge } from './text-en-cartridge.ts'
 export { enCompare } from './text-en-compare.ts'
 export { enDistance } from './text-en-distance.ts'

@@ -35,6 +35,7 @@ import { PhotoDrop } from '../PhotoDrop.tsx'
 import { useSettings } from '../settings.tsx'
 import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
+import { batchNow } from '../unsaved.ts'
 import { LeftOut, type SavedSoFar, SaveShots, type Saving, SetAim, SeveralBulls, ShareChoice } from './AddShots.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
 import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
@@ -330,7 +331,8 @@ function MarkTools({ p, editing }: { p: PhotoState; editing: Editing }): ReactEl
 function useKeptFocus(area: RefObject<HTMLDivElement | null>): (e: { target: Element }) => void {
   const last = useRef<Element>(undefined)
   useEffect(() => {
-    if (document.activeElement?.closest('main')) return
+    // nor from the question for several photos, which opened by itself
+    if (document.activeElement?.closest('main') || batchNow()?.isAsked === false) return
     area.current?.querySelector<SVGElement>('svg[role="group"]')?.focus({ preventScroll: true })
   }, [area])
   useEffect(() => {

@@ -37,7 +37,7 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
       mark={useSetupMarks()({ suggested, from }, !value)}
       id="setup-row"
       // what is to be confirmed is shown in full
-      twoLines={textOf(suggested) !== '' || ownDistance !== undefined}
+      twoLines={textOf(suggested) !== '' || !follows}
       onConfirm={() => change((s) => withSetupAt(s, group.id, suggested))}
     >
       <SetupBar {...props} column />

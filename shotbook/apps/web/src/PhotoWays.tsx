@@ -7,7 +7,7 @@ import { useBook } from './book.tsx'
 import { useDisciplines } from './catalog.ts'
 import { askOrientation, noteSeen, photoFiles, useCameraWay, useMouse } from './photo/camera.ts'
 import { Icon, wrapping } from './ui.tsx'
-import { type Start as AnyStart, type Dated, unsavedIn, useOpenUnsaved } from './unsaved.ts'
+import { type Start as AnyStart, type Dated, groupOf, unsavedIn, useOpenUnsaved, useStartBatch } from './unsaved.ts'
 
 /** A photo just taken, or the live camera to open; a list: photos there already, each of the day it says. */
 type Start = Exclude<AnyStart, 'shared'> | readonly File[]
@@ -28,17 +28,18 @@ export function useStartPhoto(session?: string): (start: Start) => void {
   const t = useText()
   const { file } = useBook()
   const open = useOpenUnsaved()
+  const startBatch = useStartBatch()
   const disciplines = useDisciplines()
-  const go = ([first, ...rest]: readonly Dated[]) =>
-    first &&
-    open(
-      unsavedIn(file, first.start, (n) => t('group.defaultName', { n }), {
-        ...first,
-        from: session,
-        rest,
-        disciplines,
-      }),
-    )
+  const go = (photos: readonly Dated[]) => {
+    const [first] = photos
+    if (!first) return
+    const at = photos.length > 1 ? 0 : undefined
+    const goal = { ...first, from: session, at, disciplines }
+    const own = unsavedIn(file, first.start, (n) => t('group.defaultName', { n }), goal)
+    const disciplineId = groupOf(own)?.disciplineId
+    if (at === 0) startBatch(photos, session, disciplineId === undefined ? {} : { disciplineId })
+    open(own)
+  }
   return (start) => {
     if (typeof start === 'string' || start instanceof File) go([{ start, day: today() }])
     else void dated(start).then(go)

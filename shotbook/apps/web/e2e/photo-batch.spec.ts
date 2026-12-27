@@ -1,0 +1,285 @@
+/** Several photos chosen together: searched ahead, reached by their small pictures, and asked about once. */
+import { writeFileSync } from 'node:fs'
+import { expect, type Page, type TestInfo, test } from '@playwright/test'
+import type { Session } from '@rangefoundry/session-model'
+import { closeSetup, goTo, openFile, openSetup, readQuestion, saveFile, start } from './app.ts'
+import { addMarked, choose, expectAxe, leaving, marks, openFaces, searched } from './photo-screen.ts'
+import { takenPhoto } from './photos.ts'
+
+const taken = (n: number) => takenPhoto(`${n}.jpg`, `2025:08:03 1${n}:00:00`)
+const at = (page: Page, n: number) => page.getByRole('heading', { name: `Photo ${n} of 3`, level: 1 })
+const strip = (page: Page) => page.getByRole('navigation', { name: 'Photos' }).getByRole('button')
+const states = (page: Page) => strip(page).locator('.mantine-Text-root').allTextContents()
+const saved = async (page: Page): Promise<Session[]> => JSON.parse(await saveFile(page)).sessions
+
+/** What the browser says of the memory of the device, GB. */
+const hasMemory = (page: Page, value: number | undefined) =>
+  page.addInitScript((gb) => Object.defineProperty(navigator, 'deviceMemory', { value: gb }), value)
+
+/** Opens a file with these sessions. */
+async function openSessions(page: Page, info: TestInfo, ...sessions: object[]) {
+  const path = info.outputPath('some.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions }))
+  await start(page)
+  await openFile(page, path)
+}
+const target = (n: number, own: object) => ({
+  id: `g${n}`,
+  name: `Group ${n}`,
+  aim: { x: 0, y: 0 },
+  shots: Array.from({ length: 5 }, () => ({ x: 0, y: 0 })),
+  ...own,
+})
+
+/** Notes what the page asks its photo workers for. */
+const noteRequests = (page: Page) =>
+  page.addInitScript(() => {
+    const asked: string[] = []
+    Object.assign(window, { asked })
+    const Real = Worker
+    window.Worker = class extends Real {
+      override postMessage(data: { request: object }) {
+        asked.push(...Object.keys(data.request))
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage has no target origin
+        super.postMessage(data)
+      }
+    }
+  })
+const searches = (page: Page) =>
+  page.evaluate((): number => Reflect.get(window, 'asked').filter((what: string) => what === 'detect').length)
+
+test('the other photos are searched while the first is checked, and open without another search', async ({ page }) => {
+  test.slow()
+  await hasMemory(page, 8)
+  await noteRequests(page)
+  await start(page)
+  await choose(page, [await taken(0), await taken(1), await taken(2)], true)
+  await searched(page)
+  // not before the user has said what holds for all of them
+  expect(await searches(page)).toBe(1)
+  await readQuestion(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await expect.poll(() => searches(page), { timeout: 60_000 }).toBe(3)
+  await expect.poll(() => states(page), { timeout: 60_000 }).toEqual(['To check', 'To check', 'To check'])
+  // nothing of them is kept but what was found
+  await expect.poll(() => page.workers().length, { timeout: 2000 }).toBe(1)
+  for (const n of [2, 3]) {
+    await addMarked(page)
+    await expect(at(page, n)).toBeVisible()
+    await searched(page)
+    await expect(marks(page)).toHaveCount(6)
+  }
+  expect(await searches(page)).toBe(3)
+})
+
+for (const [name, memory, saveData] of [
+  ['with a data saver on', 8, true],
+  ['with less memory', 4, false],
+  ['where the browser does not say the memory, as on an iPhone,', undefined, false],
+] as const)
+  test(`${name} no photo is searched ahead`, async ({ page }) => {
+    await hasMemory(page, memory)
+    await page.addInitScript(
+      (value) => Object.defineProperty(navigator, 'connection', { value: { saveData: value } }),
+      saveData,
+    )
+    await noteRequests(page)
+    await start(page)
+    await choose(page, [await taken(0), await taken(1)])
+    await searched(page)
+    await page.waitForTimeout(1000)
+    expect(await searches(page)).toBe(1)
+  })
+
+test('a small picture leads to its photo, a saved one to its group, and the way back asks for those not checked', async ({
+  page,
+}, info) => {
+  test.slow()
+  await start(page)
+  // chosen in another order than they were taken
+  await choose(page, [await taken(2), await taken(0), await taken(1)])
+  await searched(page)
+  await expectAxe(page, 'batch')
+  // one line in the head, also on a wide screen
+  expect((await page.getByRole('navigation', { name: 'Photos' }).boundingBox())?.height).toBeLessThan(60)
+  await strip(page).nth(2).press('Enter')
+  await expect(at(page, 3)).toBeVisible()
+  await expect(page.getByRole('heading', { name: /3 Aug, 12:00/, level: 1 })).toBeVisible()
+  await expect(strip(page).nth(2)).toHaveAttribute('aria-current', 'true')
+  await expect(strip(page).nth(2)).toBeInViewport({ ratio: 1 })
+  await searched(page)
+  await addMarked(page)
+  // on from the last one with the first, which was left unchecked
+  await expect(at(page, 1)).toBeVisible()
+  await searched(page)
+  await page.getByRole('button', { name: 'Skip photo' }).click()
+  await expect(at(page, 2)).toBeVisible()
+  await searched(page)
+  await expect.poll(() => states(page)).toEqual(['Skipped', 'To check', 'Saved'])
+  // corrected marks are asked about, and who stays is still there
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await marks(page).first().click()
+  await strip(page).nth(0).click()
+  await readQuestion(page)
+  await leaving(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(at(page, 2)).toBeVisible()
+  await strip(page).nth(2).click()
+  await readQuestion(page)
+  await leaving(page).getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByRole('heading', { name: '3 August 2025 Group 1', level: 1 })).toBeVisible()
+  await expectAxe(page, 'saved one of a batch')
+  await page.screenshot({ path: info.outputPath('saved.png') })
+  // its photo, open again, asks before corrections go, on each way out
+  const search = (await openFaces(page)).getByRole('searchbox')
+  await search.fill('10m air rifle')
+  await search.press('Enter')
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Measure again on the photo' }).click()
+  await searched(page)
+  await page.getByRole('button', { name: 'Keep 10m Air Rifle Target' }).click()
+  await searched(page)
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await marks(page).first().click()
+  await strip(page).nth(1).click()
+  await expect(leaving(page)).toBeVisible()
+  await readQuestion(page)
+  await leaving(page).getByRole('button', { name: 'Keep editing' }).click()
+  await page.goBack()
+  await expect(leaving(page)).toContainText('1 more photo is not checked yet.')
+  await readQuestion(page)
+  await leaving(page).getByRole('button', { name: 'Keep editing' }).click()
+  await strip(page).nth(1).click()
+  await readQuestion(page)
+  await addMarked(page, leaving(page).getByRole('button', { name: 'Replace with 5 shots' }))
+  await expect(at(page, 2)).toBeVisible()
+  await searched(page)
+  expect(await states(page)).toEqual(['Skipped', 'To check', 'Saved'])
+  await strip(page).nth(2).click()
+  await expect(page.getByRole('heading', { name: '3 August 2025 Group 1', level: 1 })).toBeVisible()
+  await page.goBack()
+  const question = page.getByRole('dialog', { name: 'Leave the photos?' })
+  await expect(question).toContainText('1 more photo is not checked yet.')
+  await readQuestion(page)
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  await strip(page).nth(1).click()
+  await expect(at(page, 2)).toBeVisible()
+  await searched(page)
+  await addMarked(page)
+  await expect(page.getByRole('heading', { name: '3 August 2025 Group 2', level: 1 })).toBeVisible()
+  // nothing is left to check, but the skipped one can still be reached
+  await strip(page).first().click()
+  await expect(at(page, 1)).toBeVisible()
+  await searched(page)
+  await addMarked(page)
+  await expect(page.getByRole('navigation', { name: 'Photos' })).toHaveCount(0)
+  await goTo(page, 'Sessions')
+  expect((await saved(page)).map((s) => s.groups.length)).toEqual([3])
+})
+
+test('discipline, cartridge and distance are asked once and hold for all photos', async ({ page }) => {
+  test.slow()
+  await start(page)
+  await choose(page, [await taken(0), await taken(1), await taken(2)], true)
+  const sheet = page.getByRole('dialog', { name: 'For all photos' })
+  const distance = async (typed: string) => {
+    await readQuestion(page)
+    await page.getByRole('dialog', { name: 'Distance' }).getByRole('textbox').fill(typed)
+    await page.keyboard.press('Enter')
+  }
+  await searched(page)
+  // it opened by itself, before the photo was there
+  await expect(sheet.locator(':focus')).toHaveCount(1)
+  await readQuestion(page)
+  await expectAxe(page, 'for all photos')
+  await sheet.getByRole('button', { name: /^Cartridge/ }).click()
+  await readQuestion(page)
+  await page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox').fill('22 long rifle')
+  await page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox').press('Enter')
+  await sheet.getByRole('button', { name: /^Distance/ }).click()
+  await distance('50')
+  await expect(sheet.getByRole('button', { name: /^Distance/ })).toContainText('50 m')
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Done' }).press('Enter')
+  await expect(page.getByRole('button', { name: /^For all photos/ })).toBeFocused()
+  // it was said for all: no question that something set for this photo is lost
+  await page.getByRole('button', { name: 'Skip photo' }).click()
+  for (const n of [2, 3]) {
+    await expect(at(page, n)).toBeVisible()
+    await searched(page)
+    if (n === 2) {
+      await openSetup(page)
+      await page
+        .getByRole('group', { name: 'Setup' })
+        .getByRole('button', { name: /^Distance/ })
+        .click()
+      await distance('25')
+      await closeSetup(page)
+    }
+    await addMarked(page)
+  }
+  await expect(page.getByRole('heading', { name: '3 August 2025 Group 2', level: 1 })).toBeVisible()
+  await goTo(page, 'Sessions')
+  const [session] = await saved(page)
+  expect(session?.groups.map((g) => [g.cartridgeId, g.distance])).toEqual([
+    ['22-long-rifle', 25],
+    ['22-long-rifle', 50],
+  ])
+  expect(session?.distance).toBe(50)
+})
+
+test('beside older targets of the session the one question leaves out the discipline, which holds for them too', async ({
+  page,
+}, info) => {
+  const before = { disciplineId: 'issf-50m-rifle-prone', cartridgeId: '22-long-rifle', distance: 50 }
+  await openSessions(
+    page,
+    info,
+    { id: 'before', date: '2025-08-02', ...before, groups: [target(1, before)] },
+    { id: 's', date: '2025-08-03', groups: [target(2, {})] },
+  )
+  await choose(page, [await taken(0), await taken(1)], true)
+  const sheet = page.getByRole('dialog', { name: 'For all photos' })
+  await expect(sheet.getByRole('button', { name: /^Cartridge/ })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /^Discipline/ })).toHaveCount(0)
+  // nor does the button for all that is suggested set it unseen
+  await searched(page)
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Use all suggestions' }).click()
+  await expect(sheet.getByRole('button', { name: /^Cartridge/ })).toContainText('22 Long Rifle')
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await addMarked(page)
+  await expect(page.getByRole('heading', { name: 'Photo 2 of 2', level: 1 })).toBeVisible()
+  await searched(page)
+  await addMarked(page)
+  await goTo(page, 'Sessions')
+  const session = (await saved(page)).find((s) => s.id === 's')
+  expect(session?.disciplineId).toBeUndefined()
+  expect(session?.groups.map((g) => [g.disciplineId, g.cartridgeId])).toEqual([
+    [undefined, undefined],
+    [undefined, '22-long-rifle'],
+    [undefined, '22-long-rifle'],
+  ])
+})
+
+test('the faces found on several photos are confirmed at once, with an Undo', async ({ page }, info) => {
+  const [precision, rapid] = ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fire-pistol']
+  const own = { disciplineId: 'dsb-25m-grosskaliber-38', cartridgeId: '38-special', distance: 25 }
+  const found = [precision, rapid, precision].map((id, i) => target(i + 1, { ...own, suggestedFaceId: id }))
+  // not of the discipline, and one the user has cleared
+  const other = target(4, { ...own, suggestedFaceId: 'issf-10m-air-rifle' })
+  const cleared = target(5, { ...own, suggestedFaceId: precision, leftOpen: ['faceId'] })
+  await openSessions(page, info, { id: 's', date: '2025-08-03', ...own, groups: [...found, other, cleared] })
+  await page.goto('./#/sessions/s')
+  const confirm = page.getByRole('button', { name: 'Confirm 3 targets' })
+  await expect(page.getByText(/^2 × .*[Pp]recision/)).toBeVisible()
+  await expect(page.getByText(/^1 × .*[Rr]apid/)).toBeVisible()
+  await expectAxe(page, 'found faces')
+  await confirm.press('Enter')
+  await expect(page.getByRole('status').getByText('3 targets confirmed.')).toBeVisible()
+  await expect(confirm).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo face' }).click()
+  await confirm.click()
+  await goTo(page, 'Sessions')
+  const [session] = await saved(page)
+  expect(session?.groups.map((g) => g.faceId)).toEqual([precision, rapid, precision, undefined, undefined])
+})

@@ -15,7 +15,7 @@ import {
   start,
   tool,
 } from './app.ts'
-import { addMarked, expectAxe, leaving, marks, photo, pick, searched } from './photo-screen.ts'
+import { addMarked, choose, closeForAll, expectAxe, leaving, marks, photo, pick, searched } from './photo-screen.ts'
 import { facePhoto, type PhotoFile, takenPhoto } from './photos.ts'
 
 const title = (page: Page, name: string | RegExp) => page.getByRole('heading', { name, level: 1 })
@@ -28,14 +28,6 @@ const stop = (page: Page) => page.getByRole('button', { name: 'Cancel', exact: t
 const saved = async (page: Page): Promise<Session[]> => JSON.parse(await saveFile(page)).sessions
 const today = (page: Page) => page.evaluate(() => new Date().toLocaleDateString('sv'))
 const broken = { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no photo') }
-
-async function choose(page: Page, files: PhotoFile[]): Promise<void> {
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Choose photo' }).click()
-  const dialog = await chooser
-  expect(dialog.isMultiple()).toBe(true)
-  await dialog.setFiles(files)
-}
 
 /** Where the first of these is, on the screen as it is scrolled. */
 async function boxOf(page: Page, selector: string): Promise<{ y: number; height: number; end: number }> {
@@ -189,6 +181,7 @@ for (const [locale, choosing] of [
         const chooser = page.waitForEvent('filechooser')
         await page.getByRole('button', { name: choosing }).click()
         await (await chooser).setFiles(files)
+        if (files.length > 1) await closeForAll(page)
         await expect(page.locator('.photo-check-save')).toBeEnabled({ timeout: 90_000 })
         const places: { height: number; toBar: number; toolsToBar: number }[] = []
         for (const [width, height] of [
@@ -231,6 +224,7 @@ for (const locale of ['cs', 'de', 'en', 'es', 'fr', 'it', 'pl', 'sv'])
       const file = await facePhoto()
       await page.locator('input[type="file"][multiple]').first().setInputFiles([file, file])
       await expect(page.locator('html')).toHaveAttribute('lang', locale)
+      await closeForAll(page)
       await expect(page.locator('.photo-check-save')).toBeEnabled({ timeout: 90_000 })
       for (const text of ['normal', 'large']) {
         if (text === 'large') await doubleText(page)
@@ -274,8 +268,8 @@ test('several photos are checked one after the other, each in the session of its
   await expect(title(page, /^3 August 2025 Group 2/)).toBeVisible()
   await expect(at(page, 2, 5)).toBeVisible()
   await searched(page)
-  // the search of the photo before has ended with it
-  expect(page.workers()).toHaveLength(1)
+  // the search of the photo before has ended with it: one worker is for this photo, one at most for those to come; one that ended is listed a moment longer
+  await expect.poll(() => page.workers().length, { timeout: 2000 }).toBeLessThanOrEqual(2)
   await saveMarked(page)
   await expect(title(page, /^4 August 2025 Group 1/)).toBeVisible()
   await expect(at(page, 3, 5)).toBeVisible()
@@ -398,6 +392,7 @@ test('several photos can be dropped or pasted at the start, and one alone for a 
     )
   for (const type of ['drop', 'paste'] as const) {
     await send(type, 2)
+    await closeForAll(page)
     await expect(at(page, 1, 2)).toBeVisible()
     await searched(page)
     await stop(page).click()

@@ -8,10 +8,13 @@ import {
   newSession,
   nextDiscipline,
   type Session,
+  type Setup,
   type ShotbookFile,
   type SuggestedDiscipline,
   today,
+  withNextSetup,
   withSetup,
+  withSetupAt,
 } from '@rangefoundry/session-model'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useSyncExternalStore } from 'react'
@@ -27,16 +30,34 @@ export interface Dated {
   taken?: string | undefined
 }
 
+/** One of several photos chosen together. */
+export interface BatchPhoto extends Dated {
+  /** Where its shots are, once they are saved. */
+  saved?: { sessionId: string; groupId: string }
+  isSkipped?: boolean
+}
+
+/** Several photos chosen together, each for a group of its own. In memory only, until the user goes to a screen of none of them. */
+export interface Batch {
+  photos: readonly BatchPhoto[]
+  /** What the user said for all of them, for those not saved yet. */
+  setup: Setup
+  /** The user has answered the one question for all of them, or closed it. */
+  isAsked: boolean
+  /** The session the user came from. */
+  from: string | undefined
+  /** The place of the photo the user wants to see next. */
+  next?: number | undefined
+}
+
 export interface Unsaved extends Dated {
   /** With the group in it; it may be in no file either. */
   session: Session
   groupId: string
   /** The session the user came from, to go back to; else they came from the list. */
   from: string | undefined
-  /** The photos chosen with this one that are to be checked after it. */
-  rest: readonly Dated[]
-  /** How many were chosen. */
-  of: number
+  /** The place of its photo among several chosen together. */
+  at?: number | undefined
   /** The user set something for the group or its session, which leaving loses. */
   isChanged: boolean
   /** What was typed for the session it was in before, also where this one has a value of its own. */
@@ -46,6 +67,7 @@ export interface Unsaved extends Dated {
 export type Typed = Pick<Session, 'notes' | 'place' | 'conditions'>
 
 let unsaved: Unsaved | undefined
+let batch: Batch | undefined
 const watching = new Set<() => void>()
 const watch = (tell: () => void) => {
   watching.add(tell)
@@ -60,6 +82,13 @@ export const setUnsaved = (next: Unsaved | undefined): void => {
 export const unsavedNow = (): Unsaved | undefined => unsaved
 export const useUnsaved = (): Unsaved | undefined => useSyncExternalStore(watch, () => unsaved)
 
+export const setBatch = (next: Batch | undefined): void => {
+  batch = next
+  for (const tell of watching) tell()
+}
+export const batchNow = (): Batch | undefined => batch
+export const useBatch = (): Batch | undefined => useSyncExternalStore(watch, () => batch)
+
 /** The sessions of `day`, the one made last first. */
 export const sessionsOn = (file: ShotbookFile, day: string): Session[] =>
   newestFirst(file).filter((s) => s.date === day)
@@ -67,8 +96,10 @@ export const sessionsOn = (file: ShotbookFile, day: string): Session[] =>
 export type NameOf = (n: number) => string
 
 /** Where a photo goes: `from` is the session the user came from, `into` another one to put it in. */
-interface Goal extends Partial<Pick<Unsaved, 'from' | 'day' | 'taken' | 'rest' | 'of'>> {
+interface Goal extends Partial<Pick<Unsaved, 'from' | 'day' | 'taken' | 'at'>> {
   into?: string | undefined
+  /** What it is shot with, as far as the user has said so for several photos; the discipline only in a session without targets, as it holds for all of them. */
+  setup?: Setup | undefined
   /** Those of the catalogue, once they are loaded: they say which one is no longer offered. */
   disciplines?: readonly SuggestedDiscipline[] | undefined
 }
@@ -78,21 +109,24 @@ export function unsavedIn(
   file: ShotbookFile,
   start: Start,
   nameOf: NameOf,
-  { from, day = today(), taken, rest = [], of = rest.length + 1, into = from, disciplines }: Goal = {},
+  { from, day = today(), taken, at, into = from, setup = {}, disciplines }: Goal = {},
 ): Unsaved {
   const session =
     (into === undefined ? undefined : findSession(file, into)) ?? sessionsOn(file, day)[0] ?? newSession(newId(), day)
-  const fresh = newGroup(newId(), nameOf(session.groups.length + 1))
-  const group = withSetup(fresh, { disciplineId: nextDiscipline(session, disciplines) })
+  const ofSession = nextDiscipline(session, disciplines)
+  const group = withSetup(newGroup(newId(), nameOf(session.groups.length + 1)), { disciplineId: ofSession })
+  const withIt = { ...session, groups: [...session.groups, group] }
+  const { disciplineId, ...others } = setup
+  const isFree = ofSession === undefined && session.groups.length === 0
+  const said = isFree && disciplineId !== undefined ? setup : others
   return {
-    session: { ...session, groups: [...session.groups, group] },
+    session: withNextSetup(withIt, withSetupAt(withIt, group.id, said)),
     groupId: group.id,
     from,
     start,
     day,
     taken,
-    rest,
-    of,
+    at,
     isChanged: false,
   }
 }
@@ -117,6 +151,20 @@ export function useOpenUnsaved(): (next: Unsaved, how?: { replace?: boolean; ign
       to: '/sessions/$sessionId/groups/$groupId',
       params: { sessionId: next.session.id, groupId },
       ...how,
+    })
+  }
+}
+
+/** Starts with several `photos`, until the user goes to a screen that is of none of them; the first is to be opened then. */
+export function useStartBatch(): (photos: readonly Dated[], from: string | undefined, setup: Setup) => void {
+  const router = useRouter()
+  return (photos, from, setup) => {
+    setBatch({ photos, from, setup, isAsked: false })
+    const stop = router.subscribe('onRendered', ({ toLocation: { pathname } }) => {
+      const ids = [unsaved?.groupId, ...(batch?.photos.map((p) => p.saved?.groupId) ?? [])]
+      if (ids.some((id) => id !== undefined && pathname.includes(id))) return
+      stop()
+      setBatch(undefined)
     })
   }
 }

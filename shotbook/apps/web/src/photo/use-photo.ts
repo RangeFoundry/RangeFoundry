@@ -18,7 +18,7 @@ import type { Group } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { fallbackHole, isAnother, isNear, type ReferenceCartridge } from '@rangefoundry/target-recognition'
-import { type Dispatch, type RefObject, useEffect, useReducer, useRef, useState } from 'react'
+import { type Dispatch, useEffect, useReducer, useRef, useState } from 'react'
 import { type Detector, startDetector } from './detector.ts'
 import {
   type Detection,
@@ -28,6 +28,7 @@ import {
   PhotoError,
   type ScaleChoice,
 } from './protocol.ts'
+import { beginSearch, endSearches, keepSearch, searchedBefore } from './searched.ts'
 import type { Said } from './stated.ts'
 
 export type ShotsOn = (photo: OpenedPhoto) => Extract<MarkEdit, { do: 'reset' }>['shots']
@@ -65,6 +66,8 @@ export interface PhotoState {
   open: (file: File, shotsOn?: ShotsOn) => Promise<void>
   /** Searches the photo again, with another scale when given; `aim` (px) is the point of aim set with it. */
   search: (scale?: ScaleChoice, aim?: Point) => Promise<void>
+  /** Searches a photo that is not open, for `group`, and keeps what that gives for when it opens. */
+  searchAhead: (file: File, load: () => Promise<Said>, group: Group) => Promise<void>
   /** Searches again after the group's face changed: a face picked for the scale before no longer counts. */
   searchAnew: () => Promise<void>
   /** The photo to keep with `group`, straightened by the scale its shots are placed with; undefined when that fails. */
@@ -159,15 +162,40 @@ async function requestFor(
 export const holePx = (scale: PhotoScale | undefined, hole: number | undefined, photo: OpenedPhoto): number =>
   scale ? (hole ?? fallbackHole) * scale.pxPerM : photo.width / 40
 
-/** The photo worker, running while the screen is open. */
-function useDetector(): { detector: RefObject<Detector | undefined>; model: ModelState } {
+/** The photo worker, running while the screen is open, and what searches other photos meanwhile. */
+function useDetector() {
   const detector = useRef<Detector>(undefined)
+  const isOpen = useRef(false)
+  /** One for each photo that is not open: the open one does not wait for it, and its memory goes with it. */
+  const ahead = useRef<Detector>(undefined)
   const [model, setModel] = useState<ModelState>({ loading: true })
   useEffect(() => {
     detector.current = startDetector(setModel)
-    return () => detector.current?.close()
+    isOpen.current = true
+    return () => {
+      isOpen.current = false
+      detector.current?.close()
+      // not for the next screen, which would wait for this search
+      ahead.current?.close(true)
+      endSearches()
+    }
   }, [])
-  return { detector, model }
+  const searchAhead: PhotoState['searchAhead'] = async (file, load, group) => {
+    const { request } = await requestFor(load, group, undefined, undefined)
+    if (!isOpen.current || searchedBefore(file, request)) return
+    const own = startDetector(() => undefined)
+    ahead.current = own
+    const end = beginSearch(file)
+    try {
+      await own.open(file)
+      keepSearch(file, request, await own.detect(request))
+    } finally {
+      own.close(true)
+      ahead.current = undefined
+      end()
+    }
+  }
+  return { detector, ofWorker: { model, searchAhead } }
 }
 
 function textOf(e: unknown, t: Translate): string {
@@ -175,12 +203,17 @@ function textOf(e: unknown, t: Translate): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-/** The opened photo with a URL to show it by, freed with the photo. */
-function useOpenedPhoto(): [PhotoState['photo'], (opened: OpenedPhoto) => void] {
+/** The opened photo with a URL to show it by, freed with the photo, and its file. */
+function useOpenedPhoto() {
+  const opened = useRef<File>(undefined)
   const [photo, setPhoto] = useState<PhotoState['photo']>()
   const src = photo?.src
   useEffect(() => () => (src === undefined ? undefined : URL.revokeObjectURL(src)), [src])
-  return [photo, (opened) => setPhoto({ ...opened, src: URL.createObjectURL(opened.picture) })]
+  const show = (next: OpenedPhoto, file: File) => {
+    opened.current = file
+    setPhoto({ ...next, src: URL.createObjectURL(next.picture) })
+  }
+  return { photo, show, opened }
 }
 
 /** The number of shots on the target as the user gave it, and what the sessions said at the last search, to suggest. */
@@ -280,13 +313,33 @@ async function straightenOn(
 
 const isNewFace = (next: ScaleChoice | undefined, now: ScaleChoice | undefined) => next?.by === 'face' && next !== now
 
+/** What is on `file`, the open photo; for one that `isNew` what the same search gave before, but the user's own "Search again" searches. */
+async function searchOpen(
+  detector: Detector | undefined,
+  file: File | undefined,
+  request: DetectRequest,
+  isNew: boolean,
+): Promise<Detection | undefined> {
+  if (!file) return undefined
+  const before = isNew && searchedBefore(file, request)
+  if (before) return before
+  const end = beginSearch(file)
+  try {
+    const found = await detector?.detect(request)
+    if (found) keepSearch(file, request, found)
+    return found
+  } finally {
+    end()
+  }
+}
+
 /** `load` gives the catalogue's faces and what the sessions say of the one on the photo. */
 export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Cartridge | undefined): PhotoState {
   const t = useText()
-  const { detector, model } = useDetector()
+  const { detector, ofWorker } = useDetector()
   /** Counts the searches: only the newest one changes the screen. */
   const searches = useRef(0)
-  const [photo, setPhoto] = useOpenedPhoto()
+  const { photo, show, opened } = useOpenedPhoto()
   const [busy, setBusy] = useState<PhotoState['busy']>()
   const [error, setError] = useState<string>()
   const findings = useFindings(group)
@@ -297,13 +350,13 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
   const ownId = group.cartridgeId ?? ''
   const typedHole = typedHoles[ownId]
 
-  const searchWith = async (byUser: ScaleChoice | undefined, nextAim?: Point) => {
+  const searchWith = async (byUser: ScaleChoice | undefined, nextAim?: Point, isNew = false) => {
     const run = ++searches.current
     setBusy(byUser ? 'scaling' : 'searching')
     setError(undefined)
     try {
       const { request, failed, shots } = await requestFor(load, group, byUser, typedHole)
-      const result = await detector.current?.detect(request)
+      const result = await searchOpen(detector.current, opened.current, request, isNew)
       if (!result || run !== searches.current) return
       setNoCartridges(failed)
       if (!result.scale) {
@@ -336,11 +389,11 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
     setBusy('opening')
     setError(undefined)
     try {
-      const opened = await detector.current?.open(file)
-      if (!opened) return
-      setPhoto(opened)
-      findings.forget(shotsOn?.(opened))
-      await searchWith(undefined)
+      const next = await detector.current?.open(file)
+      if (!next) return
+      show(next, file)
+      findings.forget(shotsOn?.(next))
+      await searchWith(undefined, undefined, true)
     } catch (e) {
       // the photo before stays, and gets the search it was in
       if (interrupted) await search()
@@ -352,7 +405,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
   return {
     photo,
     busy,
-    model,
+    ...ofWorker,
     error,
     noCartridges,
     found,

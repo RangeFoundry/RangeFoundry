@@ -14,6 +14,7 @@ import {
   undone,
   withNextSetup,
   withSession,
+  withSetup,
 } from '@rangefoundry/session-model'
 import type { TextKey, Translate } from '@rangefoundry/shotbook-texts'
 import { type Dispatch, useState } from 'react'
@@ -126,6 +127,15 @@ interface UndoWith {
   marks?: MarkSteps | undefined
   /** Changes the session where it is in no file yet. */
   update?: Book['update'] | undefined
+  /** The session keeps the distance it has: another one is that of the group alone. */
+  keepsDistance?: boolean
+}
+
+/** {@link withNextSetup}, where the session may keep its distance. */
+function withOffer(before: Session, given: Session, keepsDistance = false): Session {
+  const after = withNextSetup(before, given)
+  const { distance } = before
+  return keepsDistance && distance !== undefined ? withSetup(after, { distance }) : after
 }
 
 interface UndoOfGroup extends Undo {
@@ -160,7 +170,11 @@ function useWayForth(session: Session, groupId: string) {
 }
 
 /** Changes `session` from the screen of group `groupId`, keeping what it was before and after each change, also while that screen is closed. */
-export function useUndo(session: Session, groupId: string, { marks, update: into }: UndoWith = {}): UndoOfGroup {
+export function useUndo(
+  session: Session,
+  groupId: string,
+  { marks, update: into, keepsDistance }: UndoWith = {},
+): UndoOfGroup {
   const t = useText()
   const book = useBook()
   const update = into ?? book.update
@@ -191,7 +205,7 @@ export function useUndo(session: Session, groupId: string, { marks, update: into
   }
   return {
     change: (given, { done, field, flip } = {}) => {
-      const edit = (s: Session) => withNextSetup(s, given(s))
+      const edit = (s: Session) => withOffer(s, given(s), keepsDistance)
       // where nothing changed, its Undo would take back the change before
       const isStep = flip !== undefined || !sameSession(session, edit(session))
       setNotice(isStep ? done : undefined)

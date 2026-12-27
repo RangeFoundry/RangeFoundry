@@ -21,8 +21,8 @@ export interface Detector {
   detect: (request: DetectRequest) => Promise<Detection>
   /** The photo opened last as if taken square on, to keep it with the group. */
   straighten: (request: StraightenRequest) => Promise<StraightPicture>
-  /** Ends the worker and frees the photo, once the model is there or cannot come; calls still running, and later ones, stay unanswered. */
-  close: () => void
+  /** Ends the worker and frees the photo, once the model is there or cannot come, or at once with `now`; calls still running, and later ones, stay unanswered. */
+  close: (now?: boolean) => void
 }
 
 /** The system can end a worker without a word, as when memory runs out: after this many seconds with no message a call fails. */
@@ -114,11 +114,11 @@ export function startDetector(onModel: (state: ModelState) => void): Detector {
     open: (file) => ask({ open: file }) as Promise<OpenedPhoto>,
     detect: (request) => ask({ detect: request }) as Promise<Detection>,
     straighten: (request) => ask({ straighten: request }) as Promise<StraightPicture>,
-    close: () => {
+    close: (now = false) => {
       closed = true
       inUse -= 1
       clearInterval(clock)
-      if (state.loading && !stopped && !spare) keepLoading(worker, state, last)
+      if (state.loading && !stopped && !spare && !now) keepLoading(worker, state, last)
       else worker.terminate()
     },
   }
