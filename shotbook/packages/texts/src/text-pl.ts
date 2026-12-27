@@ -295,6 +295,7 @@ export const pl: Texts = {
   'setup.cartridge': 'Nabój',
   'setup.face': 'Tarcza',
   'setup.noFace': 'brak tarczy',
+  'setup.notGiven': 'nie podano',
   'setup.faceAlso': '{own}, także {others}',
   'setup.faceAlsoMore': {
     one: '{own}, także {others} i {n} inna',
@@ -376,7 +377,7 @@ export const pl: Texts = {
 
   'result.picture': 'Wynik jako obraz',
   print: 'Drukuj',
-  'print.photo': 'Także twoje zdjęcie ze znakami',
+  'print.total': 'Razem',
   'result.show': 'Pokaż na obrazie',
   'result.share': 'Udostępnij wynik',
   'result.save': 'Zapisz obraz',

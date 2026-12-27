@@ -1,4 +1,5 @@
 /** The viewer's settings, kept in this browser: language, display units and the values pinned to the stats strip. */
+import { useMediaQuery } from '@mantine/hooks'
 import { parseUnitSettings, resolveUnits, type UnitSettings } from '@rangefoundry/locale-format'
 import {
   type Display,
@@ -7,6 +8,7 @@ import {
   TextContext,
   type VelocityStatKey,
   velocityStatKeys,
+  WideContext,
 } from '@rangefoundry/range-ui'
 import { isLanguage, type Language, loadTranslate, pickLanguage, type Translate } from '@rangefoundry/shotbook-texts'
 import {
@@ -127,9 +129,12 @@ export function SettingsProvider({ texts, children }: { texts: Translate; childr
     }),
     [t, language, units, latestUnits, pins],
   )
+  const wide = useMediaQuery('(min-width: 48em)', false, { getInitialValueInEffect: false })
   return (
-    <TextContext value={t}>
-      <SettingsContext value={settings}>{children}</SettingsContext>
-    </TextContext>
+    <WideContext value={wide}>
+      <TextContext value={t}>
+        <SettingsContext value={settings}>{children}</SettingsContext>
+      </TextContext>
+    </WideContext>
   )
 }

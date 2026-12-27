@@ -20,6 +20,29 @@ export function stateText(result: DisciplineResult, t: Translate): string | unde
   return [ofProgramme(result, t), lacks.join(', ')].filter(Boolean).join(colon(t))
 }
 
+/** What is to be said of `result`: whether its shots are complete, which of them count, and what it rests on. */
+export const resultNotes = (result: DisciplineResult, t: Translate): string[] =>
+  [
+    stateText(result, t),
+    result.best !== undefined &&
+      result.programme !== undefined &&
+      t(result.state === 'complete' ? 'score.best' : 'score.bestLater', { n: result.best, all: result.programme }),
+    result.stageOf !== undefined && t('score.alsoOwn'),
+    result.cartridgeOpen && t('score.cartridgeOpen'),
+  ].filter((note) => typeof note === 'string')
+
+/** The name of each of `results`: its discipline, or that it has none. */
+export const resultNames = (
+  results: readonly DisciplineResult[],
+  names: Pick<NameProps, 'disciplineName' | 'faceName'>,
+  t: Translate,
+): string[] =>
+  results.map((result) => {
+    const { disciplineId: id } = result
+    if (id === undefined) return t(results.length > 1 ? 'session.noDiscipline' : 'stat.score')
+    return resultName(names.disciplineName(id), result, results, names.faceName)
+  })
+
 /** A name, and its value at the right; `small` goes under the value. */
 function Line(props: { name: string; value: string | undefined; small?: string | undefined; total?: boolean }) {
   const { name, value, small, total = false } = props
@@ -53,14 +76,6 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
   const t = useText()
   const { score, stages, state } = result
   const tenths = score && scoreTexts(score, display).tenths
-  const notes = [
-    stateText(result, t),
-    result.best !== undefined &&
-      result.programme !== undefined &&
-      t(state === 'complete' ? 'score.best' : 'score.bestLater', { n: result.best, all: result.programme }),
-    result.stageOf !== undefined && t('score.alsoOwn'),
-    result.cartridgeOpen && t('score.cartridgeOpen'),
-  ].filter((note) => typeof note === 'string')
   return (
     <Box component="li">
       <Line name={name} value={outOf(result, display, t)} small={tenths && `${tenths} ${t('score.inTenths')}`} total />
@@ -73,7 +88,7 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
             small={s.state === 'complete' ? undefined : ofProgramme(s, t)}
           />
         ))}
-      {notes.map((note) => (
+      {resultNotes(result, t).map((note) => (
         <Text key={note} size="sm" c="dimmed" lh={1.35}>
           {note}
         </Text>
@@ -93,16 +108,12 @@ export function SessionResult({ of, ...names }: NameProps & { of: SessionResults
   const t = useText()
   const { results, scored, groups } = of
   if (results.length === 0) return null
-  const nameOf = (result: DisciplineResult) => {
-    const { disciplineId: id } = result
-    if (id === undefined) return t(results.length > 1 ? 'session.noDiscipline' : 'stat.score')
-    return resultName(names.disciplineName(id), result, results, names.faceName)
-  }
+  const nameOf = resultNames(results, names, t)
   return (
     <Paper withBorder px="xs" py={{ base: 'xs', md: 4 }} component="section" aria-label={t('stat.score')}>
       <Stack component="ul" gap="xs" p={0} m={0} style={{ listStyle: 'none' }}>
-        {results.map((result) => (
-          <OneResult key={nameOf(result)} {...names} result={result} name={nameOf(result)} />
+        {results.map((result, i) => (
+          <OneResult key={nameOf[i]} {...names} result={result} name={nameOf[i] ?? ''} />
         ))}
       </Stack>
       {scored < groups && (

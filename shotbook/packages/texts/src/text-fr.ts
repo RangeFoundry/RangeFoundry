@@ -293,6 +293,7 @@ export const fr: Texts = {
   'setup.cartridge': 'Cartouche',
   'setup.face': 'Cible',
   'setup.noFace': 'pas de cible',
+  'setup.notGiven': 'non indiqué',
   'setup.faceAlso': '{own}, aussi {others}',
   'setup.faceAlsoMore': { one: '{own}, aussi {others} et {n} autre', other: '{own}, aussi {others} et {n} autres' },
   'setup.discipline': 'Discipline',
@@ -369,7 +370,7 @@ export const fr: Texts = {
 
   'result.picture': 'Résultat en image',
   print: 'Imprimer',
-  'print.photo': 'Aussi votre photo avec les repères',
+  'print.total': 'Total',
   'result.show': 'Montrer sur l’image',
   'result.share': 'Partager le résultat',
   'result.save': 'Enregistrer l’image',

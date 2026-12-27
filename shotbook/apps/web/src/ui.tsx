@@ -331,6 +331,16 @@ const usePages = latePart(() => import('./PrintPages.tsx'))
 /** In an app from the Home Screen of an iPhone, window.print() does nothing and says nothing. */
 export const canPrint = (): boolean => navigator.standalone !== true
 
+/** Opens the print window: once each photo on the paper can be drawn, and the menu that asked for it is gone. */
+export async function printPage(): Promise<void> {
+  const photos = document.querySelectorAll<HTMLImageElement>('.print-sheet img')
+  await Promise.all([...photos].map((photo) => photo.decode().catch(() => undefined)))
+  // it goes with a movement; one that stays is not on the paper either
+  for (let i = 0; i < 25 && document.querySelector('[data-portal] [role="dialog"]'); i++)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  window.print()
+}
+
 /** In place of Print, when its part did not load. */
 export function PrintFailed(): ReactElement {
   const t = useText()

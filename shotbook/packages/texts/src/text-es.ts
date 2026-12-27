@@ -290,6 +290,7 @@ export const es: Texts = {
   'setup.cartridge': 'Cartucho',
   'setup.face': 'Blanco',
   'setup.noFace': 'sin blanco',
+  'setup.notGiven': 'no indicado',
   'setup.faceAlso': '{own}, también {others}',
   'setup.faceAlsoMore': { one: '{own}, también {others} y {n} más', other: '{own}, también {others} y {n} más' },
   'setup.discipline': 'Disciplina',
@@ -366,7 +367,7 @@ export const es: Texts = {
 
   'result.picture': 'Resultado como imagen',
   print: 'Imprimir',
-  'print.photo': 'También tu foto con las marcas',
+  'print.total': 'Total',
   'result.show': 'Mostrar en la imagen',
   'result.share': 'Compartir resultado',
   'result.save': 'Guardar imagen',

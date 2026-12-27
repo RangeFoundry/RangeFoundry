@@ -280,6 +280,7 @@ export const sv: Texts = {
   'setup.cartridge': 'Patron',
   'setup.face': 'Tavla',
   'setup.noFace': 'ingen tavla',
+  'setup.notGiven': 'ej angivet',
   'setup.faceAlso': '{own}, även {others}',
   'setup.faceAlsoMore': { one: '{own}, även {others} och {n} till', other: '{own}, även {others} och {n} till' },
   'setup.discipline': 'Gren',
@@ -355,7 +356,7 @@ export const sv: Texts = {
 
   'result.picture': 'Resultat som bild',
   print: 'Skriv ut',
-  'print.photo': 'Även ditt foto med markeringarna',
+  'print.total': 'Totalt',
   'result.show': 'Visa på bilden',
   'result.share': 'Dela resultatet',
   'result.save': 'Spara bilden',

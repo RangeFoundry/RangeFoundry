@@ -291,6 +291,7 @@ export const de: Texts = {
   'setup.cartridge': 'Patrone',
   'setup.face': 'Scheibe',
   'setup.noFace': 'keine Scheibe',
+  'setup.notGiven': 'nicht angegeben',
   'setup.faceAlso': '{own}, auch {others}',
   'setup.faceAlsoMore': { one: '{own}, auch {others} und {n} weitere', other: '{own}, auch {others} und {n} weitere' },
   'setup.discipline': 'Disziplin',
@@ -367,7 +368,7 @@ export const de: Texts = {
 
   'result.picture': 'Ergebnis als Bild',
   print: 'Drucken',
-  'print.photo': 'Auch dein Foto mit den Markierungen',
+  'print.total': 'Gesamt',
   'result.show': 'Auf dem Bild zeigen',
   'result.share': 'Ergebnis teilen',
   'result.save': 'Bild speichern',

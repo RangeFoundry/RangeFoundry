@@ -288,6 +288,7 @@ export const it: Texts = {
   'setup.cartridge': 'Cartuccia',
   'setup.face': 'Bersaglio',
   'setup.noFace': 'nessun bersaglio',
+  'setup.notGiven': 'non indicato',
   'setup.faceAlso': '{own}, anche {others}',
   'setup.faceAlsoMore': { one: '{own}, anche {others} e {n} altra', other: '{own}, anche {others} e altre {n}' },
   'setup.discipline': 'Disciplina',
@@ -364,7 +365,7 @@ export const it: Texts = {
 
   'result.picture': 'Risultato come immagine',
   print: 'Stampa',
-  'print.photo': 'Anche la tua foto con i segni',
+  'print.total': 'Totale',
   'result.show': 'Mostra sull’immagine',
   'result.share': 'Condividi risultato',
   'result.save': 'Salva immagine',

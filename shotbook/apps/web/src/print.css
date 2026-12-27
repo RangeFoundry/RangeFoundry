@@ -11,13 +11,20 @@
     display: none !important;
   }
 
-  /* the sizes of Mantine follow it */
+  /* the sizes of Mantine follow it; its least one, xs, is 7.6 pt */
   :root {
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
+  /* for a printer in black and white: letters and lines black, which it draws sharp, and the black of a target light grey with dark rings */
   .print-sheet {
     --target-height: 62mm;
+    --mantine-color-dimmed: #000;
+    --mantine-color-dark-9: #000;
+    --mantine-color-default-border: #999;
+    --face-black: #d9d9d9;
+    --face-line: #000;
+    color: #000;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
     /* the shade of a difference that a test finds */
@@ -25,7 +32,20 @@
   }
 
   .print-sheet table {
-    --table-border-color: #adb5bd !important;
+    --table-border-color: #000 !important;
+    --table-horizontal-spacing: 1mm !important;
+    --table-vertical-spacing: 0.5mm !important;
+    font-size: 8.5pt;
+    line-height: 1.2;
+  }
+
+  .print-sheet :is(td, th, tr) {
+    border-width: 0.3pt;
+  }
+
+  .print-sheet small {
+    font-size: 7.6pt;
+    font-weight: 400;
   }
 
   /* ink for the target alone, not for what is around it */
@@ -34,16 +54,19 @@
   }
 
   .print-sheet section {
-    margin-top: 5mm;
+    margin-top: 3mm;
+  }
+
+  .print-sheet section > h2 {
+    margin-bottom: 0.5mm;
+    font-size: 10.5pt;
   }
 
   .print-sheet :is(h1, h2) {
     break-after: avoid;
   }
 
-  .print-sheet tr,
-  .print-sheet details,
-  .print-meaning,
+  .print-sheet :is(tr, details, figure),
   .print-whole {
     break-inside: avoid;
   }
@@ -53,57 +76,258 @@
     break-after: avoid;
   }
 
-  .print-note {
-    margin-top: 2mm;
-    white-space: pre-wrap;
+  /* what the page is about, and its result */
+  .print-head {
+    display: flex;
+    gap: 6mm;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 1.5mm;
+    border-bottom: 0.9pt solid #000;
   }
 
-  .print-overview {
-    margin-top: 5mm;
+  .print-head h1 {
+    font-size: 15pt;
+    line-height: 1.15;
   }
 
-  .print-overview :is(td, thead th:not(:first-child)) {
+  .print-head p {
+    font-size: 9.5pt;
+    line-height: 1.3;
+  }
+
+  .print-main {
+    flex: none;
+    max-width: 60%;
     text-align: right;
+  }
+
+  .print-main b {
+    font-size: 21pt;
+    line-height: 1;
     white-space: nowrap;
   }
 
-  .print-meaning {
-    margin-top: 2mm;
+  .print-setup {
+    display: flex;
+    gap: 5mm;
+    justify-content: space-between;
+    margin: 1.5mm 0 2.5mm;
+    font-size: 9.5pt;
+    line-height: 1.2;
+    overflow-wrap: break-word;
   }
 
-  .print-beside {
+  .print-setup dt {
+    font-size: 7.6pt;
+  }
+
+  .print-setup dd {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .print-setup i {
+    font-weight: 400;
+  }
+
+  .print-note {
+    font-size: 9.5pt;
+    line-height: 1.3;
+    white-space: pre-wrap;
+  }
+
+  .paper-target {
+    outline: 0.4pt solid #000;
+  }
+
+  .paper-target [data-grid] line {
+    stroke-width: 0.5;
+  }
+
+  /* the drawing, and its values beside it */
+  .print-group {
     display: grid;
-    grid-template-columns: 66mm minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 3mm 5mm;
+    align-items: start;
+    break-inside: avoid;
+  }
+
+  .print-pictures {
+    display: flex;
     gap: 5mm;
-    margin-top: 2mm;
   }
 
   .print-values {
     display: grid;
-    gap: 2mm;
+    gap: 1.5mm;
     align-content: start;
+    overflow-wrap: break-word;
   }
 
-  /* without a target */
+  /* no picture */
   .print-values:only-child {
     grid-column: 1 / -1;
   }
 
   .print-values .mantine-SimpleGrid-root {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1.5mm 4mm;
+  }
+
+  /* its two values in one line */
+  .print-values [data-stat="size"] {
+    grid-column: span 2;
+  }
+
+  /* those of all groups, across the page */
+  section.print-values .mantine-SimpleGrid-root {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 
   .print-values [data-size="lg"] {
-    font-size: 10pt;
+    font-size: 10.5pt;
   }
 
-  .print-large {
-    --target-height: 102mm;
+  /* the head has it, large; the words on it stay below */
+  .print-group [data-stat="score"] {
+    display: none;
   }
 
-  .print-large .print-beside {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 3mm;
+  /* the signs on the target */
+  .print-group [data-stat="extremeSpread"] p:first-child::before {
+    content: "- - -  ";
+    font-weight: 700;
+    white-space: pre;
+  }
+
+  .print-group [data-stat="offset"] p:first-child::before {
+    content: "+ ×  ";
+    font-weight: 700;
+    white-space: pre;
+  }
+
+  /* the shots in tables beside each other */
+  .print-columns {
+    display: grid;
+    gap: 5mm;
+    align-items: start;
+    /* the marks of a shot between their words alone */
+    overflow-wrap: break-word;
+  }
+
+  .print-columns :is(td, th) {
+    padding: 0.35mm 0.5mm;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .print-columns :is(td, th):first-child {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .print-speeds {
+    display: grid;
+    gap: 0 1mm;
+    margin: 0;
+    padding: 0.5mm 0 0;
+    border-top: 0.3pt solid #000;
+    font-size: 8.5pt;
+    line-height: 4.3mm;
+    list-style: none;
+  }
+
+  .print-speeds small:first-child {
+    display: inline-block;
+    min-width: 4.5mm;
+  }
+
+  /* the score sheet of a session */
+  .print-scores {
+    break-inside: auto;
+  }
+
+  .print-scores :is(td, th) {
+    text-align: right;
+    vertical-align: baseline;
+    white-space: nowrap;
+  }
+
+  .print-scores :is(td, th):is(:first-child, :nth-child(2)) {
+    text-align: left;
+  }
+
+  .print-scores :is(td, th):first-child {
+    white-space: normal;
+  }
+
+  .print-scores + p {
+    margin-top: 1mm;
+  }
+
+  .print-scores .print-stage td:nth-child(2),
+  .print-scores .print-total td:nth-child(2) {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .print-scores tbody th[scope="row"] {
+    font-weight: 400;
+  }
+
+  .print-scores th > small {
+    display: block;
+  }
+
+  .print-scores .print-stage th > small {
+    display: inline;
+  }
+
+  .print-scores :is(.print-name, .print-stage, .print-total) :is(th, td) {
+    padding-top: 1mm;
+    font-weight: 700;
+  }
+
+  .print-scores :is(.print-name, .print-stage) {
+    break-after: avoid;
+  }
+
+  .print-scores :is(.print-stage, .print-total) :is(th, td) {
+    border-top: 0.9pt solid #000;
+  }
+
+  .print-scores .print-total :is(th, td) {
+    font-size: 10.5pt;
+  }
+
+  .print-hits {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 85mm;
+  }
+
+  .print-hits span {
+    width: 8.5mm;
+  }
+
+  .print-targets {
+    display: grid;
+    gap: 2.5mm 3.5mm;
+    margin-top: 3mm;
+  }
+
+  .print-targets figure {
+    margin: 0;
+  }
+
+  .print-targets figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 2mm;
+    font-size: 8.5pt;
+    line-height: 1.3;
   }
 
   .print-compared {
@@ -114,22 +338,6 @@
   /* what each mark stands for is said at the top */
   .print-compared svg + div {
     display: none;
-  }
-
-  .print-columns {
-    /* the marks of a shot between their words alone */
-    overflow-wrap: break-word;
-    display: flex;
-    gap: 8mm;
-    align-items: flex-start;
-  }
-
-  .print-columns :is(td, th) {
-    white-space: nowrap;
-  }
-
-  .print-words {
-    white-space: normal;
   }
 
   /* a record of the Library: its drawing large, and what is said of it close together */
@@ -256,19 +464,20 @@
 }
 
 @media print and (orientation: portrait) {
-  /* four beside each other leave room for the tables on the same page */
-  .print-large .print-values .mantine-SimpleGrid-root {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  /* two pictures take the whole width */
+  .print-group[data-photo] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .print-group[data-photo] .mantine-SimpleGrid-root {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5mm 3.5mm;
   }
 }
 
 @media print and (orientation: landscape) {
   .print-figure svg[role="img"] {
     max-height: 115mm;
-  }
-
-  .print-large .print-beside {
-    grid-template-columns: 120mm minmax(0, 1fr);
-    gap: 6mm;
   }
 }

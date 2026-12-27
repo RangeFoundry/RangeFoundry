@@ -288,6 +288,7 @@ export const cs: Texts = {
   'setup.cartridge': 'Náboj',
   'setup.face': 'Terč',
   'setup.noFace': 'bez terče',
+  'setup.notGiven': 'neuvedeno',
   'setup.faceAlso': '{own}, také {others}',
   'setup.faceAlsoMore': {
     one: '{own}, také {others} a {n} další',
@@ -368,7 +369,7 @@ export const cs: Texts = {
 
   'result.picture': 'Výsledek jako obrázek',
   print: 'Vytisknout',
-  'print.photo': 'Také vaše fotka se značkami',
+  'print.total': 'Celkem',
   'result.show': 'Zobrazit na obrázku',
   'result.share': 'Sdílet výsledek',
   'result.save': 'Uložit obrázek',

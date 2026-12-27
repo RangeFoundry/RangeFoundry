@@ -33,6 +33,8 @@ export interface StageResult extends Result {
   /** As the catalogue names it: several where they are shot on one face and nothing tells their shots apart, none where it has no name. */
   names: string[]
   faceId: string
+  /** The ids of its groups, in their order. */
+  groups: string[]
 }
 
 export interface DisciplineResult extends Result {
@@ -359,7 +361,16 @@ function resultOf(
   const results = stages.map((s): StageResult => {
     const [own, state] = [sumOf(s.of), stateOf(count(s.of), s.programme)]
     const max = state === 'tooMany' ? undefined : mostOf(s, own?.countsTenths)
-    return { names: s.names, faceId: s.faceId, score: own, shots: count(s.of), programme: s.programme, max, state }
+    return {
+      names: s.names,
+      faceId: s.faceId,
+      groups: s.of.map(({ group }) => group.id),
+      score: own,
+      shots: count(s.of),
+      programme: s.programme,
+      max,
+      state,
+    }
   })
   const state = stateOfAll(results.map((s) => s.state))
   const score = sumOf(of)

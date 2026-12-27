@@ -1,12 +1,12 @@
 /** Printing a session, a group, a comparison or the results: pages of its own take the place of the screen on paper, also for the print command of the browser. */
 import { Button } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
-import { type ReactElement, useState } from 'react'
+import type { ReactElement } from 'react'
 import type { Action } from './ActionMenu.tsx'
 import { latePart } from './late.ts'
 import type { Printed } from './PrintSheet.tsx'
 import { useScoring } from './scoring.ts'
-import { canPrint, Icon } from './ui.tsx'
+import { canPrint, Icon, printPage } from './ui.tsx'
 
 // asked for once the screen is there: the print command of the browser waits for nothing
 const usePart = latePart(() => import('./PrintSheet.tsx'))
@@ -22,7 +22,6 @@ export function usePrint(of: Printed | undefined): { action: Action | undefined;
   const t = useText()
   const part = usePart(of !== undefined)
   const { faces, disciplines, cartridges } = useScoring()
-  const [asking, setAsking] = useState(false)
   const isReady = part !== undefined && part !== 'failed'
   return {
     action:
@@ -30,11 +29,11 @@ export function usePrint(of: Printed | undefined): { action: Action | undefined;
         ? {
             label: part === 'failed' ? `${t('print')} · ${t('loading.failed')}` : t('print'),
             icon: printIcon,
-            run: () => ('group' in of && of.photo ? setAsking(true) : window.print()),
+            run: () => void printPage(),
             disabled: !(isReady && faces && disciplines && cartridges),
           }
         : undefined,
-    sheet: of && isReady ? <part.PrintSheet of={of} asking={asking} onClose={() => setAsking(false)} /> : undefined,
+    sheet: of && isReady ? <part.PrintSheet of={of} /> : undefined,
   }
 }
 

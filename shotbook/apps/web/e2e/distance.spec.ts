@@ -28,11 +28,15 @@ test('a target keeps its own distance when that of the session changes, until it
   const list = page.getByRole('region', { name: 'Groups' })
   await expect(list).toContainText('10 m')
   await expect(list).not.toContainText('25 m')
-  // on paper too: once above the targets, and beside the one with its own
+  // on paper too: beside each target, where they differ
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
   const paper = page.locator('.print-sheet')
-  await expect(paper.locator('header')).toHaveText('Range day26 December 2026 · 25 m')
-  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText(['Group 1', 'Group 2', 'Group 310 m'])
+  await expect(paper.locator('header')).toHaveText('Range day26 December 2026')
+  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText([
+    'Group 125 m',
+    'Group 225 m',
+    'Group 310 m',
+  ])
   await pick(page, '50 m')
   await expect(distance(page)).toHaveText('Distance 50 m')
   await expect(list).toContainText('10 m')
@@ -59,7 +63,7 @@ test('beside a target without a distance the others say theirs, in the list and 
   await expect(page.locator('.print-sheet').getByRole('rowheader', { includeHidden: true })).toHaveText([
     'Group 125 m',
     'Group 210 m',
-    'Group 3',
+    'Group 3Distance not given',
   ])
 })
 

@@ -87,8 +87,6 @@ export interface TargetViewProps {
   stats?: GroupStats | undefined
   /** At first the numbers of the shots and the point of aim. */
   show?: readonly OverlayKey[]
-  /** The number of every shot, however many there are. */
-  numberAll?: boolean
   /** The ring score of each shot, which the one that is picked out shows; `countsTenths` as its discipline counts. */
   scores?: readonly RingScore[] | undefined
   countsTenths?: boolean
@@ -110,19 +108,29 @@ const mm = (p: Point) => ({ x: p.x * 1000, y: p.y * 1000 })
 const ink = 'var(--mantine-color-dark-9)'
 
 /** The whole photo in a square, the shape of the grid it takes the place of: a photo that comes later moves nothing below. */
-const photoArea = ({ left, top, width, height }: TargetPhoto): Area => {
+export const photoArea = ({ left, top, width, height }: TargetPhoto): Area => {
   const side = Math.max(width, height) * 1000
   return { w: side, h: side, cx: (left + width / 2) * 1000, cy: (top - height / 2) * 1000 }
 }
 
-const colours = { black: ink, white: '#fff', green: 'var(--mantine-color-green-8)' }
+/** On paper `--face-black` and `--face-line` stand in: little toner, and lines that a black and white printer draws. */
+const fills = {
+  black: `var(--face-black, ${ink})`,
+  white: '#fff',
+  green: 'var(--face-black, var(--mantine-color-green-8))',
+}
+const lines = {
+  black: `var(--face-line, ${ink})`,
+  white: 'var(--face-line, #fff)',
+  green: 'var(--face-line, var(--mantine-color-green-8))',
+}
 
 /** A filled zone or a line of a bull; `thin` lines for a small picture. */
 function ZoneShape({ shape, thin }: { shape: BullShape; thin?: boolean | undefined }): ReactElement {
   const { w, h, corner, arch, triangle, x = 0, y, fill, line } = shape
   const common = {
-    fill: fill ? colours[fill] : 'none',
-    stroke: line ? colours[line] : 'none',
+    fill: fill ? fills[fill] : 'none',
+    stroke: line ? lines[line] : 'none',
     strokeWidth: line && thin ? 0.5 : 1,
     vectorEffect: 'non-scaling-stroke' as const,
   }
@@ -134,7 +142,7 @@ function ZoneShape({ shape, thin }: { shape: BullShape; thin?: boolean | undefin
 }
 
 /** The printed sheet, white, with every bull of the face on it and nothing beyond its edge; `thin` lines for a small picture. */
-function Face({ face, thin }: { face: TargetFace; thin?: boolean }): ReactElement {
+export function Face({ face, thin }: { face: TargetFace; thin?: boolean }): ReactElement {
   const { w, h, cx, cy } = sheetOf(face)
   const area = { x: cx - w / 2, y: -cy - h / 2, width: w, height: h }
   const shapes = bullShapes(face)
@@ -250,7 +258,7 @@ const dragReach = 22
 const loupeR = (s: Shot, r: number) => (s.holeDiameter === undefined ? r : r / loupeZoom)
 
 /** A point of the face as the drawing has it: mm, y down. */
-const drawn = (p: Point) => ({ x: p.x * 1000, y: p.y * -1000 })
+export const drawn = (p: Point): { x: number; y: number } => ({ x: p.x * 1000, y: p.y * -1000 })
 
 /** `v` m within half of `size` mm of the `middle`. */
 const within = (v: number, middle: number, size: number) =>
@@ -321,7 +329,7 @@ function PhotoRing(props: { x: number; y: number; r: number; line: number; shot:
 }
 
 /** Text on the drawing with an edge that keeps it readable on black and on white. */
-const Lettering = (props: {
+export const Lettering = (props: {
   x: number
   y: number
   size: number
@@ -969,7 +977,7 @@ function useLeastSize(svg: RefObject<SVGSVGElement | null>, view: View) {
 const middle: Point = { x: si(0), y: si(0) }
 
 /** `points` without those of a damaged file so far off that a view of them all would show none. */
-const onSheet = (points: readonly Point[]) =>
+export const onSheet = (points: readonly Point[]): Point[] =>
   points.filter((p) => Math.max(Math.abs(p.x), Math.abs(p.y)) <= farthestTyped)
 
 /** The view before two fingers enlarge a part of it: the face, or with `fit` and in a comparison all that is drawn. */
@@ -992,11 +1000,11 @@ function pickedOf({ selected, scores, countsTenths = false, display }: TargetVie
 }
 
 /** What to draw of the group. On a sheet of several bulls it is laid over the `bull` that is shown: there is no place for it on the whole sheet. */
-function groupIn({ show = plain, stats, face, aim, mode, numberAll }: TargetViewProps, bull: NamedBull | undefined) {
+function groupIn({ show = plain, stats, face, aim, mode }: TargetViewProps, bull: NamedBull | undefined) {
   const isPlaced = !hasBulls(face) || bull !== undefined
   return {
     shownAim: show.includes('aim') || mode === 'aim' ? aim : undefined,
-    group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show, numberAll },
+    group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show },
   }
 }
 
@@ -1185,7 +1193,7 @@ function Aim(
 }
 
 /** Plain grid when no face is chosen, in squares of a power of ten of the unit, said in a corner; the axes through the centre. */
-function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | 'leastSize'>): ReactElement {
+export function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | 'leastSize'>): ReactElement {
   const { view, display, angleAt, leastSize } = props
   const { length, correction } = display.units
   const { symbol } = angleAt === undefined ? length : correction
@@ -1193,8 +1201,8 @@ function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | 'leastSi
   const unit = (angleAt === undefined ? length.toSi(1) : correction.toSi(1) * angleAt) * 1000
   const step = unit * 10 ** Math.floor(Math.log10(view.r / 2 / unit))
   const from = (c: number) => Math.ceil((c - view.r) / step) * step
-  const lines: number[] = []
-  for (let v = 0; v <= (2 * view.r) / step; v++) lines.push(v * step)
+  const steps: number[] = []
+  for (let v = 0; v <= (2 * view.r) / step; v++) steps.push(v * step)
   const line = {
     stroke: 'var(--mantine-color-default-border)',
     strokeWidth: 1,
@@ -1202,7 +1210,7 @@ function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | 'leastSi
   }
   return (
     <g aria-hidden="true">
-      {lines.map((d) => (
+      {steps.map((d) => (
         <g key={d} data-grid>
           <line x1={from(view.cx) + d} x2={from(view.cx) + d} y1={-view.cy - view.r} y2={-view.cy + view.r} {...line} />
           <line y1={from(-view.cy) + d} y2={from(-view.cy) + d} x1={view.cx - view.r} x2={view.cx + view.r} {...line} />

@@ -1237,7 +1237,7 @@ describe('the drawn face', () => {
   it('draws the lines in the black white', () => {
     render(<TargetView label="Target" display={metric} face={findById(faces, 'kyf-grosskaliber')} />)
     const lines = [...layOut().querySelectorAll('ellipse[fill="none"]')].slice(0, 10)
-    const white = lines.flatMap((l, i) => (l.getAttribute('stroke') === '#fff' ? [i + 1] : []))
+    const white = lines.flatMap((l, i) => (l.getAttribute('stroke')?.endsWith('#fff)') ? [i + 1] : []))
     expect(white).toEqual([6, 7, 8])
   })
 

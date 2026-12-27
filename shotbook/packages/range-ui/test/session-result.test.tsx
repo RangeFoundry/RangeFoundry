@@ -13,6 +13,7 @@ const stage = (name: string, shots: number, over: Partial<StageResult> = {}): St
   programme: 20,
   max: 200,
   state: 'complete',
+  groups: [],
   ...over,
 })
 const match = (stages: StageResult[], over: Partial<DisciplineResult> = {}): DisciplineResult => ({
