@@ -5,7 +5,11 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Usa un blanco nuevo y pon el papel bien plano.',
-      note: 'Ponlo sobre una superficie lisa de un solo color y mate, no sobre otro blanco. Shotbook puede tomar por impactos el papel roto, la cinta adhesiva y los trazos de bolígrafo.',
+      note: 'Ponlo sobre una superficie lisa de un solo color y mate, no sobre otro blanco. Detrás no debe haber nada oscuro: se ve a través de los agujeros, y los de la zona negra apenas se distinguen entonces. Shotbook puede tomar por impactos el papel roto, la cinta adhesiva y los trazos de bolígrafo.',
+      pictures: [
+        { name: 'light', caption: '**✓** se ven bien' },
+        { name: 'dark', caption: '**✗** fondo oscuro' },
+      ],
     },
     {
       text: 'Haz la foto de frente, con luz uniforme.',
@@ -40,7 +44,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Hay impactos que se tocan.** Pueden compartir una marca o no tener ninguna. Toca {photo.howMany} y elige el número. Después toca donde están los otros, también sobre una marca.',
+    '**Hay impactos que se tocan.** Pueden compartir una marca o no tener ninguna. Toca {photo.howMany} y elige el número. Después toca donde están los otros, también sobre una marca. Shotbook no puede distinguir muchos disparos en un solo agujero desgarrado: haz una foto entre las series o usa un blanco nuevo.',
     '**Dos disparos han pasado por el mismo agujero.** Toca la marca de ese agujero y después {photo.markAgain}.',
     '**Shotbook ha elegido el blanco equivocado.** Algunos tienen las mismas zonas en otro tamaño. Toca {setup.face} y después el blanco al que has tirado. Si los disparos ya están guardados, Shotbook pregunta si debe medirlos de nuevo en su foto.',
     '**La primera foto tarda un poco más.** La búsqueda de impactos se carga una vez, unos 0,8 MB: por sí sola, poco después de abrir Shotbook, o con tu primera foto. Después, también puedes usar fotos sin conexión.',

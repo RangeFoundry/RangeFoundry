@@ -5,6 +5,7 @@ import {
   disciplinesOn,
   distanceText,
   faceFederations,
+  faceIn,
   faceWidth,
   findById,
   ignitionOf,
@@ -13,6 +14,7 @@ import {
   loadTargetFaces,
   ringShapes,
   scoringOf,
+  search,
 } from '../src/index.ts'
 
 const [cartridges, faces, disciplines] = await Promise.all([loadCartridges(), loadTargetFaces(), loadDisciplines()])
@@ -96,4 +98,14 @@ it('links faces, disciplines and federations both ways', () => {
   expect([...by.values()].some((f) => f.includes('bkv'))).toBe(true)
   // an event of the face is enough, also without a discipline
   expect(by.get('issf-25m-precision-50m-pistol')).toEqual(expect.arrayContaining(['bds', 'dsb', 'bsb']))
+})
+
+it('names a face as a federation of the language does, and finds it by its other names too', () => {
+  const german = faces.map((f) => faceIn(f, 'de'))
+  const id = 'issf-25m-precision-50m-pistol'
+  expect(get(german, id).name).toBe('DSB Nr. 4, 25 m Präzision')
+  for (const query of ['dsb 4', 'scheibe nr. 4 100 m gewehr', '25m precision', '50 m pistole'])
+    expect(search(german, query)[0]?.id, query).toBe(id)
+  // no book of the Italian federation names it
+  expect(faceIn(get(faces, id), 'it').name).toBe('25m Precision and 50m Pistol Target')
 })

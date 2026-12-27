@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Mało strzałów daje przybliżone wartości.** Odchylenie standardowe 10 przy 5 strzałach może oznaczać wszystko od 6 do 29. Przy 20 strzałach to od 8 do 15. Shotbook pokazuje ten zakres pod odchyleniem.',
       '**Zawsze podawaj, ile było strzałów.** Z tym samym karabinem grupy z 10 strzałów wychodzą mniej więcej o jedną czwartą większe niż z 5.',
+      '**W którą stronę przesunąć trafienia?** Od 5 strzałów jest to napisane pod {stat.offset}, jeśli podano {setup.distance} i punkt celowania, i zgadza się tylko wtedy, gdy zdjęcie nie jest obrócone. {sight.chance} znaczy: strzelaj więcej, zanim przestawisz przyrządy celownicze.',
     ],
   },
   trouble: [

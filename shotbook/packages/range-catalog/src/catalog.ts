@@ -97,6 +97,8 @@ export interface FaceMark {
 export interface TargetFace {
   id: string
   name: string
+  /** What the rule book of a national federation calls it, by language code; README.md lists the books. */
+  names?: Record<string, string>
   /** Names in other languages, as a federation's events use them. */
   aliases?: string[]
   federation: string
@@ -175,6 +177,8 @@ export interface Federation {
   abbreviation: string
   /** ISO 3166 code of its country, or `international`. */
   country: string
+  /** Whether it is a member of the ISSF; README.md names the list. */
+  issf?: true
   /** Its official website; none where none was found. */
   website?: string
   /** The official page or document with its current rules; none where none was found. */
@@ -255,6 +259,7 @@ export const cartridgeSchema: z.ZodType<Cartridge> = z.strictObject({
 export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
   id,
   name: text,
+  names: z.record(z.string().regex(/^[a-z]{2}$/), text).exactOptional(),
   aliases: z.array(text).min(1).exactOptional(),
   federation: id,
   rings: z.array(
@@ -359,6 +364,7 @@ export const federationSchema: z.ZodType<Federation> = z.strictObject({
   name: text,
   abbreviation: text,
   country: z.union([z.literal('international'), z.string().regex(/^[A-Z]{2}$/)]),
+  issf: z.literal(true).exactOptional(),
   website: secureUrl.exactOptional(),
   rules: secureUrl.exactOptional(),
 })

@@ -2,6 +2,7 @@
 import { ActionIcon, Button, Checkbox, Group, Paper, SimpleGrid, Stack, Table, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { formatNumber, formatQuantity } from '@rangefoundry/locale-format'
+import { findById } from '@rangefoundry/range-catalog'
 import {
   type Display,
   forSizes,
@@ -19,6 +20,7 @@ import {
 import type { PictureName } from '@rangefoundry/shotbook-guides'
 import { addEnglish, enCompare } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
+import { useTargetFaces } from './catalog.ts'
 import { type DrawingName, Drawn, Finger } from './guide-pictures.tsx'
 import { holes, score, session, setups, speeds, stats } from './guide-sample.ts'
 import { useGroupLayout } from './layout.ts'
@@ -31,8 +33,8 @@ addEnglish(enCompare)
 /** Nothing: what the buttons in a picture do. */
 const still = () => {}
 
-/** The name of a face of the catalogue; it is the same in every language. */
-const faceName = '50m Rifle Target'
+/** The name of the face in the pictures, in English until the catalogue is there. */
+const useFaceName = () => findById(useTargetFaces() ?? [], 'issf-50m-rifle')?.name ?? '50m Rifle Target'
 
 /** What to tap in a picture, with a finger on it. */
 const Tap = ({ children }: { children: ReactNode }): ReactElement => (
@@ -103,6 +105,7 @@ function Unsure(): ReactElement {
 
 function Face(): ReactElement {
   const t = useText()
+  const faceName = useFaceName()
   const row = useSetupRow()
   return (
     <ValueButton
@@ -117,6 +120,7 @@ function Face(): ReactElement {
 
 function Cartridge(): ReactElement {
   const t = useText()
+  const faceName = useFaceName()
   const row = useSetupRow()
   return (
     <Tap>
@@ -442,6 +446,7 @@ function Tries(): ReactElement {
 /** The setup of a group without a discipline: what to tap to choose one. */
 function Setup(): ReactElement {
   const t = useText()
+  const faceName = useFaceName()
   const { display } = useSettings()
   const row = useSetupRow()
   const values = ['22 Long Rifle', faceName, shown('range', display, 50)] as const
@@ -465,6 +470,7 @@ function Setup(): ReactElement {
 
 function Offer(): ReactElement {
   const t = useText()
+  const faceName = useFaceName()
   const { display } = useSettings()
   return (
     <Paper withBorder p="xs">

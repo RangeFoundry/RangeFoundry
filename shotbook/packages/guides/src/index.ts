@@ -51,6 +51,8 @@ export type PictureName =
   | 'glare'
   | 'blur'
   | 'pasters'
+  | 'light'
+  | 'dark'
   | 'missed'
   | 'spread'
   | 'radius'

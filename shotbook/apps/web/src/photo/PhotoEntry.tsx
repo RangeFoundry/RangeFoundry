@@ -131,6 +131,7 @@ function usePhotoOf(
       favourites,
       chosen: faceChanged || again !== undefined,
       region: regionOf(language),
+      language,
     })
   }
   const own = usePhoto(load, group, cartridge)
@@ -185,6 +186,7 @@ function useAhead({ session, unsaved }: Pick<PhotoEntryProps, 'session' | 'unsav
           favourites,
           chosen: false,
           region: regionOf(language),
+          language,
         })
       try {
         // one after the other: each is in memory while it is searched

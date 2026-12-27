@@ -66,6 +66,10 @@ Points on the photo are in px from its top left edge. Points on the target are i
 - With `exact`, `holeDiameter` is the size of the holes on this very photo, as a label gives it. Nothing is measured then.
 - Without `model`, or with holes too small for it, a simpler search answers. `detector` says which one did.
 
+**The blur**
+
+`photoQuality` says `blur` when the sharpest edges round the `marks` are wider than a quarter of a hole, in any one direction, as a moving camera blurs only one. Without marks it takes the whole photo, and a hole as 1/40 of its longer side.
+
 ## The hole model
 
 `model/hole-model-0.2.0.onnx` (792,640 bytes) and its manifest are exported as `@rangefoundry/target-recognition/model/*`. The weights are AGPL-3.0-or-later, like the code. The app checks the size and SHA-256 of the file against the manifest before it runs it.

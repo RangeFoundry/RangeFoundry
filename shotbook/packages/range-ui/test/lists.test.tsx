@@ -816,3 +816,50 @@ describe('ShotTable and VelocityTable', () => {
     expect(onEdit.mock.calls).toEqual([[1]])
   })
 })
+
+describe('CatalogPicker with groups', () => {
+  it('shows the group chosen above the other sections, which stay whole, and first in a search; one not in the row changes nothing', async () => {
+    const onChange = vi.fn<(group: string) => void>()
+    const grouped = [
+      { id: 'a', name: 'Rifle 1', group: 'BDS', near: 0 },
+      { id: 'b', name: 'Rifle 2', group: 'BKV', near: 1 },
+      { id: 'c', name: 'Rifle 3', group: 'BDS', near: 0 },
+      { id: 'd', name: 'Rifle 4', group: 'BKV', near: 1 },
+      { id: 'e', name: 'Rifle 5', group: 'NRA', near: 3 },
+      { id: 'f', name: 'Combi Air', group: 'BDS', near: 0 },
+      { id: 'g', name: 'Combined Air', group: 'BKV', near: 1 },
+    ]
+    const top = { title: 'Fits', ids: ['c', 'd', 'e'] }
+    const of = (value: string) => {
+      const row = { label: 'Federation', names: ['BDS', 'BKV', 'IBU'], value, onChange }
+      return picker({ records: grouped, value: 'a', top, groups: row })
+    }
+    const { rerender } = render(of('BKV'))
+    await userEvent.click(screen.getByRole('button', { name: 'Cartridge Rifle 1' }))
+    const row = await screen.findByRole('radiogroup', { name: 'Federation' })
+    const chips = within(row).getAllByRole<HTMLInputElement>('radio')
+    // none for a federation without a record
+    expect(chips.map((c) => [c.value, c.checked])).toEqual([
+      ['', false],
+      ['BKV', true],
+      ['BDS', false],
+    ])
+    expect(names('BKV')).toEqual(['Rifle 2', 'Rifle 4 Fits', 'Combined Air'])
+    expect(names('Fits')).toEqual(['Rifle 3', 'Rifle 4', 'Rifle 5'])
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['BKV', 'Fits'])
+    // before one shot by, even where that has the whole word
+    await userEvent.type(screen.getByRole('searchbox'), 'combi')
+    expect(names('Found')).toEqual(['Combined Air', 'Combi Air'])
+    await userEvent.clear(screen.getByRole('searchbox'))
+    await userEvent.type(screen.getByRole('searchbox'), 'rifle')
+    // a record of a section is as near as one shot by, whatever its federation
+    expect(names('Found')).toEqual(['Rifle 4 Fits', 'Rifle 2', 'Rifle 3 Fits', 'Rifle 5 Fits', 'Rifle 1'])
+    await userEvent.click(within(row).getByRole('radio', { name: 'BDS' }))
+    expect(onChange).toHaveBeenCalledWith('BDS')
+    rerender(of('NRA'))
+    // in a section too the order of the records decides, not that of its ids
+    expect(names('Found')).toEqual(['Rifle 3 Fits', 'Rifle 4 Fits', 'Rifle 5 Fits', 'Rifle 1', 'Rifle 2'])
+    await userEvent.clear(screen.getByRole('searchbox'))
+    expect(names('All')).toEqual(['Rifle 1', 'Rifle 2', 'Combi Air', 'Combined Air'])
+  })
+})

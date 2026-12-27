@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Málo ran dává jen hrubé hodnoty.** Směrodatná odchylka 10 z 5 ran může znamenat cokoli od 6 do 29. Z 20 ran je to 8 až 15. Shotbook tento rozsah ukazuje pod odchylkou.',
       '**Vždy uveďte, kolik ran to bylo.** Se stejnou puškou vycházejí skupiny z 10 ran asi o čtvrtinu větší než skupiny z 5.',
+      '**Kam se mají zásahy posunout?** Od 5 ran to stojí pod {stat.offset}, pokud je zadaná {setup.distance} a záměrný bod, a platí to, jen když fotka není otočená. {sight.chance} znamená: než přestavíte mířidla, vystřelte víc ran.',
     ],
   },
   trouble: [

@@ -202,19 +202,28 @@ function placeOf(r: Searchable, query: Query): number | undefined {
   return rank(r, { ...query, whole: true }) ?? loose + 6
 }
 
-function matches<T extends Searchable>(records: readonly T[], query: Query): T[] {
+/** Whether a name of `r` holds the query as whole words: "Kombi" is in "25 m Kombi Pistole", not in "Kombinationswettbewerb". */
+const holdsWhole = (r: Searchable, query: Query) =>
+  folded(r).own.names.some((n) => query.texts.some((q) => q.split(' ').every((w) => n.includes(w))))
+
+function matches<T extends Searchable>(records: readonly T[], query: Query, nearOf: (r: T) => number): T[] {
   return records
     .flatMap((r) => {
       const at = placeOf(r, query)
-      return at === undefined ? [] : [{ r, order: at * 10 + (r.common ?? 3) }]
+      if (at === undefined) return []
+      return [{ r, order: [at, r.common ?? 3, nearOf(r), holdsWhole(r, query) ? 0 : 1] }]
     })
-    .toSorted((a, b) => a.order - b.order)
+    .toSorted((a, b) => a.order.map((n, i) => n - (b.order[i] ?? 0)).find((n) => n !== 0) ?? 0)
     .map((m) => m.r)
 }
 
-/** Records whose names (name, aliases, abbreviation, number, and one of their events) hold every word of `query` in any order, best match first, then the common ones; case, accents, punctuation and spacing do not count. Where none does, a word of five letters or more may have one slip. */
-export function search<T extends Searchable>(records: readonly T[], query: string): T[] {
+/** Records whose names (name, aliases, abbreviation, number, and one of their events) hold every word of `query` in any order, best match first, then the common ones, then the lowest `nearOf`, as those of a federation the user shot by before foreign ones, then those that hold it as whole words; case, accents, punctuation and spacing do not count. Where none does, a word of five letters or more may have one slip. */
+export function search<T extends Searchable>(
+  records: readonly T[],
+  query: string,
+  nearOf: (r: T) => number = () => 0,
+): T[] {
   if (wordsOf(query).length === 0) return []
-  const exact = matches(records, queryOf(query, false))
-  return exact.length > 0 ? exact : matches(records, queryOf(query, true))
+  const exact = matches(records, queryOf(query, false), nearOf)
+  return exact.length > 0 ? exact : matches(records, queryOf(query, true), nearOf)
 }

@@ -1,9 +1,18 @@
-import { type Discipline, loadDisciplines, loadFederations, loadTargetFaces } from '@rangefoundry/range-catalog'
+import {
+  compareDisciplines,
+  type Discipline,
+  disciplineChoice,
+  findById,
+  loadDisciplines,
+  loadFederations,
+  loadTargetFaces,
+  search,
+} from '@rangefoundry/range-catalog'
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import { loadSaid, offeredFaces, statedFaces, statedShots } from '../src/photo/stated.ts'
-import { usedFederations } from '../src/photo/used-federations.ts'
+import { federationsFirst, usedFederations } from '../src/photo/used-federations.ts'
 
 const catalog = {
   faces: await loadTargetFaces(),
@@ -48,11 +57,52 @@ it('names the federations the user shot with, the last one first', () => {
   expect(used([issf, { ...nra, date: '2026-03-01' }])).toEqual(['nra', 'issf'])
 })
 
+it('leads a search to the federations shot by, then to those of the country, its member of the ISSF before the larger ones', () => {
+  const found = (query: string, ...sessions: Session[]) => {
+    const places = federationsFirst({ format: 'shotbook', version: 6, sessions }, catalog, 'DE')
+    const order = places.map((f) => f.id)
+    const choices = catalog.disciplines
+      .toSorted((a, b) => order.indexOf(a.federation) - order.indexOf(b.federation) || compareDisciplines(a, b))
+      .map((d) => ({ ...disciplineChoice(d, d.federation), near: places[order.indexOf(d.federation)]?.near ?? 0 }))
+    return search(choices, query, (d) => d.near).map((d) => d.id)
+  }
+  expect(found('1101').slice(0, 2)).toEqual(['bds-1101', 'bkv-1101'])
+  expect(found('1101', session('2026-01-01', { disciplineId: 'bkv-5101' }))[0]).toBe('bkv-1101')
+  const kombi = found('bds kombi')
+  expect([kombi[0], kombi.at(-1)]).toEqual(['bds-1101', 'bds-2814'])
+  // not to the "Kombinationswettbewerb" of the DSB
+  expect(found('kombi')[0]).toBe('bds-1101')
+  for (const query of ['gewehr', 'luftgewehr']) expect(found(query)[0]).toMatch(/^dsb-/)
+  // the start of a German word, which stands alone only in names of the NRA and of Norway
+  const german = new Set(catalog.federations.filter((f) => f.country === 'DE').map((f) => f.id))
+  const federationOf = (id: string | undefined) => findById(catalog.disciplines, id ?? '')?.federation ?? ''
+  const dsb = session('2026-01-01', { groups: [group('dsb-nr2-15m-rifle')] })
+  for (const query of ['sport', 'luftpistol']) {
+    expect(german).toContain(federationOf(found(query)[0]))
+    expect(german).toContain(federationOf(found(query, dsb)[0]))
+  }
+  // "Steinschloss-Dienstgewehr" of the BDMP holds the word whole, "Steinschlossgewehr" of the DSB does not
+  expect(federationOf(found('steinschloss')[0])).toBe('bdmp')
+  expect(federationOf(found('steinschloss', dsb)[0])).toBe('dsb')
+  const nra = session('2026-01-01', { groups: [group('nra-a-51')] })
+  const places = federationsFirst({ format: 'shotbook', version: 6, sessions: [nra] }, catalog, 'DE')
+  expect(places.slice(0, 3).map((f) => f.id)).toEqual(['nra', 'dsb', 'bds'])
+  const nearOf = new Map(places.map((f) => [f.id, f.near]))
+  expect(['nra', 'dsb', 'issf', 'oesb'].map((id) => nearOf.get(id))).toEqual([0, 1, 2, 3])
+})
+
 it('tells the search the favourites and the common faces, of two as common the one with more rings first', async () => {
   for (const region of ['DE', undefined]) {
-    const said = await loadSaid({ group: group(), favourites: ['nra-a-51'], chosen: false, region })
+    const said = await loadSaid({ group: group(), favourites: ['nra-a-51'], chosen: false, region, language: 'de' })
     expect(said.prefer).toEqual(['nra-a-51'])
-    const next = await loadSaid({ group: group(), before: 'dsb', favourites: ['nra-a-51'], chosen: false, region })
+    const next = await loadSaid({
+      group: group(),
+      before: 'dsb',
+      favourites: ['nra-a-51'],
+      chosen: false,
+      region,
+      language: 'de',
+    })
     expect(next.prefer).toEqual(['dsb', 'nra-a-51'])
     const alike = ['issf-25m-precision-50m-pistol', 'bds-z9-25m-kurzwaffe', 'bds-z21-25m-buechse']
     expect(said.common.filter((id) => alike.includes(id))).toEqual(alike)
@@ -70,7 +120,14 @@ it('lets the search know the targets the user entered, a replaced one only for a
     { ...face, id: 'new' },
   ]
   const known = async (g: Group) => {
-    const { faces } = await loadSaid({ group: g, own, favourites: [], chosen: false, region: undefined })
+    const { faces } = await loadSaid({
+      group: g,
+      own,
+      favourites: [],
+      chosen: false,
+      region: undefined,
+      language: 'de',
+    })
     return faces.map((f) => f.id).filter((id) => id === 'old' || id === 'new')
   }
   expect(await known(group())).toEqual(['new'])

@@ -92,6 +92,22 @@ body {
   --chip-size-md: var(--finger);
 }
 
+/* one row, however many: it scrolls to the side; the padding leaves room for the ring of the focus */
+.picker-groups {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px;
+  position: relative;
+}
+
+/* four short names beside the first fit a small phone */
+.picker-groups .mantine-Chip-root {
+  --chip-padding-md: 12px;
+  --chip-checked-padding-md: 10px;
+}
+
 /* a long note breaks its line: it would be wider than a small phone */
 .note-pick .mantine-Chip-root,
 .note-pick .mantine-Chip-label {
