@@ -101,7 +101,7 @@ describe('data', () => {
   })
 })
 
-it('scores the precision stage of each Kombi and of percussion Präzision/Intervall also in the discipline that has just this stage', () => {
+it('scores the precision stage of each Kombi and of its percussion counterpart also in the discipline that has just this stage', () => {
   const pairs = disciplines.flatMap((d) => d.targets.flatMap((t) => (t.alsoScoredAs ? [{ d, t }] : [])))
   expect(pairs).toHaveLength(39)
   for (const { d, t } of pairs) {
