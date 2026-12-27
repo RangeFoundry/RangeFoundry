@@ -35,8 +35,9 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
         const { name, where } = itemText(item, t)
         const label = `${letters[i]}${colon(t)}${name}`
         const { differs, same } = setupOf(item, chosen)
-        // one line on a phone, where the result is to stay in view: the legend of the picture has the end of it
-        const more = chosen.length > 1 ? joined(differs, where, same) : joined(same, where)
+        const isCompared = chosen.length > 1
+        // what is the same for all stands once under the values
+        const more = isCompared ? joined(differs, where) : joined(same, where)
         return (
           <Paper key={item.id} component="li" withBorder radius="md" pl="sm" className="compare-pick">
             <SubjectMark index={i} />
@@ -45,7 +46,8 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
                 {label}
               </Text>
               {more && (
-                <Text size="sm" c="dimmed" lh={1.3} className="compare-pick-more">
+                // one line on a phone, where the result is to stay in view
+                <Text size="sm" c="dimmed" lh={1.3} className="compare-pick-more" data-cut={isCompared || undefined}>
                   {more}
                 </Text>
               )}
@@ -76,9 +78,10 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
   const named = overlays.map((o, i) => {
     const item = chosen[i]
     if (!item) return o
-    const { differs, same } = setupOf(item, chosen)
-    return { ...o, label: `${letters[i]}${colon(t)}${joined(itemText(item, t).name, differs, same)}` }
+    return { ...o, label: joined(o.label, setupOf(item, chosen).differs) }
   })
+  // once for all of them; a name that has some of it leaves that out
+  const [same] = chosen.map((item) => setupOf(item, chosen).same).toSorted((a, b) => b.length - a.length)
   const picture = (
     <>
       <Title order={2} size="h4" mb="xs">
@@ -115,6 +118,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
           // on a phone before the table, to be seen at once
           picture={!wide && <Box className="compare-picture">{picture}</Box>}
         />
+        {same && <Text size="sm">{`${subjects.map((s) => s.label).join(', ')}${colon(t)}${same}`}</Text>}
       </Paper>
       {wide && (
         <Paper withBorder radius="md" p="sm" miw={0}>

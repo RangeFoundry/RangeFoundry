@@ -195,9 +195,12 @@ export function PickList(props: PickerProps): ReactElement {
   const find = useMemo(() => finder(items, (item) => itemText(item, t), cartridges), [items, cartridges, t])
   const found = useMemo(() => find(typed), [find, typed])
   // a tick may be on a row that is not listed yet; the page behind the sheet names it, the sheet covers that
-  const named = (item: CompareItem, i: number) =>
-    `${letters[i]}: ${joined(itemText(item, t).name, setupOf(item).same, item.group && itemDay(item, t))}`
-  const names = onClose ? chosenOf(items, picked).map(named) : []
+  const chosen = onClose ? chosenOf(items, picked) : []
+  const names = chosen.map((item, i) => {
+    const { differs, same } = setupOf(item, chosen)
+    const setup = chosen.length > 1 ? differs : same
+    return `${letters[i]}: ${joined(itemText(item, t).name, setup, item.group && itemDay(item, t))}`
+  })
   return (
     <div className="compare-picker">
       <SegmentedControl

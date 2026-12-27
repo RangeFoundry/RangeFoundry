@@ -1429,7 +1429,7 @@ g:focus:not(:focus-visible) {
 }
 
 @media (max-width: 47.99em) {
-  .compare-pick-more {
+  .compare-pick-more[data-cut] {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
