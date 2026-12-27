@@ -17,7 +17,7 @@ import { roughly, sizeText } from './size-text.ts'
 import { bulletOf, cartridgesOf, holeSizes, isHoleSize, likelyCartridges, type PhotoState } from './use-photo.ts'
 
 /** The common bullet the holes clearly speak for, m. */
-const sizeFound = ({ found, scale }: PhotoState): number | undefined =>
+export const sizeFound = ({ found, scale }: PhotoState): number | undefined =>
   found?.sizeClear && scale && !foundNothing(scale) ? found.holeSize : undefined
 
 /** The size that the holes clearly speak for, m, on a scale that is no guess, as the size would be one too. */

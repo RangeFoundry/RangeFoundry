@@ -111,7 +111,7 @@ function useSuggested(session: Session, group: Group, isOpen: boolean) {
   const suggestions = useSuggestions()
   // the discipline of the session says nothing of the target on a photo
   const asksFace = !isOpen || (seen !== undefined && group.disciplineId !== undefined)
-  return { ...(isOpen ? ofPhoto : suggestions(session, group)), asksFace, onSeen, seen }
+  return { ...(isOpen ? ofPhoto : suggestions(session, group)), asksFace, onSeen }
 }
 
 /** The result of the group; marks without a sure scale are counted, not measured. */
@@ -366,7 +366,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
   const { file } = useBook()
   const disciplines = useDisciplines()
   const hasStages = useStages()(session, group) !== undefined
-  return ({ same = {}, ...added }: SavedShots, toShare?: Offer, ends = false) => {
+  return ({ same = {}, bullet, ...added }: SavedShots, toShare?: Offer, ends = false) => {
     const after = (g: Group) =>
       withPhotoGaps(
         { file, session, disciplines, hasStages },
@@ -377,7 +377,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
     if (own) {
       const saved = open.saveOwn(after)
       if (saved) {
-        kept.keep(saved, added, suggest.seen?.bullet)
+        kept.keep(saved, added, bullet)
         notePhoto(own.at, { saved: { sessionId: session.id, groupId: saved.id } })
       }
       if (ends) setBatch(undefined)
@@ -389,7 +389,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
           action: t('undo.photo'),
           focus: focusTitle,
         },
-        flip: kept.keep(after(group), added, suggest.seen?.bullet),
+        flip: kept.keep(after(group), added, bullet),
       })
     s.endAgain()
     open.setStart(undefined)
