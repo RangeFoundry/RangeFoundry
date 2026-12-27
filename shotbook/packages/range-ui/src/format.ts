@@ -146,11 +146,12 @@ export function ringTexts(shot: ShotScore, countsTenths: boolean, d: Display): R
 /** Up to so many shots are written one by one. */
 const mostListed = 10
 
-/** What the shots of a score scored, the highest first, in one line: "10 · 9 · 9" of a few, "14×10 · 18×9 · 6×8 · 1×0" of more; nothing of a single one, which is the score. */
+/** What the shots of a score scored, the highest first, in one line: "10 · 9 · 9" of a few, "5×10 X · 9×10 · 18×9 · 1×0" of more, with X the inner tens; nothing of a single one, which is the score. */
 export function tallyText(shots: readonly ShotScore[], countsTenths: boolean, d: Display): string | undefined {
   if (shots.length < 2) return undefined
   if (shots.length <= mostListed) return shots.map((s) => ringTexts(s, countsTenths, d).counted).join(' · ')
-  return [...Map.groupBy(shots, (s) => s.value)].map(([value, of]) => `${of.length}×${scoreText(value, d)}`).join(' · ')
+  const nameOf = (s: ShotScore) => `${scoreText(s.value, d)}${isX(s) ? '\u00a0X' : ''}`
+  return [...Map.groupBy(shots, nameOf)].map(([name, of]) => `${of.length}×${name}`).join(' · ')
 }
 
 /** The value of `text` typed in `language` with either decimal mark, or undefined when it is empty, no number or ambiguous (`twoReadings`). */
