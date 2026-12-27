@@ -655,11 +655,11 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   const note = page.getByText('The holes look smaller than 9 mm Luger, about 4.5 mm.', { exact: true })
   await expect(scaleRow(page)).toContainText('check')
   for (const p of pistolSheet.shots) expect(await marksAt(page, p)).toEqual(['found'])
-  // the pin, the miss and the dot in the middle are left to check
-  await page.getByRole('button', { name: 'All 3 are holes' }).click()
-  await expect(add(page)).toHaveText('Save 8 shots')
+  // the dot in the middle is left to check
+  await page.getByRole('button', { name: 'It is a hole' }).click()
+  await expect(add(page)).toHaveText('Save 6 shots')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(add(page)).toHaveText('Save 5, 3 unchecked')
+  await expect(add(page)).toHaveText('Save 5, 1 unchecked')
 
   // about that size first, all others below; closing it changes nothing
   await openScale(page)
@@ -729,42 +729,45 @@ for (const [faceId, scale, note] of [
 
 test('marks beside the paper are told, and a tap shows them to check', async ({ page }, info) => {
   await openPistol(page, info.outputPath('beside.shotbook.json'), '4-6-x-30')
-  const line = page.getByText('5 marks outside the rings are left out.')
+  const line = page.getByText('7 marks outside the rings are left out.')
   await expect(line).toBeVisible()
   await page.getByRole('button', { name: 'Show to check' }).click()
   await expect(page.getByText(/ outside the rings /)).toHaveCount(0)
-  for (const p of pistolSheet.backstop) await expect.poll(() => marksAt(page, p)).toEqual(['to check'])
+  const out = [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss]
+  for (const p of out) await expect.poll(() => marksAt(page, p)).toEqual(['to check'])
   await expect(add(page)).toHaveText(/^Save 5, \d+\sunchecked$/)
   await expectAxe(page, 'marks beside the paper')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(line).toBeVisible()
-  for (const p of pistolSheet.backstop) expect(await marksAt(page, p)).toEqual([])
+  for (const p of out) expect(await marksAt(page, p)).toEqual([])
 })
 
-test('only holes on the target count: none in the backstop, and a pin or a miss on the paper when confirmed', async ({
+test('only holes on the target count: none in the backstop, and a miss on the paper when shown and confirmed', async ({
   page,
 }, info) => {
   // the list has no air pistol pellet: this bullet is 4.65 mm wide
   await openPistol(page, info.outputPath('pellet.shotbook.json'), '4-6-x-30')
   await expect(scaleRow(page)).not.toContainText('check')
-  for (const p of pistolSheet.backstop) expect(await marksAt(page, p)).toEqual([])
-  expect(await marksAt(page, pistolSheet.pin)).toEqual(['to check'])
-  expect(await marksAt(page, pistolSheet.miss)).toEqual(['to check'])
-  // more shots than holes: the search still offers none beside the paper, but tells them
+  const out = [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss]
+  for (const p of out) expect(await marksAt(page, p)).toEqual([])
+  // more shots than holes: the search still offers none off the rings, but tells them
   await giveShots(page, 30)
   await searchAgain(page)
   await searched(page)
-  for (const p of pistolSheet.backstop) expect(await marksAt(page, p)).toEqual([])
+  for (const p of out) expect(await marksAt(page, p)).toEqual([])
   const before = Number((await add(page).textContent())?.match(/\d+/)?.[0])
+  // a tap still adds one in the backstop, which is then not shown a second time
+  await tap(page, onPistolPhoto(pistolSheet.backstop[0]))
+  await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 1}\\b`))
+  await page.getByRole('button', { name: 'Show to check' }).click()
+  await expect.poll(() => marksAt(page, pistolSheet.miss)).toEqual(['to check'])
+  expect(await marksAt(page, pistolSheet.backstop[0])).toEqual(['by you'])
   // by key: the buttons on the photo are over it
   const at = onPistolPhoto(pistolSheet.miss)
   const all = await placesOf(marks(page))
   const miss = all.findIndex((m) => Math.hypot(m.x - at.x * 1200, m.y - at.y * 900) < 3 * 4.5)
   await marks(page).nth(miss).press('Enter')
   await page.getByRole('button', { name: 'It is a hole' }).click()
-  await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 1}\\b`))
-  // a tap still adds one in the backstop
-  await tap(page, onPistolPhoto(pistolSheet.backstop[0]))
   await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 2}\\b`))
 })
 

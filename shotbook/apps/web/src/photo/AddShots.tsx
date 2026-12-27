@@ -16,7 +16,7 @@ import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
 import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
-/** The marks past the edge of the paper or on writing off the rings, which are no shots on the target, or a miss. */
+/** The marks past the edge of the paper or off the rings, which are no shots on the target, or a miss. */
 export function LeftOut({ p }: { p: PhotoState }): ReactElement | null {
   const t = useText()
   const n = p.marking.beside.length

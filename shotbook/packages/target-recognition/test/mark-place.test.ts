@@ -225,31 +225,22 @@ describe('a centre sheet that ends at ring 6, with holes only the model sees', (
   )
 })
 
-it('leaves out the holes in the backstop but tells them, also more than on the target, and leaves a pin in the corner and a miss on the paper to check', async () => {
+it('leaves out the holes in the backstop, also more than on the target, a pin in the corner and a clear miss on the paper, but tells them', async () => {
   const found = await searched(sheet([...shots, ...backstop], [pin, miss]), 0.0045)
-  expect(backstop.flatMap((p) => near(found.marks, p))).toEqual([])
-  expect(backstop.map((p) => near(found.beside.marks, p).map((m) => m.sure))).toEqual(backstop.map(() => [false]))
-  expect(found.beside.marks).toHaveLength(backstop.length)
-  expect([pin, miss].map((p) => near(found.marks, p).map((m) => m.sure))).toEqual([[false], [false]])
+  const out = [...backstop, pin, miss]
+  expect(out.flatMap((p) => near(found.marks, p))).toEqual([])
+  expect(out.map((p) => near(found.beside.marks, p).map((m) => m.sure))).toEqual(out.map(() => [false]))
+  expect(found.beside.marks).toHaveLength(out.length)
   expect(shots.map((p) => near(found.marks, p).map((m) => m.sure))).toEqual(shots.map(() => [true]))
 })
 
-it('leaves out what is not clear off the rings and away from the group, as handwriting, unless a clear mark lies there too', async () => {
-  // the model is half as sure in the corner with the pin
-  const run: typeof model.run = async (input) => {
-    const { data, dims } = await model.run(input)
-    const [height, width] = [defined(dims.at(-2)), defined(dims.at(-1))]
-    const inCorner = (i: number) => i % width > 0.7 * width && i < 0.3 * height * width
-    return { dims, data: Float32Array.from(data, (v, i) => (inCorner(i) ? 0.5 * v : v)) }
-  }
-  const on = async (dots: readonly Point[]) => {
-    const image = sheet(shots, dots)
-    const target = defined(statedScale(image, [pistol], { faces: [pistol] }))
-    const found = await detectHoles(image, target, { holeDiameter: 0.0045, model: { manifest, run } })
-    return [near(found.marks, pin).length, near(found.beside.marks, pin).length, found.marks.length]
-  }
-  expect(await on([pin])).toEqual([0, 1, shots.length])
-  expect(await on([pin, miss])).toEqual([1, 0, shots.length + 2])
+it('leaves what is off the rings to check where the fit of the face is not sure', async () => {
+  const image = sheet(shots, [pin, miss])
+  const target = defined(statedScale(image, [pistol], { faces: [pistol] }))
+  const rough = { ...target, fit: { ...defined(target.fit), approximate: true } }
+  const found = await detectHoles(image, rough, { holeDiameter: 0.0045, model })
+  expect([pin, miss].map((p) => near(found.marks, p).map((m) => m.sure))).toEqual([[false], [false]])
+  expect(found.beside.marks).toEqual([])
 })
 
 /** The model, with a second, weaker peak this many cells beside each clear one: a cell is an eighth of a hole. */

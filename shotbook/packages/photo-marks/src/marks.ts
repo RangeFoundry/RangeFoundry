@@ -177,7 +177,9 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
 function after(state: Marking, edit: StepEdit): Pick<Marks, 'marks' | 'beside'> {
   const { marks, beside } = state
   if (edit.do === 'show-beside') return { marks: [...marks, ...beside], beside: [] }
-  return { marks: edited(state, edit), beside }
+  // the user marked the hole of one left out: shown later, it would count twice
+  const left = edit.do === 'place' ? beside.filter((m) => apart(m, edit.at) >= m.d / 2) : beside
+  return { marks: edited(state, edit), beside: left }
 }
 
 /** What a press of an arrow moves, else undefined. */
