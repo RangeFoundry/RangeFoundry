@@ -184,7 +184,7 @@ function MarkedPhoto(props: {
   onChange: () => void
 }): ReactElement {
   const { p, photo, group } = props
-  const { mode, setMode, selected, setSelected } = props.editing
+  const { mode, setMode, selected, beside, setSelected } = props.editing
   const t = useText()
   const marks = useMarksOnPhoto(p, group)
   return (
@@ -198,6 +198,7 @@ function MarkedPhoto(props: {
       // a tap for the aim must not take a hole beside it
       marks={mode === 'aim' ? [] : marks}
       selected={selected}
+      beside={beside}
       onSelect={setSelected}
       onPlace={(at) => {
         if (mode === 'aim') {
@@ -205,11 +206,7 @@ function MarkedPhoto(props: {
           setMode('add')
         } else placeAt(p, at, photo)
       }}
-      onMove={(id, to, byKey) => {
-        p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })
-        // the hole beside it may be the one it was moved to
-        setSelected(selected)
-      }}
+      onMove={(id, to, byKey) => p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })}
       onDelete={(all) => {
         const ids = all.filter((id) => id !== 'aim')
         if (ids.length > 0) p.edit({ do: 'delete', ids })

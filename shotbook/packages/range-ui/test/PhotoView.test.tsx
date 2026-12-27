@@ -26,6 +26,7 @@ function Held(
 ): ReactElement {
   const { start, mode = 'add', tapMoves, of = marks } = props
   const [selected, setSelected] = useState<string | undefined>(start)
+  const [tapped, setTapped] = useState<PhotoViewProps['beside']>()
   return (
     <PhotoView
       label="Photo"
@@ -47,10 +48,12 @@ function Held(
       ]}
       {...spies}
       selected={selected}
+      beside={tapped}
       onSelect={(id, beside) => {
         if (beside) spies.onSelect(id, beside)
         else spies.onSelect(id)
         setSelected(id)
+        setTapped(beside)
       }}
     />
   )
@@ -517,6 +520,45 @@ describe('a finger over a mark of the PhotoView', () => {
     finger('pointerDown', x, 100)
     finger('pointerUp', x, 100)
     expect(spies.onPlace.mock.calls).toEqual([[{ x, y: 100 }]])
+  })
+})
+
+describe('a finger beside the selected mark of the PhotoView', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('that comes back to where it took a mark from beside sets one there, and drags the mark from elsewhere', () => {
+    render(<Held />)
+    const slide = (x: number, y: number) => {
+      finger('pointerDown', x, y)
+      finger('pointerMove', x + 10, y)
+      finger('pointerUp', x + 10, y)
+    }
+    tap(112, 100)
+    slide(112, 100)
+    nothingDone()
+    finger('pointerDown', 110, 102)
+    rest()
+    expect(crossed()).toEqual({ x: 110, y: 102 })
+    finger('pointerMove', 120, 102)
+    finger('pointerUp', 120, 102)
+    expect(spies.onPlace.mock.calls).toEqual([[{ x: 120, y: 102 }]])
+    expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
+    expect(spies.onMove).not.toHaveBeenCalled()
+    // on the mark, and from its other sides
+    tap(112, 100)
+    for (const [x, y] of [
+      [104, 100],
+      [88, 100],
+      [100, 115],
+      [100, 85],
+    ] as const)
+      slide(x, y)
+    expect(spies.onMove.mock.calls).toEqual(Array.from({ length: 4 }, () => ['a', { x: 110, y: 100 }]))
   })
 })
 

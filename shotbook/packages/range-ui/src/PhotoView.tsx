@@ -67,6 +67,8 @@ export interface PhotoViewProps {
   /** `add`: a tap places a mark, or selects the one right under it, a finger also the one near it; one that rests on a mark selects it, elsewhere it places one. `move`: a drag moves any mark, not only the selected one. `delete`: a tap deletes a mark, a dragged box those inside. */
   mode?: Exclude<EditMode, 'aim'>
   selected?: string | undefined
+  /** The place that `onSelect` told with the selected mark, while a hole may be there: a finger sets a mark there and does not drag the selected one. */
+  beside?: PhotoPoint | undefined
   /** In Add too, a tap on a free place moves the selected mark there, as it does in Move; else it only lets go of it: a hole marked right stays where it is. A finger then takes a mark as a mouse does. */
   tapMoves?: boolean | undefined
   /** `beside`: where a finger tapped that took the mark in Add without being on it; a hole may be there. */
@@ -174,6 +176,7 @@ interface GestureProps {
   marks: readonly PhotoMark[]
   mode: Exclude<EditMode, 'aim'>
   selected: string | undefined
+  beside?: PhotoPoint | undefined
   tapMoves?: boolean | undefined
   /** The main pointer of the device is a finger. */
   coarse: boolean
@@ -240,6 +243,12 @@ interface Covered extends Pick<Gesture, 'from' | 'to'> {
 const isFinger = ({ pointerType }: PointerEvent, { coarse }: Pick<GestureProps, 'coarse'>) =>
   pointerType === 'touch' || (pointerType === 'pen' && coarse)
 
+/** Whether a finger at `point` is back where it tapped beside the selected mark `own`: nearer to that place than to the mark, and not on the mark. */
+const isBeside = ({ beside, view }: GestureProps, own: PhotoMark, { k, point }: ReturnType<typeof pointIn>) =>
+  beside !== undefined &&
+  nearest([beside, own], point, addReach * k) === 0 &&
+  nearest([own], point, drawnR(own, view)) === undefined
+
 /** What the first pointer begins. */
 function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
   const { svg, marks, mode, selected, view } = props
@@ -249,17 +258,18 @@ function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
   const own = marks.find((m) => m.id === selected)
   const onOwn = own && Math.hypot(own.x - point.x, own.y - point.y) <= Math.max(reach * k, own.r)
   const other = mode === 'move' ? markNear(props, under) : undefined
+  const finger = isFinger(e, props) ? fingerAt(e, k) : undefined
   return {
     pointers: new Map([[e.pointerId, start]]),
     start,
     from: point,
     to: point,
-    grab: other ?? (onOwn ? own : undefined),
+    grab: other ?? (onOwn && !(finger && isBeside(props, own, under)) ? own : undefined),
     corner: mode === 'delete' ? point : undefined,
     // a second finger of the page, the first beside the photo
     moved: !e.isPrimary,
     held: false,
-    finger: isFinger(e, props) ? fingerAt(e, k) : undefined,
+    finger,
   }
 }
 
@@ -721,6 +731,11 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
   const frame = framed(photo, fills ? { width, height } : undefined)
   const { left, top } = frame
   const onPhoto = (p: PhotoPoint) => onPhotoArea(moved(p, -left, -top), photo)
+  /** Beside the photo there is nothing to mark. */
+  const markable = (p: PhotoPoint) => {
+    const at = onPhoto(p)
+    return at.x === p.x - left && at.y === p.y - top ? at : undefined
+  }
   // inside, every point counts from the corner of the frame
   return (
     <InFrame
@@ -730,11 +745,11 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
       coarse={coarse}
       ring={coarse && width > 0 ? ringR / width : 0}
       marks={props.marks.map((m) => ({ ...m, ...moved(m, left, top) }))}
-      onSelect={(id, beside) => props.onSelect(id, beside && onPhoto(beside))}
+      beside={props.beside && moved(props.beside, left, top)}
+      onSelect={(id, beside) => props.onSelect(id, beside && markable(beside))}
       onPlace={(p) => {
-        const at = onPhoto(p)
-        // beside the photo there is nothing to mark
-        if (at.x === p.x - left && at.y === p.y - top) props.onPlace(at)
+        const at = markable(p)
+        if (at) props.onPlace(at)
       }}
       onMove={(id, p, ...byKey) => props.onMove(id, onPhoto(p), ...byKey)}
     />
