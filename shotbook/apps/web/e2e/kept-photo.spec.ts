@@ -89,7 +89,7 @@ async function shootPhoto(page: Page, file?: PhotoFile): Promise<void> {
 async function shootCoin(page: Page): Promise<void> {
   await choosePhoto(page, await coinPhoto())
   await tap(page, onPhoto({ x: 0, y: 65 }))
-  const aim = page.getByRole('button', { name: 'Set aim', exact: true })
+  const aim = page.getByRole('button', { name: 'Set aim point', exact: true })
   if (await aim.isVisible()) {
     await aim.click()
     await tap(page, { x: 0.5, y: 0.5 })

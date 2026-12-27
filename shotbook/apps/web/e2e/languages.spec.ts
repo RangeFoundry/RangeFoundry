@@ -514,6 +514,8 @@ async function suggestions(walk: Walk): Promise<void> {
   await page
     .getByRole('main')
     .getByRole('button', { name: `${t('setup.distance')} ` })
+    // that of the photo saved before is suggested, with a button to confirm it
+    .first()
     .click()
   // the choice can lie where the button was: a click right after it counts as the second of a double tap
   await readQuestion(page)

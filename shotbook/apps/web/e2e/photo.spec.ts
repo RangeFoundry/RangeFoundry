@@ -787,7 +787,7 @@ test('setting the aim point moves no hole, by tap or by keyboard', async ({ page
   const before = await places()
   // what to do with a mark stands in the place of the tools
   await page.getByRole('button', { name: 'Done', exact: true }).click()
-  await page.getByRole('button', { name: 'Set aim', exact: true }).click()
+  await page.getByRole('button', { name: 'Set aim point', exact: true }).click()
   await expect(chosen).toHaveCount(0)
   // shown for the keyboard only
   await page.getByRole('button', { name: 'Place aim' }).press('Enter')
