@@ -55,8 +55,11 @@ export interface PhotoState {
   hole: number | undefined
   /** Types a size for the group's cartridge, or takes that for `cartridgeId` back; without one its bullet counts. */
   setHole: (m: number | undefined, cartridgeId?: string) => void
-  /** The shots on the target: typed, else what the sessions say. */
+  /** The shots on the target, once the user gave their number. */
   shots: number | undefined
+  /** What the sessions say of that number. */
+  suggestedShots: number | undefined
+  /** Fills the marks of the search up at once. */
   setShots: (n: number | undefined) => void
   /** Opens a photo in place of the one before, with nothing of its marks and scale; one that does not open leaves that one. `shotsOn`: the group's shots as they lie on it, to be measured again. */
   open: (file: File, shotsOn?: ShotsOn) => Promise<void>
@@ -180,24 +183,18 @@ function useOpenedPhoto(): [PhotoState['photo'], (opened: OpenedPhoto) => void] 
   return [photo, (opened) => setPhoto({ ...opened, src: URL.createObjectURL(opened.picture) })]
 }
 
-/** The number of shots on the target: what the sessions said at the last search, unless the user typed one or emptied the field. */
+/** The number of shots on the target as the user gave it, and what the sessions said at the last search, to suggest. */
 function useShots() {
-  const [stated, setStated] = useState<number>()
+  const [suggestedShots, suggest] = useState<number>()
   // another photo of the group keeps it: the shots on the target are the same
-  const [typed, setTyped] = useState<{ n: number | undefined }>()
-  // for the search of a new photo, which starts before the next render
-  const now = useRef(typed)
-  const type = (next: typeof typed) => {
-    now.current = next
-    setTyped(next)
+  const [shots, setShots] = useState<number>()
+  // for a search that ends after a change of it
+  const now = useRef(shots)
+  const set = (n: number | undefined) => {
+    now.current = n
+    setShots(n)
   }
-  const field = { shots: typed ? typed.n : stated, setShots: (n: number | undefined) => type({ n }) }
-  /** Takes what the sessions say now, and gives the number to search with. */
-  const update = (said: number | undefined) => {
-    setStated(said)
-    return now.current ? now.current.n : said
-  }
-  return { field, update }
+  return { shots, set, now, suggestedShots, suggest }
 }
 
 /** A guess the user has said yes to is like one the photo shows clearly. */
@@ -220,7 +217,7 @@ function useAccepted(found: PhotoScale | undefined, group: Group) {
   }
 }
 
-/** What was found on the photo or set by the user, which goes with it except for the typed number of shots. */
+/** What was found on the photo or set by the user, which goes with it except for the number of shots. */
 function useFindings(group: Group) {
   const [noCartridges, setNoCartridges] = useState(false)
   const [found, setFound] = useState<Detection>()
@@ -253,6 +250,14 @@ function useFindings(group: Group) {
     setByHand,
     ofScale: { byHand, setByHand, acceptScale, isGuess: scale !== undefined && isGuess(scale) },
     count,
+    shotCount: {
+      shots: count.shots,
+      suggestedShots: count.suggestedShots,
+      setShots: (shots: number | undefined) => {
+        count.set(shots)
+        if (found) edit({ do: 'fill', shots, missed: found.missed })
+      },
+    },
     forget,
   }
 }
@@ -311,7 +316,8 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
       const nothing = foundNothing(result.scale)
       // a search that ends while the user sets the scale leaves them there
       setByHand((on) => nothing || (on && !byUser))
-      edit({ do: 'found', ...result, shots: count.update(shots), aim: nextAim, stay: isNewFace(byUser, choice) })
+      count.suggest(shots)
+      edit({ do: 'found', ...result, shots: count.now.current, aim: nextAim, stay: isNewFace(byUser, choice) })
     } catch (e) {
       if (run !== searches.current) return
       setError(t('photo.searchFailed', { error: textOf(e, t) }))
@@ -357,7 +363,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
     ...findings.ofScale,
     hole: typedHole ?? bulletOf(cartridge),
     setHole: (m, cartridgeId = ownId) => setTypedHoles((all) => ({ ...all, [cartridgeId]: m })),
-    ...count.field,
+    ...findings.shotCount,
     open,
     search,
     searchAnew: () => searchWith(choice?.by === 'face' ? undefined : choice),

@@ -40,7 +40,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Hay impactos que se tocan.** Pueden compartir una marca o no tener ninguna. Toca {photo.scaleAndHoles}, escribe cuántos disparos hay y toca {photo.searchAgain}. Las marcas que has colocado, movido o confirmado se quedan.',
+    '**Hay impactos que se tocan.** Pueden compartir una marca o no tener ninguna. Toca {photo.howMany} y elige el número. Después toca donde están los otros, también sobre una marca.',
     '**Dos disparos han pasado por el mismo agujero.** Toca la marca de ese agujero y después {photo.markAgain}.',
     '**Shotbook ha elegido el blanco equivocado.** Algunos tienen las mismas zonas en otro tamaño. Toca {setup.face} y después el blanco al que has tirado. Si los disparos ya están guardados, Shotbook pregunta si debe medirlos de nuevo en su foto.',
     '**La primera foto tarda un poco más.** La búsqueda de impactos se carga una vez, unos 0,8 MB: por sí sola, poco después de abrir Shotbook, o con tu primera foto. Después, también puedes usar fotos sin conexión.',
