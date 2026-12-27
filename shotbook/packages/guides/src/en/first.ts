@@ -19,15 +19,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Tap each hole that has no mark.',
-      note: 'Shotbook marks the holes, but it misses some. So go through your shots one by one, with the paper beside you, and add any it missed.',
-      pictures: [{ name: 'missed' }],
+      text: 'Below the photo, tap each picture that shows no hole.',
+      note: 'Shotbook is not sure about these marks, so they do not count yet. Then tap the button with the answer, such as {photo.isHole}, until no pictures are left. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Is a mark dashed? Tap it and decide.',
-      note: 'Shotbook is not sure about this one, so it does not count yet. Tap {photo.isHole} or {photo.deleteMark}.',
+      text: 'Tap each hole that has no mark.',
+      note: 'Shotbook marks the holes, but it misses some. So go through your shots one by one, with the paper beside you, and add any it missed.',
       see: 'as many marks as you fired shots.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Check the {setup.face} at the top.',
@@ -35,8 +35,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tap {photo.addShots 5}.',
-      note: 'Your button shows your own number. If Shotbook asks about the target face or the scale, check it and say yes.',
+      text: 'Tap {photo.right 5} or {photo.addShots 5}.',
+      note: 'Your button shows your own number. If Shotbook asks about the target face or the scale, check it and say yes. Above it stands what is confirmed with the shots. Is something wrong there? Tap {photo.changeValues}.',
       see: 'your group, with a number beside each shot.',
       pictures: [{ name: 'save' }],
     },
@@ -54,7 +54,7 @@ export const first: Guide = {
     ],
   },
   trouble: [
-    '**There is a mark, but no hole.** Choose {delete}, then tap the mark.',
+    '**There is a mark, but no hole.** Tap the mark, then {photo.deleteMark}.',
     '**No target face was found.** Tap {setup.face}, choose yours and tap {scale.fitFace}.',
     '**Your target face does not fit, or is not in the list.** Use {scale.twoPoints}: tap both ends of a distance you know, such as an edge of the paper, then your point of aim. Type the distance and tap {scale.use}.',
     '**You have no photo.** Tap {sessions.withoutPhoto}, then the place of each shot. On a phone with sessions, you find {sessions.withoutPhoto} in the ⋮ menu.',

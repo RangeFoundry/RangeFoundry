@@ -19,15 +19,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Stuknij każdą przestrzelinę, która nie ma znaku.',
-      note: 'Shotbook zaznacza przestrzeliny, ale niektóre pomija. Połóż więc papier obok, przejrzyj swoje strzały jeden po drugim i dodaj te, których brakuje.',
-      pictures: [{ name: 'missed' }],
+      text: 'Pod zdjęciem stuknij każdy obrazek, na którym nie ma przestrzeliny.',
+      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Potem stuknij przycisk z odpowiedzią, na przykład {photo.isHole}, aż nie będzie już obrazków. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Jakiś znak ma przerywaną linię? Stuknij go i zdecyduj.',
-      note: 'Tego Shotbook nie jest pewien, więc znak jeszcze się nie liczy. Stuknij {photo.isHole} lub {photo.deleteMark}.',
+      text: 'Stuknij każdą przestrzelinę, która nie ma znaku.',
+      note: 'Shotbook zaznacza przestrzeliny, ale niektóre pomija. Połóż więc papier obok, przejrzyj swoje strzały jeden po drugim i dodaj te, których brakuje.',
       see: 'tyle znaków, ile było strzałów.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Sprawdź na górze, co widać przy {setup.face}.',
@@ -35,8 +35,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Stuknij {photo.addShots 5}.',
-      note: 'Na przycisku zobaczysz swoją liczbę strzałów. Jeśli Shotbook zapyta o tarczę lub skalę, sprawdź je i potwierdź.',
+      text: 'Stuknij {photo.right 5} lub {photo.addShots 5}.',
+      note: 'Na przycisku zobaczysz swoją liczbę strzałów. Jeśli Shotbook zapyta o tarczę lub skalę, sprawdź je i potwierdź. Nad nim widać, co zostanie potwierdzone razem ze strzałami. Coś się nie zgadza? Stuknij {photo.changeValues}.',
       see: 'swoją grupę z numerem przy każdym strzale.',
       pictures: [{ name: 'save' }],
     },
@@ -54,7 +54,7 @@ export const first: Guide = {
     ],
   },
   trouble: [
-    '**Jest znak, ale nie ma przestrzeliny.** Wybierz {delete}, a potem stuknij znak.',
+    '**Jest znak, ale nie ma przestrzeliny.** Stuknij znak, a potem {photo.deleteMark}.',
     '**Nie znaleziono tarczy.** Stuknij {setup.face}, wybierz swoją i stuknij {scale.fitFace}.',
     '**Twoja tarcza nie pasuje albo nie ma jej na liście.** Użyj {scale.twoPoints}: stuknij oba końce odległości, którą znasz, na przykład krawędzi papieru, a potem swój punkt celowania. Wpisz odległość i stuknij {scale.use}.',
     '**Nie masz zdjęcia.** Stuknij {sessions.withoutPhoto}, a potem miejsce każdego strzału. Jeśli masz już treningi, w telefonie znajdziesz {sessions.withoutPhoto} w menu ⋮.',

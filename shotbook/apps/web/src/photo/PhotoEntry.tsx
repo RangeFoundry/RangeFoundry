@@ -308,7 +308,8 @@ function useSavingOnTheWay(p: PhotoState, toSave: ToSave, onCancel: () => void) 
     saveAnd: (goOn: (() => void) | undefined, isEnd: boolean) => {
       next.current = goOn
       ends.current = isEnd
-      saving.ask()
+      // the question before did not show the values
+      saving.ask(true)
     },
   }
 }

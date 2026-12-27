@@ -62,8 +62,8 @@ export type MarkEdit =
   | { do: 'move'; id: string; to: Point; byKey?: boolean | undefined }
   | { do: 'aim'; to: Point; byKey?: boolean | undefined }
   | { do: 'delete'; ids: readonly string[] }
-  /** The user says these are holes. */
-  | { do: 'keep'; ids: readonly string[] }
+  /** The user says these are holes, and those `gone` are none. */
+  | { do: 'keep'; ids: readonly string[]; gone?: readonly string[] }
   /** One more shot missed the paper, or one less. */
   | { do: 'miss'; by: 1 | -1 }
   /**
@@ -153,8 +153,16 @@ function merged(
   }
 }
 
+/** The marks that `edit` deletes. */
+const goneWith = (edit: StepEdit): readonly string[] => {
+  if (edit.do === 'delete') return edit.ids
+  return (edit.do === 'keep' && edit.gone) || []
+}
+
 function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>): readonly HoleMark[] {
-  const { marks, lastId } = state
+  const { lastId } = state
+  const gone = goneWith(edit)
+  const marks = gone.length === 0 ? state.marks : state.marks.filter((m) => !gone.includes(m.id))
   switch (edit.do) {
     case 'place':
       return [
@@ -164,7 +172,6 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
     case 'move':
       return marks.map((m) => (m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand' } : m))
     case 'delete':
-      return marks.filter((m) => !edit.ids.includes(m.id))
     case 'aim':
     case 'miss':
       return marks
@@ -245,7 +252,7 @@ export function markReducer(state: Marking, edit: MarkEdit): Marking {
   if (edit.do === 'found') return searched(state, edit)
   if (edit.do === 'fill') return filled(state, edit)
   const { marks, beside } = after(state, edit)
-  const gone = edit.do === 'delete' ? state.marks.filter((m) => edit.ids.includes(m.id)) : []
+  const gone = state.marks.filter((m) => goneWith(edit).includes(m.id))
   return {
     ...state,
     marks,

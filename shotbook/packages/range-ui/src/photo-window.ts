@@ -123,6 +123,8 @@ export const inBox = (items: readonly PhotoPoint[], { from, to }: DragBox): numb
 export interface PhotoFrame extends PhotoSize {
   left: number
   top: number
+  /** The share of the height that the buttons cover at the lower edge. */
+  covered: number
 }
 
 /** What the buttons on the photo cover at its lower edge, screen px. */
@@ -130,21 +132,23 @@ const buttons = 60
 
 /** The frame of `photo` for `area` (screen px); the photo itself while the area has no size. */
 export function framed(photo: PhotoSize, area?: PhotoSize): PhotoFrame {
-  if (!area || !(area.width > 0 && area.height > 0)) return { ...photo, left: 0, top: 0 }
+  if (!area || !(area.width > 0 && area.height > 0)) return { ...photo, left: 0, top: 0, covered: 0 }
   const shape = area.width / area.height
   const width = Math.max(photo.width, photo.height * shape * (area.height / Math.max(area.height - buttons, 1)))
   const height = width / shape
-  return { width, height, left: (width - photo.width) / 2, top: 0 }
+  return { width, height, left: (width - photo.width) / 2, top: 0, covered: Math.min(buttons / area.height, 0.5) }
 }
 
 /** The view `w` wide with `middle` in its middle, as far as the edges allow. */
 export const centred = (middle: PhotoPoint, w: number, size: PhotoSize): PhotoWindow =>
   kept({ x: middle.x - w / 2, y: middle.y - (w * size.height) / size.width / 2, w }, size)
 
-/** The view that shows all `points` with a twentieth of their extent free on each side. */
-export function around(points: readonly PhotoPoint[], size: PhotoSize): PhotoWindow {
+/** The view that shows all `points` with a twentieth of their extent free on each side, clear of the buttons. */
+export function around(points: readonly PhotoPoint[], size: PhotoFrame): PhotoWindow {
   const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)]
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const w = 1.1 * Math.max(right - left, ((bottom - top) * size.width) / size.height)
-  return centred({ x: (left + right) / 2, y: (top + bottom) / 2 }, w, size)
+  const shape = size.width / size.height
+  const w = 1.1 * Math.max(right - left, ((bottom - top) * shape) / (1 - size.covered))
+  const under = (size.covered * w) / shape / 2
+  return centred({ x: (left + right) / 2, y: (top + bottom) / 2 + under }, w, size)
 }

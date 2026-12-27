@@ -6,6 +6,7 @@ import {
   counted,
   isCorrected,
   isGuess,
+  isOffRings,
   isStep,
   type MarkEdit,
   markReducer,
@@ -513,4 +514,31 @@ describe('the shots of a photo', () => {
     // not over one the user said
     expect(withPhotoShots({ ...group, faceId: 'mine' }, added)).not.toHaveProperty('suggestedFaceId')
   })
+})
+
+it('takes the answer on several marks as one step: the holes are kept, the others are not found again', () => {
+  const unsure = [10, 50, 90].map((x) => ({ x, y: 50, d: 8, confidence: 0.4, sure: false }))
+  const start = run({ do: 'found', marks: unsure })
+  const [a = '', b = '', c = ''] = start.marks.map((m) => m.id)
+  const said = markReducer(start, { do: 'keep', ids: [a], gone: [b] })
+  expect(said.marks.map((m) => [m.id, m.look === 'unsure'])).toEqual([
+    [a, false],
+    [c, true],
+  ])
+  expect(markReducer(said, { do: 'found', marks: unsure }).marks.map((m) => m.x)).toEqual([10, 90])
+  expect(markReducer(said, { do: 'undo' }).marks).toEqual(start.marks)
+})
+
+it('takes a hole for one off the rings only where it touches none', () => {
+  const ring = Array.from({ length: 72 }, (_, i) => {
+    const angle = (i * Math.PI) / 36
+    return { x: 100 + 50 * Math.cos(angle), y: 100 + 50 * Math.sin(angle) }
+  })
+  const isOff = (x: number, outlines = [ring]) => isOffRings({ x, y: 100, d: 10 }, { outlines })
+  expect([100, 140, 154, 156, 200].map((x) => isOff(x))).toEqual([false, false, false, true, true])
+  expect(isOff(200, [])).toBe(false)
+  // seen from the side: the way to its middle is not the shortest one to it
+  const oblique = ring.map(({ x, y }) => ({ x: 2 * x, y: y + 100 }))
+  const isOffOblique = (y: number) => isOffRings({ x: 275, y, d: 10 }, { outlines: [oblique] })
+  expect([238, 240].map(isOffOblique)).toEqual([false, true])
 })

@@ -19,15 +19,15 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Tocca ogni foro che non ha un segno.',
-      note: 'Shotbook segna i fori, ma qualcuno gli sfugge. Tieni quindi la carta accanto a te, ripassa i tuoi colpi uno per uno e aggiungi quelli che mancano.',
-      pictures: [{ name: 'missed' }],
+      text: 'Sotto la foto, tocca ogni immagine che non mostra un foro.',
+      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Poi tocca il pulsante con la risposta, per esempio {photo.isHole}, finché non restano più immagini. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
+      pictures: [{ name: 'unsure' }],
     },
     {
-      text: 'Un segno è tratteggiato? Toccalo e decidi.',
-      note: 'Qui Shotbook non è sicuro, quindi il segno non conta ancora. Tocca {photo.isHole} o {photo.deleteMark}.',
+      text: 'Tocca ogni foro che non ha un segno.',
+      note: 'Shotbook segna i fori, ma qualcuno gli sfugge. Tieni quindi la carta accanto a te, ripassa i tuoi colpi uno per uno e aggiungi quelli che mancano.',
       see: 'tanti segni quanti colpi hai sparato.',
-      pictures: [{ name: 'unsure' }],
+      pictures: [{ name: 'missed' }],
     },
     {
       text: 'Controlla il {setup.face} in alto.',
@@ -35,8 +35,8 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tocca {photo.addShots 5}.',
-      note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Se Shotbook chiede del bersaglio o della scala, controlla e rispondi di sì.',
+      text: 'Tocca {photo.right 5} o {photo.addShots 5}.',
+      note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Se Shotbook chiede del bersaglio o della scala, controlla e rispondi di sì. Sopra trovi che cosa viene confermato insieme ai colpi. Qualcosa non va? Tocca {photo.changeValues}.',
       see: 'la tua rosata, con un numero accanto a ogni colpo.',
       pictures: [{ name: 'save' }],
     },
@@ -54,7 +54,7 @@ export const first: Guide = {
     ],
   },
   trouble: [
-    '**C’è un segno, ma nessun foro.** Scegli {delete}, poi tocca il segno.',
+    '**C’è un segno, ma nessun foro.** Tocca il segno, poi {photo.deleteMark}.',
     '**Non è stato trovato nessun bersaglio.** Tocca {setup.face}, scegli il tuo e tocca {scale.fitFace}.',
     '**Il tuo bersaglio non si adatta, o non è nell’elenco.** Usa {scale.twoPoints}: tocca i due estremi di una distanza che conosci, per esempio un bordo del foglio, poi il tuo punto mirato. Scrivi la distanza e tocca {scale.use}.',
     '**Non hai una foto.** Tocca {sessions.withoutPhoto}, poi il punto di ogni colpo. Sul telefono, se hai già delle sessioni, trovi {sessions.withoutPhoto} nel menu ⋮.',

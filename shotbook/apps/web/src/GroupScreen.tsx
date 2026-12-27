@@ -44,7 +44,7 @@ import { useDisciplines, useTargetFaces } from './catalog.ts'
 import { usePicked } from './EntryList.tsx'
 import { AfterExample, ExampleTop } from './ExampleParts.tsx'
 import { useAgain, useFaceChange } from './face-change.tsx'
-import { focusTitle } from './focus-title.ts'
+import { focusSetup, focusTitle } from './focus-title.ts'
 import { GroupHead } from './GroupHead.tsx'
 import { GroupNav } from './GroupNav.tsx'
 import { GroupSetup } from './GroupSetup.tsx'
@@ -58,7 +58,7 @@ import { useOverlays } from './overlays.ts'
 import { dated, useStartPhoto } from './PhotoWays.tsx'
 import type { SavedShots } from './photo/AddShots.tsx'
 import type { MarksNow } from './photo/CheckPhoto.tsx'
-import { type Seen, usePhotoSuggestions, withPhotoGaps } from './photo-suggestions.ts'
+import { type Seen, usePhotoSuggestions, withConfirmed, withPhotoGaps } from './photo-suggestions.ts'
 import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
 import { usePrint } from './print.tsx'
 import { PlaceAndWeather } from './SessionDetails.tsx'
@@ -136,12 +136,6 @@ function useSelected(shots: readonly Shot[]) {
   const select = (i: number | undefined) =>
     setPicked(i === undefined ? undefined : { shot: shots[i], index: i, of: shots.length })
   return [index < 0 ? undefined : index, select] as const
-}
-
-/** Puts the focus on the value `key` of the setup, or on the one row a phone has for all of them. */
-function focusSetup(key: SetupKey, options: FocusOptions): void {
-  const row = document.getElementById('setup-row') ?? document.getElementById(`setup-${key}`)
-  row?.focus(options)
 }
 
 /** Confirms the suggested value `key`; the button goes with it, so the focus moves to what is set now. */
@@ -367,11 +361,11 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
   const { file } = useBook()
   const disciplines = useDisciplines()
   const hasStages = useStages()(session, group) !== undefined
-  return ({ same = {}, bullet, ...added }: SavedShots, toShare?: Offer, ends = false) => {
+  return ({ confirmed = {}, bullet, ...added }: SavedShots, toShare?: Offer, ends = false) => {
     const after = (g: Group) =>
       withPhotoGaps(
         { file, session, disciplines, hasStages },
-        withGroupSetup(withPhotoShots(g, added), same),
+        withConfirmed(withPhotoShots(g, added), confirmed),
         suggest.suggested,
       )
     const n = added.shots.length + Math.max(0, added.misses ?? 0)

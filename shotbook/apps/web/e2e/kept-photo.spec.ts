@@ -31,17 +31,8 @@ import {
   startSession,
   velocitiesRow,
 } from './app.ts'
-import { addMarked, searching, tap } from './photo-screen.ts'
-import {
-  airRiflePhoto,
-  coinPhoto,
-  facePhoto,
-  lightCentrePhoto,
-  onPhoto,
-  type PhotoFile,
-  pistolPhoto,
-  tiltedPhoto,
-} from './photos.ts'
+import { addMarked, answerAll, pressAdd, searching, tap } from './photo-screen.ts'
+import { coinPhoto, facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, pistolPhoto, tiltedPhoto } from './photos.ts'
 
 const label = (page: Page, name: string) =>
   page.locator('label').filter({ hasText: new RegExp(`^${name}$`), visible: true })
@@ -89,7 +80,7 @@ async function shootPhoto(page: Page, file?: PhotoFile): Promise<void> {
 async function shootCoin(page: Page): Promise<void> {
   await choosePhoto(page, await coinPhoto())
   await tap(page, onPhoto({ x: 0, y: 65 }))
-  const aim = page.getByRole('button', { name: 'Set aim', exact: true })
+  const aim = page.getByRole('button', { name: 'Set aim point', exact: true })
   if (await aim.isVisible()) {
     await aim.click()
     await tap(page, { x: 0.5, y: 0.5 })
@@ -337,7 +328,7 @@ test('each shot of the list shows its own place on the photo, also once it moved
 
   await goToGroup(page, 'Group 2')
   await choosePhoto(page, await lightCentrePhoto())
-  await page.getByRole('button', { name: /^All \d are holes$/ }).click()
+  await answerAll(page)
   await page.getByRole('button', { name: 'The scale is right' }).click()
   await page.getByRole('button', { name: /^Replace with 9 shots$/ }).click()
   await page.getByRole('button', { name: 'Show all 9' }).click()
@@ -818,7 +809,7 @@ test('leaving right after Add on the photo screen keeps the new group and its ph
   await expect(view).toBeVisible({ timeout: 30_000 })
   await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await tap(page, onPhoto({ x: 0, y: 65 }))
-  await page.getByRole('button', { name: /^Save \d+ shots?$/ }).click()
+  await pressAdd(page)
   await leaveAtOnce(page, /^Yes, save \d+ shots?$/, 1)
   await expect(page.getByText(onePhoto)).toBeVisible()
   await page.goBack()
@@ -826,11 +817,11 @@ test('leaving right after Add on the photo screen keeps the new group and its ph
   await expect(picture(page)).toBeVisible()
 })
 
-test('a kept photo and the face it shows stay a suggestion, also after Replace, Undo and Redo', async ({
+test('the face of a photo saved with marks unchecked stays a suggestion, one saved with it in view is set, also after Undo and Redo', async ({
   page,
 }, info) => {
   const path = info.outputPath('new.shotbook.json')
-  const group = { id: 'g', name: 'Group 1', aim: { x: 0, y: 0 }, shots: [], cartridgeId: '223-rem', distance: 50 }
+  const group = { id: 'g', name: 'Group 1', aim: { x: 0, y: 0 }, shots: [] }
   const sessions = [{ id: 's', date: '2026-11-14', groups: [group] }]
   writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 4, sessions }))
   await start(page)
@@ -845,27 +836,31 @@ test('a kept photo and the face it shows stay a suggestion, also after Replace, 
     await expect(page.getByRole('button', { name: 'Confirm target', exact: true })).toBeVisible()
     await expect(picture(page)).toBeVisible()
   }
-  const shoot = async (file: PhotoFile) => {
-    await choosePhoto(page, file)
-    await tap(page, { x: 0.5, y: 0.5 })
-    await addMarked(page)
+  const isSet = async (name: RegExp) => {
+    await openSetup(page)
+    await expect(face).toHaveText(name)
+    await expect(face).not.toHaveText(/not set yet/)
+    await closeSetup(page)
+    await expect(picture(page)).toBeVisible()
   }
-  // the app is sure of both faces, so that it asks nothing
-  await shoot(await airRiflePhoto())
-  await suggests(/10m Air Rifle/)
-  await shoot(await pistolPhoto())
+  // the app is sure of the face, so that it asks nothing
+  await choosePhoto(page, await pistolPhoto())
+  await page.getByRole('button', { name: /^Save \d+, \d+\sunchecked$/ }).click()
   await suggests(/10m Air Pistol/)
+  await choosePhoto(page, await pistolPhoto())
+  await answerAll(page)
+  await addMarked(page)
+  await isSet(/10m Air Pistol/)
   await step(page, 'Undo').click()
-  await suggests(/10m Air Rifle/)
-  await step(page, 'Redo').click()
   await suggests(/10m Air Pistol/)
+  await step(page, 'Redo').click()
+  await isSet(/10m Air Pistol/)
   await settled(page)
   await page.reload()
-  await suggests(/10m Air Pistol/)
+  await isSet(/10m Air Pistol/)
   await goTo(page, 'Sessions')
   const [saved] = JSON.parse(await saveFile(page)).sessions[0].groups
-  expect(saved.suggestedFaceId).toBe('issf-10m-air-pistol')
-  expect(saved).not.toHaveProperty('faceId')
+  expect(saved.faceId).toBe('issf-10m-air-pistol')
 })
 
 test.describe('when a screen breaks', () => {

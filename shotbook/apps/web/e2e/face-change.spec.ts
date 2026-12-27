@@ -14,7 +14,7 @@ import {
   saveFile,
   start,
 } from './app.ts'
-import { add, addMarked, expectAxe, openFaces, openPhoto, photo, pick, searched } from './photo-screen.ts'
+import { addMarked, expectAxe, openFaces, openPhoto, photo, pick, pressAdd, searched } from './photo-screen.ts'
 import { coinPhoto, drawnHoles, facePhoto } from './photos.ts'
 
 const question = (page: Page) => page.getByRole('dialog', { name: 'Measure the shots again?' })
@@ -134,7 +134,7 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   await readQuestion(page)
   await question(page).getByRole('button', { name: 'Measure again on the photo' }).click()
   await searched(page)
-  await add(page).click()
+  await pressAdd(page)
   await expect(photo(page)).toHaveCount(0)
   const after = await saved(page)
   expect(after.face).toBe('issf-50m-rifle')

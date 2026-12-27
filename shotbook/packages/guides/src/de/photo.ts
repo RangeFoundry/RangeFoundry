@@ -29,22 +29,22 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Tippe im Modus {mode.add} auf jedes Loch, das keine Markierung hat.',
+      text: 'Tippe unter dem Foto auf jedes Bild, das kein Schussloch zeigt.',
+      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Tippe dann auf den Knopf mit der Antwort, zum Beispiel {photo.isHole}, bis keine Bilder mehr da sind. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
+      pictures: [{ name: 'unsure' }],
+    },
+    {
+      text: 'Tippe auf jedes Loch, das keine Markierung hat.',
       note: 'Shotbook markiert die Löcher, übersieht aber manche, auch auf guten Fotos. Geh deine Schüsse also einzeln durch. Lass den Finger auf einem Loch liegen, dann siehst du es größer und setzt eine neue Markierung, auch dicht neben einer anderen.',
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Ist eine Markierung gestrichelt? Tippe darauf und entscheide.',
-      note: 'Hier ist sich Shotbook nicht sicher, deshalb zählt die Markierung noch nicht. Tippe auf {photo.isHole} oder {photo.deleteMark}.',
-      pictures: [{ name: 'unsure' }],
-    },
-    {
-      text: 'Zähl noch einmal nach und tippe dann auf {photo.addShots 5}.',
+      text: 'Zähl noch einmal nach und tippe dann auf {photo.right 5} oder {photo.addShots 5}.',
       see: 'deine Schüsse auf deinem Foto.',
     },
   ],
   trouble: [
-    '**Löcher berühren sich.** Dann haben sie manchmal nur eine gemeinsame Markierung oder gar keine. Tippe auf {photo.howMany} und wähle die Zahl. Tippe dann dorthin, wo die anderen sind, auch auf eine Markierung. Viele Schüsse in einem ausgerissenen Loch kann Shotbook nicht unterscheiden: Fotografiere zwischen den Serien oder nimm eine neue Scheibe.',
+    '**Löcher berühren sich.** Dann haben sie manchmal nur eine gemeinsame Markierung oder gar keine. Wähle unter dem Foto die Zahl deiner Schüsse. Tippe dann dorthin, wo die anderen sind. Ist dort schon eine Markierung, tippe auf {photo.markAgain}. Viele Schüsse in einem ausgerissenen Loch kann Shotbook nicht unterscheiden: Fotografiere zwischen den Serien oder nimm eine neue Scheibe.',
     '**Zwei Schüsse gingen durch ein Loch.** Tippe auf die Markierung dieses Lochs, dann auf {photo.markAgain}.',
     '**Shotbook hat die falsche Scheibe gewählt.** Manche haben die gleichen Ringe in einer anderen Größe. Tippe auf {setup.face}, dann auf deine. Sind die Schüsse schon gespeichert, fragt Shotbook, ob es sie auf dem Foto neu messen soll.',
     '**Das erste Foto dauert etwas länger.** Die Lochsuche wird einmal geladen, etwa 0,8 MB: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto. Danach gehen Fotos auch offline.',

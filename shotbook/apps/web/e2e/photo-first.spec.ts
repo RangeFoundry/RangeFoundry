@@ -22,27 +22,22 @@ import {
 import {
   add,
   addMarked,
+  answerAll,
   discard as cancel,
   expectAxe,
   expectScale,
   leaving,
   pick,
+  press,
+  pressAdd,
   scaleRow,
   searched,
   searching,
+  setScaleByHand,
   setupFace,
   tap,
 } from './photo-screen.ts'
-import {
-  drawnHoles,
-  facePhoto,
-  lightCentrePhoto,
-  movingPhoto,
-  onPhoto,
-  type PhotoFile,
-  pistolPhoto,
-  plainPhoto,
-} from './photos.ts'
+import { facePhoto, lightCentrePhoto, movingPhoto, type PhotoFile, pistolPhoto, plainPhoto } from './photos.ts'
 
 const isPhone = (info: TestInfo) => info.project.name === 'phone'
 const choosePhoto = (page: Page) => page.getByRole('button', { name: 'Choose photo' })
@@ -137,8 +132,6 @@ async function takePhoto(page: Page, info: TestInfo, first = true): Promise<void
 }
 
 /** Marks the first hole by a tap. */
-const tapHole = (page: Page) => tap(page, onPhoto(drawnHoles[0]))
-
 /** The sessions as the app saves them. */
 const saved = async (page: Page) => JSON.parse(await saveFile(page)).sessions
 
@@ -178,13 +171,11 @@ test('the first photo on a fresh install makes a session of today with the group
   await takePhoto(page, info)
   await expectAxe(page, 'the first photo')
   await page.screenshot({ path: info.outputPath('photo.png') })
-  // without a bullet size the drawn holes are not found, and the face is a guess
-  await tapHole(page)
   await addMarked(page)
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
   await expect(added(page)).toBeVisible()
   await expect(page.getByRole('group', { name: /^Target:/ })).toBeVisible()
-  expect(await taps(page)).toBe(isPhone(info) ? 6 : 4)
+  expect(await taps(page)).toBe(isPhone(info) ? 5 : 3)
   await expect(page.getByText(/^Score/).first()).toBeVisible()
   await page.screenshot({ path: info.outputPath('group.png') })
   // the notice only says it: an Undo of the photo would take the group with it
@@ -237,7 +228,7 @@ test('a photo started from an older session goes into it, and Cancel leads back 
   await takePhoto(page, info, false)
   await confirmFace(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await back(page, 'All').click()
   await expect(session).toBeVisible()
@@ -273,7 +264,7 @@ test('on a day with a session the photo goes into it as a new, scored group, whi
     await expect(setup(page, 'Target face')).toContainText('50m Rifle Target')
     await expect(useAll(page)).toHaveCount(0)
   })
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   // on a phone the setup is opened and closed twice
   expect(await taps(page)).toBe(isPhone(info) ? 8 : 3)
@@ -316,7 +307,6 @@ test('nothing is taken from the last group without a yes, and Cancel saves nothi
 
   await takePhoto(page, info, false)
   // not confirmed: the shots are added all the same; the yes is to the face
-  await tapHole(page)
   await addMarked(page)
   await expect(added(page)).toBeVisible()
   await openSetup(page)
@@ -348,7 +338,8 @@ test('a new group beside one from a photo gets suggestions from the groups befor
     await page.getByRole('button', { name: '300 m', exact: true }).click()
   })
   await expect(searching(page)).toBeHidden({ timeout: 90_000 })
-  await tapHole(page)
+  await expect(page.locator('.photo-check-values')).toContainText('300 m')
+  await expect(page.locator('.photo-check-values')).not.toContainText('308')
   await addMarked(page)
   await expect(added(page)).toBeVisible()
   await groupAction(page, 'Add group')
@@ -364,6 +355,7 @@ test('a new group beside one from a photo gets suggestions from the groups befor
   // the other groups and the distance of the session are as they were, and it has the cartridge of the last one, for the next
   expect({ ...session, groups: session.groups.slice(0, old) }).toEqual({ ...before, cartridgeId: '308-win' })
   const [photo, typed] = session.groups.slice(old)
+  // no cartridge stood above the button
   expect(photo).toMatchObject({ distance: 300 })
   expect(photo).not.toHaveProperty('cartridgeId')
   expect(typed).toMatchObject({ cartridgeId: '308-win' })
@@ -387,7 +379,7 @@ test('the photo screen names the session and its setup, and changes both before 
   await expect(face).toContainText('50m Rifle Target')
   const cut = await face.evaluate((e) => [...e.querySelectorAll('*')].map((c) => c.scrollWidth - c.clientWidth))
   expect(Math.max(...cut)).toBeLessThanOrEqual(0)
-  const fit = await page.getByRole('button', { name: 'Fit photo', exact: true }).boundingBox()
+  const fit = await page.getByRole('button', { name: 'Whole target', exact: true }).boundingBox()
   expect(Math.min(fit?.width ?? 0, fit?.height ?? 0)).toBeGreaterThanOrEqual(43.9)
   if (window) await page.setViewportSize(window)
 
@@ -406,7 +398,6 @@ test('the photo screen names the session and its setup, and changes both before 
     await readQuestion(page)
     await page.getByRole('button', { name: '300 m', exact: true }).click()
   })
-  await tapHole(page)
   await addMarked(page)
   await expect(added(page)).toBeVisible()
   await openSetup(page)
@@ -457,8 +448,7 @@ test('nothing of the last group shows before, during or after the search of a ph
     await expect(list).toHaveCount(0)
   })
   // nor in the group once the shots are saved
-  await add(page).click()
-  await page.getByRole('dialog').getByRole('button', { name: /^Yes/ }).click()
+  await addMarked(page)
   await expect(added(page)).toBeVisible()
   await openSetup(page)
   await expect(suggestions(page)).toHaveCount(0)
@@ -630,30 +620,52 @@ test('a photo without a face in place of one with a face to confirm asks for it,
   expect(groups[1]).not.toHaveProperty('suggestedFaceId')
 })
 
-test('the cartridge and the distance of a session are suggested on a photo and once it is saved, its discipline is taken over', async ({
+test('the cartridge and the distance of a session are suggested on a photo and set once it is saved, its discipline is taken over', async ({
   page,
 }, info) => {
   const values = { cartridgeId: '9-mm-luger', distance: 25, disciplineId: 'bdmp-dp-1' }
   await photoIn(page, info, values, await lightCentrePhoto('issf-25m-precision-50m-pistol'))
-  const expectOffered = async () => {
-    await openSetup(page)
-    await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger.*not set yet/)
-    await expect(distance(page)).toHaveText(/25 m.*not set yet/)
-    await expect(setup(page, 'Discipline')).toHaveText(/Dienstpistole 1$/)
-  }
-  await expectOffered()
+  await openSetup(page)
+  await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger.*not set yet/)
+  await expect(distance(page)).toHaveText(/25 m.*not set yet/)
+  await expect(setup(page, 'Discipline')).toHaveText(/Dienstpistole 1$/)
   await closeSetup(page)
+  const written = page.locator('.photo-check-values')
+  await expect(written).toContainText('9 mm Luger · 25 m')
   await page.screenshot({ path: info.outputPath('own.png') })
+  // while the scale is set by hand they are not on the screen, and saving confirms none
+  await expect(add(page)).toHaveText(/^Right, save /)
+  await setScaleByHand(page)
+  await expect(written).toHaveCount(0)
+  await expect(add(page)).toHaveText(/^Save \d+ shots$/)
+  await page.getByRole('button', { name: 'Back to the marks' }).click()
+  if (isPhone(info)) {
+    // hidden under the bar they are not confirmed: the first press brings them into view
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.evaluate(() => scrollTo(0, 0))
+    const isHidden = async () => {
+      const [box, bar] = await Promise.all([written, page.locator('.photo-check-bar')].map((e) => e.boundingBox()))
+      return !box || !bar || box.y + box.height > bar.y
+    }
+    expect(await isHidden()).toBe(true)
+    await page.waitForTimeout(600)
+    await press(page, add(page))
+    await expect.poll(isHidden).toBe(false)
+    await expect(add(page)).toBeVisible()
+    await page.screenshot({ path: info.outputPath('shown.png') })
+  }
   await addMarked(page)
   await expect(added(page)).toBeVisible()
-  await expectOffered()
-  await useAll(page).click()
+  await openSetup(page)
+  await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger$/)
+  await expect(distance(page)).toHaveText(/25 m$/)
+  await expect(suggestions(page)).toHaveCount(0)
   await closeSetup(page)
   await openValues(page)
   await expect(page.getByRole('main').getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
 })
 
-test('one yes takes over the target and the distance of the target before, but not for a photo of another target', async ({
+test('saving confirms the target and the distance written above the button, but not the distance for another target', async ({
   page,
 }, info) => {
   await photoIn(page, info, {}, await facePhoto())
@@ -675,20 +687,22 @@ test('one yes takes over the target and the distance of the target before, but n
       return view && values && Boolean(view.compareDocumentPosition(values) & Node.DOCUMENT_POSITION_FOLLOWING)
     })
     expect(isFirst).toBe(isPhone(info))
-    await add(page).click()
   }
+  const written = page.locator('.photo-check-values')
   await next(await facePhoto())
-  const same = page.getByRole('dialog', { name: 'Same as before: 50m Rifle Target · 50 m?' })
-  await expect(same.getByRole('button', { name: 'Only the target is the same' })).toBeVisible()
-  await readQuestion(page)
-  await same.getByRole('button', { name: /^Yes, / }).click()
+  await expect(written).toContainText('Saving also confirms:50m Rifle Target · 50 m')
+  await expect(written).toContainText('Still open: Cartridge')
+  await expect(add(page)).toHaveText(/^Right, save /)
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await expect(strip(page).getByText(/^Score/)).toBeVisible()
   // nothing to confirm; no cartridge was set for either target
   await expect(strip(page).getByRole('button')).toHaveText(['Choose cartridge'])
 
   await next(await pistolPhoto())
-  await expect(page.getByRole('dialog', { name: /^Same as before/ })).toHaveCount(0)
+  await answerAll(page)
+  await expect(written).toContainText('10m Air Pistol Target')
+  await expect(written).not.toContainText('50 m')
 })
 
 test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({
@@ -705,9 +719,42 @@ test("a session's cartridge that the photo speaks against is not suggested, nor 
       await expect(distance(page)).toHaveText(/50 m.*not set yet/)
     })
   await expectOpen()
+  await expect(page.locator('.photo-check-values')).toContainText(/The holes look larger than .*, about \d+ mm\./)
   await addMarked(page)
   await expect(added(page)).toBeVisible()
-  await expectOpen()
+  // saving set the distance written above its button, and not the cartridge
+  await inSetup(page, async () => {
+    await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)
+    await expect(distance(page)).toHaveText(/50 m$/)
+  })
+})
+
+test('a distance set while the shots are saved stays', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    const Real = Worker
+    window.Worker = class extends Real {
+      // the photo to keep waits for the test
+      override postMessage(data: unknown) {
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage has no target origin
+        const send = () => super.postMessage(data)
+        if (JSON.stringify(data).includes('straighten')) Reflect.set(window, 'send', send)
+        else send()
+      }
+    }
+  })
+  await photoIn(page, info, { distance: 50 }, await facePhoto())
+  await confirmFace(page)
+  await pressAdd(page)
+  await expect.poll(() => page.evaluate(() => Reflect.has(window, 'send'))).toBe(true)
+  await inSetup(page, async () => {
+    await distance(page).click()
+    await readQuestion(page)
+    await page.getByRole('button', { name: '100 m', exact: true }).click()
+    await expect(distance(page)).toHaveText(/100 m$/)
+  })
+  await page.evaluate(() => Reflect.get(window, 'send')())
+  await expect(added(page)).toBeVisible()
+  await inSetup(page, () => expect(distance(page)).toHaveText(/100 m$/))
 })
 
 test('what is set on an earlier group later is not suggested on a saved photo group', async ({ page }, info) => {
@@ -773,7 +820,7 @@ test('what a photo added is said on its group only', async ({ page }, info) => {
   await takePhoto(page, info)
   await confirmFace(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
@@ -786,7 +833,7 @@ test('a second photo in a new group cannot take the group away', async ({ page }
   await takePhoto(page, info)
   await confirmFace(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
-  await add(page).click()
+  await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await newPhoto(page)
   const chooser = page.waitForEvent('filechooser')

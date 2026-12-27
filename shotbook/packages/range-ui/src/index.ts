@@ -38,6 +38,7 @@ export * from './stat-keys.ts'
 export * from './TargetOptions.tsx'
 export {
   hasBulls,
+  ShotCut,
   SubjectMark,
   shotsOutside,
   type TargetMode,

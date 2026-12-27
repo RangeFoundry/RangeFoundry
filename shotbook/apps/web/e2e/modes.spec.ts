@@ -60,6 +60,8 @@ async function within(area: Locator, at: At): Promise<At> {
   return { x: box.x + box.width * at.x, y: box.y + box.height * at.y }
 }
 
+const away = ({ x, y }: At): At => ({ x: x + 50, y: y + 30 })
+
 async function tap(page: Page, at: At): Promise<void> {
   await (isPhone(page) ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y))
 }
@@ -208,39 +210,41 @@ test('a shot deleted in its sheet comes back with Undo and goes again with Redo'
   await expect(rows(page)).toHaveCount(4)
 })
 
-test('marks of a photo are deleted by tap and by box, moved and added before they are saved', async ({
+test('marks of a photo are selected, dragged, deleted and added without a mode, and a tap beside lets go', async ({
   page,
-}, info) => {
+}) => {
   const found = await openPhoto(page)
-  await chooseTool(page, 'Delete')
-  await tap(page, await onScreen(page, onPhoto(drawnHoles[0])))
-  await expect(marks(page)).toHaveCount(found - 1)
+  const undo = page.getByRole('main').getByRole('button', { name: 'Undo', exact: true })
+  const [first] = [marks(page).first()]
+  const place = () => onScreen(page, onPhoto(drawnHoles[0]))
+  // a drag from a mark that is not selected moves the photo, or the page
+  await drag(page, await place(), away(await place()))
+  await expect(undo).toBeDisabled()
+  // a tap at once would be the second of a double tap
+  await page.waitForTimeout(400)
+  await tap(page, await place())
+  const selected = page.locator('.photo-mark[aria-pressed="true"]')
+  await expect(selected).toHaveCount(1)
+  const from = await middle(selected)
+  await drag(page, from, away(from))
+  await expect(undo).toBeEnabled()
   await press(page, 'Undo')
+  await expect(selected).toHaveCount(0)
+  await page.waitForTimeout(400)
+  await tap(page, await place())
+  await expect(selected).toHaveCount(1)
+  // beside every mark: it lets go, and sets none
+  await page.waitForTimeout(400)
+  await tap(page, await onScreen(page, onPhoto({ x: 40, y: 5 })))
+  await expect(selected).toHaveCount(0)
   await expect(marks(page)).toHaveCount(found)
-  await press(page, 'Redo')
-  await expect(marks(page)).toHaveCount(found - 1)
-  await drag(
-    page,
-    await within(photo(page), { x: 0.02, y: 0.02 }),
-    await within(photo(page), { x: 0.98, y: 0.98 }),
-    async () => {
-      await expect(page.locator('[data-delete-box]')).toBeVisible()
-      await page.screenshot({ path: info.outputPath('photo-box.png') })
-    },
-  )
-  await expect(marks(page)).toHaveCount(0)
-  await expectAxe(page, 'photo delete')
-
-  await chooseTool(page, 'Add')
-  await tap(page, await onScreen(page, { x: 0.5, y: 0.5 }))
-  await expect(marks(page)).toHaveCount(1)
-  await chooseTool(page, 'Move')
-  const from = await middle(marks(page))
-  await drag(page, from, { x: from.x + 50, y: from.y + 30 })
-  const now = await middle(marks(page))
-  expect(Math.hypot(now.x - from.x - 50, now.y - from.y - 30)).toBeLessThan(3)
-  await expect(page.getByRole('button', { name: 'Replace with 1 shot', exact: true })).toBeEnabled()
-  for (const count of [1, 0, found - 1, found]) {
+  await page.waitForTimeout(400)
+  await tap(page, await onScreen(page, onPhoto({ x: 40, y: 5 })))
+  await expect(marks(page)).toHaveCount(found + 1)
+  await first.focus()
+  await page.keyboard.press('Delete')
+  await expect(marks(page)).toHaveCount(found)
+  for (const count of [found + 1, found]) {
     await press(page, 'Undo')
     await expect(marks(page)).toHaveCount(count)
   }
@@ -290,7 +294,7 @@ test('keys switch the mode on the target, delete the selected shot and undo; the
   await expect(tool(page, 'Add')).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('keys delete the selected mark of a photo, undo and switch the mode', async ({ page }) => {
+test('keys delete the selected mark of a photo, let go of it and undo', async ({ page }) => {
   test.skip(isPhone(page), 'a phone has no keyboard')
   const count = await openPhoto(page)
   await tap(page, await onScreen(page, onPhoto(drawnHoles[0])))
@@ -298,23 +302,25 @@ test('keys delete the selected mark of a photo, undo and switch the mode', async
   await expect(marks(page)).toHaveCount(count - 1)
   await page.keyboard.press('ControlOrMeta+z')
   await expect(marks(page)).toHaveCount(count)
-  await page.keyboard.press('d')
-  await expect(tool(page, 'Delete')).toHaveAttribute('aria-pressed', 'true')
+  // Escape lets go of it, and there is nothing to delete
+  await tap(page, await onScreen(page, onPhoto(drawnHoles[1])))
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.photo-mark[aria-pressed="true"]')).toHaveCount(0)
 })
 
-test('on a photo without a face Undo takes back a drag of the point of aim, and only that', async ({ page }) => {
+test('on a photo without a face Undo takes back another point of aim, and only that', async ({ page }) => {
   const count = await openPhoto(page, coinPhoto())
   await tap(page, await onScreen(page, { x: 0.9, y: 0.6 }))
   await expect(marks(page)).toHaveCount(count + 1)
-  await chooseTool(page, 'Set aim')
+  await press(page, 'Set aim point')
   await photo(page).scrollIntoViewIfNeeded()
   await tap(page, await onScreen(page, { x: 0.7, y: 0.5 }))
   const aim = page.getByRole('button', { name: 'Point of aim' })
   const place = async () => JSON.stringify(await placesOf(aim))
   const placed = await place()
-  await chooseTool(page, 'Move')
-  const from = await middle(aim)
-  await drag(page, from, { x: from.x + 40, y: from.y - 30 })
+  await press(page, 'Set aim point')
+  await photo(page).scrollIntoViewIfNeeded()
+  await tap(page, await onScreen(page, { x: 0.6, y: 0.4 }))
   await expect.poll(place).not.toBe(placed)
   await press(page, 'Undo')
   await expect.poll(place).toBe(placed)
@@ -324,9 +330,7 @@ test('on a photo without a face Undo takes back a drag of the point of aim, and 
   await expect(marks(page)).toHaveCount(count + 1)
 })
 
-test('after the last Undo by button Redo works by key, on the photo the tools too, and each step is said', async ({
-  page,
-}) => {
+test('after the last Undo by button Redo works by key, and each step is said', async ({ page }) => {
   test.skip(isPhone(page), 'a phone has no keyboard')
   const count = await openPhoto(page)
   await tap(page, await onScreen(page, { x: 0.5, y: 0.5 }))
@@ -337,11 +341,6 @@ test('after the last Undo by button Redo works by key, on the photo the tools to
   await page.keyboard.press('ControlOrMeta+Shift+z')
   await expect(marks(page)).toHaveCount(count + 1)
   await expect(page.getByRole('status').filter({ hasText: 'Redone.' })).toBeAttached()
-  await tool(page, 'Delete').hover()
-  await expect(page.getByRole('tooltip')).toHaveText('Delete (D on the photo)')
-  await photo(page).focus()
-  await page.keyboard.press('d')
-  await expect(page.getByRole('status').filter({ hasText: 'Photo: tap a mark to delete it' })).toBeVisible()
 })
 
 test('arrow presses on a shot are one Undo', async ({ page }) => {

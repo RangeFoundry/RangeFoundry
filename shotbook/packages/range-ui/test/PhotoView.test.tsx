@@ -21,19 +21,15 @@ const spies = {
 beforeEach(() => vi.clearAllMocks())
 
 /** The view with its selection held, as a screen does. */
-function Held(
-  props: Pick<PhotoViewProps, 'mode' | 'tapMoves'> & { start?: string; of?: readonly PhotoMark[] },
-): ReactElement {
-  const { start, mode = 'add', tapMoves, of = marks } = props
+function Held(props: Pick<PhotoViewProps, 'tapMoves'> & { start?: string; of?: readonly PhotoMark[] }): ReactElement {
+  const { start, tapMoves, of = marks } = props
   const [selected, setSelected] = useState<string | undefined>(start)
-  const [tapped, setTapped] = useState<PhotoViewProps['beside']>()
   return (
     <PhotoView
       label="Photo"
       src="photo.jpg"
       size={size}
       marks={of}
-      mode={mode}
       tapMoves={tapMoves}
       placeLabel="Add mark"
       regions={[
@@ -48,12 +44,10 @@ function Held(
       ]}
       {...spies}
       selected={selected}
-      beside={tapped}
       onSelect={(id, beside) => {
         if (beside) spies.onSelect(id, beside)
         else spies.onSelect(id)
         setSelected(id)
-        setTapped(beside)
       }}
     />
   )
@@ -138,8 +132,8 @@ describe('PhotoView', () => {
     expect(spies.onPlace).toHaveBeenCalledTimes(1)
   })
 
-  it.each([{ mode: 'move' }, { tapMoves: true }] as const)('moves the selected mark by a tap with %o', (props) => {
-    render(<Held start="a" {...props} />)
+  it('moves the selected mark by a tap where a tap moves', () => {
+    render(<Held start="a" tapMoves />)
     drag(photo(), [200, 50], [200, 50])
     expect(spies.onMove.mock.calls).toEqual([['a', { x: 200, y: 50 }]])
     expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
@@ -180,6 +174,9 @@ describe('PhotoView by two fingers, keys and buttons', () => {
     expect(mark.getAttribute('aria-pressed')).toBe('true')
     await user.keyboard('{Delete}')
     expect(spies.onDelete).toHaveBeenCalledWith(['b'])
+    // from the photo itself it deletes the selected one
+    fireEvent.keyDown(photo(), { key: 'Delete' })
+    expect(spies.onDelete).toHaveBeenCalledTimes(2)
     await user.click(screen.getByRole('button', { name: 'Add mark' }))
     expect(spies.onPlace).toHaveBeenCalledWith({ x: 200, y: 100 })
   })
@@ -217,17 +214,21 @@ const View = ({ found }: { found: boolean }) => (
   <PhotoView
     {...{ label: 'Photo', src: 'photo.jpg', size, marks, placeLabel: 'Place', ...spies }}
     fitTo={found ? square(160) : undefined}
+    whole={found ? { points: square(80), label: 'Whole target' } : undefined}
   />
 )
 
 describe('the view at the start', () => {
-  it('goes to the target once that is found, and Fit shows the whole photo', async () => {
+  it('goes to the marks once they are found, and the button beside the zoom to the whole target', async () => {
     const { rerender } = render(<View found={false} />)
     expect(shownWidth()).toBe(400)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Fit photo' }).disabled).toBe(true)
     rerender(<View found />)
-    expect(shownWidth()).toBeCloseTo(176)
-    await userEvent.click(screen.getByRole('button', { name: 'Fit photo' }))
-    expect(shownWidth()).toBe(400)
+    expect(photo().getAttribute('viewBox')).toBe('112 56 176 88')
+    const whole = screen.getByRole<HTMLButtonElement>('button', { name: 'Whole target' })
+    await userEvent.click(whole)
+    expect(photo().getAttribute('viewBox')).toBe('32 56 176 88')
+    expect(whole.disabled).toBe(true)
   })
 
   it('stays where the user moved it', async () => {
@@ -241,42 +242,6 @@ describe('the view at the start', () => {
 it('draws a mark to check as a ring alone, which hides no hole beside it', () => {
   render(<Held />)
   expect(screen.getByRole('button', { name: 'Mark 2, to check' }).textContent).toBe('')
-})
-
-describe('the modes of the PhotoView', () => {
-  it('deletes the mark tapped, sure or not, and those in a dragged box; two fingers zoom', () => {
-    render(<Held mode="delete" />)
-    const svg = photo()
-    drag(svg, [310, 100], [310, 100])
-    expect(spies.onDelete).toHaveBeenLastCalledWith(['b'])
-    drag(svg, [200, 50], [200, 50])
-    drag(svg, [150, 50], [250, 150])
-    expect(spies.onDelete).toHaveBeenCalledTimes(1)
-    drag(svg, [320, 150], [80, 50])
-    expect(spies.onDelete).toHaveBeenLastCalledWith(['a', 'b'])
-    // the box holds a mark when the second finger comes
-    fireEvent.pointerDown(svg, at(80, 50, 1))
-    fireEvent.pointerMove(svg, at(180, 150, 1))
-    fireEvent.pointerDown(svg, at(200, 150, 2))
-    fireEvent.pointerMove(svg, at(320, 150, 2))
-    fireEvent.pointerUp(svg, at(320, 150, 2))
-    fireEvent.pointerUp(svg, at(180, 150, 1))
-    expect(spies.onDelete).toHaveBeenCalledTimes(2)
-    expect(spies.onPlace).not.toHaveBeenCalled()
-    expect(spies.onSelect).not.toHaveBeenCalled()
-  })
-
-  it('moves any mark by a drag in Move, places none there, and Delete deletes the selected one', () => {
-    render(<Held mode="move" />)
-    const svg = photo()
-    drag(svg, [302, 100], [322, 110])
-    expect(spies.onMove).toHaveBeenLastCalledWith('b', { x: 320, y: 110 })
-    drag(svg, [200, 50], [200, 50])
-    expect(spies.onPlace).not.toHaveBeenCalled()
-    drag(svg, [100, 100], [100, 100])
-    fireEvent.keyDown(svg, { key: 'Delete' })
-    expect(spies.onDelete).toHaveBeenLastCalledWith(['a'])
-  })
 })
 
 const focused = () => document.activeElement?.getAttribute('aria-label')
@@ -308,23 +273,6 @@ describe('two marks that overlap, and the edge of the view', () => {
     expect(focused()).toBe('Under')
     drag(svg, [200, 50], [200, 50])
     expect(focused()).toBe('Photo')
-  })
-
-  it('drags the nearest mark in Move, not the selected one beside it', () => {
-    render(<Held of={close} start="under" mode="move" />)
-    drag(photo(), [107, 100], [127, 100])
-    expect(spies.onMove).toHaveBeenCalledWith('top', { x: 128, y: 100 })
-  })
-
-  it('keeps marks outside the zoomed view from a box pulled past its edge', async () => {
-    const row = [50, 200, 350].map(
-      (x): PhotoMark => ({ id: String(x), x, y: 100, r: 5, look: 'sure', label: String(x) }),
-    )
-    render(<Held of={row} mode="delete" />)
-    // the view is then 100 to 300, 50 to 150
-    await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
-    drag(photo(), [20, 20], [800, 300])
-    expect(spies.onDelete).toHaveBeenCalledExactlyOnceWith(['200'])
   })
 })
 
@@ -381,7 +329,7 @@ describe('a finger on the PhotoView', () => {
     vi.unstubAllGlobals()
   })
 
-  it('that rests in Add gets the loupe, which follows also a drift of 4 px, and the mark lands at its cross', () => {
+  it('that rests gets the loupe, which follows also a drift of 4 px, and the mark lands at its cross', () => {
     render(<Held />)
     finger('pointerDown', 200, 50)
     expect(loupe()).toBeNull()
@@ -439,20 +387,68 @@ describe('a finger on the PhotoView', () => {
     finger('pointerUp', 200, 80)
     nothingDone()
   })
+})
 
-  it.each(['add', 'move'] as const)(
-    'that drags a mark in %s sees it enlarged where it lands; a mouse does not',
-    (mode) => {
-      render(<Held start="a" mode={mode} />)
-      // the finger is 6 px beside the mark
-      finger('pointerDown', 106, 100)
-      finger('pointerMove', 136, 110)
-      expect(crossed()).toEqual({ x: 130, y: 110 })
-      finger('pointerUp', 136, 110)
-      expect(spies.onMove.mock.calls).toEqual([['a', { x: 130, y: 110 }]])
-      fireEvent.pointerDown(photo(), at(106, 100))
-      fireEvent.pointerMove(photo(), at(136, 110))
-      expect(loupe()).toBeNull()
+describe('a finger on the selected mark of the PhotoView', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('that drags it sees it enlarged from the start; a mouse does not', () => {
+    render(<Held start="a" />)
+    // the finger is 6 px beside the mark
+    finger('pointerDown', 106, 100)
+    expect(crossed()).toEqual({ x: 100, y: 100 })
+    finger('pointerMove', 136, 110)
+    expect(crossed()).toEqual({ x: 130, y: 110 })
+    finger('pointerUp', 136, 110)
+    expect(spies.onMove.mock.calls).toEqual([['a', { x: 130, y: 110 }]])
+    fireEvent.pointerDown(photo(), at(106, 100))
+    fireEvent.pointerMove(photo(), at(136, 110))
+    expect(loupe()).toBeNull()
+  })
+
+  it.each([
+    ['slipped 8 px as it tapped', 8, 150, 0],
+    ['slipped 8 px as it tapped slowly', 8, 400, 0],
+    ['moved 20 px at once', 20, 150, 1],
+  ])('that %s, moves it so often: %s px in %s ms: %s', (_, px, ms, times) => {
+    render(<Held start="a" />)
+    const down = createEvent.pointerDown(photo(), { ...at(100, 100), pointerType: 'touch' })
+    Object.defineProperty(down, 'timeStamp', { value: clock })
+    fireEvent(photo(), down)
+    finger('pointerMove', 100 + px, 100)
+    lift(photo(), { ...at(100 + px, 100), pointerType: 'touch' }, ms)
+    expect(spies.onMove).toHaveBeenCalledTimes(times)
+    expect(spies.onPlace).not.toHaveBeenCalled()
+  })
+
+  it('that went out and came back moves it by the little that is left', () => {
+    render(<Held start="a" />)
+    finger('pointerDown', 100, 100)
+    finger('pointerMove', 108, 100)
+    expect(crossed()).toEqual({ x: 100, y: 100 })
+    finger('pointerMove', 120, 100)
+    finger('pointerMove', 103, 100)
+    finger('pointerUp', 103, 100)
+    expect(spies.onMove.mock.calls).toEqual([['a', { x: 103, y: 100 }]])
+  })
+
+  // while a tap moves the selected mark it goes through the others
+  it.each([false, true])(
+    'that comes down on another mark within its reach moves neither, tap moves: %s',
+    (tapMoves) => {
+      const near: PhotoMark = { id: 'c', x: 112, y: 100, r: 5, look: 'sure', label: 'Mark 3, found', through: tapMoves }
+      render(<Held start="a" of={[...marks, near]} tapMoves={tapMoves} />)
+      finger('pointerDown', 111, 100)
+      finger('pointerMove', 141, 100)
+      finger('pointerUp', 141, 100)
+      expect(spies.onMove).not.toHaveBeenCalled()
     },
   )
 })
@@ -465,7 +461,7 @@ describe('a finger over a mark of the PhotoView', () => {
     vi.useRealTimers()
   })
 
-  it('that taps near a mark in Add selects it and tells where, the nearest of several; a mouse there places one', () => {
+  it('that taps near a mark selects it and tells where, the nearest of several; a mouse there places one', () => {
     const near: PhotoMark = { id: 'c', x: 114, y: 100, r: 5, look: 'hand', label: 'Mark 3, by you' }
     render(<Held of={[...marks, near]} />)
     tap(300, 112)
@@ -491,23 +487,17 @@ describe('a finger over a mark of the PhotoView', () => {
     expect(spies.onSelect).not.toHaveBeenCalled()
   })
 
-  it.each([false, true])('goes through the point of aim in Add, rested: %s, and takes it in Move', (rests) => {
+  it.each([false, true])('goes through the point of aim, rested: %s', (rests) => {
     const aim: PhotoMark = { id: 'aim', x: 200, y: 100, r: 7, look: 'aim', label: 'Point of aim', through: true }
-    const touchAim = () => {
-      finger('pointerDown', 200, 100)
-      if (rests) rest()
-      finger('pointerUp', 200, 100)
-    }
-    const { rerender } = render(<Held of={[...marks, aim]} />)
-    touchAim()
+    render(<Held of={[...marks, aim]} />)
+    finger('pointerDown', 200, 100)
+    if (rests) rest()
+    finger('pointerUp', 200, 100)
     expect(spies.onPlace.mock.calls).toEqual([[{ x: 200, y: 100 }]])
     expect(spies.onSelect).not.toHaveBeenCalled()
-    rerender(<Held of={[...marks, aim]} mode="move" />)
-    touchAim()
-    expect(spies.onSelect.mock.calls).toEqual([['aim']])
   })
 
-  it.each([200, 206])('lets go of the point of aim that the keys selected in Add, tapped at %s px', (x) => {
+  it.each([200, 206])('lets go of the point of aim that the keys selected, tapped at %s px', (x) => {
     const aim: PhotoMark = { id: 'aim', x: 200, y: 100, r: 7, look: 'aim', label: 'Point of aim', through: true }
     render(<Held of={[...marks, aim]} />)
     fireEvent.keyDown(screen.getByRole('button', { name: 'Point of aim' }), { key: 'Enter' })
@@ -531,34 +521,29 @@ describe('a finger beside the selected mark of the PhotoView', () => {
     vi.useRealTimers()
   })
 
-  it('that comes back to where it took a mark from beside sets one there, and drags the mark from elsewhere', () => {
+  it('that comes back to where it took a mark from beside sets none there: it drags the mark, from every side', () => {
     render(<Held />)
-    const slide = (x: number, y: number) => {
-      finger('pointerDown', x, y)
-      finger('pointerMove', x + 10, y)
-      finger('pointerUp', x + 10, y)
-    }
     tap(112, 100)
-    slide(112, 100)
-    nothingDone()
-    finger('pointerDown', 110, 102)
-    rest()
-    expect(crossed()).toEqual({ x: 110, y: 102 })
-    finger('pointerMove', 120, 102)
-    finger('pointerUp', 120, 102)
-    expect(spies.onPlace.mock.calls).toEqual([[{ x: 120, y: 102 }]])
-    expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
-    expect(spies.onMove).not.toHaveBeenCalled()
-    // on the mark, and from its other sides
-    tap(112, 100)
+    expect(spies.onSelect).toHaveBeenLastCalledWith('a', { x: 112, y: 100 })
     for (const [x, y] of [
+      [112, 100],
       [104, 100],
       [88, 100],
       [100, 115],
       [100, 85],
-    ] as const)
-      slide(x, y)
-    expect(spies.onMove.mock.calls).toEqual(Array.from({ length: 4 }, () => ['a', { x: 110, y: 100 }]))
+    ] as const) {
+      finger('pointerDown', x, y)
+      rest()
+      finger('pointerMove', x + 20, y)
+      finger('pointerUp', x + 20, y)
+    }
+    expect(spies.onMove.mock.calls).toEqual(Array.from({ length: 5 }, () => ['a', { x: 120, y: 100 }]))
+    // resting there lets go of it, and sets nothing
+    finger('pointerDown', 112, 100)
+    rest()
+    finger('pointerUp', 112, 100)
+    expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
+    expect(spies.onPlace).not.toHaveBeenCalled()
   })
 })
 
@@ -572,14 +557,9 @@ describe('a finger held on the PhotoView', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each([
-    ['add', undefined],
-    ['add', 'a'],
-    ['move', 'a'],
-    ['delete', undefined],
-  ] as const)(
-    'is dropped in %s, selected: %s, by a second finger beside, a turn and a cancelled touch',
-    (mode, start) => {
+  it.each([undefined, 'a'])(
+    'is dropped, selected: %s, by a second finger beside, a turn and a cancelled touch',
+    (start) => {
       let resized: (() => void) | undefined
       vi.stubGlobal(
         'ResizeObserver',
@@ -591,7 +571,7 @@ describe('a finger held on the PhotoView', () => {
           disconnect = () => undefined
         },
       )
-      render(<Held {...(start && { start })} mode={mode} />)
+      render(<Held {...(start && { start })} />)
       const ends = [
         () => fireEvent.pointerDown(document.body, { pointerId: 2, isPrimary: false, pointerType: 'touch' }),
         () => act(() => resized?.()),
@@ -601,7 +581,7 @@ describe('a finger held on the PhotoView', () => {
         finger('pointerDown', 104, 100)
         rest()
         finger('pointerMove', 150, 80)
-        expect(loupe() !== null).toBe(mode !== 'delete')
+        expect(loupe()).not.toBeNull()
         end()
         expect(loupe()).toBeNull()
         finger('pointerMove', 160, 80)
@@ -706,17 +686,40 @@ describe('the part of the photo in view', () => {
   })
 
   it('shows a photo whole in an area of another shape, in the middle, with the room for the buttons below it', () => {
-    expect(framed(size, { width: 400, height: 400 })).toEqual({ width: 400, height: 400, left: 0, top: 0 })
+    expect(framed(size, { width: 400, height: 400 })).toEqual({
+      width: 400,
+      height: 400,
+      left: 0,
+      top: 0,
+      covered: 0.15,
+    })
     // 60 px of the 160 are below the photo, so that a hole at its edge can be moved clear of the buttons
-    expect(framed(size, { width: 400, height: 160 })).toEqual({ width: 800, height: 320, left: 200, top: 0 })
+    expect(framed(size, { width: 400, height: 160 })).toEqual({
+      width: 800,
+      height: 320,
+      left: 200,
+      top: 0,
+      covered: 0.375,
+    })
     // not laid out yet
-    expect(framed(size, { width: 0, height: 0 })).toEqual({ ...size, left: 0, top: 0 })
+    expect(framed(size, { width: 0, height: 0 })).toEqual({ ...size, left: 0, top: 0, covered: 0 })
   })
 
   it('fits points with a twentieth of room on each side, and stays on the photo', () => {
+    const bare = framed(size)
     // 80 px high needs 160 px of width
-    expect(around(square(160), size)).toEqual({ x: 112, y: 56, w: 176 })
-    expect(around(square(0), size)).toEqual({ x: 0, y: 56, w: 176 })
+    expect(around(square(160), bare)).toEqual({ x: 112, y: 56, w: 176 })
+    expect(around(square(0), bare)).toEqual({ x: 0, y: 56, w: 176 })
+    // buttons over the lower half: the points come into the upper one
+    expect(
+      around(
+        [
+          { x: 180, y: 60 },
+          { x: 220, y: 80 },
+        ],
+        { ...bare, covered: 0.5 },
+      ),
+    ).toEqual({ x: 156, y: 59, w: 88 })
   })
 
   it('takes the items in a box, whichever way it was dragged, with those on its edge', () => {

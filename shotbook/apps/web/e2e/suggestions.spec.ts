@@ -27,7 +27,17 @@ import {
   storedText,
   typeShots,
 } from './app.ts'
-import { addMarked, deleteMarks, discard, expectScale, openPhoto, pick, searched, tap } from './photo-screen.ts'
+import {
+  addMarked,
+  deleteMarks,
+  discard,
+  expectScale,
+  openPhoto,
+  pick,
+  saveOnLeaving,
+  searched,
+  tap,
+} from './photo-screen.ts'
 import { airRiflePhoto, facePhoto, sheetHoles, sheetPhoto } from './photos.ts'
 
 const bar = (page: Page) => page.getByRole('group', { name: 'Setup' })
@@ -294,7 +304,7 @@ test('a face the photo search recognised is suggested, with no score until it is
     timeout: 30_000,
   })
   await tap(page, { x: 0.5, y: 0.5 })
-  await addMarked(page)
+  await saveOnLeaving(page)
   const open = async () => {
     await openSetup(page)
     await expect(setup(page, 'Target face')).toHaveText(/10m Air Rifle Target.*not set yet/)
@@ -344,7 +354,7 @@ test('a second photo of another face takes the place of one not confirmed', asyn
   await expectScale(page, /^Scale: the /)
   await expect(page.getByText(suggestsFace)).toBeVisible()
   await tap(page, { x: 0.5, y: 0.5 })
-  await addMarked(page)
+  await saveOnLeaving(page)
   await openSetup(page)
   await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target.*not set yet/)
   await closeSetup(page)
@@ -408,7 +418,7 @@ test('the shots of a recognised sheet of several bulls lie on it before it is co
   // the holes placed by hand, whatever the search found
   await deleteMarks(page)
   for (const p of at) await tap(page, p)
-  await addMarked(page)
+  await saveOnLeaving(page)
   await openSetup(page)
   await expect(setup(page, 'Target face')).toHaveText(/Z18.*not set yet/)
   await closeSetup(page)

@@ -9,8 +9,9 @@ import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { version as appVersion } from '../../package.json'
 import { useBook } from '../book.tsx'
-import { sameAsBefore } from '../photo-suggestions.ts'
-import { useSetupText } from '../setup-text.ts'
+import { useFitCatalog } from '../catalog.ts'
+import type { Reason } from '../open-values.ts'
+import { confirmedWith, targetBefore, whyOpen } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
 import { sizeFound } from './HoleSize.tsx'
@@ -59,9 +60,19 @@ export function SeveralBulls({ scale }: Pick<PhotoState, 'scale'>): ReactElement
   )
 }
 
-/** Saves the shots, in place of those the group has: the page says so above them. */
+/** The first button of the bar. */
+export interface MainStep {
+  words: string
+  disabled?: boolean
+  onClick: () => void
+}
+
+/** Saves the shots, in place of those the group has: the page says so above them; or first answers what is asked. */
 export function SaveShots(props: {
   saving: Saving
+  onSave: () => void
+  /** What stands in place of the button that saves, while something is to answer first. */
+  first: MainStep | undefined
   /** What is missing before they can be saved, and the way to it. */
   needs: ReactNode
   /** The group has a photo, which goes too. */
@@ -71,13 +82,21 @@ export function SaveShots(props: {
   onSkip: (() => void) | undefined
   onLeave: () => void
 }): ReactElement {
-  const { n, ready, action, warning, ask } = props.saving
+  const { n, ready, action, yes, warning } = props.saving
   const t = useText()
+  // beside the button that skips there is no room for more words
+  const save = props.onSkip ? action : yes
+  const { words, disabled, onClick } = props.first ?? {
+    words: n === 0 ? t('photo.addNone') : save,
+    disabled: !ready,
+    onClick: props.onSave,
+  }
   return (
     <Group className="action-bar photo-check-bar" gap="xs">
       {props.needs}
-      <Button className="photo-check-save" flex={3} disabled={!ready} onClick={ask}>
-        {n === 0 ? t('photo.addNone') : action}
+      {/* one button for all steps: the second tap of a double tap on an answer must not save */}
+      <Button data-once className="photo-check-save" flex={3} disabled={disabled ?? false} onClick={onClick}>
+        {words}
       </Button>
       {props.onSkip && (
         <Button className="photo-skip" flex={2} variant="default" onClick={props.onSkip}>
@@ -97,10 +116,10 @@ export function SaveShots(props: {
   )
 }
 
-/** The shots to save, what the user has confirmed with them as it was for the target before, and the bullet, m, that their holes clearly speak for. */
-export type SavedShots = PhotoShots & { same?: Setup | undefined; bullet?: number | undefined }
+/** The shots to save, what the user has confirmed with them, and the bullet, m, that their holes clearly speak for. */
+export type SavedShots = PhotoShots & { confirmed?: Setup | undefined; bullet?: number | undefined }
 
-/** The one question before shots are saved by a scale that is a guess, by another face than the group's, or on the same target as before. */
+/** The one question before shots are saved by a scale that is a guess, or by another face than the group's. */
 function ScaleQuestion(props: {
   p: PhotoState
   session: Session
@@ -109,16 +128,13 @@ function ScaleQuestion(props: {
   n: number
   /** The words of the button that asked, where a yes leaves marks out or shots lack one. */
   short: string | undefined
-  /** What a yes confirms with the face, as it was for the target before. */
-  same: Setup | undefined
   opened: boolean
-  onYes: (same?: Setup) => void
+  onYes: () => void
   onPickFace: (face: TargetFace) => void
   onClose: () => void
 }): ReactElement {
-  const { p, session, group, n, short, same, opened, onYes, onPickFace, onClose } = props
+  const { p, session, group, n, short, opened, onYes, onPickFace, onClose } = props
   const t = useText()
-  const textOf = useSetupText()
   const faces = useTwoFaces(p.scale, group)
   const face = p.scale?.face
   const pick = (picked: TargetFace) => {
@@ -126,7 +142,6 @@ function ScaleQuestion(props: {
     onPickFace(picked)
   }
   let title = face ? t('photo.ask.face', { face: face.name }) : t('photo.ask.scale')
-  if (same) title = t('photo.ask.same', { what: textOf(same) })
   if (faces) title = t('photo.looksFace', { face: faces.shown.name })
   return (
     <Sheet title={title} opened={opened} onClose={onClose}>
@@ -138,22 +153,17 @@ function ScaleQuestion(props: {
         {faces ? (
           <TakeFace p={p} faces={faces} onPick={onPickFace} onDone={onClose} />
         ) : (
-          <Button onClick={() => onYes(same)}>
+          <Button onClick={onYes}>
             {group.shots.length > 0 ? t('photo.yesReplace', { n: group.shots.length }) : t('photo.yesAdd', { n })}
           </Button>
         )}
-        {same && (
-          <Button variant="default" onClick={() => onYes()}>
-            {t('photo.onlyFace')}
-          </Button>
-        )}
-        {!faces && (same || p.scale?.alternatives) && (
+        {!faces && p.scale?.alternatives && (
           <FaceList
             p={p}
             session={session}
             group={group}
             title={t('photo.faces.other')}
-            faces={p.scale?.alternatives ?? []}
+            faces={p.scale.alternatives}
             onPick={pick}
           />
         )}
@@ -220,12 +230,18 @@ export interface Saving {
   ready: boolean
   /** They are on their way to the group. */
   adding: boolean
-  /** The words of the button that saves them, with the marks it leaves out or the shots that lack one. */
+  /** The words of a button that saves them, with the marks it leaves out or the shots that lack one. */
   action: string
+  /** Those of the one that confirms with them what is written above it. */
+  yes: string
+  /** What that confirms. */
+  confirms: Setup
+  /** Why it leaves a value open that the photo or the session says. */
+  why: Reason | undefined
   /** What that replaces, where the group has shots or a photo. */
   warning: string | undefined
-  /** Saves them, after a question where the face or the scale is a guess, or the target is the same as before. */
-  ask: () => void
+  /** Saves them, after a question where the face or the scale is a guess; `plain` where the values to confirm were not in view: it confirms none of them. */
+  ask: (plain?: boolean) => void
   question: ReactElement
 }
 
@@ -233,18 +249,46 @@ export interface Saving {
 function saveWords(
   p: PhotoState,
   group: ShotGroup,
-  n: number,
+  { n, confirms }: Pick<Saving, 'n' | 'confirms'>,
   t: Translate,
-): { action: string; gap: string | undefined } {
+): Pick<Saving, 'action' | 'yes'> & { gap: string | undefined } {
   const unsure = p.marking.marks.filter((m) => m.look === 'unsure').length
   const missing = missingShots(p, group)
   let gap = missing > 0 ? t('score.missing', { n: missing }) : undefined
   if (unsure > 0) gap = t('photo.unchecked', { n: unsure })
+  const replaces = group.shots.length > 0
   let action = t(gap ? 'photo.save' : 'photo.addShots', { n })
-  if (group.shots.length > 0) action = t('photo.replaceWith', { n })
+  if (replaces) action = t('photo.replaceWith', { n })
   // no line ends between the two numbers: "Save 5, 3" says something else
-  return { action: gap ? `${action}, ${unbroken(gap)}` : action, gap }
+  if (gap) action = `${action}, ${unbroken(gap)}`
+  const isSure = Object.keys(confirms).length > 0 && !gap && !replaces
+  return { action, yes: isSure ? t('photo.right', { n }) : action, gap }
 }
+
+/** Says what the shots of a photo replace in `group`. */
+function replaced({ name, shots }: ShotGroup, hasOld: boolean | undefined, t: Translate): string | undefined {
+  if (shots.length > 0) return t('photo.replaces', { n: shots.length, group: name })
+  return hasOld ? t('photo.replacesPhoto', { group: name }) : undefined
+}
+
+/** Whether the user has said on the target `before` which of the faces that differ in size it is. */
+const isSaid = (scale: PhotoState['scale'], { faceId }: Setup, before: ShotGroup | undefined): boolean =>
+  scale?.source === 'guessed' &&
+  !scale.misfit &&
+  !scale.face?.approximate &&
+  faceId !== undefined &&
+  before?.faceId === faceId
+
+/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. */
+const confirmsOf = (
+  at: Parameters<typeof whyOpen>[0],
+  seen: Parameters<typeof confirmedWith>[1],
+  suggested: Setup,
+  catalog: ReturnType<typeof useFitCatalog>,
+): Pick<Saving, 'confirms' | 'why'> => ({
+  confirms: catalog ? confirmedWith(at, seen, suggested, catalog) : {},
+  why: catalog && whyOpen(at, seen, suggested, catalog),
+})
 
 export function useSaving(props: {
   p: PhotoState
@@ -273,46 +317,52 @@ export function useSaving(props: {
   const [adding, setAdding] = useState(false)
   /** A second tap can come before the button is drawn disabled. */
   const begun = useRef(false)
-  const [asking, setAsking] = useState(false)
+  /** What a yes confirms. */
+  const [asking, setAsking] = useState<Setup>()
+  const catalog = useFitCatalog()
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
   const now = scale && shotsOf(p.marking, scale, group)
-  const seenId = scale?.face?.id
-  const same = seenId === undefined ? undefined : sameAsBefore(session, group, seenId, props.suggested)
+  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p) }
+  // while the scale is set by hand the values are not on the screen
+  const known = props.isExample || p.byHand ? undefined : catalog
+  const { confirms, why } = confirmsOf({ file, session, group }, seen, props.suggested, known)
   const add = async (faceConfirmed: boolean, confirmed?: Setup) => {
     if (!now) return
-    const faceId = group.faceId === undefined ? scale?.face?.id : undefined
+    const faceId = group.faceId === undefined ? seen.faceId : undefined
     // the worker, which has the photo, ends with this screen
     const picture = await p.straighten(group)
     props.onConfirm(
       // a scale that was a guess is confirmed by now
-      { ...now, faceId, faceConfirmed, picture, same: confirmed, bullet: sizeFound(p) },
+      { ...now, faceId, faceConfirmed, picture, confirmed, bullet: seen.bullet },
       offered ? offerOf(p, group, file.faces) : undefined,
     )
   }
   const give = (faceConfirmed = false, confirmed?: Setup) => {
     if (begun.current) return
     begun.current = true
-    setAsking(false)
+    setAsking(undefined)
     setAdding(true)
     props.onAdding(add(faceConfirmed, confirmed))
   }
   const differs = useTwoFaces(scale, group) !== undefined
   // a miss of this photo is one of its shots
   const n = counted(p.marking.marks).length + Math.max(0, p.marking.misses)
-  const old = group.shots.length
-  const { action: toSave, gap } = saveWords(p, group, n, t)
-  const action = props.isExample ? t('example.values') : toSave
-  let warning = props.hasOld ? t('photo.replacesPhoto', { group: group.name }) : undefined
-  if (old > 0) warning = t('photo.replaces', { n: old, group: group.name })
+  const { gap, ...words } = saveWords(p, group, { n, confirms }, t)
+  const { action, yes } = props.isExample ? { action: t('example.values'), yes: t('example.values') } : words
   return {
     n,
     action,
-    warning,
+    yes,
+    confirms,
+    why,
+    warning: replaced(group, props.hasOld, t),
     adding,
     ready: now !== undefined && n > 0 && p.busy === undefined && !adding,
-    ask: () => {
-      if (differs || p.isGuess || same) setAsking(true)
-      else give()
+    ask: (plain = false) => {
+      const confirmed = plain ? {} : confirms
+      if (differs || (p.isGuess && (plain || !isSaid(scale, confirms, targetBefore(session, group)))))
+        setAsking(confirmed)
+      else give(false, confirmed)
     },
     question: (
       <ScaleQuestion
@@ -321,12 +371,11 @@ export function useSaving(props: {
         group={group}
         n={n}
         short={differs ? undefined : gap && action}
-        same={same}
-        opened={asking}
-        onYes={(confirmed) => give(true, confirmed)}
+        opened={asking !== undefined}
+        onYes={() => give(true, asking)}
         onPickFace={props.onPickFace}
         onClose={() => {
-          setAsking(false)
+          setAsking(undefined)
           props.onCancel()
         }}
       />

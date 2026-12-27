@@ -108,7 +108,7 @@ function Missing(props: {
 }
 
 /** Gives why a target is left out, in words. */
-function useReason(): (why: Reason) => string {
+export function useReason(): (why: Reason) => string {
   const t = useText()
   const { display } = useSettings()
   const valuesOf = useSetupValues()

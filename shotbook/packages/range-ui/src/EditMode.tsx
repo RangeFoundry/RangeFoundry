@@ -5,7 +5,7 @@ import { NameTip } from './NameTip.tsx'
 import type { DragBox } from './photo-window.ts'
 import { useText } from './text.ts'
 
-/** What a tap or a drag does on the target and on the marks of a photo; `aim` sets the point of aim. */
+/** What a tap or a drag does on the target; `aim` sets the point of aim. */
 export type EditMode = 'add' | 'move' | 'delete' | 'aim'
 
 const modes = [
@@ -39,12 +39,10 @@ export function ModeSwitch(props: {
   /** A tool was tapped, also the one that is on. */
   onChange: (mode: EditMode) => void
   aim?: boolean
-  /** The keys work on a photo, not on the target. */
-  onPhoto?: boolean
   /** One below the other, beside the target. */
   vertical?: boolean
 }): ReactElement {
-  const { value, onChange, aim = false, onPhoto = false, vertical = false } = props
+  const { value, onChange, aim = false, vertical = false } = props
   // four in a row need the width of a half screen
   const wide = aim ? { lg: 'row' as const } : { xs: 'row' as const }
   const inRow = vertical ? {} : wide
@@ -59,7 +57,7 @@ export function ModeSwitch(props: {
       {...(vertical ? { style: { flexDirection: 'column', alignItems: 'stretch' } } : { grow: true, flex: 1 })}
     >
       {(aim ? [...modes, aimMode] : modes).map(({ value: mode, key, text, icon }) => (
-        <NameTip key={mode} label={key && t(onPhoto ? 'mode.keyPhoto' : 'mode.key', { mode: t(text), key })}>
+        <NameTip key={mode} label={key && t('mode.key', { mode: t(text), key })}>
           <UnstyledButton data-mode={mode} aria-pressed={value === mode} onClick={() => onChange(mode)}>
             <Flex
               component="span"

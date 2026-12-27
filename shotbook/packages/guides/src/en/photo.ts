@@ -29,22 +29,22 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'In {mode.add}, tap each hole that has no mark.',
+      text: 'Below the photo, tap each picture that shows no hole.',
+      note: 'Shotbook is not sure about these marks, so they do not count yet. Then tap the button with the answer, such as {photo.isHole}, until no pictures are left. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
+      pictures: [{ name: 'unsure' }],
+    },
+    {
+      text: 'Tap each hole that has no mark.',
       note: 'Shotbook marks the holes, but it misses some, even on good photos. So go through your shots one by one. Rest your finger on a hole to see it larger; that also sets a new mark right beside another.',
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Is a mark dashed? Tap it and decide.',
-      note: 'Shotbook is not sure about this one, so it does not count yet. Tap {photo.isHole} or {photo.deleteMark}.',
-      pictures: [{ name: 'unsure' }],
-    },
-    {
-      text: 'Count once more, then tap {photo.addShots 5}.',
+      text: 'Count once more, then tap {photo.right 5} or {photo.addShots 5}.',
       see: 'your shots on your photo.',
     },
   ],
   trouble: [
-    '**Holes touch each other.** They can share a mark or have none. Tap {photo.howMany} and choose the number. Then tap where the others are, also on a mark. Shotbook cannot tell many shots in one torn hole apart: take a photo between the series, or use a new target.',
+    '**Holes touch each other.** They can share a mark or have none. Choose the number of shots below the photo. Then tap where the others are. If a mark is there already, tap {photo.markAgain}. Shotbook cannot tell many shots in one torn hole apart: take a photo between the series, or use a new target.',
     '**Two shots went through one hole.** Tap the mark of that hole, then {photo.markAgain}.',
     '**Shotbook chose the wrong target face.** Some have the same rings in another size. Tap {setup.face}, then the one you shot. If the shots are saved already, Shotbook asks whether to measure them again on their photo.',
     '**The first photo takes a little longer.** The hole search loads once, about 0.8 MB: by itself soon after Shotbook opens, or with your first photo. After that, photos work offline too.',

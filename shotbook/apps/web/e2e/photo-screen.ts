@@ -20,7 +20,23 @@ export async function pick(page: Page, file: PhotoFile): Promise<void> {
 export const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
 export const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
 export const add = (page: Page) =>
-  page.getByRole('button', { name: /^(Save|Replace with) \d+( shots?)?(, \d+\s(unchecked|missing))?$/ })
+  page.getByRole('button', { name: /^(Save|Right, save|Replace with) \d+( shots?)?(, \d+\s(unchecked|missing))?$/ })
+/** The button that takes what is said of the marks to check. */
+export const answer = (page: Page) =>
+  page.getByRole('button', {
+    name: /^(It is a hole|All \d+ are holes|\d+ (is a hole|are holes), \d+ not|It is no hole|None is a hole)$/,
+  })
+
+/** Answers on the marks to check as the panel has it, until none is left: those on the rings are holes, those off them are none. */
+export async function answerAll(page: Page): Promise<void> {
+  const unsure = page.getByRole('button', { name: /^Mark \d+, to check/ })
+  for (let left = await unsure.count(); left > 0; left = await unsure.count()) {
+    await answer(page).click()
+    await expect.poll(() => unsure.count()).toBeLessThan(left)
+    // a press at once would be the second of a double tap
+    await page.waitForTimeout(600)
+  }
+}
 
 /** The open photo with what it is asked and what it goes by; the setup and the values of the group are above it. */
 export const screen = (page: Page) => page.getByRole('group', { name: 'Check the holes' })
@@ -65,13 +81,13 @@ export async function openFaces(page: Page): Promise<Locator> {
   return list
 }
 
-/** Opens the question for the number of shots, beside the count of the marks. */
+/** Opens the question for the number of shots, beside the count of the marks; the first time it comes once no mark is left to check. */
 export async function openShots(page: Page): Promise<Locator> {
-  await screen(page)
-    .getByRole('button', {
-      name: /^(How many shots\?|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
-    })
-    .click()
+  const way = screen(page).getByRole('button', {
+    name: /^(Other|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
+  })
+  if (!(await way.isVisible())) await answerAll(page)
+  await way.click()
   const sheet = page.getByRole('dialog', { name: 'How many shots?' })
   await expect(sheet).toBeVisible()
   await readQuestion(page)
@@ -105,15 +121,51 @@ export async function discard(page: Page): Promise<void> {
   await expect(photo(page)).toHaveCount(0)
 }
 
+/** Presses `button` where it is: a click scrolls the page first, and what saving confirms may be out of view then. */
+export async function press(page: Page, button: Locator): Promise<void> {
+  await expect(button).toBeEnabled()
+  const box = await button.boundingBox()
+  if (!box) throw new Error('the button has no box')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
+/** Presses `button`, the one that saves unless given, with what saving confirms in view: else the first press only brings it there. */
+export async function pressAdd(page: Page, button = add(page)): Promise<void> {
+  await expect(button).toBeVisible()
+  const values = page.locator('.photo-check-values')
+  // nothing to confirm: the button may stand further down
+  if (!(await values.isVisible())) return button.click()
+  await values.evaluate((e) => e.scrollIntoView({ block: 'nearest' }))
+  await press(page, button)
+}
+
 /** Presses `button`, the one that saves unless given, and says yes where the scale is a guess. */
 export async function addMarked(page: Page, button = add(page)): Promise<void> {
-  await button.click()
+  // a tap may have taken a mark: its tools stand where the values that saving confirms do
+  const done = screen(page).getByRole('button', { name: 'Done', exact: true })
+  await expect(button.or(done).first()).toBeVisible()
+  if (await done.isVisible()) await done.click()
+  // a press at once after another would be the second of a double tap
+  await page.waitForTimeout(600)
+  const checked = await photo(page).elementHandle()
+  await pressAdd(page, button)
   const yes = page.getByRole('dialog').getByRole('button', { name: /^Yes, / })
-  // the question comes at once, or the photo goes
-  await expect(yes.or(page.locator('html:not(:has(.photo-check))'))).toBeVisible({ timeout: 30_000 })
+  // the question comes at once, or the photo goes; the next of several may stand in its place at once
+  const isGone = () => checked?.evaluate((e) => !e.isConnected)
+  await expect.poll(async () => (await yes.isVisible()) || (await isGone()), { timeout: 30_000 }).toBe(true)
   if (!(await yes.isVisible())) return
   await readQuestion(page)
   await yes.click()
+}
+
+/** Saves the shots from the question on the way out: the values above the save button are not confirmed there. */
+export async function saveOnLeaving(page: Page): Promise<void> {
+  await screen(page).getByRole('button', { name: 'Cancel', exact: true }).click()
+  await readQuestion(page)
+  await leaving(page)
+    .getByRole('button', { name: /^Save \d+/ })
+    .click()
+  await expect(photo(page)).toHaveCount(0)
 }
 
 /** The words of a running search beside the photo; the veil over it has them too. */
@@ -140,8 +192,12 @@ export async function onScreen(page: Page, at: { x: number; y: number }): Promis
   await photo(page).scrollIntoViewIfNeeded()
   const place = await find()
   if (place.seen) return place
-  await page.getByRole('button', { name: 'Fit photo' }).click()
-  await expect.poll(async () => (await find()).seen).toBe(true)
+  await page.getByRole('button', { name: /^(Fit photo|Whole target)$/ }).click()
+  await expect(async () => {
+    if ((await find()).seen) return
+    await page.getByRole('button', { name: 'Zoom out' }).click()
+    expect((await find()).seen).toBe(true)
+  }).toPass({ timeout: 10_000 })
   return find()
 }
 

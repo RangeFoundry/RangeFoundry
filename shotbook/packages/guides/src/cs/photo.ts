@@ -29,22 +29,22 @@ export const photo: Guide = {
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'V režimu {mode.add} klepněte na každý zásah, který nemá značku.',
+      text: 'Pod fotkou klepněte na každý obrázek, na kterém není zásah.',
+      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. Pak klepněte na tlačítko s odpovědí, například {photo.isHole}, dokud nějaké obrázky zbývají. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
+      pictures: [{ name: 'unsure' }],
+    },
+    {
+      text: 'Klepněte na každý zásah, který nemá značku.',
       note: 'Shotbook zásahy označí, ale některé přehlédne, i na dobrých fotkách. Projděte proto své rány jednu po druhé. Když na zásahu podržíte prst, uvidíte ho větší a přidáte novou značku, i těsně vedle jiné.',
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Je některá značka čárkovaná? Klepněte na ni a rozhodněte.',
-      note: 'U té si Shotbook není jistý, proto se zatím nepočítá. Klepněte na {photo.isHole} nebo {photo.deleteMark}.',
-      pictures: [{ name: 'unsure' }],
-    },
-    {
-      text: 'Ještě jednou spočítejte značky a pak klepněte na {photo.addShots 5}.',
+      text: 'Ještě jednou spočítejte značky a pak klepněte na {photo.right 5} nebo {photo.addShots 5}.',
       see: 'své rány na své fotce.',
     },
   ],
   trouble: [
-    '**Zásahy se dotýkají.** Mohou mít společnou značku, nebo žádnou. Klepněte na {photo.howMany} a vyberte počet. Potom klepněte tam, kde jsou ostatní, i na značku. Mnoho ran v jednom roztrženém otvoru Shotbook nerozliší: foťte mezi sériemi, nebo vezměte nový terč.',
+    '**Zásahy se dotýkají.** Mohou mít společnou značku, nebo žádnou. Pod fotkou vyberte počet ran. Potom klepněte tam, kde jsou ostatní. Když už tam značka je, klepněte na {photo.markAgain}. Mnoho ran v jednom roztrženém otvoru Shotbook nerozliší: foťte mezi sériemi, nebo vezměte nový terč.',
     '**Dvě rány prošly jedním otvorem.** Klepněte na značku tohoto otvoru a pak na {photo.markAgain}.',
     '**Shotbook vybral špatný terč.** Některé mají stejné kruhy v jiné velikosti. Klepněte na {setup.face} a pak na ten, na který jste stříleli. Pokud už jsou rány uložené, Shotbook se zeptá, zda je má na jejich fotce změřit znovu.',
     '**První fotka trvá o něco déle.** Hledání zásahů se načte jednou, asi 0,8 MB: samo, krátce po otevření Shotbooku, nebo s první fotkou. Potom fotky fungují i bez připojení.',
