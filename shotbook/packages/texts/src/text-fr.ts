@@ -709,7 +709,8 @@ export const fr: Texts = {
   'face.edit': 'Modifier la cible',
   'face.edit.note':
     'Les groupements déjà tirés sur cette cible gardent les anciennes zones. Pour compter un groupement avec les nouvelles, choisissez-y de nouveau la cible.',
-  'face.kept': 'Vous avez saisi cette cible. Elle reste sur cet appareil et va dans les fichiers que vous enregistrez.',
+  'face.kept':
+    'C’est votre propre cible. Elle reste sur cet appareil et va dans les fichiers que vous enregistrez. Vous pouvez la partager par un lien.',
   'face.delete.title': 'Supprimer cette cible ?',
   'face.delete.text':
     'Vous ne pourrez plus la choisir. Les groupements tirés dessus gardent leurs zones et leur score.',
@@ -818,7 +819,7 @@ export const fr: Texts = {
   'discipline.also.shots': '{name} a un autre nombre de coups : {n}.',
   'discipline.sum': { one: '{n} coup, au plus {rings} points', other: '{n} coups, au plus {rings} points' },
   'discipline.kept':
-    'Vous avez saisi cette discipline. Elle reste sur cet appareil et va dans les fichiers que vous enregistrez.',
+    'C’est votre propre discipline. Elle reste sur cet appareil et va dans les fichiers que vous enregistrez. Vous pouvez la partager par un lien.',
   'discipline.uses': {
     one: '{n} séance a cette discipline. Son résultat suivra la modification.',
     other: '{n} séances ont cette discipline. Leurs résultats suivront la modification.',
@@ -829,6 +830,28 @@ export const fr: Texts = {
     'Vous ne pourrez plus la choisir. Les séances de cette discipline gardent son nom, leurs coups et leur résultat.',
   'discipline.deleted': 'Discipline supprimée.',
   'discipline.discard': 'Cette discipline n’est pas encore enregistrée.',
+
+  // a discipline or a target shared by a link
+  'link.share': 'Partager',
+  'link.copy': 'Copier le lien',
+  'link.copied': 'Lien copié.',
+  'link.byHand': 'Le partage n’a pas marché ici. Copiez ce lien à la main :',
+  'link.long': 'Le lien est long : {n} caractères. Une messagerie peut le couper ; un e-mail le garde entier.',
+  'link.tooLong': 'C’est trop grand pour un lien. Moins d’étapes, de cibles ou de zones le réduisent.',
+  'link.paste': 'Ajouter depuis un lien',
+  'link.field': 'Lien',
+  'link.show': 'Afficher',
+  'link.discipline':
+    'Cette discipline a été partagée par un lien. Rien n’est enregistré tant que vous ne l’ajoutez pas.',
+  'link.face': 'Cette cible a été partagée par un lien. Rien n’est enregistré tant que vous ne l’ajoutez pas.',
+  'link.add': 'Ajouter',
+  'link.added': 'Ajouté depuis le lien.',
+  'link.here': 'Vous l’avez déjà sur cet appareil :',
+  'link.app':
+    'Vous utilisez Shotbook comme app installée ? Copiez le lien et collez-le dans l’app : {library}, {list}, « {button} ».',
+  'link.broken': 'Ce lien est abîmé ou incomplet. Copiez-le en entier ou demandez-le à nouveau.',
+  'link.newer': 'Ce lien vient d’un Shotbook plus récent. Rechargez l’app, puis ouvrez le lien à nouveau.',
+
   'federation.unknown': 'Cette fédération n’est pas dans le catalogue.',
 
   // the page of a cartridge

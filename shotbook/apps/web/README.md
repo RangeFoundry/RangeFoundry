@@ -52,6 +52,7 @@ The policy also says that the app sets no cookie and loads nothing from other se
 | Velocities belong to the group, not to a shot                             | A chronograph misses shots, so the two counts differ                                                              |
 | Session details save at each change, without a form library               | A second copy of the values would have to keep in step with the autosave                                          |
 | Two sets of sessions are never merged                                     | Opening a file replaces the sessions, after a question when they may be in no file; a file of one session adds it |
+| A shared discipline or target is whole in its link, after the `#`         | No server, no account, and a browser sends that part to nobody; the reader of files checks it (`entry-link.ts`)   |
 | Photos are never in the session file                                      | They stay on the device unless the user shares one                                                                |
 
 ## Traps

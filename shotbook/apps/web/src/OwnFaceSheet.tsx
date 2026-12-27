@@ -5,7 +5,9 @@ import { newId, type OwnFace, ownFaces, sameSizes, withOwnFace, withoutOwnFace }
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useState } from 'react'
 import { useBook } from './book.tsx'
+import { useShareEntry } from './ShareEntry.tsx'
 import { useSettings } from './settings.tsx'
+import { UndoNotice } from './UndoNotice.tsx'
 import { Confirm } from './ui.tsx'
 
 /** The sheet for a new face, or to change `face`; `onSaved` gets the face as it is kept. */
@@ -61,18 +63,21 @@ export function OwnFaceSheet(props: {
   )
 }
 
-/** Below the record of the user's own face `id`: where it is kept, and the buttons to change it. */
-export function OwnFaceActions({ id }: { id: string }): ReactElement {
+/** Below the record of the user's own face: where it is kept, and the buttons to change it. */
+export function OwnFaceActions({ id, name }: { id: string; name: string }): ReactElement {
   const t = useText()
-  const { file, update } = useBook()
+  const book = useBook()
+  const { file, update } = book
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const face = ownFaces(file).find((f) => f.id === id)
+  const share = useShareEntry('faces', { id, name })
   return (
     <>
       <Text mb="md">{t('face.kept')}</Text>
       <Group gap="xs">
+        {share.button}
         <Button className="words-wrap" variant="default" onClick={() => setEditing(true)}>
           {t('face.edit')}
         </Button>
@@ -80,6 +85,7 @@ export function OwnFaceActions({ id }: { id: string }): ReactElement {
           {t('delete')}
         </Button>
       </Group>
+      {share.said}
       {face && (
         <OwnFaceSheet
           opened={editing}
@@ -102,6 +108,7 @@ export function OwnFaceActions({ id }: { id: string }): ReactElement {
         }}
         onClose={() => setDeleting(false)}
       />
+      <UndoNotice undo={book} />
     </>
   )
 }

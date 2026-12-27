@@ -11,6 +11,7 @@ import type { enFace } from './text-en-face.ts'
 import type { enImport } from './text-en-import.ts'
 import type { enInstall } from './text-en-install.ts'
 import type { enLicences } from './text-en-licences.ts'
+import type { enLink } from './text-en-link.ts'
 import type { enProgress } from './text-en-progress.ts'
 import type { enResult } from './text-en-result.ts'
 import type { enScale } from './text-en-scale.ts'
@@ -53,6 +54,7 @@ type English = typeof en &
   typeof enImport &
   typeof enInstall &
   typeof enLicences &
+  typeof enLink &
   typeof enProgress &
   typeof enResult &
   typeof enScale &

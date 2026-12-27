@@ -687,7 +687,8 @@ export const sv: Texts = {
   'face.edit': 'Ändra tavlan',
   'face.edit.note':
     'Träffbilder som du redan har skjutit på tavlan behåller de gamla ringarna. Välj tavlan på nytt där om de nya ska räknas.',
-  'face.kept': 'Den här tavlan har du skrivit in. Den stannar på den här enheten och följer med i filerna du sparar.',
+  'face.kept':
+    'Det här är din egen tavla. Den stannar på den här enheten och följer med i filerna du sparar. Du kan dela den med en länk.',
   'face.delete.title': 'Ta bort den här tavlan?',
   'face.delete.text': 'Du kan inte längre välja den. Träffbilder på den behåller sina ringar och sitt resultat.',
   'face.equalSteps': 'Ringar med lika steg',
@@ -794,7 +795,7 @@ export const sv: Texts = {
   'discipline.also.shots': '{name} har ett annat antal skott: {n}.',
   'discipline.sum': { one: '{n} skott, högst {rings} poäng', other: '{n} skott, högst {rings} poäng' },
   'discipline.kept':
-    'Den här grenen har du skrivit in. Den stannar på den här enheten och följer med i filerna du sparar.',
+    'Det här är din egen gren. Den stannar på den här enheten och följer med i filerna du sparar. Du kan dela den med en länk.',
   'discipline.uses': {
     one: '{n} pass har den här grenen. Dess resultat följer ändringen.',
     other: '{n} pass har den här grenen. Deras resultat följer ändringen.',
@@ -805,6 +806,27 @@ export const sv: Texts = {
     'Du kan inte längre välja den. Pass med den behåller dess namn, sina skott och sitt resultat.',
   'discipline.deleted': 'Grenen borttagen.',
   'discipline.discard': 'Den här grenen är inte sparad än.',
+
+  // a discipline or a target shared by a link
+  'link.share': 'Dela',
+  'link.copy': 'Kopiera länken',
+  'link.copied': 'Länken är kopierad.',
+  'link.byHand': 'Det gick inte att dela här. Kopiera länken för hand:',
+  'link.long': 'Länken är lång: {n} tecken. En meddelandeapp kan klippa av den, i ett mejl förblir den hel.',
+  'link.tooLong': 'Det här är för stort för en länk. Med färre delar, tavlor eller ringar blir det mindre.',
+  'link.paste': 'Lägg till från en länk',
+  'link.field': 'Länk',
+  'link.show': 'Visa',
+  'link.discipline': 'Den här grenen har delats med en länk. Inget sparas förrän du lägger till den.',
+  'link.face': 'Den här tavlan har delats med en länk. Inget sparas förrän du lägger till den.',
+  'link.add': 'Lägg till',
+  'link.added': 'Tillagt från länken.',
+  'link.here': 'Det här har du redan på enheten:',
+  'link.app':
+    'Använder du Shotbook som installerad app? Kopiera länken och klistra in den där: {library}, {list}, ”{button}”.',
+  'link.broken': 'Länken är skadad eller inte hel. Kopiera hela länken eller be om den igen.',
+  'link.newer': 'Länken kommer från ett nyare Shotbook. Läs in appen igen och öppna sedan länken en gång till.',
+
   'federation.unknown': 'Det här förbundet finns inte i katalogen.',
 
   // the page of a cartridge

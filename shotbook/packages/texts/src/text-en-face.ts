@@ -14,7 +14,8 @@ export const enFace = {
   'face.edit': 'Edit target',
   'face.edit.note':
     'Groups you have already shot on this target keep the old rings. To score one with the new rings, choose the target again there.',
-  'face.kept': 'You entered this target. It stays on this device and goes into the files you save.',
+  'face.kept':
+    'This is your own target. It stays on this device and goes into the files you save. You can share it by a link.',
   'face.delete.title': 'Delete this target?',
   'face.delete.text': 'You can no longer choose it. Groups shot on it keep their rings and their score.',
   'face.equalSteps': 'Rings in equal steps',

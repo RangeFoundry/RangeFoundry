@@ -707,7 +707,8 @@ export const es: Texts = {
   'face.edit': 'Editar blanco',
   'face.edit.note':
     'Las agrupaciones ya disparadas en este blanco conservan las zonas antiguas. Para puntuar una con las nuevas, vuelve a elegir allí el blanco.',
-  'face.kept': 'Este blanco lo has introducido tú. Se queda en este dispositivo y va en los archivos que guardas.',
+  'face.kept':
+    'Es un blanco propio. Se queda en este dispositivo y va en los archivos que guardas. Puedes compartirlo con un enlace.',
   'face.delete.title': '¿Eliminar este blanco?',
   'face.delete.text': 'Ya no podrás elegirlo. Las agrupaciones disparadas en él conservan sus zonas y su puntuación.',
   'face.equalSteps': 'Zonas a intervalos iguales',
@@ -817,7 +818,7 @@ export const es: Texts = {
     other: '{n} disparos, como máximo {rings} puntos',
   },
   'discipline.kept':
-    'Esta disciplina la has introducido tú. Se queda en este dispositivo y va en los archivos que guardas.',
+    'Es una disciplina propia. Se queda en este dispositivo y va en los archivos que guardas. Puedes compartirla con un enlace.',
   'discipline.uses': {
     one: '{n} sesión tiene esta disciplina. Su resultado seguirá el cambio.',
     other: '{n} sesiones tienen esta disciplina. Sus resultados seguirán el cambio.',
@@ -828,6 +829,26 @@ export const es: Texts = {
     'Ya no podrás elegirla. Las sesiones con ella conservan su nombre, sus disparos y su resultado.',
   'discipline.deleted': 'Disciplina eliminada.',
   'discipline.discard': 'Esta disciplina aún no está guardada.',
+
+  // a discipline or a target shared by a link
+  'link.share': 'Compartir',
+  'link.copy': 'Copiar enlace',
+  'link.copied': 'Enlace copiado.',
+  'link.byHand': 'Aquí no se ha podido compartir. Copia este enlace a mano:',
+  'link.long': 'El enlace es largo: {n} caracteres. Una app de mensajes puede cortarlo; un correo lo deja entero.',
+  'link.tooLong': 'Es demasiado grande para un enlace. Con menos fases, blancos o zonas se hace más pequeño.',
+  'link.paste': 'Añadir desde un enlace',
+  'link.field': 'Enlace',
+  'link.show': 'Mostrar',
+  'link.discipline': 'Esta disciplina se ha compartido con un enlace. No se guarda nada hasta que la añadas.',
+  'link.face': 'Este blanco se ha compartido con un enlace. No se guarda nada hasta que lo añadas.',
+  'link.add': 'Añadir',
+  'link.added': 'Añadido desde el enlace.',
+  'link.here': 'Ya está en este dispositivo:',
+  'link.app': '¿Usas Shotbook como app instalada? Copia el enlace y pégalo allí: {library}, {list}, «{button}».',
+  'link.broken': 'Este enlace está dañado o incompleto. Cópialo entero o pide que te lo envíen de nuevo.',
+  'link.newer': 'Este enlace viene de un Shotbook más nuevo. Recarga la app y vuelve a abrir el enlace.',
+
   'federation.unknown': 'Esta federación no está en el catálogo.',
 
   // the page of a cartridge
