@@ -33,7 +33,8 @@ import { wrapping } from './ui.tsx'
 addEnglish(enResult)
 
 export interface ResultPictureProps
-  extends Required<Pick<GroupStatsProps, 'stats' | 'score' | 'countsTenths' | 'open'>> {
+  extends Required<Pick<GroupStatsProps, 'stats' | 'score' | 'countsTenths' | 'open'>>,
+    Pick<TargetViewProps, 'scores'> {
   session: Session
   group: ShotGroup
   photo: PhotoOfGroup['photo']
@@ -268,9 +269,14 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
     shots: group.shots.map(({ coldBore: _, ...shot }) => shot),
     aim: group.aim,
     stats,
+    scores: props.scores,
+    countsTenths: props.countsTenths,
     // who gets the picture has no words for the other lines; on several bulls each shot was aimed at its own
     show: [
-      ...overlays.filter((key) => key === 'numbers' || (key === 'aim' && !hasBulls(face))),
+      ...overlays.filter(
+        (key) =>
+          key === 'numbers' || (key === 'values' && show.includes('score')) || (key === 'aim' && !hasBulls(face)),
+      ),
       ...show.filter((part) => part === 'extremeSpread'),
     ],
     zoom,

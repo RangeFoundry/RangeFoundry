@@ -441,6 +441,7 @@ export const fr: Texts = {
   'target.aim': 'Point visé',
   'overlay.title': 'Montrer sur la cible',
   'overlay.numbers': 'Numéros des coups',
+  'overlay.values': 'Points des coups',
   'overlay.density': 'Densité',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'long {long}, court {short}',

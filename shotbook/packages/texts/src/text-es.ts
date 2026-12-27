@@ -437,6 +437,7 @@ export const es: Texts = {
   'target.aim': 'Punto de puntería',
   'overlay.title': 'Mostrar en el blanco',
   'overlay.numbers': 'Números de los disparos',
+  'overlay.values': 'Puntos de los disparos',
   'overlay.density': 'Densidad',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'largo {long}, corto {short}',

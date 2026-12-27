@@ -458,6 +458,7 @@ export const pl: Texts = {
   'target.aim': 'Punkt celowania',
   'overlay.title': 'Pokaż na tarczy',
   'overlay.numbers': 'Numery strzałów',
+  'overlay.values': 'Punkty strzałów',
   'overlay.density': 'Gęstość',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'długa {long}, krótka {short}',

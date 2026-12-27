@@ -13,6 +13,8 @@ export interface TargetOptionsProps {
   /** What is on. */
   show: readonly OverlayKey[]
   onToggle: (key: OverlayKey) => void
+  /** The shots have a ring score. */
+  scored?: boolean
   /** The target is a sheet of several bulls, on which the lines show for one bull at a time. */
   sheet?: boolean
 }
@@ -67,7 +69,7 @@ function Meaning({ stats: g, show, sheet }: Pick<TargetOptionsProps, 'stats' | '
       {has('sd1', 'sd2', 'sd3') && <div>{t('overlay.sdMeaning')}</div>}
       {has('density') && <div>{t('overlay.densityMeaning')}</div>}
       {isRough && <b>{t('overlay.few', { n: fewForEllipse })}</b>}
-      {sheet && show.some((key) => key !== 'numbers' && key !== 'aim') && <div>{t('overlay.onBull')}</div>}
+      {sheet && show.some((key) => !['numbers', 'values', 'aim'].includes(key)) && <div>{t('overlay.onBull')}</div>}
     </Text>
   )
 }
@@ -112,13 +114,15 @@ export const OptionButton = ({
 
 /** The values of a group; a tap on one draws it on the target or takes it away. */
 export function TargetOptions(props: TargetOptionsProps): ReactElement {
-  const { stats, show, onToggle, sheet = false } = props
+  const { stats, show, onToggle, scored = false, sheet = false } = props
   const t = useText()
+  const numbers = ['numbers', t('overlay.numbers')] as const
+  const beside = [numbers, ['values', t('overlay.values')]] as const
   const more = [
     ['sd2', t('overlay.sd', { n: 2 })],
     ['sd3', t('overlay.sd', { n: 3 })],
     ['density', t('overlay.density')],
-    ['numbers', t('overlay.numbers')],
+    ...(scored ? [] : [numbers]),
     ['aim', t('target.aim')],
   ] as const
   const option = (key: OverlayKey) => ({
@@ -126,8 +130,18 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
     onToggle: () => onToggle(key),
     colour: colourOf(key),
   })
+  const row = (options: readonly (readonly [OverlayKey, string])[]) => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4 }}>
+      {options.map(([key, label]) => (
+        <OptionButton key={key} {...option(key)} small>
+          {label}
+        </OptionButton>
+      ))}
+    </div>
+  )
   return (
     <Stack gap={4} role="group" aria-label={t('overlay.title')}>
+      {scored && row(beside)}
       <SimpleGrid cols={{ base: 2, md: 3 }} spacing={6} verticalSpacing={6}>
         {valuesOf(stats, props.display, t).map(([key, label, value]) => (
           <OptionButton key={key} {...option(key)}>
@@ -145,13 +159,7 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
           </OptionButton>
         ))}
       </SimpleGrid>
-      <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4 }}>
-        {more.map(([key, label]) => (
-          <OptionButton key={key} {...option(key)} small>
-            {label}
-          </OptionButton>
-        ))}
-      </div>
+      {row(more)}
       <Meaning stats={stats} show={show} sheet={sheet} />
     </Stack>
   )

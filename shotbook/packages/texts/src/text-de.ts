@@ -445,6 +445,7 @@ export const de: Texts = {
   'target.aim': 'Haltepunkt',
   'overlay.title': 'Auf der Scheibe zeigen',
   'overlay.numbers': 'Schussnummern',
+  'overlay.values': 'Ringwerte',
   'overlay.density': 'Dichte',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'lang {long}, kurz {short}',

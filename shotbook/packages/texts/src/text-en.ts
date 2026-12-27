@@ -365,6 +365,7 @@ export const en = {
   'target.aim': 'Point of aim',
   'overlay.title': 'Show on the target',
   'overlay.numbers': 'Shot numbers',
+  'overlay.values': 'Shot scores',
   'overlay.density': 'Density',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'long {long}, short {short}',

@@ -23,8 +23,8 @@ export const numbers: Guide = {
       pictures: [{ name: 'cep' }],
     },
     {
-      text: 'Pour voir une valeur sur la cible, touchez-la sous {group.statistics}.',
-      note: 'Sur un téléphone, touchez d’abord {overlay.title}.',
+      text: 'Pour voir une valeur sur la cible, touchez-la sous {overlay.title}.',
+      note: 'Le bouton est à côté de {target.whole}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

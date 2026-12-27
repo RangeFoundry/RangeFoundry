@@ -796,20 +796,20 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   line-height: 1.2;
 }
 
+/* the words take more lines rather than widen the bar: each part has at least the room of its longest word */
 .look-bar > * {
-  flex: 1 1 0;
+  flex: 1 0 min-content;
   min-width: 0;
 }
 
-/* the words of both take a second line rather than widen the bar */
-.look-bar > .target-background {
-  flex-grow: 1.6;
+.look-bar .mantine-SegmentedControl-control {
+  flex: 1 1 auto;
 }
 
 .look-bar .mantine-Button-root {
   height: auto;
   min-height: 48px;
-  padding-inline: 0.5rem;
+  padding-inline: 0.25rem;
 }
 
 .look-bar :is(.mantine-SegmentedControl-label, .mantine-Button-label) {
@@ -817,6 +817,13 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   font-size: min(var(--mantine-font-size-sm), 3.6vw, 5vmin);
   line-height: 1.15;
   white-space: normal;
+}
+
+/* over what stands beside the target */
+.on-target {
+  width: min(26rem, 40vw) !important;
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
 }
 
 .fold-head {
@@ -1158,6 +1165,10 @@ footer .nav-link {
 
   :root:has(.look-bar > :nth-child(2)) {
     --action-bar: 120px;
+  }
+
+  :root:has(.look-bar > :nth-child(3)) {
+    --action-bar: 172px;
   }
 }
 

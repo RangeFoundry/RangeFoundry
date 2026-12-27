@@ -446,6 +446,7 @@ export const cs: Texts = {
   'target.aim': 'Záměrný bod',
   'overlay.title': 'Zobrazit na terči',
   'overlay.numbers': 'Čísla ran',
+  'overlay.values': 'Body ran',
   'overlay.density': 'Hustota',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'dlouhá {long}, krátká {short}',

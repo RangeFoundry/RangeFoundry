@@ -426,6 +426,7 @@ export const sv: Texts = {
   'target.aim': 'Riktpunkt',
   'overlay.title': 'Visa på tavlan',
   'overlay.numbers': 'Skottnummer',
+  'overlay.values': 'Skottens poäng',
   'overlay.density': 'Täthet',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'lång {long}, kort {short}',
