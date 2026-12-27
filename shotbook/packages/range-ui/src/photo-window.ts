@@ -92,7 +92,7 @@ export function nearest(items: readonly PhotoPoint[], p: PhotoPoint, reach: numb
   return best
 }
 
-/** The index of the item that a finger selects which rested and lifted with the cross of the loupe at `p`: `p` is within its radius, not only near it as a tap may be. One that slid there looked for a new place, also on an item: holes overlap. */
+/** The index of the nearest item when `p` is within its radius. */
 export function crossed(items: readonly (PhotoPoint & { r: number })[], p: PhotoPoint): number | undefined {
   const i = nearest(items, p, Number.POSITIVE_INFINITY)
   const item = i === undefined ? undefined : items[i]

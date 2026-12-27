@@ -141,7 +141,7 @@ test('the page stays under a finger that rested on the whole photo', async ({ pa
 test('a finger that rests on a hole beside a marked one marks it too', async ({ page }) => {
   const touch = await fingersOf(page)
   const mark = await middleOf(marks(page).first())
-  const beside = { x: mark.x + 17, y: mark.y }
+  const beside = { x: mark.x + 12, y: mark.y }
   await touch('touchStart', [beside])
   await expect(loupe(page)).toBeVisible()
   await touch('touchEnd', [])
@@ -166,4 +166,24 @@ test('a finger that slides into a marked hole marks one that overlaps it; one th
   await touch('touchEnd', [])
   await expect(marks(page).first()).toHaveAttribute('aria-pressed', 'true')
   await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
+})
+
+test('a tap near a mark selects it, and one more sets a mark where the finger was; on free paper one tap does', async ({
+  page,
+}) => {
+  const touch = await fingersOf(page)
+  const tap = async (at: At) => {
+    await touch('touchStart', [at])
+    await touch('touchEnd', [])
+  }
+  const mark = await middleOf(marks(page).first())
+  const beside = { x: mark.x + 12, y: mark.y }
+  await tap(beside)
+  await expect(marks(page).first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(marks(page)).toHaveCount(drawnHoles.length)
+  await screen(page).getByRole('button', { name: 'New hole here' }).click()
+  await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
+  expect(distance(await middleOf(marks(page).last()), beside)).toBeLessThan(1)
+  await tap(await free(page))
+  await expect(marks(page)).toHaveCount(drawnHoles.length + 2)
 })

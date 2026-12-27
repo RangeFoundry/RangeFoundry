@@ -1038,6 +1038,7 @@ export const it: Texts = {
     'Le frecce passano da un segno all’altro. Alt e una freccia spostano un segno, con Maiusc dieci volte tanto.',
   'photo.isHole': 'È un foro',
   'photo.markAgain': 'Un altro foro qui',
+  'photo.newHole': 'Nuovo foro qui',
   'photo.deleteMark': 'Elimina segno',
   'photo.done': 'Fine',
   'photo.label.aim': 'Foto: tocca il punto mirato',

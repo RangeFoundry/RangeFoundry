@@ -704,6 +704,7 @@ export const en = {
   'photo.keys': 'The arrows go from mark to mark. Alt and an arrow move a mark, with Shift ten times as far.',
   'photo.isHole': 'It is a hole',
   'photo.markAgain': 'One more hole here',
+  'photo.newHole': 'New hole here',
   'photo.deleteMark': 'Delete mark',
   'photo.done': 'Done',
   'photo.label.aim': 'Photo: tap your point of aim',
