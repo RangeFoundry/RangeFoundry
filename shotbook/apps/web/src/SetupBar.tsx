@@ -56,7 +56,7 @@ import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
-import { useDistanceText, useSessionDistance, useStages } from './stages.ts'
+import { useDistanceText, useNoSingleText, useSessionDistance, useStages } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
 import { AnchorLink, wrapping } from './ui.tsx'
 import type { Change } from './undo.tsx'
@@ -430,6 +430,7 @@ export function DistancePicker(
 export function SessionDistance({ session, suggested, from, change }: Omit<SetupBarProps, 'group'>): ReactElement {
   const t = useText()
   const inWords = useSessionDistance()(session)
+  const noSingle = useNoSingleText()
   if (useStages()(session))
     return (
       <Box px="xs" style={{ alignSelf: 'center' }}>
@@ -449,7 +450,7 @@ export function SessionDistance({ session, suggested, from, change }: Omit<Setup
       mark={from.distance && t(`setup.from.${from.distance}`)}
       onChange={(m) =>
         change(
-          (s) => withDistance(s, m === undefined ? undefined : si(m)),
+          (s) => withDistance(s, m === undefined ? undefined : si(m), (g) => noSingle(s, g) !== undefined),
           session.groups.length > 0
             ? { done: { text: t('session.distanceChanged'), action: t('undo.distance'), focus: focusTitle } }
             : undefined,

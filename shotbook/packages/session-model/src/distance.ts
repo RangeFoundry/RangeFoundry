@@ -1,22 +1,28 @@
 /** The setup a session says for all: its distance, which its targets follow unless they have their own, and what its next target is offered. */
-import type { Session } from './model.ts'
+import type { Group, Session } from './model.ts'
 import { type Setup, withGroupSetup, withSetup } from './setup.ts'
 
 /** How far away `session` is shot, m: what it says, else what most of its groups have. */
 export function distanceOf({ distance, groups }: Session): Setup['distance'] {
   if (distance !== undefined) return distance
-  const all = groups.flatMap((g) => g.distance ?? [])
-  const uses = (m: number) => all.filter((x) => x === m).length
-  return all.toSorted((a, b) => uses(b) - uses(a))[0]
+  const by = Map.groupBy(
+    groups.flatMap((g) => g.distance ?? []),
+    (m) => m,
+  )
+  return [...by.values()].toSorted((a, b) => b.length - a.length)[0]?.[0]
 }
 
-/** `session` at the `distance`, with all its groups but those that have one of their own. */
-export function withDistance(session: Session, distance: Setup['distance']): Session {
+/** `session` at the `distance`, with all its groups but those that have one of their own or were shot at `several`. */
+export function withDistance(
+  session: Session,
+  distance: Setup['distance'],
+  several: (group: Group) => boolean = () => false,
+): Session {
   const was = distanceOf(session)
   return {
     ...withSetup(session, { distance }),
     groups: session.groups.map((g) =>
-      g.distance === undefined || g.distance === was ? withGroupSetup(g, { distance }) : g,
+      (g.distance === undefined || g.distance === was) && !several(g) ? withGroupSetup(g, { distance }) : g,
     ),
   }
 }
@@ -25,9 +31,9 @@ export function withDistance(session: Session, distance: Setup['distance']): Ses
 function distanceAfter(before: Session, after: Session): Setup['distance'] {
   const [was, now] = [before.groups.at(-1)?.distance, after.groups.at(-1)?.distance]
   if (now === undefined || now === was) return after.distance
-  const isAt = (s: Session) => s.groups.some((g) => g.distance === after.distance)
-  const stays = after.distance !== undefined && (isAt(after) || !isAt(before))
-  return stays ? after.distance : now
+  const distance = after.distance ?? distanceOf(before)
+  const isAt = (s: Session) => s.groups.some((g) => g.distance === distance)
+  return distance !== undefined && (isAt(after) || !isAt(before)) ? distance : now
 }
 
 /** The values the next target of a session is offered as its last one has them; the face is the one its photo shows. */

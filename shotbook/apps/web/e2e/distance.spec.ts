@@ -94,6 +94,19 @@ test('beside a target without a distance the others say theirs, in the list and 
   ])
 })
 
+test('another distance of the session leaves a target shot at several as it is', async ({ page }, info) => {
+  const several = group(2, undefined, { disciplineId: 'bds-1201', leftOpen: ['distance'] })
+  await openSession(page, info, [group(1, 25), several, group(3, undefined)], { distance: 25 })
+  await pick(page, '50 m')
+  await goToGroup(page, 2)
+  await openSetup(page)
+  await expect(distance(page)).toHaveText('Distance No single distance')
+  await closeSetup(page)
+  await goToGroup(page, 3)
+  await openSetup(page)
+  await expect(distance(page)).toHaveText('Distance 50 m, as the session')
+})
+
 test('a discipline with several distances offers them at each target, the next stage first', async ({ page }, info) => {
   const own = { disciplineId: 'bds-1201', cartridgeId: '9-mm-luger' }
   await openSession(page, info, [group(1, 5, own), group(2, undefined, own)], { disciplineId: 'bds-1201' })

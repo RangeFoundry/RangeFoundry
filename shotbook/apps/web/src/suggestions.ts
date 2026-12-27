@@ -163,7 +163,9 @@ export function suggestionsIn(
   }
   const { all, ...found } = read(group)
   if (!group || !catalog) return found
-  const { suggested: staged, isStage } = withNextStage(found.suggested, session, group, catalog)
+  const { faceId: face } = found.suggested
+  const onFace = { ...(face !== undefined && { faceId: face }), ...group }
+  const { suggested: staged, isStage } = withNextStage(found.suggested, session, onFace, catalog)
   const first: Suggested = isStage ? { suggested: staged, from: { ...found.from, distance: 'discipline' } } : found
   const { disciplineId } = all
   if (disciplineId === undefined || first.suggested.disciplineId !== undefined) return first
