@@ -15,7 +15,7 @@ export type Scene = {
   caliberMm: number
   /** Visible hole diameter over the bullet diameter. */
   visible: number
-  face: 'rings' | 'dark' | 'night' | 'orange'
+  face: 'rings' | 'dark' | 'night' | 'black' | 'orange'
   /** Hole centers in scene px (before the tilt). */
   holes: { x: number; y: number }[]
   /** Photo tilt, degrees counter-clockwise. */
@@ -34,6 +34,10 @@ const BLACK: Rgb = [28, 28, 30]
 const NIGHT: Rgb = [46, 46, 50]
 const NIGHT_HOLE: Rgb = [10, 10, 12]
 const NIGHT_RIM: Rgb = [76, 74, 72]
+/** The black of a face in a photo exposed for its light paper, and the faint rim of a hole in it. */
+const DEEP: Rgb = [15, 15, 16]
+const DEEP_HOLE: Rgb = [9, 9, 10]
+const DEEP_RIM: Rgb = [36, 35, 34]
 
 export const scenes: Scene[] = [
   {
@@ -135,6 +139,35 @@ export const scenes: Scene[] = [
     jpeg: 75,
   },
   {
+    file: 'phone-black.jpg',
+    about:
+      'phone photo of very dark black: eight holes in it as dark, with only a faint rim, three on the paper, 0.7 of the bullet',
+    width: 640,
+    height: 640,
+    pxPerMm: 6,
+    caliberMm: 7.62,
+    visible: 0.7,
+    face: 'black',
+    holes: [
+      { x: 262, y: 250 },
+      { x: 372, y: 262 },
+      { x: 236, y: 318 },
+      { x: 318, y: 316 },
+      { x: 396, y: 340 },
+      { x: 270, y: 392 },
+      { x: 346, y: 404 },
+      { x: 300, y: 448 },
+      { x: 110, y: 130 },
+      { x: 540, y: 150 },
+      { x: 120, y: 520 },
+    ],
+    tilt: -3,
+    gradient: 0.1,
+    noise: 2,
+    blur: 1,
+    jpeg: 85,
+  },
+  {
     file: 'scan-orange.jpg',
     about: 'scan of an orange face on a black diamond: light holes with burnt dark rims, 0.8 of the bullet',
     width: 520,
@@ -165,6 +198,7 @@ function faceAt(s: Scene, x: number, y: number): Rgb {
   if (s.face === 'rings') return ringsFaceAt(r)
   if (s.face === 'dark') return darkFaceAt(r)
   if (s.face === 'night') return nightFaceAt(r)
+  if (s.face === 'black') return r < 32 ? DEEP : PAPER
   // orange: a black diamond holding an orange disc
   if (Math.abs(x - cx) + Math.abs(y - cy) > 30 * s.pxPerMm) return PAPER
   return r < 18 ? [228, 112, 34] : BLACK
@@ -194,6 +228,7 @@ function holeColorAt(s: Scene, d: number, edge: number, rv: number): Rgb | undef
   // bullet wipe on paper, a burnt rim on the orange face
   if (s.face === 'rings' && d <= edge + 0.12 * rv) return [90, 88, 86]
   if (s.face === 'night' && d <= edge + 0.15 * rv) return NIGHT_RIM
+  if (s.face === 'black' && d <= edge + 0.15 * rv) return DEEP_RIM
   if (s.face === 'orange' && d <= edge + 0.2 * rv) return [46, 34, 26]
   return undefined
 }
@@ -203,6 +238,7 @@ function throughHole(face: Scene['face']): Rgb {
   if (face === 'rings') return [58, 56, 54]
   if (face === 'dark') return [226, 224, 216]
   if (face === 'night') return NIGHT_HOLE
+  if (face === 'black') return DEEP_HOLE
   return [240, 234, 214]
 }
 
