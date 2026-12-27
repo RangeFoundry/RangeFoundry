@@ -433,6 +433,7 @@ export const en = {
   'stat.cepMeaning': 'CEP: about half of the shots land within this distance of the group’s centre.',
   'stat.size': 'Width × height',
   'stat.offset': 'From aim',
+  'sight.chance': 'May still be chance.',
   'stat.velocity': 'Velocity',
   'stat.sd': 'SD',
   'stat.velocityMean': 'Velocity mean',

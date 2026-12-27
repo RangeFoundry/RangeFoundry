@@ -5,7 +5,11 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Använd en ny tavla och lägg papperet plant.',
-      note: 'Lägg den på ett enfärgat, matt underlag, inte på en annan tavla. Shotbook kan ta rivet papper, tejp och pennstreck för träffar.',
+      note: 'Lägg den på ett enfärgat, matt underlag, inte på en annan tavla. Det ska inte finnas något mörkt bakom den: det syns genom hålen, och de i det svarta är då svåra att se. Shotbook kan ta rivet papper, tejp och pennstreck för träffar.',
+      pictures: [
+        { name: 'light', caption: '**✓** syns bra' },
+        { name: 'dark', caption: '**✗** mörkt bakom' },
+      ],
     },
     {
       text: 'Ta fotot rakt framifrån, i jämnt ljus.',
@@ -40,7 +44,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Träffar går i varandra.** De kan dela på en markering eller inte ha någon. Tryck på {photo.howMany} och välj antalet. Tryck sedan där de andra är, även på en markering.',
+    '**Träffar går i varandra.** De kan dela på en markering eller inte ha någon. Tryck på {photo.howMany} och välj antalet. Tryck sedan där de andra är, även på en markering. Många skott i ett enda uppslitet hål kan Shotbook inte skilja åt: ta foton mellan serierna eller använd en ny tavla.',
     '**Två skott gick genom samma hål.** Tryck på hålets markering och sedan på {photo.markAgain}.',
     '**Shotbook valde fel tavla.** Vissa har samma ringar i en annan storlek. Tryck på {setup.face} och sedan på den du sköt på. Om skotten redan är sparade frågar Shotbook om de ska mätas igen på fotot.',
     '**Det första fotot tar lite längre tid.** Träffsökningen laddas en gång, ungefär 0,8 MB: av sig själv strax efter att Shotbook har öppnats, eller med ditt första foto. Sedan fungerar foton även utan anslutning.',

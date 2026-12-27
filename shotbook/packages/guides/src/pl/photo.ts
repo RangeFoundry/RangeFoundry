@@ -5,7 +5,11 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Weź nową tarczę i połóż papier płasko.',
-      note: 'Połóż ją na jednolitym, matowym podłożu, nie na innej tarczy. Rozdarty papier, taśmę i kreski długopisem Shotbook może wziąć za przestrzeliny.',
+      note: 'Połóż ją na jednolitym, matowym podłożu, nie na innej tarczy. Za nią nie powinno być nic ciemnego: widać to przez przestrzeliny, a te w czarnym polu trudno wtedy dostrzec. Rozdarty papier, taśmę i kreski długopisem Shotbook może wziąć za przestrzeliny.',
+      pictures: [
+        { name: 'light', caption: '**✓** dobrze widać' },
+        { name: 'dark', caption: '**✗** ciemne tło' },
+      ],
     },
     {
       text: 'Zrób zdjęcie na wprost, przy równomiernym świetle.',
@@ -40,7 +44,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Przestrzeliny się stykają.** Mogą mieć wspólny znak albo nie mieć żadnego. Stuknij {photo.howMany} i wybierz liczbę. Potem stuknij tam, gdzie są pozostałe, także na znaku.',
+    '**Przestrzeliny się stykają.** Mogą mieć wspólny znak albo nie mieć żadnego. Stuknij {photo.howMany} i wybierz liczbę. Potem stuknij tam, gdzie są pozostałe, także na znaku. Wielu strzałów w jednej rozdartej przestrzelinie Shotbook nie rozróżni: rób zdjęcia między seriami albo weź nową tarczę.',
     '**Dwa strzały w jednej przestrzelinie.** Stuknij jej znak, a potem {photo.markAgain}.',
     '**Shotbook wybrał złą tarczę.** Niektóre mają te same pierścienie w innym rozmiarze. Stuknij {setup.face}, a potem tę, do której strzelasz. Jeśli strzały są już zapisane, Shotbook zapyta, czy zmierzyć je ponownie na ich zdjęciu.',
     '**Przy pierwszym zdjęciu trwa to trochę dłużej.** Model do wyszukiwania przestrzelin pobiera się raz, około 0,8 MB: sam, krótko po otwarciu Shotbooka, albo przy pierwszym zdjęciu. Potem zdjęcia działają też bez połączenia.',

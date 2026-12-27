@@ -5,7 +5,11 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Nimm eine frische Scheibe und leg das Papier flach hin.',
-      note: 'Am besten auf eine einfarbige, matte Unterlage, nicht auf eine andere Scheibe. Risse, Klebeband und Stiftstriche kann Shotbook für Löcher halten.',
+      note: 'Am besten auf eine einfarbige, matte Unterlage, nicht auf eine andere Scheibe. Dahinter sollte nichts Dunkles sein: Es ist durch die Löcher zu sehen, und im schwarzen Spiegel erkennt man sie dann kaum. Risse, Klebeband und Stiftstriche kann Shotbook für Löcher halten.',
+      pictures: [
+        { name: 'light', caption: '**✓** gut zu sehen' },
+        { name: 'dark', caption: '**✗** dunkel dahinter' },
+      ],
     },
     {
       text: 'Fotografiere gerade von vorn, bei gleichmäßigem Licht.',
@@ -40,7 +44,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Löcher berühren sich.** Dann haben sie manchmal nur eine gemeinsame Markierung oder gar keine. Tippe auf {photo.howMany} und wähle die Zahl. Tippe dann dorthin, wo die anderen sind, auch auf eine Markierung.',
+    '**Löcher berühren sich.** Dann haben sie manchmal nur eine gemeinsame Markierung oder gar keine. Tippe auf {photo.howMany} und wähle die Zahl. Tippe dann dorthin, wo die anderen sind, auch auf eine Markierung. Viele Schüsse in einem ausgerissenen Loch kann Shotbook nicht unterscheiden: Fotografiere zwischen den Serien oder nimm eine neue Scheibe.',
     '**Zwei Schüsse gingen durch ein Loch.** Tippe auf die Markierung dieses Lochs, dann auf {photo.markAgain}.',
     '**Shotbook hat die falsche Scheibe gewählt.** Manche haben die gleichen Ringe in einer anderen Größe. Tippe auf {setup.face}, dann auf deine. Sind die Schüsse schon gespeichert, fragt Shotbook, ob es sie auf dem Foto neu messen soll.',
     '**Das erste Foto dauert etwas länger.** Die Lochsuche wird einmal geladen, etwa 0,8 MB: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto. Danach gehen Fotos auch offline.',

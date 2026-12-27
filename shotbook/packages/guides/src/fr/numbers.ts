@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Peu de coups donnent des valeurs approximatives.** Un écart-type de 10 sur 5 coups peut représenter n’importe quelle valeur de 6 à 29. Sur 20 coups, c’est de 8 à 15. Shotbook affiche cette plage sous l’écart-type.',
       '**Indiquez toujours le nombre de coups.** Avec la même carabine, les groupements de 10 sont plus grands d’environ un quart que ceux de 5.',
+      '**Dans quel sens déplacer les impacts ?** À partir de 5 coups, c’est écrit sous {stat.offset} si {setup.distance} et point visé sont indiqués, et ce n’est juste que si la photo est à l’endroit. {sight.chance} veut dire : tirez davantage avant de régler la visée.',
     ],
   },
   trouble: [

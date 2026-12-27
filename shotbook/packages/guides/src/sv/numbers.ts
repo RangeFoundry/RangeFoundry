@@ -39,6 +39,7 @@ export const numbers: Guide = {
     points: [
       '**Få skott ger ungefärliga värden.** En standardavvikelse på 10 från 5 skott kan stå för allt från 6 till 29. Från 20 skott är det 8 till 15. Shotbook visar intervallet under standardavvikelsen.',
       '**Säg alltid hur många skott det var.** Med samma gevär blir träffbilder med 10 skott ungefär en fjärdedel större än med 5.',
+      '**Åt vilket håll ska träffarna?** Från 5 skott står det under {stat.offset}, om {setup.distance} och riktpunkt är angivna, och det stämmer bara om fotot är rättvänt. {sight.chance} betyder: skjut mer innan du ställer om siktet.',
     ],
   },
   trouble: [
