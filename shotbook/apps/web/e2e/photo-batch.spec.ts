@@ -277,7 +277,7 @@ test('what is open on the targets is confirmed at once, says what it sets and le
   const cleared = target(6, { ...own, suggestedFaceId: precision, leftOpen: ['faceId'] })
   await openSessions(page, info, { id: 's', date: '2025-08-03', ...own, groups: [...done, ...found, other, cleared] })
   const link = page.getByRole('main').getByRole('link', { name: /3 August 2025/ })
-  await expect(link).toContainText('Sum so far from 2 of 6 targets')
+  await expect(link).toContainText('Sum so far from 2 of 5 targets')
   await expect(link).not.toContainText(/of 400|missing/)
   await page.goto('./#/sessions/s')
   const box = page.getByRole('region', { name: 'Still open' })
@@ -302,6 +302,27 @@ test('what is open on the targets is confirmed at once, says what it sets and le
   ])
 })
 
+test('a complete match stays complete beside a target that is still open: on the session, in the list and the results', async ({
+  page,
+}, info) => {
+  const own = { disciplineId: 'dsb-25m-grosskaliber-38', cartridgeId: '38-special', distance: 25 }
+  const match = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+    target(n, { ...own, faceId: n > 4 ? 'issf-25m-rapid-fire-pistol' : 'issf-25m-precision-50m-pistol' }),
+  )
+  await openSessions(page, info, { id: 's', date: '2025-08-03', ...own, groups: [...match, target(9, own)] })
+  const link = page.getByRole('main').getByRole('link', { name: /3 August 2025/ })
+  await expect(link).toContainText('400 of 400')
+  await expect(link).toContainText('in 8 of 9 groups')
+  await expect(link).not.toContainText('so far')
+  await page.goto('./#/sessions/s')
+  await expect(page.getByRole('region', { name: 'Still open' })).toContainText('Group 9')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText('400 of 400')
+  await expect(page.getByRole('region', { name: 'Score' })).not.toContainText('so far')
+  await page.goto('./#/sessions/results')
+  await expect(page.getByRole('main')).toContainText('Best complete: 400 of 400')
+  await expect(page.getByRole('main')).not.toContainText('so far')
+})
+
 test('a cartridge that the holes on the photos speak against is set on none of their targets', async ({ page }) => {
   test.slow()
   await start(page)
@@ -322,7 +343,9 @@ test('a cartridge that the holes on the photos speak against is set on none of t
   const search = page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox')
   await search.fill('45 Auto')
   await search.press('Enter')
-  await expect(box.getByText(/Group [12]: The holes look smaller than 45 Auto, about 8 mm\./)).toHaveCount(2)
+  const none = 'Set for no target: the holes do not fit this cartridge.'
+  await expect(page.getByRole('status').getByText(none)).toBeVisible()
+  await expect(box.getByText('The holes look smaller than 45 Auto, about 8 mm.')).toHaveCount(2)
   await goTo(page, 'Sessions')
   const [session] = await saved(page)
   expect(session?.groups.map((g) => [g.cartridgeId, g.distance])).toEqual([1, 2].map(() => [undefined, 50]))

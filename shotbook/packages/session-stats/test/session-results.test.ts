@@ -76,9 +76,27 @@ it('counts the targets that wait for their face, but no shots on plain paper', (
   const done = on(precision, five.at, dsb)
   // of the discipline, of a photo that shows a face, and of another discipline
   expect(waitingOf(done, open({ disciplineId: dsb }), open({ suggestedFaceId: rapid }))).toEqual([2, 2, 2, 2])
-  expect(waitingOf(done, open({ disciplineId: 'issf-50m-rifle-prone' }))).toEqual([1, 0, 0, 0])
+  expect(waitingOf(done, open({ disciplineId: 'issf-50m-rifle-prone' }))).toEqual([0, 0, 0, 0])
   expect(waitingOf({ ...open({}), leftOpen: ['faceId'] })).toEqual([0])
   expect(waitingOf(open({}))).toEqual([0])
+  // the user has cleared the face: that is the answer
+  expect(waitingOf(done, open({ disciplineId: dsb, leftOpen: ['faceId'] }))).toEqual([0, 0, 0, 0])
+  // a complete match waits for nothing, whatever else was shot
+  const match = [on(precision, tens(20), dsb), on(rapid, tens(20), dsb)]
+  for (const own of [{ disciplineId: dsb }, { suggestedFaceId: rapid }, { disciplineId: dsb, suggestedFaceId: air }])
+    expect(waitingOf(...match, open(own))).toEqual([0, 0, 0, 0])
+})
+
+it('keeps the complete part of a match that is a discipline of its own, while the rest of it waits', () => {
+  const kombi = disciplines.find((d) => d.targets.some((x) => x.alsoScoredAs !== undefined && x.shots === 20))
+  const part = kombi?.targets.find((x) => x.alsoScoredAs !== undefined)
+  if (!kombi || !part) throw new Error('no such match')
+  const { faceId: _, ...rest } = on(rapid, tens(5), kombi.id)
+  const { results } = resultsOf(on(part.faceId, tens(20), kombi.id), rest)
+  expect(results.map((r) => [r.disciplineId, r.waiting])).toEqual([
+    [kombi.id, 1],
+    [part.alsoScoredAs, 0],
+  ])
 })
 
 describe('a match with other shots than its programme', () => {

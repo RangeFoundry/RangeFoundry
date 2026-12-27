@@ -1334,5 +1334,6 @@ export const es: Texts = {
   'session.openWith': 'Con esto: {score}',
   'session.openConfirm': { one: 'Confirmar para {n} blanco', other: 'Confirmar para {n} blancos' },
   'session.openSet': { one: 'Aplicado a {n} blanco.', other: 'Aplicado a {n} blancos.' },
+  'session.openNone': 'No se ha aplicado a ningún blanco: los impactos no encajan con este cartucho.',
   'session.openNot': 'No incluidos',
 }

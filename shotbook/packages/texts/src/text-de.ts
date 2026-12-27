@@ -1357,5 +1357,6 @@ export const de: Texts = {
   'session.openWith': 'Damit: {score}',
   'session.openConfirm': { one: 'Für {n} Scheibe bestätigen', other: 'Für {n} Scheiben bestätigen' },
   'session.openSet': { one: 'Für {n} Scheibe übernommen.', other: 'Für {n} Scheiben übernommen.' },
+  'session.openNone': 'Für keine Scheibe übernommen: Die Löcher passen nicht zu dieser Patrone.',
   'session.openNot': 'Nicht dabei',
 }

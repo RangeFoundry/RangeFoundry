@@ -11,5 +11,6 @@ export const enBatch = {
   'session.openWith': 'With that: {score}',
   'session.openConfirm': { one: 'Confirm for {n} target', other: 'Confirm for {n} targets' },
   'session.openSet': { one: 'Set for {n} target.', other: 'Set for {n} targets.' },
+  'session.openNone': 'Set for no target: the holes do not fit this cartridge.',
   'session.openNot': 'Left out',
 } as const

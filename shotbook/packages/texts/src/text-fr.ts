@@ -1343,5 +1343,6 @@ export const fr: Texts = {
   'session.openWith': 'Avec cela : {score}',
   'session.openConfirm': { one: 'Confirmer pour {n} cible', other: 'Confirmer pour {n} cibles' },
   'session.openSet': { one: 'Repris pour {n} cible.', other: 'Repris pour {n} cibles.' },
+  'session.openNone': 'Repris pour aucune cible : les impacts ne correspondent pas à cette cartouche.',
   'session.openNot': 'Laissées de côté',
 }

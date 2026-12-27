@@ -1302,5 +1302,6 @@ export const sv: Texts = {
   'session.openWith': 'Med det: {score}',
   'session.openConfirm': { one: 'Bekräfta för {n} tavla', other: 'Bekräfta för {n} tavlor' },
   'session.openSet': { one: 'Inställt för {n} tavla.', other: 'Inställt för {n} tavlor.' },
+  'session.openNone': 'Inte inställt för någon tavla: träffarna passar inte den här patronen.',
   'session.openNot': 'Inte med',
 }

@@ -13,6 +13,7 @@ import {
 } from '@rangefoundry/session-model'
 import {
   awaitsScore,
+  canScore,
   cartridgeOpen,
   countedShots,
   isOffFace,
@@ -54,7 +55,10 @@ function ofThisSession({ suggested, from }: Suggested, without?: SetupKey): Sugg
 export function withOpenSet(session: Session, ids: ReadonlySet<string>, values: Setup): Session {
   const set = (g: Group) => {
     const open = setupKeys.filter((key) => g[key] === undefined && values[key] !== undefined)
-    return open.length === 0 ? g : withGroupSetup(g, Object.fromEntries(open.map((key) => [key, values[key]])))
+    if (open.length === 0) return g
+    const next = withGroupSetup(g, Object.fromEntries(open.map((key) => [key, values[key]])))
+    // a photo saved without a discipline has left the face open: with one it is asked for, as where one is picked
+    return open.includes('disciplineId') && g.suggestedFaceId === undefined ? withAsked(next) : next
   }
   return withNextSetup(session, { ...session, groups: session.groups.map((g) => (ids.has(g.id) ? set(g) : g)) })
 }
@@ -104,7 +108,7 @@ export function openValues(
     )
       return 'offFace'
     const isCleared = g.faceId === undefined && g.suggestedFaceId !== undefined && suggested.faceId === undefined
-    return isCleared && awaitsScore(file, session, g, catalog) ? 'cleared' : undefined
+    return isCleared && canScore(g, catalog) ? 'cleared' : undefined
   }
   const judged = all.map((one) => ({ ...one, why: whyNot(one) }))
   const kept = judged.filter(({ why }) => why === undefined)
