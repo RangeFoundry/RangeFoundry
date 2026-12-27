@@ -21,7 +21,8 @@ export function downloadShots(
     units,
     language,
     ...records,
-    setupOf,
+    weapons: file.weapons ?? [],
+    setupOf: (session, group) => ({ ...setupOf(session, group), weaponId: group.weaponId }),
     placeOf: (group, shot) => (faceOpen(group, records) ? undefined : shotPlace(faceOf(group, records.faces), shot)),
     scoresOf: (session, group) => {
       const score = scoreOf(group, records)

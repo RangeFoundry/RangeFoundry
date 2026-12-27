@@ -21,6 +21,7 @@ function csvOf(sessions: readonly Session[], units: ShotsCsvOptions['units'], ov
     cartridges: [],
     faces: [],
     disciplines: [],
+    weapons: [],
     ...over,
   })
   expect(text.startsWith('\uFEFFsession,')).toBe(true)
@@ -229,23 +230,25 @@ it('leaves the cells on the bull empty while nobody has confirmed the sheet', ()
   expect(shot?.endsWith(',,,,,,,,,')).toBe(true)
 })
 
-it('writes the discipline and the score of a shot, with a decimal comma where the language has one', () => {
+it('writes the weapon, then the discipline and the score of a shot, with a decimal comma where the language has one', () => {
   const session = { id: 's', date: '2026-12-20', groups: [{ ...target('g', 25), velocities: [{ velocity: 800 }] }] }
   const [read] = parseShotbook(JSON.stringify({ format: 'shotbook', version: 5, sessions: [session] })).sessions
   if (!read) throw new Error('fixture')
   const lines = shotsCsv([read], {
     units: presetUnits('metric-grams'),
     language: 'de',
-    setupOf: () => ({ disciplineId: 'd' }),
+    setupOf: () => ({ disciplineId: 'd', weaponId: 'w' }),
     placeOf: onFace,
     scoresOf: () => [{ value: 9, decimal: 9.4, innerTen: false }],
     cartridges: [],
     faces: [],
     disciplines: [{ id: 'd', name: 'Rapid; 25 m' }],
+    weapons: [{ id: 'w', name: 'My rifle' }],
   }).split('\r\n')
-  expect(lines[1]?.endsWith(';0;0;"Rapid; 25 m";9;9,4;false')).toBe(true)
+  expect(lines[0]?.endsWith(';weapon;discipline;rings;rings in tenths;inner ten')).toBe(true)
+  expect(lines[1]?.endsWith(';0;0;My rifle;"Rapid; 25 m";9;9,4;false')).toBe(true)
   // nobody knows which velocity belongs to which hole
-  expect(lines[2]?.endsWith(';800;false;false;;;;;;;;;;;;')).toBe(true)
+  expect(lines[2]?.endsWith(';800;false;false;;;;;;;;;My rifle;;;;')).toBe(true)
 })
 
 it('writes the id of a record the catalogue does not have', () => {
@@ -264,6 +267,7 @@ it('writes semicolons and decimal commas in a language with a decimal comma', ()
     cartridges: [],
     faces: [],
     disciplines: [],
+    weapons: [],
   }
   const place = 'Lane 4; "left", 1.5 km'
   const lines = shotsCsv([{ ...session, place }], { ...options, language: 'de' }).split('\r\n')
@@ -291,6 +295,7 @@ it.each(['metric-grams', 'us'] as const)(
         cartridges: [],
         faces: [],
         disciplines: [],
+        weapons: [],
       })
       return readVelocityText(text).strings.flatMap(({ rows, columns, suggested }) => {
         const column = columns.find((c) => c.index === suggested)

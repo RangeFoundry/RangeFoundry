@@ -14,7 +14,7 @@ export const score: Guide = {
     },
     {
       text: 'Hast du so geschossen? Tippe auf {setup.useBoth}.',
-      note: 'Wenn nicht, wähle {setup.face} und {setup.distance} selbst. Wähle auch deine {setup.cartridge}.',
+      note: 'Wenn nicht, wähle {setup.face} und {setup.distance} selbst. Wähle auch deine {setup.cartridge}. Wenn du magst, gib unter {setup.weapon} auch deine Waffe an: Shotbook merkt sie sich unter {nav.library}.',
       pictures: [{ name: 'offer' }],
     },
     {

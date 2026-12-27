@@ -23,7 +23,7 @@ const session = (id: string, date: string, over: Partial<Session>): Session => (
 it('offers what was used lately, newest session first, each once', () => {
   const file = {
     format: 'shotbook' as const,
-    version: 5 as const,
+    version: 6 as const,
     sessions: [
       session('a', '2026-05-01', { cartridgeId: 'old' }),
       session('b', '2026-06-01', { cartridgeId: 'x' }),
@@ -51,7 +51,7 @@ describe('suggestions', () => {
   })
   const older = session('older', '2026-05-01', { disciplineId: 'd-older' })
   const suggest = (now: Session, id?: string) => {
-    const file = { format: 'shotbook' as const, version: 5 as const, sessions: [now, older, last] }
+    const file = { format: 'shotbook' as const, version: 6 as const, sessions: [now, older, last] }
     return suggestionsFor(
       file,
       now,
@@ -82,7 +82,7 @@ describe('suggestions', () => {
   })
 
   it('skip an empty session', () => {
-    const file = { format: 'shotbook' as const, version: 5 as const }
+    const file = { format: 'shotbook' as const, version: 6 as const }
     const [empty, now] = [session('empty', '2026-07-01', {}), session('now', '2026-07-01', {})]
     expect(suggestionsFor({ ...file, sessions: [older, last, empty, now] }, now)).toEqual({
       cartridgeId: 'last',
@@ -102,7 +102,7 @@ it('suggests the present face of a discipline, not the one it had before', () =>
   const before = group('g1', { disciplineId: 'd', faceId: 'old' })
   const faceFor = (next: Group) => {
     const now = session('now', '2026-07-01', { groups: [before, next] })
-    return suggestionsFor({ format: 'shotbook', version: 5, sessions: [now] }, now, next, disciplines).faceId
+    return suggestionsFor({ format: 'shotbook', version: 6, sessions: [now] }, now, next, disciplines).faceId
   }
   expect(faceFor(group('g2'))).toBe('new')
   expect(faceFor(group('g2', { disciplineId: 'd' }))).toBe('new')
@@ -115,7 +115,7 @@ it('suggests the present face of a discipline, not the one it had before', () =>
 it('suggests no discipline that is hidden, but what else was used with it', () => {
   const before = group('g1', { disciplineId: 'd', cartridgeId: 'c', faceId: 'f' })
   const now = session('now', '2026-07-01', { disciplineId: 'd', groups: [before, group('g2')] })
-  const file = { format: 'shotbook' as const, version: 5 as const, sessions: [now] }
+  const file = { format: 'shotbook' as const, version: 6 as const, sessions: [now] }
   const hidden = [{ id: 'd', targets: [{ faceId: 'f' }], hidden: true }]
   expect(suggestionsFor(file, now, now.groups[1], hidden)).toEqual({ cartridgeId: 'c', faceId: 'f' })
   const next = session('next', '2026-07-02', {})
@@ -167,7 +167,7 @@ describe('the face of a chosen discipline', () => {
   const older = session('older', '2026-05-01', { groups: [group('o', { faceId: 'f-older' })] })
   const faceOf = (faces: string[], over: Partial<Session> = {}) => {
     const now = session('now', '2026-07-01', { disciplineId: 'd', groups: [group('g')], ...over })
-    const file = { format: 'shotbook' as const, version: 5 as const, sessions: [now, older] }
+    const file = { format: 'shotbook' as const, version: 6 as const, sessions: [now, older] }
     const disciplines = [{ id: 'd', targets: faces.map((faceId) => ({ faceId })) }]
     return suggestionsFor(file, now, now.groups.at(-1), disciplines).faceId
   }
@@ -214,7 +214,7 @@ it('the last group takes the values of a group before it out of what is next, bu
 it('what the session says goes to the next group and the last one, and what the groups before say to one in between', () => {
   const groups = [group('g1', { distance: m(25) }), group('g2'), group('g3')]
   const now = session('now', '2026-07-01', { distance: m(50), groups })
-  const file = { format: 'shotbook' as const, version: 5 as const, sessions: [now] }
+  const file = { format: 'shotbook' as const, version: 6 as const, sessions: [now] }
   expect(suggestionsFor(file, now, groups[2]).distance).toBe(50)
   expect(suggestionsFor(file, now, groups[1]).distance).toBe(25)
   expect(suggestionsFor(file, session('now', now.date, { groups })).distance).toBe(25)

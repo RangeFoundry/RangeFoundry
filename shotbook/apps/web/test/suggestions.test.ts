@@ -73,7 +73,7 @@ it('offers the face a photo shows whatever else is set, and no discipline before
 const group = (id: string, own: Partial<Group> = {}) => ({ ...newGroup(id, id), ...own })
 /** What the last group of `now` is offered. */
 const suggest = (now: Session, ...older: Session[]) =>
-  suggestionsIn({ format: 'shotbook', version: 5, sessions: [...older, now] }, now, now.groups.at(-1), {
+  suggestionsIn({ format: 'shotbook', version: 6, sessions: [...older, now] }, now, now.groups.at(-1), {
     disciplines: catalog.disciplines,
     catalog,
   })

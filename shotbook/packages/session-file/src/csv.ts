@@ -24,6 +24,7 @@ export interface ShotWith {
   /** m */
   distance?: number | undefined
   disciplineId?: string | undefined
+  weaponId?: string | undefined
 }
 
 /** What a shot scored: whole rings, tenths where the face can do them, and whether it is an inner ten. */
@@ -52,13 +53,21 @@ export interface ShotsCsvOptions {
   cartridges: readonly Named[]
   faces: readonly Named[]
   disciplines: readonly Named[]
+  /** The user's own. */
+  weapons: readonly Named[]
 }
 
 /** The name of the record `id`, or the id where the catalogue has none. */
 const nameOf = (records: readonly Named[], id: string | undefined) =>
   csvText(records.find((r) => r.id === id)?.name ?? id)
 
-const headerOf = ({ range, length, velocity }: UnitSystem, hasStep: boolean): string[] => [
+/** Which columns are there only for groups that need them. */
+interface Extra {
+  hasStep: boolean
+  hasWeapon: boolean
+}
+
+const headerOf = ({ range, length, velocity }: UnitSystem, { hasStep, hasWeapon }: Extra): string[] => [
   'session',
   'date',
   'place',
@@ -81,20 +90,22 @@ const headerOf = ({ range, length, velocity }: UnitSystem, hasStep: boolean): st
   'sighter',
   `x from bull (${length.symbol})`,
   `y from bull (${length.symbol})`,
+  ...(hasWeapon ? ['weapon'] : []),
   'discipline',
   'rings',
   'rings in tenths',
   'inner ten',
 ]
 
-/** The rows of `group`: its shots, then its velocities; `hasStep`: with the two cells of its step. */
-function rowsOf(session: Session, group: Group, hasStep: boolean, options: ShotsCsvOptions): string[][] {
-  const { units, language, setupOf, placeOf, scoresOf, cartridges, faces, disciplines } = options
+/** The rows of `group`: its shots, then its velocities. */
+function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, options: ShotsCsvOptions): string[][] {
+  const { units, language, setupOf, placeOf, scoresOf, cartridges, faces, disciplines, weapons } = options
   const number = (value: number | undefined) => csvNumber(value, language)
   const inUnit = (q: Quantity, si: number | undefined) => number(si === undefined ? si : units[q].fromSi(si))
-  const { cartridgeId, faceId, distance, disciplineId } = setupOf(session, group)
+  const { cartridgeId, faceId, distance, disciplineId, weaponId } = setupOf(session, group)
   const scores = scoresOf(session, group)
-  const row = (kind: 'shot' | 'velocity', entry: Partial<Shot & Reading>, i: number, ofShot: string[]) => [
+  const weapon = hasWeapon ? [nameOf(weapons, weaponId)] : []
+  const row = (kind: 'shot' | 'velocity', entry: Partial<Shot & Reading>, i: number, last: string[]) => [
     csvText(session.id),
     csvText(session.date),
     csvText(session.place),
@@ -112,19 +123,20 @@ function rowsOf(session: Session, group: Group, hasStep: boolean, options: Shots
     csvText(sessionName(session)),
     nameOf(cartridges, cartridgeId),
     nameOf(faces, faceId),
-    ...ofShot,
+    ...last,
   ]
   const shots = group.shots.map((shot, i) => {
     const at = placeOf(group, shot)
     const onBull = [number(at?.bull), at ? String(at.sighter) : '', inUnit('length', at?.x), inUnit('length', at?.y)]
     const score = scores?.[i]
     const scored = [number(score?.value), number(score?.decimal), score ? String(score.innerTen) : '']
-    return row('shot', shot, i, [...onBull, score ? nameOf(disciplines, disciplineId) : '', ...scored])
+    return row('shot', shot, i, [...onBull, ...weapon, score ? nameOf(disciplines, disciplineId) : '', ...scored])
   })
-  return [
-    ...shots,
-    ...(group.velocities ?? []).map((reading, i) => row('velocity', reading, i, Array<string>(8).fill(''))),
-  ]
+  const none = ['', '', '', '']
+  const velocities = (group.velocities ?? []).map((reading, i) =>
+    row('velocity', reading, i, [...none, ...weapon, ...none]),
+  )
+  return [...shots, ...velocities]
 }
 
 /**
@@ -132,11 +144,13 @@ function rowsOf(session: Session, group: Group, hasStep: boolean, options: Shots
  * velocity belongs to which hole; each unit is named in its column header; lines end in CRLF (RFC 4180), and a
  * byte-order mark at the start tells a spreadsheet that the text is UTF-8. A spreadsheet set to a country with a decimal
  * comma parts cells at semicolons, so the separator goes with the decimal mark. The columns of the step are there only
- * when a group of an older file has one.
+ * when a group of an older file has one, that of the weapon only when a group has one.
  */
 export function shotsCsv(sessions: readonly Session[], options: ShotsCsvOptions): string {
   const separator = decimalMark(options.language) === ',' ? ';' : ','
   const hasStep = sessions.some((s) => s.groups.some((g) => g.step))
-  const rows = sessions.flatMap((s) => s.groups.flatMap((g) => rowsOf(s, g, hasStep, options)))
-  return `\uFEFF${[headerOf(options.units, hasStep), ...rows].map((row) => `${row.join(separator)}\r\n`).join('')}`
+  const hasWeapon = sessions.some((s) => s.groups.some((g) => options.setupOf(s, g).weaponId !== undefined))
+  const extra = { hasStep, hasWeapon }
+  const rows = sessions.flatMap((s) => s.groups.flatMap((g) => rowsOf(s, g, extra, options)))
+  return `\uFEFF${[headerOf(options.units, extra), ...rows].map((row) => `${row.join(separator)}\r\n`).join('')}`
 }

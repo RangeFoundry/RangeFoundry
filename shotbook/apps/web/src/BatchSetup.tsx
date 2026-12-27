@@ -1,4 +1,4 @@
-/** The one question for several photos chosen together: the discipline, the cartridge and the distance of them all. */
+/** The one question for several photos chosen together: the discipline, the cartridge, the weapon and the distance of them all. */
 import { Button, SimpleGrid, Stack, Text } from '@mantine/core'
 import { Sheet, useText, ValueButton } from '@rangefoundry/range-ui'
 import {
@@ -21,7 +21,7 @@ import { batchNow, setBatch, setUnsaved, unsavedNow, useBatch } from './unsaved.
 addEnglish(enBatch)
 
 /** What the user says once; the face is the one each photo shows. */
-const keys = ['disciplineId', 'cartridgeId', 'distance'] as const satisfies readonly SetupKey[]
+const keys = ['disciplineId', 'cartridgeId', 'weaponId', 'distance'] as const satisfies readonly SetupKey[]
 
 const rowId = 'batch-setup'
 
@@ -47,8 +47,8 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
   // as a session without targets has it
   const all: Session = { id: session.id, date: session.date, groups: [], ...setup }
   const change: Change<Session> = (edit) => {
-    const { disciplineId, cartridgeId, distance } = edit(all)
-    sayForAll(withSetup({}, { disciplineId, cartridgeId, distance }))
+    const { disciplineId, cartridgeId, weaponId, distance } = edit(all)
+    sayForAll(withSetup({}, { disciplineId, cartridgeId, weaponId, distance }))
   }
   // it holds for the whole session: with other targets in it, that is where it is changed
   const hasDiscipline = session.groups.length === 1

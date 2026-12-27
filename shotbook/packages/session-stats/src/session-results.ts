@@ -38,6 +38,8 @@ export interface StageResult extends Result {
 export interface DisciplineResult extends Result {
   /** Undefined for the groups without a discipline, and those on a face that theirs is not shot on. */
   disciplineId?: string | undefined
+  /** The groups whose shots it counts. */
+  groups: Group[]
   /** All stages of the programme, also those without a shot; without a discipline one for each face. */
   stages: StageResult[]
   /** How many shots of the programme count, the best ones: the score is theirs once the programme is complete, until then that of all shots. */
@@ -429,6 +431,7 @@ export function sessionResults(file: ShotbookFile, session: Session, r: ScoringR
   return {
     results: built.map(({ result, of, stageOf, choice }) => ({
       ...result,
+      groups: of.map((s) => s.group),
       cartridgeOpen: of.some((s) => cartridgeOpen(file, session, s.group, r)),
       ...(stageOf !== undefined && { stageOf }),
       ...(choice !== undefined && { choice }),

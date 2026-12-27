@@ -14,7 +14,7 @@ export const score: Guide = {
     },
     {
       text: 'C’est bien ce que vous avez tiré ? Touchez {setup.useBoth}.',
-      note: 'Sinon, choisissez vous-même {setup.face} et {setup.distance}. Choisissez aussi votre {setup.cartridge}.',
+      note: 'Sinon, choisissez vous-même {setup.face} et {setup.distance}. Choisissez aussi votre {setup.cartridge}. Si vous le souhaitez, indiquez votre arme sous {setup.weapon} : Shotbook la garde sous {nav.library}.',
       pictures: [{ name: 'offer' }],
     },
     {

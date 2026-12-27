@@ -350,7 +350,7 @@ function FirstStart(props: {
         <Button variant="default" onClick={() => void open()}>
           {t('file.open')}
         </Button>
-        {/* target faces of the user's own */}
+        {/* target faces or weapons of the user's own */}
         {!isEmptyFile(file) && (
           <Button variant="default" onClick={() => void save()}>
             {t('file.save')}

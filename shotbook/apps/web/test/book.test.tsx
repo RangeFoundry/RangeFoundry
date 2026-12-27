@@ -3,7 +3,9 @@ import {
   ChangedElsewhereError,
   FileReaderError,
   type OldFile,
+  oneSession,
   ShotbookFileError,
+  serialiseShotbook,
 } from '@rangefoundry/session-file'
 import {
   emptyShotbookFile,
@@ -622,6 +624,34 @@ describe('BookProvider and the own targets', () => {
     // the file opened does not have them all
     expect(book.current.dirty).toBe(true)
   })
+})
+
+/** The file picker gives the session `id`, passed on by someone who shot it with a weapon and has another. */
+function pickPassedOn(id: string) {
+  const passedOn = oneSession(
+    { ...newSession(id), weaponId: 'w' },
+    {
+      weapons: [
+        { id: 'w', name: 'Club rifle' },
+        { id: 'unused', name: 'Other' },
+      ],
+    },
+  )
+  const handle = { getFile: () => Promise.resolve(new File([serialiseShotbook(passedOn)], 'one.shotbook.json')) }
+  vi.stubGlobal('showOpenFilePicker', () => Promise.resolve([handle]))
+}
+
+it('BookProvider adds the weapon of a passed-on session once, and keeps the one here as it is', async () => {
+  const mine = { id: 'w', name: 'Club rifle', notes: 'Mine' }
+  const book = await holding(newSession('a'))
+  pickPassedOn('b')
+  await act(() => book.current.open())
+  expect(book.current.file.weapons).toEqual([{ id: 'w', name: 'Club rifle' }])
+  act(() => book.current.update((f) => ({ ...f, weapons: [mine] })))
+  pickPassedOn('c')
+  await act(() => book.current.open())
+  expect(book.current.file.weapons).toEqual([mine])
+  expect(book.current.file.sessions.map((s) => s.weaponId)).toEqual([undefined, 'w', 'w'])
 })
 
 describe('BookProvider keeps files apart', () => {

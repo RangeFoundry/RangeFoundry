@@ -15,6 +15,7 @@ import type { enResult } from './text-en-result.ts'
 import type { enScale } from './text-en-scale.ts'
 import type { enSharing } from './text-en-sharing.ts'
 import type { enTargets } from './text-en-targets.ts'
+import type { enWeapon } from './text-en-weapon.ts'
 
 /** The languages of the screen text, each by its own name; every one but English is loaded on use. */
 export const languageNames = {
@@ -53,7 +54,8 @@ type English = typeof en &
   typeof enProgress &
   typeof enResult &
   typeof enScale &
-  typeof enSharing
+  typeof enSharing &
+  typeof enWeapon
 export type TextKey = keyof English
 
 type Placeholder<S> = S extends `${string}{${infer P}}${infer Rest}` ? P | Placeholder<Rest> : never
