@@ -171,6 +171,8 @@ test('a small picture leads to its photo, a saved one to its group, and the way 
   await expect(at(page, 1)).toBeVisible()
   await searched(page)
   await addMarked(page)
+  // after the last one the session, with all of them
+  await expect(page.getByRole('heading', { name: '3 August 2025', level: 1, exact: true })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Photos' })).toHaveCount(0)
   await goTo(page, 'Sessions')
   expect((await saved(page)).map((s) => s.groups.length)).toEqual([3])
@@ -200,7 +202,9 @@ test('discipline, cartridge and distance are asked once and hold for all photos'
   await expect(sheet.getByRole('button', { name: /^Distance/ })).toContainText('50 m')
   await readQuestion(page)
   await sheet.getByRole('button', { name: 'Done' }).press('Enter')
-  await expect(page.getByRole('button', { name: /^For all photos/ })).toBeFocused()
+  // the photo to check stays in view
+  await expect(page.locator('main h1')).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   // it was said for all: no question that something set for this photo is lost
   await page.getByRole('button', { name: 'Skip photo' }).click()
   for (const n of [2, 3]) {
@@ -261,25 +265,88 @@ test('beside older targets of the session the one question leaves out the discip
   ])
 })
 
-test('the faces found on several photos are confirmed at once, with an Undo', async ({ page }, info) => {
+test('what is open on the targets is confirmed at once, says what it sets and leaves out what does not fit', async ({
+  page,
+}, info) => {
   const [precision, rapid] = ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fire-pistol']
   const own = { disciplineId: 'dsb-25m-grosskaliber-38', cartridgeId: '38-special', distance: 25 }
-  const found = [precision, rapid, precision].map((id, i) => target(i + 1, { ...own, suggestedFaceId: id }))
+  const done = [1, 2].map((n) => target(n, { ...own, faceId: precision }))
+  const found = [3, 4].map((n) => target(n, { disciplineId: own.disciplineId, suggestedFaceId: rapid }))
   // not of the discipline, and one the user has cleared
-  const other = target(4, { ...own, suggestedFaceId: 'issf-10m-air-rifle' })
-  const cleared = target(5, { ...own, suggestedFaceId: precision, leftOpen: ['faceId'] })
-  await openSessions(page, info, { id: 's', date: '2025-08-03', ...own, groups: [...found, other, cleared] })
+  const other = target(5, { ...own, suggestedFaceId: 'issf-10m-air-rifle' })
+  const cleared = target(6, { ...own, suggestedFaceId: precision, leftOpen: ['faceId'] })
+  await openSessions(page, info, { id: 's', date: '2025-08-03', ...own, groups: [...done, ...found, other, cleared] })
+  const link = page.getByRole('main').getByRole('link', { name: /3 August 2025/ })
+  await expect(link).toContainText('Sum so far from 2 of 5 targets')
+  await expect(link).not.toContainText(/of 400|missing/)
   await page.goto('./#/sessions/s')
-  const confirm = page.getByRole('button', { name: 'Confirm 3 targets' })
-  await expect(page.getByText(/^2 × .*[Pp]recision/)).toBeVisible()
-  await expect(page.getByText(/^1 × .*[Rr]apid/)).toBeVisible()
-  await expectAxe(page, 'found faces')
+  const box = page.getByRole('region', { name: 'Still open' })
+  await expect(box).toContainText('Group 3 and Group 4')
+  await expect(box).toContainText(/38 Special · 25 m.*From the target before, not set yet/)
+  await expect(box.getByRole('link')).toHaveText(['Group 5', 'Group 6'])
+  await expectAxe(page, 'open values')
+  const confirm = box.getByRole('button', { name: 'Confirm for 2 targets' })
   await confirm.press('Enter')
-  await expect(page.getByRole('status').getByText('3 targets confirmed.')).toBeVisible()
+  await expect(page.getByRole('status').getByText('Set for 2 targets.')).toBeVisible()
   await expect(confirm).toHaveCount(0)
-  await page.getByRole('button', { name: 'Undo face' }).click()
+  await expect(page.locator('main h1')).toBeFocused()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await confirm.click()
+  await box.getByRole('link', { name: 'Group 5' }).click()
+  await expect(page.getByRole('heading', { name: /Group 5/, level: 1 })).toBeVisible()
   await goTo(page, 'Sessions')
   const [session] = await saved(page)
-  expect(session?.groups.map((g) => g.faceId)).toEqual([precision, rapid, precision, undefined, undefined])
+  expect(session?.groups.map((g) => [g.faceId, g.cartridgeId, g.distance])).toEqual([
+    ...[precision, precision, rapid, rapid].map((id) => [id, '38-special', 25]),
+    ...[5, 6].map(() => [undefined, '38-special', 25]),
+  ])
+})
+
+test('a complete match stays complete beside a target that is still open: on the session, in the list and the results', async ({
+  page,
+}, info) => {
+  const own = { disciplineId: 'dsb-25m-grosskaliber-38', cartridgeId: '38-special', distance: 25 }
+  const match = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+    target(n, { ...own, faceId: n > 4 ? 'issf-25m-rapid-fire-pistol' : 'issf-25m-precision-50m-pistol' }),
+  )
+  await openSessions(page, info, { id: 's', date: '2025-08-03', ...own, groups: [...match, target(9, own)] })
+  const link = page.getByRole('main').getByRole('link', { name: /3 August 2025/ })
+  await expect(link).toContainText('400 of 400')
+  await expect(link).toContainText('in 8 of 9 groups')
+  await expect(link).not.toContainText('so far')
+  await page.goto('./#/sessions/s')
+  await expect(page.getByRole('region', { name: 'Still open' })).toContainText('Group 9')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText('400 of 400')
+  await expect(page.getByRole('region', { name: 'Score' })).not.toContainText('so far')
+  await page.goto('./#/sessions/results')
+  await expect(page.getByRole('main')).toContainText('Best complete: 400 of 400')
+  await expect(page.getByRole('main')).not.toContainText('so far')
+})
+
+test('a cartridge that the holes on the photos speak against is set on none of their targets', async ({ page }) => {
+  test.slow()
+  await start(page)
+  await choose(page, [await taken(0), await taken(1)])
+  await searched(page)
+  // the scale is a guess, of which nothing is kept until the user says yes
+  await addMarked(page)
+  await expect(page.getByRole('heading', { name: 'Photo 2 of 2', level: 1 })).toBeVisible()
+  await searched(page)
+  await addMarked(page)
+  const box = page.getByRole('region', { name: 'Still open' })
+  await box.getByRole('button', { name: 'Set distance' }).click()
+  await readQuestion(page)
+  await page.getByRole('dialog', { name: 'Distance' }).getByRole('textbox').fill('50')
+  await page.keyboard.press('Enter')
+  await box.getByRole('button', { name: 'Choose cartridge' }).click()
+  await readQuestion(page)
+  const search = page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox')
+  await search.fill('45 Auto')
+  await search.press('Enter')
+  const none = 'Set for no target: the holes do not fit this cartridge.'
+  await expect(page.getByRole('status').getByText(none)).toBeVisible()
+  await expect(box.getByText('The holes look smaller than 45 Auto, about 8 mm.')).toHaveCount(2)
+  await goTo(page, 'Sessions')
+  const [session] = await saved(page)
+  expect(session?.groups.map((g) => [g.cartridgeId, g.distance])).toEqual([1, 2].map(() => [undefined, 50]))
 })

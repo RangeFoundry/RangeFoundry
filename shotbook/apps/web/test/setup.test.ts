@@ -56,7 +56,8 @@ describe('picking a discipline', () => {
     expect(offerOf(discipline(['f1', 'f1']), now, true)).toEqual({ distance: 300, faceId: 'f1' })
     expect(offerOf(discipline(['f1', 'f2']), now, true)).toEqual({ distance: 300 })
     expect(offerOf(discipline(['f1']), now, false)).toEqual({ distance: 300 })
-    expect(offerOf(discipline(['f1']), {}, true)).toEqual({ distance: 300, faceId: 'f1' })
+    // suggested where they stand
+    expect(offerOf(discipline(['f1']), {}, true)).toBeUndefined()
     expect(offerOf(discipline(['mine']), { ...now, distance: si(300) }, true)).toBeUndefined()
   })
 

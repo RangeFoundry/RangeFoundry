@@ -41,7 +41,7 @@ export const score: Guide = {
       '**Mehrere Spiegel?** Jeder hat seine eigene Mitte und seine eigenen Ringe. Schüsse auf einen Probespiegel und nicht gewertete Schüsse zählen weder für die Ringe noch für die Gruppe.',
       '**Ein Schuss ging daneben?** Tippe unter der Liste {shots.title} auf {score.miss}. Er gehört dann zu deinen Schüssen und zählt 0 Ringe.',
       '**Ganze Ringe oder Zehntel?** Gezählt wird wie in deiner Disziplin, meistens in ganzen Ringen. Erlaubt die Scheibe auch Zehntel, steht deren Summe klein daneben. Zählt deine Disziplin Zehntel, siehst du nur diese Summe. Ein Innenzehner bringt keine zusätzlichen Ringe.',
-      '**Das Ergebnis einer ganzen Sitzung?** Setze die {setup.discipline} einmal, oben in der Sitzung: Sie gilt für alle ihre Scheiben. Darunter stehen die Summe und wie viel möglich ist, jeder Teil und wie viele Schüsse fehlen oder zu viel sind. Bei einer Kombi siehst du auch den Präzisionsteil als eigenes Ergebnis.',
+      '**Das Ergebnis einer ganzen Sitzung?** Setze die {setup.discipline} einmal, oben in der Sitzung: Sie gilt für alle ihre Scheiben. Darunter stehen die Summe und wie viel möglich ist, jeder Teil und wie viele Schüsse fehlen oder zu viel sind. Solange Scheiben noch nicht bestätigt sind, siehst du den Zwischenstand und aus wie vielen Scheiben er ist. Bei einer Kombi siehst du auch den Präzisionsteil als eigenes Ergebnis.',
     ],
   },
   trouble: [

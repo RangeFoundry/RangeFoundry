@@ -3,6 +3,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
 import { colon, type Display, GroupList, useText, VelocityStats } from '@rangefoundry/range-ui'
 import {
+  distanceOf,
   findSession,
   inGroup,
   maxNameLength,
@@ -14,6 +15,7 @@ import {
   withSession,
 } from '@rangefoundry/session-model'
 import {
+  awaitsScore,
   cartridgeOpen,
   groupTotal,
   isOffFace,
@@ -28,9 +30,9 @@ import { flushSync } from 'react-dom'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
 import { useTargetFaces } from '../catalog.ts'
-import { FoundFaces } from '../FoundFaces.tsx'
 import { focusTitle } from '../focus-title.ts'
 import { GroupNav } from '../GroupNav.tsx'
+import { OpenValues } from '../OpenValues.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { usePrint } from '../print.tsx'
@@ -162,6 +164,8 @@ function Result({ session }: { session: Session }): ReactElement {
     ...useSuggestions()(session),
     change: (edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done),
   }
+  // where the distance is suggested its source needs the whole width
+  const hasRoom = distanceOf(session) !== undefined || setup.suggested.distance === undefined
   const nameOf = (id: string) => session.groups.find((g) => g.id === id)?.name || t('group.unnamed')
   const onMiss = (id: string) => {
     const n = (session.groups.find((g) => g.id === id)?.misses ?? 0) + 1
@@ -182,7 +186,11 @@ function Result({ session }: { session: Session }): ReactElement {
         {/* dense: what the discipline offers goes below both */}
         <Box
           display="grid"
-          style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(7rem, 1fr)', gridAutoFlow: 'dense', columnGap: 4 }}
+          style={{
+            gridTemplateColumns: hasRoom ? 'minmax(0, 2fr) minmax(7rem, 1fr)' : 'minmax(0, 1fr)',
+            gridAutoFlow: 'dense',
+            gap: hasRoom ? '0 4px' : 4,
+          }}
         >
           <SessionDiscipline {...setup} />
           <SessionDistance {...setup} />
@@ -217,6 +225,7 @@ function Groups({ session, stats, d }: { session: Session; stats: SessionStats; 
       setupText={(g) => textOf(session, g)}
       score={(g) => groupTotal(g, scoring)}
       cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
+      waits={(g) => awaitsScore(file, session, g, scoring)}
       offFace={(g) => isOffFace(g, scoring)}
       faces={scoring.faces}
     />
@@ -317,7 +326,7 @@ function SessionScreen(): ReactElement {
         <Stack className="session-groups" gap="sm">
           {/* a key: the offer of a discipline is for this session */}
           <Result key={session.id} session={session} />
-          <FoundFaces session={session} />
+          <OpenValues key={`open ${session.id}`} session={session} />
           <Title order={2} size="h4">
             {t('session.groups')}
           </Title>

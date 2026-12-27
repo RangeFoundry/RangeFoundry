@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Conviene saberlo',
     points: [
       '**En un ordenador** también puedes soltar la foto en la página.',
-      '**¿Varias fotos?** Elígelas juntas. Cada una se convierte en una agrupación propia, en la sesión del día en que se hizo. Lo que vale para todas lo indicas una vez. Las imágenes pequeñas de arriba llevan a cada foto. Los blancos reconocidos se confirman juntos, en la página de la sesión.',
+      '**¿Varias fotos?** Elígelas juntas. Cada una se convierte en una agrupación propia, en la sesión del día en que se hizo. Lo que vale para todas lo indicas una vez. Las imágenes pequeñas de arriba llevan a cada foto. Después de la última ves la sesión. En {session.open} está lo que falta por confirmar: un toque lo aplica a todos los blancos.',
     ],
   },
   trouble: [

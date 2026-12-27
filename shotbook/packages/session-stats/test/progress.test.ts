@@ -37,7 +37,7 @@ const sums = (rings: readonly number[], more: Partial<PastResult> = {}): PastRes
     .map((x, i): PastResult => {
       const session: Session = { id: `s${i}`, date: '2026-12-26', groups: [] }
       const part = { score: { rings: x, tenths: x + 10, countsTenths: false }, shots: 40, programme: 40, max: 400 }
-      const result = { ...part, state: 'complete' as const, ...more }
+      const result = { ...part, state: 'complete' as const, waiting: 0, ...more }
       return {
         ...result,
         session,

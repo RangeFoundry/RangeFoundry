@@ -1,6 +1,7 @@
 /** The results of a session: its scored groups by discipline, each against the shots and rings its programme has. */
 import { distanceOf, type Group, type Session, type ShotbookFile } from '@rangefoundry/session-model'
 import {
+  awaitsScore,
   cartridgeOpen,
   groupTotal,
   type ScoredDiscipline,
@@ -27,6 +28,8 @@ interface Result {
   max?: number | undefined
   /** Undefined without a programme. */
   state?: ProgrammeState | undefined
+  /** How many targets with shots may be of it but do not count yet, as what they are shot with is not confirmed: with any, the score is the sum so far, not to be set against `max` or `programme`. None once all shots of the programme are there. */
+  waiting: number
 }
 
 export interface StageResult extends Result {
@@ -63,6 +66,8 @@ export interface SessionResults {
   scored: number
   /** How many groups the session has. */
   groups: number
+  /** How many of those without a score a sum waits for, or without a sum, how many will have one, once what they are shot with is confirmed. */
+  waiting: number
 }
 
 /** What a shot that counts scored; one that missed the paper scored 0. */
@@ -422,6 +427,7 @@ function resultOf(
       programme: s.programme,
       max,
       state,
+      waiting: 0,
       ...(state === 'incomplete' && { lacking: lackingOf(s.of) }),
     }
   })
@@ -434,6 +440,7 @@ function resultOf(
     programme: disciplineId === undefined ? undefined : sumOfAll(stages.map((s) => s.programme)),
     max: state === 'tooMany' ? undefined : sumOfAll(stages.map((s) => mostOf(s, score?.countsTenths))),
     state,
+    waiting: 0,
     stages: results,
   }
   return { result: { ...result, ...withBest(result, of, discipline?.best, faces) }, stages, of }
@@ -490,15 +497,30 @@ export function sessionResults(file: ShotbookFile, session: Session, r: ScoringR
   const named = new Map([...by].flatMap(([id, of]) => (id === undefined ? [] : [[id, of] as const])))
   const others = by.get(undefined)
   const built: Built[] = [...resultsOf(named, r), ...(others ? [resultOf(others, r)] : [])]
-  return {
-    results: built.map(({ result, of, stageOf, choice }) => ({
+  const waiting = session.groups.filter((g) => awaitsScore(file, session, g, r))
+  /** Those that may count for the discipline `id`, for one that has it as a stage or is a stage of it: without a discipline, for any. */
+  const waitingFor = (id: string | undefined, stageOf: string | undefined) => {
+    const ids = [id, stageOf, partOf(r.disciplines?.find((d) => d.id === id))]
+    return waiting.filter((g) => g.disciplineId === undefined || ids.includes(g.disciplineId)).length
+  }
+  const results = built.map(({ result, of, stageOf, choice }) => {
+    // a complete match stays so, whatever else the session has
+    const n = result.state === 'complete' ? 0 : waitingFor(result.disciplineId, stageOf)
+    return {
       ...result,
+      waiting: n,
+      // no one knows which of them the others are of
+      stages: result.stages.map((s) => ({ ...s, waiting: n })),
       groups: of.map((s) => s.group),
       cartridgeOpen: of.some((s) => cartridgeOpen(file, session, s.group, r)),
       ...(stageOf !== undefined && { stageOf }),
       ...(choice !== undefined && { choice }),
-    })),
+    }
+  })
+  return {
+    results,
     scored: scored.length,
     groups: session.groups.length,
+    waiting: results.length === 0 || results.some((x) => x.waiting > 0) ? waiting.length : 0,
   }
 }

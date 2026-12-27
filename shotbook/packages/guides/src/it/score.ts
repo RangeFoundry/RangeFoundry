@@ -41,7 +41,7 @@ export const score: Guide = {
       '**Più visuali?** Ognuna ha il proprio centro e i propri anelli. I colpi su una visuale di prova e i colpi esclusi non contano né per il punteggio né per la rosata.',
       '**Un colpo ha mancato il bersaglio?** Sotto l’elenco {shots.title} tocca {score.miss}. Fa allora parte dei tuoi colpi e vale 0 punti.',
       '**Punti interi o decimali?** Si conta come nella tua disciplina, quasi sempre in punti interi. Se il bersaglio permette anche i decimali, la somma in decimali sta in piccolo accanto al punteggio. Se la tua disciplina conta i decimali, vedi solo questa somma. Una mouche non aggiunge punti.',
-      '**Il punteggio di tutta una sessione?** Scegli la {setup.discipline} una volta sola, in alto nella sessione: vale per tutti i suoi bersagli. Sotto vedi il totale e il massimo possibile, ogni parte e quanti colpi mancano o sono di troppo. In una gara combinata (Kombi) vedi anche la parte di precisione come risultato a sé.',
+      '**Il punteggio di tutta una sessione?** Scegli la {setup.discipline} una volta sola, in alto nella sessione: vale per tutti i suoi bersagli. Sotto vedi il totale e il massimo possibile, ogni parte e quanti colpi mancano o sono di troppo. Finché ci sono bersagli da confermare, vedi il totale provvisorio e da quanti bersagli viene. In una gara combinata (Kombi) vedi anche la parte di precisione come risultato a sé.',
     ],
   },
   trouble: [

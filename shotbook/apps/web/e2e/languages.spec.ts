@@ -140,7 +140,8 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
       isNoted(clean) ||
       // a label can end with its unit in brackets, a filter's option with its count, or with the letters of the compared it is about
       (/ \((mm|°C|\d+|[A-D](, [A-D])*)\)$/.test(clean) && isKnown(clean.replace(/ \([^)]+\)$/, ''))) ||
-      [...clean.matchAll(/: |, |; | · |\n/g)].some(
+      // or two sentences, each a text of its own
+      [...clean.matchAll(/: |, |; | · |\n|(?<=\.) /g)].some(
         ({ index, 0: mark }) => isKnown(clean.slice(0, index)) && isKnown(clean.slice(index + mark.length)),
       )
     )
@@ -239,7 +240,7 @@ async function newGroup(walk: Walk): Promise<void> {
   await closeSetup(walk)
 }
 
-/** A discipline that offers its distance and face, one with a long list of numbers, and what it says of cartridges. */
+/** A discipline that offers its distance and face in place of those set, one with a long list of numbers, and what it says of cartridges. */
 async function pickDiscipline(walk: Walk): Promise<void> {
   const { page, t, check } = walk
   await openSetup(walk)
@@ -253,6 +254,13 @@ async function pickDiscipline(walk: Walk): Promise<void> {
   }
   await find('setup.face', 'issf 50m rifle')
   await page.getByRole('searchbox').press('Enter')
+  // the discipline below offers its own in place of it
+  await setup.getByRole('button', { name: t('setup.distance') }).click()
+  await page
+    .getByRole('dialog', { name: t('setup.distance') })
+    .getByRole('textbox')
+    .fill('50')
+  await page.keyboard.press('Enter')
   await find('setup.discipline', 'dsb 1.40')
   await check('discipline-found')
   // a line too long for its row runs under the star, which clips nothing
