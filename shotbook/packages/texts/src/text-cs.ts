@@ -1097,6 +1097,7 @@ export const cs: Texts = {
   'photo.keys': 'Šipky přecházejí mezi značkami. Alt a šipka posunou značku, se Shiftem desetkrát dál.',
   'photo.isHole': 'Je to zásah',
   'photo.markAgain': 'Další zásah zde',
+  'photo.newHole': 'Nový zásah zde',
   'photo.deleteMark': 'Smazat značku',
   'photo.done': 'Hotovo',
   'photo.label.aim': 'Fotka: klepněte na svůj záměrný bod',

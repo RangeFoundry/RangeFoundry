@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Välj {mode.add} och tryck på varje träff som saknar markering.',
-      note: 'Shotbook markerar träffarna men missar några, även på bra foton. Gå därför igenom dina skott ett i taget. Låt fingret vila på en träff, så visas den förstorad.',
+      note: 'Shotbook markerar träffarna men missar några, även på bra foton. Gå därför igenom dina skott ett i taget. Låt fingret vila på en träff, så visas den förstorad och får en ny markering, även tätt bredvid en annan.',
       pictures: [{ name: 'missed' }],
     },
     {

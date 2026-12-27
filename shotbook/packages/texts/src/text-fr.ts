@@ -1050,6 +1050,7 @@ export const fr: Texts = {
     'Les flèches vont d’un repère à l’autre. Alt et une flèche déplacent un repère, avec Maj dix fois plus loin.',
   'photo.isHole': 'C’est un impact',
   'photo.markAgain': 'Encore un impact ici',
+  'photo.newHole': 'Nouvel impact ici',
   'photo.deleteMark': 'Supprimer le repère',
   'photo.done': 'Terminé',
   'photo.label.aim': 'Photo : touchez votre point visé',

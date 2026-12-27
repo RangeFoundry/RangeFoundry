@@ -1017,6 +1017,7 @@ export const sv: Texts = {
     'Pilarna går från markering till markering. Alt och en pil flyttar en markering, med Skift tio gånger så långt.',
   'photo.isHole': 'Det är en träff',
   'photo.markAgain': 'En träff till här',
+  'photo.newHole': 'Ny träff här',
   'photo.deleteMark': 'Ta bort markering',
   'photo.done': 'Klart',
   'photo.label.aim': 'Foto: tryck på din riktpunkt',

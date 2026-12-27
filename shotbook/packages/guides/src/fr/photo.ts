@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Avec {mode.add}, touchez chaque impact qui n’a pas de repère.',
-      note: 'Shotbook marque les impacts, mais il en oublie, même sur de bonnes photos. Passez donc vos coups en revue un par un. Laissez le doigt sur un impact pour le voir en plus grand.',
+      note: 'Shotbook marque les impacts, mais il en oublie, même sur de bonnes photos. Passez donc vos coups en revue un par un. Laissez le doigt sur un impact pour le voir en plus grand ; cela pose un nouveau repère, même tout près d’un autre.',
       pictures: [{ name: 'missed' }],
     },
     {
