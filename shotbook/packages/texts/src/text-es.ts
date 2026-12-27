@@ -526,6 +526,10 @@ export const es: Texts = {
   'stat.noVelocities': 'Sin velocidades',
   'stat.range': 'probablemente de {low} a {high}',
   'stat.smallSample': 'Menos de 5 disparos: los tamaños son aproximados.',
+  'stat.estimated': {
+    one: 'La posición de {n} disparo es estimada.',
+    other: 'La posición de {n} disparos es estimada.',
+  },
   'stat.failed': 'Un valor es demasiado grande para calcular nada. Corrígelo o elimínalo.',
   'stat.readsLow':
     'Con 3 a 5 disparos, el radio medio y el CEP salen demasiado pequeños, de media entre un 10 y un 20 %. Con más disparos, el valor es más exacto.',
@@ -1193,6 +1197,29 @@ export const es: Texts = {
   },
   'photo.overCount': '{n} marcados, {shots}: ¿{over}?',
   'photo.tapOthers': { one: 'Toca donde falta {n}.', other: 'Toca donde están los otros {n}.' },
+  'photo.torn.sure': {
+    one: 'Falta {n}. Vale {ring}, esté donde esté en este agujero.',
+    other: 'Los otros {n} valen {ring} cada uno, estén donde estén en este agujero.',
+  },
+  'photo.torn.two': {
+    one: 'Falta {n}. Vale {low} o {high}. ¿Cuántos puntos tiene el blanco?',
+    other: 'Los otros {n} valen {low} o {high} cada uno. ¿Cuántos puntos tiene el blanco?',
+  },
+  'photo.torn.unsure': '¿Dudas? Elige el número más bajo.',
+  'photo.torn.range': {
+    one: 'Falta {n}. En este agujero vale de {low} a {high}.',
+    other: 'En este agujero, los otros {n} valen de {low} a {high} cada uno.',
+  },
+  'photo.torn.plain': {
+    one: 'Falta {n}. ¿Está en este agujero?',
+    other: '¿Están los otros {n} en este agujero?',
+  },
+  'photo.torn.counted': 'Se cuenta {ring}, como la marca que menos vale.',
+  'photo.torn.edge': '¿Hay un agujero fuera de la línea? Toca allí primero.',
+  'photo.torn.add': {
+    one: '{n} disparo en este agujero',
+    other: '{n} disparos en este agujero',
+  },
   'photo.howMany': '¿Cuántos disparos?',
   'photo.moreShots': '¿Hubo más disparos?',
   'photo.otherNumber': 'Otro',

@@ -3,7 +3,7 @@ import { Box, Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/c
 import { counted, foundNothing, type HoleMark, isOffRings, leftOutOf, placer } from '@rangefoundry/photo-marks'
 import { colon, ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
 import { type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
-import { canScore } from '@rangefoundry/session-stats'
+import { canScore, timesAt } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
 import { type ReactElement, useState } from 'react'
@@ -17,6 +17,7 @@ import { useSetupValues } from '../setup-text.ts'
 import type { MainStep, Saving } from './AddShots.tsx'
 import { needsScale } from './CheckRows.tsx'
 import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
+import type { Torn } from './torn.ts'
 import { holePx, type PhotoState } from './use-photo.ts'
 
 /** The selected mark, and what the next tap on the photo does where that is not to set or select one; each step of Undo and each edit lets go of both. */
@@ -55,6 +56,8 @@ interface PanelProps {
   group: ShotGroup
   editing: Editing
   saving: Saving
+  /** The other shots, where they may lie in the one torn hole. */
+  torn: Torn | undefined
 }
 
 /** Names the mark `m`, the one at `i`, with its place. */
@@ -314,22 +317,63 @@ function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): R
   )
 }
 
+/** Beside what the shots in a torn hole score: the totals to choose from, and saving without them, where the button in the bar adds them. */
+function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving }): ReactElement {
+  const t = useText()
+  return (
+    <Group gap={6} align="center">
+      <Text size="sm" c="dimmed" w="100%">
+        {t('photo.torn.edge')}
+      </Text>
+      {totals.length > 0 && (
+        <>
+          <Group role="group" aria-label={t('stat.score')} gap={6}>
+            {totals.map(({ rings, onClick }) => (
+              <Button key={rings} data-once variant="default" px="sm" onClick={onClick}>
+                {rings}
+              </Button>
+            ))}
+          </Group>
+          <Text size="sm">{t('photo.torn.unsure')}</Text>
+        </>
+      )}
+      {add && (
+        <Button data-once variant="subtle" px={6} disabled={!saving.ready} onClick={() => saving.ask(true)}>
+          {saving.action}
+        </Button>
+      )}
+    </Group>
+  )
+}
+
+/** How many holes are marked, and what of the shots without a mark. */
+function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): ReactElement {
+  const t = useText()
+  const { marks, ofShots } = p.marking
+  const missing = missingShots(p, group)
+  const times = timesAt(marks)
+  // also the first of those at a place where no hole was found
+  const estimated = marks.filter((m, i) => times[i] === 0 || m.placeless).length
+  return (
+    <Text role="status" size="sm" flex="1 1 7rem">
+      {(marks.length > 0 || !ofShots) && <CountText p={p} group={group} />}{' '}
+      {missing > 0 && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
+      {estimated > 0 && t('stat.estimated', { n: estimated })} {!ofShots && !isGiven(p) && t('photo.moreShots')}
+    </Text>
+  )
+}
+
 /** With nothing left to check: the shots that lack a mark, or the question whether there were more, and what is saved. */
-function Ready({ p, group, editing, saving, isExample }: PanelProps & { isExample: boolean }): ReactElement {
+function Ready({ p, group, editing, saving, torn, isExample }: PanelProps & { isExample: boolean }): ReactElement {
   const t = useText()
   const { side } = useGroupLayout()
   const { marks, ofShots } = p.marking
-  const missing = missingShots(p, group)
   const hasScale = p.scale !== undefined && !foundNothing(p.scale)
   const asks = !ofShots && !isGiven(p)
   return (
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
-        <Text role="status" size="sm" flex="1 1 7rem">
-          {(marks.length > 0 || !ofShots) && <CountText p={p} group={group} />}{' '}
-          {missing > 0 && t('photo.tapOthers', { n: missing })}
-          {asks && t('photo.moreShots')}
-        </Text>
+        <Said {...{ p, group, torn }} />
         {asks && <ShotCount p={p} than={counted(marks).length + missesOf(p, group)} />}
         <Miss p={p} group={group} />
         {/* with the rings of a face the positions count from its centre */}
@@ -341,8 +385,9 @@ function Ready({ p, group, editing, saving, isExample }: PanelProps & { isExampl
         {/* beside the photo it is in view, on a phone below; of a guess the button that saves asks */}
         {!side && !hasScale && <CheckScale className="photo-check-scale" />}
       </Group>
+      {torn && <InTorn torn={torn} saving={saving} />}
       <LeftOut p={p} />
-      {!isExample && saving.n > 0 && <WhatIsSaved group={group} saving={saving} />}
+      {!isExample && !torn?.add && saving.n > 0 && <WhatIsSaved group={group} saving={saving} />}
     </>
   )
 }

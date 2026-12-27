@@ -13,7 +13,7 @@ import {
 import { addEnglish, enCompare, type TextKey, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { fixedColumn } from './fixed-column.ts'
-import { colon, type Display, forSizes, shownTo, signed } from './format.ts'
+import { aboutText, colon, type Display, forSizes, shownTo, signed } from './format.ts'
 import { useText } from './text.ts'
 
 addEnglish(enCompare)
@@ -82,13 +82,13 @@ function valueText({ kind, metric }: Row, d: Display, x: number): string {
 
 /** The value of a cell, or the size on the target of a group without a distance: where the row has another unit, its own stands below it, so that the column stays narrow and both are in view. */
 function CellValue({ row, d, cell }: { row: Row; d: Display; cell: Cell }): ReactElement {
-  const { value, length } = cell
-  if (value !== undefined) return <>{valueText(row, d, value)}</>
+  const { value, length, estimated } = cell
+  if (value !== undefined) return <>{aboutText(valueText(row, d, value), estimated)}</>
   if (length === undefined) return <>–</>
   const { kind } = row
   return (
     <>
-      {valueText({ ...row, kind: 'length' }, d, length)}
+      {aboutText(valueText({ ...row, kind: 'length' }, d, length), estimated)}
       {kind !== 'length' && (
         <>
           {' '}
@@ -194,6 +194,9 @@ function nothingShared(a: Summary, b: Summary): boolean {
 /** Whether the shots of `s` would give it a size to compare, had each group its distance. */
 const hasSize = (s: Summary) => s.cep !== undefined || s.noDistance === true
 
+/** Whether one of `both` is so, which is why no size of them is tested. */
+const isWhy = (both: readonly Summary[], is: (s: Summary) => boolean) => both.some(is) && both.every(hasSize)
+
 /** What the tests say of subject `i` against A: the names of the metrics by their outcome. */
 function outcomeOf(t: Translate, rows: readonly Row[], subjects: readonly Subject[], i: number) {
   const [a, s] = [subjects[0], subjects[i]]
@@ -212,12 +215,13 @@ function outcomeOf(t: Translate, rows: readonly Row[], subjects: readonly Subjec
   const untested = few.length + differs.length + same.length + equal.length === 0
   const apart = untested && a !== undefined && s !== undefined && nothingShared(a.summary, s.summary)
   const both = a && s ? [a.summary, s.summary] : []
-  const lacksDistance = both.some((x) => x.noDistance) && both.every(hasSize)
-  // nothing tested at all is too few shots as well, a CEP takes two, unless only a distance is missing
+  const lacksDistance = isWhy(both, (x) => x.noDistance === true)
+  const isEstimated = isWhy(both, (x) => x.estimated !== undefined)
+  // nothing tested at all is too few shots as well, a CEP takes two, unless only a distance is missing or places are estimated
   // where the size could be told or there is none, the lines say which values could not
   const isFew = few.length > 0 && (same.length === 0 || few.includes(t(names.cep)))
-  const unclear = differs.length === 0 && (isFew || (untested && !apart && !lacksDistance))
-  return { name: s?.label ?? '', few, differs, same, equal, apart, unclear }
+  const unclear = differs.length === 0 && (isFew || (untested && !apart && !lacksDistance && !isEstimated))
+  return { name: s?.label ?? '', few, differs, same, equal, apart, unclear, isEstimated }
 }
 
 type Outcome = ReturnType<typeof outcomeOf>
@@ -284,6 +288,8 @@ function Verdict({
   // a group that cannot be worked out lacks no shots
   const unclear = found.filter((s, i) => s.unclear && !subjects[0]?.failed && !subjects[i + 1]?.failed)
   const apart = found.filter((s) => s.apart)
+  const estimated = found.filter((s) => s.isEstimated)
+  const ofThem = subjects.length > 2 ? ` (${estimated.map((s) => s.name).join(', ')})` : ''
   const differ = found.filter((s) => s.differs.length > 0)
   const same = found.filter((s) => s.differs.length === 0 && !s.unclear)
   const lines = [
@@ -296,6 +302,7 @@ function Verdict({
       (name, values) => t('compare.cannotTellIn', { name, values }),
     ),
     ...(apart.length > 0 ? [t('compare.nothingShared', { name: list(apart) })] : []),
+    ...(estimated.length > 0 ? [t('compare.untested', { values: `${t(names.cep)}${ofThem}` })] : []),
     ...lineEach(
       found,
       (s) => s.equal.join(', '),
@@ -509,6 +516,10 @@ export function CompareGrid(props: CompareGridProps): ReactElement {
       </Table.ScrollContainer>
       <Of subjects={subjects.filter((s) => s.cartridgeOpen)} says={t('score.cartridgeOpen')} t={t} />
       <Of subjects={subjects.filter((s) => s.summary.mixedCartridges)} says={t('stat.mixedCartridges')} t={t} />
+      {subjects.map((s) => {
+        const { estimated: n = 0 } = s.summary
+        return n > 0 && <Of key={s.label} subjects={[s]} says={t('stat.estimated', { n })} t={t} />
+      })}
       {!onPaper && <OnlyDifferences checked={differencesOnly} onChange={setDifferencesOnly} />}
       <details open={onPaper}>
         <summary style={{ padding: '12px 0', cursor: 'pointer' }}>{t('compare.how')}</summary>

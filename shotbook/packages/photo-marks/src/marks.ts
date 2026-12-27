@@ -14,7 +14,7 @@ import {
 } from '@rangefoundry/session-model'
 import { applyMatrix, type Matrix, mul3, type Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
-import type { FoundMark, FoundMarks, PhotoScale, StraightPicture } from './found.ts'
+import { type FoundMark, type FoundMarks, type PhotoScale, type StraightPicture, tornHole, weakIn } from './found.ts'
 
 /** Where a search found a mark: a later one adds none within `reach` hole diameters of it. */
 interface OldPlace extends Point {
@@ -31,6 +31,8 @@ export interface HoleMark extends Point {
   foundAt?: readonly OldPlace[] | undefined
   /** Left out, but likely one of the shots. */
   clearMiss?: true
+  /** Added for a shot in a torn hole that nobody can place, until the user moves it. */
+  placeless?: true | undefined
   /** The shot of the group it stands for, when that is measured again: what is said of it stays. */
   shot?: Shot | undefined
 }
@@ -61,6 +63,8 @@ export interface Marking extends Marks, StepHistory<MarkStep> {
 export type MarkEdit =
   /** `on`: a second hole right on that mark, which the user says is one too. */
   | { do: 'place'; at: Point; d: number; on?: string | undefined }
+  /** Shots in a torn hole that nobody can place, each on a mark or at a likely place: the user says that they are there. */
+  | { do: 'stack'; at: readonly (Point & { d: number })[] }
   | { do: 'move'; id: string; to: Point; byKey?: boolean | undefined }
   | { do: 'aim'; to: Point; byKey?: boolean | undefined }
   | { do: 'delete'; ids: readonly string[] }
@@ -126,6 +130,12 @@ export const leftOutOf = ({ marks, beside }: Pick<Marks, 'marks' | 'beside'>): H
 /** How many of the marks left out are likely shots: no weaker place is offered for one of them. */
 const clearMisses = (now: Pick<Marks, 'marks' | 'beside'>) => leftOutOf(now).filter((m) => m.clearMiss).length
 
+/** `places` without those in the one torn hole of `marks`: whoever cannot see a hole there cannot answer for it, and one tap adds all its shots. */
+function outsideTorn(places: readonly FoundMark[], marks: readonly (Point & { d: number })[]): readonly FoundMark[] {
+  const inside = weakIn(tornHole(marks)?.marks ?? [], places)
+  return places.filter((f) => !inside.includes(f))
+}
+
 /** How many of the `shots` can have left a hole. */
 const onPaper = (shots: number | undefined, misses: number) => (shots === undefined ? 0 : shots - misses)
 
@@ -147,8 +157,10 @@ function merged(
   const fill = (missing: number, from: readonly FoundMark[] = []) => from.filter(isNew).slice(0, Math.max(0, missing))
   const out = beside?.marks.filter(isNew) ?? []
   const clear = clearMisses({ marks: own, beside: [...stayedOut, ...asMarks(out, 0)] })
-  const inside = [...all, ...fill(shots - own.length - stayed.length - all.length - clear, missed)]
-  const outside = [...out, ...fill(shots - own.length - stayed.length - inside.length - out.length, beside?.missed)]
+  const likely = fill(shots - own.length - stayed.length - all.length - clear, missed)
+  const inside = [...all, ...outsideTorn(likely, [...own, ...stayed, ...all.filter((f) => f.sure)])]
+  const n = own.length + stayed.length + all.length + likely.length
+  const outside = [...out, ...fill(shots - n - out.length, beside?.missed)]
   const toCheck = stayed.map((m): HoleMark => ({ ...m, look: 'unsure' }))
   const next = [...own, ...toCheck, ...asMarks(inside, lastId + 1)]
   /** The number a mark had, or the one at its place: it keeps that, and a new one comes last. */
@@ -179,8 +191,23 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
         ...marks.map((m) => (m.id === edit.on ? { ...m, look: 'hand' as const } : m)),
         { id: `m${lastId + 1}`, x: edit.at.x, y: edit.at.y, d: edit.d, look: 'hand' },
       ]
+    case 'stack':
+      return [
+        // as a search must not take back the one that they lie on
+        ...marks.map((m) => (edit.at.some((p) => apart(p, m) === 0) ? { ...m, look: 'hand' as const } : m)),
+        ...edit.at.map(({ x, y, d }, i) => ({
+          id: `m${lastId + 1 + i}`,
+          x,
+          y,
+          d,
+          look: 'hand' as const,
+          placeless: true as const,
+        })),
+      ]
     case 'move':
-      return marks.map((m) => (m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand' } : m))
+      return marks.map((m) =>
+        m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand', placeless: undefined } : m,
+      )
     case 'delete':
     case 'aim':
     case 'miss':
@@ -236,7 +263,8 @@ function filled(state: Marking, { shots, missed }: Extract<MarkEdit, { do: 'fill
       0,
       Math.max(0, onPaper(shots, now.misses) - kept.length - clearMisses({ marks: kept, beside: now.beside })),
     )
-    return { ...now, marks: [...kept, ...asMarks(joined, state.lastId + 1)] }
+    const asked = outsideTorn(joined, counted(kept))
+    return { ...now, marks: [...kept, ...asMarks(asked, state.lastId + 1)] }
   }
   const lastId = state.lastId + missed.length
   return { ...on(state), past: state.past.map(on), future: state.future.map(on), run: undefined, lastId }

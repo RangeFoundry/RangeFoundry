@@ -530,6 +530,10 @@ export const fr: Texts = {
   'stat.noVelocities': 'Aucune vitesse',
   'stat.range': 'probablement {low} à {high}',
   'stat.smallSample': 'Moins de 5 coups : les tailles sont approximatives.',
+  'stat.estimated': {
+    one: 'La position de {n} coup est estimée.',
+    other: 'La position de {n} coups est estimée.',
+  },
   'stat.failed': 'Une valeur est bien trop grande pour calculer quoi que ce soit. Corrigez-la ou supprimez-la.',
   'stat.readsLow':
     'Avec 3 à 5 coups, le rayon moyen et le CEP sont trop petits, de 10 à 20 % en moyenne. Plus de coups donnent une valeur plus juste.',
@@ -1196,6 +1200,29 @@ export const fr: Texts = {
   },
   'photo.overCount': '{n} marqués, {shots} : {over} ?',
   'photo.tapOthers': { one: 'Touchez là où il en reste {n}.', other: 'Touchez là où sont les {n} autres.' },
+  'photo.torn.sure': {
+    one: 'Il en reste {n}. Il compte {ring}, où qu’il soit dans ce trou.',
+    other: 'Les {n} autres comptent {ring} chacun, où qu’ils soient dans ce trou.',
+  },
+  'photo.torn.two': {
+    one: 'Il en reste {n}. Il compte {low} ou {high}. Quel est le score de la cible ?',
+    other: 'Les {n} autres comptent {low} ou {high} chacun. Quel est le score de la cible ?',
+  },
+  'photo.torn.unsure': 'Un doute ? Prenez le plus petit nombre.',
+  'photo.torn.range': {
+    one: 'Il en reste {n}. Dans ce trou, il compte de {low} à {high}.',
+    other: 'Dans ce trou, les {n} autres comptent de {low} à {high} chacun.',
+  },
+  'photo.torn.plain': {
+    one: 'Il en reste {n}. Est-il dans ce trou ?',
+    other: 'Les {n} autres sont-ils dans ce trou ?',
+  },
+  'photo.torn.counted': 'Compté {ring}, comme le repère qui vaut le moins.',
+  'photo.torn.edge': 'Un trou est hors de la ligne ? Touchez d’abord là.',
+  'photo.torn.add': {
+    one: '{n} coup dans ce trou',
+    other: '{n} coups dans ce trou',
+  },
   'photo.howMany': 'Combien de coups ?',
   'photo.moreShots': 'Plus de coups tirés ?',
   'photo.otherNumber': 'Autre',

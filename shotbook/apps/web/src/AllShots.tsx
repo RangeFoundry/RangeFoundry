@@ -1,7 +1,16 @@
 /** The shots of the last sessions of a discipline on its target: where they lie, how close together, and how many tens and nines they are. */
 import { SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
-import { forSizes, hasBulls, shownOffset, Tally, TargetView, tallyText, useText } from '@rangefoundry/range-ui'
+import {
+  aboutText,
+  forSizes,
+  hasBulls,
+  shownOffset,
+  Tally,
+  TargetView,
+  tallyText,
+  useText,
+} from '@rangefoundry/range-ui'
 import {
   type FaceShots,
   fewForEllipse,
@@ -41,7 +50,9 @@ function OnFace({ of, face, name }: { of: FaceShots; face: TargetFace | undefine
       {offset && (
         <Text size="sm">
           {isOff
-            ? t('results.centre', { place: shownOffset('length', forSizes(display, true), offset, t) })
+            ? t('results.centre', {
+                place: aboutText(shownOffset('length', forSizes(display, true), offset, t), stats.estimated),
+              })
             : t('results.centreOpen')}
         </Text>
       )}

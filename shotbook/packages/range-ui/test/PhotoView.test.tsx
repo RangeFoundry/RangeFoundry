@@ -738,3 +738,31 @@ describe('the part of the photo in view', () => {
     expect(nearest(marks, { x: 200, y: 100 }, 22)).toBeUndefined()
   })
 })
+
+it('says how many marks lie on one place inside the view, also at its edges and with no free place', () => {
+  const corners = [
+    [6, 6],
+    [394, 6],
+    [6, 194],
+    [394, 194],
+  ].map(([x = 0, y = 0], i) => ({ id: `c${i}`, x, y, r: 5, look: 'sure' as const, label: `Mark ${i}`, times: 3 }))
+  const all = Array.from({ length: 800 }, (_, i) => ({
+    id: `m${i}`,
+    x: (i % 40) * 10 + 5,
+    y: Math.floor(i / 40) * 10 + 5,
+    r: 8,
+    look: 'sure' as const,
+    label: 'Mark',
+    times: i === 0 ? 2 : 1,
+  }))
+  for (const of of [corners, all]) {
+    const { container, unmount } = render(<Held of={of} />)
+    const signs = [...container.querySelectorAll('[data-times] rect')]
+    expect(signs).toHaveLength(of === corners ? 4 : 1)
+    for (const sign of signs) {
+      const [x = 0, y = 0, w = 0, h = 0] = ['x', 'y', 'width', 'height'].map((n) => Number(sign.getAttribute(n)))
+      expect([x >= 0, y >= 0, x + w <= size.width, y + h <= size.height]).toEqual([true, true, true, true])
+    }
+    unmount()
+  }
+})

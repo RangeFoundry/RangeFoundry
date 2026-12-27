@@ -3,6 +3,7 @@ import { Button, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import {
+  aboutText,
   type Display,
   forSizes,
   outOf,
@@ -182,8 +183,8 @@ function Sizes({ sizes, records }: Results): ReactElement | null {
   const t = useText()
   const { display } = useSettings()
   if (sizes.length === 0) return null
-  const sizeOf = ({ pooled: { cep } }: CartridgeSize) =>
-    cep?.length === undefined ? '–' : shown('length', forSizes(display, true), cep.length)
+  const sizeOf = ({ pooled: { cep, estimated } }: CartridgeSize) =>
+    cep?.length === undefined ? '–' : aboutText(shown('length', forSizes(display, true), cep.length), estimated)
   return (
     <Section
       title={t('session.noDiscipline')}

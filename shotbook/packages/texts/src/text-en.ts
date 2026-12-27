@@ -451,6 +451,10 @@ export const en = {
   'stat.noVelocities': 'No velocities',
   'stat.range': 'likely {low} to {high}',
   'stat.smallSample': 'Under 5 shots: sizes are rough.',
+  'stat.estimated': {
+    one: 'The place of {n} shot is estimated.',
+    other: 'The places of {n} shots are estimated.',
+  },
   'stat.failed': 'A value is far too large to work anything out. Correct or delete it.',
   'stat.readsLow':
     'With 3 to 5 shots, mean radius and CEP read low, by 10 to 20 % on average. More shots give a truer value.',
@@ -791,6 +795,29 @@ export const en = {
   },
   'photo.overCount': '{n} marked, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tap where the other {n} is.', other: 'Tap where the other {n} are.' },
+  'photo.torn.sure': {
+    one: '{n} is missing. It scores {ring}, wherever it is in this hole.',
+    other: 'The other {n} score {ring} each, wherever they are in this hole.',
+  },
+  'photo.torn.two': {
+    one: '{n} is missing. It scores {low} or {high}. What does the target score?',
+    other: 'The other {n} score {low} or {high} each. What does the target score?',
+  },
+  'photo.torn.unsure': 'Not sure? Take the lowest number.',
+  'photo.torn.range': {
+    one: '{n} is missing. It scores {low} to {high} in this hole.',
+    other: 'The other {n} score {low} to {high} each in this hole.',
+  },
+  'photo.torn.plain': {
+    one: '{n} is missing. Is it in this hole?',
+    other: 'Are the other {n} in this hole?',
+  },
+  'photo.torn.counted': 'Counted as {ring}, like the lowest-scoring mark.',
+  'photo.torn.edge': 'Is a hole outside the line? Tap there first.',
+  'photo.torn.add': {
+    one: '{n} shot in this hole',
+    other: '{n} shots in this hole',
+  },
   'photo.howMany': 'How many shots?',
   'photo.moreShots': 'Were there more shots?',
   'photo.otherNumber': 'Other',

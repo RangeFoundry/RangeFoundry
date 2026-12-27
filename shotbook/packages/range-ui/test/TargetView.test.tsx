@@ -467,6 +467,10 @@ describe('the shot that is picked out', () => {
     expect(framed()).toBe('1 · 10.6\u00a0X')
     rerender(pickedOut({ shots: some(40, 0.1), selected: 20, scores: undefined }))
     expect(framed()).toBe('21')
+    // the later of two on one place: one text for both
+    rerender(pickedOut({ shots: shots.flatMap((s) => [s, s]).slice(0, 2), selected: 1, scores: undefined }))
+    expect(framed()).toBe('2 (×2)')
+    expect([...document.querySelectorAll('text')].filter((e) => e.textContent?.includes('×'))).toHaveLength(1)
   })
 })
 

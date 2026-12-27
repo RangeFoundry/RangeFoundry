@@ -2,6 +2,7 @@
 import { Table, Text, Title } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import {
+  aboutText,
   forSizes,
   outOf,
   PaperTarget,
@@ -76,7 +77,8 @@ function useColumns(sheets: readonly Sheet[], hasScores: boolean): Column[] {
     !hasScores && {
       label: t('stat.meanRadius'),
       of: ({ result: { stats } }) =>
-        stats.meanRadius && shown('length', forSizes(d, stats.measured), stats.meanRadius.length),
+        stats.meanRadius &&
+        aboutText(shown('length', forSizes(d, stats.measured), stats.meanRadius.length), stats.estimated),
     },
     !hasScores && {
       label: t('stat.size'),

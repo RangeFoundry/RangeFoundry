@@ -3,7 +3,7 @@ import type { Point } from '@rangefoundry/session-model'
 import type { View } from '@rangefoundry/svg-drawings/target'
 import { si } from '@rangefoundry/units'
 import type { ReactElement, ReactNode } from 'react'
-import { type Display, forSizes, shown } from './format.ts'
+import { aboutText, type Display, forSizes, shown } from './format.ts'
 import { around, type Label, linesOf, placed } from './label-places.ts'
 import { useText } from './text.ts'
 
@@ -15,6 +15,8 @@ export interface Overlay {
   letter?: string | undefined
   /** The radius of its CEP, m. */
   cep?: number | undefined
+  /** So many of the shots have an estimated place. */
+  estimated?: number | undefined
   /** The shots to ring, by their number in their group. */
   strays?: readonly { number: number; at: Point }[]
 }
@@ -38,7 +40,7 @@ export const reachOf = (overlays: readonly Overlay[]): Point[] =>
   )
 
 const cepsOf = (overlays: readonly Overlay[]) =>
-  overlays.flatMap(({ cep, letter = '' }, i) => (cep === undefined ? [] : [{ cep, letter, i }]))
+  overlays.flatMap(({ cep, estimated, letter = '' }, i) => (cep === undefined ? [] : [{ cep, estimated, letter, i }]))
 
 /** Points around the centre, close enough that the lines between them are the circle. */
 const circleOf = (r: number) =>
@@ -109,8 +111,8 @@ export function OverlayValues(props: OverlayValuesProps): ReactElement | null {
       size,
       spots: around({ x, y, r: ring }, { text, size }, [0.1, 0.35, 0.6, 0.9, 1.2]),
     })),
-    ...ceps.map(({ cep, letter, i }) => {
-      const text = `${t('stat.cep')} ${letter} ${sizeText(cep)}`
+    ...ceps.map(({ cep, estimated, letter, i }) => {
+      const text = `${t('stat.cep')} ${letter} ${aboutText(sizeText(cep), estimated)}`
       const gaps = [0.15, 0.6, 1.2, 1.6, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 10, 12]
       const spots = around({ x: 0, y: 0, r: cep * 1000 }, { text, size }, gaps)
       return { key: letter, text, size, colour: overlayColours[i % 4] ?? '', spots }

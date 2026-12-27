@@ -18,7 +18,7 @@ import {
 } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
 import { countedShots } from '@rangefoundry/session-stats'
-import { addEnglish, enResult, type TextKey } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enResult, type TextKey, type Translate } from '@rangefoundry/shotbook-texts'
 import { type CSSProperties, type ReactElement, useEffect, useId, useRef, useState } from 'react'
 import { useTargetFaces } from './catalog.ts'
 import { cancelled, download } from './file-io.ts'
@@ -84,7 +84,7 @@ const textsOf = (all: readonly (string | false | undefined)[]) => all.filter((te
 
 /** The values: the number of shots, and of the others those that are on. */
 function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords['values'] {
-  const { stats, score, countsTenths } = props
+  const { stats, score } = props
   const t = useText()
   const display = forSizes(useSettings().display, stats.measured)
   const values = [
@@ -95,7 +95,7 @@ function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords[
     },
   ]
   if (on.includes('score') && score && !('issue' in score)) {
-    const { counted, tenths, inner } = scoreWords(score, countsTenths, display, t)
+    const { counted, tenths, inner } = scoreWords(score, props, display, t)
     values.push({ label: t('stat.score'), value: counted, subs: textsOf([tenths, inner]) })
   }
   const size = stats.extremeSpread
@@ -109,20 +109,25 @@ function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords[
   return values
 }
 
+/** How many shots do not count, and of how many the place is estimated. */
+const countsOf = ({ excludedCount, sighterCount, estimated = 0 }: ResultPictureProps['stats'], t: Translate) => [
+  excludedCount > 0 && t('stat.excludedCount', { n: excludedCount }),
+  sighterCount > 0 && t('stat.sighters', { n: sighterCount }),
+  estimated > 0 && t('stat.estimated', { n: estimated }),
+]
+
 /** Shots that do not count, and how far to trust the values: a mark stays as long as a value that it is about. */
 function useMarks(props: ResultPictureProps, target: TargetViewProps, on: readonly Part[]): string[] {
   const { stats, score, open } = props
   const t = useText()
   const outside = shotsOutside(target)
-  const { excludedCount, sighterCount, smallSample } = stats
   const hasSize = on.includes('extremeSpread')
   const scored = on.includes('score') && score && !('issue' in score)
   const faceOpen = open.includes('stat.faceOpen')
   return textsOf([
-    excludedCount > 0 && t('stat.excludedCount', { n: excludedCount }),
-    sighterCount > 0 && t('stat.sighters', { n: sighterCount }),
+    ...countsOf(stats, t),
     outside > 0 && t('target.outside', { n: outside }),
-    hasSize && smallSample && t('stat.smallSample'),
+    hasSize && stats.smallSample && t('stat.smallSample'),
     // which shots count rests on the face too
     faceOpen && t('stat.faceOpen'),
     // else the shots on the picture lie further apart than it says

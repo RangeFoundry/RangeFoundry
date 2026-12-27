@@ -60,6 +60,8 @@ export interface Summary {
   velocityEs?: Estimate<'velocity'> | undefined
   /** Some of the shots are measured, so the sizes are shown no finer than those. */
   measured?: boolean | undefined
+  /** So many of the shots have an estimated place: the CEP is shown, but not tested. */
+  estimated?: number | undefined
   /** Included shots of each group the sizes are from. */
   groupSizes?: readonly number[] | undefined
   /** Velocities the velocity values are from. */
@@ -105,6 +107,8 @@ export interface Cell {
   value?: Si<MetricKind>
   /** In place of a value: a size on the target that cannot be compared, as its group has no distance. */
   length?: Si<'length'>
+  /** Some of its shots have an estimated place, and it counts from all places. */
+  estimated?: true
   /** Value minus baseline A's; absent for A itself and where either has no value. */
   delta?: Si<MetricKind>
   /** The test of the two values finds a difference; absent where it was not made: either has no confidence interval, or one without width. */
@@ -166,24 +170,25 @@ const sizeOf = (
 
 /** A CEP as compared, tested in angle. */
 function cepOf(
-  s: Pick<GroupStats, 'cep' | 'cepScatter'> | Pick<PooledStats, 'cep' | 'cepScatter'>,
+  s: Pick<GroupStats, 'cep' | 'cepScatter' | 'estimated'> | Pick<PooledStats, 'cep' | 'cepScatter' | 'estimated'>,
   distance: Si<'length'> | undefined,
 ): Estimate<'angle', Scatter> | undefined {
   const cep = sizeOf(s.cep, distance)
-  return cep && { ...cep, tested: s.cepScatter }
+  // shots put on one place would make the scatter look smaller than anybody measured
+  return cep && { ...cep, tested: s.estimated ? undefined : s.cepScatter }
 }
 
 /** Whether `g` has a size on the target but no distance to compare it at. */
 const lacksDistance = (g: GroupStats) => g.extremeSpread !== undefined && g.distance === undefined
 
 /** What tells that some of `groups` have a size but no distance, and that size where only one group has any. */
-function withoutDistance(groups: readonly GroupStats[]): Pick<Summary, 'noDistance' | 'lengths'> {
+function withoutDistance(groups: readonly GroupStats[]): Pick<Summary, 'noDistance' | 'lengths' | 'estimated'> {
   if (!groups.some(lacksDistance)) return {}
   const [only, ...others] = groups.filter((g) => g.extremeSpread !== undefined)
   if (!only || others.length > 0) return { noDistance: true }
-  const { extremeSpread, meanRadius, cep } = only
+  const { extremeSpread, meanRadius, cep, estimated } = only
   const lengths = { extremeSpread: extremeSpread?.length, meanRadius: meanRadius?.length, cep: cep?.length }
-  return { noDistance: true, lengths }
+  return { noDistance: true, lengths, estimated }
 }
 
 /** A group to compare. */
@@ -192,6 +197,7 @@ export function groupSummary(g: GroupStats): Summary {
     shotCount: { value: si(countedShots(g)) },
     misses: g.missCount,
     measured: g.measured,
+    estimated: g.estimated,
     groupSizes: [g.shotCount],
     extremeSpread: sizeOf(g.extremeSpread, g.distance),
     meanRadius: sizeOf(g.meanRadius, g.distance),
@@ -210,6 +216,7 @@ export function sessionSummary(s: SessionStats): Summary {
     shotCount: { value: si(s.groups.reduce((a, g) => a + countedShots(g), 0)) },
     misses: s.groups.reduce((a, g) => a + g.missCount, 0),
     measured: s.groups.some((g) => g.measured),
+    estimated: p.estimated,
     groupSizes: p.groupCount > 0 ? p.groupSizes : undefined,
     extremeSpread: sizeOf(p.meanExtremeSpread, distance),
     meanRadius: sizeOf(p.meanRadius, distance),
@@ -274,6 +281,7 @@ function notShown(metric: TestedMetric, a: Summary, s: Summary, limit: number): 
 /** Whether the difference of `metric` between A and `s` is meaningful at `limit`, or the shots are too few to tell. */
 function judged(metric: Metric, a: Summary, s: Summary, limit: number): Cell {
   if (!a[metric] || !s[metric] || !isTested(metric)) return {}
+  if (metric === 'cep' && (a.estimated || s.estimated)) return {}
   const chance = chanceOf(metric, a, s)
   if (chance === undefined) return equalReadings(metric, a, s) ? { noSpread: true } : { tooFew: true }
   return chance <= limit ? { meaningful: true } : notShown(metric, a, s, limit)
@@ -297,6 +305,10 @@ function kindOf(metric: Metric, subjects: readonly Summary[]): MetricKind {
     : kinds[metric]
 }
 
+/** That `metric` counts from all places, some of which are estimated in `s`. */
+const aboutIn = (metric: Metric, s: Summary): Pick<Cell, 'estimated'> =>
+  s.estimated && (metric === 'cep' || metric === 'meanRadius') ? { estimated: true } : {}
+
 /** The entry of `s` against `a`, judged at `limit`, or without `a` that of A itself. */
 function cell(
   { metric, kind, limit }: Pick<Row, 'metric' | 'kind'> & { limit: number },
@@ -305,13 +317,15 @@ function cell(
 ): Cell {
   const [base, x] = [a?.[metric], s[metric]]
   const length = s.lengths?.[metric]
-  if (!x) return length === undefined ? {} : { length }
+  const about = aboutIn(metric, s)
+  if (!x) return length === undefined ? {} : { length, ...about }
   const valueOf = (e: Estimate<MetricKind>) => (kind === 'length' ? (e.onTarget?.length ?? e.value) : e.value)
   const value = valueOf(x)
-  if (!a || !base) return { value }
+  if (!a || !base) return { value, ...about }
   const unequal = countsBehind(metric, a).join() !== countsBehind(metric, s).join()
   return {
     value,
+    ...about,
     delta: si(value - valueOf(base)),
     ...judged(metric, a, s, limit),
     ...(unequal && { unequalShots: true }),

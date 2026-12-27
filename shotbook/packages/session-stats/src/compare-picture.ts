@@ -9,6 +9,8 @@ import type { Compared, StrayShot } from './stray-shot.ts'
 export interface PicturePart {
   shots: Point[]
   cep?: Si<'length'> | undefined
+  /** So many of the shots have an estimated place. */
+  estimated?: number | undefined
   /** The shots a shown difference rests on, by their number in their group. */
   strays: { number: number; at: Point }[]
 }
@@ -34,7 +36,7 @@ export function comparePicture(
     if (first === undefined) return 1
     return own && (distance ?? own) / own
   }
-  const parts = subjects.map(({ summary: { cep } }, i): PicturePart => {
+  const parts = subjects.map(({ summary: { cep, estimated } }, i): PicturePart => {
     const shots = (all[i] ?? []).flatMap(({ group, shots: own }) => {
       const k = scaleOf(group.distance)
       if (k === undefined) return []
@@ -45,6 +47,7 @@ export function comparePicture(
     return {
       shots: shots.map((s) => s.at),
       cep: distance === undefined ? cep?.onTarget?.length : cep && si(cep.value * distance),
+      estimated,
       strays: shots.filter(isStray).map(({ number, at }) => ({ number, at })),
     }
   })

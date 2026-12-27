@@ -3,7 +3,7 @@ import { formatQuantity } from '@rangefoundry/locale-format'
 import { fewForEllipse, type GroupStats } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
-import { type Display, forSizes, shown, shownOffset, shownPair, unbroken } from './format.ts'
+import { aboutText, type Display, forSizes, shown, shownOffset, shownPair, unbroken } from './format.ts'
 import { Cased, type OverlayKey, overlayLines } from './GroupOverlay.tsx'
 import { useText } from './text.ts'
 
@@ -35,10 +35,13 @@ export function ellipseText(g: GroupStats, display: Display, t: Translate): stri
   const e = g.shape?.ellipse
   return (
     e &&
-    t('overlay.axes', {
-      long: formatQuantity('length', d.units, e.semiMajor, d.language),
-      short: shown('length', d, e.semiMinor),
-    })
+    aboutText(
+      t('overlay.axes', {
+        long: formatQuantity('length', d.units, e.semiMajor, d.language),
+        short: shown('length', d, e.semiMinor),
+      }),
+      g.estimated,
+    )
   )
 }
 
@@ -51,9 +54,13 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
   const { dx, dy } = g.aimOffset ?? {}
   return [
     ['extremeSpread', t('stat.extremeSpread'), length(g.extremeSpread)],
-    ['offset', t('stat.offset'), dx && dy ? shownOffset('length', d, { x: dx.length, y: dy.length }, t) : '–'],
-    ['cep', t('stat.cep'), length(g.cep)],
-    ['meanRadius', t('stat.meanRadius'), length(g.meanRadius)],
+    [
+      'offset',
+      t('stat.offset'),
+      dx && dy ? aboutText(shownOffset('length', d, { x: dx.length, y: dy.length }, t), g.estimated) : '–',
+    ],
+    ['cep', t('stat.cep'), aboutText(length(g.cep), g.cep && g.estimated)],
+    ['meanRadius', t('stat.meanRadius'), aboutText(length(g.meanRadius), g.meanRadius && g.estimated)],
     ['size', t('stat.size'), pair(g.width?.length, g.height?.length)],
     ['sd1', t('overlay.sd', { n: 1 }), ellipseText(g, display, t) ?? '–'],
   ] as const
