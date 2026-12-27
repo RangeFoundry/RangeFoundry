@@ -1242,12 +1242,12 @@ export const pl: Texts = {
   'photo.size.guess': 'Ten rozmiar opiera się na szacunkowej skali.',
   'photo.shots': 'Strzały na tej tarczy',
   'photo.leftOut': {
-    one: '{n} znak poza pierścieniami jest pominięty.',
-    few: '{n} znaki poza pierścieniami są pominięte.',
-    many: '{n} znaków poza pierścieniami jest pominiętych.',
-    other: '{n} znaku poza pierścieniami jest pominięte.',
+    one: '{n} poza pierścieniami, pominięty',
+    few: '{n} poza pierścieniami, pominięte',
+    many: '{n} poza pierścieniami, pominiętych',
+    other: '{n} poza pierścieniami, pominięte',
   },
-  'photo.showLeftOut': 'Pokaż do sprawdzenia',
+  'photo.showLeftOut': 'Pokaż',
   'photo.allHoles': 'Wszystkie to przestrzeliny ({n})',
   'photo.getsFace': 'Położenia liczy się od środka tarczy {face} na zdjęciu. Jest ona proponowana dla grupy.',
   'photo.asksFace':

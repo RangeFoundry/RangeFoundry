@@ -209,7 +209,9 @@ function programmesOf(of: readonly Scored[], discipline: ScoredDiscipline | unde
 }
 
 const highestFirst = (shots: readonly ShotScore[]) =>
-  shots.toSorted((a, b) => b.value - a.value || (b.decimal ?? 0) - (a.decimal ?? 0))
+  shots.toSorted(
+    (a, b) => b.value - a.value || (b.decimal ?? 0) - (a.decimal ?? 0) || Number(b.innerTen) - Number(a.innerTen),
+  )
 
 /** The score of the best `n` shots of `of`. */
 function bestOf(n: number, of: readonly Scored[]): Score {

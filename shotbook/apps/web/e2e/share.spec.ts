@@ -284,7 +284,7 @@ test.describe('the marks of the search', () => {
     await openPhoto(page)
     await pick(page, await pistolPhoto())
     await searched(page)
-    await expect(page.getByText('5 marks outside the rings are left out.')).toBeVisible()
+    await expect(page.getByRole('button', { name: '7 outside the rings left out · Show' })).toBeVisible()
     await page.getByRole('checkbox', { name: offer }).check()
     await pressAdd(page)
     await sayYes(page)
@@ -292,8 +292,8 @@ test.describe('the marks of the search', () => {
     const [sent] = await page.evaluate(() => window.sent)
     const { proposals } = JSON.parse(sent?.body.split('\n')[0] ?? '')
     const left = proposals.filter((p: { leftOut?: boolean }) => p.leftOut)
-    expect(left).toHaveLength(5)
-    for (const hole of pistolSheet.backstop.map(onPistolPhoto))
+    expect(left).toHaveLength(7)
+    for (const hole of [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss].map(onPistolPhoto))
       expect(
         left.some(
           (p: { x_px: number; y_px: number }) => Math.hypot(p.x_px - hole.x * 1200, p.y_px - hole.y * 900) < 14,

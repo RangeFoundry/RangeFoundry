@@ -30,7 +30,6 @@ import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
 import { batchNow } from '../unsaved.ts'
 import {
-  LeftOut,
   type MainStep,
   type SavedSoFar,
   SaveShots,
@@ -350,7 +349,6 @@ function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void 
     <>
       {foundNone(p) && <NoHoles {...props} />}
       <OtherFace p={p} group={group} onPick={onPickFace} />
-      <LeftOut p={p} />
       <SeveralBulls scale={p.scale} />
       <Notes p={p} />
       <QualityHints p={p} onRetake={props.onRetake} />

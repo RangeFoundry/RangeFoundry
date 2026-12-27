@@ -53,7 +53,7 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(main).toContainText('Best complete: 400 of 400')
 
   await expect(main.getByRole('heading', { name: 'All shots, last 10 sessions' })).toBeVisible()
-  await expect(main).toContainText('290×10 · 55×8 · 55×6')
+  await expect(main).toContainText('290×10\u00a0X · 55×8 · 55×6')
   await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(2)
 
   // the newest is picked, a tap picks the nearest, and the arrows go on from there

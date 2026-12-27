@@ -1155,10 +1155,10 @@ export const es: Texts = {
   'photo.size.guess': 'Este tamaño se basa en una escala estimada.',
   'photo.shots': 'Disparos en este blanco',
   'photo.leftOut': {
-    one: '{n} marca fuera de las zonas queda excluida.',
-    other: '{n} marcas fuera de las zonas quedan excluidas.',
+    one: '{n} fuera de las zonas, excluida',
+    other: '{n} fuera de las zonas, excluidas',
   },
-  'photo.showLeftOut': 'Mostrar para revisar',
+  'photo.showLeftOut': 'Mostrar',
   'photo.allHoles': 'Las {n} son impactos',
   'photo.getsFace':
     'Las posiciones se cuentan desde el centro del blanco {face} de la foto, que se sugiere para la agrupación.',

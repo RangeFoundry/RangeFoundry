@@ -1124,10 +1124,10 @@ export const sv: Texts = {
   'photo.size.guess': 'Storleken bygger på en gissad skala.',
   'photo.shots': 'Skott på den här tavlan',
   'photo.leftOut': {
-    one: '{n} markering utanför ringarna är utelämnad.',
-    other: '{n} markeringar utanför ringarna är utelämnade.',
+    one: '{n} utanför ringarna utelämnad',
+    other: '{n} utanför ringarna utelämnade',
   },
-  'photo.showLeftOut': 'Visa för kontroll',
+  'photo.showLeftOut': 'Visa',
   'photo.allHoles': 'Alla {n} är träffar',
   'photo.getsFace': 'Lägena räknas från mitten av tavlan {face} på fotot, som föreslås för träffbilden.',
   'photo.asksFace':
