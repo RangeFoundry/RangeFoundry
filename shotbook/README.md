@@ -80,6 +80,8 @@ pnpm --filter @rangefoundry/shotbook run e2e
 
 `playwright install` deletes browser versions that no Playwright on your machine is known to use. Add `--no-remove` to keep them.
 
+When a browser test fails on GitHub and not on your machine, repeat it in a Linux container before you look for the cause: in a fresh clone inside `mcr.microsoft.com/playwright:v<version>-noble`, with the version of `@playwright/test` in `apps/web/package.json`, and with the font that the `e2e` job of the GitHub workflow sets up.
+
 To check the formatting of what you commit, run `git config core.hooksPath shotbook/hooks` once at the top of the repository.
 
 ## License

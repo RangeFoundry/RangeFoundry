@@ -400,6 +400,7 @@ export const en = {
   'shots.flyer': 'Flyer',
   'shot.flyer': 'Flyer: do not count shot {n}',
   'shots.misses': { one: '{n} miss, scores 0', other: '{n} misses, score 0' },
+  'shots.missed': 'Missed (scores 0)',
   'shots.missBack': 'Take back a miss',
   'shots.missTaken': 'Miss taken back.',
   'shot.delete': 'Delete shot {n}',
@@ -470,7 +471,7 @@ export const en = {
   'score.shotsOf': '{n} of {all} shots',
   'score.missing': { one: '{n} missing', other: '{n} missing' },
   'score.tooMany': { one: '{n} too many', other: '{n} too many' },
-  'score.miss': 'Missed, counts 0',
+  'score.miss': 'Count as a miss',
   'score.sighters':
     'Are there sighters among them? Tick them under “{flyer}” in the list of shots: they no longer count.',
   'score.best': 'The best {n} shots count.',

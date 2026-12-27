@@ -292,7 +292,8 @@ test('each shot of the list shows its own place on the photo, also once it moved
   await openGroup(page)
   const list = page.getByRole('region', { name: 'Shots', exact: true })
   const cuts = list.locator('.shot-cut')
-  await expect(list.getByRole('row')).toHaveCount(6)
+  // the heading, five shots and the row of the misses
+  await expect(list.getByRole('row')).toHaveCount(7)
   await expect(cuts).toHaveCount(0)
 
   await choosePhoto(page, await facePhoto())

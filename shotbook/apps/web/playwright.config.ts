@@ -1,12 +1,13 @@
 import { defineConfig } from '@playwright/test'
 
-const ci = process.env.CI !== undefined
-// PORT: for a run beside another one on this machine
-const port = process.env.PORT ?? '4173'
-const url = `http://localhost:${port}/`
-const sharePort = Number(port) + 1
+// PORT: a port of your own choice for the app, the next one for the app that can share
+const { CI, PORT, PROBE, APP_PORT, SHARE_PORT } = process.env
+const ci = CI !== undefined
+// 0: any free port. The servers say which, and the workers, which read this file again, find it in APP_PORT and SHARE_PORT.
+const port = PORT ?? (ci ? '4173' : '0')
+const sharePort = port === '0' ? '0' : String(Number(port) + 1)
 /** The app built with an upload address, which nothing answers: the tests put a server in its place. */
-export const shareUrl = `http://localhost:${sharePort}/`
+export const shareUrl = `http://localhost:${SHARE_PORT ?? sharePort}/`
 export const intakeUrl = 'http://localhost:9'
 /** Nobody: the imprint of the app that can share. */
 export const imprint = {
@@ -16,11 +17,22 @@ export const imprint = {
   VITE_IMPRINT_EMAIL: 'erika@example.org',
   VITE_IMPRINT_BUSINESS_ID: 'DE000000000-00001',
 }
-const shareApp = 'node_modules/.cache/share-app'
+// one folder for each run, named by its process; the workers get the name from here
+process.env.RUN_FOLDER ??= `test-results/${process.pid}`
+const runFolder = process.env.RUN_FOLDER
+// outside of it, for --last-failed in the next run
+process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ??= 'test-results/.last-run.json'
+const shareApp = `${runFolder}/share-app`
+// --bypass-lock: other builds and previews of this checkout may run at the same time
+const preview = 'pnpm exec vite preview --strictPort --bypass-lock'
 
 /** Smoke and accessibility runs on a phone (390 × 844, touch) and a desktop, against the built app. */
 export default defineConfig({
   testDir: 'e2e',
+  // probes run only when asked for, and alone
+  ...(PROBE && { testMatch: '**/*.probe.ts' }),
+  outputDir: runFolder,
+  globalSetup: './e2e/clear-runs.ts',
   fullyParallel: true,
   forbidOnly: ci,
   retries: ci ? 1 : 0,
@@ -28,15 +40,14 @@ export default defineConfig({
   timeout: ci ? 120_000 : 30_000,
   expect: { timeout: ci ? 20_000 : 5_000 },
   reporter: ci ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: url, trace: 'retain-on-failure', browserName: 'chromium' },
-  // two previews of one project at a time are meant: --bypass-lock
+  use: { baseURL: `http://localhost:${APP_PORT ?? port}/`, trace: 'retain-on-failure', browserName: 'chromium' },
+  // each is ready once it says its port itself: an answer at an address could come from the server of another run
   webServer: [
-    { command: `pnpm exec vite preview --port ${port} --strictPort`, url, reuseExistingServer: !ci },
+    { command: `${preview} --port ${port}`, wait: { stdout: /http:\/\/localhost:(?<app_port>\d+)\// } },
     {
-      command: `pnpm exec vite build --outDir ${shareApp} && pnpm exec vite preview --outDir ${shareApp} --port ${sharePort} --strictPort --bypass-lock`,
+      command: `pnpm exec vite build --outDir ${shareApp} --bypass-lock && ${preview} --outDir ${shareApp} --port ${sharePort}`,
       env: { VITE_INTAKE_URL: intakeUrl, VITE_BOT_CHECK_KEY: 'test-key', ...imprint },
-      url: shareUrl,
-      reuseExistingServer: !ci,
+      wait: { stdout: /http:\/\/localhost:(?<share_port>\d+)\// },
     },
   ],
   projects: [

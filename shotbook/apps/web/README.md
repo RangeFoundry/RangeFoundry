@@ -11,7 +11,9 @@ pnpm run e2e      # Playwright on the build: phone and desktop, WCAG 2.2 AA; sha
 pnpm run size     # the first screen may load 235 kB of JavaScript, gzip
 ```
 
-`PORT=4600 pnpm run e2e` runs beside another preview. It uses that port and the next one.
+Several `pnpm run e2e` can run at once, in one checkout too: each starts its own servers on free ports and keeps its results in a folder of its own below `test-results`, until a later run deletes them. `PORT=4600 pnpm run e2e` uses that port and the next one, and stops when one of them is taken.
+
+`PROBE=1 pnpm run e2e example` runs a probe in place of the tests: it shows what the app does with a file and a drawn photo, and takes pictures. For a case of your own, copy [`e2e/example.probe.ts`](e2e/example.probe.ts).
 
 ## Build values
 

@@ -39,7 +39,7 @@ export const score: Guide = {
       '**Welche Regeln?** Die deiner Disziplin auf dieser Scheibe. Hast du keine gewählt, nimmt Shotbook die Regeln der Disziplin, deren Entfernung deiner am nächsten kommt.',
       '**Wie groß ist das Loch?** So groß wie der Schusslochprüfer deiner Disziplin, wenn du eine gewählt hast, sonst wie der Geschossdurchmesser deiner Patrone. Ist eins davon unbekannt, nimmt Shotbook das andere.',
       '**Mehrere Spiegel?** Jeder hat seine eigene Mitte und seine eigenen Ringe. Schüsse auf einen Probespiegel und nicht gewertete Schüsse zählen weder für die Ringe noch für die Gruppe.',
-      '**Ein Schuss ging daneben?** Tippe unter der Liste {shots.title} auf {score.miss}. Er gehört dann zu deinen Schüssen und zählt 0 Ringe.',
+      '**Ein Schuss ging daneben?** Tippe in der Liste {shots.title} unter den Schüssen bei {shots.missed} auf **+**. Er gehört dann zu deinen Schüssen und zählt 0 Ringe.',
       '**Ganze Ringe oder Zehntel?** Gezählt wird wie in deiner Disziplin, meistens in ganzen Ringen. Erlaubt die Scheibe auch Zehntel, steht deren Summe klein daneben. Zählt deine Disziplin Zehntel, siehst du nur diese Summe. Ein Innenzehner bringt keine zusätzlichen Ringe.',
       '**Das Ergebnis einer ganzen Sitzung?** Setze die {setup.discipline} einmal, oben in der Sitzung: Sie gilt für alle ihre Scheiben. Darunter stehen die Summe und wie viel möglich ist, jeder Teil und wie viele Schüsse fehlen oder zu viel sind. Solange Scheiben noch nicht bestätigt sind, siehst du den Zwischenstand und aus wie vielen Scheiben er ist. Bei einer Kombi siehst du auch den Präzisionsteil als eigenes Ergebnis.',
     ],
