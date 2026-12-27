@@ -1,5 +1,5 @@
 /** The bullet that made the holes: from the group's cartridge, typed, or as the holes on the photo look. */
-import { Alert, Box, Button, Group, NumberInput, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Box, Button, Paper, Stack, Text } from '@mantine/core'
 import { foundNothing, isGuess } from '@rangefoundry/photo-marks'
 import type { Cartridge } from '@rangefoundry/range-catalog'
 import { type ChoiceSection, type Display, shown, shownTo, useText } from '@rangefoundry/range-ui'
@@ -90,20 +90,18 @@ function LooksLike(props: {
   )
 }
 
-/** What the size of the holes rests on, or what is wrong with the one stated. */
-function SizeNote({ p, odd, brief }: { p: PhotoState; odd: boolean; brief: boolean | undefined }): ReactElement {
+/** What the size of the holes rests on. */
+function SizeNote({ p, brief }: { p: PhotoState; brief: boolean | undefined }): ReactElement {
   const t = useText()
   const { display } = useSettings()
-  const [least, most] = holeSizes
   const suggested = p.hole === undefined ? sizeToTell(p) : undefined
   let text = ''
-  if (odd) text = t('photo.sizeRange', { least: shown('length', display, least), most: shown('length', display, most) })
-  else if (suggested !== undefined) text = t('photo.size.looks', { size: sizeText(display, suggested) })
+  if (suggested !== undefined) text = t('photo.size.looks', { size: sizeText(display, suggested) })
   else if (!brief && p.found && p.hole === undefined) text = t('photo.size.unclear')
   return (
-    <Text size="sm" c={odd ? 'red' : 'dimmed'} mt={4}>
+    <Text size="sm" c="dimmed" mt={4}>
       {text}
-      {!odd && suggested !== undefined && p.scale && isGuess(p.scale) && (
+      {suggested !== undefined && p.scale && isGuess(p.scale) && (
         <Text component="span" display="block" inherit>
           {t('photo.size.guess')}
         </Text>
@@ -112,7 +110,7 @@ function SizeNote({ p, odd, brief }: { p: PhotoState; odd: boolean; brief: boole
   )
 }
 
-/** The size of the holes, from the group's cartridge or typed, the number of shots, and a new search with both. */
+/** The size of the holes, from the group's cartridge or typed, and a new search with it. */
 export function HoleSize(props: {
   p: PhotoState
   session: Session
@@ -126,6 +124,8 @@ export function HoleSize(props: {
   const t = useText()
   /** Counts the cartridges picked here: the field then starts anew. */
   const [picked, setPicked] = useState(0)
+  const { display } = useSettings()
+  const [least, most] = holeSizes
   const odd = p.hole !== undefined && !isHoleSize(p.hole)
   const suggested = p.hole === undefined ? sizeToTell(p) : undefined
   return (
@@ -144,31 +144,21 @@ export function HoleSize(props: {
           }}
         />
       </Box>
-      <Group gap="xs" align="flex-start">
-        <Box flex={1} miw="min(8.75rem, 100%)">
-          <UnitField
-            key={`${cartridge?.id} ${picked}`}
-            label={t('photo.diameter')}
-            quantity="length"
-            positive
-            value={p.hole}
-            suggestion={suggested && roughly(suggested)}
-            onChange={p.setHole}
-          />
-        </Box>
-        <NumberInput
-          flex={1}
-          miw="min(8.75rem, 100%)"
-          label={t('photo.shots')}
-          allowDecimal={false}
-          allowNegative={false}
-          hideControls
-          inputMode="numeric"
-          value={p.shots ?? ''}
-          onChange={(n) => p.setShots(Number(n) || undefined)}
-        />
-      </Group>
-      <SizeNote p={p} odd={odd} brief={props.brief} />
+      <UnitField
+        key={`${cartridge?.id} ${picked}`}
+        label={t('photo.diameter')}
+        quantity="length"
+        positive
+        value={p.hole}
+        suggestion={suggested && roughly(suggested)}
+        wrong={
+          odd
+            ? t('photo.sizeRange', { least: shown('length', display, least), most: shown('length', display, most) })
+            : undefined
+        }
+        onChange={p.setHole}
+      />
+      <SizeNote p={p} brief={props.brief} />
       <Button variant="default" mt="xs" disabled={p.busy !== undefined || odd} onClick={() => void p.search()}>
         {t('photo.searchAgain')}
       </Button>

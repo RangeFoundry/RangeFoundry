@@ -442,7 +442,7 @@ describe('sighting shots', () => {
     x: mm((b?.x.value ?? 0) + dx),
     y: mm(b?.y.value ?? 0),
   })
-  const sighters = face.bulls.filter((b) => b.sighter).map((b, i) => on(b, i % 2 ? 15 : -15))
+  const sighters = face.bulls.filter((b) => b.sighter).map((b, i) => on(b, i % 2 ? 15.0004 : -15.0004))
   const counted = face.bulls.slice(0, 5).map((b, i) => on(b, i % 2 ? 2 : -2))
   const g: Group = { id: 'g', name: 'g', faceId: face.id, aim: { x: mm(0), y: mm(0) }, shots: [] }
 

@@ -1,4 +1,16 @@
-import { Alert, Box, Button, Paper, SegmentedControl, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import {
+  Alert,
+  Box,
+  Button,
+  CheckIcon,
+  Paper,
+  SegmentedControl,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core'
 import {
   keepsMix,
   presetUnitIds,
@@ -63,11 +75,20 @@ function LanguageChoice(): ReactElement {
       <Select
         aria-label={t('settings.language')}
         allowDeselect={false}
+        // no taller than its room, or the page scrolls the field away, and the list goes with it
+        floatingHeight="viewport"
         value={language ?? device}
         data={[
           { value: device, label: t('settings.deviceLanguage') },
           ...Object.entries(languageNames).map(([value, label]) => ({ value, label })),
         ]}
+        // as Mantine draws it, but in its own language for a screen reader
+        renderOption={({ option, checked }) => (
+          <>
+            {checked && <CheckIcon className={Select.classes.optionsDropdownCheckIcon} />}
+            <span lang={isLanguage(option.value) ? option.value : undefined}>{option.label}</span>
+          </>
+        )}
         error={failed && t('settings.languageNotLoaded')}
         onChange={(value) => void choose(value)}
       />

@@ -267,12 +267,13 @@ describe('the discipline of a session', () => {
 
   it('stays apart in a session of several, until it is set for the whole of it', () => {
     const several = now('b', 'a', 'b', undefined)
-    expect(disciplinesOf(withSetupAt(several, 'g0', { disciplineId: 'c' }))).toEqual(['c', 'c', 'b', 'c'])
+    expect(disciplinesOf(withSetupAt(several, 'g0', { disciplineId: 'c' }))).toEqual(['c', 'c', 'b', undefined])
     expect(disciplinesOf(withDiscipline(several, 'c'))).toEqual(['c', 'c', 'c', 'c'])
   })
 
   it('goes to a new group, also where only the groups have one', () => {
-    expect(nextDiscipline(now('b', 'a'))).toBe('b')
+    expect(nextDiscipline(now('b', 'a'))).toBe('a')
+    expect(nextDiscipline(now('b', 'a', 'c'))).toBe('b')
     expect(nextDiscipline(now(undefined, 'a'))).toBe('a')
     expect(nextDiscipline(now(undefined))).toBeUndefined()
     expect(nextDiscipline(now('a', 'a'), [{ id: 'a', targets: [], hidden: true }])).toBeUndefined()

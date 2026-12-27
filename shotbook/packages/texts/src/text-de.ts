@@ -353,6 +353,8 @@ export const de: Texts = {
   'mode.label': 'Bearbeitungsmodus',
   'mode.add': 'Setzen',
   'mode.move': 'Ziehen',
+  'mode.key': '{mode} ({key} auf der Scheibe)',
+  'mode.keyPhoto': '{mode} ({key} auf dem Foto)',
   'target.setAim': 'Haltepunkt',
   'target.label.place': 'Scheibe: Tippe, um einen Schuss zu setzen',
   'target.label.look': 'Scheibe: Tippe auf einen Schuss, um ihn hervorzuheben',
@@ -363,6 +365,8 @@ export const de: Texts = {
   'target.keys':
     'Die Pfeiltasten gehen von Schuss zu Schuss. Alt und ein Pfeil verschieben einen Schuss um 0,1 mm, mit Umschalt um 1 mm.',
   'target.keysLook': 'Die Pfeiltasten gehen von Schuss zu Schuss.',
+  'target.bullKeys':
+    'Die Pfeiltasten gehen von Spiegel zu Spiegel. Eingabe zeigt einen groß, noch einmal die ganze Scheibe.',
   'target.aimKeys': 'Die Pfeiltasten verschieben den Haltepunkt um 0,1 mm, mit Umschalt um 1 mm. Eingabe beendet es.',
   'target.background': 'Hinter den Schüssen',
   'target.drawn': 'Gezeichnete Scheibe',
@@ -482,6 +486,8 @@ export const de: Texts = {
   'score.tooMany': { one: '{n} zu viel', other: '{n} zu viel' },
   'score.sighters':
     'Sind Probeschüsse dabei? Hake sie in der Liste der Schüsse unter „{flyer}“ an: Sie zählen nicht mehr.',
+  'score.best': 'Die besten {n} Schüsse zählen.',
+  'score.bestLater': 'Das ist die Summe aller Schüsse. Bei {all} Schuss zählen die besten {n}.',
   'score.alsoOwn': 'Der Präzisionsteil zählt auch als eigene Disziplin.',
   'stat.orConfirm': 'Du kannst auch den Vorschlag bestätigen.',
   'stat.noDistance': 'Keine Winkel: Die Entfernung steht noch nicht fest. Gib sie oben an.',
@@ -578,7 +584,7 @@ export const de: Texts = {
   'compare.whyUntested':
     'Streukreis und mittlerer Radius werden nicht geprüft: Der CEP prüft die Größe der Gruppe schon, und mit jeder weiteren Prüfung würden echte Unterschiede seltener gefunden. Der Streukreis hängt außerdem nur an zwei Schüssen.',
   'compare.shaded':
-    'Hinterlegt: Der Unterschied ist größer, als der Zufall ihn meist macht. Er kann echt sein, obwohl sich die Bereiche unter der SD der beiden Gruppen überlappen. Die Grenze gilt für alle geprüften Werte zusammen: Wo es keinen Unterschied gibt, ist in höchstens 5 von 100 Vergleichen etwas hinterlegt. Beim CEP und bei der SD der Geschwindigkeit prüft die App, wie weit die Schüsse im Mittel von ihrem Mittelpunkt liegen oder die Geschwindigkeiten von ihrem Mittelwert. Ein Wert, der nur wegen eines einzelnen Ausreißers größer ist, ist deshalb selten hinterlegt.',
+    'Hinterlegt, mit einem Strich links: Der Unterschied ist größer, als der Zufall ihn meist macht. Er kann echt sein, obwohl sich die Bereiche unter der SD der beiden Gruppen überlappen. Die Grenze gilt für alle geprüften Werte zusammen: Wo es keinen Unterschied gibt, ist in höchstens 5 von 100 Vergleichen etwas hinterlegt. Beim CEP und bei der SD der Geschwindigkeit prüft die App, wie weit die Schüsse im Mittel von ihrem Mittelpunkt liegen oder die Geschwindigkeiten von ihrem Mittelwert. Ein Wert, der nur wegen eines einzelnen Ausreißers größer ist, ist deshalb selten hinterlegt.',
 
   'library.cartridges': 'Patronen',
   'library.faces': 'Scheiben',
@@ -980,8 +986,8 @@ export const de: Texts = {
   'photo.size.guess': 'Diese Größe beruht auf einem geschätzten Maßstab.',
   'photo.shots': 'Schüsse auf dieser Scheibe',
   'photo.leftOut': {
-    one: '{n} Markierung neben dem Papier ist weggelassen.',
-    other: '{n} Markierungen neben dem Papier sind weggelassen.',
+    one: '{n} Markierung außerhalb der Ringe ist weggelassen.',
+    other: '{n} Markierungen außerhalb der Ringe sind weggelassen.',
   },
   'photo.showLeftOut': 'Zum Prüfen zeigen',
   'photo.allHoles': 'Alle {n} sind Schusslöcher',
@@ -1002,7 +1008,9 @@ export const de: Texts = {
   'photo.addNone': 'Schüsse speichern',
   'photo.check': 'Löcher prüfen',
   'photo.marked': { one: '{n} Loch markiert.', other: '{n} Löcher markiert.' },
-  'photo.didYouFire': 'Hast du {n} geschossen? Ergänze, was fehlt.',
+  'photo.markedOf': '{n} von {all} markiert.',
+  'photo.tapOthers': { one: 'Tippe, wo noch {n} fehlt.', other: 'Tippe, wo die anderen {n} sind.' },
+  'photo.howMany': 'Wie viele Schüsse?',
   'photo.flag': 'prüfen',
   'photo.scale.fromFace': 'Von der Scheibe',
   'photo.scale.missing': 'nicht gesetzt',
@@ -1091,6 +1099,7 @@ export const de: Texts = {
   'scale.askAim': '3 von 3: Tippe auf deinen Haltepunkt.',
   'scale.movePoint': 'Tippe auf einen Punkt und dann auf das Foto, um ihn zu verschieben.',
   'scale.placePoint': 'Punkt setzen',
+  'scale.taken': 'Dort liegt schon ein Punkt. Verschiebe ihn mit Alt und einer Pfeiltaste und setze dann den nächsten.',
   'scale.distance': 'Abstand der Punkte',
   'scale.squareOn':
     'Das Foto gilt dabei als gerade von vorn und aufrecht: Ein schräges Foto ergibt falsche Positionen.',
