@@ -261,7 +261,9 @@ test('each kind of page of the Library reaches the paper with all its rows, and 
   const shell = await printed('library/cartridges/12')
   expect(await onPaper(shell.getByRole('heading', { name: '12/70' }))).toEqual(['12/70'])
   expect(await onPaper(shell.getByRole('rowheader', { name: /^12\/(35 T|70|89)$/ }))).toHaveLength(3)
-  expect(await onPaper(shell.getByText(/^Allowed in \d+ disciplines\.$/))).toHaveLength(1)
+  expect(
+    await onPaper(shell.getByText(/^Allowed in \d+ disciplines\. Check the rule book first \(\d+\)\.$/)),
+  ).toHaveLength(1)
   await back()
 
   const face = await printed('library/faces/issf-10m-air-rifle')

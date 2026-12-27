@@ -319,8 +319,8 @@ test('a complete match stays complete beside a target that is still open: on the
   await expect(page.getByRole('region', { name: 'Score' })).toContainText('400 of 400')
   await expect(page.getByRole('region', { name: 'Score' })).not.toContainText('so far')
   await page.goto('./#/sessions/results')
-  await expect(page.getByRole('main')).toContainText('Best complete: 400 of 400')
-  await expect(page.getByRole('main')).not.toContainText('so far')
+  await expect(page.getByRole('row', { name: /400 of 400/ })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(/incomplete|so far/i)
 })
 
 test('a cartridge that the holes on the photos speak against is set on none of their targets', async ({ page }) => {
