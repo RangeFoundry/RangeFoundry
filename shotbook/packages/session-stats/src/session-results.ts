@@ -91,7 +91,7 @@ const sumOfAll = (numbers: readonly (number | undefined)[]): number | undefined 
   numbers.reduce((a, b) => (a === undefined || b === undefined ? undefined : a + b), 0)
 
 /** The face of `discipline` that `faceId` counts for: itself, or one with the same rings. An earlier one stands for itself. */
-function faceOn(faceId: string, discipline: ScoredDiscipline, faces: readonly ScoredFace[]): string | undefined {
+export function faceOn(faceId: string, discipline: ScoredDiscipline, faces: readonly ScoredFace[]): string | undefined {
   const { targets, earlier = [] } = discipline
   if (targets.some((t) => t.faceId === faceId)) return faceId
   const face = findFace(faceId, faces)
