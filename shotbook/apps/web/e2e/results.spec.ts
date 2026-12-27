@@ -50,6 +50,22 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(main).toContainText('Higher than before.')
   await expect(main.getByRole('img', { name: 'Points per shot of 10 sessions' })).toBeVisible()
   await expect(main).toContainText('Best complete: 400 of 400')
+
+  await expect(main.getByRole('heading', { name: 'All shots, last 10 sessions' })).toBeVisible()
+  await expect(main).toContainText('290×10 · 55×8 · 55×6')
+  await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(2)
+
+  // the newest is picked, a tap picks the nearest, and the arrows go on from there
+  const picker = main.getByRole('slider', { name: 'Session in the chart' })
+  await expect(picker).toHaveAttribute('aria-valuetext', /^6 October 2026: \d+ of 400$/)
+  const { width = 0, height = 0 } = (await picker.boundingBox()) ?? {}
+  await picker.click({ position: { x: width * 0.15, y: height / 2 } })
+  await expect(picker).toHaveAttribute('aria-valuetext', /^6 January 2026: /)
+  await expect(main.getByRole('link', { name: '6 January 2026' })).toHaveCount(2)
+  await picker.press('ArrowRight')
+  await expect(picker).toHaveAttribute('aria-valuetext', /^6 February 2026: /)
+  await expect(main.getByRole('link', { name: '6 February 2026' })).toHaveCount(2)
+
   const table = main.getByRole('table').last()
   await expect(table.getByRole('row')).toHaveCount(11)
   await expect(table.getByRole('row').nth(2)).toContainText('400 of 400')
