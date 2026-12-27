@@ -74,6 +74,7 @@ test('a target entered from a group scores it, and an edit or a delete leaves th
   expect(await sideways(page)).toBeLessThanOrEqual(0)
   await save(page)
   await expect(face(page)).toContainText('Club target')
+  await expect(face(page)).toBeFocused()
   await closeSetup(page)
   // 10, 10 and 8: the hole at 20 mm touches the ten of 18 mm radius, the one at 50 mm ring 8 of 46 mm
   await expectScore(page, 28)

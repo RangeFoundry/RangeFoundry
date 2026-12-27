@@ -37,7 +37,7 @@ function distanceAfter(before: Session, after: Session): Setup['distance'] {
 }
 
 /** The values the next target of a session is offered as its last one has them; the face is the one its photo shows. */
-const nextKeys = ['cartridgeId', 'disciplineId'] as const
+const nextKeys = ['cartridgeId', 'disciplineId', 'weaponId'] as const
 
 /** `after`, where its last group was just given another setup than in `before`, with that as its own setup: it is offered to the next group. A value the group does not have stays on offer, unless it is that of a group before it; one taken away there stays too. Its distance is that of the session, as {@link withDistance} says. */
 export function withNextSetup(before: Session, after: Session): Session {

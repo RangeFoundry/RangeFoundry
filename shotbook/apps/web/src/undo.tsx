@@ -6,13 +6,18 @@ import {
   changeOf,
   type GroupChange,
   noHistory,
+  type OwnWeapon,
   recorded,
   redone,
   type Session,
+  type ShotbookFile,
   type StepHistory,
   type Stepped,
   undone,
+  weaponsUsed,
   withNextSetup,
+  withOwnWeapon,
+  withoutOwnWeapon,
   withSession,
   withSetup,
 } from '@rangefoundry/session-model'
@@ -26,6 +31,8 @@ export interface ChangeKind {
   field?: string
   /** Takes back the part of the change that is in no session, as the photo of a group; a second call brings it again. */
   flip?: () => void
+  /** The weapon the user has made for this change: it goes with its Undo, and comes back with Redo. */
+  made?: OwnWeapon | undefined
 }
 
 export type Change<T> = (edit: (item: T) => T, kind?: ChangeKind) => void
@@ -44,6 +51,7 @@ interface Step {
   session: Session
   groupId: string
   flip?: (() => void) | undefined
+  made?: OwnWeapon | undefined
   /** When the change was made, ms. */
   at: number
 }
@@ -63,6 +71,15 @@ function note(after: Session, step: Step, run?: string): void {
   histories.set(after, history)
 }
 
+/** `file` with the session of `step` in place of `id`. A weapon made for that step goes once it is undone, unless something else uses it or the user has changed it since, and is there again once it is redone. */
+function withStep(file: ShotbookFile, id: string, { session, made }: Step, way: 'undo' | 'redo'): ShotbookFile {
+  const next = withSession(file, id, () => session)
+  const now = made && next.weapons?.find((w) => w.id === made.id)
+  if (!now) return next
+  if (way === 'redo') return now.retired ? withOwnWeapon(next, made) : next
+  return now === made && !weaponsUsed(next).has(made.id) ? withoutOwnWeapon(next, made.id) : next
+}
+
 /** The step of group `groupId`, if that is where it was made. */
 const stepOf = (step: Step | undefined, groupId: string): Step | undefined =>
   step?.groupId === groupId ? step : undefined
@@ -75,6 +92,7 @@ const changeTexts = {
   shots: 'shots.title',
   velocities: 'velocities.title',
   cartridgeId: 'setup.cartridge',
+  weaponId: 'setup.weapon',
   faceId: 'setup.face',
   suggestedFaceId: 'setup.face',
   distance: 'setup.distance',
@@ -83,6 +101,7 @@ const changeTexts = {
   aim: 'target.aim',
   name: 'group.name',
   step: undefined,
+  misses: undefined,
 } as const satisfies Record<GroupChange, TextKey | undefined>
 
 /** The words for what the session itself says. */
@@ -198,13 +217,13 @@ export function useUndo(
     stepped.to.flip?.()
     histories.set(to, stepped.history)
     say(way)
-    if (to !== session) update((f) => withSession(f, session.id, () => to))
+    if (to !== session) update((f) => withStep(f, session.id, stepped.to, way))
   }
   const undoGroup = () => {
     if (last) go('undo', undone(history, { ...last, session }))
   }
   return {
-    change: (given, { done, field, flip } = {}) => {
+    change: (given, { done, field, flip, made } = {}) => {
       const edit = (s: Session) => withOffer(s, given(s), keepsDistance)
       // where nothing changed, its Undo would take back the change before
       const isStep = flip !== undefined || !sameSession(session, edit(session))
@@ -220,7 +239,7 @@ export function useUndo(
           const start = run !== undefined && run === lastRun ? past.at(-1)?.session : undefined
           // typed and taken out again: no step is left
           if (start && sameSession(start, after)) return start
-          note(after, { session: before, groupId, flip, at: Date.now() }, run)
+          note(after, { session: before, groupId, flip, made, at: Date.now() }, run)
           return after
         }),
       )
