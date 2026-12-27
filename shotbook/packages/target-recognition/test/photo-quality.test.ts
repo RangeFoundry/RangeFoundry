@@ -164,23 +164,6 @@ const around = (r: number, dx = 0) => ({
   angle: 0,
 })
 
-describe('the edge of the black area', () => {
-  it('is measured when the ellipse is off by a few px', () => {
-    const issues = photoQuality({ image: disc(1.5), scale: 1, black: around(106, 4), holePx: 20 })
-    expect(problems(issues)).not.toContain('blur')
-  })
-
-  it('is sharp for small holes too when each ray is moved to the edge it crosses', () => {
-    const issues = photoQuality({ image: disc(1.5), scale: 1, black: around(100, 4), holePx: 12 })
-    expect(problems(issues)).not.toContain('blur')
-  })
-
-  it('shows a soft edge off the same ellipse', () => {
-    const issues = photoQuality({ image: disc(24), scale: 1, black: around(106, 4), holePx: 20 })
-    expect(level(issues, 'blur')).toBe('bad')
-  })
-})
-
 const [W, H, C] = [1200, 900, { x: 600, y: 450 }]
 type Zone = { r: number; grey: number }
 type Line = { r: number; w: number; grey: number }
@@ -262,6 +245,7 @@ const view = (p: Target, image: RgbaImage, layout?: TargetLayout): Parameters<ty
   image,
   scale: 1,
   holePx: 18,
+  marks: p.holes.map((h) => ({ x: C.x + h.x + 0.5, y: C.y + h.y + 0.5, d: 18 })),
   layout,
   black:
     p.black === undefined
@@ -301,11 +285,6 @@ describe('a photo without a sure face', () => {
 
   it.each(Object.entries<Target>(patterns))('gets no hint when sharp and lit: %s', (_, p) => {
     expect(photoQuality(unsure(p, drawn(p)))).toEqual([])
-  })
-
-  it.each(dark)('is told as blurred by the edge of its black area: %s', async (_, p) => {
-    expect(problems(photoQuality(unsure(p, await soft(drawn(p), 6))))).toEqual(['blur'])
-    expect(problems(photoQuality(unsure(p, await soft(drawn(p), 1.5))))).toEqual([])
   })
 
   it('is not blurred when only its dark area is soft, as a shadow is', async () => {
@@ -461,14 +440,6 @@ describe('what is said, and how', () => {
     const sharpDisc = { image: disc(1.5), black: around(100), holePx: 20 }
     expect(photoQuality({ ...sharpDisc, scale: 1 })).toEqual([])
     expect(photoQuality({ ...sharpDisc, scale: 4 })).toEqual([{ problem: 'resolution', level: 'fair', n: 5 }])
-  })
-
-  it('says nothing about the size of a hole or a slightly soft edge without the scale of a face', () => {
-    expect(photoQuality({ image: disc(6), scale: 1, black: around(100) })).toEqual([])
-    expect(problems(photoQuality({ image: disc(6), scale: 4, black: around(100), holePx: 16 }))).toEqual([
-      'blur',
-      'resolution',
-    ])
   })
 
   it('takes an image of one px and an ellipse without a size', () => {

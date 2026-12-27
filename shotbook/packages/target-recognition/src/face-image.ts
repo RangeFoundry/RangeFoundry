@@ -71,7 +71,11 @@ export function grayGrid(image: RgbaImage, s: number, area?: { x0: number; y0: n
 }
 
 /** Value at (x, y) by bilinear interpolation; edge pixels repeat. */
-function sampleBilinear({ grey: g, width: w, height: h }: Grid, x: number, y: number): number {
+export function sampleBilinear(
+  { grey: g, width: w, height: h }: Pick<Grid, 'grey' | 'width' | 'height'>,
+  x: number,
+  y: number,
+): number {
   const xc = clamp(x, 0, w - 1)
   const yc = clamp(y, 0, h - 1)
   const [i, j] = [Math.min(w - 2, Math.floor(xc)), Math.min(h - 2, Math.floor(yc))]
