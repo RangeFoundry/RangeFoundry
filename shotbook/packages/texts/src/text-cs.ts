@@ -213,6 +213,12 @@ export const cs: Texts = {
   'session.all': 'Všechny',
   'session.next': 'Nabídka pro další terč',
   'session.disciplineChanged': 'Disciplína se změnila u všech terčů střelby.',
+  'session.disciplineChangedAt': {
+    one: 'Disciplína se změnila u {n} terče.',
+    few: 'Disciplína se změnila u {n} terčů.',
+    many: 'Disciplína se změnila u {n} terče.',
+    other: 'Disciplína se změnila u {n} terčů.',
+  },
   'session.disciplines': 'Terče mají různé',
   'session.noDiscipline': 'Bez disciplíny',
   'session.noGroups': 'Zatím žádné skupiny. Přidejte skupinu a zapište do ní rány.',

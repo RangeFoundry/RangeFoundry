@@ -271,7 +271,8 @@ function SessionScreen(): ReactElement {
       <div className="session-grid">
         <GroupNav session={session} />
         <Stack className="session-groups" gap="sm">
-          <Result session={session} />
+          {/* a key: the offer of a discipline is for this session */}
+          <Result key={session.id} session={session} />
           <Title order={2} size="h4">
             {t('session.groups')}
           </Title>

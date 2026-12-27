@@ -147,13 +147,13 @@ export const distanceAmong = (distances: readonly number[], distance: number | u
         .filter((m) => Math.abs(m - distance) <= m / 10)
         .toSorted((a, b) => Math.abs(a - distance) - Math.abs(b - distance))[0]
 
-/** Which choice of distance or class of `discipline` the group `g` is of: that of its face, and where several are shot on it, that of its distance, else of the distance of the `others` there. */
+/** Which choice of distance or class of `discipline` the group `g` is of: that of its face, and of several on one face the one nearest its distance, else that of the `others` there, without any the first. */
 function choiceOf(g: Group, discipline: ScoredDiscipline, faces: readonly ScoredFace[], others: readonly Group[]) {
   const on = g.faceId === undefined ? undefined : faceOn(g.faceId, discipline, faces)
   const its = discipline.targets.filter((t) => t.faceId === on)
   const distance = g.distance ?? others.find((o) => o.faceId === g.faceId && o.distance !== undefined)?.distance
-  const at = distanceAmong(stageDistances({ ...discipline, targets: its }, faces), distance)
-  return (its.find((t) => stageDistance(t, faces) === at) ?? its[0])?.choice
+  const away = (t: Target) => Math.abs((stageDistance(t, faces) ?? 0) - (distance ?? 0))
+  return (distance === undefined ? its : its.toSorted((a, b) => away(a) - away(b)))[0]?.choice
 }
 
 /** `discipline` as `of` shot it: where its rules leave a choice of distance or class, once for each choice with shots. */

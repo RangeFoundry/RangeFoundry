@@ -212,6 +212,7 @@ export const sv: Texts = {
   'session.all': 'Alla',
   'session.next': 'Föreslås för nästa tavla',
   'session.disciplineChanged': 'Grenen ändrad för alla tavlor i passet.',
+  'session.disciplineChangedAt': { one: 'Grenen ändrad för {n} tavla.', other: 'Grenen ändrad för {n} tavlor.' },
   'session.disciplines': 'Tavlorna har olika',
   'session.noDiscipline': 'Utan gren',
   'session.noGroups': 'Inga träffbilder än. Lägg till en för att föra in skott.',

@@ -176,7 +176,10 @@ export function FacePicker({
   )
 }
 
-function DisciplinePicker({ place, ...props }: PickerProps & Pick<CatalogPickerProps, 'empty' | 'top'>): ReactElement {
+function DisciplinePicker({
+  place,
+  ...props
+}: PickerProps & Pick<CatalogPickerProps, 'empty' | 'top' | 'clears'>): ReactElement {
   const t = useText()
   const { file } = useBook()
   const favourites = useFavourites('discipline')
@@ -619,13 +622,18 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
   const own = useOffered()
   const [picked, setPicked] = offered ?? own
   const now: Setup = group ?? withSetup({}, { disciplineId: disciplineOf(session), distance: distanceOf(session) })
-  const holdsForOthers = session.groups.length > (group ? 1 : 0) && !(group && disciplinesIn(session).length > 1)
   return {
     // Undo may take the discipline back: its offer goes with it
     offer: picked?.disciplineId === now.disciplineId ? picked?.offer : undefined,
     endOffer: () => setPicked(undefined),
     pick: (id: string | undefined) => {
       const next = id === undefined ? undefined : findById(disciplines ?? [], id)
+      const set = (s: Session) => (group ? withSetupAt(s, group.id, { disciplineId: id }) : withDiscipline(s, id))
+      const { groups } = set(session)
+      const changed = groups.filter((g, i) => g.disciplineId !== session.groups[i]?.disciplineId)
+      const text = groups.every((g) => g.disciplineId === id)
+        ? t('session.disciplineChanged')
+        : t('session.disciplineChangedAt', { n: changed.length })
       const hasStages = next && faces && stageDistances(next, faces).length > 1
       const asked = (g: ShotGroup) => {
         if (g.disciplineId !== id) return g
@@ -634,11 +642,11 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
       }
       change(
         (s) => {
-          const set = group ? withSetupAt(s, group.id, { disciplineId: id }) : withDiscipline(s, id)
-          return { ...set, groups: set.groups.map(asked) }
+          const after = set(s)
+          return { ...after, groups: after.groups.map(asked) }
         },
-        holdsForOthers
-          ? { done: { text: t('session.disciplineChanged'), action: t('undo.discipline'), focus: focusTitle } }
+        changed.some((g) => g.id !== group?.id)
+          ? { done: { text, action: t('undo.discipline'), focus: focusTitle } }
           : undefined,
       )
       const offer = next && offerOf(next, now, group !== undefined, faces)
@@ -664,6 +672,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
         suggestion={differs ? undefined : suggested.disciplineId}
         mark={mark}
         empty={differs ? t('session.disciplines') : undefined}
+        clears={!group && disciplinesIn(session).length > 0}
         onChange={pick}
         {...(!group && byTargets)}
       />
