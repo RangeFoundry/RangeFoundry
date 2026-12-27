@@ -910,10 +910,38 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   }
 }
 
+/* the pictures of the shots take its room on most phones */
+@container (max-width: 24rem) {
+  .shot-table:has(.shot-cut) .shot-delete {
+    display: none;
+  }
+}
+
+@container (max-width: 26rem) {
+  .shot-table:has(.shot-cut) :is(th, td:first-child) {
+    hyphens: auto;
+  }
+}
+
 /* large text makes the table wider than a phone, and it scrolls sideways by itself; long heads broken in two take less of that, and fit a narrow one */
 @container (max-width: 21rem) {
   .shot-table :is(th, td:first-child) {
     hyphens: auto;
+  }
+}
+
+.shot-cut {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  margin-block: 2px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* else the pencil is pushed out of view */
+@container (max-width: 19rem) {
+  .shot-cut {
+    display: none;
   }
 }
 
