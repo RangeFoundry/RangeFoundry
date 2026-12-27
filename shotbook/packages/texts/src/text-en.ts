@@ -298,6 +298,8 @@ export const en = {
   'picker.favourites': 'Favourites',
   'picker.favourite': 'Favourite: {name}',
   'picker.search': 'Search',
+  'picker.clearSearch': 'Clear search',
+  'picker.remove': 'Remove choice',
   'picker.searchIn': 'Search {what}',
   'picker.more': '{n} more: search to find them.',
 
@@ -540,6 +542,8 @@ export const en = {
   'library.filtersSet': 'Filters ({n})',
   'library.clear': 'Clear filters',
   'library.none': 'Nothing matches the search and the filters.',
+  'library.show': 'Show {n}',
+  'library.reset': 'Clear search and filters',
   'library.notStated': 'Not stated',
   'library.sort': 'Order',
   'library.sort.usual': 'Usual order',

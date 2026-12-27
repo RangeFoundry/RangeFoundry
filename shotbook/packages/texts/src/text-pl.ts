@@ -376,6 +376,8 @@ export const pl: Texts = {
   'picker.favourites': 'Ulubione',
   'picker.favourite': 'Ulubione: {name}',
   'picker.search': 'Szukaj',
+  'picker.clearSearch': 'Wyczyść wyszukiwanie',
+  'picker.remove': 'Usuń wybór',
   'picker.searchIn': 'Szukaj: {what}',
   'picker.more': 'Pozostałe: {n}. Znajdziesz je wyszukiwaniem.',
 
@@ -736,6 +738,8 @@ export const pl: Texts = {
   'library.filtersSet': 'Filtry ({n})',
   'library.clear': 'Wyczyść filtry',
   'library.none': 'Nic nie pasuje do wyszukiwania i filtrów.',
+  'library.show': 'Pokaż {n}',
+  'library.reset': 'Wyczyść wyszukiwanie i filtry',
   'library.notStated': 'Nie podano',
   'library.sort': 'Kolejność',
   'library.sort.usual': 'Zwykła kolejność',
@@ -864,6 +868,7 @@ export const pl: Texts = {
   'discipline.template': 'Użyj jako wzoru',
   'discipline.fromTemplate': 'Wybierz wzór',
   'discipline.copied': 'Kopia: {name}. Oryginał pozostaje bez zmian.',
+  'discipline.copyName': '{name} (kopia)',
   'discipline.stageN': 'Etap {n}',
   'discipline.addStage': 'Dodaj etap',
   'discipline.removeStage': 'Usuń etap {n}',
@@ -926,6 +931,7 @@ export const pl: Texts = {
 
   // the page of a cartridge
   'cartridge.otherNames': 'Także: {names}',
+  'cartridge.moreNames': 'Więcej nazw ({n})',
   'cartridge.sideView': 'Widok z boku: {name}',
   'cartridge.cip': 'Wymiary z arkusza C.I.P., tabela {table}.',
   'cartridge.saami': 'Wymiary według SAAMI, amerykańskiej normy dla nabojów.',

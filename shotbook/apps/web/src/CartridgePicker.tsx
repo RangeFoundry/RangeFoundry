@@ -1,5 +1,5 @@
 /** Picks a cartridge of the catalogue; and what the pickers of the other values share with it. */
-import { Box } from '@mantine/core'
+import { Text } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import {
@@ -73,11 +73,11 @@ export function CartridgePicker({
   const records = useCartridgeChoices(display)
   const chosen = props.value === undefined ? undefined : findById(records ?? [], props.value)
   const note = chosen && (
-    <Box py={10}>
+    <Text className="link-line">
       <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: chosen.id }}>
         {t('cartridge.open', { name: chosen.name })}
       </AnchorLink>
-    </Box>
+    </Text>
   )
   return (
     <CatalogPicker

@@ -132,6 +132,22 @@ for (const language of ['English', 'Deutsch', 'Polski'])
     }
   })
 
+test('a page of the catalogue is no wider than the phone, and the click of a weapon can be typed', async ({ page }) => {
+  await doubleText(page)
+  await start(page)
+  for (const place of ['disciplines/bds-1101', 'faces/bds-z9-25m-kurzwaffe', 'federations/bds']) {
+    await page.goto(`./#/library/${place}`)
+    await expect(page.getByRole('table').first()).toBeVisible()
+    expect(await sideways(page), place).toBeLessThanOrEqual(0)
+  }
+  await page.goto('./#/library?kind=weapons')
+  await page.getByRole('button', { name: 'New weapon' }).click()
+  const click = page.getByRole('textbox', { name: '1 click' })
+  await expect(click).toBeVisible()
+  expect((await click.boundingBox())?.width).toBeGreaterThanOrEqual(100)
+  expect(await sideways(page)).toBeLessThanOrEqual(0)
+})
+
 test('while a photo is checked all its buttons are in reach', async ({ page }) => {
   await doubleText(page)
   await start(page)

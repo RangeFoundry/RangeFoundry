@@ -204,6 +204,7 @@ test('a form with something typed asks before it closes, and a target without a 
   const question = page.getByRole('dialog', { name: 'Discard your changes?' })
   await add.click()
   await expect(form(page)).toBeVisible()
+  await expect(form(page).getByRole('button', { name: 'Save target' })).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('Escape')
   await expect(form(page)).toHaveCount(0)
 

@@ -10,14 +10,20 @@ import {
   settles,
 } from '@rangefoundry/range-catalog'
 import { DisciplineRecord, openConditions, type RecordLink, RecordRows, useText } from '@rangefoundry/range-ui'
+import { newestFirst, sessionsIn, shotsFired } from '@rangefoundry/session-model'
+import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, useState } from 'react'
+import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useTargetFaces } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnDisciplineActions } from '../OwnDisciplineActions.tsx'
+import { SessionRows } from '../SessionRows.tsx'
 import { useSettings } from '../settings.tsx'
 import { ButtonLink } from '../ui.tsx'
+
+addEnglish(enWeapon)
 
 export const Route = createFileRoute('/library/disciplines/$disciplineId')({ component: DisciplineScreen })
 
@@ -71,6 +77,19 @@ function Cartridges({ discipline }: { discipline: Discipline }): ReactElement {
   )
 }
 
+/** The sessions shot in a discipline of the user's own. */
+function Sessions({ id }: { id: string }): ReactElement {
+  const t = useText()
+  const { file } = useBook()
+  return (
+    <SessionRows
+      sessions={sessionsIn({ sessions: newestFirst(file) }, id)}
+      none={t('weapon.noSessions')}
+      shots={(s) => s.groups.filter((g) => g.disciplineId === id).reduce((n, g) => n + shotsFired(g), 0)}
+    />
+  )
+}
+
 function DisciplineScreen(): ReactElement {
   const t = useText()
   const { disciplineId } = Route.useParams()
@@ -92,6 +111,7 @@ function DisciplineScreen(): ReactElement {
       {(discipline) =>
         catalogue && (
           <>
+            {isOwnDiscipline(discipline) && <OwnDisciplineActions discipline={discipline} />}
             <DisciplineRecord
               discipline={discipline}
               federation={findById(catalogue.federations, discipline.federation)}
@@ -101,7 +121,7 @@ function DisciplineScreen(): ReactElement {
               disciplines={catalogue.disciplines}
             />
             {isOwnDiscipline(discipline) ? (
-              <OwnDisciplineActions discipline={discipline} />
+              <Sessions id={discipline.id} />
             ) : (
               <>
                 <ButtonLink

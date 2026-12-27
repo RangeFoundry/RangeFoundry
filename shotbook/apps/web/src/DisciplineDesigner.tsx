@@ -258,11 +258,15 @@ function More(props: {
   )
 }
 
-/** The targets of the stages, and all shots with the most they can score. */
+/** The targets of the stages, and all shots with the most they can score; nothing before a target is chosen. */
 export function Preview({ draft, faces }: { draft: DisciplineDraft; faces: readonly TargetFace[] }): ReactElement {
   const t = useText()
   const { display } = useSettings()
   const { stages } = draft
+  const targets = stages.flatMap((s) => {
+    const face = findById(faces, s.faceId ?? '')
+    return face ? [{ key: s.key, face }] : []
+  })
   const inTenths = draft.tenths && canCountTenths(stages, faces)
   const n = allShots(stages)
   const most = mostOfProgramme(
@@ -272,20 +276,28 @@ export function Preview({ draft, faces }: { draft: DisciplineDraft; faces: reado
     bestIn(draft),
   )
   const shots = n === undefined ? undefined : t('count.shots', { n })
+  const sum =
+    n !== undefined && most !== undefined
+      ? t('discipline.sum', { n, rings: scoreText(most, display, inTenths) })
+      : shots
   return (
     <div className="discipline-preview">
       <Group gap="xs" justify="center">
-        {stages.map((s) => (
-          <TargetThumb key={s.key} face={findById(faces, s.faceId ?? '')} shots={[]} />
+        {targets.map(({ key, face }) => (
+          <TargetThumb key={key} face={face} shots={[]} />
         ))}
       </Group>
       <Text role="status" ta="center" fw={700} mt="xs">
-        {n !== undefined && most !== undefined
-          ? t('discipline.sum', { n, rings: scoreText(most, display, inTenths) })
-          : shots}
+        {targets.length > 0 && sum}
       </Text>
     </div>
   )
+}
+
+/** The name of a copy, no longer than a name may be. */
+function copyName(name: string, t: ReturnType<typeof useText>): string {
+  const added = t('discipline.copyName', { name: '' }).length
+  return t('discipline.copyName', { name: name.slice(0, maxNameLength - added).trimEnd() })
 }
 
 /** Makes a discipline, from `start` or from nothing, or changes the one with `id`. */
@@ -301,7 +313,10 @@ export function DisciplineDesigner(props: {
   const { file, update } = useBook()
   const navigate = useNavigate()
   const from = { disciplines, faces, display, t }
-  const [draft, setDraft] = useState(() => draftOf(start, from))
+  const [draft, setDraft] = useState(() => {
+    const first = draftOf(start, from)
+    return start && id === undefined ? { ...first, name: copyName(start.name, t) } : first
+  })
   const [typed, setTyped] = useState(false)
   // a field left empty is no error before the user is done
   const [tried, setTried] = useState(false)

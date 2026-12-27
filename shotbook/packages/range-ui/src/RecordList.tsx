@@ -158,14 +158,13 @@ function SearchField(props: { label: string; query: string; onChange: (query: st
   )
 }
 
-/** Every filter of a list, and one button that clears them. */
+/** Every filter of a list. */
 function Filters<T>(props: {
   facets: readonly Facet<T>[]
   options: ReadonlyMap<string, FacetOption[]>
   chosen: FacetSelection
   onChange: (chosen: FacetSelection) => void
 }): ReactElement {
-  const t = useText()
   const { facets, options, chosen, onChange } = props
   return (
     <Stack gap="xs">
@@ -183,9 +182,6 @@ function Filters<T>(props: {
           )
         )
       })}
-      <Button variant="default" onClick={() => onChange({})} disabled={countChosen(facets, chosen) === 0}>
-        {t('library.clear')}
-      </Button>
     </Stack>
   )
 }
@@ -210,11 +206,71 @@ function Pages(props: { page: number; pages: number; onChange: (page: number) =>
       siblings={0}
       size="calc(44px)"
       styles={{ control: { fontSize: 'var(--mantine-font-size-md)' } }}
-      gap={4}
+      className="record-pages"
       mt="md"
       getItemProps={(n) => ({ 'aria-label': t('library.page', { n }) })}
       getControlProps={(control) => ({ 'aria-label': steps[control] })}
     />
+  )
+}
+
+/** A list without a row, and the way back to all of them. */
+function Nothing({ onReset }: { onReset: () => void }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      <Text mb="sm">{t('library.none')}</Text>
+      <Button
+        className="words-wrap"
+        onClick={(e) => {
+          // this button goes with the filters: the focus goes to the count above it
+          e.currentTarget.parentElement?.querySelector<HTMLElement>('[aria-live]')?.focus()
+          onReset()
+        }}
+      >
+        {t('library.reset')}
+      </Button>
+    </>
+  )
+}
+
+/** The filters on a phone, with how many records they leave on the button that shows them. */
+function FilterSheet(props: {
+  opened: boolean
+  onClose: () => void
+  found: number
+  /** Unset while no filter is on. */
+  onClear: (() => void) | undefined
+  children: ReactNode
+}): ReactElement {
+  const t = useText()
+  const { opened, onClose, found: n, onClear, children } = props
+  const show = useRef<HTMLButtonElement>(null)
+  return (
+    <Sheet title={t('library.filters')} opened={opened} onClose={onClose}>
+      <Text size="sm" c="dimmed" aria-live="polite">
+        {t('library.found', { n })}
+      </Text>
+      {children}
+      <Group className="sheet-foot" grow>
+        {onClear && (
+          <Button
+            className="words-wrap"
+            variant="default"
+            onClick={() => {
+              // this button goes with the filters
+              show.current?.focus()
+              onClear()
+            }}
+          >
+            {t('library.clear')}
+          </Button>
+        )}
+        <Button className="words-wrap" ref={show} onClick={onClose}>
+          {t('library.show', { n })}
+        </Button>
+      </Group>
+    </Sheet>
   )
 }
 
@@ -226,7 +282,7 @@ export function RecordList<T extends Listed>(props: {
   onChange: (state: ListState, typing: boolean) => void
   /** The name of a record as a link to its page. */
   link: (record: T) => ReactNode
-  /** Stands beside how many there are. */
+  /** Stands beside how many there are, unless there are none. */
   action?: ReactNode
 }): ReactElement {
   const t = useText()
@@ -246,6 +302,9 @@ export function RecordList<T extends Listed>(props: {
     <Group align="flex-start" wrap="nowrap" gap="xl">
       <Box component="aside" aria-label={t('library.filters')} visibleFrom="md" w={260} style={{ flexShrink: 0 }}>
         {filters}
+        <Button variant="default" fullWidth mt="xs" onClick={() => set({ chosen: {} })} disabled={n === 0}>
+          {t('library.clear')}
+        </Button>
       </Box>
       <Box flex={1} miw={0}>
         <SearchField
@@ -270,26 +329,28 @@ export function RecordList<T extends Listed>(props: {
           />
         </Group>
         <Group justify="space-between" gap="xs" mb="xs">
-          <Text size="sm" c="dimmed" aria-live="polite">
+          <Text tabIndex={-1} size="sm" c="dimmed" aria-live="polite">
             {rows.length > pageSize
               ? t('library.shown', { from: from + 1, to: from + shown.length, n: rows.length })
               : t('library.found', { n: rows.length })}
           </Text>
-          {action}
+          {rows.length > 0 && action}
         </Group>
-        {rows.length === 0 && <Text>{t('library.none')}</Text>}
+        {rows.length === 0 && <Nothing onReset={() => set({ query: '', chosen: {} })} />}
         <RecordRows
           label={t('library.foundIn', { what: kind.label })}
           rows={shown.map((r) => ({ id: r.id, name: link(r), facts: kind.facts(r) }))}
         />
         <Pages page={page} pages={pages} onChange={(p) => set({ page: p })} />
       </Box>
-      <Sheet title={t('library.filters')} opened={filtering} onClose={() => setFiltering(false)}>
-        <Text size="sm" c="dimmed" aria-live="polite">
-          {t('library.found', { n: rows.length })}
-        </Text>
+      <FilterSheet
+        opened={filtering}
+        onClose={() => setFiltering(false)}
+        found={rows.length}
+        onClear={n > 0 ? () => set({ chosen: {} }) : undefined}
+      >
         {filters}
-      </Sheet>
+      </FilterSheet>
     </Group>
   )
 }

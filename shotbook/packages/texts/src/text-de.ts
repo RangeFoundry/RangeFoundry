@@ -365,6 +365,8 @@ export const de: Texts = {
   'picker.favourites': 'Favoriten',
   'picker.favourite': 'Favorit: {name}',
   'picker.search': 'Suchen',
+  'picker.clearSearch': 'Suche löschen',
+  'picker.remove': 'Auswahl entfernen',
   'picker.searchIn': '{what} suchen',
   'picker.more': '{n} weitere: Suche, um sie zu finden.',
 
@@ -691,6 +693,8 @@ export const de: Texts = {
   'library.filtersSet': 'Filter ({n})',
   'library.clear': 'Filter löschen',
   'library.none': 'Nichts passt zur Suche und zu den Filtern.',
+  'library.show': '{n} anzeigen',
+  'library.reset': 'Suche und Filter löschen',
   'library.notStated': 'Nicht angegeben',
   'library.sort': 'Reihenfolge',
   'library.sort.usual': 'Übliche Reihenfolge',
@@ -821,6 +825,7 @@ export const de: Texts = {
   'discipline.template': 'Als Vorlage nehmen',
   'discipline.fromTemplate': 'Vorlage wählen',
   'discipline.copied': 'Kopie von {name}. Das Original bleibt, wie es ist.',
+  'discipline.copyName': '{name} (Kopie)',
   'discipline.stageN': 'Abschnitt {n}',
   'discipline.addStage': 'Abschnitt hinzufügen',
   'discipline.removeStage': 'Abschnitt {n} entfernen',
@@ -878,6 +883,7 @@ export const de: Texts = {
 
   // the page of a cartridge
   'cartridge.otherNames': 'Auch: {names}',
+  'cartridge.moreNames': 'Weitere Namen ({n})',
   'cartridge.sideView': 'Seitenansicht von {name}',
   'cartridge.cip': 'Maße vom C.I.P.-Blatt, Tabelle {table}.',
   'cartridge.saami': 'Maße von SAAMI, der amerikanischen Norm für Patronen.',

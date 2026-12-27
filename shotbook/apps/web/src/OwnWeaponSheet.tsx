@@ -36,10 +36,11 @@ function ClickField(props: {
   const { ref, value, error, onChange } = props
   const t = useText()
   return (
-    <Group gap="xs" wrap="nowrap" align="flex-start">
+    <Group gap="xs" align="flex-start">
       <TextInput
         ref={ref}
-        flex={1}
+        // the unit goes below it with large text
+        flex="1 1 7rem"
         label={t('weapon.click')}
         placeholder={t('weapon.optional')}
         autoComplete="off"
@@ -128,9 +129,11 @@ function WeaponForm(props: {
             onChange={(e) => change(withField(draft, 'notes', e.currentTarget.value))}
           />
         )}
-        <Button className="words-wrap" type="submit">
-          {t('weapon.save')}
-        </Button>
+        <Group className="sheet-foot" grow>
+          <Button className="words-wrap" type="submit">
+            {t('weapon.save')}
+          </Button>
+        </Group>
       </Stack>
     </form>
   )

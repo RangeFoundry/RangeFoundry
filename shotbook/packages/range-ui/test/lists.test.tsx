@@ -691,7 +691,7 @@ describe('CatalogPicker', () => {
     await userEvent.type(screen.getByRole('searchbox'), '308{Enter}')
     expect(onChange).toHaveBeenCalledTimes(2)
     await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove choice' }))
     expect(onChange).toHaveBeenLastCalledWith(undefined)
   })
 

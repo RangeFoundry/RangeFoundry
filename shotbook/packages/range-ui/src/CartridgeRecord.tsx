@@ -1,4 +1,4 @@
-import { NativeSelect, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core'
+import { Box, NativeSelect, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core'
 import type { Cartridge } from '@rangefoundry/range-catalog'
 import { addEnglish, enCartridge } from '@rangefoundry/shotbook-texts'
 import { greek } from '@rangefoundry/svg-drawings'
@@ -6,7 +6,7 @@ import { type Figure, recordFigures, type SpecValue } from '@rangefoundry/svg-dr
 import { type PointerEvent, type ReactElement, useMemo, useState } from 'react'
 import { CartridgeDrawing, SimpleOutline } from './CartridgeDrawing.tsx'
 import { drawable } from './cartridge-sheet.ts'
-import { type Display, shown, shownAngle } from './format.ts'
+import { type Display, shown, shownAngle, unbroken } from './format.ts'
 import { useText } from './text.ts'
 
 addEnglish(enCartridge)
@@ -169,6 +169,39 @@ function Drawing(props: {
   )
 }
 
+/** The names of a pellet that belong to one language: the catalogue has them all, for its search. `other` is none of the app's. */
+const namesIn: Readonly<Record<string, readonly string[]>> = {
+  de: ['Luftgewehr', 'Luftpistole', 'LG', 'LP', 'Druckluft', 'Luftdruck'],
+  en: ['air rifle', 'air pistol', 'pellets', 'air gun'],
+  fr: ['carabine à air', 'pistolet à air', 'plomb'],
+  es: ['carabina de aire', 'pistola de aire', 'balín'],
+  it: ['aria compressa', 'piombino'],
+  cs: ['vzduchová puška', 'vzduchová pistole', 'vzduchovka'],
+  pl: ['karabin pneumatyczny', 'pistolet pneumatyczny', 'wiatrówka', 'śrut'],
+  sv: ['luftgevär', 'luftvapen'],
+  other: ['luftrifle', 'luchtgeweer', 'luchtpistool', 'ilmakivääri', 'ilmapistooli'],
+}
+
+/** What a cartridge is also called: in the language of the user or in every one, with the names in other languages folded below. */
+export function OtherNames({ names }: { names: readonly string[] }): ReactElement {
+  const t = useText()
+  const foreign = new Set(Object.entries(namesIn).flatMap(([language, own]) => (language === t.language ? [] : own)))
+  const [folded, own] = [names.filter((n) => foreign.has(n)), names.filter((n) => !foreign.has(n))]
+  return (
+    <Box c="dimmed" mb="md">
+      {own.length > 0 && <Text>{t('cartridge.otherNames', { names: own.join(', ') })}</Text>}
+      {folded.length > 0 && (
+        <details>
+          <Text component="summary" py={10} style={{ cursor: 'pointer' }}>
+            {t('cartridge.moreNames', { n: folded.length })}
+          </Text>
+          <Text>{folded.join(', ')}</Text>
+        </details>
+      )}
+    </Box>
+  )
+}
+
 /** Why there is no technical drawing, with a simple outline where the lengths allow one. */
 function Undrawn(props: { cartridge: Cartridge; closed: boolean; display: Display }): ReactElement {
   const t = useText()
@@ -177,7 +210,7 @@ function Undrawn(props: { cartridge: Cartridge; closed: boolean; display: Displa
   if (cartridge.kind === 'air' && cartridge.bulletDiameter)
     return (
       <Text>
-        {t('cartridge.pellet', { diameter: shown('length', display, cartridge.bulletDiameter.value / 1000) })}
+        {unbroken(t('cartridge.pellet', { diameter: shown('length', display, cartridge.bulletDiameter.value / 1000) }))}
       </Text>
     )
   if (!cartridge.caseLength || !cartridge.bulletDiameter) return <Text>{t('cartridge.noDrawing')}</Text>

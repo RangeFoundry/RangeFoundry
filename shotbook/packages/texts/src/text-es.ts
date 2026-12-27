@@ -362,6 +362,8 @@ export const es: Texts = {
   'picker.favourites': 'Favoritos',
   'picker.favourite': 'Favorito: {name}',
   'picker.search': 'Buscar',
+  'picker.clearSearch': 'Borrar búsqueda',
+  'picker.remove': 'Quitar selección',
   'picker.searchIn': 'Buscar: {what}',
   'picker.more': '{n} más: usa la búsqueda para encontrarlos.',
 
@@ -679,6 +681,8 @@ export const es: Texts = {
   'library.filtersSet': 'Filtros ({n})',
   'library.clear': 'Borrar filtros',
   'library.none': 'Nada coincide con la búsqueda y los filtros.',
+  'library.show': 'Mostrar {n}',
+  'library.reset': 'Borrar búsqueda y filtros',
   'library.notStated': 'Sin indicar',
   'library.sort': 'Orden',
   'library.sort.usual': 'Orden habitual',
@@ -807,6 +811,7 @@ export const es: Texts = {
   'discipline.template': 'Usar como plantilla',
   'discipline.fromTemplate': 'Partir de una plantilla',
   'discipline.copied': 'Copia de {name}. El original se queda como está.',
+  'discipline.copyName': '{name} (copia)',
   'discipline.stageN': 'Fase {n}',
   'discipline.addStage': 'Añadir una fase',
   'discipline.removeStage': 'Quitar la fase {n}',
@@ -864,6 +869,7 @@ export const es: Texts = {
 
   // the page of a cartridge
   'cartridge.otherNames': 'También: {names}',
+  'cartridge.moreNames': 'Más nombres ({n})',
   'cartridge.sideView': 'Vista lateral de {name}',
   'cartridge.cip': 'Dimensiones de la ficha C.I.P., tabla {table}.',
   'cartridge.saami': 'Dimensiones de la SAAMI, la norma estadounidense de cartuchos.',

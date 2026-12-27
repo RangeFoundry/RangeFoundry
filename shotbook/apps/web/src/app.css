@@ -115,6 +115,66 @@ a.words-wrap {
   --chip-checked-padding-md: 10px;
 }
 
+/* a tap anywhere on the row of a record opens it */
+.record-row {
+  position: relative;
+  min-height: 44px;
+}
+
+.record-row a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.facts {
+  container-type: inline-size;
+  hyphens: auto;
+}
+
+.facts th {
+  width: 45%;
+}
+
+/* as high as a finger, in the room its row has anyway */
+.facts td > a {
+  padding-block: 13px;
+}
+
+@container (max-width: 22em) {
+  .facts :is(tr, th, td) {
+    display: block;
+    width: auto;
+  }
+
+  .facts th {
+    padding-bottom: 0;
+    color: var(--mantine-color-dimmed);
+    font-size: var(--mantine-font-size-sm);
+  }
+
+  .facts td {
+    padding-top: 0;
+  }
+}
+
+/* seven buttons in one line, on a small phone a little narrower than high */
+.record-pages .mantine-Group-root {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.record-pages :is(.mantine-Pagination-control, .mantine-Pagination-dots) {
+  flex: 0 1 44px;
+  min-width: 0;
+}
+
+@media (max-width: 359.98px) {
+  .record-pages .mantine-Group-root {
+    gap: 2px;
+  }
+}
+
 /* a long note breaks its line: it would be wider than a small phone */
 .note-pick .mantine-Chip-root,
 .note-pick .mantine-Chip-label {
@@ -2025,6 +2085,11 @@ g:focus:not(:focus-visible) {
   }
 }
 
+/* over the drawing, which on a low screen reaches it */
+.own-face-form + .sheet-foot {
+  z-index: 3;
+}
+
 /* an own target face as it is typed: the drawing stays in view, beside the fields, or above them where the screen is high enough for both; the head of its sheet is 52px high */
 .own-face-drawing {
   /* a tall sheet is drawn no higher than a square one */
@@ -2083,7 +2148,7 @@ g:focus:not(:focus-visible) {
   height: 72px;
 }
 
-@media (min-width: 48em) {
+@media (min-width: 62em) {
   .discipline-form {
     grid-template-columns: minmax(0, 1fr) 18rem;
     gap: 1rem 1.5rem;

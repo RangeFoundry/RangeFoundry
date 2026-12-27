@@ -197,7 +197,7 @@ test('a face cleared before another is picked is asked about too, also after a r
   await goToGroup(page)
   const before = await saved(page)
   const list = await openFaces(page)
-  await list.getByRole('button', { name: 'Clear' }).click()
+  await list.getByRole('button', { name: 'Remove choice' }).click()
   await expect(list).toHaveCount(0)
   // it is neither shown nor suggested
   await expectSetup(page, /^Target face/, /Choose/)
@@ -222,7 +222,7 @@ test('a face the user cleared is offered again only beside the photo that shows 
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await goToGroup(page)
   const list = await openFaces(page)
-  await list.getByRole('button', { name: 'Clear' }).click()
+  await list.getByRole('button', { name: 'Remove choice' }).click()
   await expect(list).toHaveCount(0)
   await closeSetup(page)
   await goTo(page, 'Sessions')

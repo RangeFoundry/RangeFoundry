@@ -21,7 +21,8 @@ test('from a filtered list to a discipline, its face and back, with the filters 
   await filters.locator('summary', { hasText: 'Distance' }).click()
   await filters.getByRole('checkbox', { name: /^50 m \(/ }).check()
   await expect(page).toHaveURL(/kind=disciplines.*federation=issf.*distance=50/)
-  if (await page.getByRole('dialog').isVisible()) await page.getByRole('button', { name: 'Close' }).click()
+  const show = page.getByRole('dialog').getByRole('button', { name: /^Show \d+$/ })
+  if (await page.getByRole('dialog').isVisible()) await show.click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Search disciplines' }).fill('3 positions')
   await expect(page).toHaveURL(/q=3/)
@@ -110,7 +111,26 @@ test('a search typed into the address stays as typed, and an unknown parameter i
   await page.goto('./#/library?kind=disciplines&q=1.10&foo=bar')
   await expect(page.getByRole('textbox', { name: 'Search disciplines' })).toHaveValue('1.10')
   const filters = await openFilters(page)
-  await expect(filters.getByRole('button', { name: 'Clear filters' })).toBeDisabled()
+  await expect(filters.locator('details').first()).toBeVisible()
+  await expect(filters.getByRole('button', { name: 'Clear filters', disabled: false })).toHaveCount(0)
+})
+
+test('a search that finds nothing is cleared with its filters by one button', async ({ page }) => {
+  await page.goto('./#/library?kind=disciplines&federation=issf&q=zzz')
+  await expect(page.getByText('Nothing matches the search and the filters.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Clear search and filters' }).click()
+  await expect(page.getByText('1 to 50 of 1886')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Search disciplines' })).toHaveValue('')
+})
+
+test('a tap at the right end of a row opens its record', async ({ page }) => {
+  await page.goto('./#/library')
+  const row = page.getByRole('list', { name: 'Found cartridges' }).getByRole('listitem').nth(2)
+  const name = (await row.getByRole('link').textContent()) ?? ''
+  const box = await row.boundingBox()
+  await row.click({ position: { x: (box?.width ?? 0) - 6, y: (box?.height ?? 0) - 6 } })
+  await expect(page.getByRole('heading', { name, level: 1, exact: true })).toBeVisible()
 })
 
 test('says that the catalogue did not load, and loads it on a second try', async ({ page }) => {
