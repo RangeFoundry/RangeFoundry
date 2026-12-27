@@ -5,8 +5,8 @@ import { type Display, useText } from '@rangefoundry/range-ui'
 import type { PastResult, Progress } from '@rangefoundry/session-stats'
 import type { ReactElement, ReactNode } from 'react'
 
-const [width, height] = [360, 200]
-const area = { left: 40, right: width - 8, top: 10, bottom: height - 24 }
+const height = 200
+const area = { left: 40, top: 10, bottom: height - 24 }
 
 type Mark = 'complete' | 'incomplete' | 'tooMany'
 
@@ -58,6 +58,8 @@ export interface ProgressChartProps {
   points: readonly { result: PastResult; perShot: number }[]
   progress: Progress
   display: Display
+  /** As wide as the paper. */
+  onPaper?: boolean | undefined
 }
 
 /** The words for the marks and lines that are in the chart. */
@@ -95,7 +97,10 @@ function Legend(props: {
 }
 
 /** The chart, with the means that the statement over it names as lines. */
-export function ProgressChart({ points, progress, display }: ProgressChartProps): ReactElement {
+export function ProgressChart(props: ProgressChartProps): ReactElement {
+  const { points, progress, display, onPaper = false } = props
+  const width = onPaper ? 720 : 360
+  const right = width - 8
   const t = useText()
   const { language } = display
   const { compared, mean } = progress
@@ -108,7 +113,7 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
     most,
   )
   const [low = 0, high = 1] = [scale[0], scale.at(-1)]
-  const step = (area.right - area.left) / points.length
+  const step = (right - area.left) / points.length
   const x = (i: number) => area.left + step * (i + 0.5)
   const y = (value: number) => area.bottom - ((value - low) / (high - low)) * (area.bottom - area.top)
   const r = Math.min(4, Math.max(step / 2, 1.5))
@@ -125,7 +130,7 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
     )
   }
   return (
-    <Box maw={480}>
+    <Box maw={onPaper ? undefined : 480}>
       <Text size="sm" c="dimmed">
         {t('stat.pointsPerShot')}
       </Text>
@@ -138,7 +143,7 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
       >
         {scale.map((value) => (
           <g key={value} fontSize="11" fill="var(--mantine-color-dimmed)">
-            <path d={`M${area.left} ${y(value)}H${area.right}`} stroke="var(--mantine-color-default-border)" />
+            <path d={`M${area.left} ${y(value)}H${right}`} stroke="var(--mantine-color-default-border)" />
             <text x={area.left - 6} y={y(value) + 4} textAnchor="end">
               {shown(value)}
             </text>
@@ -149,7 +154,7 @@ export function ProgressChart({ points, progress, display }: ProgressChartProps)
             <text x={area.left} y={height - 6}>
               {dayText(first.session.date, language)}
             </text>
-            <text x={area.right} y={height - 6} textAnchor="end">
+            <text x={right} y={height - 6} textAnchor="end">
               {dayText(last.session.date, language)}
             </text>
           </g>

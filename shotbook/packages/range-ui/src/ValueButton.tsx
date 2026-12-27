@@ -57,6 +57,8 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
       miw={0}
       h="100%"
       bdrs="md"
+      // it only asks: not on paper
+      data-empty={(value === undefined && suggestion === undefined) || undefined}
       // no border: it would add to the 44 px of the button
       style={{ outline: `1px ${open ? 'dashed' : 'solid'} var(--mantine-color-dimmed)`, outlineOffset: -1 }}
     >

@@ -1,16 +1,5 @@
 /* A screen that is made of text prints as it is, without what is to tap; see PrintPages.tsx, which holds these rules only while it prints. */
-@media screen {
-  .on-paper {
-    display: none;
-  }
-}
-
 @media print {
-  :root {
-    font-size: 13px;
-  }
-
-  .on-screen,
   .link-line {
     display: none !important;
   }

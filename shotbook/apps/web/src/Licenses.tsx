@@ -40,7 +40,7 @@ export function Licenses(): ReactElement {
       <PageHead
         title={t('licences.title')}
         back={<AnchorLink to="/settings">{t('nav.settings')}</AnchorLink>}
-        actions={<PrintButton of={{ screen: t('licences.title') }} />}
+        actions={text && <PrintButton of={{ screen: t('licences.title') }} />}
       />
       <Text mb="md">
         {t('settings.licence')} {t('licences.info')}

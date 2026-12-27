@@ -2,8 +2,17 @@
 import { Button, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
-import { type Display, forSizes, outOf, resultName, shown, stateText, useText } from '@rangefoundry/range-ui'
-import { type Session, today } from '@rangefoundry/session-model'
+import {
+  type Display,
+  forSizes,
+  outOf,
+  resultName,
+  scoreTexts,
+  shown,
+  stateText,
+  useText,
+} from '@rangefoundry/range-ui'
+import { type Session, shownName, today } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
@@ -304,8 +313,8 @@ function ResultRows(props: Results & { of: readonly PastResult[]; progress: Prog
 }
 
 /** The chart, and what the results say together. */
-function InTime(props: Results & { of: readonly PastResult[]; progress: Progress }): ReactElement {
-  const { of, progress, records } = props
+function InTime(props: Results & { of: readonly PastResult[]; progress: Progress; onPaper?: boolean }): ReactElement {
+  const { of, progress, records, onPaper } = props
   const t = useText()
   const { display } = useSettings()
   const { counted, best, stages, compared, perShot } = progress
@@ -331,7 +340,7 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
       ) : (
         <>
           <Statement progress={progress} display={display} />
-          {points.length > 0 && <ProgressChart points={points.toReversed()} progress={progress} display={display} />}
+          {points.length > 0 && <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />}
         </>
       )}
       {notes.length > 0 && (
@@ -365,9 +374,9 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
   )
 }
 
-/** What goes on paper: all results, with where and with what they were shot. */
-function OnPaper(props: Results & { all: readonly PastResult[]; name: string; children: ReactNode }): ReactElement {
-  const { all, name, children, records } = props
+/** What goes on paper: all results in the chart too, and each with its stages, where and with what it was shot. */
+function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progress; name: string }): ReactElement {
+  const { all, progress, name, records } = props
   const t = useText()
   const { display } = useSettings()
   const cartridges = ({ session, stageOf, disciplineId }: PastResult) => {
@@ -376,34 +385,68 @@ function OnPaper(props: Results & { all: readonly PastResult[]; name: string; ch
       .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
       .join(', ')
   }
-  const heads = [t('session.date'), t('session.place'), t('setup.cartridge'), t('stat.shots'), t('stat.score')]
+  const textsOf = ({ score }: Pick<PastResult, 'score'>) => score && scoreTexts(score, display)
+  const stages = all[0]?.stages ?? []
+  const showsStages = stages.length > 1 && stages.length < 5
+  const hasTenths = all.some((r) => textsOf(r)?.tenths)
+  const heads = [
+    ...(showsStages ? stages.map((s) => s.names.join(', ') || nameIn(records.faces, s.faceId)) : []),
+    t('stat.shots'),
+    t('stat.score'),
+    ...(hasTenths ? [t('score.inTenths')] : []),
+    t('stat.pointsPerShot'),
+  ]
+  const numbersOf = (r: PastResult, i: number) => {
+    const perShot = progress.perShot[i]
+    return [
+      ...(showsStages ? r.stages.map((s) => (s.shots > 0 ? textsOf(s)?.counted : undefined)) : []),
+      formatNumber(r.shots, 0, display.language),
+      <b key="score">{outOf(r, display, t)}</b>,
+      ...(hasTenths ? [textsOf(r)?.tenths] : []),
+      perShot === undefined ? undefined : formatNumber(perShot, 2, display.language),
+    ]
+  }
   return (
     <Paged title={name}>
-      {children}
-      {/* no word is cut, as the rest of the paper would */}
-      <Table verticalSpacing={3} horizontalSpacing={6} style={{ overflowWrap: 'break-word' }}>
+      <InTime {...props} of={all} onPaper />
+      <Table className="print-list">
         <Table.Thead>
           <Table.Tr>
+            {[t('session.date'), t('setup.session'), t('setup.cartridge')].map((head) => (
+              <Table.Th key={head}>{head}</Table.Th>
+            ))}
             {heads.map((head) => (
-              <Table.Th key={head} ta={head === heads.at(-1) ? 'right' : undefined}>
+              <Table.Th key={head} className="print-number">
                 {head}
               </Table.Th>
             ))}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {all.map((r) => (
-            <Table.Tr key={r.session.id}>
-              <Table.Td style={{ whiteSpace: 'nowrap' }}>{dayText(r.session.date, display.language)}</Table.Td>
-              <Table.Td>{r.session.place}</Table.Td>
-              <Table.Td>{cartridges(r)}</Table.Td>
-              <Table.Td>
-                {stateText(r, t) ?? formatNumber(r.shots, 0, display.language)}
-                {r.stageOf !== undefined && <Text size="sm">{fromText(r, records, t)}</Text>}
-              </Table.Td>
-              <Table.Td {...numbers}>{outOf(r, display, t)}</Table.Td>
-            </Table.Tr>
-          ))}
+          {all.map((r, i) => {
+            const { session } = r
+            const [title, ...more] = [
+              shownName(session),
+              session.place,
+              r.state === 'complete' ? undefined : stateText(r, t),
+              fromText(r, records, t),
+            ].filter(Boolean)
+            return (
+              <Table.Tr key={session.id}>
+                <Table.Td>{dayText(session.date, display.language)}</Table.Td>
+                <Table.Td>
+                  {title}
+                  <small>{more.join(' · ')}</small>
+                </Table.Td>
+                <Table.Td>{cartridges(r)}</Table.Td>
+                {numbersOf(r, i).map((value, j) => (
+                  <Table.Td key={heads[j]} className="print-number">
+                    {value ?? '–'}
+                  </Table.Td>
+                ))}
+              </Table.Tr>
+            )
+          })}
         </Table.Tbody>
       </Table>
     </Paged>
@@ -420,12 +463,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
   const progress = progressOf(own)
   const some = all ? own : own.slice(0, firstShown)
   const name = nameOf(disciplineId, results)
-  const inTime = <InTime {...results} of={some} progress={progress} />
-  const pages = (
-    <OnPaper {...results} all={own} name={name}>
-      {inTime}
-    </OnPaper>
-  )
+  const pages = <OnPaper {...results} all={own} progress={progress} name={name} />
   return (
     <>
       <PageHead
@@ -441,7 +479,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
         <Text>{t('results.empty')}</Text>
       ) : (
         <Stack gap="md">
-          {inTime}
+          <InTime {...results} of={some} progress={progress} />
           <ResultRows {...results} of={some} progress={progress} />
           {own.length > firstShown && (
             <Button variant="default" style={{ alignSelf: 'start' }} aria-expanded={all} onClick={() => setAll(!all)}>

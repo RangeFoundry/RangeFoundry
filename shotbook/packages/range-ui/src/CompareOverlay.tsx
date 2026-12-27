@@ -19,12 +19,12 @@ export interface Overlay {
   strays?: readonly { number: number; at: Point }[]
 }
 
-/** Each at least 4.5:1 on white, for the texts, and 3:1 on the dark page, for the markers. */
+/** Each at least 4.5:1 on white, for the texts, and 3:1 on the dark page, for the markers. On paper `--overlay` is the one ink of all: a printer in black and white draws a colour as dots. */
 export const overlayColours: readonly string[] = [
-  'var(--mantine-color-blue-filled)',
-  '#c9430c',
-  'var(--mantine-color-teal-9)',
-  'var(--mantine-color-grape-7)',
+  'var(--overlay, var(--mantine-color-blue-filled))',
+  'var(--overlay, #c9430c)',
+  'var(--overlay, var(--mantine-color-teal-9))',
+  'var(--overlay, var(--mantine-color-grape-7))',
 ]
 /** So that the circles differ by more than colour. */
 const dashes = [undefined, '9 4', '2 4', '10 3 2 3']

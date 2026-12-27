@@ -100,8 +100,9 @@ const byName = (t: Translate) => ({
 })
 
 export function cartridgeList(cartridges: readonly Cartridge[], display: Display, t: Translate): ListKind<Cartridge> {
-  const length = (label: string, x: { value: number } | undefined) =>
-    x ? [`${label}${colon(t)}${shown('length', display, x.value / 1000)}`] : []
+  const heads = [t('library.bullet'), t('library.case'), t('library.overall')]
+  const lengths = (c: Cartridge) =>
+    [c.bulletDiameter, c.caseLength, c.overallLength].map((x) => (x ? shown('length', display, x.value / 1000) : ''))
   return {
     label: t('library.cartridges'),
     records: cartridges.toSorted((a, b) => compareCartridgeNames(a.name, b.name)),
@@ -130,11 +131,10 @@ export function cartridgeList(cartridges: readonly Cartridge[], display: Display
       { value: 'case', text: t('cartridge.caseLength'), compare: byLength((c) => c.caseLength) },
     ],
     facts: (c) =>
-      [
-        ...length(t('library.bullet'), c.bulletDiameter),
-        ...length(t('library.case'), c.caseLength),
-        ...length(t('library.overall'), c.overallLength),
-      ].join(' · '),
+      lengths(c)
+        .flatMap((x, i) => (x ? [`${heads[i]}${colon(t)}${x}`] : []))
+        .join(' · '),
+    columns: { heads, of: lengths },
   }
 }
 

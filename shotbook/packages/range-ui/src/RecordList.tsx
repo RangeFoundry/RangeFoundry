@@ -26,6 +26,8 @@ export interface ListKind<T extends Listed> {
   sorts: readonly { value: string; text: string; compare: (a: T, b: T) => number }[]
   /** The line under the name. */
   facts: (record: T) => string
+  /** On paper, columns in place of that line: their heads, and what `of` a record stands in them. */
+  columns?: { heads: string[]; of: (record: T) => string[] }
 }
 
 /** What is typed and chosen in a list. */
@@ -52,7 +54,9 @@ function useRows<T extends Listed>({ records, facets, sorts }: ListKind<T>, { qu
 
 /** All rows of a list as it stands, not only a page of them, and in words what it is searched, filtered and ordered by: for paper. */
 export interface FoundRows {
-  rows: { id: string; name: string; facts: string }[]
+  rows: { id: string; name: string; cells: string[] }[]
+  /** The heads of the cells, where they have some. */
+  heads: string[]
   words: string[]
 }
 
@@ -66,7 +70,12 @@ export function foundRows<T extends Listed>(kind: ListKind<T>, state: ListState,
     return on.length > 0 && `${label}: ${on.map((v) => text?.(v) ?? v).join(', ')}`
   })
   return {
-    rows: (order ? rows.toSorted(order.compare) : rows).map((r) => ({ id: r.id, name: r.name, facts: kind.facts(r) })),
+    rows: (order ? rows.toSorted(order.compare) : rows).map((r) => ({
+      id: r.id,
+      name: r.name,
+      cells: kind.columns?.of(r) ?? [kind.facts(r)],
+    })),
+    heads: kind.columns?.heads ?? [],
     words: [
       query.trim() !== '' && `${t('picker.searchIn', { what: kind.label })}: ${query.trim()}`,
       ...words,

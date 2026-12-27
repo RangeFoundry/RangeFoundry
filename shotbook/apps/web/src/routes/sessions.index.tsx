@@ -159,7 +159,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     found.length === 0 ? t('picker.nothingFound') : t('sessions.found', { n: found.length, all: sessions.length })
   return (
     <>
-      <PrintButton of={{ screen: t('nav.sessions'), query }} />
+      <PrintButton of={{ sessions: found, query: counted ? query : '' }} />
       {parts && parts !== 'failed' && <parts.InstallCard />}
       {parts === 'failed' && <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>}
       {isLong && <ResultsCard />}
