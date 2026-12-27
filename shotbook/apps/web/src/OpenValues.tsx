@@ -22,27 +22,28 @@ import { AnchorLink, wrapping } from './ui.tsx'
 
 addEnglish(enBatch)
 
-/** What the kept photos say of the bullet, for the targets without a cartridge; undefined until they are read. */
-function useBullets({ id, groups }: Session): ReadonlyMap<string, number> | undefined {
+/** What the kept photos say of the bullet, for the targets without a cartridge; undefined until those of all of them are read, also of one that has just come back. */
+export function useBullets({ id, groups }: Session): ReadonlyMap<string, number> | undefined {
   const asked = groups.filter((g) => g.cartridgeId === undefined && g.shots.some(isMeasured))
-  const [bullets, setBullets] = useState<ReadonlyMap<string, number>>()
+  const [known, setKnown] = useState<{ ids: ReadonlySet<string>; bullets: ReadonlyMap<string, number> }>()
   const read = useEffectEvent(async () => {
+    const ids = new Set(asked.map((g) => g.id))
     try {
-      return await bulletsOf(id, asked)
+      return { ids, bullets: await bulletsOf(id, asked) }
     } catch (e) {
       console.error(e)
-      return new Map<string, number>()
+      return { ids, bullets: new Map<string, number>() }
     }
   })
   const key = asked.map((g) => g.id).join(' ')
   useEffect(() => {
     let isWanted = key !== ''
-    if (isWanted) void read().then((found) => isWanted && setBullets(found))
+    if (isWanted) void read().then((found) => isWanted && setKnown(found))
     return () => {
       isWanted = false
     }
   }, [key])
-  return bullets ?? (key === '' ? new Map() : undefined)
+  return asked.every((g) => known?.ids.has(g.id)) ? (known?.bullets ?? new Map()) : undefined
 }
 
 /** The names of `groups`, "Group 5, Group 6 and Group 7". */

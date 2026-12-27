@@ -112,6 +112,9 @@ function ByDiscipline(results: Results): ReactElement {
       {[...results.by].map(([key, its]) => {
         const [last] = its
         const { best } = progressOf(its)
+        const state = last?.state === 'complete' ? undefined : last?.state
+        // a discipline without a number of shots has no state, but may wait for targets
+        const note = (last && soFar(last, t)) ?? (state && t(`results.${state}`))
         return (
           <Table.Tr key={key}>
             <Table.Td className="link-line">
@@ -124,9 +127,9 @@ function ByDiscipline(results: Results): ReactElement {
             </Table.Td>
             <Table.Td pl="sm" {...numbers}>
               {last && outOf(last, display, t)}
-              {last?.state && last.state !== 'complete' && (
+              {note && (
                 <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
-                  {soFar(last, t) ?? t(`results.${last.state}`)}
+                  {note}
                 </Text>
               )}
               {/* no column of its own: a narrow phone has no room for a third */}
