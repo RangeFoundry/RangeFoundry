@@ -8,7 +8,7 @@ import {
 } from '@rangefoundry/range-catalog'
 import { type CatalogPickerProps, useText } from '@rangefoundry/range-ui'
 import { disciplinesIn, type Group, newestFirst, type Session, type ShotbookFile } from '@rangefoundry/session-model'
-import { faceOn, statsOf } from '@rangefoundry/session-stats'
+import { countedShots, faceOn, statsOf } from '@rangefoundry/session-stats'
 import { addEnglish, enTargets, type Translate } from '@rangefoundry/shotbook-texts'
 import { useMemo } from 'react'
 import { useBook } from './book.tsx'
@@ -78,7 +78,7 @@ function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['f
 function shotsIn(catalog: FitCatalog): (g: Group) => number {
   const known = new Map<Group, number>()
   return (g) => {
-    const n = known.get(g) ?? statsOf(g, catalog).shotCount
+    const n = known.get(g) ?? countedShots(statsOf(g, catalog))
     known.set(g, n)
     return n
   }

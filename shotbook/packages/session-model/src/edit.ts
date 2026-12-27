@@ -56,3 +56,10 @@ export function withField<T extends object, K extends keyof T>(item: T, key: K, 
 /** `group` with `velocities` as its velocities; no field when there is none. */
 export const withVelocities = (group: Group, velocities: Reading[]): Group =>
   withField(group, 'velocities', velocities.length > 0 ? velocities : undefined)
+
+/** How many shots `group` says were fired: those on the target and the misses. */
+export const shotsFired = ({ shots, misses = 0 }: Pick<Group, 'shots' | 'misses'>): number => shots.length + misses
+
+/** `group` with `n` more misses, shots that left no hole, or fewer where `n` is negative. */
+export const withMisses = (group: Group, n: number): Group =>
+  withField(group, 'misses', Math.max(0, (group.misses ?? 0) + n) || undefined)

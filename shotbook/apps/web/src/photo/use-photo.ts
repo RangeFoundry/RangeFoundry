@@ -217,7 +217,7 @@ function useOpenedPhoto() {
 }
 
 /** The number of shots on the target as the user gave it, and what the sessions said at the last search, to suggest. */
-function useShots() {
+function useShots({ misses = 0 }: Group) {
   const [suggestedShots, suggest] = useState<number>()
   // another photo of the group keeps it: the shots on the target are the same
   const [shots, setShots] = useState<number>()
@@ -227,7 +227,9 @@ function useShots() {
     now.current = n
     setShots(n)
   }
-  return { shots, set, now, suggestedShots, suggest }
+  /** How many of them can have left a hole. */
+  const onPaper = () => (now.current === undefined ? undefined : Math.max(0, now.current - misses))
+  return { shots, set, onPaper, suggestedShots, suggest }
 }
 
 /** A guess the user has said yes to is like one the photo shows clearly. */
@@ -259,7 +261,7 @@ function useFindings(group: Group) {
   const [marking, edit] = useReducer(markReducer, noMarks)
   const [byHand, setByHand] = useState(false)
   const { scale, acceptScale, forget: forgetYes } = useAccepted(foundScale, group)
-  const count = useShots()
+  const count = useShots(group)
   const forget = (shots?: ReturnType<ShotsOn>) => {
     edit({ do: 'reset', shots })
     setFound(undefined)
@@ -288,7 +290,7 @@ function useFindings(group: Group) {
       suggestedShots: count.suggestedShots,
       setShots: (shots: number | undefined) => {
         count.set(shots)
-        if (found) edit({ do: 'fill', shots, missed: found.missed })
+        if (found) edit({ do: 'fill', shots: count.onPaper(), missed: found.missed })
       },
     },
     forget,
@@ -370,7 +372,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
       // a search that ends while the user sets the scale leaves them there
       setByHand((on) => nothing || (on && !byUser))
       count.suggest(shots)
-      edit({ do: 'found', ...result, shots: count.now.current, aim: nextAim, stay: isNewFace(byUser, choice) })
+      edit({ do: 'found', ...result, shots: count.onPaper(), aim: nextAim, stay: isNewFace(byUser, choice) })
     } catch (e) {
       if (run !== searches.current) return
       setError(t('photo.searchFailed', { error: textOf(e, t) }))

@@ -427,6 +427,7 @@ describe('sessionSummary', () => {
   it('has no size or velocity for an empty session', () => {
     expect(sessionSummary(sessionStats(session('e', [])))).toEqual({
       shotCount: { value: 0 },
+      misses: 0,
       measured: false,
       extremeSpread: undefined,
       meanRadius: undefined,
