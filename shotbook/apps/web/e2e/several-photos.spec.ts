@@ -206,8 +206,8 @@ for (const [locale, choosing] of [
           expect(toBar).toBeGreaterThanOrEqual(one[i]?.toBar ?? Number.NaN)
           expect(toolsToBar).toBeGreaterThanOrEqual(one[i]?.toolsToBar ?? Number.NaN)
           // with today as its title a small phone has less room, also for one photo
-          if (file === dated) expect(toolsToBar).toBeGreaterThanOrEqual(0)
-          // at 320 x 568 the photo ends below the first screen, as before
+          // at 320 x 568 the photo ends below the first screen, as before; it comes into view by itself
+          if (file === dated && i === 0) expect(toolsToBar).toBeGreaterThanOrEqual(0)
           if (i === 0) expect(toBar).toBeGreaterThanOrEqual(0)
         }
       }
@@ -355,7 +355,7 @@ test('who leaves while the shots are saved is not brought to the next photo', as
   })
   await choose(page, [await facePhoto(), await facePhoto()])
   await searched(page)
-  await page.getByRole('button', { name: /^Save \d+ shots$/ }).click()
+  await page.getByRole('button', { name: /^(Save|Right, save) \d+ shots$/ }).click()
   await readQuestion(page)
   await page
     .getByRole('dialog')

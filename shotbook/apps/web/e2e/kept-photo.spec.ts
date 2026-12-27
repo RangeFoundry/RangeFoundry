@@ -826,7 +826,7 @@ test('leaving right after Add on the photo screen keeps the new group and its ph
   await expect(picture(page)).toBeVisible()
 })
 
-test('a kept photo and the face it shows stay a suggestion, also after Replace, Undo and Redo', async ({
+test('the face of a photo saved with marks unchecked stays a suggestion, one saved with it in view is set, also after Undo and Redo', async ({
   page,
 }, info) => {
   const path = info.outputPath('new.shotbook.json')
@@ -845,27 +845,31 @@ test('a kept photo and the face it shows stay a suggestion, also after Replace, 
     await expect(page.getByRole('button', { name: 'Confirm target', exact: true })).toBeVisible()
     await expect(picture(page)).toBeVisible()
   }
-  const shoot = async (file: PhotoFile) => {
-    await choosePhoto(page, file)
-    await tap(page, { x: 0.5, y: 0.5 })
-    await addMarked(page)
+  const isSet = async (name: RegExp) => {
+    await openSetup(page)
+    await expect(face).toHaveText(name)
+    await expect(face).not.toHaveText(/not set yet/)
+    await closeSetup(page)
+    await expect(picture(page)).toBeVisible()
   }
   // the app is sure of both faces, so that it asks nothing
-  await shoot(await airRiflePhoto())
-  await suggests(/10m Air Rifle/)
-  await shoot(await pistolPhoto())
+  await choosePhoto(page, await pistolPhoto())
+  await page.getByRole('button', { name: /^Save \d+, \d+\sunchecked$/ }).click()
   await suggests(/10m Air Pistol/)
+  await choosePhoto(page, await airRiflePhoto())
+  await answerAll(page)
+  await addMarked(page)
+  await isSet(/10m Air Rifle/)
   await step(page, 'Undo').click()
-  await suggests(/10m Air Rifle/)
-  await step(page, 'Redo').click()
   await suggests(/10m Air Pistol/)
+  await step(page, 'Redo').click()
+  await isSet(/10m Air Rifle/)
   await settled(page)
   await page.reload()
-  await suggests(/10m Air Pistol/)
+  await isSet(/10m Air Rifle/)
   await goTo(page, 'Sessions')
   const [saved] = JSON.parse(await saveFile(page)).sessions[0].groups
-  expect(saved.suggestedFaceId).toBe('issf-10m-air-pistol')
-  expect(saved).not.toHaveProperty('faceId')
+  expect(saved.faceId).toBe('issf-10m-air-rifle')
 })
 
 test.describe('when a screen breaks', () => {

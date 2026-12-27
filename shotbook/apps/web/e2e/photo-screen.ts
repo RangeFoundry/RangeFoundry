@@ -31,10 +31,10 @@ export const answer = (page: Page) =>
 export async function answerAll(page: Page): Promise<void> {
   const unsure = page.getByRole('button', { name: /^Mark \d+, to check/ })
   for (let left = await unsure.count(); left > 0; left = await unsure.count()) {
-    // a press at once would be the second of a double tap
-    await page.waitForTimeout(400)
     await answer(page).click()
     await expect.poll(() => unsure.count()).toBeLessThan(left)
+    // a press at once would be the second of a double tap
+    await page.waitForTimeout(600)
   }
 }
 
@@ -81,14 +81,13 @@ export async function openFaces(page: Page): Promise<Locator> {
   return list
 }
 
-/** Opens the question for the number of shots, beside the count of the marks; it comes once no mark is left to check. */
+/** Opens the question for the number of shots, beside the count of the marks; the first time it comes once no mark is left to check. */
 export async function openShots(page: Page): Promise<Locator> {
-  await answerAll(page)
-  await screen(page)
-    .getByRole('button', {
-      name: /^(Other|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
-    })
-    .click()
+  const way = screen(page).getByRole('button', {
+    name: /^(Other|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
+  })
+  if (!(await way.isVisible())) await answerAll(page)
+  await way.click()
   const sheet = page.getByRole('dialog', { name: 'How many shots?' })
   await expect(sheet).toBeVisible()
   await readQuestion(page)
@@ -124,6 +123,13 @@ export async function discard(page: Page): Promise<void> {
 
 /** Presses `button`, the one that saves unless given, and says yes where the scale is a guess. */
 export async function addMarked(page: Page, button = add(page)): Promise<void> {
+  // a tap may have taken a mark: its tools stand where the values that saving confirms do
+  const done = screen(page).getByRole('button', { name: 'Done', exact: true })
+  await expect(button.or(done).first()).toBeVisible()
+  if (await done.isVisible()) {
+    await done.click()
+    await page.waitForTimeout(600)
+  }
   await button.click()
   const yes = page.getByRole('dialog').getByRole('button', { name: /^Yes, / })
   // the question comes at once, or the photo goes

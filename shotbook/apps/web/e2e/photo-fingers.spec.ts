@@ -195,8 +195,10 @@ test('a tap near a mark selects it, and one more sets a mark where the finger wa
     await touch('touchStart', [at])
     await touch('touchEnd', [])
   }
+  // where the marks are small
+  await page.getByRole('button', { name: 'Whole target' }).click()
   const mark = await middleOf(marks(page).first())
-  const beside = { x: mark.x + (await besideOf(marks(page).first())), y: mark.y }
+  const beside = { x: mark.x + 12, y: mark.y }
   await tap(beside)
   await expect(marks(page).first()).toHaveAttribute('aria-pressed', 'true')
   await expect(marks(page)).toHaveCount(drawnHoles.length)
@@ -204,7 +206,7 @@ test('a tap near a mark selects it, and one more sets a mark where the finger wa
   await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
   expect(distance(await middleOf(marks(page).last()), beside)).toBeLessThan(1)
   // the same tap again, and a slow drag from there: it moves the selected mark, and sets none
-  const from = { x: 2 * mark.x - beside.x, y: mark.y }
+  const from = { x: mark.x - 12, y: mark.y }
   await tap(from)
   await expect(marks(page).first()).toHaveAttribute('aria-pressed', 'true')
   await touch('touchStart', [from])

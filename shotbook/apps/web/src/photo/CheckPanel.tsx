@@ -1,5 +1,5 @@
 /** The panel under the photo, with one thing at a time: the mark selected, then the marks to check, then the shots without one and what is saved with them. */
-import { Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
+import { Box, Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
 import { counted, foundNothing, type HoleMark, isOffRings, placer } from '@rangefoundry/photo-marks'
 import { colon, ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
 import { type Setup, type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
@@ -170,8 +170,13 @@ function MarkTools({ p, photo, group, editing }: PanelProps): ReactElement | nul
   return (
     <>
       <Text role="status" size="sm">
-        {t(tap === 'move' ? 'photo.moveMark' : 'photo.dragMark', { n: i + 1 })}{' '}
-        {missingShots(p, group) > 0 && <CountText p={p} group={group} />}
+        {t(tap === 'move' ? 'photo.moveMark' : 'photo.dragMark', { n: i + 1 })}
+        {missingShots(p, group) > 0 && (
+          <>
+            {' '}
+            <CountText p={p} group={group} />
+          </>
+        )}
       </Text>
       <SimpleGrid className="photo-check-mark" cols={2} spacing={6} verticalSpacing={6}>
         {mark.look === 'unsure' && (
@@ -256,8 +261,8 @@ function WhatIsSaved({ group, confirms }: { group: ShotGroup; confirms: Setup })
   const weapon = confirms.weaponId === undefined ? undefined : values.weaponId
   const isNew = setupKeys.some((key) => confirms[key] !== undefined)
   return (
-    <Group className="photo-check-values" gap="xs" wrap="nowrap" justify="space-between">
-      <div>
+    <Group className="photo-check-values" gap="xs" justify="space-between">
+      <Box flex="1 1 9rem" miw={0}>
         <Text size="sm" c="dimmed" lh={1.3}>
           {isNew ? t('photo.confirms') : t('setup.label')}
         </Text>
@@ -269,7 +274,7 @@ function WhatIsSaved({ group, confirms }: { group: ShotGroup; confirms: Setup })
             {`${t('session.open')}${colon(t)}${missing.map((key) => t(names[key])).join(', ')}`}
           </Text>
         )}
-      </div>
+      </Box>
       <Button variant="subtle" px={6} flex="none" onClick={openSetup}>
         {t('photo.changeValues')}
       </Button>

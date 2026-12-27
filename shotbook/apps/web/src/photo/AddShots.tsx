@@ -80,10 +80,12 @@ export function SaveShots(props: {
   onSkip: (() => void) | undefined
   onLeave: () => void
 }): ReactElement {
-  const { n, ready, yes, warning, ask } = props.saving
+  const { n, ready, action, yes, warning, ask } = props.saving
   const t = useText()
+  // beside the button that skips there is no room for more words
+  const save = props.onSkip ? action : yes
   const { words, disabled, onClick } = props.first ?? {
-    words: n === 0 ? t('photo.addNone') : yes,
+    words: n === 0 ? t('photo.addNone') : save,
     disabled: !ready,
     onClick: () => ask(),
   }

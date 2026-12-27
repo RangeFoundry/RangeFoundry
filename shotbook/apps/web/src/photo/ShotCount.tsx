@@ -114,7 +114,7 @@ export function ShotCount({
           {children}
         </Anchor>
       ) : (
-        <Group role="group" aria-label={t('photo.howMany')} gap={6} wrap="nowrap">
+        <Group role="group" aria-label={t('photo.howMany')} gap={6}>
           {likely.map((n) => (
             <Button key={n} data-once variant="default" px="sm" onClick={() => give(n)}>
               {n}

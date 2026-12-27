@@ -1809,7 +1809,8 @@ g:focus:not(:focus-visible) {
   min-height: 44px;
 }
 
-.photo-check-status [role="status"] {
+/* the room of a tap on the count ends with its text */
+.photo-check-panel [role="status"] {
   position: relative;
 }
 
@@ -1858,8 +1859,8 @@ g:focus:not(:focus-visible) {
   font-size: var(--mantine-font-size-lg);
 }
 
-/* large text: the words of both buttons stay in the bar */
-.photo-check-bar .mantine-Button-label {
+/* large text: the words of both buttons stay in the bar, and those of the zoom on the photo */
+:is(.photo-check-bar, .photo-check-view) .mantine-Button-label {
   font-size: min(1em, 5vmin);
 }
 
