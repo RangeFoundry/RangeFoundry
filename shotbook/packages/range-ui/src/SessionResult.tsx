@@ -1,7 +1,7 @@
 import { Box, Button, Flex, Paper, Stack, Text } from '@mantine/core'
-import type { DisciplineResult, SessionResults } from '@rangefoundry/session-stats'
+import { type DisciplineResult, isFinal, type SessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { colon, type Display, ofProgramme, outOf, resultName, scoreTexts, soFar } from './format.ts'
 import { useText } from './text.ts'
 
@@ -45,17 +45,32 @@ export const resultNames = (
     return resultName(names.disciplineName(id), result, results, names.faceName)
   })
 
-/** A name, and its value at the right; `small` goes under the value. */
-function Line(props: { name: string; value: string | undefined; small?: string | undefined; total?: boolean }) {
-  const { name, value, small, total = false } = props
+/** A name, and its value at the right, a `final` one large; `small` goes under the value, `under` beside it under the name. */
+function Line(props: {
+  name: string
+  value: string | undefined
+  small?: string | undefined
+  under?: ReactNode
+  total?: boolean
+  final?: boolean
+}) {
+  const { name, value, small, under, total = false, final = false } = props
   const text = { size: total ? 'md' : 'sm', fw: total ? 700 : 400, lh: 1.35 }
   return (
     <Flex justify="space-between" columnGap="md" pl={total ? 0 : 'sm'}>
-      <Text {...text} miw={0} style={{ overflowWrap: 'anywhere' }}>
-        {name}
-      </Text>{' '}
+      {/* at least as wide as "20×10" in the line under the name */}
+      <Box>
+        <Text {...text} style={{ overflowWrap: 'anywhere' }}>
+          {name}
+        </Text>
+        {under}
+      </Box>{' '}
       <Box flex="none" maw="60%" ta="right" style={{ fontVariantNumeric: 'tabular-nums' }}>
-        {value !== undefined && <Text {...text}>{value}</Text>}
+        {value !== undefined && (
+          <Text {...text} {...(total && (final ? { size: 'xl', lh: 1.2 } : { fw: 400 }))}>
+            {value}
+          </Text>
+        )}
         {small && (
           <Text size="xs" c="dimmed" lh={1.3}>
             {small}
@@ -73,6 +88,8 @@ interface NameProps {
   /** Counts a shot of this group that missed the paper; none where nothing can be changed. */
   onMiss?: ((groupId: string) => void) | undefined
   groupName?: ((id: string) => string) | undefined
+  /** How many tens, nines and so on a result has. */
+  tally?: ((result: DisciplineResult) => string | undefined) | undefined
 }
 
 /** Where shots are missing: one of them missed the paper. Only where it can be of one group alone. */
@@ -90,15 +107,30 @@ function Miss({ result, onMiss, groupName }: Pick<NameProps, 'onMiss' | 'groupNa
   )
 }
 
+/** Under a score: how many tens, nines and so on; it breaks between two of them. */
+export const Tally = ({ of }: { of: string | undefined }): ReactElement | null =>
+  of === undefined ? null : (
+    <Text size="sm" lh={1.35} style={{ fontVariantNumeric: 'tabular-nums' }}>
+      {of}
+    </Text>
+  )
+
 /** One discipline: its total, its stages, and in words whether its shots are complete. */
-function OneResult(props: NameProps & { result: DisciplineResult; name: string }): ReactElement {
-  const { result, name, display, faceName } = props
+function OneResult(props: NameProps & { result: DisciplineResult; name: string; final: boolean }): ReactElement {
+  const { result, name, final, display, faceName, tally } = props
   const t = useText()
   const { score, stages, state } = result
   const tenths = score && scoreTexts(score, display).tenths
   return (
     <Box component="li">
-      <Line name={name} value={outOf(result, display, t)} small={tenths && `${tenths} ${t('score.inTenths')}`} total />
+      <Line
+        name={name}
+        value={outOf(result, display, t)}
+        small={tenths && `${tenths} ${t('score.inTenths')}`}
+        under={<Tally of={tally?.(result)} />}
+        total
+        final={final}
+      />
       {stages.length > 1 &&
         // while targets wait, no one knows that a stage has no shots
         stages
@@ -139,7 +171,7 @@ export function SessionResult({ of, ...names }: SessionResultProps): ReactElemen
     <Paper withBorder px="xs" py={{ base: 'xs', md: 4 }} component="section" aria-label={t('stat.score')}>
       <Stack component="ul" gap="xs" p={0} m={0} style={{ listStyle: 'none' }}>
         {results.map((result, i) => (
-          <OneResult key={nameOf[i]} {...names} result={result} name={nameOf[i] ?? ''} />
+          <OneResult key={nameOf[i]} {...names} result={result} name={nameOf[i] ?? ''} final={isFinal(result, of)} />
         ))}
       </Stack>
       {scored + waiting < groups && (

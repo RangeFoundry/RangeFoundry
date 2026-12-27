@@ -1,3 +1,4 @@
+export * from './all-shots.ts'
 export * from './compare.ts'
 export * from './compare-picture.ts'
 export * from './progress.ts'

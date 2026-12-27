@@ -212,6 +212,10 @@ export const es: Texts = {
   'results.chart':
     'Puntos por disparo de {n} sesiones, la más antigua a la izquierda. La tabla tiene los mismos valores.',
   'results.stages': 'Puntos por disparo según la parte, últimas {n} sesiones',
+  'results.allShots': 'Todos los disparos, últimas {n} sesiones',
+  'results.centre': 'Centro de los disparos: {place}',
+  'results.centreOpen': 'Centro de los disparos: una desviación todavía puede ser casualidad.',
+  'results.pick': 'Sesión en el gráfico',
   'results.from': 'De {name}',
   'results.complete': 'completa',
   'results.incomplete': 'incompleta',
@@ -438,6 +442,7 @@ export const es: Texts = {
   'target.aim': 'Punto de puntería',
   'overlay.title': 'Mostrar en el blanco',
   'overlay.numbers': 'Números de los disparos',
+  'overlay.values': 'Puntos de los disparos',
   'overlay.density': 'Densidad',
   'overlay.sd': '{n} SD',
   'overlay.axes': 'largo {long}, corto {short}',

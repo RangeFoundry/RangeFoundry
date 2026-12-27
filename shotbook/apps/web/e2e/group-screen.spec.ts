@@ -189,12 +189,9 @@ test('a group with shots opens on its result, all in view; a value is drawn by o
   await expect.poll(() => drawn(page)).toEqual(['extremeSpread', 'offset'])
   const phone = info.project.name === 'phone'
   const show = page.getByRole('button', { name: 'Show on the target', exact: true })
-  await openValues(page)
-  if (phone) {
-    await show.click()
-    // the sheet drops a tap while it still comes in
-    await readQuestion(page)
-  }
+  await show.click()
+  // the sheet drops a tap while it still comes in
+  await readQuestion(page)
   await page.getByRole('checkbox', { name: /^CEP/ }).click()
   await page.getByRole('checkbox', { name: /^Extreme spread/ }).click()
   await expect.poll(() => drawn(page)).toEqual(['cep', 'offset'])
@@ -206,8 +203,20 @@ test('a group with shots opens on its result, all in view; a value is drawn by o
   const switches = await boxOf(page.getByRole('group', { name: 'Show on the target' }))
   const shot = await boxOf(page.getByRole('button', { name: /^Shot 1:?/ }))
   if (phone) expect(shot.bottom).toBeLessThan(switches.y)
+  else expect(shot.right).toBeLessThan(switches.x)
+  // beside a shot stands its number or what it scored
+  const beside = () => target(page).locator('[data-numbers] text').allTextContents()
+  await expect.poll(beside).toEqual(['1', '2', '3'])
+  await page.getByRole('checkbox', { name: 'Shot scores' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Shot numbers' })).not.toBeChecked()
+  const scores = await target(page)
+    .locator('[data-shot]')
+    .evaluateAll((all) => all.map((e) => /Score (\d+)/.exec(e.getAttribute('aria-label') ?? '')?.[1]))
+  expect(scores).toHaveLength(3)
+  await expect.poll(beside).toEqual(scores)
   await page.reload()
   await expect.poll(() => drawn(page)).toEqual(['cep', 'offset'])
+  await expect.poll(beside).toEqual(scores)
 })
 
 test('a tap picks out a shot on the target and in the list; a flyer stays, and counts in no value', async ({
@@ -506,7 +515,6 @@ test('on a small phone the texts can be read, and the switches leave the group i
       ),
     )
   await expect.poll(least).toBeGreaterThanOrEqual(10.9)
-  await openValues(page)
   await page.getByRole('button', { name: 'Show on the target', exact: true }).click()
   await readQuestion(page)
   for (const name of [/^1 SD/, /^Density/]) await page.getByRole('checkbox', { name }).click()

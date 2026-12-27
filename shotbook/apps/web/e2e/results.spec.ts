@@ -1,6 +1,7 @@
 /** The results over time: from the list to a discipline, what its sessions say together, and the table of the chart. */
 import { expect, type Page, test } from '@playwright/test'
 import { fileAction, start } from './app.ts'
+import { fingersOf } from './fingers.ts'
 import { expectAxe } from './photo-screen.ts'
 
 /** A session of 40 shots on the two faces of a discipline, `off` of them on each face far from the centre. */
@@ -50,6 +51,23 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(main).toContainText('Higher than before.')
   await expect(main.getByRole('img', { name: 'Points per shot of 10 sessions' })).toBeVisible()
   await expect(main).toContainText('Best complete: 400 of 400')
+
+  await expect(main.getByRole('heading', { name: 'All shots, last 10 sessions' })).toBeVisible()
+  await expect(main).toContainText('290×10 · 55×8 · 55×6')
+  await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(2)
+
+  // the newest is picked, a tap picks the nearest, and the arrows go on from there
+  const picker = main.getByRole('slider', { name: 'Session in the chart' })
+  await expect(picker).toHaveAttribute('aria-valuetext', /^6 October 2026: \d+ of 400$/)
+  const chart = main.getByRole('img', { name: 'Points per shot of 10 sessions' })
+  const { width = 0, height = 0 } = (await chart.boundingBox()) ?? {}
+  await chart.click({ position: { x: width * 0.15, y: height / 2 } })
+  await expect(picker).toHaveAttribute('aria-valuetext', /^6 January 2026: /)
+  await expect(main.getByRole('link', { name: '6 January 2026' })).toHaveCount(2)
+  await page.keyboard.press('ArrowRight')
+  await expect(picker).toHaveAttribute('aria-valuetext', /^6 February 2026: /)
+  await expect(main.getByRole('link', { name: '6 February 2026' })).toHaveCount(2)
+
   const table = main.getByRole('table').last()
   await expect(table.getByRole('row')).toHaveCount(11)
   await expect(table.getByRole('row').nth(2)).toContainText('400 of 400')
@@ -64,6 +82,44 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await main.getByRole('link', { name: 'Results over time' }).click()
   await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
 })
+
+const dayInJune = (i: number) => `2026-06-${String(i + 1).padStart(2, '0')}`
+
+for (const engine of ['', ' @webkit'])
+  test(`a finger on a point of the chart picks its session, and one that scrolls picks none${engine}`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'desktop', 'a finger')
+    await open(
+      page,
+      Array.from({ length: 15 }, (_, i) => ({ ...session(1, i % 3), id: `n${i}`, date: dayInJune(i) })),
+    )
+    await page.goto('./#/sessions/results/dsb-25m-grosskaliber-38')
+    const chart = page.getByRole('img', { name: 'Points per shot of 15 sessions' })
+    const picker = page.getByRole('slider', { name: 'Session in the chart' })
+    await chart.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    const box = await chart.boundingBox()
+    if (!box) throw new Error('no chart')
+    // the points lie between 40 and 352 of the 360 parts of its width
+    const pointAt = (i: number) => ({
+      x: box.x + (box.width * (40 + (312 * (i + 0.5)) / 15)) / 360,
+      y: box.y + box.height / 2,
+    })
+    for (const i of [0, 1, 4, 8, 14, 0]) {
+      await page.touchscreen.tap(pointAt(i).x, pointAt(i).y)
+      await expect(picker).toHaveAttribute('aria-valuetext', new RegExp(`^${i + 1} June 2026: `))
+    }
+    // Playwright moves a finger in Chromium alone; in WebKit the taps show that the slider gets no finger
+    if (engine) return
+    const touch = await fingersOf(page)
+    const scrolled = await page.evaluate(() => scrollY)
+    const from = pointAt(10)
+    await touch('touchStart', [from])
+    for (const up of [20, 40, 80, 120, 160]) await touch('touchMove', [{ x: from.x + up / 5, y: from.y - up }])
+    await touch('touchEnd', [])
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrolled + 50)
+    await expect(picker).toHaveAttribute('aria-valuetext', /^1 June 2026: /)
+  })
 
 /** A session of a discipline with four stages on one face; `counts`: the shots of its groups. */
 const kombi = (month: number, counts: readonly number[]) => ({

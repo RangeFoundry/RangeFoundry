@@ -16,6 +16,7 @@ import {
 } from '@rangefoundry/session-model'
 import {
   awaitsScore,
+  cartridgeOpen,
   groupTotal,
   isOffFace,
   resultKey,
@@ -223,6 +224,7 @@ function Groups({ session, stats, d }: { session: Session; stats: SessionStats; 
       href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
       setupText={(g) => textOf(session, g)}
       score={(g) => groupTotal(g, scoring)}
+      cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
       waits={(g) => awaitsScore(file, session, g, scoring)}
       offFace={(g) => isOffFace(g, scoring)}
       faces={scoring.faces}

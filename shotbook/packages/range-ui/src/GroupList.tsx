@@ -23,6 +23,8 @@ export interface GroupListProps {
   setupText: (group: Group) => string
   /** The ring score of a group, when it has one. */
   score: (group: Group) => Score | undefined
+  /** Whether that score is from the hole of an event while nobody has said the cartridge. */
+  cartridgeOpen: (group: Group) => boolean
   /** Whether a group has no score yet, as what it is shot with is not confirmed. */
   waits: (group: Group) => boolean
   /** Whether a group is on a face that its discipline is not shot on. */
@@ -31,8 +33,31 @@ export interface GroupListProps {
   faces?: readonly TargetFace[] | undefined
 }
 
-/** The groups as cards for a phone: each a link with its shots, its velocity, what it was shot with and its size. */
-function Cards({ session, stats, display: d, href, setupText, score, waits, faces }: GroupListProps): ReactElement {
+/** At the right of a card: the score of a group large, less so while its cartridge is not confirmed; the size of one without a score. */
+function First({ total, isOpen, size, d }: { total: Score | undefined; isOpen: boolean; size?: string; d: Display }) {
+  const t = useText()
+  const value = total ? scoreTexts(total, d).counted : size
+  if (value === undefined) return null
+  return (
+    <Box flex="none" ta="right">
+      <Text
+        fw={isOpen ? 400 : 700}
+        size={total && !isOpen ? 'xl' : 'md'}
+        lh={1.3}
+        style={{ fontVariantNumeric: 'tabular-nums' }}
+      >
+        {value}
+      </Text>
+      <Text size="xs" c="dimmed" lh={1.3}>
+        {t(total ? 'stat.score' : 'stat.extremeSpread')}
+      </Text>
+    </Box>
+  )
+}
+
+/** The groups as cards for a phone: each a link with its shots, its velocity, what it was shot with, and large its score, else its size. */
+function Cards(props: GroupListProps): ReactElement {
+  const { session, stats, display: d, href, setupText, score, waits, faces } = props
   const t = useText()
   return (
     <Box component="section" aria-label={t('session.groups')}>
@@ -41,6 +66,7 @@ function Cards({ session, stats, display: d, href, setupText, score, waits, face
           const { shotCount = 0, missCount = 0, extremeSpread, measured, velocity } = stats[i] ?? {}
           const fired = countedShots({ shotCount, missCount })
           const total = score(g)
+          const size = extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length)
           const count =
             fired === 0 && velocity ? t('count.velocities', { n: velocity.count }) : t('count.shots', { n: fired })
           return (
@@ -67,9 +93,9 @@ function Cards({ session, stats, display: d, href, setupText, score, waits, face
                     </Text>
                     <Text size="sm" c="dimmed" lh={1.3}>
                       {[
-                        total && `${t('stat.score')} ${scoreTexts(total, d).counted}`,
                         waits(g) && `${t('stat.score')} ${t('score.open')}`,
                         count,
+                        total && size && `${t('stat.extremeSpread')} ${size}`,
                         velocity && shown('velocity', d, velocity.mean),
                       ]
                         .filter(Boolean)
@@ -81,16 +107,7 @@ function Cards({ session, stats, display: d, href, setupText, score, waits, face
                       {setupText(g)}
                     </Text>
                   </Box>
-                  {extremeSpread && (
-                    <Box flex="none" ta="right">
-                      <Text fw={700} lh={1.3} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {shown('length', forSizes(d, measured), extremeSpread.length)}
-                      </Text>
-                      <Text size="xs" c="dimmed" lh={1.3}>
-                        {t('stat.extremeSpread')}
-                      </Text>
-                    </Box>
-                  )}
+                  <First {...{ total, d }} {...(size && { size })} isOpen={props.cartridgeOpen(g)} />
                 </Row>
               </Paper>
             </li>
@@ -103,8 +120,26 @@ function Cards({ session, stats, display: d, href, setupText, score, waits, face
 
 const sizeText = (size: Size | undefined, d: Display) => (size ? shown('length', d, size.length) : '–')
 
+interface ScoreCellProps {
+  total: Score | undefined
+  isOpen: boolean
+  waits: boolean
+  d: Display
+}
+
+/** The score of a group in the table, bold once its cartridge is confirmed, or that it is still open. */
+function ScoreCell({ total, isOpen, waits, d }: ScoreCellProps) {
+  const t = useText()
+  return (
+    <Table.Td style={whole} fw={total && !isOpen ? 700 : undefined}>
+      {(total && scoreTexts(total, d).counted) ?? (waits ? t('score.open') : '–')}
+    </Table.Td>
+  )
+}
+
 /** One row per group, the strings table: shots, sizes and velocities. */
-function Strings({ session, stats, display: d, href, setupText, score, waits }: GroupListProps): ReactElement {
+function Strings(props: GroupListProps): ReactElement {
+  const { session, stats, display: d, href, setupText, score, waits } = props
   const t = useText()
   const scores = session.groups.map(score)
   const hasScore = scores.some(Boolean) || session.groups.some(waits)
@@ -147,11 +182,7 @@ function Strings({ session, stats, display: d, href, setupText, score, waits }: 
                   </Text>
                 </Table.Th>
                 <Table.Td style={whole}>{st ? countedShots(st) : 0}</Table.Td>
-                {hasScore && (
-                  <Table.Td style={whole}>
-                    {(total && scoreTexts(total, d).counted) ?? (waits(g) ? t('score.open') : '–')}
-                  </Table.Td>
-                )}
+                {hasScore && <ScoreCell {...{ total, d }} isOpen={props.cartridgeOpen(g)} waits={waits(g)} />}
                 <Table.Td style={whole}>{sizeText(st?.extremeSpread, sizes)}</Table.Td>
                 <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes)}</Table.Td>
                 <Table.Td style={whole}>{st?.velocity ? shown('velocity', d, st.velocity.mean) : '–'}</Table.Td>

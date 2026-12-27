@@ -9,8 +9,8 @@ import {
 import {
   type DisciplineResult,
   isMeasured,
-  type RingScore,
   type Score,
+  type ShotScore,
   type StageResult,
 } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
@@ -143,13 +143,23 @@ export function resultName(
 }
 
 /** Whether a shot is an inner ten: the best ring of some faces is a 5. */
-export const isX = ({ value, innerTen }: RingScore): boolean => innerTen && value === 10
+export const isX = ({ value, innerTen }: ShotScore): boolean => innerTen && value === 10
 
 /** A shot's score as its discipline counts it, with X for the inner ten and * for the inner ring of a face without a 10, and the tenths beside it where whole rings count. */
-export function ringTexts(shot: RingScore, countsTenths: boolean, d: Display): ReturnType<typeof scoreTexts> {
+export function ringTexts(shot: ShotScore, countsTenths: boolean, d: Display): ReturnType<typeof scoreTexts> {
   const texts = scoreTexts({ rings: shot.value, tenths: shot.decimal, countsTenths }, d)
   const mark = isX(shot) ? '\u00a0X' : '\u00a0*'
   return { ...texts, counted: `${texts.counted}${shot.innerTen ? mark : ''}` }
+}
+
+/** Up to so many shots are written one by one. */
+const mostListed = 10
+
+/** What the shots of a score scored, the highest first, in one line: "10 · 9 · 9" of a few, "14×10 · 18×9 · 6×8 · 1×0" of more; nothing of a single one, which is the score. */
+export function tallyText(shots: readonly ShotScore[], countsTenths: boolean, d: Display): string | undefined {
+  if (shots.length < 2) return undefined
+  if (shots.length <= mostListed) return shots.map((s) => ringTexts(s, countsTenths, d).counted).join(' · ')
+  return [...Map.groupBy(shots, (s) => s.value)].map(([value, of]) => `${of.length}×${scoreText(value, d)}`).join(' · ')
 }
 
 /** The value of `text` typed in `language` with either decimal mark, or undefined when it is empty, no number or ambiguous (`twoReadings`). */
