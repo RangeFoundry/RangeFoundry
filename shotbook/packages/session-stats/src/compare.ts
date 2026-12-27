@@ -54,6 +54,8 @@ export interface Summary {
   velocityMean?: Estimate<'velocity', Tested> | undefined
   velocitySd?: Estimate<'velocity', Scatter> | undefined
   velocityEs?: Estimate<'velocity'> | undefined
+  /** Some of the shots are measured, so the sizes are shown no finer than those. */
+  measured?: boolean | undefined
   /** Included shots of each group the sizes are from. */
   groupSizes?: readonly number[] | undefined
   /** Velocities the velocity values are from. */
@@ -184,6 +186,7 @@ function withoutDistance(groups: readonly GroupStats[]): Pick<Summary, 'noDistan
 export function groupSummary(g: GroupStats): Summary {
   return {
     shotCount: { value: si(g.shotCount) },
+    measured: g.measured,
     groupSizes: [g.shotCount],
     extremeSpread: sizeOf(g.extremeSpread, g.distance),
     meanRadius: sizeOf(g.meanRadius, g.distance),
@@ -200,6 +203,7 @@ export function sessionSummary(s: SessionStats): Summary {
   const distance = s.groups.find((g) => g.extremeSpread?.angle !== undefined)?.distance
   return {
     shotCount: { value: si(s.groups.reduce((a, g) => a + g.shotCount, 0)) },
+    measured: s.groups.some((g) => g.measured),
     groupSizes: p.groupCount > 0 ? p.groupSizes : undefined,
     extremeSpread: sizeOf(p.meanExtremeSpread, distance),
     meanRadius: sizeOf(p.meanRadius, distance),

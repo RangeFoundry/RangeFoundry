@@ -5,7 +5,7 @@ import type { Reading, Shot } from '@rangefoundry/session-model'
 import { bullOf, type RingScore } from '@rangefoundry/session-stats'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { LineIcon } from './EditMode.tsx'
-import { bullName, type Display, ringTexts } from './format.ts'
+import { bullName, type Display, forPlace, ringTexts } from './format.ts'
 import { useText } from './text.ts'
 
 const head = (label: string, q: Quantity, d: Display) => `${label} (${d.units[q].symbol})`
@@ -159,7 +159,8 @@ function InTenths({ scores = [], countsTenths = false }: Pick<ShotTableProps, 's
 function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected: boolean }): ReactElement {
   const { shot: s, index: i, isSelected, display: d, face, scores, onEdit, onDelete, onFlyer, onSelect } = props
   const t = useText()
-  const length = (si: number) => formatQuantity('length', d.units, si, d.language)
+  const { units } = forPlace(d, s)
+  const length = (si: number) => formatQuantity('length', units, si, d.language)
   const bull = face && bullOf(face, s)
   const words = [
     bull && bullName(bull, t),
@@ -174,7 +175,7 @@ function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected
       style={{ cursor: 'pointer', color: s.excluded ? 'var(--mantine-color-dimmed)' : undefined }}
     >
       {/* px: the style props would grow with the text */}
-      <Table.Td pos="relative" style={{ minWidth: 36 }}>
+      <Table.Td pos="relative" style={{ minWidth: 36, paddingRight: 8 }}>
         <b>{i + 1}</b>
         {words.map((w) => (
           <Text key={w} size="xs">
@@ -185,7 +186,7 @@ function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected
         <UnstyledButton pos="absolute" inset={0} aria-label={t('shot.show', { n: i + 1 })} aria-pressed={isSelected} />
       </Table.Td>
       {scores && <ScoreCell {...props} score={scores[i]} />}
-      <Table.Td>{length(s.x)}</Table.Td>
+      <Table.Td style={{ paddingRight: 8 }}>{length(s.x)}</Table.Td>
       <Table.Td>{length(s.y)}</Table.Td>
       <Table.Td
         style={{ minWidth: 44 }}

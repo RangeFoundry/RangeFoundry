@@ -5,7 +5,7 @@ export const velocities: Guide = {
   steps: [
     {
       text: 'Otevřete svou skupinu.',
-      note: 'Ještě žádnou nemáte? Klepněte na {sessions.withoutPhoto} a pak na {session.addGroup}. Na telefonu, kde už střelby jsou, najdete {sessions.withoutPhoto} v nabídce ⋮.',
+      note: 'Ještě žádnou nemáte? Klepněte na {sessions.withoutPhoto}. Na telefonu, kde už střelby jsou, najdete {sessions.withoutPhoto} v nabídce ⋮.',
     },
     {
       text: 'Sjeďte dolů, klepněte na {velocities.title} a pak na {import.action}.',

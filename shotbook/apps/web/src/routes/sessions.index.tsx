@@ -98,8 +98,6 @@ const Cards = memo(function Cards(props: {
   const { file } = useBook()
   const { display } = useSettings()
   const { faces, disciplines, cartridges } = useScoring()
-  // an air gun has none: then no group needs to be asked
-  const hasCartridge = sessions.some((s) => s.groups.some((g) => g.cartridgeId))
   // the same functions while a search is typed, else each card is drawn anew
   const card = useMemo(() => {
     const records = { faces, disciplines, cartridges }
@@ -110,10 +108,10 @@ const Cards = memo(function Cards(props: {
       cartridgeName: (id: string) => findById(cartridges ?? [], id)?.name,
       disciplineName: (id: string) => findById(disciplines ?? [], id)?.name,
       score: (s: Session) => (!faces && s.groups.some((g) => g.faceId) ? null : sessionScore(s, records)),
-      cartridgeOpen: (s: Session) => hasCartridge && s.groups.some((g) => cartridgeOpen(file, s, g, records)),
+      cartridgeOpen: (s: Session) => s.groups.some((g) => cartridgeOpen(file, s, g, records)),
       actions: (s: Session) => parts && parts !== 'failed' && <parts.SessionActions session={s} />,
     }
-  }, [file, display, faces, disciplines, cartridges, hasCartridge, parts])
+  }, [file, display, faces, disciplines, cartridges, parts])
   // each part of the catalogue that loads draws all cards anew: between what the user does, and once for several parts
   const late = useDeferredValue(card)
   return <SessionList sessions={sessions} found={found} months={months} {...late} />
@@ -160,8 +158,9 @@ function List({ parts }: { parts: ListActions }): ReactElement {
   )
 }
 
-/** Makes a session and goes to it. */
+/** Makes a session and goes to its first group. */
 function useNewSession(): () => void {
+  const t = useText()
   const { update } = useBook()
   const navigate = useNavigate()
   // the second tap of a double one comes before the next screen
@@ -169,10 +168,13 @@ function useNewSession(): () => void {
   return () => {
     if (created.current) return
     created.current = true
-    const session = blankSession()
+    const session = blankSession(t('group.defaultName', { n: 1 }))
     update((f) => ({ ...f, sessions: [...f.sessions, session] }))
     // over too when the user goes back before that screen is there
-    void navigate({ to: '/sessions/$sessionId', params: { sessionId: session.id } }).finally(() => {
+    void navigate({
+      to: '/sessions/$sessionId/groups/$groupId',
+      params: { sessionId: session.id, groupId: session.groups[0]?.id ?? '' },
+    }).finally(() => {
       created.current = false
     })
   }

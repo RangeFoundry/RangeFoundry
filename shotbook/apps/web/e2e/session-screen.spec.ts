@@ -21,6 +21,7 @@ import {
   sessionAction,
   sideways,
   start,
+  startAtSession,
   startSession,
 } from './app.ts'
 import { addMarked, pick as pickPhoto, searched } from './photo-screen.ts'
@@ -28,6 +29,7 @@ import { facePhoto } from './photos.ts'
 
 const cards = (page: Page) => page.getByRole('main').getByRole('listitem')
 const groups = (page: Page) => page.getByRole('heading', { name: 'Groups' })
+const firstGroup = (page: Page) => page.getByRole('heading', { name: 'Group 1', level: 1 })
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768
 
 async function openNovember(page: Page): Promise<void> {
@@ -54,7 +56,7 @@ test('on a phone the groups come first, each a card that is a link, with the act
     await page.setViewportSize({ width, height: 760 })
     await page.evaluate(() => window.scrollTo(0, 0))
     const first = page.getByRole('link', {
-      name: /^Group 1 5 shots · 811 m\/s 308 Win\. · 50m Rifle Target · 100 m 12\.08 mm Extreme/,
+      name: /^Group 1 Score 48\s· 5\sshots\s· 811\sm\/s 308\sWin\.\s· 50m Rifle Target\s· 100\sm 12\.08\smm Extreme/,
     })
     await expect(first).toBeInViewport({ ratio: 1 })
     expect((await first.boundingBox())?.width).toBeGreaterThan(width - 50)
@@ -122,7 +124,7 @@ test('a new session left with nothing in it goes without a word, and is there ag
   await start(page)
   await openOldFile(page, fixture)
   await expect(cards(page)).toHaveCount(2)
-  await startSession(page)
+  await startAtSession(page)
   // suggestions are only on offer: they are no change
   await openDetails(page, 'next')
   await expect(page.getByText(/, not set yet/).last()).toBeVisible()
@@ -158,16 +160,17 @@ for (const [what, set] of [
   [
     'a confirmed suggestion',
     async (page: Page) => {
+      await groupAction(page, 'Show session')
       await openDetails(page, 'next')
       await page.getByRole('button', { name: /^Confirm Distance/ }).click()
       await closeDetails(page)
     },
   ],
   [
-    'a group',
+    'a second group',
     async (page: Page) => {
-      await page.getByRole('button', { name: 'Add group' }).click()
-      await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
+      await groupAction(page, 'Add group')
+      await expect(page.getByRole('heading', { name: 'Group 2', level: 1 })).toBeVisible()
     },
   ],
 ] as const)
@@ -201,7 +204,6 @@ test('an empty session of a file stays: nobody knows who set its date', async ({
 test('Undo brings back the only group of a new session that was left at once', async ({ page }) => {
   await start(page)
   await startSession(page)
-  await page.getByRole('button', { name: 'Add group' }).click()
   await groupAction(page, 'Delete group')
   await page.getByRole('dialog', { name: 'Delete this group?' }).getByRole('button', { name: 'Delete' }).click()
   await expect(groups(page)).toBeVisible()
@@ -214,8 +216,7 @@ test('Back to a blank session keeps the Undo of a session just deleted', async (
   await start(page)
   await openOldFile(page, fixture)
   const before = JSON.parse(await saveFile(page)).sessions
-  await startSession(page)
-  await expect(groups(page)).toBeVisible()
+  await startAtSession(page)
   await goTo(page, 'Sessions')
   await expect(cards(page)).toHaveCount(2)
   await sessionAction(page, '14 November 2026, Club range', 'Delete')
@@ -244,48 +245,48 @@ test('Undo delete at the address of the deleted session shows that session again
   await expect(page).toHaveURL(/#\/sessions\/[^/]+$/)
 })
 
-/** Holds the session screen back until the function it gives is called. */
+/** Holds the screen of a group back until the function it gives is called, from before the app loads it ahead. A small file of the same name goes through, as the start needs it. */
 async function holdScreen(page: Page): Promise<() => void> {
   const { promise, resolve } = Promise.withResolvers<undefined>()
-  await page.route(/assets\/sessions\._sessionId\.index-/, async (route) => {
-    await promise
-    await route.continue()
+  await page.route(/assets\/sessions\._sessionId\.groups\._groupId-/, async (route) => {
+    const response = await route.fetch()
+    if ((await response.body()).length > 10_000) await promise
+    await route.fulfill({ response })
   })
   return () => resolve(undefined)
 }
 
-test.describe('while the session screen loads slowly', () => {
+test.describe('while the screen of the group loads slowly', () => {
   // a service worker would answer for it
   test.use({ serviceWorkers: 'block' })
 
   test('a second tap on Start without a photo makes no second one', async ({ page }) => {
+    const goOn = await holdScreen(page)
     await start(page)
     await openOldFile(page, fixture)
-    const goOn = await holdScreen(page)
     await startSession(page)
     await startSession(page)
     goOn()
-    await page.getByRole('button', { name: 'Add group' }).click()
+    await groupAction(page, 'Add group')
     await goTo(page, 'Sessions')
     await expect(cards(page)).toHaveCount(3)
   })
 
   for (const back of ['Back', 'a tap on Sessions'])
     test(`Start without a photo works again after ${back} took the first one back`, async ({ page }) => {
+      const goOn = await holdScreen(page)
       await start(page)
       await openOldFile(page, fixture)
-      // not earlier: the start needs a small file of the same name
-      const goOn = await holdScreen(page)
       await startSession(page)
-      await expect(page).toHaveURL(/#\/sessions\/[^/]+$/)
+      await expect(page).toHaveURL(/\/groups\/[^/]+$/)
       if (back === 'Back') await page.goBack()
       else await goTo(page, 'Sessions')
       await expect(page).toHaveURL(/#\/sessions$/)
       await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
       await startSession(page)
-      await expect(page).toHaveURL(/#\/sessions\/[^/]+$/)
+      await expect(page).toHaveURL(/\/groups\/[^/]+$/)
       goOn()
-      await expect(groups(page)).toBeVisible()
+      await expect(firstGroup(page)).toBeVisible()
     })
 })
 
@@ -294,14 +295,13 @@ test('a double tap makes one session, and a blank one of another file stays out 
 }) => {
   await start(page)
   await page.getByRole('button', { name: 'Start without a photo' }).dblclick()
-  await expect(groups(page)).toBeVisible()
+  await expect(firstGroup(page)).toBeVisible()
   await goTo(page, 'Sessions')
   await expect(page.getByText('Photo of a target')).toBeVisible()
   await openOldFile(page, fixture)
   await expect(cards(page)).toHaveCount(2)
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Session not found', level: 1 })).toBeVisible()
-  await goTo(page, 'Sessions')
+  await expect(page).toHaveURL(/#\/sessions$/)
   await expect(cards(page)).toHaveCount(2)
 })
 
@@ -309,12 +309,11 @@ test('a new session is still there on the way to a photo for it', async ({ page 
   await start(page)
   await openOldFile(page, fixture)
   await startSession(page)
-  await expect(groups(page)).toBeVisible()
+  await expect(firstGroup(page)).toBeVisible()
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('no photo') })
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Session (?!note)/ })).not.toHaveText(/New session/)
   // left from there with nothing in it, it goes too
   await goTo(page, 'Sessions')
   await expect(cards(page)).toHaveCount(2)
@@ -494,7 +493,7 @@ test('on a phone a long note leaves the first group in view, and its row opens i
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height })
-    const group = await page.getByRole('link', { name: /^Group 1 5 shots/ }).boundingBox()
+    const group = await page.getByRole('link', { name: /^Group 1 .*5\sshots/ }).boundingBox()
     const bar = await page.locator('.action-bar').boundingBox()
     expect((group?.y ?? 0) + (group?.height ?? 0), `${width} px`).toBeLessThanOrEqual(bar?.y ?? 0)
     // the label and two lines, not more
@@ -550,13 +549,13 @@ test('on a phone a strip leads from group to group, with the one on the screen i
 
   await goTo(page, 'Sessions')
   await startSession(page)
-  await page.getByRole('button', { name: 'Add group' }).click()
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
   await expect(strip).toHaveCount(0)
   // the way to the actions of the session
   await groupAction(page, 'Show session')
   await expect(groups(page)).toBeVisible()
   await expect(page.getByRole('button', { name: /^Actions: / }).first()).toBeVisible()
+  await fillPlace(page, 'North range')
   await goTo(page, 'Sessions')
   // a card with one group opens it
   await page.getByRole('link', { name: /1 group/ }).click()

@@ -42,7 +42,7 @@ export function GroupNav({ session, groupId }: { session: Session; groupId?: str
           </AnchorLink>
         </li>
         {groups.map((g, i) => {
-          const size = stats[i]?.extremeSpread
+          const { extremeSpread: size, measured } = stats[i] ?? {}
           return (
             <li key={g.id}>
               <AnchorLink
@@ -57,7 +57,7 @@ export function GroupNav({ session, groupId }: { session: Session; groupId?: str
                   </Text>{' '}
                   {size && (
                     <Text span size="xs" c="dimmed">
-                      {shown('length', forSizes(display), size.length)}
+                      {shown('length', forSizes(display, measured), size.length)}
                     </Text>
                   )}
                 </span>

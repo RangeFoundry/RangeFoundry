@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { addGroup, fillPlace, goTo, start, startSession, typeShots } from './app.ts'
+import { fillPlace, goTo, start, startSession, typeShots } from './app.ts'
 import { addMarked, pick, searched } from './photo-screen.ts'
 import { facePhoto } from './photos.ts'
 
@@ -48,7 +48,6 @@ for (const [what, all] of [
 
     await startSession(page)
     await fillPlace(page, 'Blocked')
-    await addGroup(page)
     await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
     await expect(alert(page)).toContainText('Your changes are not saved on this device')
 

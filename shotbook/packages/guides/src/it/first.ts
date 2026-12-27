@@ -57,6 +57,6 @@ export const first: Guide = {
     '**C’è un segno, ma nessun foro.** Scegli {delete}, poi tocca il segno.',
     '**Non è stato trovato nessun bersaglio.** Tocca {setup.face}, scegli il tuo e tocca {scale.fitFace}.',
     '**Il tuo bersaglio non si adatta, o non è nell’elenco.** Usa {scale.twoPoints}: tocca i due estremi di una distanza che conosci, per esempio un bordo del foglio, poi il tuo punto mirato. Scrivi la distanza e tocca {scale.use}.',
-    '**Non hai una foto.** Tocca {sessions.withoutPhoto} e {session.addGroup}, poi il punto di ogni colpo. Sul telefono, se hai già delle sessioni, trovi {sessions.withoutPhoto} nel menu ⋮.',
+    '**Non hai una foto.** Tocca {sessions.withoutPhoto}, poi il punto di ogni colpo. Sul telefono, se hai già delle sessioni, trovi {sessions.withoutPhoto} nel menu ⋮.',
   ],
 }

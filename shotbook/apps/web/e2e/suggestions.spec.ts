@@ -23,7 +23,7 @@ import {
   sessionAction,
   setupRow,
   start,
-  startSession,
+  startAtSession,
   storedText,
   typeShots,
 } from './app.ts'
@@ -261,7 +261,7 @@ test('Use all confirms them together; two groups keep different cartridges, save
 test('a new session gets the last one as suggestions, saves none of them, and its date is today', async ({ page }) => {
   await start(page)
   await openOldFile(page, fixture)
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/)
   await expect(setup(page, 'Distance')).toHaveText(/100 m.*not set yet/)
@@ -447,7 +447,9 @@ test('the shots of a recognised sheet of several bulls lie on it before it is co
   await expect(page.getByText(/Each shot counts from its own bull/)).toHaveCount(0)
 })
 
-test('a score says that its cartridge is not confirmed: on the group, in the list and in Compare', async ({ page }) => {
+test('a score says that its cartridge is not confirmed, wherever it stands, and beside it is the way to choose one', async ({
+  page,
+}) => {
   const shots = [
     { x: 0, y: 0 },
     { x: 0.03, y: 0 },
@@ -458,7 +460,11 @@ test('a score says that its cartridge is not confirmed: on the group, in the lis
   const note = page.getByText('The cartridge is not confirmed.', { exact: true })
   await openValues(page)
   await expect(page.getByText(/^Scored with a hole of 5\.60 mm/)).toBeVisible()
-  await expect(note).toBeVisible()
+  // beside the pinned score, and with all values
+  await expect(note).toHaveCount(2)
+  await groupAction(page, 'Show session')
+  await expect(page.getByText(/^Score(\s|$)/).first()).toBeVisible()
+  await expect(page.getByText('Group 1: The cartridge is not confirmed.')).toBeVisible()
   await goTo(page, 'Sessions')
   await expect(link(page, /14 November 2026/)).toContainText(/Score .*The cartridge is not confirmed\./)
   await page.goto(`./#/compare?pick=${encodeURIComponent('["s/g","s/h"]')}`)
@@ -467,10 +473,11 @@ test('a score says that its cartridge is not confirmed: on the group, in the lis
   await goTo(page, 'Sessions')
   await link(page, /14 November 2026/).click()
   await goToGroup(page)
-  await openSetup(page)
-  await confirm(page, 'Cartridge').click()
-  await closeSetup(page)
+  await page.getByRole('button', { name: 'Choose cartridge' }).click()
+  await page.getByRole('searchbox').fill('308 win')
+  await page.getByRole('searchbox').press('Enter')
   await expect(note).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeFocused()
   await goTo(page, 'Sessions')
   await expect(link(page, /14 November 2026/)).toContainText(/Score/)
   await expect(note).toHaveCount(0)
@@ -479,7 +486,7 @@ test('a score says that its cartridge is not confirmed: on the group, in the lis
 test('after an empty session the values come from the next older one', async ({ page }) => {
   await openSession(page)
   await goTo(page, 'Sessions')
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await expect(suggested(page)).toHaveCount(2)
   await closeDetails(page)
@@ -487,7 +494,7 @@ test('after an empty session the values come from the next older one', async ({ 
   await page.getByRole('textbox', { name: 'Place', exact: true }).fill('North range')
   await closeDetails(page)
   await goTo(page, 'Sessions')
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await expect(setup(page, 'Cartridge')).toHaveText(/223 Rem\..*not set yet/)
   await expect(setup(page, 'Distance')).toHaveText(/25 m.*not set yet/)

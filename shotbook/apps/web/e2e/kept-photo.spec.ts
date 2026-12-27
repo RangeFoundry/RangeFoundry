@@ -202,7 +202,7 @@ test('every shot lies on its hole on a photo taken at an angle; the way of looki
   await expect(shots(page)).toHaveCount(7)
   // a click lands on a whole pixel, which is under 0.5 mm here
   await expect(shots(page).last()).toHaveAccessibleName(
-    /^Shot 7: 0\.[0-4]\d mm (?:right|left), 0\.[0-4]\d mm (?:up|down),/,
+    /^Shot 7: 0\.[0-4] mm (?:right|left), 0\.[0-4] mm (?:high|low),/,
   )
 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
@@ -350,7 +350,7 @@ test('Back to a session left blank keeps the way back of a deleted one, with its
   await shootPhoto(page)
   await goTo(page, 'Sessions')
   await startSession(page)
-  await expect(page.getByRole('button', { name: 'Add group' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
   await goTo(page, 'Sessions')
   await deleteHere(page, 'session')
   await expect(page.getByText('Session deleted.')).toBeVisible()
@@ -457,10 +457,10 @@ test('Undo of the photo takes it back; a second photo is the one kept, and Undo 
   await expect(picture(page)).toHaveCount(0)
   await undo.click()
   await expect.poll(width).toBe(first)
-  await expect(velocities(page)).toContainText('5 · mean')
+  await expect(velocities(page)).toContainText('4 · mean')
 
   await undo.click()
-  await expect(velocities(page)).toContainText('5 · mean')
+  await expect(velocities(page)).toContainText('4 · mean')
   await expect(shots(page)).toHaveCount(5)
   await expect(picture(page)).toHaveCount(0)
   await settled(page)

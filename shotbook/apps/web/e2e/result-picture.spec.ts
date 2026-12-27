@@ -362,7 +362,7 @@ test('in German at 320 px with large text no letter of the buttons is cut off', 
   await page.getByRole('button', { name: /^Aktionen: / }).click()
   await readQuestion(page)
   await page.getByRole('dialog').getByRole('button', { name: de['result.picture'] }).click()
-  const buttons = page.getByRole('dialog').getByRole('button', { name: /^(Bild sichern|Ergebnis teilen)$/ })
+  const buttons = page.getByRole('dialog').getByRole('button', { name: /^(Bild speichern|Ergebnis teilen)$/ })
   await expect(buttons).toHaveCount(2)
   await page.waitForTimeout(500)
   await page.screenshot({ path: info.outputPath('german.png') })

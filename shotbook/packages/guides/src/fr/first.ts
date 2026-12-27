@@ -58,6 +58,6 @@ export const first: Guide = {
     '**Il y a un repère, mais pas d’impact.** Choisissez {delete}, puis touchez le repère.',
     '**Aucune cible n’a été trouvée.** Touchez {setup.face}, choisissez la vôtre et touchez {scale.fitFace}.',
     '**Votre cible ne s’ajuste pas, ou n’est pas dans la liste.** Prenez {scale.twoPoints} : touchez les deux bouts d’une distance que vous connaissez, comme un bord du papier, puis votre point visé. Saisissez la distance et touchez {scale.use}.',
-    '**Vous n’avez pas de photo.** Touchez {sessions.withoutPhoto} et {session.addGroup}, puis l’endroit de chaque coup. Sur un téléphone, si vous avez déjà des séances, vous trouvez {sessions.withoutPhoto} dans le menu ⋮.',
+    '**Vous n’avez pas de photo.** Touchez {sessions.withoutPhoto}, puis l’endroit de chaque coup. Sur un téléphone, si vous avez déjà des séances, vous trouvez {sessions.withoutPhoto} dans le menu ⋮.',
   ],
 }

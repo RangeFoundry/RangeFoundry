@@ -82,7 +82,7 @@ export async function fileAction(page: Page, name: string, list = 'Actions: Sess
   } else await button.click()
 }
 
-/** Starts a session without a photo. */
+/** Starts a session without a photo: its first group opens. */
 export const startSession = (page: Page): Promise<void> => fileAction(page, 'Start without a photo')
 
 /** Opens `path` with the Open file button. */
@@ -190,6 +190,13 @@ export async function groupAction(
   await expect(page.getByRole('heading', { name: / Group /, level: 1 })).toBeVisible()
   await page.getByRole('button', { name: /^Actions: / }).click()
   await page.getByRole('dialog').getByRole('button', { name: action }).click()
+}
+
+/** Starts a session without a photo, and goes from its group to the session. */
+export async function startAtSession(page: Page): Promise<void> {
+  await startSession(page)
+  await groupAction(page, 'Show session')
+  await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible()
 }
 
 export const setupRow = (page: Page): Locator => page.getByRole('button', { name: /^Cartridge, Target face, Distance/ })

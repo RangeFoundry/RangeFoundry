@@ -357,8 +357,8 @@ export const en = {
 
   'place.left': '{length} left',
   'place.right': '{length} right',
-  'place.up': '{length} up',
-  'place.down': '{length} down',
+  'place.up': '{length} high',
+  'place.down': '{length} low',
 
   'shots.title': 'Shots',
   'shots.none': 'No shots yet',
@@ -422,7 +422,7 @@ export const en = {
   'stat.innerTens': { one: '{n} inner ten', other: '{n} inner tens' },
   'stat.innerHits': '{n} in the inner ring (*)',
   'stat.noVelocities': 'No velocities',
-  'stat.range': '{low} to {high}',
+  'stat.range': 'likely {low} to {high}',
   'stat.smallSample': 'Under 5 shots: sizes are rough.',
   'stat.failed': 'A value is far too large to work anything out. Correct or delete it.',
   'stat.readsLow':
@@ -434,6 +434,7 @@ export const en = {
   'stat.coldBore': 'Cold bore, not in the string: {velocities}',
   'score.none': 'No score',
   'score.chooseFace': 'Choose target',
+  'score.chooseCartridge': 'Choose cartridge',
   'score.confirmFace': 'Confirm target',
   'score.setDistance': 'Set distance',
   'score.confirmDistance': 'Confirm {distance}',

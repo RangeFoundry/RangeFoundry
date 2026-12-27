@@ -394,8 +394,14 @@ describe('cartridgeOpen', () => {
     expect(open({ ...group, cartridgeId: 'c' })).toBe(false)
     // a group from a photo leaves it open, and its score rests on the gauge of the event all the same
     expect(open({ ...group, leftOpen: ['cartridgeId'] })).toBe(true)
-    // nothing to confirm: none was used before
+    // none was used before: the hole of the event is the pellet of an air gun
     expect(open(group, session)).toBe(false)
+  })
+
+  it('holds without a cartridge before it where the event of the face is no air gun', () => {
+    const smallbore = { ...group, faceId: 'issf-50m-rifle', distance: mm(50_000) }
+    expect(open(smallbore, session)).toBe(true)
+    expect(open({ ...smallbore, cartridgeId: 'c' }, session)).toBe(false)
   })
 
   it('does not hold where the cartridge changes no hole', () => {

@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import {
-  addGroup,
   closeDetails,
   closeSetup,
   fixture,
@@ -337,7 +336,6 @@ test('a deleted shot comes back with Undo, from the notice and from the buttons'
 test('a typed list of velocities is one step for Undo, with its values in the row', async ({ page }) => {
   await start(page)
   await startSession(page)
-  await addGroup(page)
   const sheet = await openVelocities(page)
   await expect(sheet.getByRole('textbox', { name: 'Velocity (m/s)' })).toHaveCount(0)
   const field = sheet.getByRole('textbox', { name: 'Velocities (m/s)' })
@@ -394,10 +392,10 @@ test('closing the velocities adds what was typed, and asks before it drops a tex
   await page.goBack()
   await expect(sheet).toHaveCount(0)
   await expect(page).toHaveURL(url)
-  await expect(velocitiesRow(page)).toHaveText(/7 · mean/)
+  await expect(velocitiesRow(page)).toHaveText(/6 · mean/)
   // one Undo takes them back, as after the Add button
   await undo(page).click()
-  await expect(velocitiesRow(page)).toHaveText(/5 · mean/)
+  await expect(velocitiesRow(page)).toHaveText(/4 · mean/)
   await expect(undo(page)).toBeDisabled()
 
   await openVelocities(page)
@@ -418,7 +416,7 @@ test('closing the velocities adds what was typed, and asks before it drops a tex
   await page.goBack()
   await question.getByRole('button', { name: 'Discard' }).click()
   await expect(sheet).toHaveCount(0)
-  await expect(velocitiesRow(page)).toHaveText(/5 · mean/)
+  await expect(velocitiesRow(page)).toHaveText(/4 · mean/)
   await openVelocities(page)
   await expect(field).toHaveValue('')
 })
@@ -438,30 +436,30 @@ test('Undo and Redo belong to one group, also after leaving it', async ({ page }
   }
   await type('801 802')
   await goToGroup('Group 2')
-  await holds(5)
+  await holds(4)
   await expect(undo(page)).toBeDisabled()
 
   // the change of the other group came last: undoing the first one would take that back too
   await type('803')
   await goToGroup('Group 1')
-  await holds(7)
+  await holds(6)
   await expect(undo(page)).toBeDisabled()
 
   await goToGroup('Group 2')
   await undo(page).click()
-  await holds(5)
+  await holds(4)
   await expect(undo(page)).toBeDisabled()
   await expect(redo).toBeEnabled()
   await goToGroup('Group 1')
-  await holds(7)
+  await holds(6)
   await expect(redo).toBeDisabled()
   await undo(page).click()
-  await holds(5)
+  await holds(4)
   await goToGroup('Group 2')
   await expect(redo).toBeDisabled()
   await goToGroup('Group 1')
   await redo.click()
-  await holds(7)
+  await holds(6)
   await undo(page).click()
 
   // neither brings a deleted group back
@@ -470,7 +468,7 @@ test('Undo and Redo belong to one group, also after leaving it', async ({ page }
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Group 2' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Group 1' }).first().click()
-  await holds(5)
+  await holds(4)
   await expect(undo(page)).toBeDisabled()
   await expect(redo).toBeDisabled()
 })
@@ -500,7 +498,7 @@ test('one Undo takes back a whole import, and only the import', async ({ page })
   await closeDetails(page)
   await expect(rows(page)).toHaveCount(5)
   await undo(page).click()
-  await expect(velocitiesRow(page)).toHaveText(/5 · mean/)
+  await expect(velocitiesRow(page)).toHaveText(/4 · mean/)
   await expect(undo(page)).toBeDisabled()
 })
 
@@ -518,7 +516,7 @@ test('an import says what it added, with an Undo right there', async ({ page }) 
 test('a tap on a mark opens it only where Move is on; in Add it takes the next hole beside it', async ({ page }) => {
   await openGroup(page)
   await tool(page, 'Add').click()
-  const mark = page.getByRole('button', { name: /^Shot 3: 2\.00 mm right, 3\.00 mm down/ })
+  const mark = page.getByRole('button', { name: /^Shot 3: 2\.00 mm right, 3\.00 mm low/ })
   const [box, area] = [await mark.boundingBox(), await target(page).boundingBox()]
   if (!box || !area) throw new Error('no box')
   const beside = { position: { x: box.x + box.width / 2 - area.x, y: box.y + box.height / 2 + 14 - area.y } }
@@ -613,7 +611,6 @@ test('Undo of a discipline takes its offer with it', async ({ page }) => {
 async function openShared(page: Page, photo: Buffer): Promise<void> {
   await start(page)
   await startSession(page)
-  await addGroup(page)
   // as service-worker.js keeps it
   await page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
@@ -650,7 +647,6 @@ test('after a shared photo the next one is taken or chosen, after Cancel and aft
 test('an empty group asks for a photo under its target, and for no cartridge of its own', async ({ page }) => {
   await start(page)
   await startSession(page)
-  await addGroup(page)
   await expect(page.getByRole('button', { name: 'Choose photo' })).toBeInViewport()
   // the setup above has the only one
   await expect(page.getByRole('button', { name: /^Cartridge/ })).toHaveCount(1)
@@ -679,7 +675,7 @@ test('a sheet of many bulls: a tap zooms to a bull first, sighting shots do not 
   await tool(page, 'Add').click()
   await expect(page.getByRole('button', { name: /^Shot 2 on sighting bull 1: .*, sighter$/ })).toBeAttached()
   await openValues(page)
-  await expect(page.getByText(/1 sighter, not counted$/).first()).toBeVisible()
+  await expect(page.getByText(/1\ssighter, not counted$/).first()).toBeVisible()
 
   // bull 3, on the whole sheet and then 8 mm beside its middle
   const at = async (x: number, y: number) => {
@@ -694,7 +690,7 @@ test('a sheet of many bulls: a tap zooms to a bull first, sighting shots do not 
   await expect(page.getByRole('button', { name: 'Whole target' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Shot 3/ })).toHaveCount(0)
   await at(65.15, 171.45)
-  await expect(page.getByRole('button', { name: /^Shot 3 on bull 3: [78]\.\d\d mm right/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Shot 3 on bull 3: [78]\.\d mm right/ })).toBeVisible()
   await expect(page.getByText('Bull 3 holds 2 shots, but the rules allow 1. The score counts them all.')).toBeVisible()
   await expectAxe(page, 'one bull of a sheet')
   await page.getByRole('button', { name: 'Whole target' }).click()

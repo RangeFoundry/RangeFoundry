@@ -13,7 +13,7 @@ import {
 import { addEnglish, enCompare, type TextKey, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { fixedColumn } from './fixed-column.ts'
-import { type Display, forSizes, shownTo, signed } from './format.ts'
+import { colon, type Display, forSizes, shownTo, signed } from './format.ts'
 import { useText } from './text.ts'
 
 addEnglish(enCompare)
@@ -422,12 +422,18 @@ function SubjectHead({ label, baseline, of }: { label: string; baseline: boolean
 }
 
 /** A sentence under the table that is true of `subjects` alone; nothing where it is of none. */
-const Of = ({ subjects, says }: { subjects: readonly Subject[]; says: string }) =>
+const Of = ({ subjects, says, t }: { subjects: readonly Subject[]; says: string; t: Translate }) =>
   subjects.length > 0 && (
     <Text size="sm" mt="xs">
-      {subjects.map((s) => s.label).join(', ')}: {says}
+      {`${subjects.map((s) => s.label).join(', ')}${colon(t)}${says}`}
     </Text>
   )
+
+/** `d` for the sizes of `subjects` side by side: the difference of two is no finer than the coarser one. */
+export const forCompared = (d: Display, subjects: readonly Subject[]): Display => {
+  const measured = subjects.some((s) => s.summary.measured)
+  return forSizes(d, measured)
+}
 
 /** The switch that leaves out the rows without a difference. */
 function OnlyDifferences(props: { checked: boolean; onChange: (checked: boolean) => void }): ReactElement {
@@ -453,6 +459,7 @@ export function CompareGrid(props: CompareGridProps): ReactElement {
   const { all, inTenths } = rowsOf(subjects)
   const rows = differencesOnly ? onlyDifferences(all) : all
   const [a, b] = subjects
+  const d = forCompared(display, subjects)
   return (
     <div>
       <Verdict rows={all} subjects={subjects} strays={strays} />
@@ -493,13 +500,13 @@ export function CompareGrid(props: CompareGridProps): ReactElement {
           </Table.Thead>
           <Table.Tbody>
             {rows.map((row) => (
-              <MetricRow key={row.metric} {...{ row, subjects, inTenths }} d={forSizes(display)} />
+              <MetricRow key={row.metric} {...{ row, subjects, inTenths }} d={d} />
             ))}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      <Of subjects={subjects.filter((s) => s.cartridgeOpen)} says={t('score.cartridgeOpen')} />
-      <Of subjects={subjects.filter((s) => s.summary.mixedCartridges)} says={t('stat.mixedCartridges')} />
+      <Of subjects={subjects.filter((s) => s.cartridgeOpen)} says={t('score.cartridgeOpen')} t={t} />
+      <Of subjects={subjects.filter((s) => s.summary.mixedCartridges)} says={t('stat.mixedCartridges')} t={t} />
       {!onPaper && <OnlyDifferences checked={differencesOnly} onChange={setDifferencesOnly} />}
       <details open={onPaper}>
         <summary style={{ padding: '12px 0', cursor: 'pointer' }}>{t('compare.how')}</summary>

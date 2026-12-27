@@ -25,7 +25,7 @@ export const de: Texts = {
   'loading.failed': 'Nicht geladen',
   'catalogue.notLoaded': 'Der Katalog konnte nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   reload: 'Neu laden',
-  save: 'Sichern',
+  save: 'Speichern',
   undo: 'Rückgängig',
   redo: 'Wiederholen',
   undone: 'Rückgängig gemacht.',
@@ -52,35 +52,35 @@ export const de: Texts = {
   'nav.settings': 'Einstellungen',
   'nav.guide': 'Hilfe',
 
-  'save.notSaved': 'Nicht gesichert',
-  'save.toFile': 'In Datei sichern',
-  'save.saving': 'Wird gesichert…',
-  'save.saved': 'Gesichert',
-  'save.onDevice': 'Gesichert auf diesem Gerät',
+  'save.notSaved': 'Nicht gespeichert',
+  'save.toFile': 'In Datei speichern',
+  'save.saving': 'Wird gespeichert…',
+  'save.saved': 'Gespeichert',
+  'save.onDevice': 'Gespeichert auf diesem Gerät',
   'save.where':
     'Die App speichert deine Sitzungen in diesem Browser. Es gibt kein Konto, und deine Sitzungen werden nicht hochgeladen.',
-  'save.lastStored': 'Hier zuletzt gesichert: {time}',
+  'save.lastStored': 'Hier zuletzt gespeichert: {time}',
   'save.noBackup':
-    'Nicht in einer Datei gesichert, seit du die App geöffnet hast. Mit den Browserdaten werden auch deine Sitzungen gelöscht.',
+    'Nicht in einer Datei gespeichert, seit du die App geöffnet hast. Mit den Browserdaten werden auch deine Sitzungen gelöscht.',
   'save.changedSince': 'Geändert seit {file}',
-  'save.savedTo': 'Gesichert in {file}',
+  'save.savedTo': 'Gespeichert in {file}',
   'save.downloaded': 'Download gestartet',
   'save.downloaded.check': 'Prüfe, ob die Datei angekommen ist: Die App sieht deine Downloads nicht.',
   'save.changedElsewhere.title': 'Die Sitzungen wurden in einem anderen Tab geändert',
   'save.changedElsewhere':
-    'Dieser Tab speichert nichts mehr, damit er nichts überschreibt. „In Datei sichern“ behält, was dieser Tab zeigt. „Neu laden“ zeigt den gespeicherten Stand. Beide werden nicht zusammengeführt: Wenn du die Datei später öffnest, ersetzt sie die Sitzungen auf diesem Gerät; eine Datei mit nur einer Sitzung kommt zu ihnen hinzu.',
-  'save.notStored.title': 'Deine Änderungen sind nicht auf diesem Gerät gesichert',
+    'Dieser Tab speichert nichts mehr, damit er nichts überschreibt. „In Datei speichern“ behält, was dieser Tab zeigt. „Neu laden“ zeigt den gespeicherten Stand. Beide werden nicht zusammengeführt: Wenn du die Datei später öffnest, ersetzt sie die Sitzungen auf diesem Gerät; eine Datei mit nur einer Sitzung kommt zu ihnen hinzu.',
+  'save.notStored.title': 'Deine Änderungen sind nicht auf diesem Gerät gespeichert',
   'save.slow':
-    'Der Browser hat die letzten Änderungen noch nicht gespeichert. Sichere sie in einer Datei, bevor du die App schließt.',
+    'Der Browser hat die letzten Änderungen noch nicht gespeichert. Speichere sie in einer Datei, bevor du die App schließt.',
   'save.invalid': 'Die Sitzungen können so nicht gespeichert werden: {problems}',
-  'save.full': 'Der Speicher für diese App ist voll. Sichere deine Sitzungen in einer Datei.',
+  'save.full': 'Der Speicher für diese App ist voll. Speichere deine Sitzungen in einer Datei.',
   'save.blocked':
-    'Dieser Browser behält für diese Seite keine Daten (privates Fenster oder blockierte Websitedaten). Sichere deine Sitzungen in einer Datei.',
-  'save.failed': 'Der Browser hat sie nicht gespeichert. Sichere deine Sitzungen in einer Datei. ({error})',
+    'Dieser Browser behält für diese Seite keine Daten (privates Fenster oder blockierte Websitedaten). Speichere deine Sitzungen in einer Datei.',
+  'save.failed': 'Der Browser hat sie nicht gespeichert. Speichere deine Sitzungen in einer Datei. ({error})',
   'save.unreadable': 'Die früher gespeicherten Sitzungen konnten nicht gelesen werden.',
   'save.reload.title': 'Sitzungen neu laden?',
   'save.reload':
-    'Dieser Tab zeigt dann den gespeicherten Stand. Was nur dieser Tab zeigt, geht verloren, auch ganze Sitzungen, wenn du es nicht in einer Datei gesichert hast.',
+    'Dieser Tab zeigt dann den gespeicherten Stand. Was nur dieser Tab zeigt, geht verloren, auch ganze Sitzungen, wenn du es nicht in einer Datei gespeichert hast.',
 
   'old.title': 'Einige Angaben fallen weg',
   'old.shotVelocities':
@@ -89,13 +89,13 @@ export const de: Texts = {
 
   'reader.title': 'Ein Teil der App wurde nicht geladen',
   'reader.missing':
-    'Der Teil, der Sitzungen liest und sichert, fehlt, wahrscheinlich weil die Verbindung abgebrochen ist. Bis er geladen ist, wird auf diesem Gerät nichts gesichert. Bei deiner nächsten Änderung versucht es die App noch einmal; hilft das nicht, lade sie neu.',
+    'Der Teil, der Sitzungen liest und speichert, fehlt, wahrscheinlich weil die Verbindung abgebrochen ist. Bis er geladen ist, wird auf diesem Gerät nichts gespeichert. Bei deiner nächsten Änderung versucht es die App noch einmal; hilft das nicht, lade sie neu.',
   'reader.stored':
-    'Der Teil, der Sitzungen liest und sichert, fehlt, wahrscheinlich weil die Verbindung abgebrochen ist. Die Sitzungen auf diesem Gerät sind noch da und erscheinen, sobald er geladen ist. Bei deiner nächsten Änderung versucht es die App noch einmal; hilft das nicht, lade sie neu.',
+    'Der Teil, der Sitzungen liest und speichert, fehlt, wahrscheinlich weil die Verbindung abgebrochen ist. Die Sitzungen auf diesem Gerät sind noch da und erscheinen, sobald er geladen ist. Bei deiner nächsten Änderung versucht es die App noch einmal; hilft das nicht, lade sie neu.',
   'stored.title': 'Die Sitzungen auf diesem Gerät konnten nicht gelesen werden',
   'stored.reload':
-    'Lade die App neu, um es noch einmal zu versuchen. Bis dahin wird auf diesem Gerät nichts gesichert.',
-  'stored.openOrFresh': 'Auf diesem Gerät wird nichts gesichert, bis du eine Datei öffnest oder neu anfängst.',
+    'Lade die App neu, um es noch einmal zu versuchen. Bis dahin wird auf diesem Gerät nichts gespeichert.',
+  'stored.openOrFresh': 'Auf diesem Gerät wird nichts gespeichert, bis du eine Datei öffnest oder neu anfängst.',
   'stored.download': 'Gespeicherte Kopie herunterladen',
   'stored.openOther': 'Andere Datei öffnen',
   'stored.startFresh': 'Neu anfangen',
@@ -111,14 +111,14 @@ export const de: Texts = {
     'Die gespeicherte Kopie und die Sitzungen, die du seitdem angelegt hast, werden von diesem Gerät gelöscht. Lade die Kopie vorher herunter, wenn du sie noch brauchen könntest.',
 
   'file.open': 'Datei öffnen',
-  'file.save': 'Datei sichern',
-  'file.csv': 'Schüsse als CSV sichern',
+  'file.save': 'Datei speichern',
+  'file.csv': 'Schüsse als CSV speichern',
   'file.kind': 'Shotbook-Datei',
   'file.replace.title': 'Sitzungen auf diesem Gerät ersetzen?',
   'file.replace':
-    'Beim Öffnen einer Datei werden sie von diesem Gerät gelöscht. Was du nicht in einer Datei gesichert hast, geht verloren.',
+    'Beim Öffnen einer Datei werden sie von diesem Gerät gelöscht. Was du nicht in einer Datei gespeichert hast, geht verloren.',
   'file.replace.action': 'Öffnen und ersetzen',
-  'file.saveFirst': 'Zuerst sichern',
+  'file.saveFirst': 'Zuerst speichern',
   'file.same.title': 'Diese Sitzung ist schon auf diesem Gerät',
   'file.same':
     'Die Datei enthält „{session}“. Auf diesem Gerät ist es „{here}“. Beide behalten, oder die Sitzung hier durch die aus der Datei ersetzen?',
@@ -129,7 +129,7 @@ export const de: Texts = {
   'file.added': 'Sitzung aus der Datei hinzugefügt.',
   'file.replaced': 'Sitzung durch die aus der Datei ersetzt.',
   'file.notOpened': 'Die Datei wurde nicht geöffnet: {problems}',
-  'file.notSaved': 'Die Datei wurde nicht gesichert: {problems}',
+  'file.notSaved': 'Die Datei wurde nicht gespeichert: {problems}',
   'file.tooLarge': 'die Datei ist {mb} MB groß. Die App nimmt höchstens {limit} MB.',
   'file.notShotbook': 'keine Shotbook-Datei oder eine beschädigte. Shotbook-Dateien enden auf .shotbook.json.',
   'file.badVersion': 'die Datei sagt nicht, welche Version sie hat. Sie kann beschädigt sein.',
@@ -151,12 +151,12 @@ export const de: Texts = {
   'install.open': 'Schalte „Als Web-App öffnen“ ein, wenn es da steht, und tippe auf „Hinzufügen“.',
   'install.move.title': 'Deine Sitzungen mitnehmen',
   'install.move':
-    'Die App auf dem Home-Bildschirm hat eigene Sitzungen. Sichere diese hier in einer Datei und öffne die Datei dort.',
+    'Die App auf dem Home-Bildschirm hat eigene Sitzungen. Speichere diese hier in einer Datei und öffne die Datei dort.',
   'install.safari': 'Safari kann die Sitzungen hier löschen, wenn du Shotbook eine Woche nicht besuchst.',
   'install.carryOver.label': 'Sitzungen aus dem Browser',
   'install.carryOver.title': 'Shotbook schon in Safari benutzt? Deine Sitzungen sind noch dort.',
   'install.carryOver':
-    'Öffne Shotbook in Safari und tippe auf „Datei sichern“ (auf dem iPhone unter ⋮). Komm dann zurück, tippe hier auf „Datei öffnen“ und wähle diese Datei. Mach es bald: Safari kann sie löschen, wenn du Shotbook dort eine Woche nicht besuchst.',
+    'Öffne Shotbook in Safari und tippe auf „Datei speichern“ (auf dem iPhone unter ⋮). Komm dann zurück, tippe hier auf „Datei öffnen“ und wähle diese Datei. Mach es bald: Safari kann sie löschen, wenn du Shotbook dort eine Woche nicht besuchst.',
 
   'sessions.new': 'Neue Sitzung',
   'sessions.photo': 'Foto einer Scheibe',
@@ -218,14 +218,14 @@ export const de: Texts = {
   'session.noGroups': 'Noch keine Gruppen. Lege eine an, um Schüsse einzutragen.',
   'session.allVelocities': 'Alle Geschwindigkeiten',
   'session.actions': 'Aktionen: {session}',
-  'session.saveFile': 'Als Datei sichern',
+  'session.saveFile': 'Als Datei speichern',
   'session.duplicate': 'Duplizieren',
   'session.duplicated': 'Sitzung dupliziert.',
   'session.copy': 'Kopie',
   'session.deleted': 'Sitzung gelöscht.',
   'session.delete.title': 'Diese Sitzung löschen?',
   'session.delete.text':
-    'Ihre Gruppen, Schüsse und Fotos werden von diesem Gerät gelöscht. Eine gesicherte Datei behält die Gruppen und Schüsse.',
+    'Ihre Gruppen, Schüsse und Fotos werden von diesem Gerät gelöscht. Eine gespeicherte Datei behält die Gruppen und Schüsse.',
 
   'field.number': 'Gib eine Zahl ein.',
   'field.positive': 'Gib eine Zahl über 0 ein.',
@@ -301,7 +301,7 @@ export const de: Texts = {
   'group.discard': 'Was du dafür eingegeben hast, geht verloren.',
   'group.leave': 'Diese Gruppe ist noch nicht gespeichert.',
   'group.rename': 'Gruppe umbenennen',
-  'group.details.saved': 'Wird beim Tippen gesichert.',
+  'group.details.saved': 'Wird beim Tippen gespeichert.',
   'group.name': 'Name',
   'group.title': 'Gruppe',
   'group.size': 'Gruppengröße',
@@ -319,12 +319,12 @@ export const de: Texts = {
   'print.photo': 'Auch dein Foto mit den Markierungen',
   'result.show': 'Auf dem Bild zeigen',
   'result.share': 'Ergebnis teilen',
-  'result.save': 'Bild sichern',
+  'result.save': 'Bild speichern',
   'result.private':
     'Auf diesem Gerät gemacht; Shotbook lädt nichts hoch. Ort und Notiz zur Sitzung sind nicht im Bild.',
   'result.ownBull': 'Jeder Schuss ist von seinem Spiegel aus gemessen.',
   'result.failed': 'Das Bild konnte nicht gemacht werden. Schließe das Fenster und versuche es noch einmal.',
-  'result.notShared': 'Teilen geht hier nicht. Sichere stattdessen das Bild.',
+  'result.notShared': 'Teilen geht hier nicht. Speichere stattdessen das Bild.',
 
   'entry.photo': 'Foto',
   'entry.photoNotLoaded':
@@ -458,7 +458,7 @@ export const de: Texts = {
   'stat.innerTens': { one: '{n} Innenzehner', other: '{n} Innenzehner' },
   'stat.innerHits': '{n} im Innenring (*)',
   'stat.noVelocities': 'Keine Geschwindigkeiten',
-  'stat.range': '{low} bis {high}',
+  'stat.range': 'wahrscheinlich {low} bis {high}',
   'stat.smallSample': 'Unter 5 Schüssen: Die Größen sind ungenau.',
   'stat.failed': 'Ein Wert ist viel zu groß, um etwas zu berechnen. Berichtige oder lösche ihn.',
   'stat.readsLow':
@@ -470,6 +470,7 @@ export const de: Texts = {
   'stat.coldBore': 'Kaltschuss, nicht in der Serie: {velocities}',
   'score.none': 'Keine Ringe',
   'score.chooseFace': 'Scheibe wählen',
+  'score.chooseCartridge': 'Patrone wählen',
   'score.confirmFace': 'Scheibe bestätigen',
   'score.setDistance': 'Entfernung angeben',
   'score.confirmDistance': '{distance} bestätigen',
@@ -630,7 +631,7 @@ export const de: Texts = {
   'face.edit.note':
     'Gruppen, die du schon auf diese Scheibe geschossen hast, behalten die alten Ringe. Soll eine mit den neuen zählen, wähle die Scheibe dort noch einmal.',
   'face.kept':
-    'Diese Scheibe hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du sicherst.',
+    'Diese Scheibe hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',
   'face.delete.title': 'Diese Scheibe löschen?',
   'face.delete.text':
     'Du kannst sie dann nicht mehr wählen. Gruppen auf dieser Scheibe behalten ihre Ringe und ihr Ergebnis.',
@@ -657,9 +658,9 @@ export const de: Texts = {
   'face.blackWide': 'Mehr als doppelt so groß wie Ring {ring}. Bitte prüfen.',
   'face.ringInRow': 'Ring in Zeile {n}',
   'face.discard.title': 'Änderungen verwerfen?',
-  'face.discard': 'Diese Scheibe ist noch nicht gesichert.',
+  'face.discard': 'Diese Scheibe ist noch nicht gespeichert.',
   'face.noRings': 'Trage mindestens einen Ring ein.',
-  'face.save': 'Scheibe sichern',
+  'face.save': 'Scheibe speichern',
   'face.disciplines': 'Disziplinen auf dieser Scheibe',
   'face.noDisciplines': 'Keine Disziplin im Katalog wird auf diese Scheibe geschossen.',
   'face.notTrueSize': 'Nicht in wahrer Größe: Diese Seite ist keine Scheibe zum Schießen.',
@@ -780,7 +781,7 @@ export const de: Texts = {
   'settings.deletePhotos.text': 'Sie werden endgültig von diesem Gerät gelöscht. Die Schüsse bleiben.',
   'settings.photosNotDeleted':
     'Die Fotos wurden nicht gelöscht. Versuche es noch einmal oder lösche die Daten dieser Website im Browser.',
-  'settings.privacy': 'Deine Sitzungen bleiben auf diesem Gerät, bis du sie in einer Datei sicherst.',
+  'settings.privacy': 'Deine Sitzungen bleiben auf diesem Gerät, bis du sie in einer Datei speicherst.',
   'settings.licence':
     'Shotbook by RangeFoundry. Copyright: die Mitwirkenden von RangeFoundry. Lizenz: AGPL-3.0-or-later.',
   'licences.title': 'Alle Lizenzen',

@@ -5,7 +5,7 @@ export const velocities: Guide = {
   steps: [
     {
       text: 'Öffne deine Gruppe.',
-      note: 'Noch keine da? Tippe auf {sessions.withoutPhoto}, dann auf {session.addGroup}. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
+      note: 'Noch keine da? Tippe auf {sessions.withoutPhoto}. Hast du auf dem Telefon schon Sitzungen, findest du {sessions.withoutPhoto} im Menü ⋮.',
     },
     {
       text: 'Scroll nach unten, tippe auf {velocities.title} und dann auf {import.action}.',

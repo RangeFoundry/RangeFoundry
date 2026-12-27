@@ -106,7 +106,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     await openTarget(page)
     await chooseTool(page, 'Delete')
     await expect(target(page)).toHaveAccessibleName(/^Target: tap a shot to delete it/)
-    const third = page.getByRole('button', { name: /^Shot 3: 2\.00 mm right, 3\.00 mm down/ })
+    const third = page.getByRole('button', { name: /^Shot 3: 2\.00 mm right, 3\.00 mm low/ })
     await tap(page, await middle(third))
     await expect(rows(page)).toHaveCount(4)
     await expect(third).toHaveCount(0)
@@ -188,6 +188,8 @@ test('the target moves a shot by drag and adds one by tap', async ({ page }, inf
   await expect(third).toHaveAttribute('aria-label', before ?? '')
 
   await chooseTool(page, 'Add')
+  // Chromium drops a tap that comes sooner after a quick drag, as if it stopped a scroll
+  await page.waitForTimeout(600)
   await tap(page, await within(target(page), { x: 0.2, y: 0.2 }))
   await expect(rows(page)).toHaveCount(6)
   await press(page, 'Undo')

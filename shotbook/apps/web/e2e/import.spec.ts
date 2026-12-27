@@ -1,12 +1,11 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { addGroup, fixture, goTo, openOldFile, openVelocities, saveFile, start, startSession } from './app.ts'
+import { fixture, goTo, openOldFile, openVelocities, saveFile, start, startSession } from './app.ts'
 
 /** Opens Import in a new group; the sheet. */
 async function openImport(page: Page) {
   await start(page)
   await startSession(page)
-  await addGroup(page)
   await (await openVelocities(page)).getByRole('button', { name: 'Import' }).click()
   return page.getByRole('dialog', { name: 'Import velocities' })
 }

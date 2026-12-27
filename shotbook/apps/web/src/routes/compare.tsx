@@ -1,7 +1,7 @@
 import { ActionIcon, Box, Button, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
-import { CompareGrid, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
+import { CompareGrid, colon, forCompared, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
 import {
   type CompareItem,
   type CompareKind,
@@ -32,7 +32,7 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
     <SimpleGrid component="ul" cols={{ base: 1, sm: 2 }} spacing={4} p={0} m={0} style={{ listStyle: 'none' }}>
       {chosen.map((item, i) => {
         const { name, where } = itemText(item, t)
-        const label = `${letters[i]}: ${name}`
+        const label = `${letters[i]}${colon(t)}${name}`
         return (
           <Paper key={item.id} component="li" withBorder radius="md" pl="sm" className="compare-pick">
             <SubjectMark index={i} />
@@ -73,7 +73,12 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
       <Title order={2} size="h4" mb="xs">
         {t('compare.aboutCentre')}
       </Title>
-      <TargetView label={t('compare.target')} display={display} overlays={overlays} angleAt={distance} />
+      <TargetView
+        label={t('compare.target')}
+        display={forCompared(display, subjects)}
+        overlays={overlays}
+        angleAt={distance}
+      />
     </>
   )
   return (
@@ -126,20 +131,19 @@ function Pairs({ pairs, onPick }: { pairs: readonly Pair[]; onPick: (ids: string
             {items.map((item, i) => {
               const { name } = itemText(item, t)
               const [day, title] = [itemDay(item, t), shownName(item.session)]
-              const more = [item.group && title, item.session.place].filter(Boolean)
+              const more = [!isOneSession && name !== day && day, item.group && title, item.session.place]
               return (
                 <span key={item.id} className="compare-pair-side">
                   <SubjectMark index={i} />
-                  <Text component="span" truncate lh={1.3} fw={700}>
-                    {`${letters[i]}: ${name}`}
-                  </Text>
-                  {/* the day tells the two apart, so it is never cut; what follows gives way first. The spaces are for who hears or copies the line */}{' '}
-                  {!isOneSession && name !== day && <span className="compare-pair-day">· {day}</span>}{' '}
-                  {more.length > 0 && (
-                    <Text component="span" truncate lh={1.3} className="compare-pair-more">
-                      · {more.join(' · ')}
+                  <span>
+                    <Text component="span" lineClamp={2} lh={1.3} fw={700}>
+                      {`${letters[i]}${colon(t)}${name}`}
                     </Text>
-                  )}
+                    {/* the day tells the two apart, so it stands first, and a long name cuts none of it */}
+                    <Text component="span" lineClamp={2} lh={1.3}>
+                      {more.filter(Boolean).join(', ')}
+                    </Text>
+                  </span>
                 </span>
               )
             })}

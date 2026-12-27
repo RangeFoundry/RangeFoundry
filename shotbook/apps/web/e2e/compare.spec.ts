@@ -16,10 +16,12 @@ import {
 } from './app.ts'
 
 const day = (i: number) => new Date(Date.UTC(2026, 11, 6 - 7 * i)).toISOString().slice(0, 10)
+/** On the steps of typed places: others are taken for measured ones, whose sizes are shown coarser. */
+const onStep = (m: number) => Math.round(m * 1e6) / 1e6
 const shots = (size: number, seed: number) =>
   Array.from({ length: 5 }, (_, i) => ({
-    x: size * Math.cos(seed + i * 2.4),
-    y: size * Math.sin(seed + i * 1.7),
+    x: onStep(size * Math.cos(seed + i * 2.4)),
+    y: onStep(size * Math.sin(seed + i * 1.7)),
   }))
 const velocities = (seed: number) => Array.from({ length: 5 }, (_, i) => ({ velocity: 800 + ((seed + i * 7) % 12) }))
 
@@ -237,7 +239,7 @@ test('the first screen offers pairs, and one tap compares them', async ({ page }
   await expect(pairs).toHaveCount(3)
   for (const pair of await pairs.all()) await expect(pair).toBeInViewport({ ratio: 1 })
   const first = pairs.filter({ hasText: 'Same cartridge, target face and distance' })
-  await expect(first).toContainText(/A: Group 3 · 29 November 2026.*B: Group 3 · 6 December 2026/)
+  await expect(first).toContainText(/A: Group 3\s*29 November 2026.*B: Group 3\s*6 December 2026/)
   await first.click()
   await expect(page.getByRole('button', { name: 'Remove A: Group 3' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'B − A' })).toBeInViewport()
@@ -249,7 +251,7 @@ test('at 320 px a long name leaves the date of a pair in view', async ({ page },
   test.skip(info.project.name !== 'phone', 'the width is set here')
   const group = {
     id: 'g',
-    name: 'A long name of a group with a new load',
+    name: 'The longest name a group can have, with a new load, another scope and the wind from the left side now',
     cartridgeId: '308-win',
     faceId: 'issf-50m-rifle',
     distance: 100,
@@ -264,10 +266,14 @@ test('at 320 px a long name leaves the date of a pair in view', async ({ page },
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto(address())
   const pair = page.getByRole('region', { name: 'Compare right away' }).getByRole('button')
-  const edge = await pair.boundingBox()
   for (const date of ['29 November 2026', '6 December 2026']) {
-    const box = await pair.getByText(date).boundingBox()
-    expect((box?.x ?? 999) + (box?.width ?? 0)).toBeLessThan((edge?.x ?? 0) + (edge?.width ?? 0))
+    const below = await pair.getByText(date).evaluate((e, words) => {
+      const part = [...e.childNodes].find((node) => node.textContent?.includes(words))
+      const range = document.createRange()
+      if (part) range.selectNode(part)
+      return range.getBoundingClientRect().bottom - e.getBoundingClientRect().bottom
+    }, date)
+    expect(below).toBeLessThanOrEqual(1)
   }
 })
 

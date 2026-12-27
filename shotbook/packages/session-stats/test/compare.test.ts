@@ -99,17 +99,37 @@ const smallest = (...groups: Group[]) => smallestOf(groups.map((g) => groupStats
 
 describe('the smallest group of a session', () => {
   it('is the one with the smallest size where all have one distance', () => {
-    expect(smallest(crossAt(20, 100), crossAt(5, 100))).toEqual({ length: expect.closeTo(0.01, 9) })
+    expect(smallest(crossAt(20, 100), crossAt(5, 100))).toMatchObject({
+      by: 'length',
+      group: { extremeSpread: { length: expect.closeTo(0.01, 9) } },
+    })
   })
 
   it('goes by the angle between distances: 10 mm at 25 m is larger than 20 mm at 100 m', () => {
-    expect(smallest(crossAt(5, 25), crossAt(10, 100))).toEqual({ angle: expect.closeTo(0.0002, 9) })
+    expect(smallest(crossAt(5, 25), crossAt(10, 100))).toMatchObject({
+      by: 'angle',
+      group: { extremeSpread: { angle: expect.closeTo(0.0002, 9) } },
+    })
   })
 
   it('leaves out a group without a distance as soon as another has one', () => {
-    expect(smallest(crossAt(2), crossAt(20, 100), crossAt(10, 100))).toEqual({ length: expect.closeTo(0.02, 9) })
-    expect(smallest(crossAt(2), crossAt(20))).toEqual({ length: expect.closeTo(0.004, 9) })
+    expect(smallest(crossAt(2), crossAt(20, 100), crossAt(10, 100))).toMatchObject({
+      by: 'length',
+      group: { extremeSpread: { length: expect.closeTo(0.02, 9) } },
+    })
+    expect(smallest(crossAt(2), crossAt(20))).toMatchObject({
+      by: 'length',
+      group: { extremeSpread: { length: expect.closeTo(0.004, 9) } },
+    })
     expect(smallest()).toBeUndefined()
+  })
+
+  it('is one of under 5 shots only where all are', () => {
+    const three = (r: number) => ({ ...crossAt(r, 100), shots: crossAt(r, 100).shots.slice(0, 3) })
+    expect(smallest(three(2), crossAt(20, 100))).toMatchObject({ group: { shotCount: 5 } })
+    expect(smallest(three(5), three(2))).toMatchObject({
+      group: { shotCount: 3, extremeSpread: { length: expect.closeTo(0.004, 9) } },
+    })
   })
 })
 
@@ -407,6 +427,7 @@ describe('sessionSummary', () => {
   it('has no size or velocity for an empty session', () => {
     expect(sessionSummary(sessionStats(session('e', [])))).toEqual({
       shotCount: { value: 0 },
+      measured: false,
       extremeSpread: undefined,
       meanRadius: undefined,
       cep: undefined,

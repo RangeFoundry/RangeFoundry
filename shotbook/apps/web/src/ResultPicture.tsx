@@ -84,7 +84,7 @@ const textsOf = (all: readonly (string | false | undefined)[]) => all.filter((te
 function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords['values'] {
   const { stats, score, countsTenths } = props
   const t = useText()
-  const display = forSizes(useSettings().display)
+  const display = forSizes(useSettings().display, stats.measured)
   const values = [{ label: t('stat.shots'), value: `${stats.shotCount}`, subs: [] as string[] }]
   if (on.includes('score') && score && !('issue' in score)) {
     const { counted, tenths, inner } = scoreWords(score, countsTenths, display, t)

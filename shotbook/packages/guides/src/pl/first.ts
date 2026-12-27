@@ -57,6 +57,6 @@ export const first: Guide = {
     '**Jest znak, ale nie ma przestrzeliny.** Wybierz {delete}, a potem stuknij znak.',
     '**Nie znaleziono tarczy.** Stuknij {setup.face}, wybierz swoją i stuknij {scale.fitFace}.',
     '**Twoja tarcza nie pasuje albo nie ma jej na liście.** Użyj {scale.twoPoints}: stuknij oba końce odległości, którą znasz, na przykład krawędzi papieru, a potem swój punkt celowania. Wpisz odległość i stuknij {scale.use}.',
-    '**Nie masz zdjęcia.** Stuknij {sessions.withoutPhoto} i {session.addGroup}, a potem miejsce każdego strzału. Jeśli masz już treningi, w telefonie znajdziesz {sessions.withoutPhoto} w menu ⋮.',
+    '**Nie masz zdjęcia.** Stuknij {sessions.withoutPhoto}, a potem miejsce każdego strzału. Jeśli masz już treningi, w telefonie znajdziesz {sessions.withoutPhoto} w menu ⋮.',
   ],
 }

@@ -235,8 +235,21 @@ html {
   text-align: start;
 }
 
-.stats-strip-cells > * > :has(.mantine-Button-root) {
+.stats-strip-cells > * > :has(.mantine-Button-root),
+.stats-strip-note {
   position: relative;
+}
+
+/* what the score lacks, on a line under it */
+.stats-strip-note {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.375rem;
+  align-items: baseline;
+}
+
+.stats-strip-note .mantine-Button-label {
+  font-size: var(--mantine-font-size-xs);
 }
 
 .stats-strip .mantine-Button-root::after {
@@ -817,9 +830,11 @@ html {
   }
 }
 
-/* large text makes the table wider than a phone, and it scrolls sideways by itself; long German heads take less of that */
-.shot-table th {
-  hyphens: auto;
+/* large text makes the table wider than a phone, and it scrolls sideways by itself; long heads broken in two take less of that, and fit a narrow one */
+@container (max-width: 21rem) {
+  .shot-table :is(th, td:first-child) {
+    hyphens: auto;
+  }
 }
 
 .shot-flyer > * {
@@ -1094,11 +1109,11 @@ footer .nav-link {
 /* there large text leaves room for all of the places and the status */
 header:has(nav) {
   --mantine-spacing-md: 16px;
-  --mantine-spacing-xs: 10px;
+  --mantine-spacing-xs: 8px;
 }
 
 header .nav-link {
-  font-size: clamp(11px, var(--mantine-font-size-xs), min(2vw, 14px));
+  font-size: clamp(11px, var(--mantine-font-size-xs), min(1.9vw, 14px));
 }
 
 /* large text on a phone held sideways: the words get the room of the pictures and of the logo, which leads to the sessions too */
@@ -1354,21 +1369,8 @@ g:focus:not(:focus-visible) {
   align-items: center;
   gap: var(--mantine-spacing-xs);
   min-width: 0;
-}
-
-.compare-pair-day,
-.compare-pair-more {
-  /* the dot takes the place of a part of the gap */
-  margin-inline-start: -0.375rem;
-}
-
-.compare-pair-day {
-  flex: none;
-}
-
-.compare-pair-more {
-  /* only the room the names leave: shrinking with them, it takes a part of theirs */
-  flex: 1 1 0;
+  /* a long name may have no space */
+  overflow-wrap: anywhere;
 }
 
 /* on a phone all of it is in the first screen, below two picks and what they show */

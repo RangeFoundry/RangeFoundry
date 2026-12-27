@@ -144,7 +144,7 @@ test('a photo replaces the shots and the photo of a group, one Undo brings both 
   await add(page).click()
   await expect(page.getByText(`Shots replaced with ${n} from the photo.`)).toBeVisible()
   await expect(rows).toHaveCount(n)
-  await expect(velocitiesRow(page)).toContainText('5 · mean 811')
+  await expect(velocitiesRow(page)).toContainText('4 · mean 811')
   const first = await picture.getAttribute('width')
 
   await newPhoto(page)

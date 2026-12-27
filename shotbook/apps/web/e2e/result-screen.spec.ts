@@ -3,7 +3,6 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
 import {
-  addGroup,
   chooseTool,
   closeSetup,
   doubleText,
@@ -145,7 +144,7 @@ test('with a guessed scale the row stands open and says that it is a guess', asy
   await expect(page.locator('.scale-and-holes')).toBeFocused()
   await expectAxe(page, 'a guessed scale')
   await right.click()
-  await expect(strip).toContainText(/Extreme spread\d+\.\d+ mm/)
+  await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/)
   await expect(strip.getByRole('button', { name: 'Check scale' })).toHaveCount(0)
   // the row says it as of a scale the photo shows clearly, and the face is the group's; Undo takes the yes back
   await expect(scaleRow(page)).toContainText('From the face')
@@ -155,12 +154,12 @@ test('with a guessed scale the row stands open and says that it is a guess', asy
   await undo(page).click()
   await expect(strip.getByRole('button', { name: 'Check scale' })).toBeVisible({ timeout: 30_000 })
   await redo(page).click()
-  await expect(strip).toContainText(/Extreme spread\d+\.\d+ mm/, { timeout: 30_000 })
+  await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/, { timeout: 30_000 })
   await expect(scaleRow(page)).not.toContainText(/guess|check/)
   // it is not asked again
   await add(page).click()
   await expect(page.getByText(/^Added \d+ shots from the photo\.$/)).toBeVisible()
-  await expect(strip).toContainText(/Extreme spread\d+\.\d+ mm/)
+  await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/)
 })
 
 test('what was typed for the session goes along to another one, in one step of Undo', async ({ page }, info) => {
@@ -226,7 +225,6 @@ test('what was typed for the session goes along to another one, in one step of U
 test('a photo in place of the shots starts with nothing to redo', async ({ page }) => {
   await start(page)
   await startSession(page)
-  await addGroup(page)
   await typeShots(page, ['3', '1'], ['4', '1'])
   await undo(page).click()
   await expect(redo(page)).toBeEnabled()
@@ -321,7 +319,6 @@ for (const engine of ['', ' @webkit'])
 
     await goTo(page, 'Sessions')
     await startSession(page)
-    await addGroup(page)
     await chooseTool(page, 'Add')
     await page.evaluate(() => scrollTo(0, 100))
     await page.waitForTimeout(300)

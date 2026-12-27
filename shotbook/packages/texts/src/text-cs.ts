@@ -397,8 +397,8 @@ export const cs: Texts = {
 
   'place.left': '{length} vlevo',
   'place.right': '{length} vpravo',
-  'place.up': '{length} nahoru',
-  'place.down': '{length} dolů',
+  'place.up': '{length} vysoko',
+  'place.down': '{length} nízko',
 
   'shots.title': 'Rány',
   'shots.none': 'Zatím žádné rány',
@@ -476,7 +476,7 @@ export const cs: Texts = {
   },
   'stat.innerHits': '{n} ve vnitřním kruhu (*)',
   'stat.noVelocities': 'Žádné rychlosti',
-  'stat.range': '{low} až {high}',
+  'stat.range': 'pravděpodobně {low} až {high}',
   'stat.smallSample': 'Méně než 5 ran: rozměry jsou jen přibližné.',
   'stat.failed': 'Jedna hodnota je příliš velká, nic se nedá spočítat. Opravte ji nebo smažte.',
   'stat.readsLow':
@@ -488,6 +488,7 @@ export const cs: Texts = {
   'stat.coldBore': 'Studená hlaveň, mimo sérii: {velocities}',
   'score.none': 'Bez bodů',
   'score.chooseFace': 'Vybrat terč',
+  'score.chooseCartridge': 'Vybrat náboj',
   'score.confirmFace': 'Potvrdit terč',
   'score.setDistance': 'Zadat vzdálenost',
   'score.confirmDistance': 'Potvrdit {distance}',

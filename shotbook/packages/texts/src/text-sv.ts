@@ -379,8 +379,8 @@ export const sv: Texts = {
 
   'place.left': '{length} vänster',
   'place.right': '{length} höger',
-  'place.up': '{length} upp',
-  'place.down': '{length} ner',
+  'place.up': '{length} högt',
+  'place.down': '{length} lågt',
 
   'shots.title': 'Skott',
   'shots.none': 'Inga skott än',
@@ -443,7 +443,7 @@ export const sv: Texts = {
   'stat.innerTens': { one: '{n} innertia', other: '{n} innertior' },
   'stat.innerHits': '{n} i innerringen (*)',
   'stat.noVelocities': 'Inga hastigheter',
-  'stat.range': '{low} till {high}',
+  'stat.range': 'troligen {low} till {high}',
   'stat.smallSample': 'Färre än 5 skott: storlekarna är ungefärliga.',
   'stat.failed': 'Ett värde är alldeles för stort för att räkna ut något. Rätta eller ta bort det.',
   'stat.readsLow':
@@ -455,6 +455,7 @@ export const sv: Texts = {
   'stat.coldBore': 'Kall pipa, inte i serien: {velocities}',
   'score.none': 'Inga poäng',
   'score.chooseFace': 'Välj tavla',
+  'score.chooseCartridge': 'Välj patron',
   'score.confirmFace': 'Bekräfta tavla',
   'score.setDistance': 'Ange avstånd',
   'score.confirmDistance': 'Bekräfta {distance}',

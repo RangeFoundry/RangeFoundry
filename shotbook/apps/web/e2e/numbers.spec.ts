@@ -5,6 +5,7 @@ import {
   fillPlace,
   fixture,
   goTo,
+  groupAction,
   openDetails,
   openFile,
   openOldFile,
@@ -30,6 +31,7 @@ async function savedSession(page: Page) {
 test('an ambiguous distance is asked about, and to discard it sets none', async ({ page }) => {
   await newSession(page)
   await fillPlace(page, 'North range')
+  await groupAction(page, 'Show session')
   await openDetails(page, 'next')
   const distance = page.getByRole('button', { name: /^Distance/ })
   const typed = page.getByRole('textbox', { name: 'Another distance (m)' })
@@ -44,7 +46,8 @@ test('an ambiguous distance is asked about, and to discard it sets none', async 
   await closeDetails(page)
   expect(await savedSession(page)).not.toHaveProperty('distance')
 
-  await page.getByRole('link', { name: /0 groups/ }).click()
+  await page.getByRole('link', { name: /1 group/ }).click()
+  await groupAction(page, 'Show session')
   await openDetails(page, 'next')
   await distance.click()
   await typed.fill('20000')

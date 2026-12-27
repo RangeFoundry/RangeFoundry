@@ -3,7 +3,6 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import {
   acceptLosses,
-  addGroup,
   closeDetails,
   editEntry,
   fillPlace,
@@ -64,7 +63,6 @@ test('text typed key by key is kept in every text field', async ({ page }) => {
   const notes = page.getByRole('textbox', { name: 'Session note', exact: true })
   await notes.pressSequentially('Note from the left', { delay: 40 })
   await closeDetails(page)
-  await addGroup(page)
   await groupAction(page, 'Rename group')
   const name = page.getByRole('textbox', { name: 'Name' })
   await name.clear()
@@ -158,7 +156,6 @@ test('a full storage shows on the shot screen, with a file to save, until a save
   })
   await start(page)
   await newSession(page, 'Full')
-  await addGroup(page)
   await expect(page.getByRole('banner')).toContainText('Saved on this device')
   await page.evaluate(() => Reflect.set(window, 'full', true))
   await addShot(page, '3')
@@ -208,7 +205,6 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
 
   // work goes on, but every screen says that it is not stored
   await newSession(page, 'Unstored')
-  await addGroup(page)
   await expect(notSaved(page)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save to a file' })).toBeVisible()
 
@@ -240,7 +236,6 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
 test('a shot added just before a reload is kept', async ({ page }) => {
   await start(page)
   await newSession(page, 'Quick')
-  await addGroup(page)
   await addShot(page, '3')
   // sooner than a person can reload; a save takes the browser a few ms
   await page.waitForTimeout(100)
@@ -253,7 +248,6 @@ const flyer = (page: Page) => page.getByRole('checkbox', { name: 'Flyer: do not 
 test('Undo brings a deleted shot back, then takes back the change before it', async ({ page }) => {
   await start(page)
   await newSession(page, 'Undo')
-  await addGroup(page)
   const undo = page.getByRole('button', { name: 'Undo', exact: true })
   for (const x of ['1', '2', '3']) await addShot(page, x)
   await flyer(page).check()
@@ -358,7 +352,6 @@ const turnVisible = (page: Page) => page.evaluate(() => void document.dispatchEv
 test('a save that another tab holds up shows on the shot screen until it ends', async ({ page, context }) => {
   await start(page)
   await newSession(page, 'Held up')
-  await addGroup(page)
   await page.waitForTimeout(100)
   const other = await context.newPage()
   await start(other)
@@ -416,7 +409,6 @@ for (const drop of ['notes', 'temperature', 'excluded'] as const)
     await openDetails(page)
     await page.getByRole('textbox', { name: 'Temperature (°C)' }).fill('5')
     await closeDetails(page)
-    await addGroup(page)
     await addShot(page, '1')
     await flyer(page).check()
     await page.waitForTimeout(100)
@@ -583,7 +575,6 @@ test('"Save first" before a file of the system also saves velocities typed just 
   const launch = await systemFiles(page)
   await start(page)
   await newSession(page, 'Mine')
-  await addGroup(page)
   await (await openVelocities(page)).getByRole('textbox', { name: 'Velocities (m/s)' }).fill('801 802')
   await launch(fileAt('Theirs'), 'theirs.shotbook.json')
   const downloading = page.waitForEvent('download')

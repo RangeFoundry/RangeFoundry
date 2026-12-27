@@ -14,7 +14,7 @@ import {
   pick,
   saveFile,
   start,
-  startSession,
+  startAtSession,
 } from './app.ts'
 import { discard } from './photo-screen.ts'
 import { facePhoto } from './photos.ts'
@@ -193,7 +193,9 @@ test('on a phone, six pins stand in two rows above the target; no value is clipp
       await page.setViewportSize({ width, height: 844 })
       await page.reload()
       await openValues(page)
-      await expect(page.getByText(preset === 'us' ? /^[\d.]+ × [\d.]+ in$/ : /^[\d.]+ × [\d.]+ mm$/)).toHaveCount(2)
+      await expect(page.getByText(preset === 'us' ? /^[\d.]+\s×\s[\d.]+\sin$/ : /^[\d.]+\s×\s[\d.]+\smm$/)).toHaveCount(
+        2,
+      )
       const clipped = await page
         .locator('[data-stat-value]')
         .evaluateAll((els) =>
@@ -281,7 +283,7 @@ test('only the page itself is the current one, not the links to the pages above 
 
 test('the search of a picker stays in view over a long list', async ({ page }) => {
   await start(page)
-  await startSession(page)
+  await startAtSession(page)
   await openDetails(page, 'next')
   await page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: 'Cartridge' }).click()
   const sheet = page.getByRole('dialog', { name: 'Cartridge' })

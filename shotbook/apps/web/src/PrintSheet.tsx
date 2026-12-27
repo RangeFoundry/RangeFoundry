@@ -5,6 +5,8 @@ import {
   bullName,
   CompareGrid,
   ellipseText,
+  forCompared,
+  forPlace,
   forSizes,
   GroupStats,
   hasBulls,
@@ -214,7 +216,6 @@ function Shots({ group, result }: { group: Group; result: GroupResult }): ReactE
   const { units, language } = display
   const face = faceOf(shotFaceId(group), useTargetFaces())
   const { scores, countsTenths } = result
-  const length = (si: number) => formatQuantity('length', units, si, language)
   return (
     <Rows
       title={t('shots.title')}
@@ -224,6 +225,7 @@ function Shots({ group, result }: { group: Group; result: GroupResult }): ReactE
       rows={group.shots.map((shot, i) => {
         const bull = face && bullOf(face, shot)
         const score = scores?.[i]
+        const length = (si: number) => formatQuantity('length', forPlace(display, shot).units, si, language)
         const { counted = none, tenths } = score ? ringTexts(score, countsTenths, display) : {}
         const words = [
           bull && bullName(bull, t),
@@ -279,9 +281,12 @@ function Overview({ groups, results }: { groups: readonly Group[]; results: read
     },
     {
       label: t('stat.extremeSpread'),
-      of: ({ stats: { extremeSpread: s } }) => s && shown('length', forSizes(d), s.length),
+      of: ({ stats: { extremeSpread: s, measured } }) => s && shown('length', forSizes(d, measured), s.length),
     },
-    { label: t('stat.meanRadius'), of: ({ stats: { meanRadius: s } }) => s && shown('length', forSizes(d), s.length) },
+    {
+      label: t('stat.meanRadius'),
+      of: ({ stats: { meanRadius: s, measured } }) => s && shown('length', forSizes(d, measured), s.length),
+    },
     { label: t('stat.velocity'), of: ({ stats: { velocity: v } }) => v && shown('velocity', d, v.mean) },
     {
       label: t('stat.sd'),
@@ -431,7 +436,12 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
             <Title order={2} size="h4">
               {t('compare.aboutCentre')}
             </Title>
-            <TargetView label={t('compare.target')} display={display} overlays={overlays} angleAt={distance} />
+            <TargetView
+              label={t('compare.target')}
+              display={forCompared(display, subjects)}
+              overlays={overlays}
+              angleAt={distance}
+            />
           </section>
         }
       />

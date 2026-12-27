@@ -27,7 +27,7 @@ import {
   type TargetFace,
 } from '@rangefoundry/range-catalog'
 import type { Translate } from '@rangefoundry/shotbook-texts'
-import { type Display, shown, shownTo } from './format.ts'
+import { colon, type Display, shown, shownTo } from './format.ts'
 import type { Listed, ListKind } from './RecordList.tsx'
 
 /** The records that refer to each other. */
@@ -101,7 +101,7 @@ const byName = (t: Translate) => ({
 
 export function cartridgeList(cartridges: readonly Cartridge[], display: Display, t: Translate): ListKind<Cartridge> {
   const length = (label: string, x: { value: number } | undefined) =>
-    x ? [`${label}: ${shown('length', display, x.value / 1000)}`] : []
+    x ? [`${label}${colon(t)}${shown('length', display, x.value / 1000)}`] : []
   return {
     label: t('library.cartridges'),
     records: cartridges.toSorted((a, b) => compareCartridgeNames(a.name, b.name)),
@@ -175,8 +175,9 @@ export function faceList(
     facts: (f) =>
       [
         f.detail,
-        `${t('library.rings')}: ${f.rings.length}`,
-        f.blackDiameter.value > 0 && `${t('library.black')}: ${shown('length', display, f.blackDiameter.value / 1000)}`,
+        `${t('library.rings')}${colon(t)}${f.rings.length}`,
+        f.blackDiameter.value > 0 &&
+          `${t('library.black')}${colon(t)}${shown('length', display, f.blackDiameter.value / 1000)}`,
       ]
         .filter(Boolean)
         .join(' · '),
@@ -303,6 +304,7 @@ export function federationList({ federations, disciplines }: Catalogue, t: Trans
       },
     ],
     sorts: [byName(t)],
-    facts: (f) => [f.abbreviation, countryText(f.country), `${t('library.disciplines')}: ${count(f.id)}`].join(' · '),
+    facts: (f) =>
+      [f.abbreviation, countryText(f.country), `${t('library.disciplines')}${colon(t)}${count(f.id)}`].join(' · '),
   }
 }

@@ -1,6 +1,6 @@
 /** What a comparison shows of its picks. */
 import type { Overlay, Subject } from '@rangefoundry/range-ui'
-import { useText } from '@rangefoundry/range-ui'
+import { colon, useText } from '@rangefoundry/range-ui'
 import { type CompareItem, groupStatsOf, letters, summaryOf } from '@rangefoundry/session-compare'
 import { type Compared, cartridgeOpen, comparePicture, pointsPerShot, strayShots } from '@rangefoundry/session-stats'
 import { useBook } from './book.tsx'
@@ -35,7 +35,7 @@ export function useCompared(chosen: readonly CompareItem[]) {
   const overlays: Overlay[] = chosen.map((c, i) => {
     const { name, where } = itemText(c, t)
     return {
-      label: `${letters[i]}: ${[name, where].filter(Boolean).join(' · ')}`,
+      label: `${letters[i]}${colon(t)}${[name, where].filter(Boolean).join(' · ')}`,
       letter: letters[i],
       shots: [],
       ...parts[i],
@@ -50,7 +50,7 @@ export function useCompared(chosen: readonly CompareItem[]) {
     /** What cannot be worked out, a line for each pick with such groups. */
     failed: failed.flatMap((groups, i) =>
       groups.length > 0
-        ? [`${letters[i]}, ${groups.map((g) => g.name || t('group.unnamed')).join(', ')}: ${t('stat.failed')}`]
+        ? [`${letters[i]}, ${groups.map((g) => g.name || t('group.unnamed')).join(', ')}${colon(t)}${t('stat.failed')}`]
         : [],
     ),
     /** One more line of how the values are worked out. */

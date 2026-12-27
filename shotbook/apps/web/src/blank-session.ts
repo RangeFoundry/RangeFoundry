@@ -1,8 +1,8 @@
 /** Sessions made with Start without a photo: one that is left with nothing in it goes again without a word, and is there again when Back or Forward returns to it. */
-import { findSession, newId, newSession, type Session } from '@rangefoundry/session-model'
+import { findSession, newGroup, newId, newSession, type Session } from '@rangefoundry/session-model'
 import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
-import { useBook } from './book.tsx'
+import { type Book, useBook } from './book.tsx'
 
 /** The sessions made since the app started, as they were then, by id: of any other, nobody knows whether its date was picked. */
 const made = new Map<string, Session>()
@@ -10,18 +10,23 @@ const made = new Map<string, Session>()
 /** Those taken away again, by id, each with the number of the list it was in. */
 const gone = new Map<string, { session: Session; list: number }>()
 
-/** A session of today to put in the file. */
-export function blankSession(): Session {
-  const session = newSession(newId())
+/** A session of today to put in the file, with a first group of this name. */
+export function blankSession(groupName: string): Session {
+  const session = { ...newSession(newId()), groups: [newGroup(newId(), groupName)] }
   made.set(session.id, session)
   return session
 }
 
-/** Whether `session` was made here and holds nothing the user set: no field but those a new one has, no group, and its first date. */
+/** Whether `session` was made here and holds nothing the user set: no field but those a new one has, no group but the first as it was, and its first date. */
 function isBlank(session: Session): boolean {
   const { id, date, groups, ...set } = session
-  return made.get(id)?.date === date && groups.length === 0 && Object.keys(set).length === 0
+  const first = made.get(id)
+  return first?.date === date && groups.every((g) => first.groups.includes(g)) && Object.keys(set).length === 0
 }
+
+/** Whether the session of this id is put back once the user is at it: a change ends the Undo on offer, such as for a session just deleted, and another file has its own sessions. */
+export const comesBack = (id: string, { list, notice }: Pick<Book, 'list' | 'notice'>): boolean =>
+  !notice && gone.get(id)?.list === list
 
 /** The session the user is at: on its screen, or on that of a group. */
 const sessionAt = (path: string) => /^\/sessions\/([^/]+)/.exec(path)?.[1]
@@ -35,8 +40,7 @@ export function useBlankSessions(): void {
   })
   const arrive = useEffectEvent((id: string) => {
     const back = gone.get(id)
-    // a change ends the Undo on offer, such as for a session just deleted; and another file has its own sessions
-    if (!back || notice || back.list !== list) return
+    if (!back || !comesBack(id, { list, notice })) return
     gone.delete(id)
     update((f) => (findSession(f, id) ? f : { ...f, sessions: [...f.sessions, back.session] }))
   })

@@ -1,5 +1,5 @@
 /** The weather of a session in words. */
-import { conditionText, type Display, rounded, shownTo, useText } from '@rangefoundry/range-ui'
+import { colon, conditionText, type Display, rounded, shownTo, useText } from '@rangefoundry/range-ui'
 import type { Session } from '@rangefoundry/session-model'
 import { useSettings } from './settings.tsx'
 
@@ -17,7 +17,7 @@ export function useWeather({ conditions }: Session): string {
   const windText = conditionText('wind', wind, t)
   return [
     temperature !== undefined && temperatureText(temperature, display),
-    windText && `${t('session.wind')}: ${windText}`,
+    windText && `${t('session.wind')}${colon(t)}${windText}`,
     conditionText('light', light, t),
   ]
     .filter(Boolean)

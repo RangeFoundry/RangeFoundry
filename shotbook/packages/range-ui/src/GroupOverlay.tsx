@@ -78,7 +78,7 @@ export function Cased(props: { of: LineKey; children: (line: LineStyle) => React
 export interface GroupOverlayProps {
   /** Without them nothing but the numbers is drawn. */
   stats:
-    | Pick<GroupStats, 'shape' | 'cep' | 'meanRadius' | 'extremeSpread' | 'width' | 'height' | 'aimOffset'>
+    | Pick<GroupStats, 'shape' | 'cep' | 'meanRadius' | 'extremeSpread' | 'width' | 'height' | 'aimOffset' | 'measured'>
     | undefined
   show: readonly OverlayKey[]
   /** Every shot has its number, however many there are: on paper nothing else tells which is which. */
@@ -347,7 +347,7 @@ function textsOf({ stats, show, bull, view }: GroupOverlayProps, size: number, d
   /** The text of a line, when it is on and has a value; `name` before it. */
   const label = (of: LineKey, value: { length: number } | undefined, spots: Spots, name = '') => {
     if (!value || !show.includes(of)) return []
-    const text = `${name}${shown('length', forSizes(d), value.length)}`
+    const text = `${name}${shown('length', forSizes(d, stats.measured), value.length)}`
     return [{ key: `${of}${name}`, of, text, size, colour: overlayLines[of].colour, spots: spots({ text, size }) }]
   }
   const ring =

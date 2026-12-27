@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import {
   acceptLosses,
+  fillPlace,
   fixture,
   goTo,
   newPhoto,
@@ -50,7 +51,7 @@ test('the button in the header opens the dialog of the browser; the card comes w
   await start(page)
   await expect(button(page)).toBeVisible()
   await startSession(page)
-  await page.getByRole('button', { name: 'Add group' }).click()
+  await fillPlace(page, 'North range')
   await goTo(page, 'Sessions')
   await expect(page.getByRole('main').getByRole('link', { name: /1 group/ })).toBeVisible()
   // as long as the card would take to load

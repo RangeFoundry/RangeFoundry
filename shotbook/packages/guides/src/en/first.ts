@@ -57,6 +57,6 @@ export const first: Guide = {
     '**There is a mark, but no hole.** Choose {delete}, then tap the mark.',
     '**No target face was found.** Tap {setup.face}, choose yours and tap {scale.fitFace}.',
     '**Your target face does not fit, or is not in the list.** Use {scale.twoPoints}: tap both ends of a distance you know, such as an edge of the paper, then your point of aim. Type the distance and tap {scale.use}.',
-    '**You have no photo.** Tap {sessions.withoutPhoto} and {session.addGroup}, then the place of each shot. On a phone with sessions, you find {sessions.withoutPhoto} in the ⋮ menu.',
+    '**You have no photo.** Tap {sessions.withoutPhoto}, then the place of each shot. On a phone with sessions, you find {sessions.withoutPhoto} in the ⋮ menu.',
   ],
 }

@@ -14,7 +14,7 @@ const refused = (page: Page) => page.getByRole('alert').filter({ hasText: 'The f
 async function newSession(page: Page): Promise<string> {
   await startSession(page)
   await expect(page).toHaveURL(/#\/sessions\/./)
-  const id = page.url().split('/').at(-1) ?? ''
+  const id = /sessions\/([^/]+)/.exec(page.url())?.[1] ?? ''
   // one with nothing in it would go again
   await fillPlace(page, 'North range')
   await goTo(page, 'Sessions')
@@ -82,7 +82,7 @@ async function startWithoutPart(page: Page) {
   return { id, lineBack: () => page.unroute(part) }
 }
 
-const storedCard = (page: Page, id: string) => page.locator(`main a[href$="${id}"]`)
+const storedCard = (page: Page, id: string) => page.locator(`main a[href*="${id}"]`)
 
 for (const { way, ids, question } of [
   { way: 'an empty screen', ids: () => ['a'] },

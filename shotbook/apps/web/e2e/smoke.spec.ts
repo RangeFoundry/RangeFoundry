@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { dayText } from '@rangefoundry/locale-format'
 import {
-  addGroup,
   chooseTool,
   fillPlace,
   goTo,
@@ -18,7 +17,6 @@ import {
 async function newSessionWithGroup(page: Page, place: string): Promise<void> {
   await startSession(page)
   await fillPlace(page, place)
-  await addGroup(page)
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
 }
 
@@ -42,7 +40,7 @@ test('create a session, enter shots by X and Y and by tap, save, reopen and comp
   await expect(page.getByText('Under 5 shots: sizes are rough.')).toHaveCount(0)
   await expect(
     strip(page)
-      .getByText(/^\d+\.\d\d mm$/)
+      .getByText(/^\d+\.\d\smm$/)
       .first(),
   ).toBeVisible()
   await expect(page.getByRole('row', { name: /^5 / })).toBeVisible()

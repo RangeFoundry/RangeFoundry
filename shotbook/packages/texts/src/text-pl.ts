@@ -409,8 +409,8 @@ export const pl: Texts = {
 
   'place.left': '{length} w lewo',
   'place.right': '{length} w prawo',
-  'place.up': '{length} w górę',
-  'place.down': '{length} w dół',
+  'place.up': '{length} wysoko',
+  'place.down': '{length} nisko',
 
   'shots.title': 'Strzały',
   'shots.none': 'Brak strzałów',
@@ -488,7 +488,7 @@ export const pl: Texts = {
   },
   'stat.innerHits': '{n} w pierścieniu wewnętrznym (*)',
   'stat.noVelocities': 'Brak prędkości',
-  'stat.range': '{low} do {high}',
+  'stat.range': 'prawdopodobnie od {low} do {high}',
   'stat.smallSample': 'Mniej niż 5 strzałów: rozmiary są przybliżone.',
   'stat.failed': 'Jedna wartość jest o wiele za duża, by cokolwiek obliczyć. Popraw ją lub usuń.',
   'stat.readsLow':
@@ -500,6 +500,7 @@ export const pl: Texts = {
   'stat.coldBore': 'Zimna lufa, poza serią: {velocities}',
   'score.none': 'Brak punktów',
   'score.chooseFace': 'Wybierz tarczę',
+  'score.chooseCartridge': 'Wybierz nabój',
   'score.confirmFace': 'Potwierdź tarczę',
   'score.setDistance': 'Podaj odległość',
   'score.confirmDistance': 'Potwierdź {distance}',

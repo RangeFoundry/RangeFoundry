@@ -455,7 +455,7 @@ export const fr: Texts = {
   'stat.innerTens': { one: '{n} mouche', other: '{n} mouches' },
   'stat.innerHits': '{n} dans la zone intérieure (*)',
   'stat.noVelocities': 'Aucune vitesse',
-  'stat.range': '{low} à {high}',
+  'stat.range': 'probablement {low} à {high}',
   'stat.smallSample': 'Moins de 5 coups : les tailles sont approximatives.',
   'stat.failed': 'Une valeur est bien trop grande pour calculer quoi que ce soit. Corrigez-la ou supprimez-la.',
   'stat.readsLow':
@@ -467,6 +467,7 @@ export const fr: Texts = {
   'stat.coldBore': 'Canon froid, hors série : {velocities}',
   'score.none': 'Pas de score',
   'score.chooseFace': 'Choisir la cible',
+  'score.chooseCartridge': 'Choisir la cartouche',
   'score.confirmFace': 'Confirmer la cible',
   'score.setDistance': 'Indiquer la distance',
   'score.confirmDistance': 'Confirmer {distance}',
