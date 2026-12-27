@@ -612,6 +612,32 @@ async function weapon({ page, t, check }: Walk): Promise<void> {
   await check('weapon-deleted')
 }
 
+/** A discipline of the user's own: the empty form with what is missing, a copy with all it can have, its page and the question before it goes. */
+async function ownDiscipline({ page, t, check }: Walk): Promise<void> {
+  const save = page.getByRole('button', { name: t('discipline.save') })
+  await page.goto('./#/library/design')
+  await page.getByRole('button', { name: t('discipline.more') }).click()
+  await save.click()
+  await expect(page.getByText(t('field.missing')).first()).toBeVisible()
+  await check('design')
+  await page.goto('./#/library/disciplines/bds-1101')
+  await page.getByRole('link', { name: t('discipline.template') }).click()
+  await expect(page.getByRole('heading', { name: t('discipline.add'), level: 1 })).toBeVisible()
+  await check('design-copy')
+  await save.click()
+  await expect(page.getByText(t('discipline.kept'))).toBeVisible()
+  await check('own-discipline')
+  await page.getByRole('button', { name: t('delete'), exact: true }).click()
+  await check('own-discipline-delete')
+  await readQuestion(page)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: t('delete'), exact: true })
+    .click()
+  await expect(page.getByText(t('discipline.deleted'))).toBeVisible()
+  await check('own-discipline-deleted')
+}
+
 /** Every kind of list with its filters, and a page of each. */
 async function library(walk: Walk): Promise<void> {
   const { page, t, check } = walk
@@ -634,6 +660,7 @@ async function library(walk: Walk): Promise<void> {
     await check(path.replace('/', '-'))
   }
   await weapon(walk)
+  await ownDiscipline(walk)
   await page.goto('./#/library?kind=disciplines&cartridge=9-mm-luger&rules=check')
   await expect(page.getByRole('list').getByRole('link').last()).toBeVisible()
   await check('disciplines-of-cartridge')

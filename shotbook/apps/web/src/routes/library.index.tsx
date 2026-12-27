@@ -15,6 +15,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import { ownWeapons } from '@rangefoundry/session-model'
+import { addEnglish, enDiscipline } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useMemo, useState } from 'react'
 import { useBook } from '../book.tsx'
@@ -27,8 +28,10 @@ import { OwnWeaponSheet } from '../OwnWeaponSheet.tsx'
 import { readAddress } from '../read-address.ts'
 import { useSettings } from '../settings.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
-import { AnchorLink, PageHead, PrintButton } from '../ui.tsx'
+import { AnchorLink, ButtonLink, PageHead, PrintButton } from '../ui.tsx'
 import { shotsWith } from '../weapon-use.ts'
+
+addEnglish(enDiscipline)
 
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
 
@@ -159,7 +162,16 @@ function Disciplines(): ReactElement {
     () => (catalogue && loaded ? disciplineList(catalogue, t, shotWith) : undefined),
     [catalogue, loaded, shotWith, t],
   )
-  return <List of="disciplines" list={useSearched(list)} />
+  const book = useBook()
+  return (
+    <>
+      <ButtonLink className="words-wrap" variant="default" mb="md" to="/library/design">
+        {t('discipline.add')}
+      </ButtonLink>
+      <List of="disciplines" list={useSearched(list)} />
+      <UndoNotice undo={book} />
+    </>
+  )
 }
 
 function Federations(): ReactElement {

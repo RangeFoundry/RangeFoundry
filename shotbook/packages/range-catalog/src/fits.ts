@@ -79,11 +79,11 @@ function catalogueRows({ cartridges, faces, disciplines, rules }: FitCatalog, ch
     const withPellets = own.rule !== undefined && forAir.has(own.rule)
     return [
       { ...own, distance: metres(d.distance) },
-      ...d.targets.map(({ faceId, eventId }) => ({
+      ...d.targets.map(({ faceId, eventId, distance }) => ({
         disciplineId: d.id,
         rule: air.has(faceId) === withPellets || d.id === chosen ? own.rule : undefined,
         faceId,
-        distance: events.get(`${faceId} ${eventId}`),
+        distance: distance ? metres(distance) : events.get(`${faceId} ${eventId}`),
       })),
     ]
   })

@@ -154,7 +154,7 @@ it('offers a face the user has cleared only where the photo of the group shows i
   expect(photoSuggestions(cleared, now, { faceId: precision }, catalog)).toEqual({ faceId: precision })
 })
 
-const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 6, sessions })
+const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 7, sessions })
 
 it('leaves open what the photo did not suggest once the shots are saved, and what an earlier group would say otherwise', () => {
   const photo: Group = { ...group, faceId: precision }

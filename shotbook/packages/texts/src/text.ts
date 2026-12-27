@@ -4,6 +4,7 @@ import type { enBackup } from './text-en-backup.ts'
 import type { enBatch } from './text-en-batch.ts'
 import type { enCartridge } from './text-en-cartridge.ts'
 import type { enCompare } from './text-en-compare.ts'
+import type { enDiscipline } from './text-en-discipline.ts'
 import type { enDistance } from './text-en-distance.ts'
 import type { enExample } from './text-en-example.ts'
 import type { enFace } from './text-en-face.ts'
@@ -43,6 +44,7 @@ type English = typeof en &
   typeof enBackup &
   typeof enCartridge &
   typeof enCompare &
+  typeof enDiscipline &
   typeof enDistance &
   typeof enBatch &
   typeof enTargets &

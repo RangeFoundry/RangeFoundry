@@ -12,10 +12,12 @@ import {
   newGroup,
   newSession,
   type OwnFace,
+  ownDisciplineSchema,
   ownFaceSchema,
   ownFaces,
   type Session,
   type ShotbookFile,
+  withOwnDiscipline,
   withOwnFace,
   withoutOwnFace,
   withSession,
@@ -638,6 +640,32 @@ describe('BookProvider and the own targets', () => {
     // the file opened does not have them all
     expect(book.current.dirty).toBe(true)
   })
+})
+
+const club = (shots: number, id = 'club') =>
+  ownDisciplineSchema.parse({ id, name: id, stages: [{ faceId: 'issf-50m-rifle', distance: 50, shots }] })
+
+it.each([1, 2])('BookProvider has a discipline once after a change on another device, with %i sessions', async (n) => {
+  const sessions = ['a', 'b'].slice(0, n).map((id) => ({ ...newSession(id), disciplineId: 'club' }))
+  const [here, there] = [await bookOn(storeWith(undefined)), await bookOn(storeWith(undefined))]
+  const carry = async (from: typeof here, to: typeof here) => {
+    const text = serialiseShotbook(from.current.file)
+    const handle = { getFile: () => Promise.resolve(new File([text], 'all.shotbook.json')) }
+    vi.stubGlobal('showOpenFilePicker', () => Promise.resolve([handle]))
+    await act(() => to.current.open())
+    if (to.current.asking) act(() => to.current.answer('replace'))
+  }
+  act(() => here.current.update((f) => ({ ...f, sessions, disciplines: [club(20)] })))
+  await carry(here, there)
+  act(() => there.current.update((f) => withOwnDiscipline(f, club(30))))
+  act(() => here.current.update((f) => withOwnDiscipline(f, club(5, 'only here'))))
+  await carry(there, here)
+  const disciplines = () => here.current.file.disciplines?.toSorted((a, b) => (a.id < b.id ? -1 : 1))
+  expect(disciplines()).toEqual([club(30), club(5, 'only here')])
+  await carry(here, there)
+  await carry(there, here)
+  expect(disciplines()).toEqual([club(30), club(5, 'only here')])
+  expect(here.current.file.sessions).toEqual(sessions)
 })
 
 /** The file picker gives the session `id`, passed on by someone who shot it with a weapon and has another. */

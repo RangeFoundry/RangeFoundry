@@ -85,6 +85,7 @@ test('two taps change the cartridge, the target face and the distance; Undo take
   await expect(setup(page, 'Cartridge')).toHaveText(/6,5 Creedmoor/)
 
   await setup(page, 'Target face').click()
+  await readQuestion(page)
   await page.getByRole('region', { name: 'All' }).getByRole('listitem').first().getByRole('button').first().click()
   await keepPlaces(page)
   await expect(setup(page, 'Target face')).not.toHaveText(/50m Rifle Target/)

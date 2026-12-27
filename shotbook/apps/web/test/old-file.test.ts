@@ -130,7 +130,9 @@ describe('a file saved before the catalogue corrected the target of its discipli
   }
   const issf = 'issf-25m-precision-50m-pistol'
   const onIssf = new Set(faces.find((f) => f.id === issf)?.events.map((e) => e.id))
-  const moved = disciplines.filter((d) => d.targets.some((t) => t.faceId.startsWith('bds-z9') && onIssf.has(t.eventId)))
+  const moved = disciplines.filter((d) =>
+    d.targets.some((t) => t.faceId.startsWith('bds-z9') && onIssf.has(t.eventId ?? '')),
+  )
 
   it('keeps the event and the score of the BDS and BKV ones that moved to the Z9', () => {
     expect(moved.filter((d) => d.federation === 'bds')).toHaveLength(21)

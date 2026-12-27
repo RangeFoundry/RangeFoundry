@@ -137,7 +137,10 @@ export type Sighters = number | 'unlimited'
 /** A face a discipline is shot on, in one stage where it has several. */
 export interface DisciplineTarget {
   faceId: string
-  eventId: string
+  /** None in a discipline of the user's own that says nothing of how a hole counts. */
+  eventId?: string
+  /** Stated only in a discipline of the user's own; else it is that of the event. */
+  distance?: Length
   stage?: string
   shots?: number
   /** The discipline that this stage is scored in as well, on request of the shooter: BDS handbook K 3.09 and L 7.08 (30 June 2026) and P 3.02.2.2 (30 August 2023), BKV rules H.1.3.09 (7 December 2021). */
@@ -166,7 +169,10 @@ export interface Discipline {
   best?: number
   targets: DisciplineTarget[]
   /** Targets this catalogue named before it was corrected. Nothing offers them: a saved group on one keeps its event and its score. */
-  earlier?: Pick<DisciplineTarget, 'faceId' | 'eventId'>[]
+  earlier?: (Pick<DisciplineTarget, 'faceId' | 'eventId'> & {
+    /** The face of `targets` whose stage its shots count for: the user has edited their own face since. */
+    now?: string
+  })[]
   /** No picker offers it, as entries of their own stand for what it brings together: a session that has it keeps it. */
   hidden?: true
 }

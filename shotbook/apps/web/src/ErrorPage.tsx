@@ -20,7 +20,7 @@ const saveText = (text: string) => download(text, nameFor())
 /** The stored copy; `unknown` until it is read, and when the browser does not give it. */
 type Stored = { text: string } | 'none' | 'unknown'
 
-/** Whether `text` is a file without sessions, target faces and weapons; one that cannot be read may have some. */
+/** Whether `text` is a file without sessions and anything of the user's own; one that cannot be read may have some. */
 function isEmpty(text: string): boolean {
   try {
     return isEmptyFile(JSON.parse(text))

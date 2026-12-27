@@ -8,14 +8,20 @@ import type { OwnFace, ShotbookFile } from './model.ts'
 /** The faces to offer. */
 export const ownFaces = ({ faces = [] }: Pick<ShotbookFile, 'faces'>): OwnFace[] => faces.filter((f) => !f.retired)
 
-/** The face to offer for a new group after one shot on `id`: the last edited one for an own face, none for a deleted one. */
-export function currentFaceId({ faces = [] }: ShotbookFile, id: string): string | undefined {
-  let current: string | undefined = id
-  // no more steps than faces: those of a damaged file may go round in a circle
-  for (let i = 0; i <= faces.length; i++) {
-    const old = faces.find((f) => f.id === current)?.retired
-    if (!old) return current
-    current = old.next
+/** The face `id` and those that took its place since, the last one at the end. */
+export function facesSince({ faces = [] }: Pick<ShotbookFile, 'faces'>, id: string): string[] {
+  const ids: string[] = []
+  // each once: those of a damaged file may go round in a circle
+  for (let next: string | undefined = id; next !== undefined && !ids.includes(next); ) {
+    const now: string = next
+    ids.push(now)
+    next = faces.find((f) => f.id === now)?.retired?.next
   }
-  return undefined
+  return ids
+}
+
+/** The face to offer for a new group after one shot on `id`: the last edited one for an own face, none for a deleted one. */
+export function currentFaceId(file: Pick<ShotbookFile, 'faces'>, id: string): string | undefined {
+  const last = facesSince(file, id).at(-1)
+  return file.faces?.find((f) => f.id === last)?.retired ? undefined : last
 }
