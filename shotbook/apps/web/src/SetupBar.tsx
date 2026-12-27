@@ -1,5 +1,6 @@
 /** The setup of a session and a group at a glance: cartridge, target face, distance, discipline and weapon, each one tap from its picker. */
 import { Box, Button, CloseButton, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
+import { useLocalStorage } from '@mantine/hooks'
 import { plainNumber, type Unit, unitsOf } from '@rangefoundry/locale-format'
 import { type Discipline, findById, objectionTo, ownTargetFace, type TargetFace } from '@rangefoundry/range-catalog'
 import {
@@ -45,6 +46,7 @@ import {
   useDisciplineChoices,
   useDisciplines,
   useFaceChoices,
+  useNearFederations,
   useTargetFaces,
 } from './catalog.ts'
 import { useDraft } from './draft.tsx'
@@ -113,6 +115,11 @@ function DisciplinePicker({
     recent(file, (s) => [...s.groups.map((g) => g.disciplineId).toReversed(), s.disciplineId]),
   )
   const records = useDisciplineChoices(props.value, props.suggestion)
+  const [federation, setFederation] = useLocalStorage({
+    key: 'shotbook.picker-federation',
+    defaultValue: '',
+    getInitialValueInEffect: false,
+  })
   return (
     <CatalogPicker
       {...props}
@@ -121,6 +128,12 @@ function DisciplinePicker({
       records={records}
       failed={useCatalogueFailed()}
       first={first}
+      groups={{
+        label: t('library.federation'),
+        names: useNearFederations(),
+        value: federation,
+        onChange: setFederation,
+      }}
     />
   )
 }

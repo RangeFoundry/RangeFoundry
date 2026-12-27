@@ -7,6 +7,11 @@ const cartridgeId = '38-special'
 const precision = [1, 2, 3, 4].map((n) => group(n, 25, { faceId: 'issf-25m-precision-50m-pistol', cartridgeId }))
 const rapid = [5, 6].map((n) => group(n, 25, { faceId: 'issf-25m-rapid-fire-pistol', cartridgeId }))
 const discipline = (page: Page) => page.getByRole('button', { name: /^Discipline / })
+/** A key is lost on the button while the catalogue loads. */
+async function openPicker(page: Page) {
+  await expect(discipline(page)).toBeEnabled()
+  await discipline(page).press('Enter')
+}
 
 test('four precision and two rapid fire targets suggest their discipline, which counts once it is confirmed', async ({
   page,
@@ -34,4 +39,31 @@ test('a target that goes with no discipline of the others is named, and the list
   await sheet.getByRole('region').first().getByRole('listitem').first().getByRole('button').first().press('Enter')
   await expect(discipline(page)).not.toHaveText(/targets/)
   await expect(discipline(page)).toBeFocused()
+})
+
+test('the federation tapped above the list of disciplines is kept, and a search still finds the others', async ({
+  page,
+}, info) => {
+  await openSession(page, info, [group(1, 25, {})])
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  const row = sheet.getByRole('radiogroup', { name: 'Federation' })
+  await openPicker(page)
+  await expect(row.getByRole('radio').first()).toHaveAccessibleName('All')
+  await row.getByText('ICFRA', { exact: true }).click()
+  await expect(sheet.getByRole('region').first().getByRole('listitem').first()).toContainText('ICFRA')
+  await expectAxe(page)
+  await page.reload()
+  await openPicker(page)
+  await expect(row.getByRole('radio', { name: 'ICFRA' })).toBeChecked()
+  // beside the first, so that it is in view
+  await expect(row.getByRole('radio').nth(1)).toHaveAccessibleName('ICFRA')
+  await row.getByRole('radio', { name: 'ICFRA' }).focus()
+  for (let left = await row.getByRole('radio').count(); left > 0; left--) {
+    await page.keyboard.press('ArrowRight')
+    // whole, also where the browser leaves its end cut off
+    await expect(row.locator('label[data-checked]')).toBeInViewport({ ratio: 1 })
+  }
+  await expect(row.getByRole('radio', { name: 'ICFRA' })).toBeChecked()
+  await sheet.getByRole('searchbox').fill('1101')
+  await expect(sheet.getByRole('region', { name: 'Found' }).getByRole('listitem').first()).toContainText('BDS')
 })

@@ -29,7 +29,7 @@ It holds no products, prices or loads, and no makers but in the names of cartrid
 
 ## Search
 
-Every word has to be found, in any order. Case, accents, spaces and "mm" do not matter: `9para` finds 9 mm Para. A point may stand for a hyphen (`30.06`), and `ae` for `ä`. Names with the words side by side come first, then common cartridges.
+Every word has to be found, in any order. Case, accents, spaces and "mm" do not matter: `9para` finds 9 mm Para. A point may stand for a hyphen (`30.06`), and `ae` for `ä`. Names with the words side by side come first, then common cartridges, then names with them as whole words: `Kombi` lists "25 m Kombi" before "Kombinationswettbewerb". Where the app says how near a federation is to the user, that comes before whole words: a German part of a word does not lose to a foreign name.
 
 Words the catalogue has no name for, such as `Dreistellung` or `PPC`, are in `otherWords` of `search.ts`. When nothing matches, a word of five letters or more may have one wrong letter: `Lugar` finds 9 mm Luger.
 
@@ -61,6 +61,15 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - `tenths` on a discipline means that its rule book counts tenths. Without it whole rings count, also where the book does not settle it. `decimal` on a face only means that tenths can be worked out there.
 - A `rule` of `cover` on a ring or the inner ten: it counts only where the hole covers it. An inner ten without a `rule` is read as the event reads the rings.
 - `shotsPerBull` is set only where the book states it for the sheet itself. Other events may use the same sheet.
+- `issf` on a federation: it is on the ISSF's own list of [member federations](https://www.issf-sports.org/issf/organisation/member-federations), read on 27 December 2026. For Australia, Bosnia and Herzegovina, Estonia, Hungary, New Zealand, South Africa and the United Kingdom the catalogue has other federations, not the member.
+- `names` on a face is what the rule book of a national federation calls it, by language. `faceIn` gives a face under its name in a language and keeps the others for the search. Without an entry the `name` stays. Read on 27 December 2026:
+  - German: number and use from the [DSB Sportordnung](https://dsb.de/fileadmin/dsb/sportordnung/), as of 1 January 2027, part 0, pages 63 to 70. The rings of the ISSF faces are those of its Nr. 1, 3, 4, 5, 7 and 10. The two moving targets have no German name, as Nr. 12 and Nr. 13 are faces of their own here. BDS and BDMP faces have the names and numbers of their books in `name`.
+  - French: [FFTir, Règles techniques ISSF](https://www.fftir.org/reglements-sportifs/), 20 October 2026, 6.3.4.1 to 6.3.4.8, pages 17 to 24.
+  - Spanish: [RFEDETO, Reglamento Técnico General](https://www.tirolimpico.org/normativa/normativa-precicion), 19 October 2026, 6.3.4.1 to 6.3.4.8, pages 192 to 199.
+  - Swedish: [SvSF, ISSF-reglemente, chapter 6](https://www.skyttesport.se/taevlingsverksamhet/reglementen/), 19 October 2026, 6.3.4.1 to 6.3.4.8, pages 187 to 195.
+  - Czech: [ČSS, technical rules for all disciplines](https://www.shooting.cz/cs/pravidla/pravidla-issf), 1 January 2026, 6.3.4.1 to 6.3.4.8, pages 14 to 21 of the PDF.
+  - Polish: [PZSS, Ogólne przepisy techniczne](https://www.pzss.org.pl/sedziowie/przepisy-issf-i-interpretacje), 1 January 2026, 6.3.4.1 to 6.3.4.8, pages 17 to 24. Its heading 6.3.4.3 has a slip, "Karabinu", which is not copied.
+  - Italian: the UITS programmes of 2026 name no target, so the English names stay.
 - The bulls of BDS Z 18 and BDMP Nr. 1, Nr. 3 and Nr. 6 were measured from the drawings, as the books give no numbers. Their `x` and `y` count from a bull near the middle. Do not move that origin: saved shots depend on it.
 - A discipline shot at several distances has a stage for each, and the distance of a stage is that of its event. Those of BDS Mehrdistanz are from the BDS Sporthandbuch, 30 June 2026: handguns K 4.06 and K 4.07 (pages K-17 and K-18), shotguns with slugs L 11.07 and L 11.08 (pages L-61 and L-62), rifles L 12.07 and L 12.08 (pages L-69 and L-70). The Fertigkeit goes away from the target, the Parcours comes back, 5 shots at each distance.
 - Those of BDMP are from its Sportordnung, 24 February 2026, part C: Police Pistol 1 to 4 C.6A.5 (page 25), C.6B.5 (pages 27 and 28), C.6D.5 (page 33) and C.6E.5 (page 35), NPA Service Pistol C.7.5 (page 36), Carry Pistol C.7C.5 (page 38), Pocket Pistol C.7D.5 (page 40), the 1500 matches C.8.2 (pages 42 and 43). The long guns of Police Pistol 2 and 1500, and Super Magnum, are shot on smaller faces at some distances, which are not in the catalogue: they have no stages by distance yet.
