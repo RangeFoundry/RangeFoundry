@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Below the photo, tap each picture that shows no hole.',
-      note: 'Shotbook is not sure about these marks, so they do not count yet. The button then says what holds, such as {photo.isHole}. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
+      note: 'Shotbook is not sure about these marks, so they do not count yet. Then tap the button with the answer, such as {photo.isHole}, until no pictures are left. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Count once more, then tap {photo.right 5}.',
+      text: 'Count once more, then tap {photo.right 5} or {photo.addShots 5}.',
       see: 'your shots on your photo.',
     },
   ],

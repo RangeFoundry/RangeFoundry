@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Tippe unter dem Foto auf jedes Bild, das kein Schussloch zeigt.',
-      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Der Knopf sagt dann, was gilt, zum Beispiel {photo.isHole}. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
+      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Tippe dann auf den Knopf mit der Antwort, zum Beispiel {photo.isHole}, bis keine Bilder mehr da sind. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Zähl noch einmal nach und tippe dann auf {photo.right 5}.',
+      text: 'Zähl noch einmal nach und tippe dann auf {photo.right 5} oder {photo.addShots 5}.',
       see: 'deine Schüsse auf deinem Foto.',
     },
   ],

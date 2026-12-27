@@ -573,4 +573,8 @@ it('takes a hole for one off the rings only where it touches none', () => {
   const isOff = (x: number, outlines = [ring]) => isOffRings({ x, y: 100, d: 10 }, { outlines })
   expect([100, 140, 154, 156, 200].map((x) => isOff(x))).toEqual([false, false, false, true, true])
   expect(isOff(200, [])).toBe(false)
+  // seen from the side: the way to its middle is not the shortest one to it
+  const oblique = ring.map(({ x, y }) => ({ x: 2 * x, y: y + 100 }))
+  const isOffOblique = (y: number) => isOffRings({ x: 275, y, d: 10 }, { outlines: [oblique] })
+  expect([238, 240].map(isOffOblique)).toEqual([false, true])
 })

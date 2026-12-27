@@ -52,13 +52,13 @@ const spanOf = (vs: readonly number[]) => ({ from: Math.min(...vs), to: Math.max
 
 /** Whether a hole touches no ring: neither inside an outline of the `scale` nor on one. Without any nothing tells, and it is taken for one that does. */
 export function isOffRings({ x, y, d }: Point & { d: number }, { outlines }: Pick<PhotoScale, 'outlines'>): boolean {
-  const touches = (outline: Point[]) => {
-    const [xs, ys] = [spanOf(outline.map((p) => p.x)), spanOf(outline.map((p) => p.y))]
-    const [dx, dy] = [(xs.from + xs.to) / 2 - x, (ys.from + ys.to) / 2 - y]
-    // its point nearest to the middle
-    const by = d / 2 / Math.max(Math.hypot(dx, dy), d / 2)
-    return insidePolygon({ x: x + dx * by, y: y + dy * by }, outline)
+  const isOn = (a: Point, b: Point) => {
+    const [dx, dy] = [b.x - a.x, b.y - a.y]
+    const along = Math.min(Math.max(((x - a.x) * dx + (y - a.y) * dy) / (dx ** 2 + dy ** 2 || 1), 0), 1)
+    return Math.hypot(a.x + along * dx - x, a.y + along * dy - y) <= d / 2
   }
+  const touches = (outline: Point[]) =>
+    insidePolygon({ x, y }, outline) || outline.some((p, i) => isOn(outline.at(i - 1) ?? p, p))
   return outlines.length > 0 && !outlines.some(touches)
 }
 

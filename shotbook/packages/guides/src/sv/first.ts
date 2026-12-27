@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Tryck under fotot på varje bild som inte visar en träff.',
-      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Knappen säger sedan vad som gäller, till exempel {photo.isHole}. Markeringar utanför ringarna är redan överstrukna: tryck bara på dem om det är en träff där. Inga bilder? Då finns det inget att kontrollera.',
+      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Tryck sedan på knappen med svaret, till exempel {photo.isHole}, tills inga bilder är kvar. Markeringar utanför ringarna är redan överstrukna: tryck bara på dem om det är en träff där. Inga bilder? Då finns det inget att kontrollera.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -35,7 +35,7 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tryck på {photo.right 5}.',
+      text: 'Tryck på {photo.right 5} eller {photo.addShots 5}.',
       note: 'På din knapp står ditt eget antal. Om Shotbook frågar om tavlan eller skalan, kontrollera och svara ja. Ovanför står vad som bekräftas tillsammans med skotten. Är något fel där? Tryck på {photo.changeValues}.',
       see: 'din träffbild, med ett nummer vid varje skott.',
       pictures: [{ name: 'save' }],

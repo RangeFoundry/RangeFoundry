@@ -720,6 +720,7 @@ test("a session's cartridge that the photo speaks against is not suggested, nor 
       await expect(distance(page)).toHaveText(/50 m.*not set yet/)
     })
   await expectOpen()
+  await expect(page.locator('.photo-check-values')).toContainText(/The holes look larger than .*, about \d+ mm\./)
   await addMarked(page)
   await expect(added(page)).toBeVisible()
   // saving set the distance written above its button, and not the cartridge
@@ -727,6 +728,34 @@ test("a session's cartridge that the photo speaks against is not suggested, nor 
     await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)
     await expect(distance(page)).toHaveText(/50 m$/)
   })
+})
+
+test('a distance set while the shots are saved stays', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    const Real = Worker
+    window.Worker = class extends Real {
+      // the photo to keep waits for the test
+      override postMessage(data: unknown) {
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage has no target origin
+        const send = () => super.postMessage(data)
+        if (JSON.stringify(data).includes('straighten')) Reflect.set(window, 'send', send)
+        else send()
+      }
+    }
+  })
+  await photoIn(page, info, { distance: 50 }, await facePhoto())
+  await confirmFace(page)
+  await pressAdd(page)
+  await expect.poll(() => page.evaluate(() => Reflect.has(window, 'send'))).toBe(true)
+  await inSetup(page, async () => {
+    await distance(page).click()
+    await readQuestion(page)
+    await page.getByRole('button', { name: '100 m', exact: true }).click()
+    await expect(distance(page)).toHaveText(/100 m$/)
+  })
+  await page.evaluate(() => Reflect.get(window, 'send')())
+  await expect(added(page)).toBeVisible()
+  await inSetup(page, () => expect(distance(page)).toHaveText(/100 m$/))
 })
 
 test('what is set on an earlier group later is not suggested on a saved photo group', async ({ page }, info) => {

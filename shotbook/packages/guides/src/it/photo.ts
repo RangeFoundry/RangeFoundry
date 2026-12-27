@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Sotto la foto, tocca ogni immagine che non mostra un foro.',
-      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Il pulsante dice poi che cosa vale, per esempio {photo.isHole}. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
+      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Poi tocca il pulsante con la risposta, per esempio {photo.isHole}, finché non restano più immagini. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Conta ancora una volta, poi tocca {photo.right 5}.',
+      text: 'Conta ancora una volta, poi tocca {photo.right 5} o {photo.addShots 5}.',
       see: 'i tuoi colpi sulla tua foto.',
     },
   ],

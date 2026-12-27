@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Debajo de la foto, toca cada imagen en la que no haya un impacto.',
-      note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. El botón dice entonces lo que vale, por ejemplo {photo.isHole}. Las marcas fuera de las zonas ya están tachadas: tócalas solo si allí hay un impacto. ¿No hay imágenes? Entonces no hay nada que revisar.',
+      note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. Después toca el botón con la respuesta, por ejemplo {photo.isHole}, hasta que no queden imágenes. Las marcas fuera de las zonas ya están tachadas: tócalas solo si allí hay un impacto. ¿No hay imágenes? Entonces no hay nada que revisar.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -35,7 +35,7 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Toca {photo.right 5}.',
+      text: 'Toca {photo.right 5} o {photo.addShots 5}.',
       note: 'En tu botón aparece tu propio número. Si Shotbook pregunta por el blanco o la escala, compruébalo y di que sí. Encima pone lo que se confirma con los disparos. ¿Hay algo mal? Toca {photo.changeValues}.',
       see: 'tu agrupación, con un número junto a cada disparo.',
       pictures: [{ name: 'save' }],

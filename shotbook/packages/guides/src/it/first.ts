@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Sotto la foto, tocca ogni immagine che non mostra un foro.',
-      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Il pulsante dice poi che cosa vale, per esempio {photo.isHole}. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
+      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Poi tocca il pulsante con la risposta, per esempio {photo.isHole}, finché non restano più immagini. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -35,7 +35,7 @@ export const first: Guide = {
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tocca {photo.right 5}.',
+      text: 'Tocca {photo.right 5} o {photo.addShots 5}.',
       note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Se Shotbook chiede del bersaglio o della scala, controlla e rispondi di sì. Sopra trovi che cosa viene confermato insieme ai colpi. Qualcosa non va? Tocca {photo.changeValues}.',
       see: 'la tua rosata, con un numero accanto a ogni colpo.',
       pictures: [{ name: 'save' }],

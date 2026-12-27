@@ -234,7 +234,9 @@ function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
   const { k, point } = pointIn(svg.current, view, start)
   const own = marks.find((m) => m.id === selected)
   const onOwn = own && Math.hypot(own.x - point.x, own.y - point.y) <= Math.max(reach * k, own.r)
-  const on = crossedMark(props, point, drawnR)
+  // also one that a tap goes through; the cross of the aim lies over the holes
+  const holes = marks.filter((m) => m.look !== 'aim' || m.id === selected)
+  const on = crossedMark(props, point, drawnR, holes)
   return {
     pointers: new Map([[e.pointerId, start]]),
     start,
@@ -308,8 +310,8 @@ function crossedMark(
   props: GestureProps,
   p: PhotoPoint,
   r: (m: PhotoMark, view: PhotoWindow) => number,
+  marks = takable(props),
 ): PhotoMark | undefined {
-  const marks = takable(props)
   const holes = marks.map((m) => ({ ...m, r: r(m, props.view) }))
   const i = crossed(holes, p)
   return i === undefined ? undefined : marks[i]

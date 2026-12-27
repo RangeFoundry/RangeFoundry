@@ -22,7 +22,7 @@ import { isAnother } from '@rangefoundry/target-recognition'
 import { si } from '@rangefoundry/units'
 import { useBook } from './book.tsx'
 import { useFitCatalog } from './catalog.ts'
-import { against } from './open-values.ts'
+import { against, type Reason } from './open-values.ts'
 import { withNextStage } from './stages.ts'
 import { distanceOfOnly, fitting, goingWith, onlyOf, type Sources, type Suggested, targetsOf } from './suggestions.ts'
 
@@ -39,10 +39,14 @@ export interface Seen {
 /** The catalogue, with the user's own weapons. */
 type Known = FitCatalog & Pick<ShotbookFile, 'weapons'>
 
-/** What the session says, with the cartridge of the weapon of `group` before its own, but for one whose bullet makes other holes. */
+/** The cartridge the session says for `group`, that of its weapon first. */
+const saidCartridge = (session: Session, group: Group, file: Pick<ShotbookFile, 'weapons'>) =>
+  weaponOf(file, group)?.cartridgeId ?? session.cartridgeId
+
+/** What the session says, but for a cartridge whose bullet makes other holes. */
 function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): Setup {
   const { distance, weaponId } = session
-  const cartridgeId = weaponOf(catalog, group)?.cartridgeId ?? session.cartridgeId
+  const cartridgeId = saidCartridge(session, group, catalog)
   const bullet = findById(catalog.cartridges, cartridgeId ?? '')?.bulletDiameter?.value
   const isOther = seen.bullet !== undefined && bullet !== undefined && isAnother(seen.bullet, bullet / 1000)
   return {
@@ -155,7 +159,7 @@ const shownFace = (group: Group, { faceId }: Pick<Seen, 'faceId'>, suggested: Se
   group.faceId === undefined && suggested.faceId === faceId ? faceId : undefined
 
 /** Whether the face to confirm is none of the discipline: one of the two is wrong. */
-export function isOffDiscipline(
+function isOffDiscipline(
   { session, group }: { session: Session; group: Group },
   seen: Pick<Seen, 'faceId'>,
   suggested: Setup,
@@ -164,6 +168,18 @@ export function isOffDiscipline(
   const faceId = shownFace(group, seen, suggested)
   const disciplineId = group.disciplineId ?? suggested.disciplineId ?? session.disciplineId
   return faceId !== undefined && isOffFace({ faceId, ...(disciplineId !== undefined && { disciplineId }) }, catalog)
+}
+
+/** Why saving the shots of `group` leaves a value open: the face is none of the discipline, or the holes contradict the cartridge the session says. */
+export function whyOpen(
+  at: { file: Pick<ShotbookFile, 'weapons'>; session: Session; group: Group },
+  seen: Pick<Seen, 'faceId' | 'bullet'>,
+  suggested: Setup,
+  catalog: FitCatalog,
+): Reason | undefined {
+  if (isOffDiscipline(at, seen, suggested, catalog)) return 'offFace'
+  const isSet = at.group.cartridgeId !== undefined
+  return isSet ? undefined : against(seen.bullet, saidCartridge(at.session, at.group, at.file), catalog)
 }
 
 /** What saving the shots of `group` confirms of what is `suggested`: the face `faceId` its photo shows, the distance, the cartridge unless holes of a `bullet`, m, contradict it, and the weapon only as on the target before with the same face. Nothing where that face {@link isOffDiscipline}. */
@@ -183,6 +199,13 @@ export function confirmedWith(
     ...(distance !== undefined && { distance }),
     ...sameWeapon(targetBefore(session, group), group.faceId ?? shown, suggested),
   }
+}
+
+/** `group` with the values `confirmed` with its shots, but for those the user has set or cleared since. */
+export function withConfirmed(group: Group, confirmed: Setup): Group {
+  const values = offered(confirmed, group)
+  for (const key of setupKeys) if (group[key] !== undefined) delete values[key]
+  return withGroupSetup(group, values)
 }
 
 /** The weapon suggested, where the target `before` had it and the face `faceId`. */
