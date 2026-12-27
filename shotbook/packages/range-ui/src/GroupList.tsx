@@ -23,8 +23,8 @@ export interface GroupListProps {
   setupText: (group: Group) => string
   /** The ring score of a group, when it has one. */
   score: (group: Group) => Score | undefined
-  /** Whether that score is from the hole of an event while nobody has said the cartridge. */
-  cartridgeOpen: (group: Group) => boolean
+  /** Whether a group has no score yet, as what it is shot with is not confirmed. */
+  waits: (group: Group) => boolean
   /** Whether a group is on a face that its discipline is not shot on. */
   offFace: (group: Group) => boolean
   /** The faces of the groups, once they are loaded. */
@@ -32,7 +32,7 @@ export interface GroupListProps {
 }
 
 /** The groups as cards for a phone: each a link with its shots, its velocity, what it was shot with and its size. */
-function Cards({ session, stats, display: d, href, setupText, score, faces }: GroupListProps): ReactElement {
+function Cards({ session, stats, display: d, href, setupText, score, waits, faces }: GroupListProps): ReactElement {
   const t = useText()
   return (
     <Box component="section" aria-label={t('session.groups')}>
@@ -68,12 +68,13 @@ function Cards({ session, stats, display: d, href, setupText, score, faces }: Gr
                     <Text size="sm" c="dimmed" lh={1.3}>
                       {[
                         total && `${t('stat.score')} ${scoreTexts(total, d).counted}`,
+                        waits(g) && `${t('stat.score')} ${t('score.open')}`,
                         count,
                         velocity && shown('velocity', d, velocity.mean),
                       ]
                         .filter(Boolean)
                         // a value stays beside its unit
-                        .map((text) => text?.replaceAll(' ', '\u00a0'))
+                        .map((text) => text && text.replaceAll(' ', '\u00a0'))
                         .join(' · ')}
                     </Text>
                     <Text size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
@@ -103,10 +104,10 @@ function Cards({ session, stats, display: d, href, setupText, score, faces }: Gr
 const sizeText = (size: Size | undefined, d: Display) => (size ? shown('length', d, size.length) : '–')
 
 /** One row per group, the strings table: shots, sizes and velocities. */
-function Strings({ session, stats, display: d, href, setupText, score }: GroupListProps): ReactElement {
+function Strings({ session, stats, display: d, href, setupText, score, waits }: GroupListProps): ReactElement {
   const t = useText()
   const scores = session.groups.map(score)
-  const hasScore = scores.some(Boolean)
+  const hasScore = scores.some(Boolean) || session.groups.some(waits)
   return (
     <Table.ScrollContainer
       pos="relative"
@@ -146,7 +147,11 @@ function Strings({ session, stats, display: d, href, setupText, score }: GroupLi
                   </Text>
                 </Table.Th>
                 <Table.Td style={whole}>{st ? countedShots(st) : 0}</Table.Td>
-                {hasScore && <Table.Td style={whole}>{total ? scoreTexts(total, d).counted : '–'}</Table.Td>}
+                {hasScore && (
+                  <Table.Td style={whole}>
+                    {(total && scoreTexts(total, d).counted) ?? (waits(g) ? t('score.open') : '–')}
+                  </Table.Td>
+                )}
                 <Table.Td style={whole}>{sizeText(st?.extremeSpread, sizes)}</Table.Td>
                 <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes)}</Table.Td>
                 <Table.Td style={whole}>{st?.velocity ? shown('velocity', d, st.velocity.mean) : '–'}</Table.Td>
@@ -175,7 +180,6 @@ export function GroupList(props: GroupListProps): ReactElement {
   const notes = [
     [groups.filter((_, i) => props.stats[i]?.failed), t('stat.failed')],
     [groups.filter((g) => faceOpen(g, props)), t('stat.faceOpen')],
-    [groups.filter(props.cartridgeOpen), t('score.cartridgeOpen')],
     [groups.filter(props.offFace), t('setup.offFace')],
   ] as const
   return (

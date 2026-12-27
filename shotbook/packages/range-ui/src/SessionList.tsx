@@ -4,7 +4,18 @@ import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/ses
 import { type Faces, faceOf, faceOpen, groupStats, type SessionResults, smallestOf } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
-import { colon, type Display, forSizes, ofProgramme, outOf, resultName, scoreTexts, shown, unbroken } from './format.ts'
+import {
+  colon,
+  type Display,
+  forSizes,
+  ofProgramme,
+  outOf,
+  resultName,
+  scoreTexts,
+  shown,
+  soFar,
+  unbroken,
+} from './format.ts'
 import { useText } from './text.ts'
 
 export interface SessionListProps {
@@ -84,21 +95,22 @@ const scoreLines = (p: CardProps, t: Translate, { results }: SessionResults): st
         ? `${t('stat.score')} `
         : `${resultName(p.disciplineName?.(id) ?? id, r, results, p.faceName)}${colon(t)}`
     const total = [outOf(r, p.display, t), tenths && `(${tenths} ${t('score.inTenths')})`].filter(Boolean).join(' ')
-    return [`${name}${total}`, r.state !== 'complete' && ofProgramme(r, t)].filter(Boolean).join(' · ')
+    return [`${name}${total}`, soFar(r, t) ?? (r.state !== 'complete' && ofProgramme(r, t))].filter(Boolean).join(' · ')
   })
 
-const noResults: SessionResults = { results: [], scored: 0, groups: 0 }
+const noResults: SessionResults = { results: [], scored: 0, groups: 0, waiting: 0 }
 
 /** What `s` was shot for, its scores and what it holds: a line for each score but the last, which goes with the rest. */
 function resultLines(s: Session, p: CardProps, t: Translate, of: SessionResults): string[] {
-  const { scored, groups } = of
+  const { scored, groups, waiting } = of
   const scores = scoreLines(p, t, of)
   const shots = s.groups.reduce((n, g) => n + shotsFired(g), 0)
   const velocities = s.groups.reduce((n, g) => n + (g.velocities?.length ?? 0), 0)
   const last = [
     disciplineLine(s, p, of),
     scores.at(-1),
-    scored > 0 && scored < groups && t('sessions.scoreIn', { n: scored, all: groups }),
+    scores.length === 0 && waiting > 0 && t('score.waiting', { n: waiting }),
+    scored > 0 && scored + waiting < groups && t('sessions.scoreIn', { n: scored, all: groups }),
     t('count.groups', { n: s.groups.length }),
     t('count.shots', { n: shots }),
     velocities > 0 && t('count.velocities', { n: velocities }),

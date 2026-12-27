@@ -464,7 +464,7 @@ test('a score says that its cartridge is not confirmed, wherever it stands, and 
   await expect(note).toHaveCount(2)
   await groupAction(page, 'Show session')
   await expect(page.getByText(/^Score(\s|$)/).first()).toBeVisible()
-  await expect(page.getByText('Group 1: The cartridge is not confirmed.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Still open' })).toContainText('Group 1223 Rem.From the session')
   await goTo(page, 'Sessions')
   await expect(link(page, /14 November 2026/)).toContainText(/Score .*The cartridge is not confirmed\./)
   await page.goto(`./#/compare?pick=${encodeURIComponent('["s/g","s/h"]')}`)

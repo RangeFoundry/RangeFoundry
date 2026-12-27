@@ -2,7 +2,7 @@
 import { Alert, Box, Button, Paper, Stack, Text } from '@mantine/core'
 import { foundNothing, isGuess } from '@rangefoundry/photo-marks'
 import type { Cartridge } from '@rangefoundry/range-catalog'
-import { type ChoiceSection, type Display, shown, shownTo, useText } from '@rangefoundry/range-ui'
+import { type ChoiceSection, type Display, shown, useText } from '@rangefoundry/range-ui'
 import { recent, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { isAnother } from '@rangefoundry/target-recognition'
@@ -13,14 +13,12 @@ import { useCartridges } from '../catalog.ts'
 import { useFits } from '../fits.ts'
 import { useSettings } from '../settings.tsx'
 import { UnitField } from '../ui.tsx'
+import { roughly, sizeText } from './size-text.ts'
 import { bulletOf, cartridgesOf, holeSizes, isHoleSize, likelyCartridges, type PhotoState } from './use-photo.ts'
 
 /** The common bullet the holes clearly speak for, m. */
 const sizeFound = ({ found, scale }: PhotoState): number | undefined =>
   found?.sizeClear && scale && !foundNothing(scale) ? found.holeSize : undefined
-
-/** `size` as far as it is known: a common bullet stands for all of about its size, so to a whole number of mm, below 6 mm to a half. */
-const roughly = (size: number): number => Math.round(size * (size < 0.006 ? 2000 : 1000)) / (size < 0.006 ? 2000 : 1000)
 
 /** The size that the holes clearly speak for, m, on a scale that is no guess, as the size would be one too. */
 export const sureSize = (p: PhotoState): number | undefined => (p.scale && !isGuess(p.scale) ? sizeFound(p) : undefined)
@@ -30,12 +28,6 @@ export function sizeToTell(p: PhotoState): number | undefined {
   if (p.hole === undefined) return sizeFound(p)
   const size = sureSize(p)
   return size !== undefined && isAnother(size, p.hole) ? size : undefined
-}
-
-/** The size of holes in words, no finer than it is known. */
-const sizeText = (display: Display, size: number): string => {
-  const inMm = display.units.length.symbol === 'mm'
-  return shownTo('length', display, roughly(size), inMm && size >= 0.006 ? 0 : 2 - Number(inMm))
 }
 
 /** "About 9 mm", and that this rests on a guessed scale where it does. */

@@ -35,9 +35,10 @@ const at = (x: number) => ({ x: mm(x), y: mm(0) })
 const resultsOf = (one?: Partial<DisciplineResult>): SessionResults => {
   const score = { rings: 17, tenths: 18.5, countsTenths: false }
   return {
-    results: one ? [{ score, shots: 2, groups: [], stages: [], cartridgeOpen: true, ...one }] : [],
+    results: one ? [{ score, shots: 2, groups: [], stages: [], cartridgeOpen: true, waiting: 0, ...one }] : [],
     scored: one ? 1 : 0,
     groups: 2,
+    waiting: 0,
   }
 }
 
@@ -163,10 +164,11 @@ describe('SessionList of groups that differ', () => {
       shots: 10,
       groups: [],
       cartridgeOpen: false,
-      stages: [{ names: [], faceId, shots: 10, groups: [] }],
+      waiting: 0,
+      stages: [{ names: [], faceId, shots: 10, groups: [], waiting: 0 }],
     }))
     const names = { disciplineName: () => 'Match', faceName: (id: string) => `Face ${id}` }
-    const all = { results, scored: 2, groups: 2 }
+    const all = { results, scored: 2, groups: 2, waiting: 0 }
     const card = { sessions: [session('a', '2026-05-01')], display: metric, results: () => all }
     render(<SessionList {...card} {...names} href={({ id }) => id} />)
     expect(screen.getByRole('link').textContent).toMatch(/Match\s· Face m: 90Match\s· Face y: 90/)

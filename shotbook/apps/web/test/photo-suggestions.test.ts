@@ -232,7 +232,7 @@ it('suggests the only face of the discipline set on the group once the search ha
     mine,
     photoSuggestions(mine, then, {}, catalog),
   )
-  expect(saved.leftOpen).toEqual(['cartridgeId', 'distance'])
+  expect(saved.leftOpen).toEqual(['cartridgeId'])
   expect(offered(suggestionsFor(file([then]), then, saved, catalog.disciplines), saved).faceId).toBe(faceId)
 })
 

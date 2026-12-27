@@ -44,7 +44,7 @@ export const score: Guide = {
       '**Kilka czarnych pól?** Każde ma własny środek i pierścienie. Strzały na polu próbnym i strzały wykluczone nie liczą się ani do wyniku, ani do grupy.',
       '**Strzał nie trafił w tarczę?** Pod listą {shots.title} stuknij {score.miss}. Należy wtedy do Twoich strzałów i daje 0 punktów.',
       '**Pełne punkty czy dziesiętne?** Liczy się tak jak w Twojej konkurencji, najczęściej w pełnych punktach. Jeśli tarcza pozwala też na wartości dziesiętne, ich suma jest podana obok małym drukiem. Jeśli Twoja konkurencja liczy wartości dziesiętne, widzisz tylko tę sumę. Wewnętrzna dziesiątka nie dodaje punktów.',
-      '**Wynik całego treningu?** Ustaw pole {setup.discipline} raz, na górze treningu: dotyczy wszystkich jego tarcz. Pod nim widać sumę i najwyższy możliwy wynik, każdą część oraz ile strzałów brakuje lub jest za dużo. W konkurencji łączonej (Kombi) część precyzyjna ma też własny wynik.',
+      '**Wynik całego treningu?** Ustaw pole {setup.discipline} raz, na górze treningu: dotyczy wszystkich jego tarcz. Pod nim widać sumę i najwyższy możliwy wynik, każdą część oraz ile strzałów brakuje lub jest za dużo. Dopóki jakieś tarcze czekają na potwierdzenie, widzisz wynik częściowy i liczbę tarcz, z których pochodzi. W konkurencji łączonej (Kombi) część precyzyjna ma też własny wynik.',
     ],
   },
   trouble: [

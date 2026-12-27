@@ -111,7 +111,7 @@ function useSuggested(session: Session, group: Group, isOpen: boolean) {
   const suggestions = useSuggestions()
   // the discipline of the session says nothing of the target on a photo
   const asksFace = !isOpen || (seen !== undefined && group.disciplineId !== undefined)
-  return { ...(isOpen ? ofPhoto : suggestions(session, group)), asksFace, onSeen }
+  return { ...(isOpen ? ofPhoto : suggestions(session, group)), asksFace, onSeen, seen }
 }
 
 /** The result of the group; marks without a sure scale are counted, not measured. */
@@ -377,7 +377,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
     if (own) {
       const saved = open.saveOwn(after)
       if (saved) {
-        kept.keep(saved, added)
+        kept.keep(saved, added, suggest.seen?.bullet)
         notePhoto(own.at, { saved: { sessionId: session.id, groupId: saved.id } })
       }
       if (ends) setBatch(undefined)
@@ -389,7 +389,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
           action: t('undo.photo'),
           focus: focusTitle,
         },
-        flip: kept.keep(after(group), added),
+        flip: kept.keep(after(group), added, suggest.seen?.bullet),
       })
     s.endAgain()
     open.setStart(undefined)

@@ -57,8 +57,14 @@ onSessionsStored(() => {
   })
 })
 
-const photoOf = (sessionId: string, group: Group, picture: NonNullable<PhotoShots['picture']>): GroupPhoto => ({
+const photoOf = (
+  sessionId: string,
+  group: Group,
+  picture: NonNullable<PhotoShots['picture']>,
+  bullet: number | undefined,
+): GroupPhoto => ({
   ...picture,
+  ...(bullet !== undefined && { bullet }),
   id: newId(),
   sessionId,
   groupId: group.id,
@@ -129,6 +135,13 @@ export function copyPhotos({ id, groups }: Session, to: string): () => void {
   return flipping(copied, sayStuck)
 }
 
+/** The bullets, m, that the holes on the kept photos of `groups` clearly speak for, by the id of the group. */
+export const bulletsOf = (sessionId: string, groups: readonly Group[]): Promise<ReadonlyMap<string, number>> =>
+  inOrder(async ({ store }) => {
+    const photos = await Promise.all(groups.map((g) => store.find(sessionId, g)))
+    return new Map(photos.flatMap((p) => (p?.bullet === undefined ? [] : [[p.groupId, p.bullet] as const])))
+  })
+
 export const photosUsed = () => inOrder(({ store }) => store.usage())
 export const deleteAllPhotos = () => inOrder(({ store }) => store.clear())
 
@@ -138,8 +151,8 @@ export interface PhotoOfGroup {
   photo: (GroupPhoto & { src: string }) | undefined
   /** The browser did not take the photo of the shots added last. */
   notKept: boolean
-  /** Keeps the photo of shots just added to `group` in place of the one before; gives the way back. */
-  keep: (group: Group, added: PhotoShots) => () => void
+  /** Keeps the photo of shots just added to `group` in place of the one before, with the `bullet` its holes speak for; gives the way back. */
+  keep: (group: Group, added: PhotoShots, bullet: number | undefined) => () => void
   remove: () => void
 }
 
@@ -237,8 +250,8 @@ export function useGroupPhoto(
   return {
     photo: photo && src !== undefined ? { ...photo, src } : undefined,
     notKept,
-    keep: (after, { picture }) => {
-      const next = picture && photoOf(sessionId, after, picture)
+    keep: (after, { picture }, bullet) => {
+      const next = picture && photoOf(sessionId, after, picture, bullet)
       return change(next, async ({ store }) => {
         try {
           if (!next) throw new Error('No picture.')

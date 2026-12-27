@@ -54,7 +54,7 @@ export interface Progress {
   compared?: { n: number; last: number; before: number; change: 'higher' | 'lower' | 'none' }
   /** The mean of all of them, while they are too few to compare. */
   mean?: number
-  /** The highest of the complete results, of equal ones the first shot. */
+  /** The highest of the complete results, of equal ones the first shot; none that is still the sum so far. */
   best?: PastResult
   /** The mean points per shot of each stage in the last `n` results that count, or in all while they are too few to compare; none with a single stage. */
   stages: { names: string[]; faceId: string; perShot: number }[]
@@ -122,7 +122,7 @@ export function progressOf(results: readonly PastResult[]): Progress {
   const compared = comparedOf(values)
   const counted = results.filter((_, i) => perShot[i] !== undefined)
   const best = results
-    .filter((r) => r.state === 'complete' && r.max !== undefined)
+    .filter((r) => r.state === 'complete' && r.max !== undefined && r.waiting === 0)
     .toReversed()
     .reduce<PastResult | undefined>((a, r) => (a && pointsOf(a, inTenths) >= pointsOf(r, inTenths) ? a : r), undefined)
   return {

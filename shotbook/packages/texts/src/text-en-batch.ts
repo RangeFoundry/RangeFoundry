@@ -8,7 +8,8 @@ export const enBatch = {
   'photo.batch.all': 'For all photos',
   'photo.batch.all.text': 'Say once what holds for all these photos. Those already saved stay as they are.',
   'photo.batch.stop': 'Leave the photos?',
-  'session.confirmFaces': { one: 'Confirm {n} target', other: 'Confirm {n} targets' },
-  'session.facesScore': 'Confirm them to get the score.',
-  'session.facesConfirmed': { one: '{n} target confirmed.', other: '{n} targets confirmed.' },
+  'session.openWith': 'With that: {score}',
+  'session.openConfirm': { one: 'Confirm for {n} target', other: 'Confirm for {n} targets' },
+  'session.openSet': { one: 'Set for {n} target.', other: 'Set for {n} targets.' },
+  'session.openNot': 'Left out',
 } as const

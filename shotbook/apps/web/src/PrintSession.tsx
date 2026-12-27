@@ -13,11 +13,13 @@ import {
   shown,
   shownPair,
   shownTo,
+  soFar,
   useText,
   VelocityStats,
 } from '@rangefoundry/range-ui'
 import { type Group, type Session, type SetupKey, setupKeys, shotsFired } from '@rangefoundry/session-model'
 import {
+  awaitsScore,
   countedShots,
   type DisciplineResult,
   groupTotal,
@@ -263,8 +265,10 @@ function Scores(props: {
   parts: ReadonlyMap<DisciplineResult | undefined, readonly Part[]>
   /** What of the setup is not the same for all. */
   keys: readonly SetupKey[]
+  /** Whether a group has no score yet, as what it is shot with is not confirmed. */
+  waits: (group: Group) => boolean
 }): ReactElement {
-  const { results, parts, keys } = props
+  const { results, parts, keys, waits } = props
   const t = useText()
   const { display } = useSettings()
   const scoring = useScoring()
@@ -281,7 +285,8 @@ function Scores(props: {
   })
   const layout = { columns: useColumns(sheets, hasScores), hasScores, hasTenths }
   const rowOf = (sheet: Sheet) => <SheetRow key={sheet.group.id} {...{ sheet, keys, layout }} />
-  const rest = (parts.get(undefined) ?? []).flatMap((p) => p.sheets)
+  const others = (parts.get(undefined) ?? []).flatMap((p) => p.sheets)
+  const [rest, open] = [others.filter((s) => !waits(s.group)), others.filter((s) => waits(s.group))]
   // else the sum below says it alone
   const isNamed = results.filter((r) => parts.get(r)?.length).length > 1
   return (
@@ -310,6 +315,12 @@ function Scores(props: {
           </Table.Tbody>
         )
       })}
+      {open.length > 0 && (
+        <Table.Tbody>
+          <NameRow name={t('score.waiting', { n: open.length })} layout={layout} />
+          {open.map(rowOf)}
+        </Table.Tbody>
+      )}
       {rest.length > 0 && (
         <Table.Tbody>
           {hasScores && <NameRow name={t('score.none')} layout={layout} />}
@@ -397,7 +408,7 @@ function useMain(results: readonly DisciplineResult[]): MainValue | undefined {
   if (!only || value === undefined) return undefined
   const tenths = only.score && scoreTexts(only.score, display).tenths
   const name = findById(disciplines, only.disciplineId ?? '')?.name
-  return { value, of: [name ?? t('stat.score'), tenths && `${tenths} ${t('score.inTenths')}`] }
+  return { value, of: [name ?? t('stat.score'), soFar(only, t), tenths && `${tenths} ${t('score.inTenths')}`] }
 }
 
 export function SessionPages({ session, title }: { session: Session; title: string }): ReactElement {
@@ -409,7 +420,9 @@ export function SessionPages({ session, title }: { session: Session; title: stri
   const { groups } = session
   const groupResults = useResults(session, groups)
   const isThere = records.faces && records.disciplines
-  const { results, scored } = isThere ? sessionResults(file, session, records) : { results: [], scored: 0 }
+  const { results, scored, waiting } = isThere
+    ? sessionResults(file, session, records)
+    : { results: [], scored: 0, waiting: 0 }
   const main = useMain(results)
   const sheets = groups.flatMap((group, i): Sheet[] => {
     const result = groupResults[i]
@@ -436,8 +449,14 @@ export function SessionPages({ session, title }: { session: Session; title: stri
     <>
       <Head session={session} title={title} main={main} />
       {first && <Setup of={first.values} keys={common} />}
-      {sheets.length > 0 && <Scores {...{ results, parts }} keys={setupKeys.filter((key) => !common.includes(key))} />}
-      {scored > 0 && scored < groups.length && (
+      {sheets.length > 0 && (
+        <Scores
+          {...{ results, parts }}
+          keys={setupKeys.filter((key) => !common.includes(key))}
+          waits={(g) => awaitsScore(file, session, g, records)}
+        />
+      )}
+      {scored > 0 && scored + waiting < groups.length && (
         <Text size="xs">{`${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups.length })}`}</Text>
       )}
       {low && <Text size="xs">{t('stat.readsLow')}</Text>}
