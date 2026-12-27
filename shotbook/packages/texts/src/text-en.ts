@@ -151,6 +151,9 @@ export const en = {
   'sessions.withoutPhoto': 'Start without a photo',
   'sessions.search': 'Search sessions',
   'sessions.found': '{n} of {all} sessions',
+  'results.title': 'Results',
+  'results.row': 'How each discipline went over time',
+  'results.over': 'Results over time',
   'sessions.searchNotLoaded': 'The search could not be loaded. Check the connection, then reload the app.',
   'sessions.actionsNotLoaded':
     'The buttons on the sessions could not be loaded. Check the connection, then reload the app.',

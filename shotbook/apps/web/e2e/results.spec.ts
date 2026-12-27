@@ -1,0 +1,93 @@
+/** The results over time: from the list to a discipline, what its sessions say together, and the table of the chart. */
+import { expect, type Page, test } from '@playwright/test'
+import { fileAction, start } from './app.ts'
+import { expectAxe } from './photo-screen.ts'
+
+/** A session of 40 shots on the two faces of a discipline, `off` of them on each face far from the centre. */
+const session = (month: number, off: number) => ({
+  id: `s${month}`,
+  date: `2026-${String(month).padStart(2, '0')}-06`,
+  disciplineId: 'dsb-25m-grosskaliber-38',
+  groups: ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fire-pistol'].map((faceId) => ({
+    id: faceId,
+    name: faceId,
+    faceId,
+    disciplineId: 'dsb-25m-grosskaliber-38',
+    cartridgeId: '38-special',
+    distance: 25,
+    aim: { x: 0, y: 0 },
+    shots: Array.from({ length: 20 }, (_, i) => ({ x: i < off ? 0.12 : 0, y: 0 })),
+  })),
+})
+
+async function open(page: Page, sessions: readonly object[]): Promise<void> {
+  await start(page)
+  const chooser = page.waitForEvent('filechooser')
+  await fileAction(page, 'Open file')
+  const buffer = Buffer.from(JSON.stringify({ format: 'shotbook', version: 5, sessions }))
+  await (await chooser).setFiles({ name: 'x.shotbook.json', mimeType: 'application/json', buffer })
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(sessions.length)
+}
+
+const row = (page: Page) => page.getByRole('main').getByRole('link', { name: /^Results/ })
+
+test('one session has no results over time', async ({ page }) => {
+  await open(page, [session(1, 0)])
+  await expect(row(page)).toHaveCount(0)
+})
+
+test('ten sessions of a discipline say that they went up, with a table of the chart', async ({ page }) => {
+  await open(
+    page,
+    Array.from({ length: 10 }, (_, i) => session(i + 1, i < 5 ? 10 + (i % 2) : i % 2)),
+  )
+  await row(page).click()
+  await expect(page.getByRole('heading', { name: 'Results', level: 1 })).toBeVisible()
+  await expectAxe(page, 'results')
+  await page.getByRole('link', { name: 'Großkaliberpistole .38' }).click()
+
+  const main = page.getByRole('main')
+  await expect(main).toContainText('Higher than before.')
+  await expect(main.getByRole('img', { name: 'Points per shot of 10 sessions' })).toBeVisible()
+  await expect(main).toContainText('Best complete: 400 of 400')
+  const table = main.getByRole('table').last()
+  await expect(table.getByRole('row')).toHaveCount(11)
+  await expect(table.getByRole('row').nth(2)).toContainText('400 of 400')
+  await expect(table.getByRole('row').nth(2)).toContainText('10.00')
+  await expectAxe(page, 'results of a discipline')
+
+  // at double text size a table scrolls in itself, not the page
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+
+  await table.getByRole('link').first().click()
+  await main.getByRole('link', { name: 'Results over time' }).click()
+  await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
+})
+
+test('the paper has every result, also those the screen leaves out at first', async ({ page }) => {
+  const all = Array.from({ length: 41 }, (_, i) => ({ ...session(1 + (i % 12), 0), id: `n${i}` }))
+  await open(page, all)
+  await page.goto('./#/sessions/results/dsb-25m-grosskaliber-38')
+  await expect(page.getByRole('button', { name: 'Show all 41' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
+  // both ways to the print window start with this event
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.setViewportSize({ width: 665, height: 985 })
+  await page.emulateMedia({ media: 'print' })
+  const list = page.getByRole('table').filter({ hasText: 'Cartridge' })
+  await expect(list.getByRole('row')).toHaveCount(42)
+  await expect(page.getByText('Not a certificate.')).toBeVisible()
+  expect(await list.evaluate((e) => e.getBoundingClientRect().right - innerWidth)).toBeLessThanOrEqual(0)
+
+  await page.emulateMedia({ media: 'screen' })
+  await page.goto('./#/sessions/results')
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText('Not a certificate.')).toBeVisible()
+  const overview = page.getByRole('region', { name: 'By discipline' })
+  await expect(overview).toContainText('Großkaliberpistole .38')
+  // what scrolls would end with the page
+  await expect(overview).toHaveCSS('overflow-x', 'visible')
+})

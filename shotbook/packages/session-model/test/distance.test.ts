@@ -28,6 +28,11 @@ describe('another distance of the session', () => {
     expect(distancesIn(withDistance(at(undefined, 25, 25, 10), m(50)))).toEqual([50, 50, 50, 10])
   })
 
+  it('leaves a group shot at several distances without one', () => {
+    const several = at(25, 25, undefined)
+    expect(distancesIn(withDistance(several, m(50), (g) => g.id === 'g1'))).toEqual([50, 50, undefined])
+  })
+
   it('is no longer left open in a group whose photo did not say it', () => {
     const { groups, ...session } = at(25, undefined)
     const open = groups.map((g) => withGroupSetup(g, { distance: undefined }))
@@ -45,6 +50,7 @@ describe('another distance of the last group', () => {
   it.each([
     ['is its own while another group is at that of the session', at(25, 25, 25), 25],
     ['is its own where the session had said another before', at(25, undefined), 25],
+    ['is its own where the session goes by most of its groups', at(undefined, 25, 25, 25), 25],
     ['is that of the session where it alone was at it', at(25, 25), 10],
     ['is that of the session where that has none', at(undefined, undefined), 10],
   ])('%s', (_, before, expected) => {

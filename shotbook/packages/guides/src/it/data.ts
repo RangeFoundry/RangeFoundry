@@ -30,7 +30,7 @@ export const data: Guide = {
     points: [
       '**Senza connessione?** Dopo la prima visita, Shotbook si apre anche offline. La ricerca dei fori nelle foto si carica una volta: da sola, poco dopo l’apertura di Shotbook, o con la tua prima foto.',
       '**Per mostrare un risultato a qualcuno,** apri la rosata, tocca ⋮ in alto e poi {result.picture}.',
-      '**Su carta o in PDF:** apri una sessione, una rosata o un confronto e tocca {print}. Per una sessione o una rosata può essere nel menu ⋮. Dalla finestra di stampa puoi anche salvare un PDF. Shotbook sulla schermata Home di un iPhone o iPad non può stampare. Salva lì un file, aprilo in Safari o su un computer e stampa da lì.',
+      '**Su carta o in PDF:** apri una sessione, una rosata, un confronto o i risultati e tocca {print}. Per una sessione o una rosata può essere nel menu ⋮. Dalla finestra di stampa puoi anche salvare un PDF. Shotbook sulla schermata Home di un iPhone o iPad non può stampare. Salva lì un file, aprilo in Safari o su un computer e stampa da lì.',
       '**Le foto non sono nel file.** Restano sul dispositivo con cui le hai scattate.',
       '**Una versione più vecchia di Shotbook** sostituisce tutte le sue sessioni, anche con un file di una sola sessione. Prima aggiornala.',
     ],

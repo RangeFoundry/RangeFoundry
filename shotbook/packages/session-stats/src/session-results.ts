@@ -42,6 +42,8 @@ export interface DisciplineResult extends Result {
   stages: StageResult[]
   /** How many shots of the programme count, the best ones: the score is theirs once the programme is complete, until then that of all shots. */
   best?: number | undefined
+  /** Which of the programmes it is where the rules leave a choice, as the catalogue numbers them. */
+  choice?: number | undefined
   /** Whether a part of the score rests on a hole nobody said. */
   cartridgeOpen: boolean
   /** The discipline that has the shots of this result as one of its stages: they count for both, and are never added together. */
@@ -168,6 +170,7 @@ function choiceOf(
 function programmesOf(of: readonly Scored[], discipline: ScoredDiscipline | undefined, faces: readonly ScoredFace[]) {
   const by = Map.groupBy(of, (s) => discipline && choiceOf(s, discipline, faces))
   return [...by].map(([choice, its]) => ({
+    choice,
     its,
     programme: discipline && { ...discipline, targets: discipline.targets.filter((t) => t.choice === choice) },
   }))
@@ -189,9 +192,9 @@ function bestOf(n: number, of: readonly Scored[]): Score {
 
 /**
  * The distance the next stage of `discipline` is shot at, m: the first of its programme that lacks shots of the other
- * groups of `session`; for `group` one on its face, where the discipline has it. Shots without a distance are of the
- * first stages that lack some. Of a choice of distance or class only the one that was shot, or whose face `group` is on,
- * is the programme. Undefined once all are shot.
+ * groups of `session`; for `group` one on its face, where the discipline has it. A group counts for the stages on its
+ * face, without a distance for the first that lack shots. Of a choice of distance or class only the one that was shot,
+ * or whose face `group` is on, is the programme. Undefined once all are shot.
  */
 export function nextDistance(
   session: Session,
@@ -199,33 +202,38 @@ export function nextDistance(
   discipline: ScoredDiscipline,
   faces: readonly ScoredFace[],
 ): number | undefined {
-  const others = session.groups.filter((g) => g.id !== group.id && g.disciplineId === discipline.id)
-  const isOn = ({ faceId }: Group) => faceId !== undefined && faceOn(faceId, discipline, faces) !== undefined
-  const chosen = [group, ...others].find(isOn)
-  const choice = chosen
-    ? choiceOf({ faceId: chosen.faceId, distance: distanceFor(chosen, session) }, discipline, faces)
-    : discipline.targets[0]?.choice
+  const faceOf = ({ faceId }: Group) => (faceId === undefined ? undefined : faceOn(faceId, discipline, faces))
+  const choiceFor = (g: Group) => choiceOf({ ...g, distance: distanceFor(g, session) }, discipline, faces)
+  const others = session.groups.filter(
+    (g) => g.id !== group.id && g.disciplineId === discipline.id && !isOffFace(g, { faces, disciplines: [discipline] }),
+  )
+  const chosen = [group, ...others].find((g) => faceOf(g) !== undefined)
+  const choice = chosen ? choiceFor(chosen) : discipline.targets[0]?.choice
   const targets = discipline.targets.filter((t) => t.choice === choice)
-  const distances = stageDistances({ ...discipline, targets }, faces)
-  const shot = new Map<number | undefined, number>()
-  for (const g of others) {
-    const at = distanceAmong(distances, g.distance)
-    shot.set(at, (shot.get(at) ?? 0) + statsOf(g, { faces }).shotCount)
+  const onFaceOf = (g: Group) => {
+    const face = faceOf(g)
+    return targets.filter((t) => face === undefined || t.faceId === face)
   }
-  /** Takes up to `n` of the shots at `at`, and says how many. */
-  const take = (at: number | undefined, n: number) => {
-    const taken = Math.min(n, shot.get(at) ?? 0)
-    shot.set(at, (shot.get(at) ?? 0) - taken)
-    return taken
-  }
+  const shot = others
+    .filter((g) => choiceFor(g) === choice)
+    .map((g) => {
+      const its = onFaceOf(g)
+      const at = distanceAmong(stageDistances({ ...discipline, targets: its }, faces), g.distance)
+      const stages = at === undefined ? its : its.filter((t) => stageDistance(t, faces) === at)
+      return { at, stages, left: statsOf(g, { faces }).shotCount }
+    })
+    .toSorted((a, b) => Number(a.at === undefined) - Number(b.at === undefined))
   const lacking = targets.filter((t) => {
     // a stage whose shots nobody states is over with its first
-    const n = t.shots ?? 1
-    const here = take(stageDistance(t, faces), n)
-    return here + take(undefined, n - here) < n
+    let lacks = t.shots ?? 1
+    for (const its of shot.filter((x) => x.stages.includes(t))) {
+      const taken = Math.min(lacks, its.left)
+      its.left -= taken
+      lacks -= taken
+    }
+    return lacks > 0
   })
-  const onFace = targets.some((t) => t.faceId === group.faceId)
-  const next = lacking.find((t) => !onFace || t.faceId === group.faceId)
+  const next = lacking.find((t) => onFaceOf(group).includes(t))
   return next && stageDistance(next, faces)
 }
 
@@ -367,7 +375,7 @@ function resultOf(
   return { result: { ...result, ...withBest(result, of, discipline?.best, faces) }, stages, of }
 }
 
-type Built = ReturnType<typeof resultOf> & { stageOf?: string }
+type Built = ReturnType<typeof resultOf> & { stageOf?: string; choice?: number | undefined }
 
 /** The discipline that a stage of `discipline` counts for as well. */
 const partOf = (discipline: ScoredDiscipline | undefined) =>
@@ -384,7 +392,10 @@ function resultsOf(by: ReadonlyMap<string, readonly Scored[]>, r: ScoringRecords
     const discipline = r.disciplines?.find((d) => d.id === id)
     const also = partOf(discipline)
     if (also === undefined)
-      return programmesOf(of, discipline, r.faces ?? []).map(({ its, programme }) => resultOf(its, r, id, programme))
+      return programmesOf(of, discipline, r.faces ?? []).map(({ choice, its, programme }) => ({
+        ...resultOf(its, r, id, programme),
+        choice,
+      }))
     const own = by.get(also) ?? []
     const both = resultOf([...own, ...of], r, id)
     const stage = both.stages.find((s) => s.alsoScoredAs === also)
@@ -416,10 +427,11 @@ export function sessionResults(file: ShotbookFile, session: Session, r: ScoringR
   const others = by.get(undefined)
   const built: Built[] = [...resultsOf(named, r), ...(others ? [resultOf(others, r)] : [])]
   return {
-    results: built.map(({ result, of, stageOf }) => ({
+    results: built.map(({ result, of, stageOf, choice }) => ({
       ...result,
       cartridgeOpen: of.some((s) => cartridgeOpen(file, session, s.group, r)),
       ...(stageOf !== undefined && { stageOf }),
+      ...(choice !== undefined && { choice }),
     })),
     scored: scored.length,
     groups: session.groups.length,
