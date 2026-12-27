@@ -175,7 +175,8 @@ function useDetector() {
     return () => {
       isOpen.current = false
       detector.current?.close()
-      ahead.current?.close()
+      // not for the next screen, which would wait for this search
+      ahead.current?.close(true)
       endSearches()
     }
   }, [])
@@ -189,7 +190,7 @@ function useDetector() {
       await own.open(file)
       keepSearch(file, request, await own.detect(request))
     } finally {
-      own.close()
+      own.close(true)
       ahead.current = undefined
       end()
     }

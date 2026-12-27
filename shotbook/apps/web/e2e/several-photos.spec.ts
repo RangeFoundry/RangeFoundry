@@ -268,8 +268,8 @@ test('several photos are checked one after the other, each in the session of its
   await expect(title(page, /^3 August 2025 Group 2/)).toBeVisible()
   await expect(at(page, 2, 5)).toBeVisible()
   await searched(page)
-  // the search of the photo before has ended with it: one worker is for this photo, one at most for those to come
-  expect(page.workers().length).toBeLessThanOrEqual(2)
+  // the search of the photo before has ended with it: one worker is for this photo, one at most for those to come; one that ended is listed a moment longer
+  await expect.poll(() => page.workers().length, { timeout: 2000 }).toBeLessThanOrEqual(2)
   await saveMarked(page)
   await expect(title(page, /^4 August 2025 Group 1/)).toBeVisible()
   await expect(at(page, 3, 5)).toBeVisible()

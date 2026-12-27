@@ -41,7 +41,7 @@ test('the other photos are searched while the first is checked, and open without
   await expect.poll(() => searches(page), { timeout: 60_000 }).toBe(3)
   await expect.poll(() => states(page), { timeout: 60_000 }).toEqual(['To check', 'To check', 'To check'])
   // nothing of them is kept but what was found
-  expect(page.workers()).toHaveLength(1)
+  await expect.poll(() => page.workers().length, { timeout: 2000 }).toBe(1)
   for (const n of [2, 3]) {
     await addMarked(page)
     await expect(at(page, n)).toBeVisible()
