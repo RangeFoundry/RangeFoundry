@@ -32,8 +32,10 @@ import type { GroupResult } from './group-result.ts'
 import {
   commonKeys,
   Head,
+  leastPage,
   type MainValue,
   Note,
+  noteHeight,
   onlyTexts,
   Setup,
   type SetupValues,
@@ -311,14 +313,26 @@ function Scores(props: {
   )
 }
 
-/** How wide each of `n` pictures gets, mm: two, three or from seven on four beside each other. */
-function pictureSize(n: number): number {
+/** How wide each of `n` pictures gets, mm: two, three or from seven on four beside each other. Those four are somewhat smaller where that keeps all of them on the first page, below `above` mm. */
+function pictureSize(n: number, above: number): number {
   if (n < 3) return 87
-  return n < 7 ? 57 : 42
+  if (n < 7) return 57
+  // its name, and the room between two
+  const fitting = (leastPage - above) / Math.ceil(n / 4) - 6.5
+  return fitting < 36 ? 42 : Math.min(fitting, 42)
+}
+
+/** About how high the page of a session is above its targets, mm. */
+function heightAbove(session: Session, results: readonly DisciplineResult[]): number {
+  const lines = session.groups.reduce((n, g) => n + Math.max(1, Math.ceil(g.shots.length / 10)), 0)
+  const sums = results.reduce((n, r) => n + 1 + (r.stages.length > 1 ? r.stages.length : 0), 0)
+  const speeds = session.groups.some((g) => g.velocities?.length) ? 30 : 0
+  // the head, the setup and the names of the columns
+  return 42 + lines * 4.6 + sums * 6 + speeds + noteHeight(session)
 }
 
 /** The targets, those of a part each with the same part of the target as large as in the others, so that they can be compared. */
-function Targets({ parts }: { parts: readonly Part[] }): ReactElement | null {
+function Targets({ parts, above }: { parts: readonly Part[]; above: number }): ReactElement | null {
   const t = useText()
   const { display } = useSettings()
   const scoring = useScoring()
@@ -326,7 +340,7 @@ function Targets({ parts }: { parts: readonly Part[] }): ReactElement | null {
   const drawn = parts.map(({ sheets }) => sheets.filter((s) => s.group.shots.length > 0))
   const n = drawn.flat().length
   if (n === 0) return null
-  const size = pictureSize(n)
+  const size = pictureSize(n, above)
   return (
     <div className="print-targets" style={{ gridTemplateColumns: `repeat(auto-fill, ${size}mm)` }}>
       {drawn.flatMap((sheets) => {
@@ -356,7 +370,7 @@ function Targets({ parts }: { parts: readonly Part[] }): ReactElement | null {
                 label={group.name || t('group.unnamed')}
                 shots={group.shots}
                 stats={stats}
-                plain={size === 42}
+                plain={size <= 42}
               />
             </figure>
           )
@@ -425,14 +439,14 @@ export function SessionPages({ session, title }: { session: Session; title: stri
         <Text size="xs">{`${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups.length })}`}</Text>
       )}
       {low && <Text size="xs">{t('stat.readsLow')}</Text>}
-      {groups.filter((g) => g.velocities?.length).length > 1 && (
+      {groups.some((g) => g.velocities?.length) && (
         <section className="print-values">
           <Title order={2}>{t('session.allVelocities')}</Title>
           <VelocityStats stats={sessionStats(session, undefined, records.faces)} display={display} />
         </section>
       )}
       <Note session={session} />
-      <Targets parts={[...parts.values()].flat()} />
+      <Targets parts={[...parts.values()].flat()} above={heightAbove(session, results)} />
     </>
   )
 }

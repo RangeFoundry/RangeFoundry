@@ -366,6 +366,7 @@ export const it: Texts = {
   'result.picture': 'Risultato come immagine',
   print: 'Stampa',
   'print.total': 'Totale',
+  'print.loading': 'Nomi e punteggi sono ancora in caricamento.',
   'result.show': 'Mostra sull’immagine',
   'result.share': 'Condividi risultato',
   'result.save': 'Salva immagine',
@@ -616,7 +617,7 @@ export const it: Texts = {
   'compare.whyUntested':
     'La dispersione massima e il raggio medio non vengono verificati: il CEP verifica già la dimensione della rosata, e ogni verifica in più renderebbe più difficile trovare le differenze reali. Inoltre la dispersione massima dipende da due soli colpi.',
   'compare.shaded':
-    'In colore, con una linea a sinistra: la differenza è più grande di quella che di solito produce il caso. Può essere reale anche se gli intervalli sotto la deviazione standard delle due rosate si sovrappongono. Il limite vale per tutti i valori verificati insieme: quando nulla è diverso, al massimo 5 confronti su 100 mostrano un valore in colore. Per il CEP e la deviazione standard della velocità, l’app verifica quanto distano in media i colpi dal loro centro, o le velocità dalla loro media. Un valore più grande solo per un colpo anomalo è quindi raramente in colore.',
+    'Segnato con una linea a sinistra: la differenza è più grande di quella che di solito produce il caso. Può essere reale anche se gli intervalli sotto la deviazione standard delle due rosate si sovrappongono. Il limite vale per tutti i valori verificati insieme: quando nulla è diverso, al massimo 5 confronti su 100 segnano un valore. Per il CEP e la deviazione standard della velocità, l’app verifica quanto distano in media i colpi dal loro centro, o le velocità dalla loro media. Un valore più grande solo per un colpo anomalo è quindi raramente segnato.',
 
   'library.cartridges': 'Cartucce',
   'library.faces': 'Bersagli',

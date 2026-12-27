@@ -166,11 +166,16 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
     faceId: i < 4 ? 'issf-25m-precision-50m-pistol' : 'issf-25m-rapid-fire-pistol',
     shots: shotsOf(5),
   }))
-  const velocities = Array.from({ length: count }, (_, i) => ({ velocity: 700 + i }))
-  const long = { id: 'long', name: 'Long', aim: setup.aim, shots: shotsOf(count), velocities }
+  const velocities = Array.from({ length: count }, (_, i) => ({
+    velocity: 700 + i,
+    ...(i === 0 && { coldBore: true }),
+  }))
+  // the widest cells: inner tens with their tenths, and numbers of four digits
+  const shots = Array.from({ length: count }, (_, i) => ({ x: (i % 2 ? 1 : -1) * 0.0111, y: -0.0111 }))
+  const long = { ...setup, id: 'long', name: 'Long', faceId: 'issf-25m-precision-50m-pistol', shots, velocities }
   await open(page, info, [
     { id: 'match', date: '2026-11-14', groups: sheets },
-    { id: 'photo', date: '2026-11-15', groups: [long] },
+    { id: 'photo', date: '2026-11-15', notes: 'Wind\nNew load\nTrigger set', groups: [long] },
   ])
   const { buffer } = await facePhoto()
   // where the app keeps it, as after a photo check
@@ -206,6 +211,8 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
   await expect(page.getByRole('radiogroup', { name: 'Behind the shots' })).toBeAttached()
   expect(await pagesOf(page)).toBe(1)
   await expect(page.locator('.print-sheet img')).toHaveCount(1)
+  await toPaper(page)
+  expect(await onPaper(page.locator('.print-columns td:last-child'))).toHaveLength(count)
 })
 
 test('each kind of page of the Library reaches the paper with all its rows, and a guide with its answers', async ({

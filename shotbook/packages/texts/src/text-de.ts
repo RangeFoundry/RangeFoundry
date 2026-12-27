@@ -369,6 +369,7 @@ export const de: Texts = {
   'result.picture': 'Ergebnis als Bild',
   print: 'Drucken',
   'print.total': 'Gesamt',
+  'print.loading': 'Namen und Ergebnisse werden noch geladen.',
   'result.show': 'Auf dem Bild zeigen',
   'result.share': 'Ergebnis teilen',
   'result.save': 'Bild speichern',
@@ -631,7 +632,7 @@ export const de: Texts = {
   'compare.whyUntested':
     'Streukreis und mittlerer Radius werden nicht geprüft: Der CEP prüft die Größe der Gruppe schon, und mit jeder weiteren Prüfung würden echte Unterschiede seltener gefunden. Der Streukreis hängt außerdem nur an zwei Schüssen.',
   'compare.shaded':
-    'Hinterlegt, mit einem Strich links: Der Unterschied ist größer, als der Zufall ihn meist macht. Er kann echt sein, obwohl sich die Bereiche unter der SD der beiden Gruppen überlappen. Die Grenze gilt für alle geprüften Werte zusammen: Wo es keinen Unterschied gibt, ist in höchstens 5 von 100 Vergleichen etwas hinterlegt. Beim CEP und bei der SD der Geschwindigkeit prüft die App, wie weit die Schüsse im Mittel von ihrem Mittelpunkt liegen oder die Geschwindigkeiten von ihrem Mittelwert. Ein Wert, der nur wegen eines einzelnen Ausreißers größer ist, ist deshalb selten hinterlegt.',
+    'Mit einem Strich links markiert: Der Unterschied ist größer, als der Zufall ihn meist macht. Er kann echt sein, obwohl sich die Bereiche unter der SD der beiden Gruppen überlappen. Die Grenze gilt für alle geprüften Werte zusammen: Wo es keinen Unterschied gibt, ist in höchstens 5 von 100 Vergleichen etwas markiert. Beim CEP und bei der SD der Geschwindigkeit prüft die App, wie weit die Schüsse im Mittel von ihrem Mittelpunkt liegen oder die Geschwindigkeiten von ihrem Mittelwert. Ein Wert, der nur wegen eines einzelnen Ausreißers größer ist, ist deshalb selten markiert.',
 
   'library.cartridges': 'Patronen',
   'library.faces': 'Scheiben',

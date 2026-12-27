@@ -370,6 +370,7 @@ export const cs: Texts = {
   'result.picture': 'Výsledek jako obrázek',
   print: 'Vytisknout',
   'print.total': 'Celkem',
+  'print.loading': 'Názvy a výsledky se ještě načítají.',
   'result.show': 'Zobrazit na obrázku',
   'result.share': 'Sdílet výsledek',
   'result.save': 'Uložit obrázek',
@@ -648,7 +649,7 @@ export const cs: Texts = {
   'compare.whyUntested':
     'Maximální rozptyl a střední poloměr se neověřují: velikost skupiny už ověřuje CEP a každé další ověření by ztížilo nalezení skutečných rozdílů. Maximální rozptyl navíc závisí jen na dvou ranách.',
   'compare.shaded':
-    'Podbarveno, s čárou vlevo: rozdíl je větší, než jaký obvykle způsobí náhoda. Může být skutečný, i když se rozsahy pod směrodatnou odchylkou obou skupin překrývají. Hranice platí pro všechny ověřované hodnoty dohromady: kde se nic neliší, podbarví se něco nejvýše v 5 ze 100 porovnání. U CEP a směrodatné odchylky rychlosti aplikace ověřuje, jak daleko jsou v průměru rány od svého středu nebo rychlosti od svého průměru. Hodnota, která je větší jen kvůli jediné ulétlé ráně, proto bývá podbarvená zřídka.',
+    'Označeno čárou vlevo: rozdíl je větší, než jaký obvykle způsobí náhoda. Může být skutečný, i když se rozsahy pod směrodatnou odchylkou obou skupin překrývají. Hranice platí pro všechny ověřované hodnoty dohromady: kde se nic neliší, označí se něco nejvýše v 5 ze 100 porovnání. U CEP a směrodatné odchylky rychlosti aplikace ověřuje, jak daleko jsou v průměru rány od svého středu nebo rychlosti od svého průměru. Hodnota, která je větší jen kvůli jediné ulétlé ráně, proto bývá označená zřídka.',
 
   'library.cartridges': 'Náboje',
   'library.faces': 'Terče',

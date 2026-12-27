@@ -312,6 +312,7 @@ export const en = {
   'result.picture': 'Result as picture',
   print: 'Print',
   'print.total': 'Total',
+  'print.loading': 'Names and scores are still loading.',
 
   'entry.photo': 'Photo',
   'entry.photoNotLoaded': 'Photo could not be loaded. Check the connection, then reload the app. Your shots are kept.',

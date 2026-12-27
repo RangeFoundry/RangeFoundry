@@ -67,7 +67,7 @@ function CatalogueMissing(): ReactElement | null {
   const { faces, disciplines, cartridges } = useScoring()
   const failed = useCatalogueFailed()
   if (faces && disciplines && cartridges) return null
-  return <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'loading.shown')}</Text>
+  return <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'print.loading')}</Text>
 }
 
 function Pages({ of }: { of: Printed }): ReactElement {

@@ -8,6 +8,7 @@ import type { ReactElement } from 'react'
 import { useCartridges, useTargetFaces } from './catalog.ts'
 import type { GroupResult } from './group-result.ts'
 import { useGroupResult, useWeather } from './print.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupValues } from './setup-text.ts'
 import { useNoSingleText } from './stages.ts'
@@ -46,6 +47,13 @@ export function Head(props: { session: Session; title: string; name?: string; ma
   )
 }
 
+/** The height of the paper with the least room, that of a phone, mm; and about that of a heading and of a line under it. */
+export const [leastPage, heading, row] = [236, 10, 4.3]
+
+/** About how high the note of `session` is, mm. */
+export const noteHeight = ({ notes }: Session): number =>
+  notes ? heading + notes.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 110)), 0) * row : 0
+
 /** The note of the session, under its heading. */
 export function Note({ session }: { session: Session }): ReactElement | null {
   const t = useText()
@@ -67,12 +75,21 @@ const setupLabels = {
 
 export type SetupValues = Record<SetupKey, string | undefined>
 
+/** `name`, or a sign for it while the records with the names are not there: until then it is an id. */
+const nameOf = (records: unknown, name: string | undefined) => (records ? name : name && '…')
+
 /** Gives what `group` was shot with in words, undefined where it is not given. */
 export function useGroupValues(): (session: Session, group: Group) => SetupValues {
   const [valuesOf, noSingle] = [useSetupValues(), useNoSingleText()]
+  const { cartridges, faces, disciplines } = useScoring()
   return (session, group) => {
     const values = valuesOf(group)
-    return { ...values, distance: noSingle(session, group) ?? values.distance }
+    return {
+      cartridgeId: nameOf(cartridges, values.cartridgeId),
+      faceId: nameOf(faces, values.faceId),
+      distance: noSingle(session, group) ?? values.distance,
+      disciplineId: nameOf(disciplines, values.disciplineId),
+    }
   }
 }
 
@@ -98,7 +115,13 @@ export function Setup({ of, keys = setupKeys }: { of: SetupValues; keys?: readon
 /** Gives the values of `keys` in one line, for a group that differs from the others in them. */
 export function useDifference(): (of: SetupValues, keys: readonly SetupKey[]) => string {
   const t = useText()
-  return (of, keys) => keys.map((key) => of[key] ?? `${t(setupLabels[key])} ${t('setup.notGiven')}`).join(' · ')
+  return (of, keys) => {
+    const missing = keys.filter((key) => of[key] === undefined).map((key) => t(setupLabels[key]))
+    return onlyTexts([
+      ...keys.map((key) => of[key]),
+      missing.length > 0 && `${missing.join(', ')} ${t('setup.notGiven')}`,
+    ]).join(' · ')
+  }
 }
 
 /** The results of `groups`, as their screens have them. */
