@@ -52,9 +52,28 @@ it('puts first what was shot before, then the federation shot most', () => {
   const six = [...targets(4, precision), ...targets(2, rapid)]
   expect(of(six, shotAs('dsb-25m-zentralfeuerpistole'))).toMatchObject({ isClear: true })
   expect(of(six, shotAs('dsb-25m-zentralfeuerpistole'))?.ids[0]).toBe('dsb-25m-zentralfeuerpistole')
-  // another discipline of the federation, with another face
-  const [first = ''] = of(six, shotAs('bds-1201'))?.ids ?? []
-  expect(catalog.disciplines.find((d) => d.id === first)?.federation).toBe('bds')
+})
+
+it('names the one that fits the targets best, whatever federation was shot before', () => {
+  const eight = [...targets(4, precision), ...targets(4, rapid)]
+  // shot before, but for 30 shots and not for these 40
+  const three = [precision, rapid].flatMap((f) => targets(3, f, { ...revolver, disciplineId: 'bdmp-sp-3' }))
+  for (const before of [shotAs('bdmp-sp-1'), shotAs('issf-10m-air-pistol'), session('before', three)]) {
+    const found = of(eight, before)
+    expect(found?.isClear).toBe(true)
+    expect(found?.ids[0]).toBe('dsb-25m-grosskaliber-38')
+  }
+  // the federation still comes first among the others
+  const second = of(eight, shotAs('bdmp-sp-1'))?.ids[1]
+  expect(catalog.disciplines.find((d) => d.id === second)?.federation).toBe('bdmp')
+})
+
+it('says nothing of targets that are all on own faces', () => {
+  const [group] = targets(1, 'own')
+  if (!group) throw new Error('no target')
+  const now = session('now', [group])
+  const own = { id: 'own', name: 'Own', rings: [], blackDiameter: si<'length'>(0.1) }
+  expect(disciplineOfTargets({ ...fileOf(now), faces: [own] }, now, catalog, () => false)).toBeUndefined()
 })
 
 it('names the target that goes with no discipline of the others, but none for two that have nothing in common', () => {

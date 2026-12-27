@@ -1,5 +1,5 @@
 /** Which suggestions go together: each value may come from another group, the session or the photo. */
-import { type Discipline, excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
+import { type Cartridge, type Discipline, excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
 import {
   disciplinesIn,
   type Group,
@@ -47,11 +47,28 @@ function shotAs({ disciplineId = '' }: Setup, { disciplines }: FitCatalog) {
   return { distance: discipline?.distance, targets: [...(discipline?.targets ?? []), ...(discipline?.earlier ?? [])] }
 }
 
-/** The rules ask for another cartridge; with loose powder and ball, any stands for the ball. */
-function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, { rules, cartridges }: FitCatalog) {
-  const cartridge = findById(cartridges, cartridgeId)
-  const rule = rules.find((r) => r.disciplines.includes(disciplineId))
-  return cartridge !== undefined && rule !== undefined && rule.any.length > 0 && excludes(rule, cartridge)
+/** Gives what `make` makes of a cartridge, made once for each: the catalogue it is of does not change. */
+export function perCartridge<T>(make: (cartridge: Cartridge, catalog: FitCatalog) => T) {
+  const made = new WeakMap<Cartridge, T>()
+  return (cartridge: Cartridge, catalog: FitCatalog): T => {
+    const it = made.get(cartridge) ?? make(cartridge, catalog)
+    made.set(cartridge, it)
+    return it
+  }
+}
+
+/** The disciplines whose rules ask for another cartridge; with loose powder and ball, any stands for the ball. */
+const ruledOut = perCartridge((cartridge, { rules }) => {
+  // the first rule of a discipline counts
+  const ruleOf = new Map(rules.toReversed().flatMap((rule) => rule.disciplines.map((id) => [id, rule] as const)))
+  const out = new Set(rules.filter((rule) => rule.any.length > 0 && excludes(rule, cartridge)))
+  return new Set([...ruleOf].flatMap(([id, rule]) => (out.has(rule) ? [id] : [])))
+})
+
+/** The rules ask for another cartridge. */
+function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
+  const cartridge = findById(catalog.cartridges, cartridgeId)
+  return cartridge !== undefined && ruledOut(cartridge, catalog).has(disciplineId)
 }
 
 /** The discipline is shot on other faces. */

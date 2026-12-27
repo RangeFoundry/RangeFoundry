@@ -1211,6 +1211,8 @@ export const it: Texts = {
   'stat.noSingle': 'Nessun angolo: questo bersaglio non ha una distanza unica.',
   'setup.goWithAll': 'Vanno con tutti i bersagli: {n}',
   'setup.goWithBut': 'Vanno con tutti i bersagli tranne {names}: {n}',
+  'setup.goWithMost': 'Vanno con la maggior parte dei bersagli: {n}',
+  'setup.notWith': 'Non con: {names}',
   'setup.from.targets': 'Va con tutti i bersagli, non ancora confermato',
   'setup.from.targetsBut': 'Va con tutti i bersagli tranne {names}, non ancora confermato',
 }

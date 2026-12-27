@@ -2,6 +2,8 @@
 export const enTargets = {
   'setup.goWithAll': 'Go with all targets: {n}',
   'setup.goWithBut': 'Go with all targets but {names}: {n}',
+  'setup.goWithMost': 'Go with most targets: {n}',
+  'setup.notWith': 'Not with: {names}',
   'setup.from.targets': 'Goes with all targets, not set yet',
   'setup.from.targetsBut': 'Goes with all targets but {names}, not set yet',
 } as const
