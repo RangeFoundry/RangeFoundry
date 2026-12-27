@@ -2,5 +2,6 @@
 export const enBackup = {
   'backup.only': 'Your sessions are only on this device.',
   'backup.last': 'Last saved as a file: {date}.',
+  'backup.downloaded': 'Last downloaded as a file: {date}.',
   'backup.later': 'Later',
 } as const

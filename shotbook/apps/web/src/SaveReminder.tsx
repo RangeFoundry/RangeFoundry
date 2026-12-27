@@ -7,6 +7,7 @@ import { addEnglish, enBackup } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
+import { useInstallCard } from './Install.tsx'
 import { fileReminder, remindLater } from './last-file.ts'
 
 addEnglish(enBackup)
@@ -21,15 +22,18 @@ export function SaveReminder(): ReactElement | null {
   const [now] = useState(Date.now)
   // once away it stays so while the list is open: a card that comes back would move what a finger is about to tap
   const [isAway, setAway] = useState(false)
-  if (notice && !isAway) setAway(true)
+  const isInstall = useInstallCard()
+  const gives = notice !== undefined || isInstall
+  if (gives && !isAway) setAway(true)
   const isInFile = fileName !== undefined || !dirty || downloaded
-  if (isAway || notice || isInFile || notStored || file.sessions.length < worthAFile) return null
-  const { isDue, last } = fileReminder(storedAt, now)
+  if (isAway || gives || isInFile || notStored || file.sessions.length < worthAFile) return null
+  const { isDue, last, isDownload } = fileReminder(storedAt, now)
   if (!isDue) return null
   return (
     <Paper className="save-reminder" withBorder p="sm" mb="md" role="note" aria-label={t('save.toFile')}>
       <Text size="sm" mb="xs">
-        {t('backup.only')} {last && t('backup.last', { date: dayText(today(last), t.language) })}
+        {t('backup.only')}{' '}
+        {last && t(isDownload ? 'backup.downloaded' : 'backup.last', { date: dayText(today(last), t.language) })}
       </Text>
       <Group gap="xs">
         <Button variant="default" onClick={() => void save()}>

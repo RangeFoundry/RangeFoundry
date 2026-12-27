@@ -21,15 +21,16 @@ export function ExampleTop({ group }: { group: Group }): ReactElement {
   )
 }
 
-/** Under the target: the way back, and a photo of one's own. */
-export function AfterExample({ onDone }: { onDone: () => void }): ReactElement {
+/** The way back, and a photo of one's own: under the target, or `inBar` over the bottom bar of a phone. */
+export function AfterExample({ inBar = false, onDone }: { inBar?: boolean; onDone: () => void }): ReactElement {
   const t = useText()
   const start = useStartPhoto()
   return (
     <>
       <PhotoDrop many onPhotos={start} />
-      <Row gap="xs">
-        <Button variant="default" flex={1} onClick={onDone}>
+      <Row className={inBar ? 'action-bar' : ''} gap="xs" wrap="nowrap">
+        {/* no wider than its word: beside it are up to two long ones */}
+        <Button variant="default" flex="none" px="sm" onClick={onDone}>
           {t('done')}
         </Button>
         <PhotoWays flex={1} many onStart={start} />

@@ -342,7 +342,7 @@ function useWriting(
       const saved = await saveFile(what, to, t('file.kind'))
       if (saved && !saved.handle) setDownloads(what)
       else if (saved) await onWritten(saved)
-      if (saved && isAll()) noteFile(Date.now())
+      if (saved && isAll()) noteFile(Date.now(), !saved.handle)
     } catch (e) {
       setFailure({ what: 'file.notSaved', error: e })
     }

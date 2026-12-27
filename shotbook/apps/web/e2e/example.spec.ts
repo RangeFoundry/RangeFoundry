@@ -20,9 +20,13 @@ test('the example goes the way of a photo to its score, and nothing of it is kep
   await page.getByRole('button', { name: 'Show the values' }).click()
   await expect(page.getByRole('region', { name: 'Pinned statistics' })).toContainText('82 (86.0 in tenths)')
   await expectAxe(page, 'example-values')
-  await page.getByRole('main').getByRole('button', { name: 'Done' }).click()
+  const done = page.getByRole('main').getByRole('button', { name: 'Done' })
+  await expect(done).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('Added 10 shots')).toHaveCount(0)
+  await done.click()
   await expect(tryIt(page)).toBeVisible()
-  expect(await storedText(page)).not.toContain('"sessions":[{')
+  expect(await storedText(page)).toBe('{}')
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('shotbook.file')))).toEqual([])
 })
 
 test('a photo of the user comes after the example, in a session without anything of it', async ({ page }) => {

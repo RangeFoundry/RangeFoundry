@@ -175,6 +175,7 @@ export const fr: Texts = {
   'example.values': 'Voir les valeurs',
   'backup.only': 'Vos séances ne sont que sur cet appareil.',
   'backup.last': 'Dernier enregistrement dans un fichier : {date}.',
+  'backup.downloaded': 'Dernier téléchargement du fichier : {date}.',
   'backup.later': 'Plus tard',
   'sessions.photoStays': 'La photo reste sur cet appareil.',
   'sessions.withoutPhoto': 'Commencer sans photo',

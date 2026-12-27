@@ -2,7 +2,15 @@
 import { Alert, Button, SimpleGrid, Stack, Text } from '@mantine/core'
 import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
-import { type EditMode, shown, useSteady, useTargetZoom, useText, useUndoKeys } from '@rangefoundry/range-ui'
+import {
+  type EditMode,
+  shown,
+  useSecondTap,
+  useSteady,
+  useTargetZoom,
+  useText,
+  useUndoKeys,
+} from '@rangefoundry/range-ui'
 import {
   findSession,
   type Group,
@@ -371,7 +379,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
         notePhoto(own.at, { saved: { sessionId: session.id, groupId: saved.id } })
       }
       if (ends) setBatch(undefined)
-      undo.say({ text: t('entry.photoAdded', { n }) })
+      if (!own.isExample) undo.say({ text: t('entry.photoAdded', { n }) })
     } else
       change((stored) => inGroup(again?.edit(stored) ?? stored, group.id, after), {
         done: {
@@ -402,6 +410,8 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
   const { file } = useBook()
   const onConfirm = useConfirm(s, setThen)
   const startOwn = useStartPhoto()
+  // "Done" comes to where "Show the values" was
+  useSecondTap(own?.isExample === true)
   /** Another photo takes its group to a session of its own day, unless the user came from one or chose one. No step of Undo: the user did not ask for it. */
   const onOther = async (start: File, isTaken?: boolean) => {
     if (own?.isExample) return startOwn(start)
@@ -575,7 +585,7 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
 /** The target, and under it the ways to more photos; the list of the shots goes with it. */
 function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) {
   const { session, group, own, open, undo, edit, kept, tool, setTool, look, overlays, result } = s
-  const { low } = useGroupLayout()
+  const { side, low } = useGroupLayout()
   const picking = usePicked(group.shots)
   const [selected, onSelectShot] = useSelected(group.shots)
   const startNext = useStartPhoto(session.id)
@@ -591,7 +601,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) 
           onOpenShot={picking.pick}
         />
         {notice}
-        {own?.isExample && <AfterExample onDone={open.close} />}
+        {own?.isExample && (side ? <AfterExample onDone={open.close} /> : switchesOf(s))}
         {/* those chosen already come first */}
         {!hasMore && !own?.isExample && (
           <MorePhotos
@@ -664,6 +674,17 @@ function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactEl
   )
 }
 
+/** Over the bottom bar of a phone: what to show of the target, or what follows the example, which has the other under the target. */
+function BottomBar({ s, switches }: { s: ScreenState; switches: ReactElement | undefined }): ReactElement | null {
+  if (!switches) return null
+  if (s.own?.isExample) return <AfterExample inBar onDone={s.open.close} />
+  return (
+    <div className="action-bar look-bar" role="presentation" onKeyDown={toolKeys}>
+      {switches}
+    </div>
+  )
+}
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
@@ -722,11 +743,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           />
         </Stack>
       </div>
-      {!side && switches && (
-        <div className="action-bar look-bar" role="presentation" onKeyDown={toolKeys}>
-          {switches}
-        </div>
-      )}
+      {!side && <BottomBar s={s} switches={switches} />}
       {question}
       {print.sheet}
       {offer && <ShareSheet offer={offer} onClose={() => setThen({ saved })} />}

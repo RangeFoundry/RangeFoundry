@@ -168,6 +168,7 @@ export const sv: Texts = {
   'example.values': 'Visa värdena',
   'backup.only': 'Dina pass finns bara på den här enheten.',
   'backup.last': 'Senast sparat till en fil: {date}.',
+  'backup.downloaded': 'Senast hämtat som fil: {date}.',
   'backup.later': 'Senare',
   'sessions.photoStays': 'Fotot stannar på den här enheten.',
   'sessions.withoutPhoto': 'Börja utan foto',

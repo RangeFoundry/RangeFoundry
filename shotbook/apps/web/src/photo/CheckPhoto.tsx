@@ -354,8 +354,8 @@ function useKeptFocus(area: RefObject<HTMLDivElement | null>): (e: { target: Ele
   }
 }
 
-/** Changes the photo, after a question when the user's corrections would go; `onChange` comes first. */
-function useChange(p: PhotoState, onOpen: OnPhoto, onChange: () => void): { ask: OnPhoto; question: ReactElement } {
+/** Changes the photo, after a question when `asks`, as the user's corrections would go; `onChange` comes first. */
+function useChange(asks: boolean, onOpen: OnPhoto, onChange: () => void): { ask: OnPhoto; question: ReactElement } {
   const t = useText()
   const [next, setNext] = useState<Parameters<OnPhoto>>()
   const [asking, setAsking] = useState(false)
@@ -365,7 +365,7 @@ function useChange(p: PhotoState, onOpen: OnPhoto, onChange: () => void): { ask:
   }
   return {
     ask: (...photo) => {
-      if (!p.corrected) return change(...photo)
+      if (!asks) return change(...photo)
       setNext(photo)
       setAsking(true)
     },
@@ -535,7 +535,9 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const editing = useMarkEditing(p)
   const area = useRef<HTMLDivElement>(null)
   const onFocus = useKeptFocus(area)
-  const { ask, question } = useChange(p, props.onOpen, () => editing.setMode('add'))
+  const { ask, question } = useChange(p.corrected && props.saved !== undefined, props.onOpen, () =>
+    editing.setMode('add'),
+  )
   const [changing, setChanging] = useState(false)
   const slow = useSlow(p.busy !== undefined)
   // the first search is still on its way: what depends on it comes once, in its place; a search that takes long can be helped with a scale by hand

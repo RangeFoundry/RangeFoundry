@@ -175,6 +175,7 @@ export const pl: Texts = {
   'example.values': 'Pokaż wartości',
   'backup.only': 'Twoje treningi są tylko na tym urządzeniu.',
   'backup.last': 'Ostatni zapis do pliku: {date}.',
+  'backup.downloaded': 'Ostatnio pobrano jako plik: {date}.',
   'backup.later': 'Później',
   'sessions.photoStays': 'Zdjęcie zostaje na tym urządzeniu.',
   'sessions.withoutPhoto': 'Zacznij bez zdjęcia',

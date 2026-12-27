@@ -170,6 +170,7 @@ export const it: Texts = {
   'example.values': 'Mostra i valori',
   'backup.only': 'Le tue sessioni sono solo su questo dispositivo.',
   'backup.last': 'Ultimo salvataggio in un file: {date}.',
+  'backup.downloaded': 'Ultimo download come file: {date}.',
   'backup.later': 'Più tardi',
   'sessions.photoStays': 'La foto resta su questo dispositivo.',
   'sessions.withoutPhoto': 'Inizia senza foto',

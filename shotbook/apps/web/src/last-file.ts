@@ -2,15 +2,33 @@
 import { useEffect } from 'react'
 import { readStored, writeStored } from './stored.ts'
 
-const [fileKey, sameKey, laterKey] = ['shotbook.fileAt', 'shotbook.fileHolds', 'shotbook.fileLater']
+const [fileKey, downloadKey, sameKey, laterKey] = [
+  'shotbook.fileAt',
+  'shotbook.fileDownload',
+  'shotbook.fileHolds',
+  'shotbook.fileLater',
+]
 
 /** How long the reminder waits after a file, and after "Later", ms. */
-const quiet = 28 * 24 * 3600 * 1000
+const day = 24 * 3600 * 1000
+const quiet = 28 * day
 
-const timeIn = (key: string): number | undefined => Number(readStored(key)) || undefined
+/** The time under `key`; one far ahead is of a clock that was wrong, one a little ahead of another tab. */
+function timeIn(key: string, now: number): number | undefined {
+  const at = Number(readStored(key))
+  return at > 0 && at < now + day ? at : undefined
+}
 
-/** Notes that a file has held the sessions since the time `at`, ms. */
-export const noteFile = (at: number): void => writeStored(fileKey, String(at))
+/** Notes that a file has held the sessions since the time `at`, ms; of a download only its start is known. */
+export function noteFile(at: number, isDownload = false): void {
+  writeStored(fileKey, String(at))
+  writeStored(downloadKey, isDownload ? 'started' : undefined)
+}
+
+/** The sessions of that file are gone. */
+export function forgetFile(): void {
+  for (const key of [fileKey, downloadKey, sameKey, laterKey]) writeStored(key, undefined)
+}
 
 /** While a file holds the sessions as they are now, notes which save of this browser that was: a later one has something else. */
 export function useNoteSame(isInFile: boolean, storedAt: Date | undefined): void {
@@ -23,9 +41,12 @@ export function useNoteSame(isInFile: boolean, storedAt: Date | undefined): void
 export const remindLater = (): void => writeStored(laterKey, String(Date.now()))
 
 /** Whether to remind of a file, for sessions this browser stored last at `storedAt`, and when the last one was saved, where that is known. */
-export function fileReminder(storedAt: Date | undefined, now: number): { isDue: boolean; last: Date | undefined } {
-  const [last, later] = [timeIn(fileKey), timeIn(laterKey)]
+export function fileReminder(
+  storedAt: Date | undefined,
+  now: number,
+): { isDue: boolean; last: Date | undefined; isDownload: boolean } {
+  const [last, later] = [timeIn(fileKey, now), timeIn(laterKey, now)]
   const isQuiet = [last, later].some((at) => at !== undefined && now - at < quiet)
-  const isDue = !isQuiet && storedAt !== undefined && storedAt.getTime() !== timeIn(sameKey)
-  return { isDue, last: last === undefined ? undefined : new Date(last) }
+  const isDue = !isQuiet && storedAt !== undefined && String(storedAt.getTime()) !== readStored(sameKey)
+  return { isDue, last: last === undefined ? undefined : new Date(last), isDownload: readStored(downloadKey) !== null }
 }

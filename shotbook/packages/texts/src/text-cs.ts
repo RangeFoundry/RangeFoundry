@@ -169,6 +169,7 @@ export const cs: Texts = {
   'example.values': 'Zobrazit hodnoty',
   'backup.only': 'Vaše střelby jsou jen v tomto zařízení.',
   'backup.last': 'Naposledy uloženo do souboru: {date}.',
+  'backup.downloaded': 'Naposledy staženo jako soubor: {date}.',
   'backup.later': 'Později',
   'sessions.photoStays': 'Fotka zůstane v tomto zařízení.',
   'sessions.withoutPhoto': 'Začít bez fotky',
