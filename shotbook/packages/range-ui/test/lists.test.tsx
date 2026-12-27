@@ -723,36 +723,6 @@ describe('CatalogPicker', () => {
     expect(onChange.mock.calls).toEqual([['b']])
   })
 
-  it('keeps the list and a search to the group chosen; a kept one that no record has any more hides nothing', async () => {
-    const onChange = vi.fn<(group: string) => void>()
-    const grouped = [
-      { id: 'a', name: 'Rifle 1', group: 'BKV' },
-      { id: 'b', name: 'Rifle 2', group: 'BDS' },
-    ]
-    const of = (value: string) =>
-      picker({ records: grouped, value: 'a', groups: { label: 'Federation', value, onChange } })
-    const { rerender } = render(of('BDS'))
-    // the chosen record is named also while the list leaves it out
-    await userEvent.click(screen.getByRole('button', { name: 'Cartridge Rifle 1' }))
-    const row = await screen.findByRole('radiogroup', { name: 'Federation' })
-    const chips = within(row).getAllByRole<HTMLInputElement>('radio')
-    expect(chips.map((c) => [c.value, c.checked])).toEqual([
-      ['', false],
-      ['BDS', true],
-      ['BKV', false],
-    ])
-    expect(names('All')).toEqual(['Rifle 2'])
-    await userEvent.type(screen.getByRole('searchbox'), 'rifle')
-    expect(names('Found')).toEqual(['Rifle 2'])
-    await userEvent.click(within(row).getByRole('radio', { name: 'BKV' }))
-    expect(onChange).toHaveBeenCalledWith('BKV')
-    rerender(of('gone'))
-    expect(names('Found')).toEqual(['Rifle 1', 'Rifle 2'])
-    // in a section too the order of the records decides, not that of its ids
-    rerender(picker({ records: grouped, value: 'a', top: { title: 'Fits', ids: ['b', 'a'] } }))
-    expect(names('Found')).toEqual(['Rifle 1 Fits', 'Rifle 2 Fits'])
-  })
-
   it('waits for its records', () => {
     render(picker({ records: undefined }))
     expect(screen.getByRole('button', { name: 'Cartridge Loading…' }).hasAttribute('disabled')).toBe(true)
@@ -843,5 +813,44 @@ describe('ShotTable and VelocityTable', () => {
     expect(screen.getByRole('row', { name: /^2 ?excluded 90 / })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Edit velocity 2' }))
     expect(onEdit.mock.calls).toEqual([[1]])
+  })
+})
+
+describe('CatalogPicker with groups', () => {
+  it('keeps the list of all to the group chosen, which leads a search and a section; one not in the row hides nothing', async () => {
+    const onChange = vi.fn<(group: string) => void>()
+    const grouped = [
+      { id: 'a', name: 'Rifle 1', group: 'BDS' },
+      { id: 'b', name: 'Rifle 2', group: 'BKV' },
+      { id: 'c', name: 'Rifle 3', group: 'BDS' },
+      { id: 'd', name: 'Rifle 4', group: 'BKV' },
+      { id: 'e', name: 'Rifle 5', group: 'NRA' },
+    ]
+    const top = { title: 'Fits', ids: ['c', 'd'] }
+    const of = (value: string) => {
+      const row = { label: 'Federation', names: ['BDS', 'BKV', 'IBU'], value, onChange }
+      return picker({ records: grouped, value: 'a', top, groups: row })
+    }
+    const { rerender } = render(of('BKV'))
+    await userEvent.click(screen.getByRole('button', { name: 'Cartridge Rifle 1' }))
+    const row = await screen.findByRole('radiogroup', { name: 'Federation' })
+    const chips = within(row).getAllByRole<HTMLInputElement>('radio')
+    // none for a federation without a record
+    expect(chips.map((c) => [c.value, c.checked])).toEqual([
+      ['', false],
+      ['BKV', true],
+      ['BDS', false],
+    ])
+    expect(names('Fits')).toEqual(['Rifle 4', 'Rifle 3'])
+    expect(names('BKV')).toEqual(['Rifle 2'])
+    await userEvent.type(screen.getByRole('searchbox'), 'rifle')
+    expect(names('Found')).toEqual(['Rifle 4 Fits', 'Rifle 2', 'Rifle 3 Fits', 'Rifle 1', 'Rifle 5'])
+    await userEvent.click(within(row).getByRole('radio', { name: 'BDS' }))
+    expect(onChange).toHaveBeenCalledWith('BDS')
+    rerender(of('NRA'))
+    // in a section too the order of the records decides, not that of its ids
+    expect(names('Found')).toEqual(['Rifle 3 Fits', 'Rifle 4 Fits', 'Rifle 1', 'Rifle 2', 'Rifle 5'])
+    await userEvent.clear(screen.getByRole('searchbox'))
+    expect(names('All')).toEqual(['Rifle 1', 'Rifle 2', 'Rifle 5'])
   })
 })

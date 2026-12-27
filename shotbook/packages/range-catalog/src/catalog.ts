@@ -177,6 +177,8 @@ export interface Federation {
   abbreviation: string
   /** ISO 3166 code of its country, or `international`. */
   country: string
+  /** Whether it is a member of the ISSF; README.md names the list. */
+  issf?: true
   /** Its official website; none where none was found. */
   website?: string
   /** The official page or document with its current rules; none where none was found. */
@@ -362,6 +364,7 @@ export const federationSchema: z.ZodType<Federation> = z.strictObject({
   name: text,
   abbreviation: text,
   country: z.union([z.literal('international'), z.string().regex(/^[A-Z]{2}$/)]),
+  issf: z.literal(true).exactOptional(),
   website: secureUrl.exactOptional(),
   rules: secureUrl.exactOptional(),
 })

@@ -56,9 +56,9 @@ it('names the federations the user shot with, the last one first', () => {
   expect(used([issf, { ...nra, date: '2026-03-01' }])).toEqual(['nra', 'issf'])
 })
 
-it('leads a search to the federations shot by, then to the large ones of the country, by their numbers', () => {
+it('leads a search to the federations shot by, then to those of the country, its member of the ISSF before the larger ones', () => {
   const found = (query: string, ...sessions: Session[]) => {
-    const order = federationsFirst({ format: 'shotbook', version: 5, sessions }, catalog, 'DE')
+    const order = federationsFirst({ format: 'shotbook', version: 5, sessions }, catalog, 'DE').all
     const choices = catalog.disciplines
       .toSorted((a, b) => order.indexOf(a.federation) - order.indexOf(b.federation) || compareDisciplines(a, b))
       .map((d) => disciplineChoice(d, d.federation))
@@ -68,9 +68,16 @@ it('leads a search to the federations shot by, then to the large ones of the cou
   expect(found('1101', session('2026-01-01', { disciplineId: 'bkv-5101' }))[0]).toBe('bkv-1101')
   const kombi = found('bds kombi')
   expect([kombi[0], kombi.at(-1)]).toEqual(['bds-1101', 'bds-2814'])
-  const order = federationsFirst({ format: 'shotbook', version: 5, sessions: [] }, catalog, 'DE')
-  expect(order.indexOf('dsb')).toBeLessThan(order.indexOf('issf'))
-  expect(order.indexOf('issf')).toBeLessThan(order.indexOf('nra'))
+  // not to the "Kombinationswettbewerb" of the DSB
+  expect(found('kombi')[0]).toBe('bds-1101')
+  for (const query of ['gewehr', 'luftgewehr']) expect(found(query)[0]).toMatch(/^dsb-/)
+  const nra = session('2026-01-01', { groups: [group('nra-a-51')] })
+  const { all, near } = federationsFirst({ format: 'shotbook', version: 5, sessions: [nra] }, catalog, 'DE')
+  expect(near.slice(0, 3)).toEqual(['nra', 'dsb', 'bds'])
+  expect(near).toContain('issf')
+  // one of another country, which nobody shot by
+  expect(near).not.toContain('oesb')
+  expect(all).toContain('oesb')
 })
 
 it('tells the search the favourites and the common faces, of two as common the one with more rings first', async () => {

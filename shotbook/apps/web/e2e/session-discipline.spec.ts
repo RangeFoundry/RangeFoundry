@@ -36,20 +36,29 @@ test('a target that goes with no discipline of the others is named, and the list
   await expect(discipline(page)).toBeFocused()
 })
 
-test('the federation tapped above the list of disciplines is kept for the next time', async ({ page }, info) => {
+test('the federation tapped above the list of disciplines is kept, and a search still finds the others', async ({
+  page,
+}, info) => {
   await openSession(page, info, [group(1, 25, {})])
   const sheet = page.getByRole('dialog', { name: 'Discipline' })
   const row = sheet.getByRole('radiogroup', { name: 'Federation' })
   await discipline(page).press('Enter')
   await expect(row.getByRole('radio').first()).toHaveAccessibleName('All')
-  await row.getByText('BKV', { exact: true }).click()
-  await expect(sheet.getByRole('region', { name: 'All' }).getByRole('listitem').first()).toContainText('BKV')
+  await row.getByText('ICFRA', { exact: true }).click()
+  await expect(sheet.getByRole('region').first().getByRole('listitem').first()).toContainText('ICFRA')
   await expectAxe(page)
   await page.reload()
   await discipline(page).press('Enter')
-  await expect(row.getByRole('radio', { name: 'BKV' })).toBeChecked()
+  await expect(row.getByRole('radio', { name: 'ICFRA' })).toBeChecked()
   // beside the first, so that it is in view
-  await expect(row.getByRole('radio').nth(1)).toHaveAccessibleName('BKV')
+  await expect(row.getByRole('radio').nth(1)).toHaveAccessibleName('ICFRA')
+  await row.getByRole('radio', { name: 'ICFRA' }).focus()
+  for (let left = await row.getByRole('radio').count(); left > 0; left--) {
+    await page.keyboard.press('ArrowRight')
+    // whole, also where the browser leaves its end cut off
+    await expect(row.locator('label[data-checked]')).toBeInViewport({ ratio: 1 })
+  }
+  await expect(row.getByRole('radio', { name: 'ICFRA' })).toBeChecked()
   await sheet.getByRole('searchbox').fill('1101')
-  await expect(sheet.getByRole('region', { name: 'Found' }).getByRole('listitem')).toHaveCount(1)
+  await expect(sheet.getByRole('region', { name: 'Found' }).getByRole('listitem').first()).toContainText('BDS')
 })

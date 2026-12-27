@@ -202,17 +202,21 @@ function placeOf(r: Searchable, query: Query): number | undefined {
   return rank(r, { ...query, whole: true }) ?? loose + 6
 }
 
+/** Whether a name of `r` holds the query as whole words: "Kombi" is in "25 m Kombi Pistole", not in "Kombinationswettbewerb". */
+const holdsWhole = (r: Searchable, query: Query) =>
+  folded(r).own.names.some((n) => query.texts.some((q) => q.split(' ').every((w) => n.includes(w))))
+
 function matches<T extends Searchable>(records: readonly T[], query: Query): T[] {
   return records
     .flatMap((r) => {
       const at = placeOf(r, query)
-      return at === undefined ? [] : [{ r, order: at * 10 + (r.common ?? 3) }]
+      return at === undefined ? [] : [{ r, order: at * 10 + (r.common ?? 3) + (holdsWhole(r, query) ? 0 : 0.5) }]
     })
     .toSorted((a, b) => a.order - b.order)
     .map((m) => m.r)
 }
 
-/** Records whose names (name, aliases, abbreviation, number, and one of their events) hold every word of `query` in any order, best match first, then the common ones; case, accents, punctuation and spacing do not count. Where none does, a word of five letters or more may have one slip. */
+/** Records whose names (name, aliases, abbreviation, number, and one of their events) hold every word of `query` in any order, best match first, then the common ones, then those that hold it as whole words; case, accents, punctuation and spacing do not count. Where none does, a word of five letters or more may have one slip. */
 export function search<T extends Searchable>(records: readonly T[], query: string): T[] {
   if (wordsOf(query).length === 0) return []
   const exact = matches(records, queryOf(query, false))

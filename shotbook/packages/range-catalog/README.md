@@ -29,7 +29,7 @@ It holds no products, prices or loads, and no makers but in the names of cartrid
 
 ## Search
 
-Every word has to be found, in any order. Case, accents, spaces and "mm" do not matter: `9para` finds 9 mm Para. A point may stand for a hyphen (`30.06`), and `ae` for `ä`. Names with the words side by side come first, then common cartridges.
+Every word has to be found, in any order. Case, accents, spaces and "mm" do not matter: `9para` finds 9 mm Para. A point may stand for a hyphen (`30.06`), and `ae` for `ä`. Names with the words side by side come first, then common cartridges, then names with them as whole words: `Kombi` lists "25 m Kombi" before "Kombinationswettbewerb".
 
 Words the catalogue has no name for, such as `Dreistellung` or `PPC`, are in `otherWords` of `search.ts`. When nothing matches, a word of five letters or more may have one wrong letter: `Lugar` finds 9 mm Luger.
 
@@ -61,6 +61,7 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - `tenths` on a discipline means that its rule book counts tenths. Without it whole rings count, also where the book does not settle it. `decimal` on a face only means that tenths can be worked out there.
 - A `rule` of `cover` on a ring or the inner ten: it counts only where the hole covers it. An inner ten without a `rule` is read as the event reads the rings.
 - `shotsPerBull` is set only where the book states it for the sheet itself. Other events may use the same sheet.
+- `issf` on a federation: it is on the ISSF's own list of [member federations](https://www.issf-sports.org/issf/organisation/member-federations), read on 27 December 2026. For Australia, Bosnia and Herzegovina, Estonia, Hungary, New Zealand, South Africa and the United Kingdom the catalogue has other federations, not the member.
 - `names` on a face is what the rule book of a national federation calls it, by language. `faceIn` gives a face under its name in a language and keeps the others for the search. Without an entry the `name` stays. Read on 27 December 2026:
   - German: number and use from the [DSB Sportordnung](https://dsb.de/fileadmin/dsb/sportordnung/), as of 1 January 2027, part 0, pages 63 to 70. The rings of the ISSF faces are those of its Nr. 1, 3, 4, 5, 7 and 10. The two moving targets have no German name, as Nr. 12 and Nr. 13 are faces of their own here. BDS and BDMP faces have the names and numbers of their books in `name`.
   - French: [FFTir, Règles techniques ISSF](https://www.fftir.org/reglements-sportifs/), 20 October 2026, 6.3.4.1 to 6.3.4.8, pages 17 to 24.

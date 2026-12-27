@@ -99,6 +99,7 @@ body {
   gap: 6px;
   overflow-x: auto;
   padding: 4px;
+  position: relative;
 }
 
 /* four short names beside the first fit a small phone */

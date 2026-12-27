@@ -17,16 +17,21 @@ export const usedFederations = (file: ShotbookFile, catalog: Catalog): string[] 
     ...s.groups.map((g) => catalog.faces.find((f) => f.id === g.faceId)?.federation),
   ])
 
-/** Ids of all federations in the order for this user: those they shot by, the last one first, then those of their country, then the international ones, then the rest; within each the one with the most disciplines first. */
+/** Ids of all federations in the order for this user: those they shot by, the last one first, then those of their country, then the international ones, then the rest; within each the members of the ISSF first, then the one with the most disciplines. `near` are all but the rest. */
 export function federationsFirst(
   file: ShotbookFile,
   catalog: Catalog & { federations: readonly Federation[] },
   region: string | undefined,
-): string[] {
+): { all: string[]; near: string[] } {
   const size = Map.groupBy(catalog.disciplines, (d) => d.federation)
   const farOf = ({ country }: Federation) => [region, 'international', country].indexOf(country)
   const others = catalog.federations.toSorted(
-    (a, b) => farOf(a) - farOf(b) || (size.get(b.id)?.length ?? 0) - (size.get(a.id)?.length ?? 0),
+    (a, b) =>
+      farOf(a) - farOf(b) ||
+      Number(b.issf ?? false) - Number(a.issf ?? false) ||
+      (size.get(b.id)?.length ?? 0) - (size.get(a.id)?.length ?? 0),
   )
-  return [...new Set([...usedFederations(file, catalog), ...others.map((f) => f.id)])]
+  const used = usedFederations(file, catalog)
+  const withUsed = (more: readonly Federation[]) => [...new Set([...used, ...more.map((f) => f.id)])]
+  return { all: withUsed(others), near: withUsed(others.filter((f) => farOf(f) < 2)) }
 }

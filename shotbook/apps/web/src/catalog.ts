@@ -139,16 +139,25 @@ export function useCatalogue(): Catalogue | undefined {
   )
 }
 
-/** Compares federations by their place for this user, as {@link federationsFirst} orders them. */
-export function useFederationOrder(): (a: string, b: string) => number {
+/** The federations as {@link federationsFirst} orders them for this user. */
+function useFederationsFirst() {
   const { language } = useText()
   const { file } = useBook()
   const catalogue = useCatalogue()
+  return useMemo(() => catalogue && federationsFirst(file, catalogue, regionOf(language)), [file, catalogue, language])
+}
+
+/** The short names of the federations the user shot by, those of their country and the international ones. */
+export function useNearFederations(): readonly string[] {
+  const near = useFederationsFirst()?.near ?? []
+  const name = useFederationName()
+  return name ? near.map(name) : []
+}
+
+/** Compares federations by their place for this user. */
+export function useFederationOrder(): (a: string, b: string) => number {
   // as text it stays the same through a change of the file that moves none
-  const ids = useMemo(
-    () => (catalogue ? federationsFirst(file, catalogue, regionOf(language)).join() : ''),
-    [file, catalogue, language],
-  )
+  const ids = useFederationsFirst()?.all.join() ?? ''
   return useMemo(() => {
     const place = new Map(ids.split(',').map((id, i) => [id, i]))
     return (a, b) => (place.get(a) ?? place.size) - (place.get(b) ?? place.size)

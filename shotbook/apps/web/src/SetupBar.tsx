@@ -47,6 +47,7 @@ import {
   useDisciplineChoices,
   useDisciplines,
   useFaceChoices,
+  useNearFederations,
   useTargetFaces,
 } from './catalog.ts'
 import { useDraft } from './draft.tsx'
@@ -202,7 +203,12 @@ function DisciplinePicker({
       records={records}
       failed={useCatalogueFailed()}
       first={first}
-      groups={{ label: t('library.federation'), value: federation, onChange: setFederation }}
+      groups={{
+        label: t('library.federation'),
+        names: useNearFederations(),
+        value: federation,
+        onChange: setFederation,
+      }}
     />
   )
 }
