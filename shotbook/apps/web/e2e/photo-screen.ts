@@ -129,21 +129,30 @@ export async function press(page: Page, button: Locator): Promise<void> {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 }
 
+/** Presses `button`, the one that saves unless given, with what saving confirms in view: else the first press only brings it there. */
+export async function pressAdd(page: Page, button = add(page)): Promise<void> {
+  await expect(button).toBeVisible()
+  const values = page.locator('.photo-check-values')
+  // nothing to confirm: the button may stand further down
+  if (!(await values.isVisible())) return button.click()
+  await values.evaluate((e) => e.scrollIntoView({ block: 'nearest' }))
+  await press(page, button)
+}
+
 /** Presses `button`, the one that saves unless given, and says yes where the scale is a guess. */
 export async function addMarked(page: Page, button = add(page)): Promise<void> {
   // a tap may have taken a mark: its tools stand where the values that saving confirms do
   const done = screen(page).getByRole('button', { name: 'Done', exact: true })
   await expect(button.or(done).first()).toBeVisible()
   if (await done.isVisible()) await done.click()
-  // with them out of view the first press only brings them there
-  const values = screen(page).locator('.photo-check-values')
-  if (await values.isVisible()) await values.evaluate((e) => e.scrollIntoView({ block: 'nearest' }))
   // a press at once after another would be the second of a double tap
   await page.waitForTimeout(600)
-  await press(page, button)
+  const checked = await photo(page).elementHandle()
+  await pressAdd(page, button)
   const yes = page.getByRole('dialog').getByRole('button', { name: /^Yes, / })
-  // the question comes at once, or the photo goes
-  await expect(yes.or(page.locator('html:not(:has(.photo-check))'))).toBeVisible({ timeout: 30_000 })
+  // the question comes at once, or the photo goes; the next of several may stand in its place at once
+  const isGone = () => checked?.evaluate((e) => !e.isConnected)
+  await expect.poll(async () => (await yes.isVisible()) || (await isGone()), { timeout: 30_000 }).toBe(true)
   if (!(await yes.isVisible())) return
   await readQuestion(page)
   await yes.click()

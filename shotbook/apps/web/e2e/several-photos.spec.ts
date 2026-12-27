@@ -14,7 +14,18 @@ import {
   sideways,
   start,
 } from './app.ts'
-import { addMarked, choose, closeForAll, expectAxe, leaving, marks, photo, pick, searched } from './photo-screen.ts'
+import {
+  addMarked,
+  choose,
+  closeForAll,
+  expectAxe,
+  leaving,
+  marks,
+  photo,
+  pick,
+  pressAdd,
+  searched,
+} from './photo-screen.ts'
 import { facePhoto, type PhotoFile, takenPhoto } from './photos.ts'
 
 const title = (page: Page, name: string | RegExp) => page.getByRole('heading', { name, level: 1 })
@@ -355,7 +366,7 @@ test('who leaves while the shots are saved is not brought to the next photo', as
   })
   await choose(page, [await facePhoto(), await facePhoto()])
   await searched(page)
-  await page.getByRole('button', { name: /^(Save|Right, save) \d+ shots$/ }).click()
+  await pressAdd(page)
   await readQuestion(page)
   await page
     .getByRole('dialog')

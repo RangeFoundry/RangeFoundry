@@ -32,6 +32,7 @@ import {
   photo,
   pick,
   placesOf,
+  pressAdd,
   scaleRow,
   screen,
   searchAgain,
@@ -133,7 +134,7 @@ test('one undo takes the shots of a photo back together', async ({ page }) => {
   await openPhoto(page)
   await pick(page, await facePhoto())
   await searched(page)
-  await add(page).click()
+  await pressAdd(page)
   await page.getByRole('button', { name: 'Undo photo' }).click()
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toHaveCount(0)
   expect(await savedShots(page)).toHaveLength(5)
@@ -163,7 +164,7 @@ test('without a face the scale is set by two points and the aim point', async ({
   // but not so clearly that the app would say so
   await expect(scaleRow(page)).not.toContainText('check')
   await expect(add(page)).toHaveText('Replace with 7 shots')
-  await add(page).click()
+  await pressAdd(page)
   const shots = await savedShots(page)
   expect(shots).toHaveLength(7)
   expect(near(shots, { x: 16.8, y: -11.7 }, 1)).toBe(true)
@@ -262,7 +263,7 @@ test("a photo of another face than the group's says so", async ({ page }, info) 
   const name = page.getByRole('button', { name: 'Use 10m Air Rifle Target' }).locator('.mantine-Button-label')
   const lines = await name.evaluate((e) => e.clientHeight / Number.parseFloat(getComputedStyle(e).fontSize))
   expect(lines).toBeGreaterThanOrEqual(1.2)
-  await add(page).click()
+  await pressAdd(page)
   const sheet = page.getByRole('dialog', { name: 'This looks like the 10m Air Rifle Target.' })
   await expect(sheet.getByRole('button', { name: /^Yes/ })).toHaveCount(0)
   await page.waitForTimeout(600)
@@ -397,7 +398,7 @@ test('a group with shots but no face asks before it takes the face tapped in the
   const now = page.getByText(/^The group’s face is now/)
   /** Another face than the one asked about. */
   const tapOther = async () => {
-    await add(page).click()
+    await pressAdd(page)
     await readQuestion(page)
     await page
       .getByRole('dialog', { name: /^Is this the / })
@@ -573,7 +574,7 @@ test('the holes on a sheet of many bulls are saved on their bulls', async ({ pag
   await deleteMarks(page)
   for (const p of at) await tap(page, p)
   await expect(marks(page)).toHaveCount(sheetHoles.length)
-  await add(page).click()
+  await pressAdd(page)
   await expect(page.getByRole('button', { name: /^Shot 5 on bull \d+:/ })).toBeVisible()
   const saved = await savedShots(page)
   expect(saved).toHaveLength(sheetHoles.length)
@@ -586,7 +587,7 @@ test('a group face of another ring pattern stays a guess', async ({ page }, info
   await expectScale(page, /^Scale: a guess\. .*Nr\. 5.*, but others fit too\.$/)
   // Save asks, and closing the question saves nothing
   const found = await marks(page).count()
-  await add(page).click()
+  await pressAdd(page)
   const sheet = page.getByRole('dialog', { name: /^Is this the .*Nr\. 5.*\?$/ })
   await expect(sheet.getByText(/^Scale: a guess\..* The group size depends on it\.$/)).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Yes, replace the 5 shots' })).toBeVisible()
@@ -596,12 +597,12 @@ test('a group face of another ring pattern stays a guess', async ({ page }, info
   await page.goBack()
   await expect(sheet).toHaveCount(0)
   await expect(marks(page)).toHaveCount(found)
-  await add(page).click()
+  await pressAdd(page)
   await readQuestion(page)
   await sheet.getByRole('button', { name: 'Set scale by hand' }).click()
   await expect(page.getByRole('button', { name: 'Back to the marks' })).toBeVisible()
   await page.getByRole('button', { name: 'Back to the marks' }).click()
-  await add(page).click()
+  await pressAdd(page)
   await sheet.getByRole('button', { name: /^Yes, / }).click()
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
 })
@@ -705,7 +706,7 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   await pickOther(page)
   await expect(scaleRow(page)).toContainText('4.50 mm')
   await searched(page)
-  await add(page).click()
+  await pressAdd(page)
   await openValues(page)
   await expect(page.getByText(/^Scored with a hole of 4\.50 mm/)).toBeVisible()
   await goTo(page, 'Sessions')
@@ -904,7 +905,7 @@ test('Keep of a face whose rings do not match says so, keeps the marks to check,
   await expectScale(page, why)
   expect(await marks(page).count()).toBeGreaterThanOrEqual(found + 1)
   const before = await savedCount(page)
-  await add(page).click()
+  await pressAdd(page)
   const sheet = page.getByRole('dialog', { name: 'Is this the 300m Rifle Target?' })
   await expect(sheet.getByText(/^Scale: a guess\. The rings on the photo do not match/)).toBeVisible()
   await page.keyboard.press('Escape')
@@ -924,6 +925,8 @@ test('a double tap on Add does not answer the question that slides in', async ({
     [667, 250],
   ] as const) {
     await page.setViewportSize({ width: 390, height: y })
+    // with marks to check it stands further down
+    await add(page).evaluate((e) => e.scrollIntoView({ block: 'center' }))
     const now = await add(page).boundingBox()
     if (!now) throw new Error('Add has no box')
     const at = [now.x + now.width / 2, now.y + now.height / 2] as const
@@ -954,7 +957,7 @@ test('the shots are added once, however often Yes is tapped before the worker en
   })
   await searchFor(page, info.outputPath('once.shotbook.json'), 'bdmp-nr5', await bisleyPhoto())
   const n = Number((await add(page).textContent())?.match(/\d+/)?.[0])
-  await add(page).click()
+  await pressAdd(page)
   await page.getByRole('button', { name: /^Yes, replace/ }).evaluate((yes: HTMLElement) => {
     yes.click()
     yes.click()
@@ -984,7 +987,7 @@ test('a way out while the worker keeps silent says that it waits, and can be tak
   await openPhoto(page)
   await pick(page, await facePhoto())
   await searched(page)
-  await add(page).click()
+  await pressAdd(page)
   await page.goBack()
   const waits = page.getByRole('dialog', { name: 'One moment' })
   await expect(waits.getByText(/after 90 seconds at the latest\.$/)).toBeVisible()
@@ -1145,7 +1148,7 @@ test('a save after a way out that was cancelled stays in the group', async ({ pa
   await readQuestion(page)
   await page.keyboard.press('Escape')
   await expect(guess).toHaveCount(0)
-  await add(page).click()
+  await pressAdd(page)
   await readQuestion(page)
   await guess.getByRole('button', { name: `Yes, save ${count} shots` }).click()
   await expect(photo(page)).toHaveCount(0)

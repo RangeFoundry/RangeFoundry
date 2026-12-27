@@ -25,6 +25,8 @@ import {
   marks,
   photo,
   pick,
+  press,
+  pressAdd,
   scaleRow,
   searched,
   searching,
@@ -157,7 +159,7 @@ test('with a guessed scale the row stands open and says that it is a guess', asy
   await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/, { timeout: 30_000 })
   await expect(scaleRow(page)).not.toContainText(/guess|check/)
   // it is not asked again
-  await add(page).click()
+  await pressAdd(page)
   await expect(page.getByText(/^Added \d+ shots from the photo\.$/)).toBeVisible()
   await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/)
 })
@@ -387,10 +389,15 @@ for (const language of ['en', 'de'] as const)
     await choose(await facePhoto())
     await expectWhole('save')
     // the face stands in no setup yet: it asks whether it is the right one
-    await button(t('photo.right', { n: 6 })).click()
+    const right = button(t('photo.right', { n: 6 }))
+    const yes = button(t('photo.yesAdd', { n: 6 }))
+    await pressAdd(page, right)
+    // what saving confirms never fits beside this text: the first press only shows it
+    await page.waitForTimeout(600)
+    if (!(await yes.isVisible())) await press(page, right)
     await readQuestion(page)
     await expectWhole('ask')
-    await button(t('photo.yesAdd', { n: 6 })).click()
+    await yes.click()
     await button(t('group.newPhoto')).click()
     await readQuestion(page)
     await expectWhole('new')
