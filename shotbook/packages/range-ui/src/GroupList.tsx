@@ -5,7 +5,7 @@ import type { Group, Session } from '@rangefoundry/session-model'
 import { countedShots, faceOpen, type GroupStats, type Score, type Size } from '@rangefoundry/session-stats'
 import type { ReactElement } from 'react'
 import { fixedColumn } from './fixed-column.ts'
-import { colon, type Display, forSizes, scoreTexts, shown, shownTo } from './format.ts'
+import { aboutText, colon, type Display, forSizes, scoreTexts, shown, shownTo } from './format.ts'
 import { TargetThumb } from './TargetView.tsx'
 import { useText } from './text.ts'
 
@@ -118,7 +118,8 @@ function Cards(props: GroupListProps): ReactElement {
   )
 }
 
-const sizeText = (size: Size | undefined, d: Display) => (size ? shown('length', d, size.length) : '–')
+const sizeText = (size: Size | undefined, d: Display, estimated?: number) =>
+  size ? aboutText(shown('length', d, size.length), estimated) : '–'
 
 interface ScoreCellProps {
   total: Score | undefined
@@ -184,7 +185,7 @@ function Strings(props: GroupListProps): ReactElement {
                 <Table.Td style={whole}>{st ? countedShots(st) : 0}</Table.Td>
                 {hasScore && <ScoreCell {...{ total, d }} isOpen={props.cartridgeOpen(g)} waits={waits(g)} />}
                 <Table.Td style={whole}>{sizeText(st?.extremeSpread, sizes)}</Table.Td>
-                <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes)}</Table.Td>
+                <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes, st?.estimated)}</Table.Td>
                 <Table.Td style={whole}>{st?.velocity ? shown('velocity', d, st.velocity.mean) : '–'}</Table.Td>
                 <Table.Td style={whole}>
                   {st?.velocity?.standardDeviation === undefined

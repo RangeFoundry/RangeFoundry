@@ -1,10 +1,10 @@
 /** The values of a group drawn on its target: lines, circles and ellipses under the shots, and texts beside them. No part of it takes a tap. */
 import type { Shot } from '@rangefoundry/session-model'
-import type { GroupEllipse, GroupShape, GroupStats } from '@rangefoundry/session-stats'
+import { type GroupEllipse, type GroupShape, type GroupStats, timesAt } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { View } from '@rangefoundry/svg-drawings/target'
 import { Fragment, type ReactElement, type ReactNode, type SVGAttributes, useId } from 'react'
-import { type Display, forSizes, shown } from './format.ts'
+import { aboutText, type Display, forSizes, shown } from './format.ts'
 import { around, type Label, linesOf, type Mark, placed, textBox } from './label-places.ts'
 import { useText } from './text.ts'
 
@@ -79,7 +79,10 @@ export function Cased(props: { of: LineKey; children: (line: LineStyle) => React
 export interface GroupOverlayProps {
   /** Without them nothing but the numbers is drawn. */
   stats:
-    | Pick<GroupStats, 'shape' | 'cep' | 'meanRadius' | 'extremeSpread' | 'width' | 'height' | 'aimOffset' | 'measured'>
+    | Pick<
+        GroupStats,
+        'shape' | 'cep' | 'meanRadius' | 'extremeSpread' | 'width' | 'height' | 'aimOffset' | 'measured' | 'estimated'
+      >
     | undefined
   show: readonly OverlayKey[]
   /** The centre of the bull that is shown, m; the middle of the target on a face with one. */
@@ -346,7 +349,8 @@ function textsOf({ stats, show, bull, view }: GroupOverlayProps, size: number, d
   /** The text of a line, when it is on and has a value; `name` before it. */
   const label = (of: LineKey, value: { length: number } | undefined, spots: Spots, name = '') => {
     if (!value || !show.includes(of)) return []
-    const text = `${name}${shown('length', forSizes(d, stats.measured), value.length)}`
+    const length = shown('length', forSizes(d, stats.measured), value.length)
+    const text = `${name}${aboutText(length, of !== 'extremeSpread' && of !== 'size' && stats.estimated)}`
     return [{ key: `${of}${name}`, of, text, size, colour: overlayLines[of].colour, spots: spots({ text, size }) }]
   }
   const ring =
@@ -426,10 +430,16 @@ interface GroupTextsProps extends GroupOverlayProps {
   }) => ReactElement
 }
 
+/** `text` of a shot with how many lie on its place, where that is more than itself. */
+export const withTimes = (text: string, n = 1): string => {
+  if (n < 2) return text
+  return text ? `${text} (×${n})` : `×${n}`
+}
+
 /** How far from a shot its number may stand, in letter heights. */
 const gaps = [0.05, 0.5, 1.2, 2, 3, 4]
 
-/** The numbers of the shots, or what they scored; that of the one picked out first, so that it has the best place, and with room for its frame. */
+/** The numbers of the shots, or what they scored; that of the one picked out first, so that it has the best place, and with room for its frame. Shots on one place have one text that says how many, in any case. */
 function numbersOf({ show, view, marks, leastSize, values, picked }: GroupTextsProps): Label[] {
   const isMany = marks.length > mostNumbers
   const few = marks.length <= 10 ? 0.08 : 0.06
@@ -439,12 +449,23 @@ function numbersOf({ show, view, marks, leastSize, values, picked }: GroupTextsP
     const spots = from && around(from, { text, size: high }, gaps)
     return spots ? [{ key: `n${i}`, text, size: high, from, spots }] : []
   }
+  const times = timesAt(marks)
   const first = picked ? [picked.index + 1, picked.score].filter(Boolean).join(' · ') : ''
   const numbers = show.includes('numbers') ? marks.map((_, i) => `${i + 1}`) : []
   const texts = show.includes('values') && values ? values : numbers
+  const others = marks.flatMap((_, i) => {
+    const [text, n = 0] = [isMany ? '' : (texts[i] ?? ''), times[i]]
+    if (i === picked?.index || n === 0 || (n === 1 && !text)) return []
+    return numberOf(i, withTimes(text, n)).map((label) => ({ ...label, always: n > 1 }))
+  })
   return [
-    ...(picked ? numberOf(picked.index, first, size * framed).map((label) => ({ ...label, always: true })) : []),
-    ...(isMany ? [] : texts.flatMap((text, i) => (i === picked?.index ? [] : numberOf(i, text)))),
+    ...(picked
+      ? numberOf(picked.index, withTimes(first, times[picked.index]), size * framed).map((l) => ({
+          ...l,
+          always: true,
+        }))
+      : []),
+    ...others,
   ]
 }
 
@@ -495,11 +516,12 @@ export function GroupTexts(props: GroupTextsProps): ReactElement | null {
         <g key={`${isNumber}`} {...(isNumber ? { 'data-numbers': true } : { 'data-values': true })}>
           {all
             .filter((l) => (l.from !== undefined) === isNumber)
-            .map(({ key, text, at, size: high, colour, always }) => {
-              const letters = always ? high / framed : high
+            .map(({ key, text, at, size: high, colour }) => {
+              const isPicked = key === `n${props.picked?.index}`
+              const letters = isPicked ? high / framed : high
               return (
                 <Fragment key={key}>
-                  {always && <Frame at={at} box={textBox(text, high)} />}
+                  {isPicked && <Frame at={at} box={textBox(text, high)} />}
                   {/* the letters stand on their base line, about a third of their height under the middle */}
                   <Letters anchor="middle" x={at.x} y={at.y + letters * 0.36} size={letters} colour={colour}>
                     {text}

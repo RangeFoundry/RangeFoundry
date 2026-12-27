@@ -14,6 +14,7 @@ import {
   type ScoringFace,
   scoreGroupOnFace,
   subtendedAngle,
+  timesAt,
 } from '@rangefoundry/shot-groups'
 import {
   type Diagnostic,
@@ -24,6 +25,8 @@ import {
 } from '@rangefoundry/statistics'
 import { conversions, type QuantityKind, type Si, si } from '@rangefoundry/units'
 import { type Scatter, scatterOf } from './difference-test.ts'
+
+export { timesAt }
 
 /** Below this many included shots, sizes are a weak estimate: `smallSample` is set. */
 export const smallSampleShots = 5
@@ -123,6 +126,8 @@ export interface GroupStats extends VelocityPart {
   smallSample: boolean
   /** Some included shot is {@link isMeasured}: the sizes are no finer than that one. */
   measured?: boolean | undefined
+  /** So many included shots have an estimated place, on that of another, as nobody can place them in a torn hole: what counts from all places is about so. */
+  estimated?: number | undefined
   confidenceLevel: number
   extremeSpread?: Size | undefined
   meanRadius?: Size | undefined
@@ -150,6 +155,8 @@ export interface PooledStats {
   shotCount: number
   groupSizes: number[]
   smallSample: boolean
+  /** So many of the shots have an estimated place, see {@link GroupStats}. */
+  estimated?: number | undefined
   confidenceLevel: number
   cep?: PooledSize
   cepInterval?: { lower: PooledSize; upper: PooledSize }
@@ -177,6 +184,14 @@ const typedSteps = [1e-6, 2.54e-6]
 /** Whether the place of a shot lies between the steps of a typed one, as one measured on a photo does. A tap on the drawn target is not rounded: it mostly does too, but may meet a step by chance. The file does not say it, and so groups of older files tell it too. */
 export const isMeasured = ({ x, y }: { x: number; y: number }): boolean =>
   ![x, y].every((m) => typedSteps.some((step) => Math.abs(m / step - Math.round(m / step)) < 1e-3))
+
+/** How many of `points` lie on the very place of one before them. */
+export const stackedIn = (points: readonly { x: number; y: number }[]): number =>
+  timesAt(points).filter((n) => n === 0).length
+
+/** The included shots with an estimated place: no two holes on a photo have the very same middle, but typed places may. */
+const estimatedIn = ({ shots }: Group): number | undefined =>
+  stackedIn(shots.filter((s) => !s.excluded && isMeasured(s))) || undefined
 
 const angular = (angle: number): Angular => ({
   angle: si(angle),
@@ -290,6 +305,7 @@ function workedOut(group: Group, confidenceLevel: number, face: Pick<ScoringFace
     missCount: missesOf(group),
     smallSample: g.shotCount < smallSampleShots,
     measured: counted.shots.some((s) => !s.excluded && s.isMeasured),
+    estimated: estimatedIn(group),
     confidenceLevel,
     extremeSpread: at(g.extremeSpread),
     meanRadius: at(g.meanRadius),
@@ -394,6 +410,7 @@ function pooledStats(session: Session, groups: readonly GroupStats[], level: num
     shotCount: p.shotCount,
     groupSizes: p.groupSizes,
     smallSample: p.shotCount < smallSampleShots,
+    estimated: groups.reduce((n, g) => n + ((g.meanRadius?.angle !== undefined && g.estimated) || 0), 0) || undefined,
     confidenceLevel: level,
     ...(a && {
       ...pooledCep(a, p),

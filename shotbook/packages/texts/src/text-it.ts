@@ -525,6 +525,10 @@ export const it: Texts = {
   'stat.noVelocities': 'Nessuna velocità',
   'stat.range': 'probabilmente da {low} a {high}',
   'stat.smallSample': 'Meno di 5 colpi: le dimensioni sono approssimative.',
+  'stat.estimated': {
+    one: 'La posizione di {n} colpo è stimata.',
+    other: 'La posizione di {n} colpi è stimata.',
+  },
   'stat.failed': 'Un valore è troppo grande per calcolare qualcosa. Correggilo o eliminalo.',
   'stat.readsLow':
     'Con 3-5 colpi, il raggio medio e il CEP risultano troppo piccoli, in media del 10-20 %. Con più colpi il valore è più preciso.',
@@ -1185,6 +1189,28 @@ export const it: Texts = {
   },
   'photo.overCount': '{n} segnati, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tocca dove ne manca {n}.', other: 'Tocca dove si trovano gli altri {n}.' },
+  'photo.torn.sure': {
+    one: 'Ne manca {n}. Vale {ring}, ovunque sia in questo foro.',
+    other: 'Gli altri {n} valgono {ring} ciascuno, ovunque siano in questo foro.',
+  },
+  'photo.torn.two': {
+    one: 'Ne manca {n}. Vale {low} o {high}. Quanti punti ha il bersaglio?',
+    other: 'Gli altri {n} valgono {low} o {high} ciascuno. Quanti punti ha il bersaglio?',
+  },
+  'photo.torn.unsure': 'In dubbio? Prendi il numero più basso.',
+  'photo.torn.range': {
+    one: 'Ne manca {n}. In questo foro vale da {low} a {high}.',
+    other: 'In questo foro gli altri {n} valgono da {low} a {high} ciascuno.',
+  },
+  'photo.torn.plain': {
+    one: 'Ne manca {n}. È in questo foro?',
+    other: 'Gli altri {n} sono in questo foro?',
+  },
+  'photo.torn.edge': 'Manca un segno sul bordo? Tocca prima lì.',
+  'photo.torn.add': {
+    one: '{n} colpo in questo foro',
+    other: '{n} colpi in questo foro',
+  },
   'photo.howMany': 'Quanti colpi?',
   'photo.moreShots': 'Hai sparato altri colpi?',
   'photo.otherNumber': 'Altro',

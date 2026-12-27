@@ -3,7 +3,7 @@ import { useMergedRef, useResizeObserver } from '@mantine/hooks'
 import { formatNumber } from '@rangefoundry/locale-format'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { farthestTyped, type Point, type Shot } from '@rangefoundry/session-model'
-import { bullOf, type GroupStats, type NamedBull, type RingScore } from '@rangefoundry/session-stats'
+import { bullOf, type GroupStats, type NamedBull, type RingScore, timesAt } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import {
   type Area,
@@ -301,6 +301,8 @@ interface ShotMarkProps {
   picked: boolean
   /** Its score in words, where it has one. */
   score: string | undefined
+  /** How many shots lie on its place, at the first of them. */
+  times: number
   /** A pointer drags, this shot or another. */
   dragging: boolean
   /** Whether a tap or a drag gives the focus right now; the browser can take it for a key. */
@@ -495,7 +497,12 @@ function ShotMark(props: ShotMarkProps): ReactElement {
     <g
       role={interactive ? 'button' : 'img'}
       tabIndex={interactive ? tabIndex : undefined}
-      aria-label={[shotName(i, s, bull, { d: display, t }), props.score, ...flagsOf(s, bull, t)]
+      aria-label={[
+        shotName(i, s, bull, { d: display, t }),
+        props.times > 1 && `×${props.times}`,
+        props.score,
+        ...flagsOf(s, bull, t),
+      ]
         .filter(Boolean)
         .join(', ')}
       data-shot={i}
@@ -956,6 +963,7 @@ function ShotMarks(
   const { shown, boxed } = editing
   const t = useText()
   const [last, setLast] = useState(0)
+  const times = timesAt(shown)
   return (
     <>
       {shown.map((shot, index) => (
@@ -971,6 +979,7 @@ function ShotMarks(
           selected={boxed.includes(index)}
           picked={props.selected === index}
           score={scoreWords(props, index, t)}
+          times={times[index] ?? 0}
           dragging={editing.dragging}
           byPointer={editing.byPointer}
           ring={photo !== undefined}

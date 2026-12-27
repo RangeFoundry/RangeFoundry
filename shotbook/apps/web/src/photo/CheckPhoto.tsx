@@ -1,6 +1,6 @@
 /** The open photo in the place of the target of its group: its marks to check and correct, what it goes by, and the button that saves the shots. */
 import { ActionIcon, Alert, Button, Stack, Text } from '@mantine/core'
-import { counted, foundNothing, isTorn, shotsOf, startOn } from '@rangefoundry/photo-marks'
+import { counted, foundNothing, shotsOf, startOn, tornHoles } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import {
   type ChoiceSection,
@@ -13,7 +13,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import type { Shot, Group as ShotGroup } from '@rangefoundry/session-model'
-import type { Point } from '@rangefoundry/shot-groups'
+import { type Point, timesAt } from '@rangefoundry/shot-groups'
 import type { Message } from '@rangefoundry/shotbook-texts'
 import {
   Fragment,
@@ -45,6 +45,7 @@ import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
 import { missingShots } from './ShotCount.tsx'
+import { type Torn, useTorn } from './torn.ts'
 import type { PhotoState } from './use-photo.ts'
 import { useSlow, Veil } from './Veil.tsx'
 
@@ -102,6 +103,7 @@ function QualityHints({ p, onRetake }: { p: PhotoState; onRetake: () => void }):
 function useMarksOnPhoto(p: PhotoState, group: ShotGroup, { tap }: Editing): PhotoMark[] {
   const t = useText()
   const labelOf = useMarkLabel(p, group)
+  const times = timesAt(p.marking.marks)
   const marks = p.marking.marks.map(
     (m, i): PhotoMark => ({
       id: m.id,
@@ -109,7 +111,8 @@ function useMarksOnPhoto(p: PhotoState, group: ShotGroup, { tap }: Editing): Pho
       y: m.y,
       r: m.d / 2,
       look: m.look,
-      label: labelOf(m, i),
+      label: (times[i] ?? 0) > 1 ? `${labelOf(m, i)}, ×${times[i]}` : labelOf(m, i),
+      times: times[i],
       // a hole may lie right beside another
       through: tap !== undefined,
     }),
@@ -136,7 +139,7 @@ const wholeOf = ({ scale, found }: PhotoState): Point[] | undefined =>
 function useStart(p: PhotoState, group: ShotGroup): Point[] | undefined {
   const [isWide, setIsWide] = useState(false)
   const marks = p.found?.marks ?? []
-  const lacks = missingShots(p, group) > 0 && !isTorn(marks) && !p.found?.regions.length
+  const lacks = missingShots(p, group) > 0 && tornHoles(marks).length === 0 && !p.found?.regions.length
   // it stays so: the view must not jump with the last one set
   if (lacks && !isWide) setIsWide(true)
   const whole = wholeOf(p)
@@ -149,9 +152,10 @@ function MarkedPhoto(props: {
   photo: NonNullable<PhotoState['photo']>
   group: ShotGroup
   editing: Editing
+  torn: Torn | undefined
   onChange: () => void
 }): ReactElement {
-  const { p, photo, group } = props
+  const { p, photo, group, torn } = props
   const { selected, setSelected, keepSelected, tap, setTap } = props.editing
   const t = useText()
   const marks = useMarksOnPhoto(p, group, props.editing)
@@ -188,7 +192,10 @@ function MarkedPhoto(props: {
       placeLabel={t(isAim ? 'photo.placeAim' : 'photo.addMark')}
       outlines={p.scale?.outlines}
       over={<Veil p={p} />}
-      regions={p.found?.regions.map((r) => ({ outline: r.outline, text: t('photo.region', { n: r.holes }) }))}
+      regions={[
+        ...(p.found?.regions ?? []).map((r) => ({ outline: r.outline, text: t('photo.region', { n: r.holes }) })),
+        ...(torn ? [torn] : []),
+      ]}
     >
       <NameTip label={t('photo.change')}>
         <ActionIcon
@@ -357,8 +364,10 @@ function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void 
 }
 
 /** The photo, or its scale to set by hand. */
-function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
-  const { p, photo, session, group, editing, onRetake } = props
+function Photo(
+  props: CheckPhotoProps & { editing: Editing; torn: Torn | undefined; onRetake: () => void },
+): ReactElement {
+  const { p, photo, session, group, editing, torn, onRetake } = props
   if (p.byHand)
     return (
       <Stack className="photo-check-hand" gap="sm">
@@ -369,7 +378,7 @@ function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void
     )
   return (
     <div className="photo-check-view">
-      <MarkedPhoto p={p} photo={photo} group={group} editing={editing} onChange={onRetake} />
+      <MarkedPhoto {...{ p, photo, group, editing, torn }} onChange={onRetake} />
     </div>
   )
 }
@@ -399,11 +408,16 @@ function Beside(props: CheckPhotoProps & { editing: Editing; waits: boolean; onR
   )
 }
 
-/** What comes before the shots can be saved: to let go of the mark, and the answer on those to check. */
-function firstStep(editing: Editing, answer: ReturnType<typeof useAnswer>, done: string): MainStep | undefined {
+/** What comes before the shots can be saved: to let go of the mark, the answer on those to check, and the other shots in a torn hole. */
+function firstStep(
+  editing: Editing,
+  answer: ReturnType<typeof useAnswer>,
+  torn: Torn | undefined,
+  done: string,
+): MainStep | undefined {
   if (editing.selected !== undefined || editing.tap)
     return { words: done, onClick: () => editing.setSelected(undefined) }
-  return answer.marks.length > 0 ? answer.give : undefined
+  return answer.marks.length > 0 ? answer.give : torn?.add
 }
 
 /** Whether nothing covers the top or the bottom of `e`, as the bar would. */
@@ -447,7 +461,8 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
     // last: what the button that saves confirms must be in view with it
     panel.current?.scrollIntoView({ block: 'nearest' })
   }, [])
-  const parts = { ...props, editing, onRetake: () => setChanging(true) }
+  const torn = useTorn(p, props.session, props.group, props.saving.confirms)
+  const parts = { ...props, editing, torn, onRetake: () => setChanging(true) }
   const answer = useAnswer(p)
   const letsGo = () => editing.setSelected(undefined)
   const save = useSaveSeen(panel, photo.src, props.saving)
@@ -478,7 +493,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           {...props}
           onSave={save}
           hasOld={props.hasOld ?? false}
-          first={p.byHand || p.busy !== undefined ? undefined : firstStep(editing, answer, t('photo.done'))}
+          first={p.byHand || p.busy !== undefined ? undefined : firstStep(editing, answer, torn, t('photo.done'))}
           needs={!p.byHand && !editing.tap && <SetAim p={p} onSetAim={() => editing.setTap('aim')} />}
         />
         <ChangePhoto face={face} opened={changing} onClose={() => setChanging(false)} onPhoto={ask} />

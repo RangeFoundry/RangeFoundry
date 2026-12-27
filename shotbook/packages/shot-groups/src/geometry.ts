@@ -330,3 +330,9 @@ export function turnedBox(
   const [x, y] = [Math.min(...xs), Math.min(...ys)]
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
 }
+
+/** For the first of the `points` at a place how many lie on that very place, for the others there 0. */
+export function timesAt(points: readonly Point[]): number[] {
+  const keys = points.map(({ x, y }) => `${x} ${y}`)
+  return keys.map((key, i) => (keys.indexOf(key) === i ? keys.filter((k) => k === key).length : 0))
+}

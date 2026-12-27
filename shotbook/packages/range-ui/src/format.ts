@@ -51,6 +51,10 @@ export const forSizes = (d: Display, measured = false): Display => ({
 /** `d` for the place `p` of a shot: a typed one as it was typed. */
 export const forPlace = (d: Display, p: { x: number; y: number }): Display => (isMeasured(p) ? forSizes(d, true) : d)
 
+/** `text`, a value that counts from places some of which are `estimated`: "≈ 6.1 mm". */
+export const aboutText = (text: string, estimated: number | boolean | undefined): string =>
+  estimated ? `≈\u202f${text}` : text
+
 /** `text` with each unit beside its number and each dot beside what it follows, where the line breaks. */
 export const unbroken = (text: string): string => text.replaceAll(/(?<=\d) (?=\p{L})| (?=·)/gu, '\u00a0')
 

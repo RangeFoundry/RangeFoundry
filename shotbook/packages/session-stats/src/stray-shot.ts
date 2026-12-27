@@ -183,8 +183,9 @@ export function strayShots(subjects: readonly Compared[], faces?: Faces): StrayS
   const all = chancesOf(summaries)
   const limit = limitAmong(all)
   const isShown = (c: Chance) => c.chance !== undefined && c.chance <= limit
-  const left = subjects.flatMap(({ groups }, of) =>
-    [...withoutShots(groups, faces), ...withoutVelocities(groups)].map((l) => {
+  const left = subjects.flatMap(({ groups, summary }, of) =>
+    // a CEP from estimated places is not tested, with or without a shot
+    [...(summary.estimated ? [] : withoutShots(groups, faces)), ...withoutVelocities(groups)].map((l) => {
       const own = (s: Summary) => ({ ...s, ...l.without, ...(s.mixedCartridges && { velocityMean: undefined }) })
       const anew = chancesOf(summaries.map((s, i) => (i === of ? own(s) : s)))
       const newLimit = limitAmong(anew)

@@ -50,6 +50,8 @@ export interface PhotoMark extends PhotoPoint {
   look: PhotoMarkLook
   /** Accessible name. */
   label: string
+  /** So many marks lie on this place, at the first of them. */
+  times?: number | undefined
   /** A pointer goes through it to the photo, unless it is selected: a hole may lie under it. */
   through?: boolean
 }
@@ -76,8 +78,8 @@ export interface PhotoViewProps {
   placeLabel: string
   /** Closed lines on the photo, such as the rings of the face found. */
   outlines?: readonly (readonly PhotoPoint[])[] | undefined
-  /** Areas with a text, dashed. */
-  regions?: readonly { outline: readonly PhotoPoint[]; text: string }[] | undefined
+  /** Dashed areas, with a text or without. */
+  regions?: readonly { outline: readonly PhotoPoint[]; text?: string }[] | undefined
   /** What the view shows until the user moves it, with a little room around, such as the outline of the target; else the whole photo. */
   fitTo?: readonly PhotoPoint[] | undefined
   /** What the button beside the zoom shows, and its words, such as the whole target; else the whole photo. */
@@ -438,7 +440,7 @@ function Drawings({ outlines, regions, unit }: Pick<PhotoViewProps, 'outlines' |
         </g>
       ))}
       {regions?.map((r) => (
-        <g key={pathOf(r.outline)} role="img" aria-label={r.text}>
+        <g key={pathOf(r.outline)} {...(r.text ? { role: 'img', 'aria-label': r.text } : { 'aria-hidden': true })}>
           <polygon points={pathOf(r.outline)} stroke="#fff" strokeWidth={5} {...line} />
           <polygon
             points={pathOf(r.outline)}
@@ -463,6 +465,48 @@ function Drawings({ outlines, regions, unit }: Pick<PhotoViewProps, 'outlines' |
         </g>
       ))}
     </>
+  )
+}
+
+/** How many marks lie on one place, beside all marks, as they are what the user looks at; a line leads there. */
+function Times({ marks, view }: { marks: readonly PhotoMark[]; view: PhotoWindow }): ReactElement {
+  const unit = view.w / 22
+  const middle = midOf(marks)
+  const line = { vectorEffect: 'non-scaling-stroke' as const }
+  return (
+    <g aria-hidden="true" pointerEvents="none">
+      {marks.map((m) => {
+        if (!m.times || m.times < 2) return null
+        const [dx, dy] = [m.x - middle.x, m.y - middle.y]
+        const angle = Math.hypot(dx, dy) < m.r / 4 ? -Math.PI / 4 : Math.atan2(dy, dx)
+        const at = (far: number) => ({ x: m.x + far * Math.cos(angle), y: m.y + far * Math.sin(angle) })
+        let far = drawnR(m, view) + unit
+        const isTaken = ({ x, y }: PhotoPoint) =>
+          marks.some((o) => o.look !== 'aim' && Math.hypot(o.x - x, o.y - y) < drawnR(o, view) + unit * 0.9)
+        while (isTaken(at(far))) far += unit / 4
+        const { x, y } = at(far)
+        return (
+          <g key={m.id} data-times={m.times}>
+            <line x1={m.x} y1={m.y} x2={x} y2={y} stroke="#fff" strokeWidth={4} {...line} />
+            <line x1={m.x} y1={m.y} x2={x} y2={y} stroke="#212529" strokeWidth={1.5} {...line} />
+            <rect
+              x={x - unit * 0.8}
+              y={y - unit * 0.62}
+              width={unit * 1.6}
+              height={unit * 1.24}
+              rx={unit * 0.3}
+              fill="#fff"
+              stroke="#212529"
+              strokeWidth={1.5}
+              {...line}
+            />
+            <text x={x} y={y + unit * 0.36} textAnchor="middle" fontSize={unit} fontWeight={700} fill="#212529">
+              ×{m.times}
+            </text>
+          </g>
+        )
+      })}
+    </g>
   )
 }
 
@@ -854,6 +898,7 @@ function InFrame(props: FrameProps): ReactElement {
             ring={props.ring}
             onGo={(id) => focusMark(svg.current, id)}
           />
+          <Times marks={shown} view={view} />
           {covered && <PhotoLoupe covered={covered} photo={picture} marks={shown} view={view} />}
         </svg>
         {props.over}

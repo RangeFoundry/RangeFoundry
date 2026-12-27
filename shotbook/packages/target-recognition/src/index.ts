@@ -92,7 +92,7 @@ export {
   type PrintedFace,
   type Ring,
 } from './target-face.ts'
-export { otsu, paperEdge, paperOutline } from './target-paper.ts'
+export { convexHull, otsu, paperEdge, paperOutline } from './target-paper.ts'
 export {
   type BestTarget,
   type BestTargetOptions,

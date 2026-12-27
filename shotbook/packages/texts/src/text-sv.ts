@@ -513,6 +513,10 @@ export const sv: Texts = {
   'stat.noVelocities': 'Inga hastigheter',
   'stat.range': 'troligen {low} till {high}',
   'stat.smallSample': 'Färre än 5 skott: storlekarna är ungefärliga.',
+  'stat.estimated': {
+    one: 'Läget för {n} skott är uppskattat.',
+    other: 'Läget för {n} skott är uppskattat.',
+  },
   'stat.failed': 'Ett värde är alldeles för stort för att räkna ut något. Rätta eller ta bort det.',
   'stat.readsLow':
     'Med 3 till 5 skott blir medelradie och CEP för små, i genomsnitt med 10 till 20 %. Fler skott ger ett riktigare värde.',
@@ -1160,6 +1164,28 @@ export const sv: Texts = {
   },
   'photo.overCount': '{n} markerade, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tryck där det saknas {n}.', other: 'Tryck där de andra {n} är.' },
+  'photo.torn.sure': {
+    one: 'Det saknas {n}. Det ger {ring}, var det än är i det här hålet.',
+    other: 'De andra {n} ger {ring} vardera, var de än är i det här hålet.',
+  },
+  'photo.torn.two': {
+    one: 'Det saknas {n}. Det ger {low} eller {high}. Hur många poäng har tavlan?',
+    other: 'De andra {n} ger {low} eller {high} vardera. Hur många poäng har tavlan?',
+  },
+  'photo.torn.unsure': 'Osäker? Ta det lägsta talet.',
+  'photo.torn.range': {
+    one: 'Det saknas {n}. Det ger {low} till {high} i det här hålet.',
+    other: 'De andra {n} ger {low} till {high} vardera i det här hålet.',
+  },
+  'photo.torn.plain': {
+    one: 'Det saknas {n}. Är det i det här hålet?',
+    other: 'Är de andra {n} i det här hålet?',
+  },
+  'photo.torn.edge': 'Saknas en markering i kanten? Tryck först där.',
+  'photo.torn.add': {
+    one: '{n} skott i det här hålet',
+    other: '{n} skott i det här hålet',
+  },
   'photo.howMany': 'Hur många skott?',
   'photo.moreShots': 'Sköt du fler skott?',
   'photo.otherNumber': 'Annat',

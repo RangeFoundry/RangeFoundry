@@ -15,6 +15,7 @@ import {
   placer,
   shotsOf,
   shownOf,
+  tornHole,
   withPhotoShots,
 } from '../src/index.ts'
 
@@ -577,4 +578,40 @@ it('takes a hole for one off the rings only where it touches none', () => {
   const oblique = ring.map(({ x, y }) => ({ x: 2 * x, y: y + 100 }))
   const isOffOblique = (y: number) => isOffRings({ x: 275, y, d: 10 }, { outlines: [oblique] })
   expect([238, 240].map(isOffOblique)).toEqual([false, true])
+})
+
+/** A found place of a hole 8 wide. */
+const mark = (x: number, y: number, sure = true) => ({ x, y, d: 8, confidence: 0.5, sure })
+
+describe('a torn hole', () => {
+  const hole = [mark(50, 50), mark(58, 52), mark(51, 59)]
+
+  it('is three places or more that touch, and only one of them says where a shot may be', () => {
+    expect(tornHole(hole)?.marks).toHaveLength(3)
+    expect(tornHole([mark(50, 50), mark(58, 52), mark(58, 52)])).toBeUndefined()
+    const beside = (far: number) => [...hole, ...hole.map((m) => ({ ...m, x: m.x + far }))]
+    expect(tornHole(beside(90))).toBeUndefined()
+    // a shot between them may have torn both
+    expect(tornHole(beside(20))?.places).toHaveLength(6)
+    // a mark that a shot between may join to it counts for where that lies
+    expect(tornHole([...hole, mark(66, 62), mark(90, 90)])?.places).toHaveLength(4)
+  })
+
+  it('has its weak places not asked one by one, but still those beside it', () => {
+    const missed = [mark(54, 54, false), mark(90, 20, false)]
+    const first = run({ ...found, marks: hole, missed, shots: 6 })
+    expect(first.marks.filter((m) => m.look === 'unsure').map((m) => m.x)).toEqual([90])
+    const later = markReducer(run({ ...found, marks: hole }), { do: 'fill', shots: 6, missed })
+    expect(later.marks.filter((m) => m.look === 'unsure').map((m) => m.x)).toEqual([90])
+  })
+
+  it('takes several shots at once, which one Undo takes back and a new search leaves there', () => {
+    const [at = mark(0, 0)] = hole
+    const before = run({ ...found, marks: hole })
+    const stacked = markReducer(before, { do: 'stack', at: [at, at, at] })
+    expect(stacked.marks.filter((m) => m.x === 50 && m.y === 50)).toHaveLength(4)
+    expect(new Set(stacked.marks.map((m) => m.id)).size).toBe(6)
+    expect(markReducer(stacked, { do: 'undo' }).marks).toEqual(before.marks)
+    expect(markReducer(stacked, { ...found, marks: hole }).marks).toHaveLength(6)
+  })
 })

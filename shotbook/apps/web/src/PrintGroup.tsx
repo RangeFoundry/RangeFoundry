@@ -69,9 +69,10 @@ interface OfGroup {
 function useMainValue(): (result: GroupResult) => MainValue | undefined {
   const t = useText()
   const { display } = useSettings()
-  return ({ score, stats, countsTenths }) => {
+  return (result) => {
+    const { score, stats } = result
     if (score && !('issue' in score)) {
-      const { counted, tenths, inner } = scoreWords(score, countsTenths, display, t)
+      const { counted, tenths, inner } = scoreWords(score, result, display, t)
       return { value: counted, of: [t('stat.score'), tenths, inner] }
     }
     const { extremeSpread: size, measured } = stats

@@ -534,6 +534,10 @@ export const de: Texts = {
   'stat.noVelocities': 'Keine Geschwindigkeiten',
   'stat.range': 'wahrscheinlich {low} bis {high}',
   'stat.smallSample': 'Unter 5 Schüssen: Die Größen sind ungenau.',
+  'stat.estimated': {
+    one: 'Bei {n} Schuss ist der Ort geschätzt.',
+    other: 'Bei {n} Schüssen ist der Ort geschätzt.',
+  },
   'stat.failed': 'Ein Wert ist viel zu groß, um etwas zu berechnen. Berichtige oder lösche ihn.',
   'stat.readsLow':
     'Bei 3 bis 5 Schüssen fallen mittlerer Radius und CEP zu klein aus, im Schnitt um 10 bis 20 %. Mehr Schüsse ergeben einen genaueren Wert.',
@@ -1207,6 +1211,28 @@ export const de: Texts = {
   },
   'photo.overCount': '{n} markiert, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tippe, wo noch {n} fehlt.', other: 'Tippe, wo die anderen {n} sind.' },
+  'photo.torn.sure': {
+    one: 'Noch {n} fehlt. Er zählt {ring}, egal wo er in diesem Loch ist.',
+    other: 'Die anderen {n} zählen je {ring}, egal wo sie in diesem Loch sind.',
+  },
+  'photo.torn.two': {
+    one: 'Noch {n} fehlt. Er zählt {low} oder {high}. Wie viele Ringe hat die Scheibe?',
+    other: 'Die anderen {n} zählen je {low} oder {high}. Wie viele Ringe hat die Scheibe?',
+  },
+  'photo.torn.unsure': 'Unsicher? Nimm die kleinste Zahl.',
+  'photo.torn.range': {
+    one: 'Noch {n} fehlt. Er zählt in diesem Loch {low} bis {high}.',
+    other: 'Die anderen {n} zählen in diesem Loch je {low} bis {high}.',
+  },
+  'photo.torn.plain': {
+    one: 'Noch {n} fehlt. Ist er in diesem Loch?',
+    other: 'Sind die anderen {n} in diesem Loch?',
+  },
+  'photo.torn.edge': 'Fehlt am Rand eine Markierung? Tippe zuerst dort.',
+  'photo.torn.add': {
+    one: '{n} Schuss in dieses Loch',
+    other: '{n} Schüsse in dieses Loch',
+  },
   'photo.howMany': 'Wie viele Schüsse?',
   'photo.moreShots': 'Mehr geschossen?',
   'photo.otherNumber': 'Andere',

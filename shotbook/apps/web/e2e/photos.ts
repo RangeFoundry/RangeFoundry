@@ -297,3 +297,25 @@ export const plainPhoto = (): PhotoFile =>
     ),
     'plain.jpg',
   )
+
+/** The pistol target with one torn hole of ten 9.03 mm bullets, about `x`, `y` mm from its middle: fewer marks than that are found in it. */
+export const tornPhoto = async (x: number, y: number): Promise<PhotoFile> => {
+  const around = (n: number, far: number, turn: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      x: x + far * Math.cos((i * 2 * Math.PI) / n + turn),
+      y: y + far * Math.sin((i * 2 * Math.PI) / n + turn),
+      diameter: 9.03,
+    }))
+  const { image } = render({
+    face: faceById('issf-25m-precision-50m-pistol'),
+    line: 0.4,
+    noise: 2,
+    holes: [{ x, y, diameter: 9.03 }, ...around(6, 9.2, 0.2), ...around(3, 5.5, 0.7)],
+    holeGrey: 205,
+    camera: { width: 1500, height: 1500, pxPerMm: 5.4, tilt: 3, depth: 4 },
+    sheet: { box: [-130, -130, 130, 130], background: 95 },
+  })
+  const raw = { width: image.width, height: image.height, channels: 4 } as const
+  const sheet = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
+  return jpeg(await sheet.jpeg({ quality: 90 }).toBuffer(), 'torn.jpg')
+}

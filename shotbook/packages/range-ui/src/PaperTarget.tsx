@@ -1,11 +1,12 @@
 /** A target for a printer in black and white: every sign tells itself by its shape, and all sizes are those on the paper. */
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import type { Point, Shot } from '@rangefoundry/session-model'
-import type { GroupStats } from '@rangefoundry/session-stats'
+import { type GroupStats, timesAt } from '@rangefoundry/session-stats'
 import { printOf, type View, viewAt, viewOf } from '@rangefoundry/svg-drawings/target'
 import { si } from '@rangefoundry/units'
 import { type ReactElement, useCallback, useEffect, useRef } from 'react'
 import type { Display } from './format.ts'
+import { withTimes } from './GroupOverlay.tsx'
 import { around, type Label, linesOf, type Mark, placed } from './label-places.ts'
 import { drawn, Face, Grid, hasBulls, Lettering, onSheet, photoArea, type TargetPhoto } from './TargetView.tsx'
 
@@ -79,10 +80,15 @@ function ringValues(face: TargetFace, size: number): Label[] {
 }
 
 /** The shots with a number: all of a few, else the two farthest apart and those that are no usual ones. */
-const numbered = (shots: readonly Shot[], ends: readonly Point[]) =>
-  shots.flatMap((s, i) =>
-    shots.length <= mostNumbers || s.excluded || s.coldBore || ends.some((p) => p.x === s.x && p.y === s.y) ? [i] : [],
-  )
+const numbered = (shots: readonly Shot[], ends: readonly Point[]) => {
+  const times = timesAt(shots)
+  const isSaid = (s: Shot, n: number) =>
+    shots.length <= mostNumbers || n > 1 || s.excluded || s.coldBore || ends.some((p) => p.x === s.x && p.y === s.y)
+  return shots.flatMap((s, i) => {
+    const n = times[i] ?? 0
+    return n > 0 && isSaid(s, n) ? [{ i, text: withTimes(`${i + 1}`, n) }] : []
+  })
+}
 
 /** A shot: a ring as large as its hole with a dot, dashed and empty when it does not count, double for a cold bore; on a photo the ring alone, with a white edge. */
 function Ring(props: { shot: Shot; r: number; mm: number; onPhoto: boolean }): ReactElement {
@@ -217,11 +223,11 @@ function textsOf(
   const size = letters * mm
   /** What a number stays clear of: the ring, or where that is large the dot in it. */
   const places = marks.map((m) => ({ ...m, r: (m.r > roomy * mm ? leastRadius : m.r / mm + 0.3) * mm }))
-  const numbers = numbered(shots, shape?.spread ?? []).flatMap((i): Label[] => {
-    const [from, text] = [places[i], `${i + 1}`]
+  const numbers = numbered(shots, shape?.spread ?? []).flatMap(({ i, text }): Label[] => {
+    const from = places[i]
     if (!from) return []
     const spots = around(from, { text, size }, [0.05, 0.5, 1.2, 2, 3, 4, 6, 8, 11, 15])
-    return [{ key: `n${text}`, text, size, from, spots, always: true }]
+    return [{ key: `n${i}`, text, size, from, spots, always: true }]
   })
   // what a square of the grid is stands there
   const corner = [0, 9 * size].map((x) => ({ x: area.x + x, y: area.y + area.h - size }))

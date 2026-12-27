@@ -13,7 +13,18 @@ import {
 } from '@rangefoundry/session-stats'
 import type { TextKey, Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
-import { type Display, forSizes, isX, scoreTexts, shown, shownOffset, shownPair, shownTo, unbroken } from './format.ts'
+import {
+  aboutText,
+  type Display,
+  forSizes,
+  isX,
+  scoreTexts,
+  shown,
+  shownOffset,
+  shownPair,
+  shownTo,
+  unbroken,
+} from './format.ts'
 import type { GroupStatKey, VelocityStatKey } from './stat-keys.ts'
 import { useText } from './text.ts'
 
@@ -185,10 +196,10 @@ const angleNote = ({ stats, noAngles, suggested }: GroupStatsProps, t: Translate
 /** The `notes` that hold, on one line. */
 const inWords = (notes: readonly (string | false)[]) => notes.filter(Boolean).join(' · ') || undefined
 
-/** The total of a score as the app writes it: as its discipline counts it, the tenths beside whole rings, and the inner tens. */
+/** The total of a score as the app writes it: as its discipline counts it, the tenths beside whole rings, and the inner tens; tenths of shots with an `estimated` place are about so. */
 export function scoreWords(
   r: Extract<GroupScoreResult, { score: unknown }>,
-  countsTenths: boolean,
+  { countsTenths = false, stats: { estimated } }: Pick<GroupStatsProps, 'countsTenths' | 'stats'>,
   d: Display,
   t: Translate,
 ): { counted: string; tenths: string | undefined; inner: string | false } {
@@ -196,20 +207,20 @@ export function scoreWords(
   const inner = r.score.shots.some(isX) ? 'stat.innerTens' : 'stat.innerHits'
   const { counted, tenths } = scoreTexts(scoreTotal(r, countsTenths), d)
   return {
-    counted,
-    tenths: tenths && `${tenths} ${t('score.inTenths')}`,
+    counted: aboutText(counted, countsTenths && estimated),
+    tenths: tenths && `${aboutText(tenths, estimated)} ${t('score.inTenths')}`,
     inner: x > 0 && t(inner, { n: x }),
   }
 }
 
 function scoreCell(r: GroupScoreResult, props: GroupStatsProps, t: Translate): CellData<GroupStatKey> {
-  const { countsTenths = false, display: d, scoreMissing } = props
+  const { display: d, scoreMissing } = props
   if ('issue' in r) {
     // all values say below them why there is none
     const missing = props.show && ['no-face', 'no-distance'].includes(r.issue.code) ? scoreMissing : undefined
     return { key: 'score', label: t('stat.score'), value: missing ?? none, sub: t('score.none') }
   }
-  const { counted, tenths, inner } = scoreWords(r, countsTenths, d, t)
+  const { counted, tenths, inner } = scoreWords(r, props, d, t)
   const notes = [inner, r.sighters > 0 && t('stat.sighters', { n: r.sighters })]
   return {
     key: 'score',
@@ -241,6 +252,8 @@ function groupCells(
 ): CellData<GroupStatKey>[] {
   const g = stats
   const offset = g.aimOffset
+  /** A size that counts from all places. */
+  const ofAll = (s: Size | undefined) => aboutText(length(s, d), s && g.estimated)
   return [
     {
       key: 'shots',
@@ -259,8 +272,18 @@ function groupCells(
       value: length(g.extremeSpread, d),
       sub: angle(g.extremeSpread, d),
     },
-    { key: 'meanRadius', label: t('stat.meanRadius'), value: length(g.meanRadius, d), sub: angle(g.meanRadius, d) },
-    { key: 'cep', label: t('stat.cep'), value: length(g.cep, d), sub: angle(g.cep, d) },
+    {
+      key: 'meanRadius',
+      label: t('stat.meanRadius'),
+      value: ofAll(g.meanRadius),
+      sub: angle(g.meanRadius, d),
+    },
+    {
+      key: 'cep',
+      label: t('stat.cep'),
+      value: ofAll(g.cep),
+      sub: angle(g.cep, d),
+    },
     {
       key: 'size',
       label: t('stat.size'),
@@ -275,7 +298,9 @@ function groupCells(
       key: 'offset',
       wide: true,
       label: t('stat.offset'),
-      value: offset ? shownOffset('length', d, { x: offset.dx.length, y: offset.dy.length }, t) : none,
+      value: offset
+        ? aboutText(shownOffset('length', d, { x: offset.dx.length, y: offset.dy.length }, t), g.estimated)
+        : none,
       sub: offsetSub(
         offset?.dx.angle !== undefined && offset.dy.angle !== undefined
           ? shownOffset('correction', d, { x: offset.dx.angle, y: offset.dy.angle }, t)
@@ -329,6 +354,7 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
       <Text size="xs" fw={700} aria-live="polite">
         {g.shotCount > 0 && g.smallSample ? t('stat.smallSample') : ''}
       </Text>
+      {g.estimated && <Text size="sm">{t('stat.estimated', { n: g.estimated })}</Text>}
       {/* print.css of the app leaves out what is said once for all groups, and what asks for a tap */}
       {readsLow(g.shotCount) && (
         <Text size="xs" c="dimmed" className="on-screen">
