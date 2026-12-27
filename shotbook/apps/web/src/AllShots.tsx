@@ -25,7 +25,7 @@ function OnFace({ of, face, name }: { of: FaceShots; face: TargetFace | undefine
   const { display } = useSettings()
   const { shots, stats, offset } = of
   const { shape } = stats
-  const isOff = offset.x !== 0 || offset.y !== 0
+  const isOff = offset && (offset.x !== 0 || offset.y !== 0)
   return (
     <div>
       <Text fw={700}>{name}</Text>
@@ -36,13 +36,15 @@ function OnFace({ of, face, name }: { of: FaceShots; face: TargetFace | undefine
         overlays={[{ label: t('stat.shots'), shots }]}
         // the cross alone: a line to it, or its distance, would say a direction
         stats={{ ...stats, aimOffset: undefined, shape: shape && { ...shape, aim: shape.centre } }}
-        show={['density', 'offset']}
+        show={offset ? ['density', 'offset'] : ['density']}
       />
-      <Text size="sm">
-        {isOff
-          ? t('results.centre', { place: shownOffset('length', forSizes(display, true), offset, t) })
-          : t('results.centreOpen')}
-      </Text>
+      {offset && (
+        <Text size="sm">
+          {isOff
+            ? t('results.centre', { place: shownOffset('length', forSizes(display, true), offset, t) })
+            : t('results.centreOpen')}
+        </Text>
+      )}
       {shots.length < fewForEllipse && <Text size="sm">{t('overlay.few', { n: fewForEllipse })}</Text>}
     </div>
   )
@@ -62,7 +64,8 @@ export function AllShots(props: {
   const last = props.of.slice(0, mostSessions)
   const onFaces = shotsByFace(last, records)
   if (last.length < 2 || onFaces.length === 0) return null
-  const scores = last.flatMap((r) => shotScores(r, records)).toSorted((a, b) => b.value - a.value)
+  // every shot, as in the picture, also where only the best of a match count
+  const scores = shotScores({ groups: last.flatMap((r) => r.groups) }, records)
   return (
     <Stack component="section" gap="xs" maw={onFaces.length > 1 ? 960 : 480}>
       <Title order={2} size="h4">

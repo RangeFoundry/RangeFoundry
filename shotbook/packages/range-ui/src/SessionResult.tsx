@@ -56,7 +56,8 @@ function Line(props: {
   const text = { size: total ? 'md' : 'sm', fw: total ? 700 : 400, lh: 1.35 }
   return (
     <Flex justify="space-between" columnGap="md" pl={total ? 0 : 'sm'}>
-      <Box miw={0}>
+      {/* at least as wide as "20×10" in the line under the name */}
+      <Box>
         <Text {...text} style={{ overflowWrap: 'anywhere' }}>
           {name}
         </Text>

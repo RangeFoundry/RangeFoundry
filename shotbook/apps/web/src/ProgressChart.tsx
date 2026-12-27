@@ -128,7 +128,7 @@ function PickedPoint({ of: { result, perShot }, display }: { of: Point; display:
   )
 }
 
-/** Over the chart, not seen: a slider for the keys and a screen reader; a tap goes to the nearest point. The points lie between the parts `from` and `to` of its width. */
+/** Around the chart: a click or a tap picks the nearest point, and a slider that is not seen has the keys and a screen reader. The points lie between the parts `from` and `to` of its width. */
 function Picker(props: {
   points: readonly Point[]
   at: number
@@ -136,26 +136,32 @@ function Picker(props: {
   onPick: (at: number) => void
   from: number
   to: number
+  children: ReactNode
 }): ReactElement {
   const { points, at, display, onPick, from, to } = props
   const t = useText()
   const result = points[at]?.result
-  const pickNearest = (e: MouseEvent<HTMLInputElement>) => {
+  const pickNearest = (e: MouseEvent<HTMLElement>) => {
     const { left, width } = e.currentTarget.getBoundingClientRect()
     const i = Math.floor((((e.clientX - left) / width - from) / (to - from)) * points.length)
     onPick(Math.min(Math.max(i, 0), points.length - 1))
+    // the arrows go on from here
+    e.currentTarget.querySelector('input')?.focus({ preventScroll: true })
   }
   return (
-    <input
-      type="range"
-      aria-label={t('results.pick')}
-      aria-valuetext={result && `${dayText(result.session.date, display.language)}: ${outOf(result, display, t)}`}
-      min={0}
-      max={points.length - 1}
-      value={at}
-      onChange={(e) => onPick(Number(e.currentTarget.value))}
-      onClick={pickNearest}
-    />
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the slider in it has the keys; on the slider a finger would pick by its own scale, and while it scrolls the page
+    <div className="chart" onClick={pickNearest}>
+      <input
+        type="range"
+        aria-label={t('results.pick')}
+        aria-valuetext={result && `${dayText(result.session.date, display.language)}: ${outOf(result, display, t)}`}
+        min={0}
+        max={points.length - 1}
+        value={at}
+        onChange={(e) => onPick(Number(e.currentTarget.value))}
+      />
+      {props.children}
+    </div>
   )
 }
 
@@ -228,32 +234,38 @@ export function ProgressChart(props: ProgressChartProps): ReactElement {
       />
     )
   }
+  const chart = (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      role="img"
+      aria-label={t('results.chart', { n: points.length })}
+      style={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}
+    >
+      <Axes {...{ points, scale, right, y, shown, language }} />
+      {compared && points.length > compared.n && level(compared.before, compared.n, compared.n, dashes)}
+      {compared && level(compared.last, compared.n, 0)}
+      {mean !== undefined && level(mean, points.length, 0)}
+      {picked && (
+        <circle cx={x(at)} cy={y(picked.perShot)} r={r + 4} fill="none" stroke="currentColor" strokeWidth={2} />
+      )}
+      {points.map(({ result, perShot }, i) => (
+        <MarkShape key={result.session.id} mark={result.state} x={x(i)} y={y(perShot)} r={r} />
+      ))}
+    </svg>
+  )
   return (
     <Box maw={onPaper ? undefined : 480}>
       <Text size="sm" c="dimmed">
         {t('stat.pointsPerShot')}
       </Text>
-      <div className="chart">
-        {picked && <Picker {...{ points, at, display }} onPick={pick} from={area.left / width} to={right / width} />}
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          width="100%"
-          role="img"
-          aria-label={t('results.chart', { n: points.length })}
-          style={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}
-        >
-          <Axes {...{ points, scale, right, y, shown, language }} />
-          {compared && points.length > compared.n && level(compared.before, compared.n, compared.n, dashes)}
-          {compared && level(compared.last, compared.n, 0)}
-          {mean !== undefined && level(mean, points.length, 0)}
-          {picked && (
-            <circle cx={x(at)} cy={y(picked.perShot)} r={r + 4} fill="none" stroke="currentColor" strokeWidth={2} />
-          )}
-          {points.map(({ result, perShot }, i) => (
-            <MarkShape key={result.session.id} mark={result.state} x={x(i)} y={y(perShot)} r={r} />
-          ))}
-        </svg>
-      </div>
+      {picked ? (
+        <Picker {...{ points, at, display }} onPick={pick} from={area.left / width} to={right / width}>
+          {chart}
+        </Picker>
+      ) : (
+        chart
+      )}
       {picked && <PickedPoint of={picked} display={display} />}
       <Legend points={points} progress={progress} shown={shown} />
     </Box>

@@ -24,13 +24,13 @@ const on = (faceId: string, right: readonly number[], over: Partial<Group> = {})
 const day = (n: number, groups: Group[]): Session => ({ id: `s${n}`, date: `2026-12-0${n}`, groups })
 const resultsOf = (sessions: Session[]) =>
   [...resultsByDiscipline({ format: 'shotbook', version: 6, sessions }, records).values()].flat()
-/** The offset of the centre of sessions of 20 shots, each session at one of `days`, mm right of the middle. */
-const offsetOf = (days: number[]) => {
+/** The offset of the centre of sessions of 20 shots, or as many as `counts` says, each session at one of `days`, mm right of the middle. */
+const offsetOf = (days: number[], counts: number[] = []) => {
   const sessions = days.map((x, i) =>
     day(i + 1, [
       on(
         precision,
-        Array.from({ length: 20 }, () => x),
+        Array.from({ length: counts[i] ?? 20 }, () => x),
       ),
     ]),
   )
@@ -53,6 +53,19 @@ it('gives the centre a direction only where the days agree on it', () => {
   expect(offsetOf([30, -20, 24, -10])).toEqual({ x: 0, y: 0 })
   expect(offsetOf([30, 28, 32, 29])?.x).toBeCloseTo(0.02975)
   expect(offsetOf([30, 28, 32, 29])?.y).toBe(0)
+  // nine short days to the right and a long one to the left: the shots together lie left
+  expect(offsetOf([10, 11, 9, 10, 12, 8, 10, 11, 9, -12], [5, 5, 5, 5, 5, 5, 5, 5, 5, 40])?.x).toBe(0)
+})
+
+it('names no centre where one face is shot at several distances', () => {
+  const several = 'bdmp-pp-1'
+  const { faceId = '' } = disciplines.find((d) => d.id === several)?.targets[0] ?? {}
+  const sessions = [25, 15, 10].map((metres, i) =>
+    day(i + 1, [on(faceId, [30, 30, 31, 29], { disciplineId: several, distance: mm(metres * 1000) })]),
+  )
+  const [of] = shotsByFace(resultsOf(sessions), records)
+  expect(of?.shots).toHaveLength(12)
+  expect(of?.offset).toBeUndefined()
 })
 
 it('lists the scores highest first, a miss as 0, and of a complete match only the best that count', () => {

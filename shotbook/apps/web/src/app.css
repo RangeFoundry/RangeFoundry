@@ -529,9 +529,10 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   min-width: 0;
 }
 
-/* over it lies a slider that is not seen: it takes the taps, the keys and a screen reader */
+/* over it lies a slider that is not seen: it takes the keys and a screen reader, the chart the taps */
 .chart {
   position: relative;
+  cursor: pointer;
   border-radius: var(--mantine-radius-sm);
 }
 
@@ -542,7 +543,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   height: 100%;
   margin: 0;
   opacity: 0;
-  cursor: pointer;
+  pointer-events: none;
 }
 
 .chart:has(> input:focus-visible) {
