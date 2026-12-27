@@ -92,7 +92,7 @@ export function PageHead({
   return (
     <Stack {...(tight ? { gap: 0 } : { gap: 4, mb: 'md' })} className={tight ? 'page-head-tight' : undefined}>
       {back && (
-        <Text size="sm" className="link-line" style={{ overflowWrap: 'anywhere' }}>
+        <Text size="sm" className="link-line on-screen" style={{ overflowWrap: 'anywhere' }}>
           ‹ {back}
         </Text>
       )}

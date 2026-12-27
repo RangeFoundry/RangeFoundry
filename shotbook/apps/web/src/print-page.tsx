@@ -1,10 +1,12 @@
 /** The paper every printed page has in common: its margins, its foot, and that it is there only while something is printed. */
-import { Button } from '@mantine/core'
+import { Button, Text } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
+import { useCatalogueFailed } from './catalog.ts'
 import printCss from './print.css?inline'
 import { printIcon } from './print.tsx'
+import { useScoring } from './scoring.ts'
 import { canPrint, maker, printPage } from './ui.tsx'
 
 /** The margins, with room for the holes of a folder at the left, and at the top of a page that lies across. In the one below, where the browser can: whose it is and the number of the page. In the middle and close to the text: the head and the foot of the browser stand in the corners, at the edge of the paper. */
@@ -42,12 +44,22 @@ export const PrintFoot = ({ foot }: { foot: string }): ReactElement => (
   <style>{pageOf(foot.length > 60 ? `${foot.slice(0, 60)}…` : foot)}</style>
 )
 
+/** The browser prints without the catalogue too: then faces, scores and names are missing. */
+function CatalogueMissing(): ReactElement | null {
+  const t = useText()
+  const { faces, disciplines, cartridges } = useScoring()
+  const failed = useCatalogueFailed()
+  if (faces && disciplines && cartridges) return null
+  return <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'print.loading')}</Text>
+}
+
 /** A page of its own in place of the screen. */
 export const PrintPage = ({ foot, children }: { foot: string; children: ReactNode }): ReactElement =>
   createPortal(
     <div className="print-sheet">
       {/* here, so that it is for this page alone */}
       <style>{printCss}</style>
+      <CatalogueMissing />
       {children}
       <PrintFoot foot={foot} />
     </div>,

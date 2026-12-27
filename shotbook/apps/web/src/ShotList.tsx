@@ -138,7 +138,8 @@ export function ShotList(
           scores={scores}
           countsTenths={countsTenths}
           photo={photo}
-          hole={scored && !('issue' in scored) ? scored.hole : bullet && bullet.value / 1000}
+          // 0 where the middle of the hole counts
+          hole={(scored && !('issue' in scored) && scored.hole) || (bullet && bullet.value / 1000)}
           onEdit={(index) => picking.pick(index)}
           onFlyer={(index, flyer) =>
             edit((g) => ({ ...g, shots: g.shots.map((s, i) => (i === index ? withFlyer(s, flyer) : s)) }))

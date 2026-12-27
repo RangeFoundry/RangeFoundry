@@ -349,3 +349,42 @@
     zoom: 0.45;
   }
 }
+
+@media print {
+  .guide-steps {
+    gap: 1rem;
+  }
+
+  .guide-picture {
+    zoom: 0.7;
+    break-inside: avoid;
+  }
+
+  /* 7.6 pt after the zoom */
+  .guide-picture figcaption {
+    font-size: calc(7.6pt / 0.7);
+  }
+
+  /* its ground is not printed */
+  .guide-number {
+    min-width: 0;
+    background: none;
+    color: #000;
+    font-size: 1.25rem;
+  }
+
+  .guide-problem > summary > svg {
+    display: none;
+  }
+
+  /* two beside each other */
+  :has(> .guide-problem) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* the whole width, for fewer pages */
+  .guide section > * {
+    max-width: none !important;
+  }
+}
