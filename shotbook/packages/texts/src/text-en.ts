@@ -147,6 +147,8 @@ export const en = {
   'sessions.bestGroup': 'Best group',
   'sessions.scoreIn': 'in {n} of {all} groups',
   'sessions.first': 'Shotbook marks the holes. Add any it misses. Then you see the size of the group and its score.',
+  'example.try': 'Try it with an example target',
+  'example.notLoaded': 'The example could not be loaded. Check the connection.',
   'sessions.photoStays': 'The photo stays on this device.',
   'sessions.withoutPhoto': 'Start without a photo',
   'sessions.search': 'Search sessions',

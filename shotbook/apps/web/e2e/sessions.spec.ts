@@ -225,7 +225,7 @@ test('the shots of one session, and of all, as a CSV file for a spreadsheet', as
   await page.reload()
   const german = await rowsOf(() => fileAction(page, de['file.csv'], 'Aktionen: Sitzungen'))
   const cells = german.rows.map((r) => r.split(';'))
-  expect(new Set(cells.map((c) => c.length))).toEqual(new Set([22]))
+  expect(new Set(cells.map((c) => c.length))).toEqual(new Set([26]))
   expect(cells.map((c) => c[9]?.replace(',', '.'))).toEqual(all.rows.map((r) => r.split(',')[9]))
   expect(german.rows.join()).toMatch(/;-?\d+,\d+;/)
 })

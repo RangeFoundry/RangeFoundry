@@ -9,7 +9,10 @@ export interface SavedAs {
 }
 
 /** A file the user picked. */
-export interface Opened extends ReadFile, SavedAs {}
+export interface Opened extends ReadFile, SavedAs {
+  /** When it was last written, ms. */
+  writtenAt: number
+}
 
 interface PickerOptions {
   suggestedName?: string
@@ -60,7 +63,7 @@ export function pickWithInput(accept = ''): Promise<File | undefined> {
 export async function readHandle(handle: FileSystemFileHandle): Promise<Opened> {
   const { openShotbookFile } = await loadFileReader()
   const blob = await handle.getFile()
-  return { ...(await openShotbookFile(blob)), name: blob.name, handle }
+  return { ...(await openShotbookFile(blob)), name: blob.name, writtenAt: blob.lastModified, handle }
 }
 
 /** Asks for a file and reads it; undefined when the user cancels; throws a `ShotbookFileError` for a bad file. `kind` names the files in the dialog of the system. */
@@ -77,7 +80,7 @@ export async function openFile(kind: string): Promise<Opened | undefined> {
   const picked = await pickWithInput('.json,application/json')
   if (!picked) return undefined
   const { openShotbookFile } = await loadFileReader()
-  return { ...(await openShotbookFile(picked)), name: picked.name }
+  return { ...(await openShotbookFile(picked)), name: picked.name, writtenAt: picked.lastModified }
 }
 
 /** Starts a download of `data` as the file `name`. */

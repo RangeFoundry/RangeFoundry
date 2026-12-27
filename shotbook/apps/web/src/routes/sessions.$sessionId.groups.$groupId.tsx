@@ -22,6 +22,8 @@ function GroupRoute(): ReactElement | null {
   const group = session?.groups.find((g) => g.id === groupId)
   // a moment, on Back to a session left blank
   if (!session && comesBack(sessionId, book)) return null
+  // a moment, on the way from the example to a photo of one's own
+  if (!group && unsaved) return null
   // as after a reload, which an unsaved group does not outlast
   if (!session || !group) return <Navigate to="/sessions" replace />
   // a key: another group starts with nothing selected or typed

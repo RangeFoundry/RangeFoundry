@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Weź nową tarczę i połóż papier płasko.',
-      note: 'Rozdarty papier, taśmę i kreski długopisem Shotbook może wziąć za przestrzeliny.',
+      note: 'Połóż ją na jednolitym, matowym podłożu, nie na innej tarczy. Rozdarty papier, taśmę i kreski długopisem Shotbook może wziąć za przestrzeliny.',
     },
     {
       text: 'Zrób zdjęcie na wprost, przy równomiernym świetle.',

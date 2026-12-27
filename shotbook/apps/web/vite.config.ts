@@ -26,8 +26,8 @@ function serviceWorker(): Plugin {
       const publicFiles = readdirSync(publicDir, { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile())
         .map((f) => join(f.parentPath, f.name).slice(publicDir.length + 1))
-        // only the browser's install sheet shows them
-        .filter((f) => !f.startsWith('screenshots'))
+        // only the browser's install sheet shows the screenshots, and the example loads on its tap
+        .filter((f) => !/^(?:screenshots|example)/.test(f))
       for (const f of publicFiles) hash.update(f).update(readFileSync(join(publicDir, f)))
       const built = Object.keys(bundle).filter((f) => !f.startsWith('.vite/'))
       for (const f of built) {

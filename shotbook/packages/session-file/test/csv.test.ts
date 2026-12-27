@@ -17,8 +17,10 @@ function csvOf(sessions: readonly Session[], units: ShotsCsvOptions['units'], ov
     language: 'en',
     setupOf,
     placeOf: onFace,
+    scoresOf: () => undefined,
     cartridges: [],
     faces: [],
+    disciplines: [],
     ...over,
   })
   expect(text.startsWith('\uFEFFsession,')).toBe(true)
@@ -29,21 +31,21 @@ it('writes metric units: positions in mm, distance in m, velocity in m/s', () =>
   const lines = csvOf(file.sessions, presetUnits('metric-grams')).split('\r\n')
   expect(lines).toHaveLength(1 + 7 + 5 + 1)
   expect(lines[0]).toBe(
-    'session,date,place,group,distance (m),step,step value,kind,number,x (mm),y (mm),velocity (m/s),excluded,cold bore,hole diameter (mm),session name,cartridge,target face,bull,sighter,x from bull (mm),y from bull (mm)',
+    'session,date,place,group,distance (m),step,step value,kind,number,x (mm),y (mm),velocity (m/s),excluded,cold bore,hole diameter (mm),session name,cartridge,target face,bull,sighter,x from bull (mm),y from bull (mm),discipline,rings,rings in tenths,inner ten',
   )
   expect(lines[1]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,"jump, mm",0.5,shot,1,12,-4,,false,true,,,,,,false,12,-4',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,"jump, mm",0.5,shot,1,12,-4,,false,true,,,,,,false,12,-4,,,,',
   )
   expect(lines[3]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,"jump, mm",0.5,shot,3,3,1,,false,false,7.8,,,,,false,3,1',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,"jump, mm",0.5,shot,3,3,1,,false,false,7.8,,,,,false,3,1,,,,',
   )
   expect(lines[4]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,"jump, mm",0.5,velocity,1,,,801.5,false,true,,,,,,,,',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,"jump, mm",0.5,velocity,1,,,801.5,false,true,,,,,,,,,,,,',
   )
   expect(lines[9]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",1.0 mm off the lands,300,"jump, mm",1,shot,3,94,-70,,true,false,,,,,,false,94,-70',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",1.0 mm off the lands,300,"jump, mm",1,shot,3,94,-70,,true,false,,,,,,false,94,-70,,,,',
   )
-  expect(lines[12]).toBe('2026-12-13-a,2026-12-13,,Zero check,50,,,shot,1,1,18,,false,false,,,,,,false,1,18')
+  expect(lines[12]).toBe('2026-12-13-a,2026-12-13,,Zero check,50,,,shot,1,1,18,,false,false,,,,,,false,1,18,,,,')
   expect(lines[13]).toBe('')
 })
 
@@ -51,10 +53,10 @@ it('has the columns of the step only when a group has one', () => {
   const plain = file.sessions.map((s) => ({ ...s, groups: s.groups.map(({ step: _, ...g }) => g) }))
   const lines = csvOf(plain, presetUnits('metric-grams')).split('\r\n')
   expect(lines[0]).toBe(
-    'session,date,place,group,distance (m),kind,number,x (mm),y (mm),velocity (m/s),excluded,cold bore,hole diameter (mm),session name,cartridge,target face,bull,sighter,x from bull (mm),y from bull (mm)',
+    'session,date,place,group,distance (m),kind,number,x (mm),y (mm),velocity (m/s),excluded,cold bore,hole diameter (mm),session name,cartridge,target face,bull,sighter,x from bull (mm),y from bull (mm),discipline,rings,rings in tenths,inner ten',
   )
   expect(lines[1]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,shot,1,12,-4,,false,true,,,,,,false,12,-4',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,300,shot,1,12,-4,,false,true,,,,,,false,12,-4,,,,',
   )
   expect(csvOf([], presetUnits('metric-grams')).split('\r\n')).toEqual([lines[0], ''])
 })
@@ -96,20 +98,20 @@ it('leaves the distance of a group without one empty', () => {
 it('writes US units: positions in in, distance in yd, velocity in ft/s', () => {
   const lines = csvOf(file.sessions, presetUnits('us')).split('\r\n')
   expect(lines[0]).toBe(
-    'session,date,place,group,distance (yd),step,step value,kind,number,x (in),y (in),velocity (ft/s),excluded,cold bore,hole diameter (in),session name,cartridge,target face,bull,sighter,x from bull (in),y from bull (in)',
+    'session,date,place,group,distance (yd),step,step value,kind,number,x (in),y (in),velocity (ft/s),excluded,cold bore,hole diameter (in),session name,cartridge,target face,bull,sighter,x from bull (in),y from bull (in),discipline,rings,rings in tenths,inner ten',
   )
   // 300 m = 328.084 yd, 12 mm = 0.472441 in, 801.5 m/s = 2629.59 ft/s, 7.8 mm = 0.307087 in
   expect(lines[1]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,328.084,"jump, mm",0.5,shot,1,0.472441,-0.15748,,false,true,,,,,,false,0.472441,-0.15748',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,328.084,"jump, mm",0.5,shot,1,0.472441,-0.15748,,false,true,,,,,,false,0.472441,-0.15748,,,,',
   )
   expect(lines[4]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,328.084,"jump, mm",0.5,velocity,1,,,2629.59,false,true,,,,,,,,',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,328.084,"jump, mm",0.5,velocity,1,,,2629.59,false,true,,,,,,,,,,,,',
   )
   expect(lines[3]).toBe(
-    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,328.084,"jump, mm",0.5,shot,3,0.11811,0.0393701,,false,false,0.307087,,,,,false,0.11811,0.0393701',
+    '2026-12-06-a,2026-12-06,"Club range, lane 4",0.5 mm off the lands,328.084,"jump, mm",0.5,shot,3,0.11811,0.0393701,,false,false,0.307087,,,,,false,0.11811,0.0393701,,,,',
   )
   expect(lines[12]).toBe(
-    '2026-12-13-a,2026-12-13,,Zero check,54.6807,,,shot,1,0.0393701,0.708661,,false,false,,,,,,false,0.0393701,0.708661',
+    '2026-12-13-a,2026-12-13,,Zero check,54.6807,,,shot,1,0.0393701,0.708661,,false,false,,,,,,false,0.0393701,0.708661,,,,',
   )
 })
 
@@ -162,17 +164,17 @@ it('writes velocities as rows of their own, those of shots first', () => {
   const rows = csvOf(sessions, presetUnits('metric-grams')).trimEnd().split('\r\n').slice(1)
   const ends = rows.map((r) => r.slice(r.search(/(shot|velocity),\d/)))
   expect(ends).toEqual([
-    'shot,1,12,-4,,false,true,,,,,,false,12,-4',
-    'shot,2,-6,9,,false,false,,,,,,false,-6,9',
-    'shot,3,3,1,,false,false,7.8,,,,,false,3,1',
-    'velocity,1,,,801.5,false,true,,,,,,,,',
-    'velocity,2,,,797.2,false,false,,,,,,,,',
-    'velocity,3,,,799.8,false,false,,,,,,,,',
-    'velocity,4,,,802.4,false,true,,,,,,,,',
-    'velocity,5,,,798.1,false,false,,,,,,,,',
-    'velocity,6,,,120,true,false,,,,,,,,',
-    'velocity,1,,,796.5,false,false,,,,,,,,',
-    'velocity,2,,,801,false,false,,,,,,,,',
+    'shot,1,12,-4,,false,true,,,,,,false,12,-4,,,,',
+    'shot,2,-6,9,,false,false,,,,,,false,-6,9,,,,',
+    'shot,3,3,1,,false,false,7.8,,,,,false,3,1,,,,',
+    'velocity,1,,,801.5,false,true,,,,,,,,,,,,',
+    'velocity,2,,,797.2,false,false,,,,,,,,,,,,',
+    'velocity,3,,,799.8,false,false,,,,,,,,,,,,',
+    'velocity,4,,,802.4,false,true,,,,,,,,,,,,',
+    'velocity,5,,,798.1,false,false,,,,,,,,,,,,',
+    'velocity,6,,,120,true,false,,,,,,,,,,,,',
+    'velocity,1,,,796.5,false,false,,,,,,,,,,,,',
+    'velocity,2,,,801,false,false,,,,,,,,,,,,',
   ])
 })
 
@@ -216,15 +218,34 @@ it('says on a sheet of several bulls which one a shot belongs to, where on it, a
   const before = 's,2026-12-20,,Group 1,,'
   const records = `,'=1+1,"Sheet, 2 bulls",`
   expect(csv.trimEnd().split('\r\n').slice(1)).toEqual([
-    `${before}shot,1,-1,4,,true,false,,${records}2,false,-1,4`,
-    `${before}shot,2,-139,-2,,false,false,,${records}1,true,1,-2`,
-    `${before}velocity,1,,,800,false,false,,${records},,,`,
+    `${before}shot,1,-1,4,,true,false,,${records}2,false,-1,4,,,,`,
+    `${before}shot,2,-139,-2,,false,false,,${records}1,true,1,-2,,,,`,
+    `${before}velocity,1,,,800,false,false,,${records},,,,,,,`,
   ])
 })
 
 it('leaves the cells on the bull empty while nobody has confirmed the sheet', () => {
   const [, shot] = csvOf(file.sessions, presetUnits('us'), { placeOf: () => undefined }).split('\r\n')
-  expect(shot?.endsWith(',,,,,')).toBe(true)
+  expect(shot?.endsWith(',,,,,,,,,')).toBe(true)
+})
+
+it('writes the discipline and the score of a shot, with a decimal comma where the language has one', () => {
+  const session = { id: 's', date: '2026-12-20', groups: [{ ...target('g', 25), velocities: [{ velocity: 800 }] }] }
+  const [read] = parseShotbook(JSON.stringify({ format: 'shotbook', version: 5, sessions: [session] })).sessions
+  if (!read) throw new Error('fixture')
+  const lines = shotsCsv([read], {
+    units: presetUnits('metric-grams'),
+    language: 'de',
+    setupOf: () => ({ disciplineId: 'd' }),
+    placeOf: onFace,
+    scoresOf: () => [{ value: 9, decimal: 9.4, innerTen: false }],
+    cartridges: [],
+    faces: [],
+    disciplines: [{ id: 'd', name: 'Rapid; 25 m' }],
+  }).split('\r\n')
+  expect(lines[1]?.endsWith(';0;0;"Rapid; 25 m";9;9,4;false')).toBe(true)
+  // nobody knows which velocity belongs to which hole
+  expect(lines[2]?.endsWith(';800;false;false;;;;;;;;;;;;')).toBe(true)
 })
 
 it('writes the id of a record the catalogue does not have', () => {
@@ -235,16 +256,24 @@ it('writes the id of a record the catalogue does not have', () => {
 it('writes semicolons and decimal commas in a language with a decimal comma', () => {
   const [session] = file.sessions
   if (!session) throw new Error('fixture')
-  const options = { units: presetUnits('us'), setupOf, placeOf: onFace, cartridges: [], faces: [] }
+  const options = {
+    units: presetUnits('us'),
+    setupOf,
+    placeOf: onFace,
+    scoresOf: () => undefined,
+    cartridges: [],
+    faces: [],
+    disciplines: [],
+  }
   const place = 'Lane 4; "left", 1.5 km'
   const lines = shotsCsv([{ ...session, place }], { ...options, language: 'de' }).split('\r\n')
   expect(lines[0]).toBe(
-    '\uFEFFsession;date;place;group;distance (yd);step;step value;kind;number;x (in);y (in);velocity (ft/s);excluded;cold bore;hole diameter (in);session name;cartridge;target face;bull;sighter;x from bull (in);y from bull (in)',
+    '\uFEFFsession;date;place;group;distance (yd);step;step value;kind;number;x (in);y (in);velocity (ft/s);excluded;cold bore;hole diameter (in);session name;cartridge;target face;bull;sighter;x from bull (in);y from bull (in);discipline;rings;rings in tenths;inner ten',
   )
   // the points of names stay as they were typed
   const before = '2026-12-06-a;2026-12-06;"Lane 4; ""left"", 1.5 km";0.5 mm off the lands;328,084;"jump, mm";0,5;'
-  expect(lines[1]).toBe(`${before}shot;1;0,472441;-0,15748;;false;true;;;;;;false;0,472441;-0,15748`)
-  expect(lines[4]).toBe(`${before}velocity;1;;;2629,59;false;true;;;;;;;;`)
+  expect(lines[1]).toBe(`${before}shot;1;0,472441;-0,15748;;false;true;;;;;;false;0,472441;-0,15748;;;;`)
+  expect(lines[4]).toBe(`${before}velocity;1;;;2629,59;false;true;;;;;;;;;;;;`)
 })
 
 it.each(['metric-grams', 'us'] as const)(
@@ -253,7 +282,16 @@ it.each(['metric-grams', 'us'] as const)(
     const units = presetUnits(preset)
     const sessions = file.sessions.map((s) => ({ ...s, place: 'Lane 4; "left", 1.5 km' }))
     const readBack = (language: string) => {
-      const text = shotsCsv(sessions, { units, language, setupOf, placeOf: onFace, cartridges: [], faces: [] })
+      const text = shotsCsv(sessions, {
+        units,
+        language,
+        setupOf,
+        placeOf: onFace,
+        scoresOf: () => undefined,
+        cartridges: [],
+        faces: [],
+        disciplines: [],
+      })
       return readVelocityText(text).strings.flatMap(({ rows, columns, suggested }) => {
         const column = columns.find((c) => c.index === suggested)
         if (!column) return []

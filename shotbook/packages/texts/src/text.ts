@@ -1,9 +1,11 @@
 import { localeOf } from '@rangefoundry/locale-format'
 import { en } from './text-en.ts'
+import type { enBackup } from './text-en-backup.ts'
 import type { enBatch } from './text-en-batch.ts'
 import type { enCartridge } from './text-en-cartridge.ts'
 import type { enCompare } from './text-en-compare.ts'
 import type { enDistance } from './text-en-distance.ts'
+import type { enExample } from './text-en-example.ts'
 import type { enFace } from './text-en-face.ts'
 import type { enImport } from './text-en-import.ts'
 import type { enInstall } from './text-en-install.ts'
@@ -37,11 +39,13 @@ export const pickLanguage = (preferred: readonly string[]): Language =>
 export type Plural<Text extends string = string> = Partial<Record<Intl.LDMLPluralRule, Text>> & { other: Text }
 
 type English = typeof en &
+  typeof enBackup &
   typeof enCartridge &
   typeof enCompare &
   typeof enDistance &
   typeof enBatch &
   typeof enTargets &
+  typeof enExample &
   typeof enFace &
   typeof enImport &
   typeof enInstall &

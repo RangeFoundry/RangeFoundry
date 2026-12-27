@@ -60,6 +60,8 @@ export interface Unsaved extends Dated {
   at?: number | undefined
   /** The user set something for the group or its session, which leaving loses. */
   isChanged: boolean
+  /** The example target of the first screen: it stays in memory, and leaving it loses nothing. */
+  isExample?: boolean
   /** What was typed for the session it was in before, also where this one has a value of its own. */
   typed?: Typed
 }

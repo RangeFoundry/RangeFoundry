@@ -33,6 +33,7 @@ import { useBook } from './book.tsx'
 import { CheckScale } from './CheckScale.tsx'
 import { useDisciplines, useTargetFaces } from './catalog.ts'
 import { usePicked } from './EntryList.tsx'
+import { AfterExample, ExampleTop } from './ExampleParts.tsx'
 import { useAgain, useFaceChange } from './face-change.tsx'
 import { focusTitle } from './focus-title.ts'
 import { GroupHead } from './GroupHead.tsx'
@@ -215,12 +216,16 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
     isOpen,
     /** The group as Save would make it. */
     shown: marks ? withPhotoShots(group, marks) : group,
-    /** Puts the unsaved group, changed by `after`, into the file. */
+    /** Puts the unsaved group, changed by `after`, into the file; not the example, which only changes. */
     saveOwn: (after: (g: Group) => Group): Group | undefined => {
       const now = unsavedNow()
       const mine = now && groupOf(now)
       if (!mine) return undefined
       const next = after(mine)
+      if (now.isExample) {
+        setUnsaved({ ...now, session: inGroup(now.session, mine.id, () => next) })
+        return undefined
+      }
       // drawn at once: without the one or the other there is no such group
       flushSync(() => update((f) => withUnsaved(f, now, next)))
       setUnsaved(undefined)
@@ -396,8 +401,10 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
   const t = useText()
   const { file } = useBook()
   const onConfirm = useConfirm(s, setThen)
+  const startOwn = useStartPhoto()
   /** Another photo takes its group to a session of its own day, unless the user came from one or chose one. No step of Undo: the user did not ask for it. */
   const onOther = async (start: File, isTaken?: boolean) => {
+    if (own?.isExample) return startOwn(start)
     const [photo] = isTaken ? [{ start, day: today() }] : await dated([start])
     const now = unsavedNow()
     if (now?.groupId !== group.id || !photo) return
@@ -545,17 +552,21 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
           {t('entry.photoNotKept')}
         </Alert>
       )}
-      <Stack gap={4}>
-        {own && <SessionRow {...{ s, own, hasDiscipline }} offered={offeredHere} />}
-        <GroupsSetup
-          // its sheet closes over the photo to measure again
-          key={again ? 'again' : 'now'}
-          {...{ session, group, suggested, from, asksFace, hasDiscipline, change: changeSetup }}
-          cartridges={open.marks?.cartridges}
-          faces={open.marks?.faces}
-          offered={offeredHere}
-        />
-      </Stack>
+      {own?.isExample ? (
+        <ExampleTop group={group} />
+      ) : (
+        <Stack gap={4}>
+          {own && <SessionRow {...{ s, own, hasDiscipline }} offered={offeredHere} />}
+          <GroupsSetup
+            // its sheet closes over the photo to measure again
+            key={again ? 'again' : 'now'}
+            {...{ session, group, suggested, from, asksFace, hasDiscipline, change: changeSetup }}
+            cartridges={open.marks?.cartridges}
+            faces={open.marks?.faces}
+            offered={offeredHere}
+          />
+        </Stack>
+      )}
       <Pinned s={s} />
     </div>
   )
@@ -563,7 +574,7 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
 
 /** The target, and under it the ways to more photos; the list of the shots goes with it. */
 function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) {
-  const { session, group, open, undo, edit, kept, tool, setTool, look, overlays, result } = s
+  const { session, group, own, open, undo, edit, kept, tool, setTool, look, overlays, result } = s
   const { low } = useGroupLayout()
   const picking = usePicked(group.shots)
   const [selected, onSelectShot] = useSelected(group.shots)
@@ -580,8 +591,9 @@ function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) 
           onOpenShot={picking.pick}
         />
         {notice}
+        {own?.isExample && <AfterExample onDone={open.close} />}
         {/* those chosen already come first */}
-        {!hasMore && (
+        {!hasMore && !own?.isExample && (
           <MorePhotos
             isEmpty={group.shots.length === 0}
             replaces={<Replaces group={group} hasPhoto={kept.photo !== undefined} />}
@@ -633,8 +645,24 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
 }
 
 /** Print, but not beside an open photo: it stands in place of the target, and its marks are not saved. */
-const useGroupPrint = ({ session, group, open, kept }: ScreenState) =>
-  usePrint(open.isOpen ? undefined : { session, group, photo: kept.photo })
+const useGroupPrint = ({ session, group, own, open, kept }: ScreenState) =>
+  usePrint(open.isOpen || own?.isExample ? undefined : { session, group, photo: kept.photo })
+
+/** What the user types for the session and the group; nothing for the example. */
+function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactElement | null {
+  const { session, group, own, change, edit, result } = s
+  if (own?.isExample) return null
+  return (
+    <>
+      <SessionNote
+        session={session}
+        onChange={(text) => change((x) => withField(x, 'notes', text), { field: 'notes' })}
+      />
+      <Velocities group={group} stats={result.stats} edit={edit} notice={notice} />
+      <PlaceAndWeather session={session} edit={change} />
+    </>
+  )
+}
 
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
@@ -683,12 +711,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         {/* first the photo to check on a phone, and the target where Tab goes from column to column */}
         {side === isOpen ? [top, place] : [place, top]}
         <Stack className="group-rest" gap="xs">
-          <SessionNote
-            session={session}
-            onChange={(text) => change((x) => withField(x, 'notes', text), { field: 'notes' })}
-          />
-          <Velocities group={group} stats={stats} edit={edit} notice={notice} />
-          <PlaceAndWeather session={session} edit={change} />
+          <Typed s={s} notice={notice} />
           {!isOpen && list}
           <AllValues
             {...{ stats, score, countsTenths: tenths }}

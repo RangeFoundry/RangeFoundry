@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Använd en ny tavla och lägg papperet plant.',
-      note: 'Shotbook kan ta rivet papper, tejp och pennstreck för träffar.',
+      note: 'Lägg den på ett enfärgat, matt underlag, inte på en annan tavla. Shotbook kan ta rivet papper, tejp och pennstreck för träffar.',
     },
     {
       text: 'Ta fotot rakt framifrån, i jämnt ljus.',

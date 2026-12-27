@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Usa un blanco nuevo y pon el papel bien plano.',
-      note: 'Shotbook puede tomar por impactos el papel roto, la cinta adhesiva y los trazos de bolígrafo.',
+      note: 'Ponlo sobre una superficie lisa de un solo color y mate, no sobre otro blanco. Shotbook puede tomar por impactos el papel roto, la cinta adhesiva y los trazos de bolígrafo.',
     },
     {
       text: 'Haz la foto de frente, con luz uniforme.',

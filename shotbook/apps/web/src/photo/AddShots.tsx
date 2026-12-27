@@ -231,6 +231,8 @@ export function useSaving(props: {
   suggested: Setup
   /** The group has a photo, which goes too. */
   hasOld?: boolean | undefined
+  /** Its shots are not saved, only shown. */
+  isExample?: boolean | undefined
   /** The user may want to share the photo. */
   offered: boolean
   /** The user confirmed the marks: the shots to save, and the photo when they may want to share it. */
@@ -277,7 +279,7 @@ export function useSaving(props: {
   if (old > 0) warning = t('photo.replaces', { n: old, group: group.name })
   return {
     n,
-    action: t(old > 0 ? 'photo.replaceWith' : 'photo.addShots', { n }),
+    action: props.isExample ? t('example.values') : t(old > 0 ? 'photo.replaceWith' : 'photo.addShots', { n }),
     warning,
     adding,
     ready: now !== undefined && n > 0 && p.busy === undefined && !adding,

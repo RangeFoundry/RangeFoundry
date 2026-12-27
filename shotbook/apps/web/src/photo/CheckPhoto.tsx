@@ -438,7 +438,8 @@ export interface CheckPhotoProps extends CheckRowsProps {
   photo: NonNullable<PhotoState['photo']>
   /** The group's face. */
   face: TargetFace | undefined
-  saved: SavedSoFar
+  /** None for the example, which is never saved. */
+  saved: SavedSoFar | undefined
   saving: Saving
   /** Opens another photo in place of this one. */
   onOpen: OnPhoto
@@ -509,10 +510,10 @@ function Beside(props: CheckPhotoProps & { editing: Editing; waits: boolean; onR
         </>
       )}
       {/* the photo itself was offered when it was new */}
-      {!waits && !p.marking.ofShots && <ShareChoice offered={offered} setOffered={setOffered} />}
+      {!waits && !p.marking.ofShots && props.saved && <ShareChoice offered={offered} setOffered={setOffered} />}
       {!waits && (
         <Text size="sm" c="dimmed">
-          {t(props.saved)} {props.rest}
+          {props.saved && t(props.saved)} {props.rest}
         </Text>
       )}
     </Stack>

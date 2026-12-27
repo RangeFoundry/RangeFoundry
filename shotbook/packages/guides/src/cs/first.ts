@@ -5,7 +5,7 @@ export const first: Guide = {
   steps: [
     {
       text: 'Otevřete {nav.sessions} a klepněte na {camera.take}.',
-      note: 'Už fotku máte, nebo sedíte u počítače? Klepněte na {photo.choose}. Při prvním focení Shotbook vysvětlí, k čemu fotoaparát potřebuje: klepněte na {continue} a pak přístup povolte.',
+      note: 'Už fotku máte, nebo sedíte u počítače? Klepněte na {photo.choose}. Při prvním focení Shotbook vysvětlí, k čemu fotoaparát potřebuje: klepněte na {continue} a pak přístup povolte. Nemáte po ruce terč? Na prázdné první obrazovce klepněte na {example.try}.',
       pictures: [{ name: 'start' }],
     },
     {
