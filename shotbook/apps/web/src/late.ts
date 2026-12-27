@@ -27,6 +27,8 @@ export function latePart<T extends object>(load: () => Promise<T>): (wanted: boo
         )
       return () => {
         live = false
+        // one that failed is tried again when it is wanted again
+        setPart(loaded)
       }
     }, [wanted])
     return part

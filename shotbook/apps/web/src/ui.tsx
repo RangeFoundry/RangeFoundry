@@ -14,6 +14,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
+import { useMounted } from '@mantine/hooks'
 import { formatQuantity, plainNumber, type Quantity } from '@rangefoundry/locale-format'
 import { dropClick, readNumber, twoReadings, useSecondTap, useText, useWindow } from '@rangefoundry/range-ui'
 import { isEmptyFile } from '@rangefoundry/session-model'
@@ -204,6 +205,8 @@ export function UnitField(props: {
 export function Question({ text, children, ...modal }: { text: ReactNode } & ModalProps): ReactElement {
   const { zIndex } = useWindow(modal.opened, modal.onClose, modal.closeOnEscape === false)
   const dropSecond = useSecondTap(modal.opened)
+  // closed at the first render: the window notes where the focus was only as it turns open
+  const isMounted = useMounted()
   // the Escape that closes a sheet and so asks would reach this window too, and close it again
   const [listening, setListening] = useState(false)
   useEffect(() => {
@@ -215,6 +218,7 @@ export function Question({ text, children, ...modal }: { text: ReactNode } & Mod
       centered
       zIndex={zIndex}
       {...modal}
+      opened={isMounted && modal.opened}
       closeOnEscape={listening && modal.closeOnEscape !== false}
       onClickCapture={(e) => {
         // the system counts the clicks: 2 for the second one of a double click, wherever the first one went
@@ -300,12 +304,14 @@ export function MenuButton(
 /** Loads the app again while something is not stored here: `ask` asks first, `ifNeeded` only when work would be lost. The screen draws `question`. */
 export function useAskedReload(): { ask: () => void; ifNeeded: () => void; question: ReactElement } {
   const t = useText()
-  const { file, dirty, reload } = useBook()
+  const { file, dirty, notStored, reload } = useBook()
   const [asked, setAsked] = useState(false)
   const ask = () => setAsked(true)
+  const askIfLost = dirty && !isEmptyFile(file) ? ask : reload
   return {
     ask,
-    ifNeeded: dirty && !isEmptyFile(file) ? ask : reload,
+    // the browser itself asks where a save is still under way
+    ifNeeded: notStored === undefined ? () => location.reload() : askIfLost,
     question: (
       <Confirm
         opened={asked}
@@ -331,7 +337,7 @@ export function NotLoaded({ children, sayKept }: { children: string; sayKept?: b
         {kept ? [children, t('broken.kept')].join(' ') : children}
       </Text>
       {/* browsers may keep a failed import until the page is loaded again; Safari on an iPhone does not ask by itself */}
-      <Button variant="default" onClick={notStored === undefined ? () => location.reload() : ifNeeded}>
+      <Button variant="default" onClick={ifNeeded}>
         {t('entry.reloadApp')}
       </Button>
       {question}

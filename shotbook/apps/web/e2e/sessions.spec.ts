@@ -179,6 +179,8 @@ test('one session goes to a file, and into a list that has other sessions', asyn
   await page.screenshot({ path: info.outputPath('same.png') })
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
+  const opener = info.project.name === 'phone' ? 'Actions: Sessions' : 'Open file'
+  await expect(page.getByRole('button', { name: opener, exact: true })).toBeFocused()
   await expect(novemberCard(page)).toHaveCount(1)
   // what differs is said in numbers
   const fewer = info.outputPath('fewer.shotbook.json')

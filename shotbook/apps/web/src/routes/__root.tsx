@@ -1,7 +1,7 @@
 import { AppShell, Box, Button, Center, Group, Loader, Paper, Text, useComputedColorScheme } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactElement, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useBlankSessions } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
 import { CatalogueNotice } from '../CatalogueState.tsx'
@@ -14,7 +14,7 @@ import { LaunchedFile } from '../OpenFile.tsx'
 import { startOffline } from '../offline.ts'
 import { SaveNotices, SaveStatus } from '../SaveNotices.tsx'
 import { ThemeSwitch } from '../Theme.tsx'
-import { ButtonLink, Icon, NotLoaded, PageHead } from '../ui.tsx'
+import { ButtonLink, Icon, PageHead } from '../ui.tsx'
 
 export const Route = createRootRoute({
   component: Root,
@@ -140,10 +140,18 @@ const useQuestion = latePart(() => import('../OpenQuestion.tsx'))
 
 /** The questions of an opened file: they load with the first one, and stay while the answered one fades out. */
 function FileQuestion(): ReactElement | undefined {
-  const t = useText()
-  const part = useQuestion(useBook().asking !== undefined)
-  if (part === 'failed') return <NotLoaded>{t('file.notOpened', { problems: t('file.failed') })}</NotLoaded>
-  return part && <part.OpenQuestion />
+  const { asking, answer, sayNotAsked } = useBook()
+  const part = useQuestion(asking !== undefined)
+  const failed = part === 'failed'
+  // the read file is dropped, and the next one tries again
+  const drop = useEffectEvent(() => {
+    answer()
+    sayNotAsked()
+  })
+  useEffect(() => {
+    if (failed) drop()
+  }, [failed])
+  return failed ? undefined : part && <part.OpenQuestion />
 }
 
 /** The logo for a light header and for a dark one; the one that does not show is not loaded. */

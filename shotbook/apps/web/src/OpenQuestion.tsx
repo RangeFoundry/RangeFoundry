@@ -3,16 +3,17 @@ import { Button, Text } from '@mantine/core'
 import { sessionLabel, useText } from '@rangefoundry/range-ui'
 import { sameSession } from '@rangefoundry/session-file'
 import type { Session } from '@rangefoundry/session-model'
-import type { ReactElement } from 'react'
-import { type OpenAnswer, type SameSessions, useBook } from './book.tsx'
+import { type ReactElement, useState } from 'react'
+import { type Book, type OpenAnswer, type SameSessions, useBook } from './book.tsx'
 import { useSettings } from './settings.tsx'
 import { Confirm, Question } from './ui.tsx'
 
 /** The session of the opened file is on this device already: keep both, replace that one, or leave all as it is. */
-function SameSession({ same, onAnswer }: { same: SameSessions; onAnswer: (answer?: OpenAnswer) => void }) {
+function SameSession(props: { same: SameSessions; opened: boolean; onAnswer: (answer?: OpenAnswer) => void }) {
   const t = useText()
   const { language } = useSettings().display
-  const { opened, here } = same
+  const { onAnswer } = props
+  const { opened, here } = props.same
   const label = sessionLabel(here, language)
   const isNamedSame = sessionLabel(opened, language) === label
   const countsOf = ({ groups }: Session) =>
@@ -25,7 +26,7 @@ function SameSession({ same, onAnswer }: { same: SameSessions; onAnswer: (answer
   const isSame = sameSession(opened, here)
   return (
     <Question
-      opened
+      opened={props.opened}
       onClose={() => onAnswer()}
       title={t('file.same.title')}
       closeButtonProps={{ 'aria-label': t('close') }}
@@ -58,11 +59,21 @@ function SameSession({ same, onAnswer }: { same: SameSessions; onAnswer: (answer
   )
 }
 
+/** The book while it asks, and as it was then while the answered question fades out: it holds the other file by then. */
+function useAsked(book: Book): Book {
+  const [asked, setAsked] = useState(book)
+  if (book.asking && book !== asked) setAsked(book)
+  return asked
+}
+
 /** Asks what an opened file needs an answer to before it changes the sessions on this device. */
 export function OpenQuestion(): ReactElement {
   const t = useText()
-  const { file, asking, answer, loadProblems, unreadable, dirty, downloaded, fileName, error, save, saving } = useBook()
-  if (typeof asking === 'object') return <SameSession same={asking} onAnswer={answer} />
+  const book = useBook()
+  const { file, asking, loadProblems, unreadable, dirty, downloaded, fileName, error } = useAsked(book)
+  const { answer, save, saving } = book
+  const opened = book.asking !== undefined
+  if (typeof asking === 'object') return <SameSession same={asking} opened={opened} onAnswer={answer} />
   const n = file.sessions.length
   const storedText = n > 0 ? 'stored.lostWithSessions' : 'stored.lost'
   // how many are stored is not known when they could not be read
@@ -71,15 +82,14 @@ export function OpenQuestion(): ReactElement {
   const started = downloaded && `${t('save.downloaded')}. ${t('save.downloaded.check')}`
   return (
     <Confirm
-      opened={asking === 'replace'}
+      opened={opened}
       title={t(unreadable === undefined ? 'file.replace.title' : 'stored.replace.title')}
       text={
         <>
           {unreadable === undefined ? text : t(storedText)}
           {/* the page behind the question says it too, but is hidden from screen readers */}
           <Text span display="block" mt="xs" fw={700} role="status">
-            {/* nothing while the answered question fades out: the book holds the other file then */}
-            {asking && (saving ? t('save.saving') : saved || started || error)}
+            {saving ? t('save.saving') : saved || started || error}
           </Text>
         </>
       }

@@ -121,6 +121,20 @@ test('a file of one session joins the stored ones and one made while the part wa
   await expect(storedCard(page, id)).toBeVisible()
 })
 
+test('a file is not opened while the part that asks is missing; the next one tries again', async ({ page }) => {
+  const question = '**/assets/OpenQuestion-*.js'
+  await page.route(question, (route) => route.abort())
+  await start(page)
+  await newSession(page)
+  await openSessions(page, ['a', 'b'])
+  await expect(refused(page)).toContainText('A part of the app did not load')
+  await refused(page).getByRole('button', { name: 'Close' }).click()
+  await expect(refused(page)).toHaveCount(0)
+  await page.unroute(question)
+  await openSessions(page, ['a', 'b'])
+  await expect(page.getByRole('dialog', { name: 'Replace the sessions on this device?' })).toBeVisible()
+})
+
 test('the next change stores the sessions of a first visit once the part loads; leaving or reloading before asks', async ({
   page,
 }) => {

@@ -24,7 +24,7 @@ import {
   type ShotbookFile,
   withSession,
 } from '@rangefoundry/session-model'
-import type { Translate } from '@rangefoundry/shotbook-texts'
+import { message, type Translate } from '@rangefoundry/shotbook-texts'
 import {
   createContext,
   type ReactElement,
@@ -77,6 +77,8 @@ export interface Book {
   loadDetails?: string | undefined
   /** The text of that copy, when there is one that is no readable file. */
   unreadable?: string | undefined
+  /** That copy is of a newer version than this app reads. */
+  isStoredNewer?: boolean | undefined
   /** The opened file or stored copy, when this app does not keep all of it: nothing is written until the user goes on. */
   old?: (OldFile & { name: string }) | undefined
   /** The user goes on without what `old` loses. */
@@ -100,6 +102,8 @@ export interface Book {
   /** Because the file is of a newer version than this app reads. */
   isFileNewer: boolean
   dismissError: () => void
+  /** Says that a file was not opened because the part of the app that asks first did not load. */
+  sayNotAsked: () => void
   /** Holds sessions or changes not known to be in a file. */
   dirty: boolean
   /** The sessions as they are now went into a download, which the browser does not say more of: the file may not exist. */
@@ -142,6 +146,10 @@ function problemsOf(error: unknown, t: Translate): string[] {
   if (error instanceof FileReaderError) return [t('reader.missing')]
   return error instanceof ShotbookFileError ? error.problems.map(t.message) : [t('file.failed')]
 }
+
+/** The file is of a newer version than this app reads. */
+const isNewer = (error: unknown) =>
+  error instanceof ShotbookFileError && error.problems.some((p) => p.key === 'file.newer')
 
 /** The working file, and the one before the last change while that can be undone. */
 interface Working {
@@ -327,13 +335,14 @@ function useOpening(p: {
 function unreadCopy(
   error: unknown,
   t: Translate,
-): Partial<Pick<Book, 'loadProblems' | 'loadDetails' | 'unreadable' | 'notStored' | 'partMissing'>> {
+): Partial<Pick<Book, 'loadProblems' | 'loadDetails' | 'unreadable' | 'isStoredNewer' | 'notStored' | 'partMissing'>> {
   if (error === undefined) return {}
   if (error instanceof FileReaderError)
     return { loadProblems: problemsOf(error, t), partMissing: true, notStored: t('reader.stored') }
   const unreadable = error instanceof ShotbookFileError ? error.text : undefined
   const loadDetails = detailsOf(error)
-  return { loadProblems: problemsOf(error, t), loadDetails, unreadable, notStored: t('save.unreadable') }
+  const loadProblems = problemsOf(error, t)
+  return { loadProblems, loadDetails, unreadable, isStoredNewer: isNewer(error), notStored: t('save.unreadable') }
 }
 
 /** Whether `to`, which has something else now, is `mine`, the file of the list: then no file is known to hold that. */
@@ -441,14 +450,17 @@ function failureTexts(
   failure: Failure,
   setFailure: (failure: Failure) => void,
   t: Translate,
-): Pick<Book, 'error' | 'errorDetails' | 'isFileNewer' | 'dismissError'> {
-  const dismissError = () => setFailure(undefined)
-  if (!failure) return { isFileNewer: false, dismissError }
+): Pick<Book, 'error' | 'errorDetails' | 'isFileNewer' | 'dismissError' | 'sayNotAsked'> {
+  const ways = {
+    dismissError: () => setFailure(undefined),
+    sayNotAsked: () => setFailure({ what: 'file.notOpened', error: new ShotbookFileError([message('reader.title')]) }),
+  }
+  if (!failure) return { isFileNewer: false, ...ways }
   const { what, error } = failure
   const problems = problemsOf(error, t).join(' ')
-  const isFileNewer = error instanceof ShotbookFileError && error.problems.some((p) => p.key === 'file.newer')
+  const isFileNewer = isNewer(error)
   const text = isFileNewer ? problems : t(what, { problems })
-  return { error: text, errorDetails: detailsOf(error), isFileNewer, dismissError }
+  return { error: text, errorDetails: detailsOf(error), isFileNewer, ...ways }
 }
 
 /** Holds the working file and saves it to `store` at each change. */

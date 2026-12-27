@@ -178,7 +178,7 @@ const Details = ({ text }: { text: string | undefined }): ReactElement | null =>
 /** The stored copy could not be read: say why, and offer what gets the user on; nothing is overwritten until they confirm. */
 function LoadProblems({ problems, onReload }: { problems: readonly string[]; onReload: () => void }): ReactElement {
   const t = useText()
-  const { file, unreadable, loadDetails, open, startFresh, saving } = useBook()
+  const { file, unreadable, isStoredNewer, loadDetails, open, startFresh, saving } = useBook()
   const [confirm, setConfirm] = useState(false)
   return (
     <Alert color="red" variant="outline" title={t('stored.title')} mb="md" role="alert">
@@ -198,6 +198,7 @@ function LoadProblems({ problems, onReload }: { problems: readonly string[]; onR
           </Button>
         ) : (
           <>
+            {isStoredNewer && <Button onClick={onReload}>{t('reload')}</Button>}
             <Button {...wrapping} variant="default" onClick={() => download(unreadable, 'unreadable-sessions.json')}>
               {t('stored.download')}
             </Button>
