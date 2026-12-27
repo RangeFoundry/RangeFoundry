@@ -17,6 +17,7 @@ import {
   faceFederations,
   faceWidth,
   findById,
+  isOwnDiscipline,
   isOwnFace,
   settles,
   type TargetFace,
@@ -28,8 +29,8 @@ import {
   FaceRecord,
   FederationRecord,
   type FoundRows,
-  federationText,
   openConditions,
+  ownerText,
   type RecordLink,
   shotsOf,
   shown,
@@ -138,7 +139,7 @@ function ByFederation(props: {
     <Rows
       title={{ text: title, n: disciplines.length, of }}
       rows={sorted.map(({ first, all }) => [
-        federationText(catalogue.federations, first.federation),
+        ownerText(catalogue.federations, first.federation, t),
         <>
           {all.map(nameOf).join(' · ')}
           {asks?.(first) && (
@@ -230,6 +231,7 @@ function DisciplinePage({ of: discipline, from }: { of: Discipline; from: Loaded
           discipline={discipline}
           federation={findById(catalogue.federations, discipline.federation)}
           faces={catalogue.faces}
+          disciplines={catalogue.disciplines}
           display={display}
           link={plain}
         />
@@ -243,7 +245,8 @@ function DisciplinePage({ of: discipline, from }: { of: Discipline; from: Loaded
         ))}
       </div>
       <Text fw={700}>{t('face.notTrueSize')}</Text>
-      <section>
+      {/* no rules say what an own one is shot with */}
+      <section hidden={isOwnDiscipline(discipline)}>
         <Title order={2} size="h4">
           {t('library.cartridges')}
         </Title>

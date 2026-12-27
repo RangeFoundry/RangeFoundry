@@ -8,6 +8,8 @@ export interface Searchable {
   number?: string
   /** What a target face is shot in; a match that needs one of them comes after all others. */
   events?: readonly { name: string }[]
+  /** The user has entered it: a match comes before all others. */
+  own?: true
   /** Among equally good matches those in common use come first: 1 before 2, both before the rest. */
   common?: 1 | 2
 }
@@ -211,13 +213,13 @@ function matches<T extends Searchable>(records: readonly T[], query: Query, near
     .flatMap((r) => {
       const at = placeOf(r, query)
       if (at === undefined) return []
-      return [{ r, order: [at, r.common ?? 3, nearOf(r), holdsWhole(r, query) ? 0 : 1] }]
+      return [{ r, order: [r.own ? 0 : 1, at, r.common ?? 3, nearOf(r), holdsWhole(r, query) ? 0 : 1] }]
     })
     .toSorted((a, b) => a.order.map((n, i) => n - (b.order[i] ?? 0)).find((n) => n !== 0) ?? 0)
     .map((m) => m.r)
 }
 
-/** Records whose names (name, aliases, abbreviation, number, and one of their events) hold every word of `query` in any order, best match first, then the common ones, then the lowest `nearOf`, as those of a federation the user shot by before foreign ones, then those that hold it as whole words; case, accents, punctuation and spacing do not count. Where none does, a word of five letters or more may have one slip. */
+/** Records whose names (name, aliases, abbreviation, number, and one of their events) hold every word of `query` in any order, the user's own first, then the best match, then the common ones, then the lowest `nearOf`, as those of a federation the user shot by before foreign ones, then those that hold it as whole words; case, accents, punctuation and spacing do not count. Where none does, a word of five letters or more may have one slip. */
 export function search<T extends Searchable>(
   records: readonly T[],
   query: string,

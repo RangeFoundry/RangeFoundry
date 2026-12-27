@@ -4,7 +4,7 @@ import { ShotbookFileError } from './error.ts'
 import { isRecord, migrate } from './migrate.ts'
 
 // a file that was read is joined with what is here: until then no screen needs these
-export { withFreeFaceIds, withOwn } from '@rangefoundry/session-model'
+export { withFreeIds, withOwn } from '@rangefoundry/session-model'
 
 /** Something a file of an earlier app holds and this app does not keep; `shotVelocities`: which shot had which velocity. */
 export type Loss = 'shotVelocities'
@@ -39,9 +39,10 @@ const listIn = (value: unknown, key: string): unknown[] => {
   return Array.isArray(list) ? list : []
 }
 
-/** The name of the target face or the weapon in `data` that `path` leads into, in quotes and with a space after it: the user knows it by that. */
+/** The name of the target face, the weapon or the discipline in `data` that `path` leads into, in quotes and with a space after it: the user knows it by that. */
 function ownNamed(data: unknown, [list, i]: readonly PropertyKey[]): string {
-  const own = (list === 'faces' || list === 'weapons') && typeof i === 'number' ? listIn(data, list)[i] : undefined
+  const isOwn = list === 'faces' || list === 'weapons' || list === 'disciplines'
+  const own = isOwn && typeof i === 'number' ? listIn(data, list)[i] : undefined
   const typed = isRecord(own) ? own['name'] : undefined
   const name = typeof typed === 'string' ? typed.trim() : ''
   return name && `"${name.slice(0, maxNameLength)}" `

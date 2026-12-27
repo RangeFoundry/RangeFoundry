@@ -1,5 +1,6 @@
 /** What the lists filter and sort by that a record does not hold as such. */
 import type { Cartridge, Discipline, Length, TargetFace } from './catalog.ts'
+import { isOwnDiscipline } from './own-face.ts'
 
 /** Where the primer is, by the C.I.P. table of the sheet; `air` for a pellet, which has none; undefined for a caseless cartridge (table XI), fired electrically. */
 export function ignitionOf({ kind, sheet }: Cartridge): 'rimfire' | 'centrefire' | 'shotshell' | 'air' | undefined {
@@ -53,7 +54,7 @@ export function scoringOf(
 export const disciplinesOn = (faceId: string, disciplines: readonly Discipline[]): Discipline[] =>
   disciplines.filter((d) => d.targets.some((t) => t.faceId === faceId))
 
-/** The federations of each face by its id: its own, then those with an event or a discipline on it, the ones with the most first. */
+/** The federations of each face by its id: its own, then those with an event or a discipline on it, the ones with the most first. A discipline of the user's own is of none. */
 export function faceFederations(
   faces: readonly TargetFace[],
   disciplines: readonly Discipline[],
@@ -64,8 +65,8 @@ export function faceFederations(
     by?.set(federation, (by.get(federation) ?? 0) + 1)
   }
   for (const f of faces) for (const { federation } of f.events) if (federation) count(f.id, federation)
-  for (const { federation, targets } of disciplines)
-    for (const faceId of new Set(targets.map((t) => t.faceId))) count(faceId, federation)
+  for (const d of disciplines)
+    if (!isOwnDiscipline(d)) for (const faceId of new Set(d.targets.map((t) => t.faceId))) count(faceId, d.federation)
   return new Map([...uses].map(([id, by]) => [id, [...by].toSorted((a, b) => b[1] - a[1]).map(([f]) => f)]))
 }
 
@@ -106,6 +107,7 @@ export const faceChoice = (
 export interface DisciplineChoice {
   id: string
   name: string
+  own?: true
   number?: string
   aliases: string[]
   detail: string
@@ -117,6 +119,7 @@ export function disciplineChoice(d: Discipline, federation: string): DisciplineC
   return {
     id: d.id,
     name: d.name,
+    ...(isOwnDiscipline(d) && { own: true }),
     ...(d.number !== undefined && { number: d.number }),
     aliases: [`${federation} ${d.name} ${distance}`],
     detail: [federation, distance, d.number].filter(Boolean).join(' · '),

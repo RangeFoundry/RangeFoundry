@@ -21,6 +21,7 @@ import {
   disciplinesIn,
   distanceOf,
   facesFor,
+  ownDisciplines,
   ownFaces,
   recent,
   type Session,
@@ -102,13 +103,19 @@ export function FacePicker({
   )
 }
 
-function DisciplinePicker({
+export function DisciplinePicker({
   place,
+  without,
   ...props
-}: PickerProps & Pick<CatalogPickerProps, 'empty' | 'top' | 'clears'>): ReactElement {
+}: PickerProps &
+  Pick<CatalogPickerProps, 'action' | 'empty' | 'top' | 'clears'> & {
+    /** One that is not to be picked. */
+    without?: string | undefined
+  }): ReactElement {
   const t = useText()
   const { file } = useBook()
   const favourites = useFavourites('discipline')
+  const own = ownDisciplines(file).map((d) => d.id)
   const first = sectionsFirst(
     useFits('disciplineId', place),
     t('setup.recent'),
@@ -122,15 +129,15 @@ function DisciplinePicker({
   })
   return (
     <CatalogPicker
+      label={t('setup.discipline')}
       {...props}
       {...favourites}
-      label={t('setup.discipline')}
-      records={records}
+      records={without === undefined ? records : records?.filter((r) => r.id !== without)}
       failed={useCatalogueFailed()}
-      first={first}
+      first={[{ title: t('discipline.yours'), ids: own }, ...first]}
       groups={{
         label: t('library.federation'),
-        names: useNearFederations(),
+        names: [t('discipline.own'), ...useNearFederations()],
         value: federation,
         onChange: setFederation,
       }}

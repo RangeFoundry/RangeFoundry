@@ -99,13 +99,15 @@ const count = (of: readonly { shots: number }[]) => of.reduce((n, { shots }) => 
 const sumOfAll = (numbers: readonly (number | undefined)[]): number | undefined =>
   numbers.reduce((a, b) => (a === undefined || b === undefined ? undefined : a + b), 0)
 
-/** The face of `discipline` that `faceId` counts for: itself, or one with the same rings. An earlier one stands for itself. */
+/** The face of `discipline` that `faceId` counts for: itself, or one with the same rings. An earlier one stands for itself, or for the one that took its place. */
 export function faceOn(faceId: string, discipline: ScoredDiscipline, faces: readonly ScoredFace[]): string | undefined {
   const { targets, earlier = [] } = discipline
   if (targets.some((t) => t.faceId === faceId)) return faceId
+  const old = earlier.find((t) => t.faceId === faceId)
+  if (old?.now !== undefined) return old.now
   const face = findFace(faceId, faces)
   const same = face && faces.find((f) => targets.some((t) => t.faceId === f.id) && sameRings(f, face))
-  return same?.id ?? earlier.find((t) => t.faceId === faceId)?.faceId
+  return same?.id ?? old?.faceId
 }
 
 /** Whether the face of a group is one that its discipline is not shot on: its score then stands apart. */
@@ -155,8 +157,8 @@ function inOrder(of: readonly Scored[], stages: readonly (number | undefined)[])
 type Target = ScoredDiscipline['targets'][number]
 
 /** How far away a stage is shot, m. */
-const stageDistance = ({ faceId, eventId }: Target, faces: readonly ScoredFace[]): number | undefined => {
-  const mm = findFace(faceId, faces)?.events.find((e) => e.id === eventId)?.distance.value
+const stageDistance = ({ faceId, eventId, distance }: Target, faces: readonly ScoredFace[]): number | undefined => {
+  const mm = distance?.value ?? findFace(faceId, faces)?.events.find((e) => e.id === eventId)?.distance.value
   return mm === undefined ? undefined : mm / 1000
 }
 
@@ -359,9 +361,30 @@ function most(shots: number | undefined, face: ScoredFace | undefined, inTenths:
   return (shots * (best * 10 + (inTenths && face.decimal ? 9 : 0))) / 10
 }
 
+/** The most that the shots of a programme can score, `parts` on their faces: only the `best` where not all count. Undefined where a part does not say its shots or its face has no rings. */
+export function mostOfProgramme(
+  parts: readonly { faceId: string; shots?: number | undefined }[],
+  faces: readonly ScoredFace[],
+  inTenths: boolean,
+  best?: number,
+): number | undefined {
+  let left = best ?? Number.POSITIVE_INFINITY
+  const each = parts.map(({ faceId, shots }) => ({ shots, faceId, one: most(1, findFace(faceId, faces), inTenths) }))
+  // the best shots may all lie on the face with the highest rings
+  const all = each
+    .toSorted((a, b) => (b.one ?? 0) - (a.one ?? 0))
+    .map(({ shots, faceId }) => {
+      const counted = shots === undefined ? undefined : Math.min(left, shots)
+      left -= counted ?? 0
+      return most(counted, findFace(faceId, faces), inTenths)
+    })
+  const sum = sumOfAll(all)
+  return sum === undefined ? undefined : Math.round(sum * 10) / 10
+}
+
 /** What changes in `result` where only the `best` shots of a programme count: its score and maximum are theirs once it is complete. */
 function withBest(
-  { state, stages: [stage] }: Pick<DisciplineResult, 'state' | 'stages'>,
+  { state, stages }: Pick<DisciplineResult, 'state' | 'stages'>,
   of: readonly Scored[],
   best: number | undefined,
   faces: readonly ScoredFace[],
@@ -369,8 +392,8 @@ function withBest(
   if (best === undefined) return {}
   if (state !== 'complete') return { best }
   const score = bestOf(best, of)
-  // such a programme is shot on one face
-  return { best, score, max: most(best, findFace(stage?.faceId ?? '', faces), score.countsTenths) }
+  const parts = stages.map(({ faceId, programme }) => ({ faceId, shots: programme }))
+  return { best, score, max: mostOfProgramme(parts, faces, score.countsTenths, best) }
 }
 
 /** The result of the scored groups `of` in the discipline of this id, or of those without one; `discipline`: only the part of it that they shot. */

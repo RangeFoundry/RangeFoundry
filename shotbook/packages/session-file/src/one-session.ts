@@ -1,20 +1,40 @@
 /** One session as a file of its own, and that file opened where other sessions are. */
-import { emptyShotbookFile, type Session, type ShotbookFile, sessionName } from '@rangefoundry/session-model'
+import {
+  alsoScored,
+  emptyShotbookFile,
+  facesSince,
+  type Session,
+  type ShotbookFile,
+  sessionName,
+} from '@rangefoundry/session-model'
 import { isRecord } from './migrate.ts'
 
-/** A file that holds only `session` and those of `faces` and `weapons`, the user's own, that it uses; who opens it is offered each of them. The note on a weapon stays with the user. */
+/** A file that holds only `session` and those of `faces`, `weapons` and `disciplines`, the user's own, that it uses, with the faces of the disciplines; who opens it is offered each of them, but for a face edited since where a discipline has the new one. The note on a weapon stays with the user. */
 export function oneSession(
   session: Session,
-  { faces = [], weapons = [] }: Pick<ShotbookFile, 'faces' | 'weapons'> = {},
+  { faces = [], weapons = [], disciplines = [] }: Pick<ShotbookFile, 'faces' | 'weapons' | 'disciplines'> = {},
 ): ShotbookFile {
   const used = new Set([session.weaponId, ...session.groups.flatMap((g) => [g.faceId, g.suggestedFaceId, g.weaponId])])
-  const own = faces.filter((f) => used.has(f.id)).map(({ retired: _, ...face }) => face)
+  const set = new Set([session.disciplineId, ...session.groups.map((g) => g.disciplineId)])
+  const also = new Set(alsoScored(disciplines.filter((d) => set.has(d.id))))
+  const shot = disciplines.filter((d) => set.has(d.id) || also.has(d.id)).map(({ retired: _, ...d }) => d)
+  const last = (id: string) => facesSince({ faces }, id).at(-1)
+  const ofShot = shot.flatMap((d) => d.stages.map((s) => s.faceId))
+  const current = new Set(ofShot.map(last))
+  // a group on a face edited since counts for the stage on the new one only by the way from one to the other
+  const linked = new Set(
+    [...ofShot, ...used].flatMap((id) => (id !== undefined && current.has(last(id)) ? facesSince({ faces }, id) : [])),
+  )
+  const own = faces
+    .filter((f) => used.has(f.id) || linked.has(f.id))
+    .map(({ retired, ...face }) => (retired?.next !== undefined && linked.has(face.id) ? { ...face, retired } : face))
   const fired = weapons.filter((w) => used.has(w.id)).map(({ retired: _, notes: __, ...weapon }) => weapon)
   return {
     ...emptyShotbookFile(),
     sessions: [session],
     ...(own.length > 0 && { faces: own }),
     ...(fired.length > 0 && { weapons: fired }),
+    ...(shot.length > 0 && { disciplines: shot }),
   }
 }
 

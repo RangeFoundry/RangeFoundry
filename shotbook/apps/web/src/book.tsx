@@ -162,7 +162,7 @@ function useWorking(held: boolean) {
     setWorking((w) => ({ ...next(w), shown: current }))
   }, [])
   const setFile = useCallback((next: ShotbookFile) => change(() => ({ file: next })), [change])
-  // sessions, faces and weapons made while the stored ones could not be read stay, after them
+  // sessions and all of the user's own made while the stored ones could not be read stay, after them
   const addStored = useCallback(
     (stored: ShotbookFile) =>
       change((w) => {
@@ -183,27 +183,28 @@ function useWorking(held: boolean) {
 }
 
 /** What joins a file that was read with the one here; it is in the part that has read it. */
-function joining(): Pick<Awaited<ReturnType<typeof loadFileReader>>, 'withOwn' | 'withFreeFaceIds'> {
+function joining(): Pick<Awaited<ReturnType<typeof loadFileReader>>, 'withOwn' | 'withFreeIds'> {
   const part = fileReader()
   if (!part) throw new Error('No file has been read.')
   return part
 }
 
-/** Whether `file` holds faces or weapons of the user's own. */
-const hasOwn = ({ faces, weapons }: ShotbookFile) => faces !== undefined || weapons !== undefined
+/** Whether `file` holds faces, weapons or disciplines of the user's own. */
+const hasOwn = ({ faces, weapons, disciplines }: ShotbookFile) => (faces ?? weapons ?? disciplines) !== undefined
 
-/** `stored` with the own faces and weapons of `made`, and the sessions of `made` to go after its own; the very `stored` where there are none of them, as that needs no save. */
+/** `stored` with the own faces, weapons and disciplines of `made`, and the sessions of `made` to go after its own; the very `stored` where there are none of them, as that needs no save. */
 function withOwnOf(stored: ShotbookFile, made: ShotbookFile): { file: ShotbookFile; sessions: readonly Session[] } {
-  const { faces, weapons, sessions } = made
+  const { sessions } = made
   if (!hasOwn(made)) return { file: stored, sessions }
-  if (!hasOwn(stored)) return { file: { ...stored, ...(faces && { faces }), ...(weapons && { weapons }) }, sessions }
-  const own = joining().withFreeFaceIds(made, stored, newId)
+  // the format and the version of both are those of this app
+  if (!hasOwn(stored)) return { file: { ...made, sessions: stored.sessions }, sessions }
+  const own = joining().withFreeIds(made, stored, newId)
   return { file: joining().withOwn(stored, own), sessions: own.sessions }
 }
 
-/** `file` with `opened`, the only session of `next`, and its faces and weapons: in place of the one with its id, or beside it as a `copy`. */
+/** `file` with `opened`, the only session of `next`, and its faces, weapons and disciplines: in place of the one with its id, or beside it as a `copy`. */
 function withOpened(file: ShotbookFile, next: ShotbookFile, opened: Session, how: 'replace' | { copy: string }) {
-  const theirs = joining().withFreeFaceIds(next, file, newId)
+  const theirs = joining().withFreeIds(next, file, newId)
   const [added = opened] = theirs.sessions
   const joined = joining().withOwn(file, theirs)
   return how === 'replace' ? withSession(joined, opened.id, () => added) : withAdded(joined, added, newId(), how.copy)
@@ -401,7 +402,7 @@ function useStored(p: {
         const last = stored?.file ?? emptyShotbookFile()
         // an old copy is not what the store should hold: it is written anew once the user goes on
         if (stored?.old) setOld({ ...stored.old, name: 'sessions.shotbook.json' })
-        // it is there where a copy was read: what joins the own faces and weapons of both is in it
+        // it is there where a copy was read: what joins the user's own of both is in it
         if (hasOwn(last)) await loadFileReader()
         loaded(last, stored?.old !== undefined)
         addStored(last)
@@ -452,9 +453,9 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     if (loadError !== undefined) void readStored()
   }
 
-  /** The own faces and weapons of `here` stay beside those of `next`; so does that one was edited or deleted, or an older file would offer it again. */
+  /** The own faces, weapons and disciplines of `here` stay beside those of `next`; so does that one was edited or deleted, or an older file would offer it again. */
   const startFrom = (next: ShotbookFile, from?: SavedAs, here?: ShotbookFile) => {
-    setFile(here ? joining().withOwn(joining().withFreeFaceIds(next, here, newId), here) : next)
+    setFile(here ? joining().withOwn(joining().withFreeIds(next, here, newId), here) : next)
     setInFile(next)
     setOpened(from)
     list.current = { opened: from }
@@ -464,7 +465,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
   }
   const replaceAll = ({ file: next, old: losing, name, handle }: Opened) => {
     // a file of one session never becomes the file of all: the next save asks for one
-    // the user's own faces and weapons are no sessions: the question before did not say they would go
+    // the user's own faces, weapons and disciplines are no sessions: the question before did not say they would go
     startFrom(next, next.sessions.length === 1 ? undefined : { name, handle }, file)
     setOld(losing && { ...losing, name })
   }

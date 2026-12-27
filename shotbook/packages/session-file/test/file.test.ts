@@ -73,7 +73,7 @@ describe('the setup of a version 1 file', () => {
     data.sessions[1].groups.push({ ...data.sessions[1].groups[0], id: 'g2' })
     delete data.sessions[1].groups[1].distance
     second.groups[1].distance = 100
-    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 6 })
+    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 7 })
   })
 
   it('is written as the current version, so a value taken from a group does not come back from its session', () => {
@@ -127,8 +127,8 @@ it('opens a version 4 file with and without a face to confirm and values left op
   expect(() => parseShotbook(wrong)).toThrow('sessions[0].groups[0].leftOpen[0]')
 })
 
-it('opens a version 4 file unchanged as version 6', () => {
-  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 6 })
+it('opens a version 4 file unchanged as version 7', () => {
+  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 7 })
 })
 
 it('opens a file with notes of a session, a group and a shot: only that of the session stays, with all sessions, groups and shots', () => {
@@ -140,7 +140,7 @@ it('opens a file with notes of a session, a group and a shot: only that of the s
   group.notes = 'Warm barrel'
   group.shots[0].notes = 'Pulled'
   const file = parseShotbook(JSON.stringify(noted))
-  expect(file).toEqual({ ...kept, version: 6 })
+  expect(file).toEqual({ ...kept, version: 7 })
   expect(JSON.parse(serialiseShotbook(file))).toEqual(kept)
 })
 
@@ -244,8 +244,8 @@ describe('malformed files', () => {
     ['{"format":"shotbook","version":0,"sessions":[]}', noVersion],
     ['{"format":"shotbook","version":1.5,"sessions":[]}', noVersion],
     [
-      '{"format":"shotbook","version":7,"sessions":[]}',
-      'the file is version 7, newer than this app reads (6): update Shotbook',
+      '{"format":"shotbook","version":8,"sessions":[]}',
+      'the file is version 8, newer than this app reads (7): update Shotbook',
     ],
     [
       '{"format":"shotbook","version":1,"sessions":[null]}',

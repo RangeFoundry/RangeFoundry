@@ -10,6 +10,7 @@ export const score: Guide = {
     },
     {
       text: 'Klepněte na {setup.discipline}, najděte svou a vyberte ji.',
+      note: 'Vaše tam není? Vytvořte si ji: {nav.library}, {library.disciplines}.',
       see: 'vzdálenost a terč této disciplíny.',
     },
     {

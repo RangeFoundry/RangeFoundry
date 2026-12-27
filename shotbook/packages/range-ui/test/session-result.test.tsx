@@ -42,7 +42,7 @@ const shown = (results: DisciplineResult[], groups = 2) => {
 it('shows a complete match by stage, and the discipline that its first stage counts for too', () => {
   const alone = match([stage('Slow', 20)], { disciplineId: 'e', programme: 20, max: 200, stageOf: 'd' })
   expect(shown([match([stage('Slow', 20), stage('Fast', 20)]), alone])).toBe(
-    'Match d | 360 of 400 | Slow | 180 of 200 | Fast | 180 of 200 | 40 of 40 shots | Match e | 180 of 200 | 20 of 20 shots | The precision part also counts as its own discipline.',
+    'Match d | 360 of 400 | Slow | 180 of 200 | Fast | 180 of 200 | 40 of 40 shots | Match e | 180 of 200 | 20 of 20 shots | This part also counts as its own discipline.',
   )
 })
 

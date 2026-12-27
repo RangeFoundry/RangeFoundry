@@ -7,14 +7,7 @@ import {
   disciplinesFor,
   findById,
 } from '@rangefoundry/range-catalog'
-import {
-  CartridgeRecord,
-  type Catalogue,
-  federationText,
-  openConditions,
-  RecordRows,
-  useText,
-} from '@rangefoundry/range-ui'
+import { CartridgeRecord, type Catalogue, openConditions, ownerText, RecordRows, useText } from '@rangefoundry/range-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import { Fragment, type ReactElement, useMemo } from 'react'
 import { useBook } from '../book.tsx'
@@ -81,7 +74,7 @@ function Fits(props: {
           id: d.id,
           name: recordLink('disciplines', d),
           facts: [
-            disciplineChoice(d, federationText(catalogue.federations, d.federation)).detail,
+            disciplineChoice(d, ownerText(catalogue.federations, d.federation, t)).detail,
             ...openConditions(rule, t),
           ].join(' · '),
         }))}

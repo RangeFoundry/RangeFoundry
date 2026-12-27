@@ -21,6 +21,7 @@ import {
   faceWidth,
   findById,
   ignitionOf,
+  isOwnDiscipline,
   ownFederation,
   ringShapes,
   scoringOf,
@@ -72,6 +73,10 @@ export function countryNames(t: Translate): (code: string) => string {
 /** The short name of a federation. */
 export const federationText = (federations: readonly Federation[], id: string): string =>
   findById(federations, id)?.abbreviation ?? id
+
+/** Whose a discipline is: the short name of its federation, or that it is the user's own. */
+export const ownerText = (federations: readonly Federation[], id: string, t: Translate): string =>
+  id === ownFederation ? t('discipline.own') : federationText(federations, id)
 
 /** What `rule` asks for besides the calibre, and that it was not read in the federation's own book; empty where the calibre settles it. */
 export const openConditions = (rule: CartridgeRule | undefined, t: Translate): string[] => [
@@ -189,7 +194,7 @@ const metresPer: Record<string, number> = { yd: 0.9144, ft: 0.3048 }
 const metres = (distance: string) => Number.parseFloat(distance) * (metresPer[distance.slice(-2)] ?? 1)
 
 /** A discipline with the names its search knows. */
-type ListedDiscipline = Discipline & { aliases: string[] }
+type ListedDiscipline = Discipline & { aliases: string[]; own?: true }
 
 /** The shots of a discipline over all its stages; 0 where its rules give none. */
 export const shotsOf = ({ targets }: Discipline): number => targets.reduce((n, target) => n + (target.shots ?? 0), 0)
@@ -226,7 +231,7 @@ function disciplineFacets({ faces, federations }: Catalogue, t: Translate): Face
       key: 'federation',
       label: t('library.federation'),
       values: (d) => [d.federation],
-      text: (id) => federationText(federations, id),
+      text: (id) => ownerText(federations, id, t),
     },
     {
       key: 'country',
@@ -269,12 +274,14 @@ function disciplineFacets({ faces, federations }: Catalogue, t: Translate): Face
 export function disciplineList(catalogue: Catalogue, t: Translate, shotWith?: ShotWith): ListKind<ListedDiscipline> {
   const { disciplines, federations } = catalogue
   const fitOf = new Map(shotWith?.fits.map((fit) => [fit.discipline.id, fit]))
-  const federation = (id: string) => federationText(federations, id)
+  const federation = (id: string) => ownerText(federations, id, t)
   return {
     label: t('library.disciplines'),
-    records: disciplines
-      .toSorted(compareDisciplines)
-      .map((d) => ({ ...d, aliases: disciplineChoice(d, federation(d.federation)).aliases })),
+    records: disciplines.toSorted(compareDisciplines).map((d) => ({
+      ...d,
+      aliases: disciplineChoice(d, federation(d.federation)).aliases,
+      ...(isOwnDiscipline(d) && { own: true as const }),
+    })),
     facets: [...(shotWith ? cartridgeFacets(shotWith.cartridge, fitOf, t) : []), ...disciplineFacets(catalogue, t)],
     sorts: [byName(t), { value: 'distance', text: t('setup.distance'), compare: byLength((d) => d.distance) }],
     facts: (d) => {

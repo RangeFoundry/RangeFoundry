@@ -1,6 +1,6 @@
 /** The default order of federations, disciplines and target faces in every list; a discipline's key reads its code the way its federation prints it, as federations number their disciplines their own way. */
 import type { Discipline, Federation, TargetFace } from './catalog.ts'
-import { isOwnFace } from './own-face.ts'
+import { isOwnDiscipline, isOwnFace } from './own-face.ts'
 
 const collator = new Intl.Collator('en', { numeric: true })
 
@@ -42,12 +42,14 @@ const compareSegments = (a: number[], b: number[]) => {
 const firearms: Discipline['firearm'][] = ['pistol', 'rifle', undefined]
 
 /**
- * Disciplines by federation, then the federation's own code: the first of several codes, numeric
+ * Disciplines, the user's own first, by federation, then the federation's own code: the first of several codes, numeric
  * segments in numeric order (`1.9` before `1.10`), a text prefix before its number (DSU, BDMP,
  * VdRBw: `LDG 2`, `G-H 6`), the BDS group codes padded (`73xx` after `4110`). A discipline without
  * a number follows the numbered ones. Ties by firearm, pistols first, then distance, then name.
  */
 export function compareDisciplines(a: DisciplineKey, b: DisciplineKey): number {
+  const byOwner = Number(isOwnDiscipline(b)) - Number(isOwnDiscipline(a))
+  if (byOwner) return byOwner
   const byFederation = compareNames(a.federation, b.federation)
   if (byFederation) return byFederation
   if (!a.number !== !b.number) return a.number ? -1 : 1

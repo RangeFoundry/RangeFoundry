@@ -1,5 +1,5 @@
 /** Target faces a user enters by hand: round rings around one centre. Their lengths are in m, as a session file holds them. */
-import type { TargetFace } from './catalog.ts'
+import type { Discipline, TargetFace } from './catalog.ts'
 
 export interface RoundFace {
   id: string
@@ -12,10 +12,12 @@ export interface RoundFace {
   paper?: { width: number; height: number }
 }
 
-/** What stands for the federation of a face the user entered. */
+/** What stands for the federation of a face or a discipline the user entered. */
 export const ownFederation = 'own'
 
 export const isOwnFace = ({ federation }: Pick<TargetFace, 'federation'>): boolean => federation === ownFederation
+
+export const isOwnDiscipline = ({ federation }: Pick<Discipline, 'federation'>): boolean => federation === ownFederation
 
 /** `m` in mm, without the noise of the factor. */
 const length = (m: number) => ({ value: Number((m * 1000).toFixed(6)) })

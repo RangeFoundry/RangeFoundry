@@ -10,6 +10,7 @@ export const score: Guide = {
     },
     {
       text: 'Tippe auf {setup.discipline}, such deine und wähle sie.',
+      note: 'Deine fehlt? Lege sie selbst an: {nav.library}, {library.disciplines}.',
       see: 'die Entfernung und die Scheibe dieser Disziplin.',
     },
     {

@@ -6,6 +6,7 @@ import {
   cartridgesOf,
   type Discipline,
   findById,
+  isOwnDiscipline,
   settles,
 } from '@rangefoundry/range-catalog'
 import { DisciplineRecord, openConditions, RecordRows, useText } from '@rangefoundry/range-ui'
@@ -14,7 +15,9 @@ import { type ReactElement, useState } from 'react'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
+import { OwnDisciplineActions } from '../OwnDisciplineActions.tsx'
 import { useSettings } from '../settings.tsx'
+import { ButtonLink } from '../ui.tsx'
 
 export const Route = createFileRoute('/library/disciplines/$disciplineId')({ component: DisciplineScreen })
 
@@ -91,8 +94,24 @@ function DisciplineScreen(): ReactElement {
               faces={catalogue.faces}
               display={display}
               link={recordLink}
+              disciplines={catalogue.disciplines}
             />
-            <Cartridges discipline={discipline} />
+            {isOwnDiscipline(discipline) ? (
+              <OwnDisciplineActions discipline={discipline} />
+            ) : (
+              <>
+                <ButtonLink
+                  className="words-wrap"
+                  variant="default"
+                  mb="lg"
+                  to="/library/design"
+                  search={{ from: discipline.id }}
+                >
+                  {t('discipline.template')}
+                </ButtonLink>
+                <Cartridges discipline={discipline} />
+              </>
+            )}
           </>
         )
       }

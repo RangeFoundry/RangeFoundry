@@ -1,5 +1,5 @@
 /** Adding, editing, deleting and joining the target faces the user entered. */
-import type { Group, OwnFace, OwnWeapon, ShotbookFile } from './model.ts'
+import type { Group, OwnDiscipline, OwnFace, OwnWeapon, ShotbookFile } from './model.ts'
 
 /** What a face scores and is drawn by: all but its id, its name and whether it is offered. */
 export type FaceSizes = Omit<OwnFace, 'id' | 'name' | 'retired'>
@@ -32,8 +32,8 @@ export const withoutOwnFace = (file: ShotbookFile, id: string): ShotbookFile => 
   faces: retired(file.faces ?? [], id),
 })
 
-/** `here`, faces or weapons of the user's own, with those of `theirs` it does not have, and with each retired that is so in `theirs`; undefined when that changes nothing. */
-export function joinedOwn<T extends OwnFace | OwnWeapon>(
+/** `here`, faces, weapons or disciplines of the user's own, with those of `theirs` it does not have, and with each retired that is so in `theirs`; undefined when that changes nothing. */
+export function joinedOwn<T extends OwnFace | OwnWeapon | OwnDiscipline>(
   here: readonly T[] = [],
   theirs: readonly T[] = [],
 ): T[] | undefined {
@@ -54,7 +54,7 @@ export function withFaces(file: ShotbookFile, faces?: readonly OwnFace[]): Shotb
   return joined ? { ...file, faces: joined } : file
 }
 
-/** `next`, to be joined with `file`: a face whose id stands for other sizes there gets an id of its own, with its groups, so that both keep their score; the same one when it is opened again. `freeId` makes one. */
+/** `next`, to be joined with `file`: a face whose id stands for other sizes there gets an id of its own, with its groups and disciplines, so that both keep their score; the same one when it is opened again. `freeId` makes one. */
 export function withFreeFaceIds(
   next: ShotbookFile,
   file: Pick<ShotbookFile, 'faces'>,
@@ -82,6 +82,12 @@ export function withFreeFaceIds(
   return {
     ...next,
     sessions: next.sessions.map((s) => ({ ...s, groups: s.groups.map(moved) })),
+    ...(next.disciplines && {
+      disciplines: next.disciplines.map((d) => ({
+        ...d,
+        stages: d.stages.map((s) => ({ ...s, faceId: idOf(s.faceId) })),
+      })),
+    }),
     faces: faces.map((f) => ({
       ...f,
       id: idOf(f.id),

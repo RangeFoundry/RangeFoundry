@@ -7,15 +7,7 @@ import {
   isOwnFace,
   type TargetFace,
 } from '@rangefoundry/range-catalog'
-import {
-  type Catalogue,
-  FaceRecord,
-  federationText,
-  pageSize,
-  RecordRows,
-  shown,
-  useText,
-} from '@rangefoundry/range-ui'
+import { type Catalogue, FaceRecord, ownerText, pageSize, RecordRows, shown, useText } from '@rangefoundry/range-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useCatalogue } from '../catalog.ts'
@@ -48,7 +40,7 @@ function Disciplines({ face, catalogue }: { face: TargetFace; catalogue: Catalog
           ...on.slice(0, pageSize).map((d) => ({
             id: d.id,
             name: recordLink('disciplines', d),
-            facts: disciplineChoice(d, federationText(catalogue.federations, d.federation)).detail,
+            facts: disciplineChoice(d, ownerText(catalogue.federations, d.federation, t)).detail,
           })),
           ...events.map((e) => ({ id: e.id, name: e.name, facts: shown('range', display, e.distance.value / 1000) })),
         ]}
