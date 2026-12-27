@@ -1,4 +1,4 @@
-import { Box, Flex, Paper, Stack, Text } from '@mantine/core'
+import { Box, Button, Flex, Paper, Stack, Text } from '@mantine/core'
 import type { DisciplineResult, SessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
@@ -45,6 +45,23 @@ interface NameProps {
   display: Display
   disciplineName: (id: string) => string
   faceName: (id: string) => string
+  /** Counts a shot of this group that missed the paper; none where nothing can be changed. */
+  onMiss?: ((groupId: string) => void) | undefined
+  groupName?: ((id: string) => string) | undefined
+}
+
+/** Where shots are missing: one of them missed the paper. Only where it can be of one group alone. */
+function Miss({ result, onMiss, groupName }: Pick<NameProps, 'onMiss' | 'groupName'> & { result: DisciplineResult }) {
+  const t = useText()
+  const [stage, ...others] = result.stages.filter((s) => s.state === 'incomplete' && s.shots > 0)
+  const id = stage?.lacking
+  // the shots of a stage that counts twice are those of the whole beside it
+  if (!onMiss || id === undefined || others.length > 0 || result.stageOf !== undefined) return null
+  return (
+    <Button className="words-wrap" variant="subtle" px="xs" onClick={() => onMiss(id)}>
+      {[groupName?.(id), t('score.miss')].filter(Boolean).join(colon(t))}
+    </Button>
+  )
 }
 
 /** One discipline: its total, its stages, and in words whether its shots are complete. */
@@ -78,6 +95,7 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
           {note}
         </Text>
       ))}
+      <Miss {...props} />
       {/* asks for a tap: not on paper */}
       {state === 'tooMany' && (
         <Text size="sm" c="dimmed" lh={1.35} className="on-screen">
@@ -88,8 +106,10 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
   )
 }
 
+export type SessionResultProps = NameProps & { of: SessionResults }
+
 /** The score of a session by discipline, each out of the most its programme allows; nothing while no group has one. */
-export function SessionResult({ of, ...names }: NameProps & { of: SessionResults }): ReactElement | null {
+export function SessionResult({ of, ...names }: SessionResultProps): ReactElement | null {
   const t = useText()
   const { results, scored, groups } = of
   if (results.length === 0) return null

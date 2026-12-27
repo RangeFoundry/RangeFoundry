@@ -1424,6 +1424,18 @@ g:focus:not(:focus-visible) {
   padding-block: 0.25rem;
 }
 
+.compare-pick-more {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.99em) {
+  .compare-pick-more[data-cut] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* a pair to compare with one tap */
 .compare-pair {
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);

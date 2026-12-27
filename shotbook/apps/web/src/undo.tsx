@@ -101,7 +101,7 @@ const changeTexts = {
   aim: 'target.aim',
   name: 'group.name',
   step: undefined,
-  misses: undefined,
+  misses: 'undo.miss',
 } as const satisfies Record<GroupChange, TextKey | undefined>
 
 /** The words for what the session itself says. */

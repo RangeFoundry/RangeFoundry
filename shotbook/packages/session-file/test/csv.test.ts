@@ -48,6 +48,19 @@ it('writes metric units: positions in mm, distance in m, velocity in m/s', () =>
   expect(lines[13]).toBe('')
 })
 
+it('has a row without a place for each shot that missed the paper, after the shots', () => {
+  const [session] = file.sessions.slice(-1)
+  if (!session) throw new Error('one')
+  const lines = csvOf(
+    [{ ...session, groups: session.groups.map((g) => ({ ...g, misses: 2 })) }],
+    presetUnits('metric-grams'),
+  ).split('\r\n')
+  expect(lines.filter((l) => l.includes(',miss,'))).toEqual([
+    '2026-12-13-a,2026-12-13,,Zero check,50,miss,1,,,,false,false,,,,,,,,',
+    '2026-12-13-a,2026-12-13,,Zero check,50,miss,2,,,,false,false,,,,,,,,',
+  ])
+})
+
 it('has the columns of the step only when a group has one', () => {
   const plain = file.sessions.map((s) => ({ ...s, groups: s.groups.map(({ step: _, ...g }) => g) }))
   const lines = csvOf(plain, presetUnits('metric-grams')).split('\r\n')

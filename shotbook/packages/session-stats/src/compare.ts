@@ -15,6 +15,7 @@ import {
 } from './difference-test.ts'
 import { sameDistance } from './smallest.ts'
 import {
+  countedShots,
   type GroupStats,
   type PooledSize,
   type PooledStats,
@@ -38,7 +39,10 @@ export interface Estimate<K extends MetricKind, T = unknown> {
 
 /** What compare reads of a group or a session. */
 export interface Summary {
+  /** With the misses. */
   shotCount: Estimate<'count'>
+  /** Those of them that missed the paper, which no size has. */
+  misses?: number | undefined
   /** The points per scored shot, so that the number of shots does not count, in whole rings. Set by the caller, which knows the faces. */
   score?: Estimate<'count'> | undefined
   /** The same in tenths, over the same shots; none where some of them have no tenths. */
@@ -185,7 +189,8 @@ function withoutDistance(groups: readonly GroupStats[]): Pick<Summary, 'noDistan
 /** A group to compare. */
 export function groupSummary(g: GroupStats): Summary {
   return {
-    shotCount: { value: si(g.shotCount) },
+    shotCount: { value: si(countedShots(g)) },
+    misses: g.missCount,
     measured: g.measured,
     groupSizes: [g.shotCount],
     extremeSpread: sizeOf(g.extremeSpread, g.distance),
@@ -202,7 +207,8 @@ export function sessionSummary(s: SessionStats): Summary {
   // pooled sizes have a length only when their groups share this distance
   const distance = s.groups.find((g) => g.extremeSpread?.angle !== undefined)?.distance
   return {
-    shotCount: { value: si(s.groups.reduce((a, g) => a + g.shotCount, 0)) },
+    shotCount: { value: si(s.groups.reduce((a, g) => a + countedShots(g), 0)) },
+    misses: s.groups.reduce((a, g) => a + g.missCount, 0),
     measured: s.groups.some((g) => g.measured),
     groupSizes: p.groupCount > 0 ? p.groupSizes : undefined,
     extremeSpread: sizeOf(p.meanExtremeSpread, distance),
@@ -242,7 +248,9 @@ const countOf = (metric: Metric, s: Summary) =>
 /** Whether every reading behind `metric` is the same, for a CEP also no single shot of another group, which it leaves out. An interval without width does not say so for a session, whose groups may each have another value. */
 const allEqual = (metric: Metric, s: Summary) =>
   metric === 'cep'
-    ? s.groupSizes?.length === 1 && s.groupSizes[0] === s.shotCount.value && (s.cep?.value ?? 1) < 1e-9
+    ? s.groupSizes?.length === 1 &&
+      s.groupSizes[0] === s.shotCount.value - (s.misses ?? 0) &&
+      (s.cep?.value ?? 1) < 1e-9
     : s.velocityEs !== undefined && s.velocityEs.value < 1e-9
 
 /** Whether equal readings are why a value cannot be tested: there are shots enough on both sides. */

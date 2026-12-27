@@ -12,13 +12,14 @@ import {
   letters,
   sectionsOf,
 } from '@rangefoundry/session-compare'
-import { shownName } from '@rangefoundry/session-model'
-import { type Faces, spread } from '@rangefoundry/session-stats'
+import { shotsFired, shownName } from '@rangefoundry/session-model'
+import { countedShots, type Faces, spread } from '@rangefoundry/session-stats'
 import { type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 'react'
 import { useSettings } from './settings.tsx'
+import { useSetupText } from './setup-text.ts'
 
-const line = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
+export const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
 
 /** The day of an item, "25 December 2026", with a number where another session would read the same: "25 December 2026 (2)". */
 export const itemDay = ({ session, nth }: CompareItem, t: Translate): string =>
@@ -31,25 +32,53 @@ export function itemText(item: CompareItem, t: Translate): ItemText {
   const words = dayWords(session.date, t.language)
   const title = shownName(session)
   return group
-    ? { name: group.name || t('group.unnamed'), where: line(title, day, session.place), day: words }
-    : { name: title ?? day, where: line(title && day, session.place), day: words }
+    ? { name: group.name || t('group.unnamed'), where: joined(title, day, session.place), day: words }
+    : { name: title ?? day, where: joined(title && day, session.place), day: words }
+}
+
+/** Whether `name` has `text` as words of its own: "Series 125 m" does not say 25 m. */
+const says = (name: string, text: string): boolean =>
+  name.split(text).some((before, i, parts) => {
+    const after = parts[i + 1]
+    return after !== undefined && !/[\p{L}\p{N}][.,]?$/u.test(before) && !/^[\p{L}\p{N}]/u.test(after)
+  })
+
+/** Gives what an item was shot with, each value once: cartridge, distance, weapon and target face, without those its name says; `differs` where `among` do not have it alike, and `same`. */
+export function useItemSetup(): (
+  item: CompareItem,
+  among?: readonly CompareItem[],
+) => { differs: string; same: string } {
+  const t = useText()
+  const textOf = useSetupText()
+  return (item, among = []) => {
+    const { name } = itemText(item, t)
+    const values = (['cartridgeId', 'distance', 'weaponId', 'faceId'] as const).map((key) => {
+      const of = ({ groups }: CompareItem) =>
+        [...new Set(groups.map((g) => textOf({ [key]: g[key] })))].filter(Boolean).join(', ')
+      const text = of(item)
+      return { text: says(name, text) ? undefined : text, differs: new Set(among.map(of)).size > 1 }
+    })
+    const [differs, same] = [true, false].map((x) =>
+      joined(...values.filter((v) => v.differs === x).map((v) => v.text)),
+    )
+    return { differs: differs ?? '', same: same ?? '' }
+  }
 }
 
 /** What an item holds: "5 shots · 25.70 mm" of a group, "3 groups · 15 shots" of a session. */
 function contentText(item: CompareItem, faces: Faces | undefined, t: Translate, d: Display): string {
   const { group, groups } = item
   if (!group) {
-    const n = spread(groups, faces).length
+    const n = groups.reduce((sum, g) => sum + shotsFired(g), 0)
     return [itemText(item, t).where, t('count.groups', { n: groups.length }), t('count.shots', { n })]
       .filter(Boolean)
       .join(' · ')
   }
-  const { shotCount, extremeSpread, measured, velocity } = groupStatsOf(group, faces)
-  if (shotCount === 0 && velocity) return t('count.velocities', { n: velocity.count })
-  return [
-    t('count.shots', { n: shotCount }),
-    extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length),
-  ]
+  const stats = groupStatsOf(group, faces)
+  const { extremeSpread, measured, velocity } = stats
+  const n = countedShots(stats)
+  if (n === 0 && velocity) return t('count.velocities', { n: velocity.count })
+  return [t('count.shots', { n }), extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length)]
     .filter(Boolean)
     .join(' · ')
 }
@@ -82,6 +111,7 @@ const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowPr
   const t = useText()
   const { display } = useSettings()
   const { name } = itemText(item, t)
+  const { same: setup } = useItemSetup()(item)
   const faceId = item.group?.faceId
   const face = faceId === undefined || !faces ? undefined : findById(faces, faceId)
   return (
@@ -99,6 +129,9 @@ const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowPr
             </Text>{' '}
             <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
               {contentText(item, faces, t, display)}
+            </Text>{' '}
+            <Text component="span" display="block" size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
+              {setup}
             </Text>
           </div>
         </Group>
@@ -162,14 +195,18 @@ function Found({
 export function PickList(props: PickerProps): ReactElement {
   const { kind, items, picked, faces, cartridges, onClose } = props
   const t = useText()
+  const setupOf = useItemSetup()
   const [query, setQuery] = useState('')
   const typed = useDeferredValue(query)
   const find = useMemo(() => finder(items, (item) => itemText(item, t), cartridges), [items, cartridges, t])
   const found = useMemo(() => find(typed), [find, typed])
   // a tick may be on a row that is not listed yet; the page behind the sheet names it, the sheet covers that
-  const named = (item: CompareItem, i: number) =>
-    `${letters[i]}: ${[itemText(item, t).name, item.group && itemDay(item, t)].filter(Boolean).join(', ')}`
-  const names = onClose && chosenOf(items, picked).map(named).join(' · ')
+  const chosen = onClose ? chosenOf(items, picked) : []
+  const names = chosen.map((item, i) => {
+    const { differs, same } = setupOf(item, chosen)
+    const setup = chosen.length > 1 ? differs : same
+    return `${letters[i]}: ${joined(itemText(item, t).name, setup, item.group && itemDay(item, t))}`
+  })
   return (
     <div className="compare-picker">
       <SegmentedControl
@@ -197,11 +234,11 @@ export function PickList(props: PickerProps): ReactElement {
       {/* a new search starts at the top of its list */}
       <Found key={`${kind} ${typed}`} {...{ found, picked, faces }} onToggle={props.onToggle} />
       <Box className="compare-bar">
-        {names && (
-          <Text size="sm" mb={4} lh={1.3} lineClamp={3}>
-            {names}
+        {names.map((name) => (
+          <Text key={name} size="sm" lh={1.3} truncate>
+            {name}
           </Text>
-        )}
+        ))}
         <Group justify="space-between" wrap="nowrap" gap="xs">
           <Text fw={700} role="status">
             {t('compare.picked', { n: picked.length })}

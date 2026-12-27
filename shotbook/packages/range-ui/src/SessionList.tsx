@@ -1,6 +1,6 @@
 import { Box, Flex, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText, monthYearText } from '@rangefoundry/locale-format'
-import { newestOf, type Session, shownName } from '@rangefoundry/session-model'
+import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
 import { type Faces, faceOf, faceOpen, groupStats, type SessionResults, smallestOf } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
@@ -26,7 +26,7 @@ export interface SessionListProps {
   faces?: Faces | undefined
   /** A heading over the sessions of each month. */
   months?: boolean
-  /** The actions of a session, on its card but not in its link: up to four 44 px buttons, one on a phone. */
+  /** The actions of a session, on its card but not in its link: up to five 44 px buttons, one on a phone. */
   actions?: (session: Session) => ReactNode
 }
 
@@ -88,7 +88,7 @@ const noResults: SessionResults = { results: [], scored: 0, groups: 0 }
 function resultLines(s: Session, p: CardProps, t: Translate, of: SessionResults): string[] {
   const { scored, groups } = of
   const scores = scoreLines(p, t, of)
-  const shots = s.groups.reduce((n, g) => n + g.shots.length, 0)
+  const shots = s.groups.reduce((n, g) => n + shotsFired(g), 0)
   const velocities = s.groups.reduce((n, g) => n + (g.velocities?.length ?? 0), 0)
   const last = [
     disciplineLine(s, p, of),
@@ -166,8 +166,8 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
       href={props.href(s)}
       py="sm"
       pl="sm"
-      // room for the actions, which lie on the card: one 44 px button on a phone, four from sm
-      pr={props.actions ? { base: 56, sm: 192 } : 'sm'}
+      // room for the actions, which lie on the card: one 44 px button on a phone, five from sm
+      pr={props.actions ? { base: 56, sm: 236 } : 'sm'}
       display="block"
       mih={56}
       td="none"

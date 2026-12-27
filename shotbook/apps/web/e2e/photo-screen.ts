@@ -68,7 +68,9 @@ export async function openFaces(page: Page): Promise<Locator> {
 /** Opens the question for the number of shots, beside the count of the marks. */
 export async function openShots(page: Page): Promise<Locator> {
   await screen(page)
-    .getByRole('button', { name: /^(How many shots\?|\d+ of \d+ marked\.|\d+ marked, .+ too many\?)$/ })
+    .getByRole('button', {
+      name: /^(How many shots\?|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
+    })
     .click()
   const sheet = page.getByRole('dialog', { name: 'How many shots?' })
   await expect(sheet).toBeVisible()
