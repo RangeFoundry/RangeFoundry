@@ -1041,6 +1041,7 @@ export const es: Texts = {
   'photo.keys': 'Las flechas van de una marca a otra. Alt y una flecha mueven una marca, con Mayús diez veces más.',
   'photo.isHole': 'Es un impacto',
   'photo.markAgain': 'Otro impacto aquí',
+  'photo.newHole': 'Impacto nuevo aquí',
   'photo.deleteMark': 'Eliminar marca',
   'photo.done': 'Listo',
   'photo.label.aim': 'Foto: toca tu punto de puntería',

@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Tippe im Modus {mode.add} auf jedes Loch, das keine Markierung hat.',
-      note: 'Shotbook markiert die Löcher, übersieht aber manche, auch auf guten Fotos. Geh deine Schüsse also einzeln durch. Lass den Finger auf einem Loch liegen, dann siehst du es größer.',
+      note: 'Shotbook markiert die Löcher, übersieht aber manche, auch auf guten Fotos. Geh deine Schüsse also einzeln durch. Lass den Finger auf einem Loch liegen, dann siehst du es größer und setzt eine neue Markierung, auch dicht neben einer anderen.',
       pictures: [{ name: 'missed' }],
     },
     {

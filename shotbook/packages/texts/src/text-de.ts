@@ -1056,6 +1056,7 @@ export const de: Texts = {
     'Die Pfeiltasten gehen von Markierung zu Markierung. Alt und ein Pfeil verschieben eine Markierung, mit Umschalt zehnmal so weit.',
   'photo.isHole': 'Ist ein Schussloch',
   'photo.markAgain': 'Noch ein Loch hier',
+  'photo.newHole': 'Neues Loch hier',
   'photo.deleteMark': 'Markierung löschen',
   'photo.done': 'Fertig',
   'photo.label.aim': 'Foto: Tippe auf deinen Haltepunkt',

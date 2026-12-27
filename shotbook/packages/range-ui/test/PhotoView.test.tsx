@@ -13,7 +13,7 @@ const marks: PhotoMark[] = [
 ]
 
 const spies = {
-  onSelect: vi.fn<(id: string | undefined) => void>(),
+  onSelect: vi.fn<PhotoViewProps['onSelect']>(),
   onPlace: vi.fn<(p: { x: number; y: number }) => void>(),
   onMove: vi.fn<(id: string, p: { x: number; y: number }) => void>(),
   onDelete: vi.fn<(ids: readonly string[]) => void>(),
@@ -26,6 +26,7 @@ function Held(
 ): ReactElement {
   const { start, mode = 'add', tapMoves, of = marks } = props
   const [selected, setSelected] = useState<string | undefined>(start)
+  const [tapped, setTapped] = useState<PhotoViewProps['beside']>()
   return (
     <PhotoView
       label="Photo"
@@ -47,9 +48,12 @@ function Held(
       ]}
       {...spies}
       selected={selected}
-      onSelect={(id) => {
-        spies.onSelect(id)
+      beside={tapped}
+      onSelect={(id, beside) => {
+        if (beside) spies.onSelect(id, beside)
+        else spies.onSelect(id)
         setSelected(id)
+        setTapped(beside)
       }}
     />
   )
@@ -359,6 +363,10 @@ const crossed = () => {
   const [, x = '', y = ''] = /scale\(4\) translate\((\S+) (\S+)\)/.exec(loupe()?.innerHTML ?? '') ?? []
   return { x: -Number(x), y: -Number(y) }
 }
+const tap = (x: number, y: number) => {
+  finger('pointerDown', x, y)
+  finger('pointerUp', x, y)
+}
 const nothingDone = () => {
   for (const spy of [spies.onPlace, spies.onMove, spies.onDelete]) expect(spy).not.toHaveBeenCalled()
 }
@@ -391,13 +399,10 @@ describe('a finger on the PhotoView', () => {
     render(<Held />)
     finger('pointerDown', 104, 100)
     rest()
-    finger('pointerUp', 104, 100)
+    // a drift off the mark is no slide
+    finger('pointerMove', 107, 100)
+    finger('pointerUp', 107, 100)
     expect(spies.onSelect).toHaveBeenLastCalledWith('a')
-    finger('pointerDown', 200, 50)
-    rest()
-    finger('pointerMove', 298, 100)
-    finger('pointerUp', 298, 100)
-    // that only lets go of the selected one
     nothingDone()
     // inside the hole of the other
     finger('pointerDown', 200, 50)
@@ -405,6 +410,7 @@ describe('a finger on the PhotoView', () => {
     finger('pointerMove', 298, 100)
     finger('pointerUp', 298, 100)
     expect(spies.onPlace.mock.calls).toEqual([[{ x: 298, y: 100 }]])
+    expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
   })
 
   it('that rests beside a mark places one there, as near as a hole that touches it', () => {
@@ -459,6 +465,21 @@ describe('a finger over a mark of the PhotoView', () => {
     vi.useRealTimers()
   })
 
+  it('that taps near a mark in Add selects it and tells where, the nearest of several; a mouse there places one', () => {
+    const near: PhotoMark = { id: 'c', x: 114, y: 100, r: 5, look: 'hand', label: 'Mark 3, by you' }
+    render(<Held of={[...marks, near]} />)
+    tap(300, 112)
+    tap(108, 103)
+    // on it
+    tap(98, 100)
+    expect(spies.onSelect.mock.calls).toEqual([['b', { x: 300, y: 112 }], ['c', { x: 108, y: 103 }], ['a']])
+    tap(200, 50)
+    nothingDone()
+    tap(300, 114)
+    drag(photo(), [300, 112], [300, 112])
+    expect(spies.onPlace.mock.calls).toEqual([[{ x: 300, y: 114 }], [{ x: 300, y: 112 }]])
+  })
+
   it('that slid sets a mark also where it came down, on a mark', () => {
     render(<Held />)
     finger('pointerDown', 102, 100)
@@ -499,6 +520,45 @@ describe('a finger over a mark of the PhotoView', () => {
     finger('pointerDown', x, 100)
     finger('pointerUp', x, 100)
     expect(spies.onPlace.mock.calls).toEqual([[{ x, y: 100 }]])
+  })
+})
+
+describe('a finger beside the selected mark of the PhotoView', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('that comes back to where it took a mark from beside sets one there, and drags the mark from elsewhere', () => {
+    render(<Held />)
+    const slide = (x: number, y: number) => {
+      finger('pointerDown', x, y)
+      finger('pointerMove', x + 10, y)
+      finger('pointerUp', x + 10, y)
+    }
+    tap(112, 100)
+    slide(112, 100)
+    nothingDone()
+    finger('pointerDown', 110, 102)
+    rest()
+    expect(crossed()).toEqual({ x: 110, y: 102 })
+    finger('pointerMove', 120, 102)
+    finger('pointerUp', 120, 102)
+    expect(spies.onPlace.mock.calls).toEqual([[{ x: 120, y: 102 }]])
+    expect(spies.onSelect).toHaveBeenLastCalledWith(undefined)
+    expect(spies.onMove).not.toHaveBeenCalled()
+    // on the mark, and from its other sides
+    tap(112, 100)
+    for (const [x, y] of [
+      [104, 100],
+      [88, 100],
+      [100, 115],
+      [100, 85],
+    ] as const)
+      slide(x, y)
+    expect(spies.onMove.mock.calls).toEqual(Array.from({ length: 4 }, () => ['a', { x: 110, y: 100 }]))
   })
 })
 
