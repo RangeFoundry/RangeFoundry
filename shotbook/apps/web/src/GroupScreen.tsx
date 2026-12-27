@@ -415,7 +415,8 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
   useSecondTap(own?.isExample === true)
   /** Another photo takes its group to a session of its own day, unless the user came from one or chose one. No step of Undo: the user did not ask for it. */
   const onOther = async (start: File, isTaken?: boolean) => {
-    if (own?.isExample) return startOwn(start)
+    // in a list, a photo there already is of the day it says
+    if (own?.isExample) return startOwn(isTaken ? start : [start])
     const [photo] = isTaken ? [{ start, day: today() }] : await dated([start])
     const now = unsavedNow()
     if (now?.groupId !== group.id || !photo) return
@@ -677,8 +678,8 @@ function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactEl
 
 /** Over the bottom bar of a phone: what to show of the target, or what follows the example, which has the other under the target. */
 function BottomBar({ s, switches }: { s: ScreenState; switches: ReactElement | undefined }): ReactElement | null {
+  if (s.own?.isExample) return s.open.isOpen ? null : <AfterExample inBar onDone={s.open.close} />
   if (!switches) return null
-  if (s.own?.isExample) return <AfterExample inBar onDone={s.open.close} />
   return (
     <div className="action-bar look-bar" role="presentation" onKeyDown={toolKeys}>
       {switches}

@@ -25,16 +25,16 @@ export function noteFile(at: number, isDownload = false): void {
   writeStored(downloadKey, isDownload ? 'started' : undefined)
 }
 
-/** The sessions of that file are gone. */
+/** That file, or its sessions, are gone. */
 export function forgetFile(): void {
   for (const key of [fileKey, downloadKey, sameKey, laterKey]) writeStored(key, undefined)
 }
 
-/** While a file holds the sessions as they are now, notes which save of this browser that was: a later one has something else. */
-export function useNoteSame(isInFile: boolean, storedAt: Date | undefined): void {
+/** While a file holds the sessions as they are now, notes which save of this browser has the same, once one does: a later one has something else. */
+export function useNoteSame(isInFile: boolean, heldAt: Date | undefined): void {
   useEffect(() => {
-    if (isInFile && storedAt) writeStored(sameKey, String(storedAt.getTime()))
-  }, [isInFile, storedAt])
+    if (isInFile && heldAt) writeStored(sameKey, String(heldAt.getTime()))
+  }, [isInFile, heldAt])
 }
 
 /** The user said "Later" to the reminder. */

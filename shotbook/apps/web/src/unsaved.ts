@@ -145,7 +145,7 @@ export function useOpenUnsaved(): (next: Unsaved, how?: { replace?: boolean; ign
     setUnsaved(next)
     const stop = router.subscribe('onRendered', ({ toLocation }) => {
       // another session for it only changes the address
-      if (toLocation.pathname.includes(groupId)) return
+      if (toLocation.pathname.split('/').includes(groupId)) return
       stop()
       if (unsaved?.groupId === groupId) setUnsaved(undefined)
     })

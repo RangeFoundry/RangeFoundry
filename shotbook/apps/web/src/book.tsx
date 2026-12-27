@@ -39,7 +39,7 @@ import {
 import { detailsOf, isBlocked, leaveUnasked, useAutosave } from './autosave.ts'
 import { type Opened, openFile, readHandle, type SavedAs, sameFile, saveFile } from './file-io.ts'
 import { focusTitle } from './focus-title.ts'
-import { noteFile, useNoteSame } from './last-file.ts'
+import { forgetFile, noteFile, useNoteSame } from './last-file.ts'
 
 /** What was done, to announce with an Undo of its own. */
 export interface Done {
@@ -319,18 +319,25 @@ function unreadCopy(
   return { loadProblems: problemsOf(error, t), loadDetails, unreadable, notStored: t('save.unreadable') }
 }
 
+/** Whether `to`, which has something else now, is `mine`, the file of the list: then no file is known to hold that. */
+async function overwrites(mine: SavedAs | undefined, to: SavedAs): Promise<boolean> {
+  const isMine = await sameFile(mine, to)
+  if (isMine) forgetFile()
+  return isMine
+}
+
 /** Writes files one can save to; `saving` until each is written, refused or cancelled. Of a download nobody knows more than that it began: `downloaded` says that `file` went into the last one. Notes when a file held the sessions, `isInFile` while one does. */
 function useWriting(
   setFailure: (failure: Failure) => void,
   file: ShotbookFile,
   isInFile: boolean,
-  storedAt: Date | undefined,
+  heldAt: Date | undefined,
 ) {
   const t = useText()
   const [running, setRunning] = useState(0)
   const [downloads, setDownloads] = useState<ShotbookFile>()
   const downloaded = file === downloads
-  useNoteSame(!isEmptyFile(file) && (isInFile || downloaded), storedAt)
+  useNoteSame(!isEmptyFile(file) && (isInFile || downloaded), heldAt)
   /** `isAll`: whether `what` still is the list on the screen once it is written. */
   const write = async (
     what: ShotbookFile,
@@ -435,7 +442,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
   const list = useRef<{ opened?: SavedAs | undefined }>({})
   // never autosave over a stored copy that could not be read, or before the user knows what is lost
   const keep = ready && loadError === undefined && old === undefined
-  const { loaded, willFail, ...storing } = useAutosave(autosave, file, keep, changes)
+  const { loaded, willFail, heldAt, ...storing } = useAutosave(autosave, file, keep, changes)
   const readStored = useStored({ autosave, loaded, addStored, setInFile, setOld, setLoadError, willFail })
   useEffect(() => {
     void readStored().then(() => setReady(true))
@@ -477,10 +484,10 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     setOld,
     setFailure,
   })
-  const { write, saving, downloaded } = useWriting(setFailure, file, ready && !dirty, storing.storedAt)
+  const { write, saving, downloaded } = useWriting(setFailure, file, ready && !dirty, heldAt)
   /** Something else than the list on the screen is in `to` now. */
   const onOther = async (to: SavedAs) => {
-    if (await sameFile(list.current.opened, to)) setInFile(undefined)
+    if (await overwrites(list.current.opened, to)) setInFile(undefined)
     await onWritten(to)
   }
   const save = () => {
