@@ -1,4 +1,5 @@
 /** A discipline of the user's own from the share button of one device to the Library of another, by its link alone. */
+import { deflateRawSync } from 'node:zlib'
 import { expect, type Page, test } from '@playwright/test'
 import { goTo, readQuestion, sideways, start } from './app.ts'
 import { expectAxe } from './photo-screen.ts'
@@ -77,4 +78,35 @@ test('a discipline of one device is opened, added once, taken back and pasted on
   await other.getByRole('main').getByRole('link', { name: 'Club evening' }).click()
   await expect(other.getByRole('link', { name: 'Edit discipline' })).toBeVisible()
   await context.close()
+})
+
+/** The address of a link that holds `text`. */
+const forged = (text: string) => `./#/library/link?code=7.${deflateRawSync(text).toString('base64url')}`
+
+test('nothing is added before the catalogue is there to check the link', async ({ page }) => {
+  const text = JSON.stringify({
+    faces: [
+      {
+        id: 'issf-25m-precision-50m-pistol',
+        name: 'Ghost',
+        rings: [{ value: 10, diameter: 0.05 }],
+        blackDiameter: 0.2,
+      },
+    ],
+  })
+  const data = /\/assets\/(target-faces|disciplines|federations)-[^/]*\.js$/
+  await page.route(data, (route) => route.abort())
+  await page.goto(forged(text.replace('issf-', 'club-')))
+  await expect(title(page, 'Ghost')).toBeVisible()
+  const notice = page.getByRole('alert').filter({ hasText: 'The catalogue could not be loaded.' })
+  await expect(notice).toBeVisible()
+  await expect(page.getByText('Not loaded', { exact: true })).toBeVisible()
+  await expect(add(page)).toHaveCount(0)
+  await page.unroute(data)
+  await notice.getByRole('button', { name: 'Reload the app' }).click()
+  await expect(add(page)).toBeVisible()
+  // and with it, one that takes the place of a target of the catalogue is refused
+  await page.goto(forged(text))
+  await expect(page.getByRole('alert')).toContainText('damaged or not complete')
+  await expect(add(page)).toHaveCount(0)
 })

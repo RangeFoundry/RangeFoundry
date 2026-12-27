@@ -3,6 +3,7 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib'
 import {
   emptyShotbookFile,
   fileVersion,
+  maxNameLength,
   type OwnDiscipline,
   type OwnFace,
   ownDisciplineSchema,
@@ -13,7 +14,16 @@ import {
   withoutOwnFace,
 } from '@rangefoundry/session-model'
 import { describe, expect, it } from 'vitest'
-import { linkOf, makeLink, maxLinkData, maxUnpacked, readLink, withShared } from '../src/entry-link.ts'
+import {
+  linkOf,
+  makeLink,
+  maxDisciplines,
+  maxFaces,
+  maxLinkData,
+  maxUnpacked,
+  readLink,
+  withShared,
+} from '../src/entry-link.ts'
 
 const face = (id: string, ten = 0.05, over: object = {}): OwnFace =>
   ownFaceSchema.parse({ id, name: `Target ${id}`, rings: [{ value: 10, diameter: ten }], blackDiameter: ten, ...over })
@@ -54,13 +64,32 @@ const forged = (content: object | string, version = fileVersion) =>
   )
 const empty = emptyShotbookFile()
 
+const longest = 'n'.repeat(maxNameLength)
+/** `count` disciplines with 20 stages, each also counting as the next, on `targets` targets. */
+const chain = (count: number, targets: number) => {
+  const faces = Array.from({ length: targets }, (_, i) => face(`f${i}`, 0.05, { name: longest }))
+  const stages = (of: number) =>
+    Array.from({ length: 20 }, (_, i) => ({
+      name: longest,
+      faceId: `f${(of * 20 + i) % targets}`,
+      distance: 25,
+      shots: 5,
+      ...(i === 0 && of + 1 < count && { alsoScoredAs: `d${of + 1}` }),
+    }))
+  const disciplines = Array.from({ length: count }, (_, i) =>
+    discipline(`d${i}`, 'f0', { name: longest, stages: stages(i) }),
+  )
+  return { faces, disciplines }
+}
+
 describe('a link', () => {
   it('gives the same discipline with the one it counts for and their own target, and holds nothing else', async () => {
     const url = await link(file, 'disciplines', 'kombi')
     const { file: next, entry, isHere } = withShared(empty, await read(url))
     expect({ entry, isHere }).toEqual({ entry: kombi, isHere: false })
     expect(next).toEqual({ ...empty, faces: [face('own')], disciplines: [kombi, club] })
-    const data = url.split('.').at(-1) ?? ''
+    // no chat takes the last letter for the end of its sentence
+    const [, data = ''] = /code=\d+\.([\w-]+)\.x$/.exec(url) ?? []
     const text = inflateRawSync(Buffer.from(data, 'base64url')).toString()
     expect(Object.keys(JSON.parse(text))).toEqual(['faces', 'disciplines'])
     expect(text).not.toMatch(/Secret|unused/)
@@ -96,10 +125,10 @@ describe('a link', () => {
 
   it('is refused when it is too long, or too much once unpacked, though all in it is right', async () => {
     const noise = Array.from(crypto.getRandomValues(new Uint8Array(maxLinkData)), (b) => b.toString(16)).join('')
-    const long = { ...face('own'), name: noise }
+    const long = face(noise, 0.05, { name: 'Long' })
     expect(JSON.stringify(long).length).toBeLessThan(maxUnpacked)
     expect(await readLink(forged({ faces: [long] }))).toBe('broken')
-    expect(await makeLink({ ...empty, faces: [long] }, 'faces', 'own')).toBeUndefined()
+    expect(await makeLink({ ...empty, faces: [long] }, 'faces', noise)).toBeUndefined()
     const blown = forged(`${JSON.stringify({ faces: [face('own')] })}${' '.repeat(maxUnpacked)}`)
     expect(blown.length).toBeLessThan(maxLinkData)
     expect(await readLink(blown)).toBe('broken')
@@ -114,6 +143,30 @@ describe('a link', () => {
     )
     const disciplines = [...(file.disciplines ?? []), next]
     expect(withShared(file, shared).file).toEqual({ ...file, disciplines })
+  })
+})
+
+describe('a link holds no more than one entry needs', () => {
+  it('and is refused with more disciplines or targets', async () => {
+    const most = chain(maxDisciplines, maxFaces)
+    expect((await read(forged(most))).file).toEqual({ ...empty, ...most })
+    expect(await readLink(forged(chain(maxDisciplines + 1, 1)))).toBe('broken')
+    expect(await readLink(forged(chain(maxDisciplines, maxFaces + 1)))).toBe('broken')
+  })
+
+  const name = `${longest}n`
+  it.each<[string, 'faces' | 'disciplines', Partial<ShotbookFile>]>([
+    ['target', 'faces', { faces: [face('own', 0.05, { name })] }],
+    ['discipline', 'disciplines', { disciplines: [discipline('own', 'own', { name })] }],
+    [
+      'stage',
+      'disciplines',
+      { disciplines: [discipline('own', 'own', { stages: [{ name, faceId: 'own', distance: 25, shots: 5 }] })] },
+    ],
+  ])('and is neither read nor made with a name of a %s that its field does not take', async (_, kind, over) => {
+    const long = { ...empty, faces: [face('own')], ...over }
+    expect(await readLink(forged(long))).toBe('broken')
+    expect(await makeLink(long, kind, 'own')).toBeUndefined()
   })
 })
 

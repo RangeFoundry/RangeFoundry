@@ -9,6 +9,7 @@ import {
   emptyShotbookFile,
   fileVersion,
   type inOldestVersion,
+  maxNameLength,
   newId,
   type OwnDiscipline,
   type OwnFace,
@@ -21,6 +22,9 @@ import {
 /** The most characters of the data in a link, and the most it may be once unpacked, in bytes. */
 export const maxLinkData = 32_000
 export const maxUnpacked = 256 * 1024
+/** The most entries: more than one that somebody made needs. */
+export const maxDisciplines = 5
+export const maxFaces = 40
 
 type Kind = 'faces' | 'disciplines'
 
@@ -89,8 +93,8 @@ async function unpacked(data: string): Promise<string> {
   }
 }
 
-/** The address that opens `code`, in this copy of the app. */
-export const linkOf = (code: string): string => `${location.origin}${location.pathname}#/library/link?code=${code}`
+/** The address that opens `code`, in this copy of the app. Some chats leave a "_" at the end out of a link, so it ends in a letter, which the reader passes over. */
+export const linkOf = (code: string): string => `${location.origin}${location.pathname}#/library/link?code=${code}.x`
 
 /** The link of the entry `id` of `file`; undefined when it is too large for one. */
 export async function makeLink(file: ShotbookFile, kind: Kind, id: string): Promise<string | undefined> {
@@ -103,12 +107,21 @@ export async function makeLink(file: ShotbookFile, kind: Kind, id: string): Prom
   return typeof (await readLink(link)) === 'string' ? undefined : link
 }
 
-/** What `data` holds; undefined when it is not whole, or damaged. */
+/** Whether `file` has no more entries than one needs, and no name longer than its field takes. */
+const isInBounds = ({ faces = [], disciplines = [] }: ShotbookFile): boolean =>
+  faces.length <= maxFaces &&
+  disciplines.length <= maxDisciplines &&
+  [...faces, ...disciplines, ...disciplines.flatMap((d) => d.stages)].every(
+    ({ name = '' }) => name.length <= maxNameLength,
+  )
+
+/** What `data` holds; undefined when it is not whole, damaged, or more than one entry with all it needs. */
 async function sharedIn(version: number, data: string): Promise<Shared | undefined> {
   const { parseShotbook } = await loadFileReader()
   try {
     const { faces, disciplines } = JSON.parse(await unpacked(data))
     const file = parseShotbook(JSON.stringify({ format: 'shotbook', version, sessions: [], faces, disciplines }))
+    if (!isInBounds(file)) return undefined
     const kind = file.disciplines?.length ? 'disciplines' : 'faces'
     return sharedOf(file, kind, file[kind]?.[0]?.id ?? '')
   } catch {

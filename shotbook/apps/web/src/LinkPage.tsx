@@ -23,13 +23,13 @@ addEnglish(enLink)
 
 type Entry = Exclude<ReadLink, string>
 
-function Head({ title }: { title: string }): ReactElement {
+function Head({ title, kind = 'disciplines' }: { title: string; kind?: Entry['kind'] }): ReactElement {
   const t = useText()
   return (
     <PageHead
       title={title}
       back={
-        <AnchorLink to="/library" search={listBefore('disciplines')}>
+        <AnchorLink to="/library" search={listBefore(kind)}>
           {t('nav.library')}
         </AnchorLink>
       }
@@ -176,11 +176,12 @@ function ToApp({ shared }: { shared: Entry }): ReactElement | null {
   )
 }
 
-/** Whether the catalogue has all that `shared` names, and none of its ids stands for something of the catalogue. */
-function useFits(shared: Entry | undefined): 'broken' | 'newer' | undefined {
+/** Whether the catalogue has all that `shared` names, and none of its ids stands for something of the catalogue; `unknown` while the catalogue is not there. */
+function useFits(shared: Entry | undefined): 'broken' | 'newer' | 'unknown' | undefined {
   const catalogue = useCatalogue()
   const faces = useTargetFaces()
-  if (!shared || !catalogue || !faces) return undefined
+  if (!shared) return undefined
+  if (!catalogue || !faces) return 'unknown'
   const { faces: targets = [], disciplines = [] } = shared.file
   const isTaken =
     targets.some(({ id }) => faces.some((f) => f.id === id && !isOwnFace(f))) ||
@@ -218,10 +219,17 @@ function Opened({ code }: { code: string }): ReactElement {
       </>
     )
   if (typeof read === 'string') return <PasteLink why={read} />
+  if (why === 'unknown')
+    return (
+      <>
+        <Head title={read.entry.name} kind={read.kind} />
+        <CatalogueLoading />
+      </>
+    )
   if (why) return <PasteLink why={why} />
   return (
     <>
-      <Head title={read.entry.name} />
+      <Head title={read.entry.name} kind={read.kind} />
       <AddEntry shared={read} />
       <ToApp shared={read} />
       <Drawn shared={read} />
