@@ -170,6 +170,8 @@ describe('a Kombi with all stages on one face', () => {
       ['Zeitserie 20 s', 5],
       ['Zeitserie 10 s', 5],
     ])
+    // which groups those are, by which the paper sorts them
+    expect(results[0]?.stages.map((s) => s.groups.length)).toEqual([2, 1, 1, 1])
   })
 
   it.each([

@@ -1931,6 +1931,15 @@ g:focus:not(:focus-visible) {
 }
 
 @media print {
+  /* a menu, a sheet or a question that is open, with the layer under it, which would leave the page blank */
+  body > [data-portal] {
+    display: none !important;
+  }
+
+  .notices {
+    display: none;
+  }
+
   /* fixed, they would lie over the text of every page */
   .mantine-AppShell-header,
   .mantine-AppShell-navbar,

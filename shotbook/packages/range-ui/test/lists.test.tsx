@@ -163,7 +163,7 @@ describe('SessionList of groups that differ', () => {
       shots: 10,
       groups: [],
       cartridgeOpen: false,
-      stages: [{ names: [], faceId, shots: 10 }],
+      stages: [{ names: [], faceId, shots: 10, groups: [] }],
     }))
     const names = { disciplineName: () => 'Match', faceName: (id: string) => `Face ${id}` }
     const all = { results, scored: 2, groups: 2 }

@@ -304,6 +304,7 @@ export const fr: Texts = {
   'setup.cartridge': 'Cartouche',
   'setup.face': 'Cible',
   'setup.noFace': 'pas de cible',
+  'setup.notGiven': 'non indiqué',
   'setup.faceAlso': '{own}, aussi {others}',
   'setup.faceAlsoMore': { one: '{own}, aussi {others} et {n} autre', other: '{own}, aussi {others} et {n} autres' },
   'setup.discipline': 'Discipline',
@@ -380,7 +381,8 @@ export const fr: Texts = {
 
   'result.picture': 'Résultat en image',
   print: 'Imprimer',
-  'print.photo': 'Aussi votre photo avec les repères',
+  'print.total': 'Total',
+  'print.loading': 'Les noms et les scores sont encore en cours de chargement.',
   'result.show': 'Montrer sur l’image',
   'result.share': 'Partager le résultat',
   'result.save': 'Enregistrer l’image',
@@ -638,7 +640,7 @@ export const fr: Texts = {
   'compare.whyUntested':
     'L’écart maximal et le rayon moyen ne sont pas testés : le CEP teste déjà la taille du groupement, et chaque test de plus rendrait les vraies différences plus difficiles à trouver. De plus, l’écart maximal ne dépend que de deux coups.',
   'compare.shaded':
-    'En couleur, avec un trait à gauche : la différence est plus grande que ce que le hasard produit d’habitude. Elle peut être réelle même si les plages sous l’écart-type des deux groupements se chevauchent. La limite vaut pour toutes les valeurs testées ensemble : quand rien ne diffère, au plus 5 comparaisons sur 100 montrent une valeur en couleur. Pour le CEP et l’écart-type de vitesse, l’app teste à quelle distance moyenne les coups se trouvent de leur centre, ou les vitesses de leur moyenne. Une valeur plus grande à cause d’un seul coup aberrant est donc rarement en couleur.',
+    'Marqué d’un trait à gauche : la différence est plus grande que ce que le hasard produit d’habitude. Elle peut être réelle même si les plages sous l’écart-type des deux groupements se chevauchent. La limite vaut pour toutes les valeurs testées ensemble : quand rien ne diffère, au plus 5 comparaisons sur 100 marquent une valeur. Pour le CEP et l’écart-type de vitesse, l’app teste à quelle distance moyenne les coups se trouvent de leur centre, ou les vitesses de leur moyenne. Une valeur plus grande à cause d’un seul coup aberrant est donc rarement marquée.',
 
   'library.cartridges': 'Cartouches',
   'library.faces': 'Cibles',

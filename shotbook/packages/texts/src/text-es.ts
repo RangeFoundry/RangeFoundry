@@ -301,6 +301,7 @@ export const es: Texts = {
   'setup.cartridge': 'Cartucho',
   'setup.face': 'Blanco',
   'setup.noFace': 'sin blanco',
+  'setup.notGiven': 'no indicado',
   'setup.faceAlso': '{own}, también {others}',
   'setup.faceAlsoMore': { one: '{own}, también {others} y {n} más', other: '{own}, también {others} y {n} más' },
   'setup.discipline': 'Disciplina',
@@ -377,7 +378,8 @@ export const es: Texts = {
 
   'result.picture': 'Resultado como imagen',
   print: 'Imprimir',
-  'print.photo': 'También tu foto con las marcas',
+  'print.total': 'Total',
+  'print.loading': 'Los nombres y los resultados aún se están cargando.',
   'result.show': 'Mostrar en la imagen',
   'result.share': 'Compartir resultado',
   'result.save': 'Guardar imagen',
@@ -636,7 +638,7 @@ export const es: Texts = {
   'compare.whyUntested':
     'La dispersión máxima y el radio medio no se comprueban: el CEP ya comprueba el tamaño de la agrupación, y cada comprobación más haría más difícil encontrar las diferencias reales. Además, la dispersión máxima depende de solo dos disparos.',
   'compare.shaded':
-    'Sombreado, con una línea a la izquierda: la diferencia es mayor de lo que suele causar el azar. Puede ser real aunque se solapen los intervalos que aparecen bajo la desviación estándar de las dos agrupaciones. El límite vale para todos los valores comprobados juntos: cuando nada difiere, como mucho 5 de cada 100 comparaciones sombrean algún valor. En el CEP y la desviación estándar de la velocidad, la app comprueba a qué distancia media están los disparos de su centro, o las velocidades de su media. Por eso, un valor que es mayor solo por un disparo desviado rara vez aparece sombreado.',
+    'Marcado con una línea a la izquierda: la diferencia es mayor de lo que suele causar el azar. Puede ser real aunque se solapen los intervalos que aparecen bajo la desviación estándar de las dos agrupaciones. El límite vale para todos los valores comprobados juntos: cuando nada difiere, como mucho 5 de cada 100 comparaciones marcan algún valor. En el CEP y la desviación estándar de la velocidad, la app comprueba a qué distancia media están los disparos de su centro, o las velocidades de su media. Por eso, un valor que es mayor solo por un disparo desviado rara vez aparece marcado.',
 
   'library.cartridges': 'Cartuchos',
   'library.faces': 'Blancos',

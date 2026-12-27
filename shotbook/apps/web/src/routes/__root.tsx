@@ -196,11 +196,13 @@ function Root(): ReactElement {
       )}
       <AppShell.Main ref={main} tabIndex={-1}>
         <Box maw={1100} mx="auto">
-          <UpdateNotice />
-          {ready && <SaveNotices />}
-          {ready && <LaunchedFile />}
-          <CatalogueNotice />
-          <OpenQuestion />
+          <div className="notices">
+            <UpdateNotice />
+            {ready && <SaveNotices />}
+            {ready && <LaunchedFile />}
+            <CatalogueNotice />
+            <OpenQuestion />
+          </div>
           {ready ? (
             <Outlet />
           ) : (

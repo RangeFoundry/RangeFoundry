@@ -291,6 +291,7 @@ export const sv: Texts = {
   'setup.cartridge': 'Patron',
   'setup.face': 'Tavla',
   'setup.noFace': 'ingen tavla',
+  'setup.notGiven': 'ej angivet',
   'setup.faceAlso': '{own}, även {others}',
   'setup.faceAlsoMore': { one: '{own}, även {others} och {n} till', other: '{own}, även {others} och {n} till' },
   'setup.discipline': 'Gren',
@@ -366,7 +367,8 @@ export const sv: Texts = {
 
   'result.picture': 'Resultat som bild',
   print: 'Skriv ut',
-  'print.photo': 'Även ditt foto med markeringarna',
+  'print.total': 'Totalt',
+  'print.loading': 'Namn och resultat läses fortfarande in.',
   'result.show': 'Visa på bilden',
   'result.share': 'Dela resultatet',
   'result.save': 'Spara bilden',
@@ -617,7 +619,7 @@ export const sv: Texts = {
   'compare.whyUntested':
     'Max spridning och medelradie prövas inte: CEP prövar redan träffbildens storlek, och varje ytterligare prövning skulle göra verkliga skillnader svårare att hitta. Max spridning beror dessutom på bara två skott.',
   'compare.shaded':
-    'Färgat, med ett streck till vänster: skillnaden är större än slumpen brukar ge. Den kan vara verklig även om intervallen under standardavvikelsen för de två träffbilderna överlappar. Gränsen gäller för alla prövade värden tillsammans: när inget skiljer sig färgas något i högst 5 av 100 jämförelser. För CEP och hastighetens standardavvikelse prövar appen hur långt skotten i genomsnitt ligger från sin mitt, eller hastigheterna från sitt medelvärde. Ett värde som är större bara på grund av ett enda avvikande skott färgas därför sällan.',
+    'Markerat med ett streck till vänster: skillnaden är större än slumpen brukar ge. Den kan vara verklig även om intervallen under standardavvikelsen för de två träffbilderna överlappar. Gränsen gäller för alla prövade värden tillsammans: när inget skiljer sig markeras något i högst 5 av 100 jämförelser. För CEP och hastighetens standardavvikelse prövar appen hur långt skotten i genomsnitt ligger från sin mitt, eller hastigheterna från sitt medelvärde. Ett värde som är större bara på grund av ett enda avvikande skott markeras därför sällan.',
 
   'library.cartridges': 'Patroner',
   'library.faces': 'Tavlor',

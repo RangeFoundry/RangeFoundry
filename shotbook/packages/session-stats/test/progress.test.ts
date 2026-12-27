@@ -44,7 +44,7 @@ const sums = (rings: readonly number[], more: Partial<PastResult> = {}): PastRes
         disciplineId: 'd',
         groups: [],
         cartridgeOpen: false,
-        stages: [{ ...result, names: [], faceId: 'f' }],
+        stages: [{ ...result, names: [], faceId: 'f', groups: [] }],
       }
     })
     .toReversed()

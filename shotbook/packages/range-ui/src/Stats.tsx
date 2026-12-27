@@ -55,6 +55,7 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
   const on = pins.pinned?.includes(cell.key) ?? false
   return (
     <Group
+      data-stat={cell.key}
       gap={4}
       wrap="nowrap"
       align="start"

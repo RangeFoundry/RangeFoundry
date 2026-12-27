@@ -415,7 +415,7 @@ test('the photo screen names the session and its setup, and changes both before 
   await closeSetup(page)
   // scored with the gauge of the event, as nobody said the cartridge
   await openValues(page)
-  await expect(page.getByText('The cartridge is not confirmed.', { exact: true })).toHaveCount(2)
+  await expect(page.getByRole('main').getByText('The cartridge is not confirmed.', { exact: true })).toHaveCount(2)
   await back(page, 'Sessions').click()
   await expect(page.getByRole('main').getByRole('link', { name: /The cartridge is not confirmed\./ })).toHaveCount(1)
   const sessions = await saved(page)
@@ -650,7 +650,7 @@ test('the cartridge and the distance of a session are suggested on a photo and o
   await useAll(page).click()
   await closeSetup(page)
   await openValues(page)
-  await expect(page.getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
+  await expect(page.getByRole('main').getByText(/^Scored with a hole of 9\.03 mm/)).toBeVisible()
 })
 
 test('one yes takes over the target and the distance of the target before, but not for a photo of another target', async ({

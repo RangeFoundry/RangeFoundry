@@ -28,7 +28,7 @@ import { PhotoBar, PhotoField, PhotoWays, useStartPhoto } from '../PhotoWays.tsx
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
-import { canPrint, MenuButton, NotLoaded, PageHead, PrintButton } from '../ui.tsx'
+import { canPrint, MenuButton, NotLoaded, PageHead, PrintButton, printPage } from '../ui.tsx'
 import { useOpenUnsaved } from '../unsaved.ts'
 
 export const Route = createFileRoute('/sessions/')({ component: Sessions })
@@ -244,7 +244,7 @@ function useFileActions(parts: ListActions): Action[] {
     { label: t('file.open'), run: () => void open() },
     { label: t('file.save'), run: () => void save() },
     { label: t('file.csv'), run: () => csv?.(), disabled: !csv },
-    ...(canPrint() ? [{ label: t('print'), run: () => window.print() }] : []),
+    ...(canPrint() ? [{ label: t('print'), run: () => void printPage() }] : []),
   ]
 }
 

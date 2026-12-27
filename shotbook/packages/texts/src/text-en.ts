@@ -239,6 +239,7 @@ export const en = {
   'setup.weapon': 'Weapon',
   'setup.face': 'Target face',
   'setup.noFace': 'no target face',
+  'setup.notGiven': 'not given',
   'setup.faceAlso': '{own}, also {others}',
   'setup.faceAlsoMore': { one: '{own}, also {others} and {n} more', other: '{own}, also {others} and {n} more' },
   'setup.discipline': 'Discipline',
@@ -316,7 +317,8 @@ export const en = {
   'group.statistics': 'All values',
   'result.picture': 'Result as picture',
   print: 'Print',
-  'print.photo': 'Also your photo with the marks',
+  'print.total': 'Total',
+  'print.loading': 'Names and scores are still loading.',
 
   'entry.photo': 'Photo',
   'entry.photoNotLoaded': 'Photo could not be loaded. Check the connection, then reload the app. Your shots are kept.',

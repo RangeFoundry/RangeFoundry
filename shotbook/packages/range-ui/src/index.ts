@@ -17,19 +17,33 @@ export * from './more-rows.tsx'
 export * from './NameTip.tsx'
 export * from './NoteField.tsx'
 export * from './OwnFaceForm.tsx'
+export * from './PaperTarget.tsx'
 export * from './PhotoView.tsx'
 export * from './RecordList.tsx'
 export { ExternalLink, Facts, type RecordKind, type RecordLink, RecordRows } from './RecordParts.tsx'
 export * from './SessionList.tsx'
-export { SessionResult, type SessionResultProps, stateText } from './SessionResult.tsx'
+export { resultNames, resultNotes, SessionResult, type SessionResultProps, stateText } from './SessionResult.tsx'
 export * from './Sheet.tsx'
 export * from './ShotTable.tsx'
 export * from './Stats.tsx'
 export * from './second-tap.ts'
 export * from './stat-keys.ts'
 export * from './TargetOptions.tsx'
-export * from './TargetView.tsx'
+export {
+  hasBulls,
+  SubjectMark,
+  shotsOutside,
+  type TargetMode,
+  type TargetPhoto,
+  TargetThumb,
+  TargetView,
+  type TargetViewProps,
+  type TargetZoom,
+  useTargetZoom,
+  WholeTargetButton,
+} from './TargetView.tsx'
 export * from './text.ts'
 export * from './UndoButtons.tsx'
 export * from './ValueButton.tsx'
+export * from './wide.ts'
 export * from './windows.ts'

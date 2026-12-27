@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
 import { loadCartridges, loadDisciplines } from '@rangefoundry/range-catalog'
 import { groupAction, openFile, start } from './app.ts'
+import { facePhoto } from './photos.ts'
 
 const count = 60
 const at = (i: number) => ({ x: (i - 30) / 1000, y: (i % 7) / 1000 })
@@ -16,6 +17,38 @@ async function startToPrint(page: Page): Promise<void> {
   await start(page)
 }
 
+/** Does `press` and waits for the print window that it asks for: the menu closes first. */
+async function untilPrinted(page: Page, press: () => Promise<void>): Promise<void> {
+  const started = page.evaluate(
+    () => new Promise<void>((resolve) => addEventListener('beforeprint', () => resolve(), { once: true })),
+  )
+  await press()
+  await started
+}
+
+/** Opens a file with `sessions` in the list of them. */
+async function open(page: Page, info: TestInfo, sessions: readonly object[]): Promise<void> {
+  const path = info.outputPath('print.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions }))
+  await startToPrint(page)
+  await openFile(page, path)
+}
+
+/** How many pages the printer gets of the screen, on A4. */
+async function pagesOf(page: Page): Promise<number> {
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+    await expect(page.locator('.print-sheet h1')).toBeAttached({ timeout: 100 })
+    const drawn = await page
+      .locator('.print-sheet img')
+      .evaluateAll((all: HTMLImageElement[]) => all.every((e) => e.naturalWidth > 0))
+    expect(drawn).toBe(true)
+  }).toPass()
+  const margin = { top: '15mm', right: '10mm', bottom: '14mm', left: '20mm' }
+  const pdf = await page.pdf({ format: 'A4', margin })
+  return pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0
+}
+
 /** A session of 15 groups, the first with 60 shots and as many velocities. */
 async function openSession(page: Page, info: TestInfo): Promise<void> {
   const groups = names.map((name, g) => ({
@@ -25,18 +58,14 @@ async function openSession(page: Page, info: TestInfo): Promise<void> {
     shots: Array.from({ length: g === 0 ? count : 5 }, (_, i) => at(i)),
     ...(g === 0 && { velocities: Array.from({ length: count }, (_, i) => ({ velocity: 700 + i })) }),
   }))
-  const path = info.outputPath('many.shotbook.json')
-  const sessions = [{ id: 's', date: '2026-11-14', place: 'Club range', notes: 'my note', groups }]
-  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions }))
-  await startToPrint(page)
-  await openFile(page, path)
+  await open(page, info, [{ id: 's', date: '2026-11-14', place: 'Club range', notes: 'my note', groups }])
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await expect(page.getByRole('heading', { name: /14 November 2026/, level: 1 })).toBeVisible()
 }
 
-/** What the printer draws, as wide as an A4 page is between its margins: 176 mm. */
+/** What the printer draws, as wide as an A4 page is between its margins: 180 mm. */
 async function toPaper(page: Page): Promise<void> {
-  await page.setViewportSize({ width: 665, height: 985 })
+  await page.setViewportSize({ width: 680, height: 1010 })
   await page.emulateMedia({ media: 'print' })
 }
 
@@ -64,25 +93,128 @@ test('every group and every shot reaches the paper', async ({ page }, info) => {
   if (info.project.name !== 'desktop') await page.getByRole('button', { name: /^Actions: / }).click()
   await expect(print).toBeEnabled()
   const screen = page.viewportSize()
-  await print.click()
+  await untilPrinted(page, () => print.click())
   await toPaper(page)
-  expect(await onPaper(page.getByRole('heading', { level: 2 }))).toEqual(names)
   expect(await onPaper(page.getByRole('rowheader'))).toEqual(names)
-  expect(await onPaper(page.locator('.print-target [data-numbers] text'))).toHaveLength(count + 14 * 5)
+  expect(await onPaper(page.locator('figcaption b'))).toEqual(names)
+  // every shot, and of more than 20 the numbers of the two farthest apart
+  expect(await onPaper(page.locator('figure [data-shot]'))).toHaveLength(count + 14 * 5)
+  expect(await onPaper(page.locator('figure [data-numbers] text'))).toHaveLength(2 + 14 * 5)
 
   await page.emulateMedia({ media: null })
   if (screen) await page.setViewportSize(screen)
   await page.keyboard.press('Escape')
   await page.goto('./#/sessions/s/groups/g0')
-  await groupAction(page, 'Print')
+  await untilPrinted(page, () => groupAction(page, 'Print'))
   await toPaper(page)
   const numbers = Array.from({ length: count }, (_, i) => `${i + 1}`)
   const table = (name: string) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
   expect(await onPaper(table('Shots').locator('td:first-child'))).toEqual(numbers)
-  expect(await onPaper(table('Velocities').locator('td:first-child'))).toEqual(numbers)
+  expect(await onPaper(table('Velocities').locator('li small:first-child'))).toEqual(numbers)
   expect(await onPaper(page.getByText(/^1 SD long/))).toHaveLength(1)
   // nothing of the screen beside it
   expect(await onPaper(page.locator('button'))).toEqual([])
+})
+
+test('an open menu stays off the paper', async ({ page }, info) => {
+  await openSession(page, info)
+  await page.goto('./#/sessions/s/groups/g0')
+  await expect(page.getByRole('heading', { name: / Group 1/, level: 1 })).toBeVisible()
+  await page.getByRole('button', { name: /^Actions: / }).click()
+  const menu = page.getByRole('dialog').getByRole('button')
+  await expect(menu.first()).toBeVisible()
+  // the print command of the browser, which closes nothing
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await toPaper(page)
+  await expect(page.locator('.print-sheet h1')).toBeVisible()
+  expect(await onPaper(menu)).toEqual([])
+  await expect(page.locator('.mantine-Drawer-overlay')).toBeHidden()
+})
+
+test('a long list keeps its cards when the paper is narrower than the screen', async ({ page }, info) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await open(
+    page,
+    info,
+    Array.from({ length: 60 }, (_, i) => ({ id: `s${i}`, date: '2026-11-14', groups: [] })),
+  )
+  for (const width of [1280, 680, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(60)
+    // the side rail, which shows from the width on that the cards change at
+    await expect(page.getByRole('button', { name: /^Actions: 14/ })).toHaveCount(width < 768 ? 60 : 0)
+  }
+  expect(errors).toEqual([])
+})
+
+const shotsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ x: (i % 9) / 1000, y: (i % 7) / 1000 }))
+
+test('a match of eight sheets, and a group with its photo, 60 shots and 60 velocities, are one page each', async ({
+  page,
+}, info) => {
+  const setup = {
+    cartridgeId: '38-special',
+    distance: 25,
+    disciplineId: 'dsb-25m-grosskaliber-38',
+    aim: { x: 0, y: 0 },
+  }
+  const sheets = Array.from({ length: 8 }, (_, i) => ({
+    ...setup,
+    id: `m${i}`,
+    name: `Sheet ${i + 1}`,
+    faceId: i < 4 ? 'issf-25m-precision-50m-pistol' : 'issf-25m-rapid-fire-pistol',
+    // the first has a shot that missed the paper
+    ...(i === 0 ? { shots: shotsOf(4), misses: 1 } : { shots: shotsOf(5) }),
+  }))
+  const velocities = Array.from({ length: count }, (_, i) => ({
+    velocity: 700 + i,
+    ...(i === 0 && { coldBore: true }),
+  }))
+  // the widest cells: inner tens with their tenths, and numbers of four digits
+  const shots = Array.from({ length: count }, (_, i) => ({ x: (i % 2 ? 1 : -1) * 0.0111, y: -0.0111 }))
+  const long = { ...setup, id: 'long', name: 'Long', faceId: 'issf-25m-precision-50m-pistol', shots, velocities }
+  await open(page, info, [
+    { id: 'match', date: '2026-11-14', groups: sheets },
+    { id: 'photo', date: '2026-11-15', notes: 'Wind\nNew load\nTrigger set', groups: [long] },
+  ])
+  const { buffer } = await facePhoto()
+  // where the app keeps it, as after a photo check
+  await page.evaluate(
+    async ({ jpeg, places }) => {
+      const picture = Uint8Array.from(atob(jpeg), (c) => c.charCodeAt(0)).buffer
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('shotbook-photos')
+        request.addEventListener('upgradeneeded', () => {
+          const photos = request.result.createObjectStore('photos', { keyPath: 'id' })
+          photos.createIndex('group', ['sessionId', 'groupId'])
+          request.result.createObjectStore('counts')
+        })
+        request.addEventListener('success', () => resolve(request.result))
+        request.addEventListener('error', () => reject(new Error('no database')))
+      })
+      const all = db.transaction('photos', 'readwrite')
+      const place = { left: -0.13, top: 0.1, width: 0.26, height: 0.195, places }
+      all.objectStore('photos').put({ id: 'p', sessionId: 'photo', groupId: 'long', picture, ...place })
+      await new Promise((resolve) => all.addEventListener('complete', resolve))
+      db.close()
+    },
+    { jpeg: buffer.toString('base64'), places: long.shots },
+  )
+
+  await page.goto('./#/sessions/match')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText('390 of 400')
+  expect(await pagesOf(page)).toBe(1)
+  await expect(page.locator('.print-sheet header')).toContainText('390 of 400')
+  await expect(page.locator('.print-hits').first().locator('span')).toHaveText([/^10/, /^10/, /^10/, /^10/, '0'])
+  await page.keyboard.press('Shift')
+
+  await page.goto('./#/sessions/photo/groups/long')
+  await expect(page.getByRole('radiogroup', { name: 'Behind the shots' })).toBeAttached()
+  expect(await pagesOf(page)).toBe(1)
+  await expect(page.locator('.print-sheet img')).toHaveCount(1)
+  await toPaper(page)
+  expect(await onPaper(page.locator('.print-columns td:last-child'))).toHaveLength(count)
 })
 
 test('each kind of page of the Library reaches the paper with all its rows, and a guide with its answers', async ({
@@ -92,7 +224,7 @@ test('each kind of page of the Library reaches the paper with all its rows, and 
   /** Prints the page at `address`; gives the page made for it. */
   const printed = async (address: string) => {
     await page.goto(`./#/${address}`)
-    await page.getByRole('button', { name: 'Print', exact: true }).click()
+    await untilPrinted(page, () => page.getByRole('button', { name: 'Print', exact: true }).click())
     await toPaper(page)
     return page.locator('.print-sheet')
   }

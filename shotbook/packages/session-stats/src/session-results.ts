@@ -33,6 +33,8 @@ export interface StageResult extends Result {
   /** As the catalogue names it: several where they are shot on one face and nothing tells their shots apart, none where it has no name. */
   names: string[]
   faceId: string
+  /** The ids of its groups, in their order. */
+  groups: string[]
   /** The id of the group that lacks shots, where the stage does and nothing else can be meant: its only one, or the one with the fewest. */
   lacking?: string | undefined
 }
@@ -373,6 +375,7 @@ function resultOf(
     return {
       names: s.names,
       faceId: s.faceId,
+      groups: s.of.map(({ group }) => group.id),
       score: own,
       shots: count(s.of),
       programme: s.programme,

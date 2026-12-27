@@ -1,28 +1,22 @@
 /** The paper every printed page has in common: its margins, its foot, and that it is there only while something is printed. */
-import { Button, Text } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import printCss from './print.css?inline'
 import { printIcon } from './print.tsx'
-import { canPrint, maker } from './ui.tsx'
+import { canPrint, maker, printPage } from './ui.tsx'
 
-/** The margins, with room for the holes of a folder at the left, and at the top of a page that lies across. In them on every page, where the browser can: whose it is and the number of the page. The other browsers put a head of their own there. */
+/** The margins, with room for the holes of a folder at the left, and at the top of a page that lies across. In the one below, where the browser can: whose it is and the number of the page. In the middle and close to the text: the head and the foot of the browser stand in the corners, at the edge of the paper. */
 const pageOf = (text: string) => `@page {
-  margin: 20mm 12mm 16mm 22mm;
-  font: 8pt system-ui, sans-serif;
-  color: #495057;
-  @bottom-left { content: ${cssText(text)} }
-  @bottom-center { content: ${cssText(maker)} }
-  @bottom-right { content: counter(page) " / " counter(pages) }
+  margin: 15mm 10mm 14mm 20mm;
+  font: 7.5pt system-ui, sans-serif;
+  color: #000;
+  @bottom-center { content: ${cssText(`${text} · ${maker} · `)} counter(page) " / " counter(pages); vertical-align: top; padding-top: 2mm }
 }`
 
-/** `text` as a string of CSS inside a style element; a long name ends early. */
-const cssText = (text: string) =>
-  `"${(text.length > 60 ? `${text.slice(0, 60)}…` : text).replaceAll(
-    /["\\<\n\r\f]/g,
-    (c) => `\\${c.codePointAt(0)?.toString(16)} `,
-  )}"`
+/** `text` as a string of CSS inside a style element. */
+const cssText = (text: string) => `"${text.replaceAll(/["\\<\n\r\f]/g, (c) => `\\${c.codePointAt(0)?.toString(16)} `)}"`
 
 /** Whether the page to print is there: from just before the browser takes it to the next touch or key. */
 export function useOnPaper(): boolean {
@@ -43,16 +37,9 @@ export function useOnPaper(): boolean {
   return isOn
 }
 
-/** The margins and the foot of a page; `foot` says at the left what it is. The other browsers get who made it at the end. */
+/** The margins and the foot of a page; `foot` says what it is, a long name ends early. */
 export const PrintFoot = ({ foot }: { foot: string }): ReactElement => (
-  <>
-    <style>{pageOf(foot)}</style>
-    {!('CSSMarginRule' in window) && (
-      <Text size="xs" c="dimmed" mt="sm" className="on-paper">
-        {maker}
-      </Text>
-    )}
-  </>
+  <style>{pageOf(foot.length > 60 ? `${foot.slice(0, 60)}…` : foot)}</style>
 )
 
 /** A page of its own in place of the screen. */
@@ -77,7 +64,7 @@ export function PrintNow({ disabled = false }: { disabled?: boolean }): ReactEle
       className="on-screen"
       leftSection={printIcon}
       disabled={disabled}
-      onClick={() => window.print()}
+      onClick={() => void printPage()}
     >
       {t('print')}
     </Button>
