@@ -219,14 +219,16 @@ export async function closeSetup(page: Page): Promise<void> {
   await expect(sheet).toHaveCount(0)
 }
 
-const detailsRows = { place: /^Place and weather /, next: /^Offered for the next target /, note: /^Session note / }
+/** The name of each row, and of its sheet. */
+const detailsRows = { place: 'Place and weather', next: 'Offered for the next target', note: 'Session note' }
 
 /** Opens the sheet with date, place and weather of the session on the screen, with what its next target is offered, or with its note. */
 export async function openDetails(page: Page, part: keyof typeof detailsRows = 'place'): Promise<void> {
-  await page.getByRole('button', { name: detailsRows[part] }).click()
-  // one that was closed just before still fades out
+  const name = detailsRows[part]
+  await page.getByRole('button', { name: new RegExp(`^${name} `) }).click()
+  // by its name: one that was closed just before still fades out, and may be the only one yet
+  await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(1)
-  await expect(page.getByRole('dialog')).toBeVisible()
   await readQuestion(page)
 }
 
@@ -278,7 +280,7 @@ export async function pick(
     const [part, name] = Array.isArray(at) ? [list.getByRole('group', { name: at[0] }), at[1]] : [list, at]
     await part.getByRole('checkbox', { name }).check()
   }
-  const sheet = page.getByRole('dialog')
+  const sheet = page.getByRole('dialog', { name: 'Add to compare' })
   if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Compare', exact: true }).click()
   await expect(sheet).toBeHidden()
 }
