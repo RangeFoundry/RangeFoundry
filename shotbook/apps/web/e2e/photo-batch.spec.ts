@@ -1,0 +1,156 @@
+/** Several photos chosen together: searched ahead, reached by their small pictures, and asked about once. */
+import { expect, type Page, test } from '@playwright/test'
+import type { Session } from '@rangefoundry/session-model'
+import { goTo, readQuestion, saveFile, start } from './app.ts'
+import { addMarked, choose, expectAxe, leaving, marks, searched } from './photo-screen.ts'
+import { takenPhoto } from './photos.ts'
+
+const taken = (n: number) => takenPhoto(`${n}.jpg`, `2025:08:03 1${n}:00:00`)
+const at = (page: Page, n: number) => page.getByRole('heading', { name: `Photo ${n} of 3`, level: 1 })
+const strip = (page: Page) => page.getByRole('navigation', { name: 'Photos' }).getByRole('button')
+const states = (page: Page) => strip(page).locator('.mantine-Text-root').allTextContents()
+const saved = async (page: Page): Promise<Session[]> => JSON.parse(await saveFile(page)).sessions
+
+/** Notes what the page asks its photo workers for. */
+const noteRequests = (page: Page) =>
+  page.addInitScript(() => {
+    const asked: string[] = []
+    Object.assign(window, { asked })
+    const Real = Worker
+    window.Worker = class extends Real {
+      override postMessage(data: { request: object }) {
+        asked.push(...Object.keys(data.request))
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage has no target origin
+        super.postMessage(data)
+      }
+    }
+  })
+const searches = (page: Page) =>
+  page.evaluate((): number => Reflect.get(window, 'asked').filter((what: string) => what === 'detect').length)
+
+test('the other photos are searched while the first is checked, and open without another search', async ({ page }) => {
+  test.slow()
+  await noteRequests(page)
+  await start(page)
+  await choose(page, [await taken(0), await taken(1), await taken(2)], true)
+  await searched(page)
+  // not before the user has said what holds for all of them
+  expect(await searches(page)).toBe(1)
+  await readQuestion(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await expect.poll(() => searches(page), { timeout: 60_000 }).toBe(3)
+  await expect.poll(() => states(page), { timeout: 60_000 }).toEqual(['To check', 'To check', 'To check'])
+  // nothing of them is kept but what was found
+  expect(page.workers()).toHaveLength(1)
+  for (const n of [2, 3]) {
+    await addMarked(page)
+    await expect(at(page, n)).toBeVisible()
+    await searched(page)
+    await expect(marks(page)).toHaveCount(6)
+  }
+  expect(await searches(page)).toBe(3)
+})
+
+test('with a data saver on no photo is searched ahead', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
+  await noteRequests(page)
+  await start(page)
+  await choose(page, [await taken(0), await taken(1)])
+  await searched(page)
+  await page.waitForTimeout(1000)
+  expect(await searches(page)).toBe(1)
+})
+
+test('a small picture leads to its photo, a saved one to its group, and the way back asks for those not checked', async ({
+  page,
+}, info) => {
+  test.slow()
+  await start(page)
+  // chosen in another order than they were taken
+  await choose(page, [await taken(2), await taken(0), await taken(1)])
+  await searched(page)
+  await expectAxe(page, 'batch')
+  await strip(page).nth(2).press('Enter')
+  await expect(at(page, 3)).toBeVisible()
+  await expect(page.getByRole('heading', { name: /3 Aug, 12:00/, level: 1 })).toBeVisible()
+  await expect(strip(page).nth(2)).toHaveAttribute('aria-current', 'true')
+  await expect(strip(page).nth(2)).toBeInViewport({ ratio: 1 })
+  await searched(page)
+  await addMarked(page)
+  // on from the last one with the first, which was left unchecked
+  await expect(at(page, 1)).toBeVisible()
+  await searched(page)
+  await page.getByRole('button', { name: 'Skip photo' }).click()
+  await expect(at(page, 2)).toBeVisible()
+  await searched(page)
+  await expect.poll(() => states(page)).toEqual(['Skipped', 'To check', 'Saved'])
+  // corrected marks are asked about, and who stays is still there
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await marks(page).first().click()
+  await strip(page).nth(0).click()
+  await readQuestion(page)
+  await leaving(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(at(page, 2)).toBeVisible()
+  await strip(page).nth(2).click()
+  await readQuestion(page)
+  await leaving(page).getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByRole('heading', { name: '3 August 2025 Group 1', level: 1 })).toBeVisible()
+  await expectAxe(page, 'saved one of a batch')
+  await page.screenshot({ path: info.outputPath('saved.png') })
+  await page.goBack()
+  const question = page.getByRole('dialog', { name: 'Leave the photos?' })
+  await expect(question).toContainText('1 more photo is not checked yet.')
+  await readQuestion(page)
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  await strip(page).nth(1).click()
+  await expect(at(page, 2)).toBeVisible()
+  await searched(page)
+  await addMarked(page)
+  await expect(page.getByRole('heading', { name: '3 August 2025 Group 2', level: 1 })).toBeVisible()
+  // nothing is left to check, but the skipped one can still be reached
+  await strip(page).first().click()
+  await expect(at(page, 1)).toBeVisible()
+  await searched(page)
+  await addMarked(page)
+  await expect(page.getByRole('navigation', { name: 'Photos' })).toHaveCount(0)
+  await goTo(page, 'Sessions')
+  expect((await saved(page)).map((s) => s.groups.length)).toEqual([3])
+})
+
+test('discipline, cartridge and distance are asked once and hold for all photos', async ({ page }) => {
+  test.slow()
+  await start(page)
+  await choose(page, [await taken(0), await taken(1), await taken(2)], true)
+  const sheet = page.getByRole('dialog', { name: 'For all photos' })
+  const distance = async (typed: string) => {
+    await readQuestion(page)
+    await page.getByRole('dialog', { name: 'Distance' }).getByRole('textbox').fill(typed)
+    await page.keyboard.press('Enter')
+  }
+  await readQuestion(page)
+  await expectAxe(page, 'for all photos')
+  await sheet.getByRole('button', { name: /^Cartridge/ }).click()
+  await readQuestion(page)
+  await page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox').fill('22 long rifle')
+  await page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox').press('Enter')
+  await sheet.getByRole('button', { name: /^Distance/ }).click()
+  await distance('50')
+  await expect(sheet.getByRole('button', { name: /^Distance/ })).toContainText('50 m')
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await searched(page)
+  // it was said for all: no question that something set for this photo is lost
+  await page.getByRole('button', { name: 'Skip photo' }).click()
+  for (const n of [2, 3]) {
+    await expect(at(page, n)).toBeVisible()
+    await searched(page)
+    await addMarked(page)
+  }
+  await expect(page.getByRole('heading', { name: '3 August 2025 Group 2', level: 1 })).toBeVisible()
+  await goTo(page, 'Sessions')
+  const [session] = await saved(page)
+  expect(session?.groups.map((g) => [g.cartridgeId, g.distance])).toEqual([
+    ['22-long-rifle', 50],
+    ['22-long-rifle', 50],
+  ])
+})

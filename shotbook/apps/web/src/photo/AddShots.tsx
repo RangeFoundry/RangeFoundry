@@ -212,6 +212,8 @@ export interface Saving {
   n: number
   /** There are some, and nothing is under way. */
   ready: boolean
+  /** They are on their way to the group. */
+  adding: boolean
   /** The words of the button that saves them. */
   action: string
   /** What that replaces, where the group has shots or a photo. */
@@ -277,6 +279,7 @@ export function useSaving(props: {
     n,
     action: t(old > 0 ? 'photo.replaceWith' : 'photo.addShots', { n }),
     warning,
+    adding,
     ready: now !== undefined && n > 0 && p.busy === undefined && !adding,
     ask: () => {
       if (differs || p.isGuess || same) setAsking(true)

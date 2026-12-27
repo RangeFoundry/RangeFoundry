@@ -58,20 +58,20 @@ interface GroupMenuProps {
   picture: ReactElement | undefined
   /** None while a photo is open, or where nothing prints. */
   print: Action | undefined
-  /** It is in no file yet: there is nothing to delete. */
-  isUnsaved: boolean
+  /** It is in no file yet, and there is nothing to delete; or photos chosen with it are still to check, and the way out would lose them. */
+  stays: boolean
 }
 
 /** What the menu opens. */
 type Asked = 'picture' | 'rename' | 'session' | 'delete'
 
 function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Action[] {
-  const { session, onRemovePhoto, picture, print, isUnsaved } = props
+  const { session, onRemovePhoto, picture, print, stays } = props
   const t = useText()
   const addGroup = useAddGroup(session)
   const navigate = useNavigate()
   return [
-    ...(isUnsaved
+    ...(stays
       ? []
       : [
           {
@@ -109,7 +109,7 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
           },
         ]
       : []),
-    ...(isUnsaved
+    ...(stays
       ? []
       : [
           { label: t('session.addGroup'), icon: <Icon d="M12 5v14M5 12h14" size={20} />, run: addGroup },

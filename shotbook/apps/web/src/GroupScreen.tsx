@@ -26,6 +26,9 @@ import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Fragment, type ReactElement, useEffect, useEffectEvent, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { BatchNav } from './BatchNav.tsx'
+import { BatchSetup } from './BatchSetup.tsx'
+import { notePhoto, openBeside, placeIn, useNextPhoto } from './batch.ts'
 import { useBook } from './book.tsx'
 import { CheckScale } from './CheckScale.tsx'
 import { useDisciplines, useTargetFaces } from './catalog.ts'
@@ -62,14 +65,15 @@ import { faceOf, LookSwitches, Overlaid, ShowOnTarget, TargetPanel, toolKeys, us
 import { UndoNotice } from './UndoNotice.tsx'
 import { type Change, useUndo } from './undo.tsx'
 import {
+  batchNow,
   groupOf,
   type Start,
   sessionsOn,
+  setBatch,
   setUnsaved,
   type Unsaved,
-  unsavedIn,
   unsavedNow,
-  useOpenUnsaved,
+  useBatch,
 } from './unsaved.ts'
 import { Velocities } from './Velocities.tsx'
 
@@ -251,23 +255,6 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
   }
 }
 
-/** Opens the photo to check after that of the group `own`: in the session that went into where it is of the same day. */
-function useNextPhoto(): (own: Unsaved, replace: boolean) => void {
-  const t = useText()
-  const { file } = useBook()
-  const openUnsaved = useOpenUnsaved()
-  const disciplines = useDisciplines()
-  return ({ from, session, day, rest: [next, ...rest], of }, replace) => {
-    if (!next) return
-    const into = from ?? (next.day === day ? session.id : undefined)
-    const to = { ...next, from, rest, of, into, disciplines }
-    openUnsaved(
-      unsavedIn(file, next.start, (n) => t('group.defaultName', { n }), to),
-      { replace, ignoreBlocker: true },
-    )
-  }
-}
-
 /** The tool that is on; an empty group has Add. */
 function useTool(group: Group) {
   const [tool, setTool] = useState<EditMode>()
@@ -372,7 +359,11 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
     const n = added.shots.length
     if (own) {
       const saved = open.saveOwn(after)
-      if (saved) kept.keep(saved, added)
+      if (saved) {
+        kept.keep(saved, added)
+        notePhoto(own.at, { saved: { sessionId: session.id, groupId: saved.id } })
+      }
+      if (ends) setBatch(undefined)
       undo.say({ text: t('entry.photoAdded', { n }) })
     } else
       change((stored) => inGroup(again?.edit(stored) ?? stored, group.id, after), {
@@ -407,10 +398,17 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
     const now = unsavedNow()
     if (now?.groupId !== group.id || !photo) return
     const { day } = photo
+    notePhoto(now.at, { taken: undefined, ...photo })
     const changed = { ...now, taken: undefined, ...photo }
     const stays = now.from !== undefined || now.day === day || now.session.date !== now.day
     if (stays) setUnsaved(changed)
     else open.moveTo(changed, sessionsOn(file, day)[0] ?? newSession(newId(), day)).flip()
+  }
+  const onSkip = () => {
+    if (own?.at === undefined) return
+    // one left for another that the user wants is still to check
+    if (batchNow()?.next === undefined) notePhoto(own.at, { isSkipped: true })
+    next({ session, day: own.day, at: own.at }, true)
   }
   return open.start === undefined ? null : (
     <PhotoEntry
@@ -441,7 +439,7 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
       }
       onConfirm={onConfirm}
       onOther={(...photo) => void onOther(...photo)}
-      onSkip={() => own && next(own, true)}
+      onSkip={onSkip}
       onClose={() => {
         undo.cameBack()
         s.endAgain()
@@ -519,6 +517,7 @@ function SessionRow(props: {
     <SimpleGrid cols={hasDiscipline ? 2 : 1} spacing={4} verticalSpacing={0}>
       <SessionPicker own={own} onPick={(picked) => move(own, picked)} />
       {hasDiscipline && <SessionDiscipline {...{ session, group, ...ofDiscipline, offered, change: changeSetup }} />}
+      {own.at !== undefined && <BatchSetup session={session} {...ofDiscipline} />}
     </SimpleGrid>
   )
 }
@@ -558,7 +557,7 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
 }
 
 /** The target, and under it the ways to more photos; the list of the shots goes with it. */
-function useTargetParts(s: ScreenState, notice: ReactElement) {
+function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) {
   const { session, group, open, undo, edit, kept, tool, setTool, look, overlays, result } = s
   const { low } = useGroupLayout()
   const picking = usePicked(group.shots)
@@ -576,22 +575,39 @@ function useTargetParts(s: ScreenState, notice: ReactElement) {
           onOpenShot={picking.pick}
         />
         {notice}
-        <MorePhotos
-          isEmpty={group.shots.length === 0}
-          replaces={<Replaces group={group} hasPhoto={kept.photo !== undefined} />}
-          onNew={(start) => {
-            // what the photo before did is said no longer
-            undo.say(undefined)
-            // nor brought again under this one
-            undo.movedOn()
-            open.setStart(start)
-          }}
-          onNext={startNext}
-        />
+        {/* those chosen already come first */}
+        {!hasMore && (
+          <MorePhotos
+            isEmpty={group.shots.length === 0}
+            replaces={<Replaces group={group} hasPhoto={kept.photo !== undefined} />}
+            onNew={(start) => {
+              // what the photo before did is said no longer
+              undo.say(undefined)
+              // nor brought again under this one
+              undo.movedOn()
+              open.setStart(start)
+            }}
+            onNext={startNext}
+          />
+        )}
       </div>
     ),
     list: <ShotList {...ofShots} picking={picking} />,
   }
+}
+
+/** The photos chosen with that of the group, until all of them are saved; `n` of them are still to check besides this one. */
+function useBatchNav({ session, group, own, next }: ScreenState): { photos: ReactElement | undefined; n: number } {
+  const batch = useBatch()
+  const at = placeIn(batch, own, group.id)
+  if (!batch || at === undefined || batch.photos.every((p) => p.saved)) return { photos: undefined, n: 0 }
+  const n = openBeside(batch, at).length
+  const onGo = (to: number) => {
+    setBatch({ ...batch, next: to })
+    // an open photo may ask first
+    if (!own) next({ session, day: batch.photos[at]?.day ?? session.date, at }, true)
+  }
+  return { photos: <BatchNav {...{ batch, at, onGo }} asks={own ? 0 : n} />, n }
 }
 
 /** What to show of the target, once there is something on it. */
@@ -616,13 +632,16 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
   const { side } = useGroupLayout()
   const [{ offer, saved }, setThen] = useState<Then>({})
-  const goOn = useEffectEvent((from: Unsaved) => s.next(from, false))
+  const goOn = useEffectEvent(({ session: into, day, at }: Unsaved) => {
+    if (at !== undefined) s.next({ session: into, day, at }, false)
+  })
   // after the group is in the file and its photo is shared or not
   useEffect(() => {
     if (saved && !offer) goOn(saved)
   }, [saved, offer])
   const notice = <UndoNotice inPage undo={{ notice: undo.notice, undo: undo.undoNotice }} />
-  const { target, list } = useTargetParts(s, notice)
+  const { photos, n: toCheck } = useBatchNav(s)
+  const { target, list } = useTargetParts(s, notice, toCheck > 0)
   const { isOpen } = open
   const switches = switchesOf(s)
   const { stats, score, countsTenths: tenths, open: openPoints } = result
@@ -645,7 +664,8 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   return (
     <>
       <GroupHead
-        {...{ session, group, change, edit, undo, own, isOpen }}
+        {...{ session, group, change, edit, undo, own, isOpen, photos }}
+        hasMore={toCheck > 0}
         onRemovePhoto={kept.photo && !isOpen ? kept.remove : undefined}
         picture={pictureOf(s)}
         print={print.action}

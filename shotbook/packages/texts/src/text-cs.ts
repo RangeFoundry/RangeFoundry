@@ -1285,4 +1285,12 @@ export const cs: Texts = {
   'setup.goWithBut': 'Patří ke všem terčům kromě {names}: {n}',
   'setup.from.targets': 'Patří ke všem terčům, zatím nepotvrzeno',
   'setup.from.targetsBut': 'Patří ke všem terčům kromě: {names}, zatím nepotvrzeno',
+  'photo.batch.nav': 'Fotky',
+  'photo.batch.searching': 'Hledá se',
+  'photo.batch.toCheck': 'Ke kontrole',
+  'photo.batch.saved': 'Uloženo',
+  'photo.batch.skipped': 'Přeskočeno',
+  'photo.batch.all': 'Pro všechny fotky',
+  'photo.batch.all.text': 'Řekni jednou, co platí pro všechny tyto fotky. Už uložené zůstanou, jak jsou.',
+  'photo.batch.stop': 'Opustit fotky?',
 }

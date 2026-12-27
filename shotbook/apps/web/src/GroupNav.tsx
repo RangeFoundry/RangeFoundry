@@ -5,24 +5,19 @@ import { forSizes, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
 import type { Session } from '@rangefoundry/session-model'
 import { sessionStats } from '@rangefoundry/session-stats'
 import { useRouter } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useRef } from 'react'
+import { type ReactElement, type RefObject, useEffect, useRef } from 'react'
 import { useTargetFaces } from './catalog.ts'
 import { useSettings } from './settings.tsx'
 import { AnchorLink } from './ui.tsx'
 
-/** Nothing for a single group; `groupId` is the one on the screen, none for the screen of all. */
-export function GroupNav({ session, groupId }: { session: Session; groupId?: string }): ReactElement | null {
-  const t = useText()
-  const { display } = useSettings()
-  const faces = useTargetFaces()
+/** A list that scrolls, with the entry of `id`, the one on the screen, in view: also as the last of many, whatever way led to it. */
+export function useCurrentInView(id: string | undefined): RefObject<HTMLUListElement | null> {
   const list = useRef<HTMLUListElement>(null)
-  const { id: sessionId, groups } = session
   const router = useRouter()
-  // the group on the screen is in view, also as the last of many, whatever way led to it
   useEffect(() => {
     const show = () => {
       const strip = list.current
-      const now = groupId && strip?.querySelector<HTMLElement>('[aria-current]')
+      const now = id && strip?.querySelector<HTMLElement>('[aria-current]')
       if (!strip || !now) return
       strip.scrollLeft = now.offsetLeft - (strip.clientWidth - now.offsetWidth) / 2
       strip.scrollTop = now.offsetTop - (strip.clientHeight - now.offsetHeight) / 2
@@ -30,7 +25,17 @@ export function GroupNav({ session, groupId }: { session: Session; groupId?: str
     show()
     // the router sets the strip back to where it was when this address was left
     return router.subscribe('onRendered', show)
-  }, [groupId, router])
+  }, [id, router])
+  return list
+}
+
+/** Nothing for a single group; `groupId` is the one on the screen, none for the screen of all. */
+export function GroupNav({ session, groupId }: { session: Session; groupId?: string }): ReactElement | null {
+  const t = useText()
+  const { display } = useSettings()
+  const faces = useTargetFaces()
+  const list = useCurrentInView(groupId)
+  const { id: sessionId, groups } = session
   if (groups.length < 2) return null
   const stats = sessionStats(session, undefined, faces).groups
   return (

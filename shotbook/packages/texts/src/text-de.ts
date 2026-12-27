@@ -1234,4 +1234,12 @@ export const de: Texts = {
   'setup.goWithBut': 'Passen zu allen Scheiben außer {names}: {n}',
   'setup.from.targets': 'Passt zu allen Scheiben, noch nicht bestätigt',
   'setup.from.targetsBut': 'Passt zu allen Scheiben außer {names}, noch nicht bestätigt',
+  'photo.batch.nav': 'Fotos',
+  'photo.batch.searching': 'Wird gesucht',
+  'photo.batch.toCheck': 'Zu prüfen',
+  'photo.batch.saved': 'Gespeichert',
+  'photo.batch.skipped': 'Übersprungen',
+  'photo.batch.all': 'Für alle Fotos',
+  'photo.batch.all.text': 'Sag einmal, was für alle diese Fotos gilt. Schon gespeicherte bleiben, wie sie sind.',
+  'photo.batch.stop': 'Die Fotos verlassen?',
 }

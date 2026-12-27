@@ -12,19 +12,20 @@ import { useSettings } from './settings.tsx'
 import { toolKeys } from './TargetPanel.tsx'
 import { AnchorLink, PageHead } from './ui.tsx'
 import type { Change, Undo } from './undo.tsx'
-import type { Unsaved } from './unsaved.ts'
+import { type Unsaved, useBatch } from './unsaved.ts'
 
 /** Which of several photos this is, and when it was taken, else the name of its file: who stops knows where. */
-function WhichPhoto({ own: { of, rest, taken, start } }: { own: Unsaved }): ReactElement {
+function WhichPhoto({ own: { at = 0, taken, start } }: { own: Unsaved }): ReactElement {
   const t = useText()
   const { language } = useSettings().display
-  const at = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' } as const
+  const all = useBatch()?.photos.length ?? 0
+  const time = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' } as const
   const name = start instanceof File ? start.name : ''
   return (
     <span className="which-photo">
-      <span>{t('photo.batch', { n: of - rest.length, all: of })} ·&nbsp;</span>
+      <span>{t('photo.batch', { n: at + 1, all })} ·&nbsp;</span>
       {taken ? (
-        <span>{new Date(`${taken}Z`).toLocaleString(localeOf(language), at)}</span>
+        <span>{new Date(`${taken}Z`).toLocaleString(localeOf(language), time)}</span>
       ) : (
         <span className="file-name">
           <bdi>{name}</bdi>
@@ -44,6 +45,15 @@ function GroupTitle(props: {
 }): ReactElement {
   const { title, name, hasStrip, isUnsaved, own } = props
   const t = useText()
+  // no room for the name too: it is what tells the photos apart
+  const which = own?.at !== undefined && (
+    <>
+      <VisuallyHidden component="span">
+        {name} · {t('group.notSaved')}
+      </VisuallyHidden>{' '}
+      <WhichPhoto own={own} />
+    </>
+  )
   return (
     <Title
       order={1}
@@ -52,20 +62,10 @@ function GroupTitle(props: {
       className={hasStrip ? 'group-title-line' : 'group-title'}
       miw={0}
     >
-      <span>{title}</span>{' '}
-      {hasStrip ? (
-        <VisuallyHidden component="span">{name}</VisuallyHidden>
-      ) : (
+      <span>{title}</span> {hasStrip && (which || <VisuallyHidden component="span">{name}</VisuallyHidden>)}
+      {!hasStrip && (
         <span>
-          {own && own.of > 1 ? (
-            // no room for both: it is what tells the photos apart
-            <>
-              <VisuallyHidden component="span">
-                {name} · {t('group.notSaved')}
-              </VisuallyHidden>{' '}
-              <WhichPhoto own={own} />
-            </>
-          ) : (
+          {which || (
             <>
               {name}
               {isUnsaved && <span className="not-saved"> · {t('group.notSaved')}</span>}
@@ -77,7 +77,7 @@ function GroupTitle(props: {
   )
 }
 
-export function GroupHead(props: {
+interface HeadProps {
   session: Session
   group: ShotGroup
   change: Change<Session>
@@ -90,9 +90,22 @@ export function GroupHead(props: {
   own: Unsaved | undefined
   /** The marks of a photo are to save. */
   isOpen: boolean
+  /** The photos chosen with its own, in place of the groups. */
+  photos: ReactElement | undefined
+  /** Some of them are still to check. */
+  hasMore: boolean
   /** What the target shows, where that fits beside the title. */
   look: ReactNode
-}): ReactElement {
+}
+
+/** What leads to the other photos chosen, or on a phone to the other groups: it stands beside the buttons, so the target loses no room to it. An open photo waits to be saved before another group is shown. */
+function stripOf({ session, group, photos, own, isOpen }: HeadProps, side: boolean): ReactElement | undefined {
+  if (photos) return photos
+  if (side || isOpen || own || session.groups.length < 2) return undefined
+  return <GroupNav session={session} groupId={group.id} />
+}
+
+export function GroupHead(props: HeadProps): ReactElement {
   const { session, group, change, edit, undo, onRemovePhoto, picture, print, own, isOpen, look } = props
   const t = useText()
   const { display } = useSettings()
@@ -105,9 +118,9 @@ export function GroupHead(props: {
       {low ? '‹' : from}
     </AnchorLink>
   )
-  // on a phone the strip stands beside the buttons, so the target loses no room to it; an open photo waits to be saved before another group is shown
+  const strip = stripOf(props, side)
   const isUnsaved = isOpen || own !== undefined
-  const hasStrip = !side && !isUnsaved && session.groups.length > 1
+  const hasStrip = !side && strip !== undefined
   const { gap, flex } = hasStrip
     ? { gap: '0 var(--mantine-spacing-xs)', flex: '1 1 100%' }
     : { gap: 'sm', flex: '1 1 8rem' }
@@ -119,12 +132,12 @@ export function GroupHead(props: {
       heading={
         // the buttons stay beside a long name; large text on a small phone puts them below it
         <Group gap={gap} justify="space-between" flex={1} miw={0}>
-          <Group gap="xs" wrap="nowrap" flex={flex} miw={0}>
+          <Group className="group-title-row" gap="xs" wrap="nowrap" flex={flex} miw={0}>
             {low && <span className="link-line back-sign">{back}</span>}
             {hasStrip && <span className="link-line back-to">‹ {back}</span>}
             <GroupTitle {...{ title, name, hasStrip, isUnsaved, own }} />
           </Group>
-          {hasStrip && <GroupNav session={session} groupId={group.id} />}
+          {strip}
           <Group gap="xs" wrap="nowrap" onKeyDown={toolKeys}>
             {look}
             <Group gap={4} wrap="nowrap">
@@ -134,7 +147,7 @@ export function GroupHead(props: {
                 onRemovePhoto={onRemovePhoto}
                 picture={picture}
                 print={print}
-                isUnsaved={own !== undefined}
+                stays={own !== undefined || props.hasMore}
               />
             </Group>
           </Group>

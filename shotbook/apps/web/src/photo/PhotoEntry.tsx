@@ -9,6 +9,7 @@ import type { Translate } from '@rangefoundry/shotbook-texts'
 import { fallbackHole } from '@rangefoundry/target-recognition'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactElement, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { openBeside, useGroupFor, useOpenBeside } from '../batch.ts'
 import { useBook } from '../book.tsx'
 import { regionOf, useCartridges, useTargetFaces } from '../catalog.ts'
 import { useLeaving } from '../leaving.ts'
@@ -18,12 +19,13 @@ import { useFavourites } from '../SetupBar.tsx'
 import { offersSharing } from '../share/index.ts'
 import { dropSharedPhoto, sharedPhoto } from '../shared-photo.ts'
 import { AnchorLink, Question } from '../ui.tsx'
-import type { Start, Unsaved } from '../unsaved.ts'
+import { batchNow, groupOf, type Start, setBatch, type Unsaved, useBatch } from '../unsaved.ts'
 import { type SavedShots, type SavedSoFar, type Saving, useSaving } from './AddShots.tsx'
 import { CheckPhoto, type CheckPhotoProps } from './CheckPhoto.tsx'
 import { ChoosePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { silentFor } from './detector.ts'
 import { useFacePick } from './Faces.tsx'
+import { savesData } from './files.ts'
 import { sureSize } from './HoleSize.tsx'
 import { loadSaid } from './stated.ts'
 import { bulletOf, type PhotoState, type ShotsOn, usePhoto } from './use-photo.ts'
@@ -40,12 +42,12 @@ export interface PhotoEntryProps {
   /** That is the kept photo of the group, which lies there on the target, to measure its shots again by another face: until they are saved, the group keeps them and its face. */
   again?: Omit<TargetPhoto, 'src'> | undefined
   /** The session and the group are in no file yet; `isChanged` once the user set something for them. */
-  unsaved?: Pick<Unsaved, 'isChanged' | 'rest' | 'of'> | undefined
+  unsaved?: Pick<Unsaved, 'isChanged' | 'at' | 'day'> | undefined
   /** What is suggested for the group. */
   suggested: Setup
   /** Another photo was opened than the first. */
   onOther: OnPhoto
-  /** Goes on to the next of several photos without this one. */
+  /** Goes on to the next of several photos without this one, or to the one the user wants. */
   onSkip: () => void
   /** The group has a photo already, which this one replaces. */
   hasOld?: boolean
@@ -155,6 +157,60 @@ function usePhotoOf(
   return { p, saved: faceChanged && !again ? 'photo.onlyFaceSaved' : 'photo.nothingSaved' }
 }
 
+/** Searches the other photos chosen with this one, one at a time, while the user checks it: not before what holds for all of them is said, nor with a data saver on. */
+function useAhead({ session, unsaved }: Pick<PhotoEntryProps, 'session' | 'unsaved'>, p: PhotoState): void {
+  const { file } = useBook()
+  const { language } = useText()
+  const { favourites } = useFavourites('face')
+  const groupFor = useGroupFor()
+  const batch = useBatch()
+  /** Those that do not open, or were searched without the hole model. */
+  const tried = useRef(new WeakSet<File>())
+  const [at, day] = [unsaved?.at, unsaved?.day]
+  const shown = p.scale?.face?.id
+  const searchAll = useEffectEvent(async (setup: Setup | undefined, goesOn: () => boolean) => {
+    if (!batch || !setup || at === undefined || day === undefined) return
+    for (const i of openBeside(batch, at)) {
+      if (!goesOn()) return
+      const own = groupFor({ ...batch, setup }, i, { session, day, at })
+      const group = own && groupOf(own)
+      if (!group || !(own.start instanceof File) || tried.current.has(own.start)) continue
+      // as it will be once this one is saved
+      const last = own.session.date === session.date ? (session.groups.at(-1)?.faceId ?? shown) : undefined
+      const load = () =>
+        loadSaid({
+          group,
+          own: file.faces,
+          before: last ?? targetBefore(own.session, group)?.faceId,
+          favourites,
+          chosen: false,
+          region: regionOf(language),
+        })
+      try {
+        // one after the other: each is in memory while it is searched
+        await p.searchAhead(own.start, load, group)
+      } catch (e) {
+        // it is told of when the photo opens
+        console.error(e)
+        tried.current.add(own.start)
+      }
+    }
+  })
+  // once the open one is searched, or did not open
+  const isDone = p.busy === undefined && (p.photo !== undefined || p.error !== undefined)
+  const isFree = batch?.isAsked === true && isDone && !savesData()
+  /** The searches one after the other, also where they begin anew. */
+  const last = useRef(Promise.resolve())
+  const said = batch?.setup
+  useEffect(() => {
+    let goesOn = isFree
+    if (isFree) last.current = last.current.then(() => searchAll(said, () => goesOn))
+    return () => {
+      goesOn = false
+    }
+  }, [isFree, said])
+}
+
 /** Tells `onSeen` what the photo shows, once its first search has ended. */
 function useSeen(p: PhotoState, onSeen: PhotoEntryProps['onSeen']): void {
   const isSearched = p.found !== undefined || (p.photo !== undefined && p.busy === undefined)
@@ -213,7 +269,7 @@ type ToSave = Omit<Parameters<typeof useSaving>[0], 'p' | 'onAdding' | 'onCancel
   Pick<PhotoEntryProps, 'onConfirm'>
 
 /** Saves the shots, and lets the user leave meanwhile. */
-function useSavingOnTheWay(p: PhotoState, toSave: ToSave) {
+function useSavingOnTheWay(p: PhotoState, toSave: ToSave, onCancel: () => void) {
   const adding = useRef<Promise<void>>(undefined)
   /** Where the user was going when they chose to save. */
   const next = useRef<() => void>(undefined)
@@ -230,6 +286,7 @@ function useSavingOnTheWay(p: PhotoState, toSave: ToSave) {
     onCancel: () => {
       next.current = undefined
       ends.current = false
+      onCancel()
     },
   })
   return {
@@ -254,6 +311,17 @@ function useSavingOnTheWay(p: PhotoState, toSave: ToSave) {
   }
 }
 
+/** Goes to another of several photos once the user wants that; whether to ask before, as with it goes what the user did here. */
+function useWanted(isLoss: boolean, isAdding: boolean, onSkip: () => void): boolean {
+  const isWanted = useBatch()?.next !== undefined && !isAdding
+  const goThere = useEffectEvent(onSkip)
+  const goes = isWanted && !isLoss
+  useEffect(() => {
+    if (goes) goThere()
+  }, [goes])
+  return isWanted && isLoss
+}
+
 /** Leaves the photo, after a question when one is open: save its shots, discard them, or go on with it. Other ways off the screen ask too, and go on once the shots are saved. */
 function useLeave(
   p: PhotoState,
@@ -261,16 +329,25 @@ function useLeave(
   { unsaved: own, onClose, onSkip }: Pick<PhotoEntryProps, 'unsaved' | 'onClose' | 'onSkip'>,
 ): { leave: () => void; keep: () => void; skip: () => void; saving: Saving; question: ReactElement } {
   const t = useText()
-  const { saving: shots, isAdding, wayOut, stays, saveAnd } = useSavingOnTheWay(p, toSave)
-  const [leaving, setLeaving] = useState<'skip' | 'leave'>()
+  const [chosen, setLeaving] = useState<'skip' | 'leave' | 'saves'>()
+  const stayHere = () => {
+    setLeaving(undefined)
+    forgetNext()
+  }
+  const { saving: shots, isAdding, wayOut, stays, saveAnd } = useSavingOnTheWay(p, toSave, stayHere)
+  const isLoss = p.corrected || own?.isChanged === true
+  const asks = useWanted(isLoss, shots.adding, onSkip)
+  // the save may have a question of its own
+  const leaving = chosen === 'saves' ? undefined : (chosen ?? (asks ? 'skip' : undefined))
   const hasPhoto = p.photo !== undefined || p.busy === 'opening'
   // else the photo did not open: nothing is left to ask about
-  const open = hasPhoto || own?.isChanged === true || (own?.rest.length ?? 0) > 0
-  if (leaving && !open) setLeaving(undefined)
+  const n = useOpenBeside(own)
+  const open = hasPhoto || own?.isChanged === true || n > 0
+  if (chosen && !open) setLeaving(undefined)
   const { leave: goOn, waits, stay } = useLeaving(open, () => open, wayOut)
   const close = () => {
     stay()
-    setLeaving(undefined)
+    stayHere()
   }
   return {
     leave: () => (open ? setLeaving('leave') : onClose()),
@@ -279,7 +356,7 @@ function useLeave(
     skip: () => {
       // its shots are on their way
       if (isAdding()) return
-      if (p.corrected || own?.isChanged) setLeaving('skip')
+      if (isLoss) setLeaving('skip')
       else onSkip()
     },
     saving: shots,
@@ -287,16 +364,19 @@ function useLeave(
       <>
         <LeaveQuestion
           opened={leaving !== undefined || goOn !== undefined}
-          rest={leaving !== 'skip' && restText(own, t)}
+          rest={leaving !== 'skip' && restText(n, t)}
           n={shots.ready ? shots.n : 0}
           {...{ action: shots.action, warning: shots.warning, own }}
           corrected={p.corrected}
           onSave={() => {
-            close()
+            stay()
+            setLeaving('saves')
             saveAnd(goOn, leaving !== 'skip')
           }}
           onDiscard={() => {
             const go = goOn ?? (leaving === 'skip' ? onSkip : onClose)
+            // the user was told that the photos to come are not kept
+            if (go !== onSkip) setBatch(undefined)
             go()
             close()
           }}
@@ -393,9 +473,14 @@ function LeaveQuestion(props: {
   )
 }
 
-/** What becomes of the photos to check after this one; nothing without any. */
-const restText = (own: PhotoEntryProps['unsaved'], t: Translate): string | undefined =>
-  own && own.rest.length > 0 ? t('photo.batch.rest', { n: own.rest.length }) : undefined
+/** What becomes of the `n` photos to check besides this one; nothing without any. */
+const restText = (n: number, t: Translate): string | undefined => (n > 0 ? t('photo.batch.rest', { n }) : undefined)
+
+/** The user stays with this photo. */
+function forgetNext(): void {
+  const batch = batchNow()
+  if (batch?.next !== undefined) setBatch({ ...batch, next: undefined })
+}
 
 export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   const { session, group, suggested, hasOld, start, again, unsaved, onOther, onSeen, onStep, onFace, onConfirm } = props
@@ -417,11 +502,12 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     void p.open(file)
   }
   useSeen(p, onSeen)
+  useAhead(props, p)
   const { pick: pickFace, question: faceQuestion } = useFacePick(group.shots.length > 0 && !again, onFace)
   const [offered, setOffered] = useState(false)
   const toSave = { session, group, suggested, hasOld, offered, onConfirm, onPickFace: pickFace }
   const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props)
-  const rest = restText(unsaved, t)
+  const rest = restText(useOpenBeside(unsaved), t)
   const onSkip = rest ? skip : undefined
   const faces = useTargetFaces()
   const face = group.faceId === undefined || !faces ? undefined : findById(faces, group.faceId)

@@ -1,0 +1,73 @@
+/** The one question for several photos chosen together: the discipline, the cartridge and the distance of them all. */
+import { Button, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Sheet, useText, ValueButton } from '@rangefoundry/range-ui'
+import {
+  offered,
+  type Session,
+  type Setup,
+  type SetupKey,
+  withNextSetup,
+  withSetup,
+  withSetupAt,
+} from '@rangefoundry/session-model'
+import { addEnglish, enBatch } from '@rangefoundry/shotbook-texts'
+import { type ReactElement, useState } from 'react'
+import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
+import { useSetupText } from './setup-text.ts'
+import type { Suggested } from './suggestions.ts'
+import type { Change } from './undo.tsx'
+import { batchNow, setBatch, setUnsaved, unsavedNow, useBatch } from './unsaved.ts'
+
+addEnglish(enBatch)
+
+/** What the user says once; the face is the one each photo shows. */
+const keys = ['disciplineId', 'cartridgeId', 'distance'] as const satisfies readonly SetupKey[]
+
+/** Sets `said` for all photos not saved yet: on the open one now, on the others when they open. No step of Undo, which would take it back on one alone. */
+function sayForAll(said: Setup): void {
+  const [batch, own] = [batchNow(), unsavedNow()]
+  if (!batch || !own) return
+  setBatch({ ...batch, setup: said })
+  const { session, groupId } = own
+  const changed = keys.filter((key) => said[key] !== batch.setup[key])
+  const values = Object.fromEntries(changed.map((key) => [key, said[key]]))
+  setUnsaved({ ...own, session: withNextSetup(session, withSetupAt(session, groupId, values)) })
+}
+
+/** What holds for all photos in one row; its sheet opens by itself once. `suggested` is what the open photo and the sessions say. */
+export function BatchSetup({ session, suggested, from }: { session: Session } & Suggested): ReactElement | null {
+  const t = useText()
+  const textOf = useSetupText()
+  const batch = useBatch()
+  const [open, setOpen] = useState(batch?.isAsked === false)
+  if (!batch) return null
+  const { setup } = batch
+  // as a session without targets has it
+  const all: Session = { id: session.id, date: session.date, groups: [], ...setup }
+  const change: Change<Session> = (edit) => {
+    const { disciplineId, cartridgeId, distance } = edit(all)
+    sayForAll(withSetup({}, { disciplineId, cartridgeId, distance }))
+  }
+  const isSaid = ['faceId' as const, ...keys.filter((key) => setup[key] !== undefined)]
+  const parts = { session: all, suggested: offered(suggested, { leftOpen: isSaid }), from, change }
+  const close = () => {
+    setOpen(false)
+    setBatch({ ...batch, isAsked: true })
+  }
+  return (
+    <>
+      <ValueButton label={t('photo.batch.all')} value={textOf(setup) || undefined} onClick={() => setOpen(true)} />
+      <Sheet title={t('photo.batch.all')} opened={open} onClose={close}>
+        <Stack gap="sm">
+          <Text size="sm">{t('photo.batch.all.text')}</Text>
+          <SimpleGrid cols={1} spacing={4}>
+            <SessionDiscipline {...parts} />
+            <SessionDistance {...parts} />
+            <SetupBar {...parts} column />
+          </SimpleGrid>
+          <Button onClick={close}>{t('done')}</Button>
+        </Stack>
+      </Sheet>
+    </>
+  )
+}

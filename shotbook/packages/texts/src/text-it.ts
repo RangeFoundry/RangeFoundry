@@ -1211,4 +1211,12 @@ export const it: Texts = {
   'setup.goWithBut': 'Vanno con tutti i bersagli tranne {names}: {n}',
   'setup.from.targets': 'Va con tutti i bersagli, non ancora confermato',
   'setup.from.targetsBut': 'Va con tutti i bersagli tranne {names}, non ancora confermato',
+  'photo.batch.nav': 'Foto',
+  'photo.batch.searching': 'Ricerca',
+  'photo.batch.toCheck': 'Da controllare',
+  'photo.batch.saved': 'Salvata',
+  'photo.batch.skipped': 'Saltata',
+  'photo.batch.all': 'Per tutte le foto',
+  'photo.batch.all.text': 'Indica una volta ciò che vale per tutte queste foto. Quelle già salvate restano come sono.',
+  'photo.batch.stop': 'Lasciare le foto?',
 }

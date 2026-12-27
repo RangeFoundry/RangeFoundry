@@ -200,3 +200,22 @@ export async function expectAxe(page: Page, name: string): Promise<void> {
     await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
   ).toBeLessThanOrEqual(0)
 }
+
+/** Closes the one question for several photos, in any language, without an answer. */
+export async function closeForAll(page: Page): Promise<void> {
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toBeVisible()
+  await readQuestion(page)
+  await sheet.locator('.mantine-Button-root').last().click()
+  await expect(sheet).toBeHidden()
+}
+
+/** Chooses several photos at once, and leaves the question for all of them open with `asked`. */
+export async function choose(page: Page, files: PhotoFile[], asked = false): Promise<void> {
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose photo' }).click()
+  const dialog = await chooser
+  expect(dialog.isMultiple()).toBe(true)
+  await dialog.setFiles(files)
+  if (!asked) await closeForAll(page)
+}

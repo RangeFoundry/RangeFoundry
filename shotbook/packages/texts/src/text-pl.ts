@@ -1310,4 +1310,12 @@ export const pl: Texts = {
   'setup.goWithBut': 'Pasują do wszystkich tarcz oprócz {names}: {n}',
   'setup.from.targets': 'Pasuje do wszystkich tarcz, jeszcze niepotwierdzone',
   'setup.from.targetsBut': 'Pasuje do wszystkich tarcz oprócz: {names}, jeszcze niepotwierdzone',
+  'photo.batch.nav': 'Zdjęcia',
+  'photo.batch.searching': 'Szukanie',
+  'photo.batch.toCheck': 'Do sprawdzenia',
+  'photo.batch.saved': 'Zapisane',
+  'photo.batch.skipped': 'Pominięte',
+  'photo.batch.all': 'Dla wszystkich zdjęć',
+  'photo.batch.all.text': 'Podaj raz, co dotyczy wszystkich tych zdjęć. Już zapisane pozostaną bez zmian.',
+  'photo.batch.stop': 'Opuścić zdjęcia?',
 }

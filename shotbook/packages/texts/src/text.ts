@@ -1,5 +1,6 @@
 import { localeOf } from '@rangefoundry/locale-format'
 import { en } from './text-en.ts'
+import type { enBatch } from './text-en-batch.ts'
 import type { enCartridge } from './text-en-cartridge.ts'
 import type { enCompare } from './text-en-compare.ts'
 import type { enDistance } from './text-en-distance.ts'
@@ -38,6 +39,7 @@ type English = typeof en &
   typeof enCartridge &
   typeof enCompare &
   typeof enDistance &
+  typeof enBatch &
   typeof enTargets &
   typeof enFace &
   typeof enImport &

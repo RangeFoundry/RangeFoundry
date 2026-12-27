@@ -1185,4 +1185,13 @@ export const sv: Texts = {
   'setup.goWithBut': 'Hör till alla tavlor utom {names}: {n}',
   'setup.from.targets': 'Hör till alla tavlor, inte bekräftat än',
   'setup.from.targetsBut': 'Hör till alla tavlor utom {names}, inte bekräftat än',
+  'photo.batch.nav': 'Foton',
+  'photo.batch.searching': 'Söks',
+  'photo.batch.toCheck': 'Att kontrollera',
+  'photo.batch.saved': 'Sparat',
+  'photo.batch.skipped': 'Överhoppat',
+  'photo.batch.all': 'För alla foton',
+  'photo.batch.all.text':
+    'Ange en gång vad som gäller för alla dessa foton. De som redan är sparade förblir som de är.',
+  'photo.batch.stop': 'Lämna fotona?',
 }

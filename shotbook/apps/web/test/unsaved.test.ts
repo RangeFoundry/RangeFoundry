@@ -48,6 +48,19 @@ it('goes to the session of the day of its photo, else to a new one of that day, 
   expect(inFile.sessions.map((s) => s.id)).not.toContain(made.id)
 })
 
+it('sets what holds for several photos, but leaves a session its own discipline', () => {
+  const setup = { cartridgeId: 'c', distance: si<'length'>(50), disciplineId: 'd' }
+  const pistol = session('pistol', { disciplineId: 'p', groups: [group('a', { disciplineId: 'p' })] })
+  const own = unsavedIn(fileOf(pistol), 'camera', name, { setup })
+  expect(groupOf(own)).toMatchObject({ ...setup, disciplineId: 'p' })
+  expect(own.session.groups[0]).toEqual(pistol.groups[0])
+  const fresh = unsavedIn(fileOf(), 'camera', name, { setup })
+  expect(groupOf(fresh)).toMatchObject(setup)
+  // the next target of the session is offered the same
+  expect(fresh.session).toMatchObject(setup)
+  expect(fresh.isChanged).toBe(false)
+})
+
 it('takes the group to another session with what the user set for it, and names it anew unless the user did', () => {
   const own = unsavedIn(fileOf(), 'camera', name)
   const set = (over: Partial<Group>) => {

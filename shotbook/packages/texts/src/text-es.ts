@@ -1212,4 +1212,12 @@ export const es: Texts = {
   'setup.goWithBut': 'Van con todos los blancos menos {names}: {n}',
   'setup.from.targets': 'Va con todos los blancos, aún sin confirmar',
   'setup.from.targetsBut': 'Va con todos los blancos menos {names}, aún sin confirmar',
+  'photo.batch.nav': 'Fotos',
+  'photo.batch.searching': 'Buscando',
+  'photo.batch.toCheck': 'Por revisar',
+  'photo.batch.saved': 'Guardada',
+  'photo.batch.skipped': 'Omitida',
+  'photo.batch.all': 'Para todas las fotos',
+  'photo.batch.all.text': 'Indica una vez lo que vale para todas estas fotos. Las ya guardadas se quedan como están.',
+  'photo.batch.stop': '¿Salir de las fotos?',
 }

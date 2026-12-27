@@ -1220,4 +1220,13 @@ export const fr: Texts = {
   'setup.goWithBut': 'Vont avec toutes les cibles sauf {names} : {n}',
   'setup.from.targets': 'Va avec toutes les cibles, pas encore confirmé',
   'setup.from.targetsBut': 'Va avec toutes les cibles sauf {names}, pas encore confirmé',
+  'photo.batch.nav': 'Photos',
+  'photo.batch.searching': 'Recherche',
+  'photo.batch.toCheck': 'À vérifier',
+  'photo.batch.saved': 'Enregistrée',
+  'photo.batch.skipped': 'Passée',
+  'photo.batch.all': 'Pour toutes les photos',
+  'photo.batch.all.text':
+    'Indiquez une fois ce qui vaut pour toutes ces photos. Celles déjà enregistrées restent telles quelles.',
+  'photo.batch.stop': 'Quitter les photos ?',
 }
