@@ -58,9 +58,9 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   onToggleFavourite?: (id: string) => void
   /** A section above the favourites. */
   top?: ChoiceSection | undefined
-  /** Sections after the favourites, such as recent choices; a record is listed once, in the first section that has it, but for the section of the group chosen. Among equal matches of a search that are as near, their order decides after whole words and the group chosen. */
+  /** Sections after the favourites, such as recent choices; a record is listed once, in the first section that has it, but for the section of the group chosen. Among equal matches of a search their records are as near as the nearest, and their order decides after whole words. */
   first?: readonly ChoiceSection[]
-  /** A row of the `names` of groups to tap: the records of the one chosen stand above the sections in place of the list of all, and count as the nearest in a search. The empty `value` is all. */
+  /** A row of the `names` of groups to tap: the records of the one chosen stand above the sections in place of the list of all, and come first among equal matches of a search. The empty `value` is all. */
   groups?: { label: string; names: readonly string[]; value: string; onChange: (group: string) => void }
   /** What stands above the list. */
   note?: ReactNode
@@ -105,7 +105,7 @@ function sectionsOf(records: readonly Choice[], sections: readonly ChoiceSection
   return [...first, { title: all, note: undefined, choices: [...left.values()] }]
 }
 
-/** What a search finds; equal matches by nearness, those of `group` among the nearest, then whole words, then those of `group`, then in the order of the sections, in a section in that of the `records` where they have groups; `undefined` without a query. */
+/** What a search finds; equal matches of `group` first, then by nearness, those of a section before the last among the nearest, then whole words, then in the order of the sections, in a section in that of the `records` where they have groups; `undefined` without a query. */
 function foundIn(
   sections: ReturnType<typeof sectionsOf>,
   records: readonly Choice[],
@@ -116,9 +116,9 @@ function foundIn(
   const place = new Map(records.map((r, i) => [r.id, r.group === undefined ? 0 : i]))
   const placeOf = ({ id }: Choice) => place.get(id) ?? 0
   const choices = sections.flatMap((s) => s.choices.toSorted((a, b) => placeOf(a) - placeOf(b)))
-  const isChosen = (c: Choice) => c.group === group
-  const groupFirst = choices.toSorted((a, b) => Number(isChosen(b)) - Number(isChosen(a)))
-  return search(groupFirst, query, (c) => (isChosen(c) ? 0 : (c.near ?? 0)))
+  const listed = new Set(sections.slice(0, -1).flatMap((s) => s.choices))
+  const nearOf = (c: Choice) => (listed.has(c) ? 0 : (c.near ?? 0))
+  return search(choices, query, (c) => (c.group === group ? -1 : nearOf(c)))
 }
 
 function ChoiceRow(props: {
