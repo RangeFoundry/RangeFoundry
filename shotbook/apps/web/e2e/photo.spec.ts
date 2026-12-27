@@ -108,7 +108,7 @@ test('marks the holes of a photo; add, move and delete one, confirm, and undo th
   await page.keyboard.press('Alt+Shift+ArrowLeft')
   await expect(own).not.toHaveAttribute('aria-label', before ?? '')
   await tap(page, onPhoto(drawnHoles[0]))
-  await expect(page.getByText(/^Mark \d+: tap the photo to move it\.$/)).toBeVisible()
+  await expect(page.getByText(/^Mark \d+: drag it to move it\.$/)).toBeVisible()
   await expectAxe(page, 'a mark selected')
   await page.getByRole('button', { name: 'Delete mark' }).click()
   await expect(marks(page)).toHaveCount(found)
@@ -204,7 +204,7 @@ test('a 12 MP photo stored on its side is searched upright', async ({ page }) =>
   expect(Number(height) / Number(width)).toBeCloseTo(3 / 4, 2)
   await expectScale(page, rifleScale)
   await tap(page, onPhoto(drawnHoles[0]))
-  await expect(page.getByText(/^Mark \d+: tap the photo to move it\.$/)).toBeVisible()
+  await expect(page.getByText(/^Mark \d+: drag it to move it\.$/)).toBeVisible()
 })
 
 test('a HEIC photo the browser cannot open gets a clear message', async ({ page }) => {
@@ -464,6 +464,9 @@ test('with the shots on the target the search adds marks to check, up to that nu
   await expect(status).toHaveText(`${now} of 40 marked. Tap where the other ${40 - now} are.`)
   await marks(page).first().click({ force: true })
   await expect(status).toHaveText(`${now + 1} of 40 marked. Tap where the other ${39 - now} are.`)
+  await expect(add(page)).toHaveText(`Replace with ${now + 1} shots, ${39 - now} missing`)
+  await giveShots(page, now - 1)
+  await expect(status).toHaveText(`${now + 1} marked, ${now - 1} shots: 2 too many?`)
   // the number can still be changed with no mark left
   await deleteMarks(page)
   await giveShots(page, 12)
@@ -616,7 +619,7 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   await page.getByRole('button', { name: 'All 3 are holes' }).click()
   await expect(add(page)).toHaveText('Save 8 shots')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(add(page)).toHaveText('Save 5 shots')
+  await expect(add(page)).toHaveText('Save 5, 3 unchecked')
 
   // about that size first, all others below; closing it changes nothing
   await openScale(page)
@@ -691,7 +694,7 @@ test('marks beside the paper are told, and a tap shows them to check', async ({ 
   await page.getByRole('button', { name: 'Show to check' }).click()
   await expect(page.getByText(/ outside the rings /)).toHaveCount(0)
   for (const p of pistolSheet.backstop) await expect.poll(() => marksAt(page, p)).toEqual(['to check'])
-  await expect(add(page)).toHaveText('Save 5 shots')
+  await expect(add(page)).toHaveText(/^Save 5, \d+\sunchecked$/)
   await expectAxe(page, 'marks beside the paper')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(line).toBeVisible()
@@ -719,10 +722,10 @@ test('only holes on the target count: none in the backstop, and a pin or a miss 
   const miss = all.findIndex((m) => Math.hypot(m.x - at.x * 1200, m.y - at.y * 900) < 3 * 4.5)
   await marks(page).nth(miss).press('Enter')
   await page.getByRole('button', { name: 'It is a hole' }).click()
-  await expect(add(page)).toHaveText(`Save ${before + 1} shots`)
+  await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 1}\\b`))
   // a tap still adds one in the backstop
   await tap(page, onPistolPhoto(pistolSheet.backstop[0]))
-  await expect(add(page)).toHaveText(`Save ${before + 2} shots`)
+  await expect(add(page)).toHaveText(new RegExp(`^Save ${before + 2}\\b`))
 })
 
 test('setting the aim point moves no hole, by tap or by keyboard', async ({ page }) => {
@@ -730,7 +733,7 @@ test('setting the aim point moves no hole, by tap or by keyboard', async ({ page
   await pick(page, await coinPhoto())
   await searched(page)
   await expectScale(page, /^Scale: the .+ on the photo\.$/)
-  const chosen = page.getByText(/^Mark \d+: tap the photo to move it\.$/)
+  const chosen = page.getByText(/^Mark \d+: drag it to move it\.$/)
   const places = async () =>
     (await placesOf(page.locator('.photo-mark:not([data-mark="aim"])'))).map(({ x, y }) => [x, y])
   const spot = { x: 0.7, y: 0.3 }

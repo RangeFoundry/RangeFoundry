@@ -993,6 +993,7 @@ export const fr: Texts = {
   'photo.mark.unsure': 'Repère {n}, à vérifier',
   'photo.mark.hand': 'Repère {n}, par vous',
   'photo.moveMark': 'Repère {n} : touchez la photo pour le déplacer.',
+  'photo.dragMark': 'Repère {n} : faites-le glisser pour le déplacer.',
   'photo.keys':
     'Les flèches vont d’un repère à l’autre. Alt et une flèche déplacent un repère, avec Maj dix fois plus loin.',
   'photo.isHole': 'C’est un impact',
@@ -1040,10 +1041,13 @@ export const fr: Texts = {
   'photo.severalBulls':
     'La cible {face} a plusieurs visuels, et la photo ne dit pas lequel est celui-ci. Les scores peuvent être faux : un 10 peut compter 0. Utilisez une photo qui montre tous les visuels.',
   'photo.addShots': { one: 'Enregistrer {n} coup', other: 'Enregistrer {n} coups' },
+  'photo.save': 'Enregistrer {n}',
+  'photo.unchecked': { one: '{n} non vérifié', other: '{n} non vérifiés' },
   'photo.addNone': 'Enregistrer les coups',
   'photo.check': 'Vérifiez les impacts',
   'photo.marked': { one: '{n} impact marqué.', other: '{n} impacts marqués.' },
   'photo.markedOf': '{n} sur {all} marqués.',
+  'photo.overCount': '{n} marqués, {shots} : {over} ?',
   'photo.tapOthers': { one: 'Touchez là où il en reste {n}.', other: 'Touchez là où sont les {n} autres.' },
   'photo.howMany': 'Combien de coups ?',
   'photo.flag': 'à vérifier',
