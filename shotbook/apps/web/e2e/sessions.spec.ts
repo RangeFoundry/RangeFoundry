@@ -1,5 +1,5 @@
 /** The session cards, their actions, and one session as a file. */
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { de } from '../../../packages/texts/src/text-de.ts'
@@ -180,6 +180,14 @@ test('one session goes to a file, and into a list that has other sessions', asyn
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
   await expect(novemberCard(page)).toHaveCount(1)
+  // what differs is said in numbers
+  const fewer = info.outputPath('fewer.shotbook.json')
+  const [{ groups }] = all.sessions
+  writeFileSync(fewer, JSON.stringify({ ...all, sessions: [{ ...all.sessions[0], groups: groups.slice(1) }] }))
+  await openFile(page, fewer)
+  await expect(dialog).toContainText('In the file: 2 groups, 10 shots')
+  await expect(dialog).toContainText('Here: 3 groups, 15 shots')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
   await openFile(page, path)
   await dialog.getByRole('button', { name: 'Keep both' }).click()
   await expect(novemberCard(page)).toHaveCount(2)

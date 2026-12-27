@@ -7,9 +7,12 @@ export const fr: Texts = {
   'app.home': 'Shotbook by RangeFoundry : séances',
   'app.skip': 'Aller au contenu',
   'app.notFound': 'Page introuvable',
+  'app.notFound.text': 'Il n’y a pas de page à cette adresse.',
+  'sessions.go': 'Aller aux séances',
   'app.updated': 'Shotbook a été mis à jour.',
   'broken.title': 'Cet écran ne fonctionne pas',
   'broken.kept': 'Vos séances sont toujours sur cet appareil.',
+  'broken.details': 'Détails techniques',
 
   back: 'Retour',
   cancel: 'Annuler',
@@ -120,13 +123,18 @@ export const fr: Texts = {
   'file.replace.title': 'Remplacer les séances de cet appareil ?',
   'file.replace':
     'Ouvrir un fichier les supprime de cet appareil. Ce que vous n’avez pas enregistré dans un fichier est perdu.',
+  'file.replace.all': {
+    one: '{n} séance sur cet appareil sera remplacée. Ce que vous n’avez pas enregistré dans un fichier est perdu.',
+    other:
+      'Les {n} séances sur cet appareil seront toutes remplacées. Ce que vous n’avez pas enregistré dans un fichier est perdu.',
+  },
   'file.replace.action': 'Ouvrir et remplacer',
   'file.saveFirst': 'Enregistrer d’abord',
   'file.same.title': 'Cette séance est déjà sur cet appareil',
-  'file.same':
-    'Le fichier contient « {session} ». Sur cet appareil, c’est « {here} ». Garder les deux, ou remplacer celle d’ici par celle du fichier ?',
+  'file.same.inFile': 'Dans le fichier : {what}',
+  'file.same.here': 'Ici : {what}',
   'file.same.equal': 'Les deux ont le même contenu.',
-  'file.same.differ': 'Leur contenu est différent.',
+  'file.same.differ': 'Autant de groupements et de coups, mais d’autres détails.',
   'file.same.both': 'Garder les deux',
   'file.same.replace': 'Remplacer',
   'file.added': 'Séance ajoutée depuis le fichier.',
@@ -137,8 +145,7 @@ export const fr: Texts = {
   'file.notShotbook':
     'ce n’est pas un fichier Shotbook, ou il est endommagé. Les fichiers Shotbook se terminent par .shotbook.json.',
   'file.badVersion': 'le fichier n’indique pas sa version. Il est peut-être endommagé.',
-  'file.newer':
-    'le fichier est en version {version}, plus récente que celle que lit cette app ({latest}) : mettez Shotbook à jour',
+  'file.newer': 'Le fichier est en version {version}. Cette app lit au plus la version {latest}. Rechargez Shotbook.',
   'file.badField': 'une valeur manque ou est fausse. Les données sont peut-être endommagées.',
   'file.failed': 'le navigateur n’a pas pu le lire ou l’écrire.',
 
@@ -1396,6 +1403,7 @@ export const fr: Texts = {
   'imprint.businessId': 'Numéro d’identification d’entreprise',
   'imprint.content': 'Responsable du contenu : {owner}, adresse ci-dessus.',
   'guide.title': 'Guides, étape par étape',
+  'guide.unknown': 'Ce guide n’existe pas. Voici tous les guides.',
   'guide.title.first': 'Votre première séance : du papier à la taille du groupement',
   'guide.title.photo': 'Photographier une cible et vérifier les repères',
   'guide.title.velocities': 'Importer les vitesses de votre chronographe',

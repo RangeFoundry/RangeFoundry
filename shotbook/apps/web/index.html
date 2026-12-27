@@ -33,14 +33,29 @@
       // a file of the first screen that does not load: nothing of the app is there to say so (LastResort in src/ErrorPage.tsx)
       const sayLost = ({ target }) => {
         if (target.type !== 'module') return
+        const [lang, title, text, reload] = navigator.language.startsWith('de')
+          ? [
+              'de',
+              'Shotbook funktioniert gerade nicht',
+              'Ein Teil der App konnte nicht geladen werden. Prüfe die Verbindung und lade dann die App neu.',
+              'App neu laden',
+            ]
+          : [
+              'en',
+              'Shotbook does not work right now',
+              'A part of it could not be loaded. Check the connection, then reload the app.',
+              'Reload the app',
+            ]
         document.getElementById('root').innerHTML = `
-          <main lang="en" style="max-width: 40rem; padding: 1rem; font-family: system-ui, sans-serif">
-            <h1>Shotbook does not work right now</h1>
-            <p>A part of it could not be loaded. Check the connection, then reload the app.</p>
-            <button type="button" style="min-height: 44px; padding: 0 1rem; font: inherit" onclick="location.reload()">
-              Reload the app
-            </button>
-          </main>`
+          <div style="min-height: 100dvh; color-scheme: light dark; background: Canvas; color: CanvasText">
+            <main lang="${lang}" style="max-width: 40rem; padding: 1rem; font-family: system-ui, sans-serif">
+              <h1>${title}</h1>
+              <p>${text}</p>
+              <button type="button" style="min-height: 44px; padding: 0 1rem; font: inherit" onclick="location.reload()">
+                ${reload}
+              </button>
+            </main>
+          </div>`
       }
       addEventListener('error', sayLost, true)
     </script>

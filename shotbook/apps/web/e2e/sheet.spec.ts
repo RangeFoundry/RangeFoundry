@@ -74,6 +74,24 @@ test('every window lies inside the screen', async ({ page }, info) => {
   }
 })
 
+test('Done is in view in a sheet longer than the screen', async ({ page }) => {
+  await start(page)
+  await openOldFile(page, fixture)
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(size)
+    await openDetails(page)
+    const done = page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true })
+    await expect(done, `at ${size.width} × ${size.height}`).toBeInViewport({ ratio: 1 })
+    await readQuestion(page)
+    await done.click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+})
+
 test('Back closes a window and stays on the screen', async ({ page }) => {
   await start(page)
   await openOldFile(page, fixture)

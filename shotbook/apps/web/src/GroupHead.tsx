@@ -134,7 +134,7 @@ export function GroupHead(props: HeadProps): ReactElement {
         <Group gap={gap} justify="space-between" flex={1} miw={0}>
           <Group className="group-title-row" gap="xs" wrap="nowrap" flex={flex} miw={0}>
             {low && <span className="link-line back-sign">{back}</span>}
-            {hasStrip && <span className="link-line back-to">‹ {back}</span>}
+            {hasStrip && <span className="link-line back-line back-to">{back}</span>}
             <GroupTitle {...{ title, name, hasStrip, isUnsaved, own }} />
           </Group>
           {strip}

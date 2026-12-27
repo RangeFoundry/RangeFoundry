@@ -7,9 +7,12 @@ export const de: Texts = {
   'app.home': 'Shotbook by RangeFoundry: Sitzungen',
   'app.skip': 'Zum Inhalt springen',
   'app.notFound': 'Seite nicht gefunden',
+  'app.notFound.text': 'Unter dieser Adresse gibt es keine Seite.',
+  'sessions.go': 'Zu den Sitzungen',
   'app.updated': 'Shotbook wurde auf eine neue Version aktualisiert.',
   'broken.title': 'Diese Seite funktioniert nicht',
   'broken.kept': 'Deine Sitzungen sind noch auf diesem Gerät.',
+  'broken.details': 'Technische Angaben',
 
   back: 'Zurück',
   cancel: 'Abbrechen',
@@ -120,13 +123,18 @@ export const de: Texts = {
   'file.replace.title': 'Sitzungen auf diesem Gerät ersetzen?',
   'file.replace':
     'Beim Öffnen einer Datei werden sie von diesem Gerät gelöscht. Was du nicht in einer Datei gespeichert hast, geht verloren.',
+  'file.replace.all': {
+    one: '{n} Sitzung auf diesem Gerät wird ersetzt. Was du nicht in einer Datei gespeichert hast, geht verloren.',
+    other:
+      'Alle {n} Sitzungen auf diesem Gerät werden ersetzt. Was du nicht in einer Datei gespeichert hast, geht verloren.',
+  },
   'file.replace.action': 'Öffnen und ersetzen',
   'file.saveFirst': 'Zuerst speichern',
   'file.same.title': 'Diese Sitzung ist schon auf diesem Gerät',
-  'file.same':
-    'Die Datei enthält „{session}“. Auf diesem Gerät ist es „{here}“. Beide behalten, oder die Sitzung hier durch die aus der Datei ersetzen?',
+  'file.same.inFile': 'In der Datei: {what}',
+  'file.same.here': 'Hier: {what}',
   'file.same.equal': 'Beide haben denselben Inhalt.',
-  'file.same.differ': 'Ihr Inhalt ist verschieden.',
+  'file.same.differ': 'Gleich viele Gruppen und Schüsse, aber andere Angaben.',
   'file.same.both': 'Beide behalten',
   'file.same.replace': 'Ersetzen',
   'file.added': 'Sitzung aus der Datei hinzugefügt.',
@@ -136,7 +144,7 @@ export const de: Texts = {
   'file.tooLarge': 'die Datei ist {mb} MB groß. Die App nimmt höchstens {limit} MB.',
   'file.notShotbook': 'keine Shotbook-Datei oder eine beschädigte. Shotbook-Dateien enden auf .shotbook.json.',
   'file.badVersion': 'die Datei sagt nicht, welche Version sie hat. Sie kann beschädigt sein.',
-  'file.newer': 'die Datei hat Version {version}, diese App liest nur bis {latest}: aktualisiere Shotbook',
+  'file.newer': 'Die Datei hat Version {version}. Diese App liest nur bis {latest}. Lade Shotbook neu.',
   'file.badField': 'ein Wert fehlt oder ist falsch. Die Daten können beschädigt sein.',
   'file.failed': 'der Browser konnte sie nicht lesen oder schreiben.',
 
@@ -1411,6 +1419,7 @@ export const de: Texts = {
   'imprint.businessId': 'Wirtschafts-Identifikationsnummer',
   'imprint.content': 'Verantwortlich für den Inhalt: {owner}, Anschrift wie oben.',
   'guide.title': 'Anleitungen, Schritt für Schritt',
+  'guide.unknown': 'Diese Anleitung gibt es nicht. Hier sind alle Anleitungen.',
   'guide.title.first': 'Deine erste Sitzung: vom Papier zur Gruppengröße',
   'guide.title.photo': 'Eine Scheibe fotografieren und die Markierungen prüfen',
   'guide.title.velocities': 'Geschwindigkeiten vom Chronographen übernehmen',

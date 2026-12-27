@@ -114,7 +114,7 @@ export function DetailsRow(props: {
       <Sheet title={title} opened={open} onClose={close}>
         <Stack gap="sm">
           {children}
-          <Group justify="space-between" gap="sm">
+          <Group className="sheet-foot" justify="space-between" gap="sm">
             <SavedAsTyped />
             <Button onClick={close}>{t('done')}</Button>
           </Group>

@@ -15,6 +15,53 @@ test.beforeEach(({ page: _ }, info) => {
   test.skip(info.project.name === 'desktop', 'a phone')
 })
 
+test('on a small phone the notices keep their words and buttons in the box', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await start(page)
+  await page.evaluate(async () => {
+    const { active } = await navigator.serviceWorker.ready
+    if (active && active.state !== 'activated')
+      await new Promise((resolve) => active.addEventListener('statechange', resolve, { once: true }))
+    // the next start is the first of a new version, and finds a copy it cannot read
+    await caches.open('shotbook-app-older')
+    const own = (await caches.keys()).find((k) => k.startsWith('shotbook-app-') && k !== 'shotbook-app-older') ?? ''
+    await (await caches.open(own)).put('./older-copies', Response.json(['shotbook-app-older']))
+    localStorage.setItem('shotbook.language', 'de')
+    await new Promise<void>((resolve) => {
+      const open = indexedDB.open('shotbook')
+      open.addEventListener('success', () => {
+        const tx = open.result.transaction('files', 'readwrite')
+        tx.objectStore('files').put('{"format":"shotbook","version":99,"sessions":[]}', 'current')
+        tx.addEventListener('complete', () => {
+          open.result.close()
+          resolve()
+        })
+      })
+    })
+  })
+  await page.reload()
+  const update = page.getByRole('status').filter({ hasText: 'Shotbook wurde' })
+  const lost = page.getByRole('alert')
+  for (const notice of [update, lost]) {
+    await expect(notice).toBeVisible()
+    const box = await notice.boundingBox()
+    // the words themselves: a box that hides what is too long has the right size
+    const ends = await notice.locator('p, li, button').evaluateAll((all) =>
+      all.map((e) => {
+        const range = document.createRange()
+        range.selectNodeContents(e)
+        return range.getBoundingClientRect().right
+      }),
+    )
+    const labels = await notice
+      .locator('.mantine-Button-label')
+      .evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth))
+    expect(Math.max(...ends)).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0))
+    expect(Math.max(...labels)).toBeLessThanOrEqual(0)
+  }
+  expect(await sideways(page)).toBeLessThanOrEqual(0)
+})
+
 /** Of these, the ones that something else lies over once they are scrolled into view. */
 const covered = (these: Locator) =>
   these.evaluateAll(async (all) => {

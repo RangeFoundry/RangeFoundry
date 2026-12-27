@@ -46,7 +46,13 @@ function ThemeStep(): ReactElement {
   const name = t(`settings.${colorScheme}`)
   return (
     <>
-      <Popover opened={said !== undefined} position="bottom-end" shadow="none" withRoles={false}>
+      <Popover
+        opened={said !== undefined}
+        onDismiss={() => setSaid(undefined)}
+        position="bottom-end"
+        shadow="none"
+        withRoles={false}
+      >
         <Popover.Target>
           <ActionIcon
             variant="subtle"
@@ -63,7 +69,8 @@ function ThemeStep(): ReactElement {
             <Icon d={icons[colorScheme]} />
           </ActionIcon>
         </Popover.Target>
-        <Popover.Dropdown px="xs" py={4} fz="sm" aria-hidden="true">
+        {/* a tap on it goes to what is under it */}
+        <Popover.Dropdown px="xs" py={4} fz="sm" aria-hidden="true" style={{ pointerEvents: 'none' }}>
           {name}
         </Popover.Dropdown>
       </Popover>

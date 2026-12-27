@@ -64,6 +64,15 @@ export const Icon = ({ d, size = 22 }: { d: string; size?: number }): ReactEleme
   </svg>
 )
 
+/** For a title: a word too long for its line is parted with a hyphen where the browser knows how. */
+export const titleWrap = {
+  overflowWrap: 'break-word',
+  hyphens: 'auto',
+  // only long words
+  hyphenateLimitChars: '12 4 4',
+  minWidth: 0,
+} as const
+
 export const maker = 'Shotbook by RangeFoundry'
 
 let firstScreen = true
@@ -95,13 +104,13 @@ export function PageHead({
   return (
     <Stack {...(tight ? { gap: 0 } : { gap: 4, mb: 'md' })} className={tight ? 'page-head-tight' : undefined}>
       {back && (
-        <Text size="sm" className="link-line on-screen" style={{ overflowWrap: 'anywhere' }}>
-          ‹ {back}
+        <Text size="sm" className="link-line back-line on-screen" style={{ overflowWrap: 'anywhere' }}>
+          {back}
         </Text>
       )}
       <Group justify="space-between" align="center" gap="sm">
         {heading || (
-          <Title order={1} size="h2" tabIndex={-1} style={{ overflowWrap: 'anywhere' }}>
+          <Title order={1} size="h2" tabIndex={-1} style={titleWrap}>
             {title}
           </Title>
         )}
@@ -232,8 +241,8 @@ export function Confirm(props: {
   subject?: string
   text: ReactNode
   action: string
-  /** A button between Cancel and the action. */
-  between?: ReactNode
+  /** The button of what is best done first: the filled one, between Cancel and the action. */
+  first?: ReactNode
   /** The action has to wait. */
   disabled?: boolean
   onConfirm: () => void
@@ -260,9 +269,10 @@ export function Confirm(props: {
       <Button variant="default" onClick={props.onClose}>
         {t('cancel')}
       </Button>
-      {props.between}
+      {props.first}
       <Button
         {...wrapping}
+        variant={props.first ? 'outline' : 'filled'}
         color="red"
         disabled={props.disabled ?? false}
         onClick={() => {

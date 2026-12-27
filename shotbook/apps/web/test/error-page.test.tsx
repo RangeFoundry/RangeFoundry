@@ -72,6 +72,15 @@ it('says that no sessions are stored when the stored copy has none', async () =>
   expect(screen.queryByText(kept)).toBeNull()
 })
 
+it('speaks German where the browser does', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-AT')
+  showBroken()
+  await screen.findByText('Auf diesem Gerät sind keine Sitzungen gespeichert.')
+  expect(screen.getByRole('heading', { name: 'Shotbook funktioniert gerade nicht' })).toBeDefined()
+  expect(screen.getByRole('button', { name: 'App neu laden' })).toBeDefined()
+})
+
 it('says so when the browser does not give the stored copy', async () => {
   const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(indexedDB, 'open').mockImplementation(() => {

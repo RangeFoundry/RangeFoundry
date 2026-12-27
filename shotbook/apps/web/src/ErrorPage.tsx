@@ -72,7 +72,8 @@ function BrokenScreen({ error }: ErrorComponentProps): ReactElement {
             </Button>
           )}
         </Group>
-        <Text size="sm" c="dimmed">
+        <Text size="sm" c="dimmed" component="details" style={{ overflowWrap: 'anywhere' }}>
+          <summary style={{ paddingBlock: 12, cursor: 'pointer' }}>{t('broken.details')}</summary>
           {String(error)}
         </Text>
       </Stack>
@@ -80,9 +81,15 @@ function BrokenScreen({ error }: ErrorComponentProps): ReactElement {
   )
 }
 
+/** The colours of the system, light or dark: the theme of the app may be what broke. */
+const ground: CSSProperties = {
+  colorScheme: 'light dark',
+  background: 'Canvas',
+  color: 'CanvasText',
+  minHeight: '100dvh',
+}
 const page: CSSProperties = { maxWidth: '40rem', padding: '1rem', fontFamily: 'system-ui, sans-serif' }
-const button: CSSProperties = { minHeight: 44, padding: '0 1rem', marginInlineEnd: 8, font: 'inherit' }
-
+const button: CSSProperties = { minHeight: 44, padding: '0 1rem', font: 'inherit' }
 const link: CSSProperties = { display: 'inline-block', padding: '12px 1rem 12px 0', color: 'inherit' }
 
 interface LastResortProps {
@@ -91,36 +98,63 @@ interface LastResortProps {
   notStored?: boolean
 }
 
-/** In plain English and plain HTML: the texts, the settings or the look of the app may be what broke. */
+/** Here, not in the texts, which may be missing. */
+const words = {
+  en: {
+    title: 'Shotbook does not work right now',
+    saveFirst: 'Your last changes are not saved on this device. Save them to a file first.',
+    kept: 'Your sessions are still on this device.',
+    none: 'No sessions are stored on this device.',
+    unknown: 'It is not known whether your sessions are still on this device.',
+    reload: 'Reload the app',
+    save: 'Save to a file',
+  },
+  de: {
+    title: 'Shotbook funktioniert gerade nicht',
+    saveFirst: 'Deine letzten Änderungen sind nicht auf diesem Gerät gespeichert. Speichere sie zuerst in einer Datei.',
+    kept: 'Deine Sitzungen sind noch auf diesem Gerät.',
+    none: 'Auf diesem Gerät sind keine Sitzungen gespeichert.',
+    unknown: 'Es ist nicht bekannt, ob deine Sitzungen noch auf diesem Gerät sind.',
+    reload: 'App neu laden',
+    save: 'In Datei speichern',
+  },
+}
+
+/** In the language of the browser, German or English, and plain HTML: the texts, the settings or the look of the app may be what broke. */
 export function LastResort({ file, notStored = false }: LastResortProps): ReactElement {
   const stored = useStoredCopy()
   const text = textOf(file, stored)
+  const lang = navigator.language.startsWith('de') ? 'de' : 'en'
+  const say = words[lang]
   return (
-    <div role="alert" lang="en" style={page}>
-      <h1>Shotbook does not work right now</h1>
-      {text && notStored && <p>Your last changes are not saved on this device. Save them to a file first.</p>}
-      {text && !notStored && <p>Your sessions are still on this device.</p>}
-      {stored === 'none' && !text && <p>No sessions are stored on this device.</p>}
-      {stored === 'unknown' && !text && <p>It is not known whether your sessions are still on this device.</p>}
-      <button type="button" style={button} onClick={reload}>
-        Reload the app
-      </button>
-      {text && (
-        <button type="button" style={button} onClick={() => saveText(text)}>
-          Save to a file
-        </button>
-      )}
-      {/* a new tab: this one may hold the only copy of the last changes */}
-      {owner && (
-        <p>
-          <a href="#/imprint" target="_blank" style={link}>
-            Imprint / Impressum
-          </a>
-          <a href="#/privacy" target="_blank" style={link}>
-            Privacy / Datenschutz
-          </a>
-        </p>
-      )}
+    <div role="alert" lang={lang} style={ground}>
+      <div style={page}>
+        <h1>{say.title}</h1>
+        {text && <p>{notStored ? say.saveFirst : say.kept}</p>}
+        {stored === 'none' && !text && <p>{say.none}</p>}
+        {stored === 'unknown' && !text && <p>{say.unknown}</p>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" style={button} onClick={reload}>
+            {say.reload}
+          </button>
+          {text && (
+            <button type="button" style={button} onClick={() => saveText(text)}>
+              {say.save}
+            </button>
+          )}
+        </div>
+        {/* a new tab: this one may hold the only copy of the last changes */}
+        {owner && (
+          <p>
+            <a href="#/imprint" target="_blank" style={link}>
+              Imprint / Impressum
+            </a>
+            <a href="#/privacy" target="_blank" style={link}>
+              Privacy / Datenschutz
+            </a>
+          </p>
+        )}
+      </div>
     </div>
   )
 }

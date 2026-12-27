@@ -97,6 +97,9 @@ export interface Book {
   error?: string | undefined
   /** The same for who looks into it, as in `loadDetails`. */
   errorDetails?: string | undefined
+  /** Because the file is of a newer version than this app reads. */
+  isFileNewer: boolean
+  dismissError: () => void
   /** Holds sessions or changes not known to be in a file. */
   dirty: boolean
   /** The sessions as they are now went into a download, which the browser does not say more of: the file may not exist. */
@@ -433,11 +436,20 @@ function useStored(p: {
   }, [autosave, loaded, addStored, setInFile, setOld, setLoadError, willFail])
 }
 
-/** What went wrong in plain words, and the technical part apart. */
-const failureTexts = (failure: Failure | undefined, t: Translate): Pick<Book, 'error' | 'errorDetails'> => ({
-  error: failure && t(failure.what, { problems: problemsOf(failure.error, t).join(' ') }),
-  errorDetails: failure && detailsOf(failure.error),
-})
+/** What went wrong in plain words, the technical part apart, and the way to put it away. */
+function failureTexts(
+  failure: Failure,
+  setFailure: (failure: Failure) => void,
+  t: Translate,
+): Pick<Book, 'error' | 'errorDetails' | 'isFileNewer' | 'dismissError'> {
+  const dismissError = () => setFailure(undefined)
+  if (!failure) return { isFileNewer: false, dismissError }
+  const { what, error } = failure
+  const problems = problemsOf(error, t).join(' ')
+  const isFileNewer = error instanceof ShotbookFileError && error.problems.some((p) => p.key === 'file.newer')
+  const text = isFileNewer ? problems : t(what, { problems })
+  return { error: text, errorDetails: detailsOf(error), isFileNewer, dismissError }
+}
 
 /** Holds the working file and saves it to `store` at each change. */
 export function BookProvider({ children, store }: { children: ReactNode; store?: AutosaveStore }): ReactElement {
@@ -527,7 +539,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     ...opening,
     // nothing is written before the user knows what is lost
     save: async () => (old ? undefined : save()),
-    ...failureTexts(failure, t),
+    ...failureTexts(failure, setFailure, t),
     ...storing,
     ...unread,
   }

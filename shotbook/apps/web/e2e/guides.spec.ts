@@ -138,5 +138,6 @@ test('links to the help page there was before open the guide with that part', as
     await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
   }
   await page.goto('./#/guide/unknown')
+  await expect(page.getByText('This guide does not exist.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Guides, step by step', level: 1 })).toBeVisible()
 })

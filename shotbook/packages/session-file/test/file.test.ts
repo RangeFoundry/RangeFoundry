@@ -245,7 +245,7 @@ describe('malformed files', () => {
     ['{"format":"shotbook","version":1.5,"sessions":[]}', noVersion],
     [
       '{"format":"shotbook","version":8,"sessions":[]}',
-      'the file is version 8, newer than this app reads (7): update Shotbook',
+      'The file is version 8. This app reads up to 7. Reload Shotbook.',
     ],
     [
       '{"format":"shotbook","version":1,"sessions":[null]}',
