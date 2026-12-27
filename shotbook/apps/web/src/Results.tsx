@@ -1,0 +1,455 @@
+/** The results over all sessions: an overview, and a page for each discipline. */
+import { Button, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { dayText, formatNumber } from '@rangefoundry/locale-format'
+import { findById } from '@rangefoundry/range-catalog'
+import { type Display, forSizes, outOf, resultName, shown, stateText, useText } from '@rangefoundry/range-ui'
+import { type Session, today } from '@rangefoundry/session-model'
+import {
+  type CartridgeSize,
+  changeFrom,
+  type PastResult,
+  type Progress,
+  progressOf,
+  resultsByDiscipline,
+  sizesByCartridge,
+} from '@rangefoundry/session-stats'
+import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
+import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
+import { useBook } from './book.tsx'
+import { CatalogueLoading } from './CatalogueState.tsx'
+import { ProgressChart } from './ProgressChart.tsx'
+import { PrintButton } from './print.tsx'
+import { useScoring } from './scoring.ts'
+import { useSettings } from './settings.tsx'
+import { AnchorLink, PageHead } from './ui.tsx'
+
+addEnglish(enProgress)
+
+/** So many results the chart and the list start with. */
+const firstShown = 40
+/** So many points a chart takes: two are read as a line. */
+const chartFrom = 3
+
+const numbers = { ta: 'right', style: { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } } as const
+
+/** The records and the results by discipline; null while the catalogue loads. */
+function useResults() {
+  const { file } = useBook()
+  const { faces, disciplines, cartridges } = useScoring()
+  return useMemo(() => {
+    if (!faces || !disciplines || !cartridges) return null
+    const records = { faces, disciplines, cartridges }
+    return { file, by: resultsByDiscipline(file, records), sizes: sizesByCartridge(file, records), records }
+  }, [file, faces, disciplines, cartridges])
+}
+type Results = NonNullable<ReturnType<typeof useResults>>
+
+const nameIn = (records: readonly { id: string; name: string }[], id: string) => findById(records, id)?.name ?? id
+
+/** The name of the discipline of `key`, with its target or distance where another choice of it was shot too. */
+function nameOf(key: string, { by, records }: Results): string {
+  const name = nameIn(records.disciplines, key.split('~')[0] ?? key)
+  const last = [...by.values()].flatMap(([result]) => result ?? [])
+  const [own] = by.get(key) ?? []
+  return own === undefined ? name : resultName(name, own, last, (id) => nameIn(records.faces, id))
+}
+
+/** A table under a heading; without `heads` the title says what it holds. */
+function Section(props: {
+  title: string
+  note?: string
+  heads?: readonly string[]
+  children: ReactNode
+}): ReactElement {
+  const { title, note, heads = [], children } = props
+  return (
+    <section>
+      <Title order={2} size="h4">
+        {title}
+      </Title>
+      {note && (
+        <Text size="sm" c="dimmed">
+          {note}
+        </Text>
+      )}
+      <Table.ScrollContainer type="native" minWidth={0} maw={640} tabIndex={0} role="region" aria-label={title}>
+        <Table horizontalSpacing={0}>
+          {heads.length > 0 && (
+            <Table.Thead>
+              <Table.Tr>
+                {heads.map((head, i) => (
+                  <Table.Th key={head} pl={i > 0 ? 'sm' : 0} ta={i > 0 ? 'right' : undefined}>
+                    {head}
+                  </Table.Th>
+                ))}
+              </Table.Tr>
+            </Table.Thead>
+          )}
+          <Table.Tbody>{children}</Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </section>
+  )
+}
+
+function ByDiscipline(results: Results): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  return (
+    <Section title={t('results.byDiscipline')} heads={[t('setup.discipline'), t('results.last')]}>
+      {[...results.by].map(([key, its]) => {
+        const [last] = its
+        const { best } = progressOf(its)
+        return (
+          <Table.Tr key={key}>
+            <Table.Td className="link-line">
+              <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: key }}>
+                {nameOf(key, results)}
+              </AnchorLink>
+              <Text size="sm" c="dimmed">
+                {t('results.sessions', { n: its.length })}
+              </Text>
+            </Table.Td>
+            <Table.Td pl="sm" {...numbers}>
+              {last && outOf(last, display, t)}
+              {last?.state && last.state !== 'complete' && (
+                <Text size="sm" c="dimmed">
+                  {t(`results.${last.state}`)}
+                </Text>
+              )}
+              {/* no column of its own: a narrow phone has no room for a third */}
+              {best && (
+                <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
+                  {t('results.best')}: <span style={{ whiteSpace: 'nowrap' }}>{outOf(best, display, t)}</span>
+                </Text>
+              )}
+            </Table.Td>
+          </Table.Tr>
+        )
+      })}
+    </Section>
+  )
+}
+
+/** The sessions and their shots, in the last 12 months and in all. */
+function Totals({ sessions }: { sessions: readonly Session[] }): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const day = today()
+  const yearAgo = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`
+  const row = (name: string, of: readonly Session[]) => {
+    const shots = of.reduce((n, s) => n + s.groups.reduce((m, g) => m + g.shots.length, 0), 0)
+    return (
+      <Table.Tr>
+        <Table.Th scope="row" fw={400}>
+          {name}
+        </Table.Th>
+        {[of.length, shots].map((n, i) => (
+          <Table.Td key={i === 0 ? 'sessions' : 'shots'} pl="sm" {...numbers}>
+            {formatNumber(n, 0, display.language)}
+          </Table.Td>
+        ))}
+      </Table.Tr>
+    )
+  }
+  return (
+    <Section title={t('results.totals')} heads={[t('results.span'), t('nav.sessions'), t('stat.shots')]}>
+      {row(
+        t('results.year'),
+        sessions.filter((s) => s.date > yearAgo),
+      )}
+      {row(t('results.ever'), sessions)}
+    </Section>
+  )
+}
+
+function Sizes({ sizes, records }: Results): ReactElement | null {
+  const t = useText()
+  const { display } = useSettings()
+  if (sizes.length === 0) return null
+  const sizeOf = ({ pooled: { cep } }: CartridgeSize) =>
+    cep?.length === undefined ? '–' : shown('length', forSizes(display, true), cep.length)
+  return (
+    <Section
+      title={t('session.noDiscipline')}
+      note={t('stat.cepMeaning')}
+      heads={[t('setup.cartridge'), t('stat.shots'), t('stat.cep')]}
+    >
+      {sizes.map((s) => (
+        <Table.Tr key={`${s.cartridgeId} ${s.distance}`}>
+          <Table.Td>
+            {nameIn(records.cartridges, s.cartridgeId)}, {shown('range', display, s.distance)}
+            <Text size="sm" c="dimmed">
+              {t('results.sessions', { n: s.sessions })}
+            </Text>
+          </Table.Td>
+          <Table.Td pl="sm" {...numbers}>
+            {formatNumber(s.pooled.shotCount, 0, display.language)}
+          </Table.Td>
+          <Table.Td pl="sm" {...numbers}>
+            {sizeOf(s)}
+          </Table.Td>
+        </Table.Tr>
+      ))}
+    </Section>
+  )
+}
+
+/** What every page of results has on paper: its title, and whose entries it is made of. */
+function Paged({ title, children }: { title: string; children: ReactNode }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      <Title order={1} size="h2">
+        {title}
+      </Title>
+      <Text size="sm">{t('results.own')}</Text>
+      <Stack gap="md" mt="md">
+        {children}
+      </Stack>
+    </>
+  )
+}
+
+/** All disciplines, how much was shot, and the sizes of the groups without a discipline. */
+export function ResultsPage(): ReactElement {
+  const t = useText()
+  const results = useResults()
+  const title = t('results.title')
+  const parts = results && (
+    <>
+      {results.by.size > 0 ? <ByDiscipline {...results} /> : <Text>{t('results.none')}</Text>}
+      {results.file.sessions.length > 0 && <Totals sessions={results.file.sessions} />}
+      <Sizes {...results} />
+    </>
+  )
+  const canPrint = results !== null && results.file.sessions.length > 0
+  return (
+    <>
+      <PageHead
+        title={title}
+        actions={canPrint && <PrintButton of={{ title, pages: <Paged title={title}>{parts}</Paged> }} />}
+        back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>}
+      />
+      {parts ? <Stack gap="xl">{parts}</Stack> : <CatalogueLoading />}
+    </>
+  )
+}
+
+/** What the sessions say together: whether the last ones differ from those before, or that they are too few to tell. */
+function Statement({ progress, display }: { progress: Progress; display: Display }): ReactElement {
+  const t = useText()
+  const { compared, mean, counted } = progress
+  const text = (x: number) => formatNumber(x, 2, display.language)
+  if (!compared)
+    return (
+      <Paper withBorder p="md">
+        {mean !== undefined && <Text fw={700}>{t('results.average', { n: counted, mean: text(mean) })}</Text>}
+        <Text>{t('results.tooFew', { n: changeFrom })}</Text>
+      </Paper>
+    )
+  const { n, last, before, change } = compared
+  const chance = text(last) === text(before) ? undefined : t('results.chance')
+  const note = change === 'none' ? chance : t('results.rare')
+  return (
+    <Paper withBorder p="md">
+      <Text fw={700}>{t(change === 'none' ? 'results.same' : `results.${change}`)}</Text>
+      <Text>{t('results.means', { n, last: text(last), before: text(before) })}</Text>
+      {note && (
+        <Text size="sm" c="dimmed">
+          {note}
+        </Text>
+      )}
+    </Paper>
+  )
+}
+
+/** The discipline whose stage a result is, as that of a Kombi. */
+const fromText = ({ stageOf }: PastResult, records: Results['records'], t: Translate) =>
+  stageOf === undefined ? undefined : t('results.from', { name: nameIn(records.disciplines, stageOf) })
+
+/** The results of a discipline, newest first, with the values of the chart. */
+function ResultRows(props: Results & { of: readonly PastResult[]; progress: Progress }): ReactElement {
+  const { of, progress, records } = props
+  const t = useText()
+  const { display } = useSettings()
+  return (
+    <Section title={t('results.title')} heads={[t('nav.sessions'), t('stat.score'), t('stat.pointsPerShot')]}>
+      {of.map((r, i) => {
+        const perShot = progress.perShot[i]
+        const notes = [stateText(r, t), fromText(r, records, t)].filter((note) => note !== undefined)
+        return (
+          <Table.Tr key={r.session.id}>
+            <Table.Td className="link-line">
+              <AnchorLink to="/sessions/$sessionId" params={{ sessionId: r.session.id }}>
+                {dayText(r.session.date, display.language)}
+              </AnchorLink>
+              {notes.map((note) => (
+                <Text key={note} size="sm" c="dimmed">
+                  {note}
+                </Text>
+              ))}
+            </Table.Td>
+            <Table.Td pl="sm" {...numbers}>
+              {outOf(r, display, t)}
+            </Table.Td>
+            <Table.Td pl="sm" {...numbers}>
+              {perShot === undefined ? '–' : formatNumber(perShot, 2, display.language)}
+            </Table.Td>
+          </Table.Tr>
+        )
+      })}
+    </Section>
+  )
+}
+
+/** The chart, and what the results say together. */
+function InTime(props: Results & { of: readonly PastResult[]; progress: Progress }): ReactElement {
+  const { of, progress, records } = props
+  const t = useText()
+  const { display } = useSettings()
+  const { counted, best, stages, compared, perShot } = progress
+  const points = of.flatMap((result, i) => {
+    const value = perShot[i]
+    return value === undefined ? [] : [{ result, perShot: value }]
+  })
+  const leftOut = perShot.length - counted
+  // of the best 10 of 13 there is no fair value with 12 shots or 14
+  const ofBest = of.find((r) => r.best !== undefined && r.programme !== undefined)
+  const notes = [
+    ofBest?.best !== undefined && t('score.best', { n: ofBest.best }),
+    leftOut > 0 &&
+      (ofBest?.programme === undefined
+        ? t('results.leftOut', { n: leftOut })
+        : t('results.onlyFull', { n: ofBest.programme })),
+    points.some((p) => p.result.state === 'incomplete' && p.result.stages.length > 1) && t('results.weighted'),
+  ].filter((note) => typeof note === 'string')
+  return (
+    <>
+      {counted < chartFrom ? (
+        <Text>{t('results.chartFrom', { n: chartFrom })}</Text>
+      ) : (
+        <>
+          <Statement progress={progress} display={display} />
+          {points.length > 0 && <ProgressChart points={points.toReversed()} progress={progress} display={display} />}
+        </>
+      )}
+      {notes.length > 0 && (
+        <Text size="sm" c="dimmed">
+          {notes.join(' ')}
+        </Text>
+      )}
+      {best && (
+        <Text className="link-line">
+          {t('results.best')}: <b>{outOf(best, display, t)}</b>,{' '}
+          <AnchorLink to="/sessions/$sessionId" params={{ sessionId: best.session.id }}>
+            {dayText(best.session.date, display.language)}
+          </AnchorLink>
+        </Text>
+      )}
+      {counted >= chartFrom && stages.length > 0 && (
+        <Section title={t('results.stages', { n: compared?.n ?? counted })}>
+          {stages.map((s) => (
+            <Table.Tr key={`${s.faceId} ${s.names.join(' ')}`}>
+              <Table.Th scope="row" fw={400}>
+                {s.names.join(', ') || nameIn(records.faces, s.faceId)}
+              </Table.Th>
+              <Table.Td pl="sm" {...numbers}>
+                {formatNumber(s.perShot, 2, display.language)}
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Section>
+      )}
+    </>
+  )
+}
+
+/** What goes on paper: all results, with where and with what they were shot. */
+function OnPaper(props: Results & { all: readonly PastResult[]; name: string; children: ReactNode }): ReactElement {
+  const { all, name, children, records } = props
+  const t = useText()
+  const { display } = useSettings()
+  const cartridges = ({ session, stageOf, disciplineId }: PastResult) => {
+    const own = session.groups.filter((g) => g.disciplineId === (stageOf ?? disciplineId))
+    return [...new Set(own.flatMap((g) => (g.cartridgeId === undefined ? [] : [g.cartridgeId])))]
+      .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
+      .join(', ')
+  }
+  const heads = [t('session.date'), t('session.place'), t('setup.cartridge'), t('stat.shots'), t('stat.score')]
+  return (
+    <Paged title={name}>
+      {children}
+      {/* no word is cut, as the rest of the paper would */}
+      <Table verticalSpacing={3} horizontalSpacing={6} style={{ overflowWrap: 'break-word' }}>
+        <Table.Thead>
+          <Table.Tr>
+            {heads.map((head) => (
+              <Table.Th key={head} ta={head === heads.at(-1) ? 'right' : undefined}>
+                {head}
+              </Table.Th>
+            ))}
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {all.map((r) => (
+            <Table.Tr key={r.session.id}>
+              <Table.Td style={{ whiteSpace: 'nowrap' }}>{dayText(r.session.date, display.language)}</Table.Td>
+              <Table.Td>{r.session.place}</Table.Td>
+              <Table.Td>{cartridges(r)}</Table.Td>
+              <Table.Td>
+                {stateText(r, t) ?? formatNumber(r.shots, 0, display.language)}
+                {r.stageOf !== undefined && <Text size="sm">{fromText(r, records, t)}</Text>}
+              </Table.Td>
+              <Table.Td {...numbers}>{outOf(r, display, t)}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Paged>
+  )
+}
+
+/** One discipline: its chart, whether the last results differ from those before, and all of them. */
+export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }): ReactElement {
+  const t = useText()
+  const results = useResults()
+  const [all, setAll] = useState(false)
+  if (!results) return <CatalogueLoading />
+  const own = results.by.get(disciplineId) ?? []
+  const progress = progressOf(own)
+  const some = all ? own : own.slice(0, firstShown)
+  const name = nameOf(disciplineId, results)
+  const inTime = <InTime {...results} of={some} progress={progress} />
+  const pages = (
+    <OnPaper {...results} all={own} name={name}>
+      {inTime}
+    </OnPaper>
+  )
+  return (
+    <>
+      <PageHead
+        title={name}
+        actions={own.length > 0 && <PrintButton of={{ title: name, pages }} />}
+        back={
+          <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
+            {t('results.title')}
+          </AnchorLink>
+        }
+      />
+      {own.length === 0 ? (
+        <Text>{t('results.empty')}</Text>
+      ) : (
+        <Stack gap="md">
+          {inTime}
+          <ResultRows {...results} of={some} progress={progress} />
+          {own.length > firstShown && (
+            <Button variant="default" style={{ alignSelf: 'start' }} aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? t('entries.showLess') : t('entries.showAll', { n: own.length })}
+            </Button>
+          )}
+        </Stack>
+      )}
+    </>
+  )
+}

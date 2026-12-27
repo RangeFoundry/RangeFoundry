@@ -12,6 +12,7 @@ import { enFace } from '../src/text-en-face.ts'
 import { enImport } from '../src/text-en-import.ts'
 import { enInstall } from '../src/text-en-install.ts'
 import { enLicences } from '../src/text-en-licences.ts'
+import { enProgress } from '../src/text-en-progress.ts'
 import { enResult } from '../src/text-en-result.ts'
 import { enScale } from '../src/text-en-scale.ts'
 import { enSharing } from '../src/text-en-sharing.ts'
@@ -30,6 +31,7 @@ const en = {
   ...enImport,
   ...enInstall,
   ...enLicences,
+  ...enProgress,
   ...enResult,
   ...enScale,
   ...enSharing,

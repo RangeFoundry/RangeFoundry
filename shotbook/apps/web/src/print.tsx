@@ -1,4 +1,5 @@
-/** Printing a session, a group or a comparison: pages of its own take the place of the screen on paper, also for the print command of the browser. */
+/** Printing a session, a group, a comparison or the results: pages of its own take the place of the screen on paper, also for the print command of the browser. */
+import { Button } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { type ReactElement, useState } from 'react'
 import type { Action } from './ActionMenu.tsx'
@@ -35,4 +36,19 @@ export function usePrint(of: Printed | undefined): { action: Action | undefined;
         : undefined,
     sheet: of && isReady ? <part.PrintSheet of={of} asking={asking} onClose={() => setAsking(false)} /> : undefined,
   }
+}
+
+/** The button that prints `of`, where the browser can. */
+export function PrintButton({ of }: { of: Printed }): ReactElement {
+  const { action, sheet } = usePrint(of)
+  return (
+    <>
+      {action && (
+        <Button variant="default" leftSection={action.icon} disabled={action.disabled ?? false} onClick={action.run}>
+          {action.label}
+        </Button>
+      )}
+      {sheet}
+    </>
+  )
 }
