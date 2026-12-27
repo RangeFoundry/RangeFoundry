@@ -70,7 +70,10 @@ function brightnessRound(image: RgbaImage, p: Point, holePx: number): number {
 
 function raised({ width, height, data }: RgbaImage): RgbaImage {
   const table = Uint8ClampedArray.from({ length: 256 }, (_, v) => 255 * (v / 255) ** GAMMA)
-  return { width, height, data: data.map((v) => u8(table, v)) }
+  const out = new Uint8ClampedArray(data.length)
+  // a loop, as `data.map` takes nine times as long
+  for (let i = 0; i < data.length; i++) out[i] = u8(table, u8(data, i))
+  return { width, height, data: out }
 }
 
 const centreOf = (p: HoleProposal): Point => p.centre ?? p
