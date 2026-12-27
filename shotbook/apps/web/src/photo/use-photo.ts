@@ -313,14 +313,15 @@ async function straightenOn(
 
 const isNewFace = (next: ScaleChoice | undefined, now: ScaleChoice | undefined) => next?.by === 'face' && next !== now
 
-/** What is on `file`, the open photo: searched only where the same search was not done before. */
+/** What is on `file`, the open photo; for one that `isNew` what the same search gave before, but the user's own "Search again" searches. */
 async function searchOpen(
   detector: Detector | undefined,
   file: File | undefined,
   request: DetectRequest,
+  isNew: boolean,
 ): Promise<Detection | undefined> {
   if (!file) return undefined
-  const before = searchedBefore(file, request)
+  const before = isNew && searchedBefore(file, request)
   if (before) return before
   const end = beginSearch(file)
   try {
@@ -349,13 +350,13 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
   const ownId = group.cartridgeId ?? ''
   const typedHole = typedHoles[ownId]
 
-  const searchWith = async (byUser: ScaleChoice | undefined, nextAim?: Point) => {
+  const searchWith = async (byUser: ScaleChoice | undefined, nextAim?: Point, isNew = false) => {
     const run = ++searches.current
     setBusy(byUser ? 'scaling' : 'searching')
     setError(undefined)
     try {
       const { request, failed, shots } = await requestFor(load, group, byUser, typedHole)
-      const result = await searchOpen(detector.current, opened.current, request)
+      const result = await searchOpen(detector.current, opened.current, request, isNew)
       if (!result || run !== searches.current) return
       setNoCartridges(failed)
       if (!result.scale) {
@@ -392,7 +393,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
       if (!next) return
       show(next, file)
       findings.forget(shotsOn?.(next))
-      await searchWith(undefined)
+      await searchWith(undefined, undefined, true)
     } catch (e) {
       // the photo before stays, and gets the search it was in
       if (interrupted) await search()

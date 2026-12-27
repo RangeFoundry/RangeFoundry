@@ -70,6 +70,8 @@ test('a small picture leads to its photo, a saved one to its group, and the way 
   await choose(page, [await taken(2), await taken(0), await taken(1)])
   await searched(page)
   await expectAxe(page, 'batch')
+  // one line in the head, also on a wide screen
+  expect((await page.getByRole('navigation', { name: 'Photos' }).boundingBox())?.height).toBeLessThan(60)
   await strip(page).nth(2).press('Enter')
   await expect(at(page, 3)).toBeVisible()
   await expect(page.getByRole('heading', { name: /3 Aug, 12:00/, level: 1 })).toBeVisible()

@@ -564,6 +564,11 @@ html {
   margin-block: -2px;
 }
 
+/* more of the line than the title beside it */
+.page-head-tight .batch-nav {
+  flex-grow: 3;
+}
+
 /* the group on the screen is named nowhere else: a long name takes a second line */
 .page-head-tight .group-nav li:has([aria-current]) {
   max-width: 100%;
@@ -956,7 +961,7 @@ html {
   }
 }
 
-/* room for the groups as a list at the side */
+/* room for the groups as a list at the side; the photos stay a strip in the head */
 @media (min-width: 72em) {
   .session-grid:has(.group-nav) {
     grid-template-columns: 12.25rem minmax(0, 1fr);
@@ -967,19 +972,19 @@ html {
   }
 
   /* it scrolls by itself, so the group on the screen is in view also as the last of many */
-  .group-nav {
+  .group-nav:not(.batch-nav) {
     position: sticky;
     top: calc(var(--app-shell-header-height) + 0.5rem);
     align-self: start;
   }
 
-  .group-nav > ul {
+  .group-nav:not(.batch-nav) > ul {
     flex-direction: column;
     max-height: calc(100dvh - var(--app-shell-header-height) - 7.5rem);
     overflow: hidden auto;
   }
 
-  .group-nav li {
+  .group-nav:not(.batch-nav) li {
     max-width: none;
   }
 
