@@ -593,16 +593,11 @@ function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) 
   const [selected, onSelectShot] = useSelected(group.shots)
   const startNext = useStartPhoto(session.id)
   const { stats, scores } = result
-  const ofShots = { group, edit, scores, countsTenths: result.countsTenths, selected, onSelectShot }
+  const ofShots = { group, edit, photo: kept.photo, scores, countsTenths: result.countsTenths, selected, onSelectShot }
   return {
     target: (
       <div className="group-left">
-        <TargetPanel
-          {...ofShots}
-          {...{ look, tool, setTool, low, stats, overlays }}
-          photo={kept.photo}
-          onOpenShot={picking.pick}
-        />
+        <TargetPanel {...ofShots} {...{ look, tool, setTool, low, stats, overlays }} onOpenShot={picking.pick} />
         {notice}
         {own?.isExample && (side ? <AfterExample onDone={open.close} /> : switchesOf(s))}
         {/* those chosen already come first */}
