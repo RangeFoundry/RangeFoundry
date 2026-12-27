@@ -230,6 +230,7 @@ test('marks of a photo are selected, dragged, deleted and added without a mode, 
   await expect(undo).toBeEnabled()
   await press(page, 'Undo')
   await expect(selected).toHaveCount(0)
+  await page.waitForTimeout(400)
   await tap(page, await place())
   await expect(selected).toHaveCount(1)
   // beside every mark: it lets go, and sets none

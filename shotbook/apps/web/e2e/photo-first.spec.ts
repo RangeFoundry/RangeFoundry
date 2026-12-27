@@ -643,8 +643,8 @@ test('the cartridge and the distance of a session are suggested on a photo and s
     await page.setViewportSize({ width: 320, height: 568 })
     await page.evaluate(() => scrollTo(0, 0))
     const isHidden = async () => {
-      const [values, bar] = await Promise.all([written, page.locator('.photo-check-bar')].map((e) => e.boundingBox()))
-      return !values || !bar || values.y + values.height > bar.y
+      const [box, bar] = await Promise.all([written, page.locator('.photo-check-bar')].map((e) => e.boundingBox()))
+      return !box || !bar || box.y + box.height > bar.y
     }
     expect(await isHidden()).toBe(true)
     await page.waitForTimeout(600)

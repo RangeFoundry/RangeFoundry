@@ -272,14 +272,14 @@ function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): R
         <Text size="sm" fw={700} lh={1.3}>
           {[...keys.map((key) => values[key]), weapon].filter(Boolean).join(' · ')}
         </Text>
-        {missing.length > 0 && (
-          <Text size="sm" c="dimmed" lh={1.3}>
-            {`${t('session.open')}${colon(t)}${missing.map((key) => t(names[key])).join(', ')}`}
-          </Text>
-        )}
         {offFace && (
           <Text size="sm" lh={1.3}>
             {t('setup.offFace')}
+          </Text>
+        )}
+        {missing.length > 0 && (
+          <Text size="sm" c="dimmed" lh={1.3}>
+            {`${t('session.open')}${colon(t)}${missing.map((key) => t(names[key])).join(', ')}`}
           </Text>
         )}
       </Box>
