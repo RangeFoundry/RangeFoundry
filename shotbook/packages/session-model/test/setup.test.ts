@@ -273,7 +273,9 @@ describe('the discipline of a session', () => {
 
   it('goes to a new group, also where only the groups have one', () => {
     expect(nextDiscipline(now('b', 'a'))).toBe('a')
-    expect(nextDiscipline(now('b', 'a', 'c'))).toBe('b')
+    expect(nextDiscipline(now('b', 'a', 'c'), [])).toBe('b')
+    // while the catalogue loads, not one that no target may have
+    expect(nextDiscipline(now('b', 'a', 'c'))).toBeUndefined()
     expect(nextDiscipline(now(undefined, 'a'))).toBe('a')
     expect(nextDiscipline(now(undefined))).toBeUndefined()
     expect(nextDiscipline(now('a', 'a'), [{ id: 'a', targets: [], hidden: true }])).toBeUndefined()

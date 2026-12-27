@@ -220,6 +220,10 @@ export const fr: Texts = {
   'session.all': 'Tous',
   'session.next': 'Proposé pour la cible suivante',
   'session.disciplineChanged': 'Discipline changée pour toutes les cibles de la séance.',
+  'session.disciplineChangedAt': {
+    one: 'Discipline changée pour {n} cible.',
+    other: 'Discipline changée pour {n} cibles.',
+  },
   'session.disciplines': 'Les cibles en ont plusieurs',
   'session.noDiscipline': 'Sans discipline',
   'session.noGroups': 'Pas encore de groupement. Ajoutez-en un pour saisir des coups.',
@@ -478,7 +482,7 @@ export const fr: Texts = {
   'score.confirmDistance': 'Confirmer {distance}',
   'score.inTenths': 'au dixième',
   'score.outOf': '{score} sur {max}',
-  'score.shotsOf': '{n} coups sur {all}',
+  'score.shotsOf': '{n} sur {all} coups',
   'score.missing': { one: '{n} en moins', other: '{n} en moins' },
   'score.tooMany': { one: '{n} en trop', other: '{n} en trop' },
   'score.sighters':

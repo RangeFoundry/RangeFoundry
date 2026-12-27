@@ -216,6 +216,10 @@ export const es: Texts = {
   'session.all': 'Todas',
   'session.next': 'Se propone para el siguiente blanco',
   'session.disciplineChanged': 'Disciplina cambiada para todos los blancos de la sesión.',
+  'session.disciplineChangedAt': {
+    one: 'Disciplina cambiada para {n} blanco.',
+    other: 'Disciplina cambiada para {n} blancos.',
+  },
   'session.disciplines': 'Los blancos tienen varias',
   'session.noDiscipline': 'Sin disciplina',
   'session.noGroups': 'Aún no hay agrupaciones. Añade una para anotar disparos.',

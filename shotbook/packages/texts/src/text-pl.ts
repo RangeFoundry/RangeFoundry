@@ -219,6 +219,12 @@ export const pl: Texts = {
   'session.all': 'Wszystkie',
   'session.next': 'Propozycja dla następnej tarczy',
   'session.disciplineChanged': 'Zmieniono konkurencję dla wszystkich tarcz treningu.',
+  'session.disciplineChangedAt': {
+    one: 'Zmieniono konkurencję dla {n} tarczy.',
+    few: 'Zmieniono konkurencję dla {n} tarcz.',
+    many: 'Zmieniono konkurencję dla {n} tarcz.',
+    other: 'Zmieniono konkurencję dla {n} tarczy.',
+  },
   'session.disciplines': 'Tarcze mają różne',
   'session.noDiscipline': 'Bez konkurencji',
   'session.noGroups': 'Nie ma jeszcze grup. Dodaj grupę, żeby wpisać strzały.',
