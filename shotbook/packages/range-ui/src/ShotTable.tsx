@@ -6,6 +6,7 @@ import { bullOf, type RingScore } from '@rangefoundry/session-stats'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { LineIcon } from './EditMode.tsx'
 import { bullName, type Display, forPlace, ringTexts } from './format.ts'
+import { ShotCut, type TargetPhoto } from './TargetView.tsx'
 import { useText } from './text.ts'
 
 const head = (label: string, q: Quantity, d: Display) => `${label} (${d.units[q].symbol})`
@@ -93,6 +94,10 @@ export interface ShotTableProps {
   scores?: readonly RingScore[] | undefined
   /** The discipline counts tenths: without it whole rings come first, and tenths below them. */
   countsTenths?: boolean
+  /** The photo of the target: each row shows the part around its shot. */
+  photo?: TargetPhoto | undefined
+  /** The diameter of a hole that does not say its own, m. */
+  hole?: number | undefined
   /** The shot at `index` was picked, to correct it. */
   onEdit: (index: number) => void
   onDelete: (index: number) => void
@@ -156,8 +161,12 @@ function InTenths({ scores = [], countsTenths = false }: Pick<ShotTableProps, 's
   )
 }
 
+/** The diameter of a hole nobody said, m, about as the marks have it on a photo to check. */
+const usualHole = 5.3e-3
+
 function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected: boolean }): ReactElement {
-  const { shot: s, index: i, isSelected, display: d, face, scores, onEdit, onDelete, onFlyer, onSelect } = props
+  const { shot: s, index: i, isSelected, display: d, face, scores, photo, hole = usualHole } = props
+  const { onEdit, onDelete, onFlyer, onSelect } = props
   const t = useText()
   const { units } = forPlace(d, s)
   const length = (si: number) => formatQuantity('length', units, si, d.language)
@@ -168,6 +177,16 @@ function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected
     s.coldBore && t('shots.coldBore'),
     s.excluded && t('shots.excluded'),
   ].filter((w) => typeof w === 'string')
+  const name = (
+    <>
+      <b>{i + 1}</b>
+      {words.map((w) => (
+        <Text key={w} size="xs">
+          {w}
+        </Text>
+      ))}
+    </>
+  )
   return (
     <Table.Tr
       data-selected={isSelected || undefined}
@@ -176,12 +195,14 @@ function ShotRow(props: ShotTableProps & { shot: Shot; index: number; isSelected
     >
       {/* px: the style props would grow with the text */}
       <Table.Td pos="relative" style={{ minWidth: 36, paddingRight: 8 }}>
-        <b>{i + 1}</b>
-        {words.map((w) => (
-          <Text key={w} size="xs">
-            {w}
-          </Text>
-        ))}
+        {photo ? (
+          <Group gap={4} wrap="nowrap" justify="space-between">
+            <div>{name}</div>
+            <ShotCut key={photo.src} photo={photo} shot={s} hole={hole} />
+          </Group>
+        ) : (
+          name
+        )}
         {/* over the whole cell; its click reaches the row */}
         <UnstyledButton pos="absolute" inset={0} aria-label={t('shot.show', { n: i + 1 })} aria-pressed={isSelected} />
       </Table.Td>

@@ -172,12 +172,18 @@ const outsideOf = ({ w, h, cx, cy }: View, points: readonly Point[]) =>
   points.map(mm).filter((p) => Math.abs(p.x - cx) > w / 2 || Math.abs(p.y - cy) > h / 2).length
 
 /** The photo at its place on the target, hidden until it is `loaded`. */
-const Photo = (props: { photo: TargetPhoto; loaded: boolean; onLoad: () => void }): ReactElement => {
-  const { photo, loaded, onLoad } = props
+const Photo = (props: {
+  photo: TargetPhoto
+  loaded: boolean
+  onLoad: () => void
+  onError?: () => void
+}): ReactElement => {
+  const { photo, loaded, onLoad, onError } = props
   return (
     <image
       href={photo.src}
       onLoad={onLoad}
+      onError={onError}
       visibility={loaded ? undefined : 'hidden'}
       x={photo.left * 1000}
       y={-photo.top * 1000}
@@ -325,6 +331,37 @@ function PhotoRing(props: { x: number; y: number; r: number; line: number; shot:
         strokeDasharray={shot.excluded ? `${3 * line} ${2 * line}` : undefined}
       />
     </>
+  )
+}
+
+/** So many holes wide is the part of a {@link ShotCut}: lines and numbers of the rings show too. */
+const cutHoles = 5
+
+/** The part of the `photo` around `shot` with its mark, small, for the eye alone; nothing where the photo does not show the place, or cannot be read. `hole`: the diameter of one that does not say its own, m. */
+export function ShotCut(props: { photo: TargetPhoto; shot: Shot; hole: number }): ReactElement | null {
+  const { photo, shot, hole } = props
+  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading')
+  const { left, top, width, height } = photo
+  const isBeside = shot.x < left || shot.x > left + width || shot.y > top || shot.y < top - height
+  if (isBeside || state === 'failed') return null
+  const { x, y } = drawn(shot)
+  const r = ((shot.holeDiameter ?? hole) * 1000) / 2
+  const side = 2 * r * cutHoles
+  return (
+    <svg
+      className="shot-cut"
+      viewBox={`${x - side / 2} ${y - side / 2} ${side} ${side}`}
+      visibility={state === 'loaded' ? undefined : 'hidden'}
+      aria-hidden="true"
+    >
+      <Photo
+        photo={photo}
+        loaded={state === 'loaded'}
+        onLoad={() => setState('loaded')}
+        onError={() => setState('failed')}
+      />
+      <PhotoRing x={x} y={y} r={r} line={side * 0.02} shot={shot} colour="var(--mantine-color-blue-filled)" />
+    </svg>
   )
 }
 
