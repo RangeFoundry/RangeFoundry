@@ -1,5 +1,5 @@
 /** What a photo suggests for its group, and what it leaves open once its shots are saved: what the photo shows, and the cartridge, the weapon and the distance the session says for its next target; no other value of the session or of an earlier one, as that says nothing about this target. */
-import { type FitCatalog, findById, fits } from '@rangefoundry/range-catalog'
+import { type FitCatalog, findById } from '@rangefoundry/range-catalog'
 import {
   facesFor,
   type Group,
@@ -22,7 +22,7 @@ import { si } from '@rangefoundry/units'
 import { useBook } from './book.tsx'
 import { useFitCatalog } from './catalog.ts'
 import { withNextStage } from './stages.ts'
-import { fitting, goingWith, type Sources, type Suggested, targetsOf } from './suggestions.ts'
+import { distanceOfOnly, fitting, goingWith, onlyOf, type Sources, type Suggested, targetsOf } from './suggestions.ts'
 
 /** What a search of the photo gave. */
 export interface Seen {
@@ -36,14 +36,6 @@ export interface Seen {
 
 /** The catalogue, with the user's own weapons. */
 type Known = FitCatalog & Pick<ShotbookFile, 'weapons'>
-
-/** The one value that goes with the face, and with the distance where one is set; undefined with none or several. */
-function only(part: 'distance' | 'disciplineId', set: Pick<Setup, 'faceId' | 'distance'>, catalog: FitCatalog) {
-  const said = part === 'distance' || set.distance === undefined ? 1 : 2
-  const found = fits(part, set, [], catalog).filter((f) => f.by.includes('faceId') && f.by.length >= said)
-  const [value, ...others] = found.flatMap((f) => f.values)
-  return others.length === 0 ? value : undefined
-}
 
 /** What the session says, with the cartridge of the weapon of `group` before its own, but for one whose bullet makes other holes. */
 function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): Setup {
@@ -62,10 +54,10 @@ function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): 
 function ofFace(faceId: string, set: Setup, all: FitCatalog, others: readonly Group[]): Setup {
   const catalog = { ...all, disciplines: all.disciplines.filter((d) => !d.hidden) }
   const itsOthers = goingWith(others, all)
-  const distance = only('distance', { faceId }, catalog)
+  const distance = onlyOf('distance', { faceId }, catalog)
   const at = set.distance === undefined ? {} : { distance: set.distance }
   const ofAll = catalog.disciplines.filter((d) => itsOthers(d).length === others.length)
-  const disciplineId = only('disciplineId', { faceId, ...at }, { ...catalog, disciplines: ofAll })
+  const disciplineId = onlyOf('disciplineId', { faceId, ...at }, { ...catalog, disciplines: ofAll })
   return {
     ...(distance !== undefined && { distance: si<'length'>(Number(distance)) }),
     ...(disciplineId !== undefined && { disciplineId }),
@@ -98,8 +90,21 @@ export function photoSuggestions(group: Group, session: Session, seen: Seen | un
     ...own,
     ...face,
   })
-  return seen ? withNextStage(all, session, { ...group, ...face }, catalog).suggested : all
+  if (!seen) return all
+  const { suggested, isStage } = withNextStage(all, session, { ...group, ...face }, catalog)
+  return isStage ? suggested : withOnlyDistance(suggested, group, catalog)
 }
+
+/** `suggested` with the only distance of the discipline set on `group`, where neither says one. */
+function withOnlyDistance(suggested: Setup, group: Group, catalog: FitCatalog): Setup {
+  const isSaid = (suggested.distance ?? group.distance) !== undefined || group.leftOpen?.includes('distance')
+  const distance = isSaid ? undefined : ofDiscipline(group, catalog)
+  return distance === undefined ? suggested : { ...suggested, distance }
+}
+
+/** The only distance of the discipline set on `group`. */
+const ofDiscipline = ({ disciplineId = '' }: Group, { disciplines, faces }: FitCatalog) =>
+  distanceOfOnly(findById(disciplines, disciplineId), faces)
 
 /** Where each of the `suggested` values of {@link photoSuggestions} comes from. */
 export function photoSources(suggested: Setup, group: Group, session: Session, seen: Seen | undefined): Sources {
@@ -132,7 +137,9 @@ export function usePhotoSuggestions(group: Group, session: Session, seen: Seen |
     ...(fired !== undefined && fired === suggested.cartridgeId && { cartridgeId: 'weapon' }),
   }
   const { isStage } = withNextStage({}, session, group, catalog ?? nothing)
-  return { suggested, from: isStage ? { ...from, distance: 'discipline' } : from }
+  const isOnly =
+    suggested.distance !== session.distance && suggested.distance === ofDiscipline(group, catalog ?? nothing)
+  return { suggested, from: isStage || isOnly ? { ...from, distance: 'discipline' } : from }
 }
 
 /** The last target before `group` in `session` whose face the user has confirmed. */

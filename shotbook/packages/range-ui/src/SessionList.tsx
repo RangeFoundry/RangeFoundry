@@ -12,7 +12,18 @@ import {
 } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
-import { colon, type Display, forSizes, ofProgramme, outOf, resultName, scoreTexts, shown, unbroken } from './format.ts'
+import {
+  colon,
+  type Display,
+  forSizes,
+  ofProgramme,
+  outOf,
+  resultName,
+  scoreTexts,
+  shown,
+  soFar,
+  unbroken,
+} from './format.ts'
 import { useText } from './text.ts'
 
 export interface SessionListProps {
@@ -82,9 +93,9 @@ const disciplineLine = (s: Session, p: CardProps, { results }: SessionResults): 
     (id) => p.disciplineName?.(id) ?? id,
   )
 
-const noResults: SessionResults = { results: [], scored: 0, groups: 0 }
+const noResults: SessionResults = { results: [], scored: 0, groups: 0, waiting: 0 }
 
-/** The scores of a session, a line for each: "392 of 400 · 50m Rifle · 401.2 in tenths", one that is not final as small as the rest, with the shots it has: "143 of 400 · 50m Rifle · 15 of 40 shots". */
+/** The scores of a session, a line for each: "392 of 400 · 50m Rifle · 401.2 in tenths", one that is not final as small as the rest, with the shots it has: "143 of 400 · 50m Rifle · 15 of 40 shots", or while targets wait to count, with how many the sum is from. */
 function Scores({ of, ...p }: CardProps & { of: SessionResults }): ReactElement[] {
   const t = useText()
   return of.results.map((r) => {
@@ -92,7 +103,11 @@ function Scores({ of, ...p }: CardProps & { of: SessionResults }): ReactElement[
     const tenths = r.score && scoreTexts(r.score, p.display).tenths
     const name =
       id === undefined ? t('stat.score') : resultName(p.disciplineName?.(id) ?? id, r, of.results, p.faceName)
-    const about = [name, tenths && `${tenths} ${t('score.inTenths')}`, r.state !== 'complete' && ofProgramme(r, t)]
+    const about = [
+      name,
+      tenths && `${tenths} ${t('score.inTenths')}`,
+      soFar(r, t) ?? (r.state !== 'complete' && ofProgramme(r, t)),
+    ]
     return (
       <Text key={name} size="sm" style={{ overflowWrap: 'anywhere' }}>
         <Text
@@ -115,12 +130,15 @@ function countLine(
   t: Translate,
   { results: of, best }: { results: SessionResults; best: Smallest | undefined },
 ): string {
-  const { scored, groups } = of
+  const { scored, groups, waiting } = of
   const shots = s.groups.reduce((n, g) => n + shotsFired(g), 0)
   const velocities = s.groups.reduce((n, g) => n + (g.velocities?.length ?? 0), 0)
   return [
     disciplineLine(s, p, of),
-    scored > 0 && scored < groups && `${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups })}`,
+    of.results.length === 0 && waiting > 0 && t('score.waiting', { n: waiting }),
+    scored > 0 &&
+      scored + waiting < groups &&
+      `${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups })}`,
     t('count.groups', { n: s.groups.length }),
     t('count.shots', { n: shots }),
     velocities > 0 && t('count.velocities', { n: velocities }),

@@ -13,6 +13,7 @@ import { sameAsBefore } from '../photo-suggestions.ts'
 import { useSetupText } from '../setup-text.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
+import { sizeFound } from './HoleSize.tsx'
 import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
@@ -96,8 +97,8 @@ export function SaveShots(props: {
   )
 }
 
-/** The shots to save, and what the user has confirmed with them as it was for the target before. */
-export type SavedShots = PhotoShots & { same?: Setup | undefined }
+/** The shots to save, what the user has confirmed with them as it was for the target before, and the bullet, m, that their holes clearly speak for. */
+export type SavedShots = PhotoShots & { same?: Setup | undefined; bullet?: number | undefined }
 
 /** The one question before shots are saved by a scale that is a guess, by another face than the group's, or on the same target as before. */
 function ScaleQuestion(props: {
@@ -283,7 +284,8 @@ export function useSaving(props: {
     // the worker, which has the photo, ends with this screen
     const picture = await p.straighten(group)
     props.onConfirm(
-      { ...now, faceId, faceConfirmed, picture, same: confirmed },
+      // a scale that was a guess is confirmed by now
+      { ...now, faceId, faceConfirmed, picture, same: confirmed, bullet: sizeFound(p) },
       offered ? offerOf(p, group, file.faces) : undefined,
     )
   }

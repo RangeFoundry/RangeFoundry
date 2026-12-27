@@ -367,7 +367,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
   const { file } = useBook()
   const disciplines = useDisciplines()
   const hasStages = useStages()(session, group) !== undefined
-  return ({ same = {}, ...added }: SavedShots, toShare?: Offer, ends = false) => {
+  return ({ same = {}, bullet, ...added }: SavedShots, toShare?: Offer, ends = false) => {
     const after = (g: Group) =>
       withPhotoGaps(
         { file, session, disciplines, hasStages },
@@ -378,7 +378,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
     if (own) {
       const saved = open.saveOwn(after)
       if (saved) {
-        kept.keep(saved, added)
+        kept.keep(saved, added, bullet)
         notePhoto(own.at, { saved: { sessionId: session.id, groupId: saved.id } })
       }
       if (ends) setBatch(undefined)
@@ -390,7 +390,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
           action: t('undo.photo'),
           focus: focusTitle,
         },
-        flip: kept.keep(after(group), added),
+        flip: kept.keep(after(group), added, bullet),
       })
     s.endAgain()
     open.setStart(undefined)

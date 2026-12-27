@@ -11,6 +11,7 @@ import {
   scoreTexts,
   shown,
   sizesOf,
+  soFar,
   useText,
 } from '@rangefoundry/range-ui'
 import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
@@ -52,12 +53,14 @@ function useLines(): (session: Session, display: Display, t: Translate) => Line[
       results,
       scored: n,
       groups: all,
+      waiting,
     } = (faces && resultsOf?.(file, session, { faces, disciplines, cartridges })) ?? {
       results: [],
       scored: 0,
       groups: 0,
+      waiting: 0,
     }
-    const inSome = n < all ? t('sessions.scoreIn', { n, all }) : undefined
+    const inSome = n + waiting < all ? t('sessions.scoreIn', { n, all }) : undefined
     const lines = results.map((r, i): Line => {
       const name = disciplineName(r.disciplineId)
       const tenths = r.score && scoreTexts(r.score, display).tenths
@@ -65,7 +68,10 @@ function useLines(): (session: Session, display: Display, t: Translate) => Line[
         what:
           name === undefined ? each(r.stages.map((s) => faceName(s.faceId))) : resultName(name, r, results, faceName),
         score: outOf(r, display, t),
-        about: [tenths && `${tenths} ${t('score.inTenths')}`, r.state === 'complete' ? undefined : ofProgramme(r, t)],
+        about: [
+          tenths && `${tenths} ${t('score.inTenths')}`,
+          soFar(r, t) ?? (r.state === 'complete' ? undefined : ofProgramme(r, t)),
+        ],
         some: [i === 0 && inSome, r.cartridgeOpen && t('score.cartridgeOpen')].filter(Boolean).join(' · '),
       }
     })
@@ -74,7 +80,8 @@ function useLines(): (session: Session, display: Display, t: Translate) => Line[
     const named = new Set(lines.map(({ what }) => what))
     const names = others.map((g) => disciplineName(g.disciplineId) ?? faceName(g.faceId))
     const rest = each(names.filter((name) => name && !named.has(name)))
-    return rest || lines.length === 0 ? [...lines, { what: rest || none }] : lines
+    const some = lines.length === 0 && waiting > 0 ? t('score.waiting', { n: waiting }) : undefined
+    return rest || lines.length === 0 ? [...lines, { what: rest || none, some }] : lines
   }
 }
 

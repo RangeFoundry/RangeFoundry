@@ -1,7 +1,7 @@
 /** The points per shot of sessions, one mark for each. */
 import { Box, Group, Text } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
-import { type Display, outOf, stateText, useText } from '@rangefoundry/range-ui'
+import { type Display, outOf, soFar, stateText, useText } from '@rangefoundry/range-ui'
 import type { PastResult, Progress } from '@rangefoundry/session-stats'
 import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react'
 import { AnchorLink } from './ui.tsx'
@@ -141,6 +141,7 @@ function Picker(props: {
   const { points, at, display, onPick, from, to } = props
   const t = useText()
   const result = points[at]?.result
+  const score = result && [outOf(result, display, t), soFar(result, t)].filter(Boolean).join(' · ')
   const pickNearest = (e: MouseEvent<HTMLElement>) => {
     const { left, width } = e.currentTarget.getBoundingClientRect()
     const i = Math.floor((((e.clientX - left) / width - from) / (to - from)) * points.length)
@@ -154,7 +155,7 @@ function Picker(props: {
       <input
         type="range"
         aria-label={t('results.pick')}
-        aria-valuetext={result && `${dayText(result.session.date, display.language)}: ${outOf(result, display, t)}`}
+        aria-valuetext={result && `${dayText(result.session.date, display.language)}: ${score}`}
         min={0}
         max={points.length - 1}
         value={at}
