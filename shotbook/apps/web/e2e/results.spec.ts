@@ -83,6 +83,30 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
 })
 
+test('a sum so far says so also in a discipline without a number of shots, in the overview and to a screen reader', async ({
+  page,
+}) => {
+  const own = { disciplineId: 'bdmp-five-targets-kurzwaffen', cartridgeId: '9-mm-luger', distance: 25 }
+  const face = { faceId: 'bdmp-nr8' }
+  const target = (id: number, set: object) => ({
+    ...session(1, 0).groups[0],
+    faceId: undefined,
+    id: `${id}`,
+    ...own,
+    ...set,
+  })
+  const groups = [target(1, face), target(2, face)]
+  await open(
+    page,
+    [1, 2, 3].map((n) => ({ id: `s${n}`, date: `2026-0${n}-06`, groups: n < 3 ? groups : [...groups, target(3, {})] })),
+  )
+  await row(page).click()
+  await expect(page.getByRole('row', { name: /Five Targets/ })).toContainText('Sum so far from 2 of 3 targets')
+  await page.getByRole('link', { name: /Five Targets/ }).click()
+  const picker = page.getByRole('slider', { name: 'Session in the chart' })
+  await expect(picker).toHaveAttribute('aria-valuetext', /^6 March 2026: .* · Sum so far from 2 of 3 targets$/)
+})
+
 const dayInJune = (i: number) => `2026-06-${String(i + 1).padStart(2, '0')}`
 
 for (const engine of ['', ' @webkit'])

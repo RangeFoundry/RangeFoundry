@@ -27,7 +27,7 @@ const on = (faceId: string, right: readonly number[], disciplineId?: string): Gr
 /** `count` shots in the middle: tens. */
 const tens = (count: number) => Array.from({ length: count }, () => 0)
 const resultsOf = (...groups: Group[]) => resultsIn({ groups })
-const resultsIn = (own: Pick<Session, 'groups' | 'distance'>) => {
+const resultsIn = (own: Pick<Session, 'groups' | 'distance' | 'disciplineId'>) => {
   const session = { id: 's', date: '2026-12-26', ...own }
   return sessionResults({ format: 'shotbook', version: 6, sessions: [session] }, session, catalogue)
 }
@@ -82,6 +82,8 @@ it('counts the targets that wait for their face, but no shots on plain paper', (
   const done = on(precision, five.at, dsb)
   // of the discipline, of a photo that shows a face, and of another discipline
   expect(waitingOf(done, open({ disciplineId: dsb }), open({ suggestedFaceId: rapid }))).toEqual([2, 2, 2, 2])
+  // its discipline is only suggested by the session, and has two faces
+  expect(resultsIn({ disciplineId: dsb, groups: [done, open({})] }).waiting).toBe(1)
   expect(waitingOf(done, open({ disciplineId: 'issf-50m-rifle-prone' }))).toEqual([0, 0, 0, 0])
   expect(waitingOf({ ...open({}), leftOpen: ['faceId'] })).toEqual([0])
   expect(waitingOf(open({}))).toEqual([0])
@@ -89,8 +91,14 @@ it('counts the targets that wait for their face, but no shots on plain paper', (
   expect(waitingOf(done, open({ disciplineId: dsb, leftOpen: ['faceId'] }))).toEqual([0, 0, 0, 0])
   // a complete match waits for nothing, whatever else was shot
   const match = [on(precision, tens(20), dsb), on(rapid, tens(20), dsb)]
-  for (const own of [{ disciplineId: dsb }, { suggestedFaceId: rapid }, { disciplineId: dsb, suggestedFaceId: air }])
+  for (const own of [
+    {},
+    { disciplineId: dsb },
+    { suggestedFaceId: rapid },
+    { disciplineId: dsb, suggestedFaceId: air },
+  ])
     expect(waitingOf(...match, open(own))).toEqual([0, 0, 0, 0])
+  expect(resultsIn({ disciplineId: dsb, groups: [...match, open({})] }).waiting).toBe(0)
   // so it is shown large, and a sum so far never is
   expect(isLarge(...match, open({ disciplineId: dsb }))).toEqual([true])
   expect(isLarge(done, open({ disciplineId: dsb }))).toEqual([false])

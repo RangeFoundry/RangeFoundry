@@ -28,9 +28,11 @@ import {
   expectScale,
   leaving,
   pick,
+  press,
   scaleRow,
   searched,
   searching,
+  setScaleByHand,
   setupFace,
   tap,
 } from './photo-screen.ts'
@@ -445,8 +447,7 @@ test('nothing of the last group shows before, during or after the search of a ph
     await expect(list).toHaveCount(0)
   })
   // nor in the group once the shots are saved
-  await add(page).click()
-  await page.getByRole('dialog').getByRole('button', { name: /^Yes/ }).click()
+  await addMarked(page)
   await expect(added(page)).toBeVisible()
   await openSetup(page)
   await expect(suggestions(page)).toHaveCount(0)
@@ -628,8 +629,30 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   await expect(distance(page)).toHaveText(/25 m.*not set yet/)
   await expect(setup(page, 'Discipline')).toHaveText(/Dienstpistole 1$/)
   await closeSetup(page)
-  await expect(page.locator('.photo-check-values')).toContainText('9 mm Luger · 25 m')
+  const written = page.locator('.photo-check-values')
+  await expect(written).toContainText('9 mm Luger · 25 m')
   await page.screenshot({ path: info.outputPath('own.png') })
+  // while the scale is set by hand they are not on the screen, and saving confirms none
+  await expect(add(page)).toHaveText(/^Right, save /)
+  await setScaleByHand(page)
+  await expect(written).toHaveCount(0)
+  await expect(add(page)).toHaveText(/^Save \d+ shots$/)
+  await page.getByRole('button', { name: 'Back to the marks' }).click()
+  if (isPhone(info)) {
+    // hidden under the bar they are not confirmed: the first press brings them into view
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.evaluate(() => scrollTo(0, 0))
+    const isHidden = async () => {
+      const [box, bar] = await Promise.all([written, page.locator('.photo-check-bar')].map((e) => e.boundingBox()))
+      return !box || !bar || box.y + box.height > bar.y
+    }
+    expect(await isHidden()).toBe(true)
+    await page.waitForTimeout(600)
+    await press(page, add(page))
+    await expect.poll(isHidden).toBe(false)
+    await expect(add(page)).toBeVisible()
+    await page.screenshot({ path: info.outputPath('shown.png') })
+  }
   await addMarked(page)
   await expect(added(page)).toBeVisible()
   await openSetup(page)

@@ -577,7 +577,8 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
         : t('session.disciplineChangedAt', { n: changed.length })
       const asked = (g: ShotGroup) => {
         if (!next || g.disciplineId !== id) return g
-        const again = withAsked(g, 'distance')
+        // a target that had it already keeps what the user has left open
+        const again = changed.some((c) => c.id === g.id) ? withAsked(g, 'distance') : g
         return leavesFace(g, next) ? withAsked(again) : again
       }
       change(

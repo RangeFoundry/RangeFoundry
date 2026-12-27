@@ -150,20 +150,35 @@ export const targetBefore = ({ groups }: Session, { id }: Group): Group | undefi
   return groups.slice(0, at < 0 ? undefined : at).findLast((g) => g.faceId !== undefined)
 }
 
-/** What saving the shots of `group` confirms of what is `suggested`: the face `faceId` its photo shows, the distance, the cartridge unless holes of a `bullet`, m, contradict it, and the weapon only as on the target before with the same face. Nothing where that face is none of the discipline: one of the two is wrong. */
-export function confirmedWith(
+/** The face `faceId` that the photo of `group` shows, where that is to confirm. */
+const shownFace = (group: Group, { faceId }: Pick<Seen, 'faceId'>, suggested: Setup): string | undefined =>
+  group.faceId === undefined && suggested.faceId === faceId ? faceId : undefined
+
+/** Whether the face to confirm is none of the discipline: one of the two is wrong. */
+export function isOffDiscipline(
   { session, group }: { session: Session; group: Group },
-  { faceId, bullet }: Pick<Seen, 'faceId' | 'bullet'>,
+  seen: Pick<Seen, 'faceId'>,
+  suggested: Setup,
+  catalog: FitCatalog,
+): boolean {
+  const faceId = shownFace(group, seen, suggested)
+  const disciplineId = group.disciplineId ?? suggested.disciplineId ?? session.disciplineId
+  return faceId !== undefined && isOffFace({ faceId, ...(disciplineId !== undefined && { disciplineId }) }, catalog)
+}
+
+/** What saving the shots of `group` confirms of what is `suggested`: the face `faceId` its photo shows, the distance, the cartridge unless holes of a `bullet`, m, contradict it, and the weapon only as on the target before with the same face. Nothing where that face {@link isOffDiscipline}. */
+export function confirmedWith(
+  at: { session: Session; group: Group },
+  seen: Pick<Seen, 'faceId' | 'bullet'>,
   suggested: Setup,
   catalog: FitCatalog,
 ): Setup {
+  if (isOffDiscipline(at, seen, suggested, catalog)) return {}
+  const { session, group } = at
   const { cartridgeId, distance } = suggested
-  const shown = group.faceId === undefined && suggested.faceId === faceId ? faceId : undefined
-  const disciplineId = group.disciplineId ?? suggested.disciplineId ?? session.disciplineId
-  if (shown !== undefined && isOffFace({ faceId: shown, ...(disciplineId !== undefined && { disciplineId }) }, catalog))
-    return {}
+  const shown = shownFace(group, seen, suggested)
   return {
-    ...(cartridgeId !== undefined && !against(bullet, cartridgeId, catalog) && { cartridgeId }),
+    ...(cartridgeId !== undefined && !against(seen.bullet, cartridgeId, catalog) && { cartridgeId }),
     ...(shown !== undefined && { faceId: shown }),
     ...(distance !== undefined && { distance }),
     ...sameWeapon(targetBefore(session, group), group.faceId ?? shown, suggested),

@@ -406,6 +406,25 @@ function firstStep(editing: Editing, answer: ReturnType<typeof useAnswer>, done:
   return answer.marks.length > 0 ? answer.give : undefined
 }
 
+/** Whether nothing covers the top or the bottom of `e`, as the bar would. */
+function isSeen(e: Element): boolean {
+  const { left, top, bottom } = e.getBoundingClientRect()
+  return [top + 1, bottom - 1].every((y) => e.contains(document.elementFromPoint(left + 1, y)))
+}
+
+/** Saves the shots, but confirms nothing out of view: a press then brings the values in `panel` there, and the next one saves. */
+function useSaveSeen(panel: RefObject<HTMLElement | null>, src: string, { confirms, ask }: Saving): () => void {
+  const shown = useRef<string>(undefined)
+  return () => {
+    const values = panel.current?.querySelector('.photo-check-values')
+    const now = `${src} ${values?.textContent}`
+    if (!values || Object.keys(confirms).length === 0 || shown.current === now || isSeen(values)) return ask()
+    values.scrollIntoView({ block: 'nearest' })
+    // with large text they may never fit: shown once is enough
+    if (!isSeen(values)) shown.current = now
+  }
+}
+
 export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const { p, photo, face } = props
   const t = useText()
@@ -431,6 +450,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const parts = { ...props, editing, onRetake: () => setChanging(true) }
   const answer = useAnswer(p)
   const letsGo = () => editing.setSelected(undefined)
+  const save = useSaveSeen(panel, photo.src, props.saving)
   return (
     <div className="photo-check-group" role="group" aria-label={t(p.byHand ? 'scale.title' : 'photo.check')}>
       <div className="photo-check" role="presentation" onFocus={onFocus} {...useOncePressed()}>
@@ -456,6 +476,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
         </Fragment>
         <SaveShots
           {...props}
+          onSave={save}
           hasOld={props.hasOld ?? false}
           first={p.byHand || p.busy !== undefined ? undefined : firstStep(editing, answer, t('photo.done'))}
           needs={!p.byHand && !editing.tap && <SetAim p={p} onSetAim={() => editing.setTap('aim')} />}

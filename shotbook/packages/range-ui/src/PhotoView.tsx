@@ -156,10 +156,10 @@ interface Gesture extends Held {
   /** The points under the finger as it came down and now. */
   from: PhotoPoint
   to: PhotoPoint
-  /** When it came down, ms. */
-  time: number
-  /** The selected mark, where the first pointer came down on it or near it: a drag moves it. */
+  /** The selected mark, where the first pointer came down on it or near it, and on no other: a drag moves it. */
   grab?: PhotoMark | undefined
+  /** The drag has gone far enough to be none by mistake: the mark follows it, also back. */
+  follows?: boolean
   /** No longer a tap: it moved, or a second finger came. */
   moved: boolean
 }
@@ -234,13 +234,13 @@ function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
   const { k, point } = pointIn(svg.current, view, start)
   const own = marks.find((m) => m.id === selected)
   const onOwn = own && Math.hypot(own.x - point.x, own.y - point.y) <= Math.max(reach * k, own.r)
+  const on = crossedMark(props, point, drawnR)
   return {
     pointers: new Map([[e.pointerId, start]]),
     start,
-    time: e.timeStamp,
     from: point,
     to: point,
-    grab: onOwn ? own : undefined,
+    grab: onOwn && (!on || on.id === selected) ? own : undefined,
     // a second finger of the page, the first beside the photo
     moved: !e.isPrimary,
     held: false,
@@ -248,11 +248,9 @@ function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
   }
 }
 
-/** Whether a finger only slipped while it tapped: a mark it was on stays where it is. */
-const slipped = ({ finger, start, time }: Gesture, e: PointerEvent) =>
-  finger !== undefined &&
-  e.timeStamp - time < holdTime &&
-  Math.hypot(e.clientX - start.x, e.clientY - start.y) < addReach
+/** Whether a finger may only have slipped as it tapped, however slowly: the mark it is on stays where it is. A finer move goes out and back. */
+const slips = ({ finger, start }: Gesture, now: Pointer) =>
+  finger !== undefined && Math.hypot(now.x - start.x, now.y - start.y) < addReach
 
 /** The view after the fingers went from `before` to `after`; `k` and `point` are those of the middle before. */
 function followed(
@@ -389,6 +387,8 @@ function useGestures(props: GestureProps) {
     if (!g.moved) return
     begun.stir()
     if (g.grab) {
+      g.follows ||= !slips(g, now)
+      if (!g.follows) return
       const to = onPhoto(moved(g.grab, (now.x - g.start.x) * k, (now.y - g.start.y) * k))
       begun.setDragged({ ...g.grab, ...to })
       return cover(g, to)
@@ -404,7 +404,7 @@ function useGestures(props: GestureProps) {
       const to = settable(g.to)
       if (to) rested(props, to, g.moved ? undefined : g.from)
     } else if (!g.moved) tap(e, p)
-    else if (dragged && !slipped(g, e)) {
+    else if (dragged) {
       props.onMove(dragged.id, { x: dragged.x, y: dragged.y })
       focusMark(svg.current, dragged.id)
     }

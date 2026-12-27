@@ -102,13 +102,13 @@ export function openValues(
     const other = g.cartridgeId === undefined ? against(bullets.get(g.id), cartridgeId, catalog) : undefined
     if (other) return other
     const disciplineId = g.disciplineId ?? suggested.disciplineId ?? session.disciplineId
-    if (
-      suggested.faceId !== undefined &&
-      isOffFace({ faceId: suggested.faceId, ...(disciplineId !== undefined && { disciplineId }) }, catalog)
-    )
+    // one with a face of its own and nothing to confirm needs no word here
+    const faceId = Object.keys(suggested).length > 0 ? (g.faceId ?? suggested.faceId) : undefined
+    if (faceId !== undefined && isOffFace({ faceId, ...(disciplineId !== undefined && { disciplineId }) }, catalog))
       return 'offFace'
     const isCleared = g.faceId === undefined && g.suggestedFaceId !== undefined && suggested.faceId === undefined
-    return isCleared && canScore(g, catalog) ? 'cleared' : undefined
+    // also by the discipline it would get here
+    return isCleared && canScore({ ...suggested, ...g }, catalog) ? 'cleared' : undefined
   }
   const judged = all.map((one) => ({ ...one, why: whyNot(one) }))
   const kept = judged.filter(({ why }) => why === undefined)

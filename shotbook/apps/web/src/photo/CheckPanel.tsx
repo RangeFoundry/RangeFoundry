@@ -2,7 +2,7 @@
 import { Box, Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
 import { counted, foundNothing, type HoleMark, isOffRings, leftOutOf, placer } from '@rangefoundry/photo-marks'
 import { colon, ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
-import { type Setup, type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
+import { type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
 import { canScore } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
@@ -89,8 +89,10 @@ function toCheckNow({ marking, scale }: PhotoState): { marks: HoleMark[]; areOff
 export function useAnswer(p: PhotoState) {
   const t = useText()
   const [said, setSaid] = useState<ReadonlyMap<string, boolean>>(new Map())
+  // the marks of another photo have the same ids
+  const keyOf = (m: HoleMark) => `${p.photo?.src} ${m.id}`
   const { marks, areOff, n } = toCheckNow(p)
-  const isHole = (m: HoleMark) => said.get(m.id) ?? !areOff
+  const isHole = (m: HoleMark) => said.get(keyOf(m)) ?? !areOff
   const holes = marks.filter(isHole)
   const none = marks.length - holes.length
   const words = () => {
@@ -103,7 +105,7 @@ export function useAnswer(p: PhotoState) {
     areOff,
     n,
     isHole,
-    flip: (m: HoleMark) => setSaid(new Map(said).set(m.id, !isHole(m))),
+    flip: (m: HoleMark) => setSaid(new Map(said).set(keyOf(m), !isHole(m))),
     /** Takes the holes, and deletes the others. */
     give: {
       words: words(),
@@ -273,8 +275,9 @@ function Miss({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | nul
 }
 
 /** What the button that saves confirms, and with it what is set already: the face, the cartridge and the distance, each missing one by its name, and the weapon of the target before. */
-function WhatIsSaved({ group, confirms }: { group: ShotGroup; confirms: Setup }): ReactElement {
+function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): ReactElement {
   const t = useText()
+  const { confirms, offFace } = saving
   const values = useSetupValues()({ ...group, ...confirms })
   const names = { faceId: 'setup.face', cartridgeId: 'setup.cartridge', distance: 'setup.distance' } as const
   const keys = ['faceId', 'cartridgeId', 'distance'] as const
@@ -290,6 +293,11 @@ function WhatIsSaved({ group, confirms }: { group: ShotGroup; confirms: Setup })
         <Text size="sm" fw={700} lh={1.3}>
           {[...keys.map((key) => values[key]), weapon].filter(Boolean).join(' · ')}
         </Text>
+        {offFace && (
+          <Text size="sm" lh={1.3}>
+            {t('setup.offFace')}
+          </Text>
+        )}
         {missing.length > 0 && (
           <Text size="sm" c="dimmed" lh={1.3}>
             {`${t('session.open')}${colon(t)}${missing.map((key) => t(names[key])).join(', ')}`}
@@ -331,7 +339,7 @@ function Ready({ p, group, editing, saving, isExample }: PanelProps & { isExampl
         {!side && !hasScale && <CheckScale className="photo-check-scale" />}
       </Group>
       <LeftOut p={p} />
-      {!isExample && saving.n > 0 && <WhatIsSaved group={group} confirms={saving.confirms} />}
+      {!isExample && saving.n > 0 && <WhatIsSaved group={group} saving={saving} />}
     </>
   )
 }
