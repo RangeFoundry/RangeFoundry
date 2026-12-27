@@ -40,7 +40,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Träffar går i varandra.** De kan dela på en markering eller inte ha någon. Tryck på {photo.scaleAndHoles}, skriv hur många skott det är och tryck på {photo.searchAgain}. Markeringarna du har placerat, flyttat eller bekräftat finns kvar.',
+    '**Träffar går i varandra.** De kan dela på en markering eller inte ha någon. Tryck på {photo.howMany} och välj antalet. Tryck sedan där de andra är, även på en markering.',
     '**Två skott gick genom samma hål.** Tryck på hålets markering och sedan på {photo.markAgain}.',
     '**Shotbook valde fel tavla.** Vissa har samma ringar i en annan storlek. Tryck på {setup.face} och sedan på den du sköt på. Om skotten redan är sparade frågar Shotbook om de ska mätas igen på fotot.',
     '**Det första fotot tar lite längre tid.** Träffsökningen laddas en gång, ungefär 0,8 MB: av sig själv strax efter att Shotbook har öppnats, eller med ditt första foto. Sedan fungerar foton även utan anslutning.',

@@ -55,6 +55,9 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string }
   const tenths = score && scoreTexts(score, display).tenths
   const notes = [
     stateText(result, t),
+    result.best !== undefined &&
+      result.programme !== undefined &&
+      t(state === 'complete' ? 'score.best' : 'score.bestLater', { n: result.best, all: result.programme }),
     result.stageOf !== undefined && t('score.alsoOwn'),
     result.cartridgeOpen && t('score.cartridgeOpen'),
   ].filter((note) => typeof note === 'string')
@@ -90,15 +93,16 @@ export function SessionResult({ of, ...names }: NameProps & { of: SessionResults
   const t = useText()
   const { results, scored, groups } = of
   if (results.length === 0) return null
-  const nameOf = ({ disciplineId }: DisciplineResult) => {
-    if (disciplineId !== undefined) return names.disciplineName(disciplineId)
-    return t(results.length > 1 ? 'session.noDiscipline' : 'stat.score')
+  const nameOf = ({ disciplineId: id, stages: [stage] }: DisciplineResult) => {
+    if (id === undefined) return t(results.length > 1 ? 'session.noDiscipline' : 'stat.score')
+    const isChoice = stage && results.filter((r) => r.disciplineId === id).length > 1
+    return [names.disciplineName(id), isChoice && names.faceName(stage.faceId)].filter(Boolean).join(' · ')
   }
   return (
     <Paper withBorder px="xs" py={{ base: 'xs', md: 4 }} component="section" aria-label={t('stat.score')}>
       <Stack component="ul" gap="xs" p={0} m={0} style={{ listStyle: 'none' }}>
         {results.map((result) => (
-          <OneResult key={result.disciplineId ?? ''} {...names} result={result} name={nameOf(result)} />
+          <OneResult key={nameOf(result)} {...names} result={result} name={nameOf(result)} />
         ))}
       </Stack>
       {scored < groups && (

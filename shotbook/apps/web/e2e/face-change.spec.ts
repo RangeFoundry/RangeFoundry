@@ -90,8 +90,18 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   }
   await addMarked(page)
   await expect(photo(page)).toHaveCount(0)
+  for (const n of [1, 2]) {
+    await page.getByRole('button', { name: `Edit shot ${n}`, exact: true }).click()
+    const editor = page.getByRole('dialog', { name: `Shot ${n}` })
+    await editor.getByRole('checkbox', { name: 'Flyer: shown, not counted' }).check()
+    await editor.getByRole('button', { name: 'Done' }).click()
+    await expect(editor).toBeHidden()
+  }
   const before = await saved(page)
   expect(right(before)).toBe(0)
+  const strip = page.getByRole('region', { name: 'Pinned statistics' })
+  const counted = strip.getByText(`${before.shots.length - 2}`, { exact: true })
+  await expect(counted).toBeVisible()
 
   await setFace(page, '50m rifle')
   await readQuestion(page)
@@ -108,6 +118,8 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   await question(page).getByRole('button', { name: 'Measure again on the photo' }).click()
   await searched(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  // the flyers do not count on the photo either
+  await expect(counted).toBeVisible()
   // only the face waits: what else is set meanwhile is kept
   await setDistance(page, '77')
   await page

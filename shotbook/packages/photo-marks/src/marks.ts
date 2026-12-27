@@ -37,7 +37,7 @@ interface Marks {
   marks: readonly HoleMark[]
   aim?: Point | undefined
   deleted: readonly OldPlace[]
-  /** Marks past the edge of the paper, left out until the user asks for them. */
+  /** Marks past the edge of the paper or off the rings, left out until the user asks for them. */
   beside: readonly HoleMark[]
 }
 
@@ -55,7 +55,7 @@ export interface Marking extends Marks, StepHistory<MarkStep> {
 
 export type MarkEdit =
   /** `on`: a second hole right on that mark, which the user says is one too. */
-  | { do: 'place'; at: Point; d: number; on?: string }
+  | { do: 'place'; at: Point; d: number; on?: string | undefined }
   | { do: 'move'; id: string; to: Point; byKey?: boolean | undefined }
   | { do: 'aim'; to: Point; byKey?: boolean | undefined }
   | { do: 'delete'; ids: readonly string[] }
@@ -69,6 +69,11 @@ export type MarkEdit =
    */
   | ({ do: 'found'; shots?: number | undefined; aim?: Point | undefined; stay?: boolean } & Pick<FoundMarks, 'marks'> &
       Partial<Pick<FoundMarks, 'missed' | 'beside'>>)
+  /**
+   * The number of shots told after the search: while there are fewer marks, the likeliest of `missed` join them to check, in
+   * place of those that did for the number before.
+   */
+  | ({ do: 'fill'; shots: number | undefined } & Pick<FoundMarks, 'missed'>)
   /** Takes the marks beside the paper in, as unsure. */
   | { do: 'show-beside' }
   | { do: 'undo' }
@@ -79,8 +84,8 @@ export type MarkEdit =
   | { do: 'reset'; shots?: Pick<Marks, 'marks' | 'aim'> | undefined }
 
 /** An edit that is a step of Undo. */
-type StepEdit = Exclude<MarkEdit, { do: 'undo' | 'redo' | 'moved-on' | 'reset' | 'found' }>
-const noSteps: readonly MarkEdit['do'][] = ['undo', 'redo', 'moved-on', 'reset', 'found']
+type StepEdit = Exclude<MarkEdit, { do: 'undo' | 'redo' | 'moved-on' | 'reset' | 'found' | 'fill' }>
+const noSteps: readonly MarkEdit['do'][] = ['undo', 'redo', 'moved-on', 'reset', 'found', 'fill']
 export const isStep = (edit: MarkEdit): edit is StepEdit => !noSteps.includes(edit.do)
 
 export const noMarks: Marking = { marks: [], deleted: [], beside: [], ...noHistory, lastId: 0 }
@@ -191,6 +196,20 @@ function searched(state: Marking, given: Extract<MarkEdit, { do: 'found' }>): Ma
   return { ...on(state), past: back.map(on), future: forth.map(on), run: undefined, lastId }
 }
 
+/** `state` filled up for another number of shots, which is no step either. */
+function filled(state: Marking, { shots = 0, missed }: Extract<MarkEdit, { do: 'fill' }>): Marking {
+  const on = <T extends Marks>(now: T): T => {
+    const kept = now.marks.filter((m) => m.look !== 'unsure' || !missed.some((f) => apart(m, f) === 0))
+    const own = kept.filter((m) => m.look === 'hand')
+    const known = [...own.map(placeOf), ...own.flatMap((m) => m.foundAt ?? []), ...now.deleted]
+    const fresh = missed.filter((f) => !known.some((m) => apart(m, f) < f.d * m.reach))
+    const joined = fresh.slice(0, Math.max(0, shots - kept.length))
+    return { ...now, marks: [...kept, ...asMarks(joined, state.lastId + 1)] }
+  }
+  const lastId = state.lastId + missed.length
+  return { ...on(state), past: state.past.map(on), future: state.future.map(on), run: undefined, lastId }
+}
+
 /** `state` one step back or forward from `now`, as it is when there is none. */
 function wentTo(state: Marking, now: Marks, way: 'undo' | 'redo'): Marking {
   const step = way === 'undo' ? state.past.at(-1) : state.future[0]
@@ -211,6 +230,7 @@ export function markReducer(state: Marking, edit: MarkEdit): Marking {
   if (edit.do === 'undo' || edit.do === 'redo') return wentTo(state, now, edit.do)
   if (edit.do === 'moved-on') return { ...state, future: [], run: undefined }
   if (edit.do === 'found') return searched(state, edit)
+  if (edit.do === 'fill') return filled(state, edit)
   const { marks, beside } = after(state, edit)
   const gone = edit.do === 'delete' ? state.marks.filter((m) => edit.ids.includes(m.id)) : []
   return {

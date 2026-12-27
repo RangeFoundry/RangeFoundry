@@ -41,7 +41,9 @@ function shotIn(file: ShotbookFile, session: Session, disciplines: readonly Disc
 /** How the targets stand against the programme of `d`: the faces with more shots than it has, those with just as many, and the targets that hold no whole series. `goes` gives those on a face of it, `shotsOf` how many shots one has. */
 function programmeFit(d: Discipline, goes: (d: Discipline) => Group[], shotsOf: (g: Group) => number) {
   let [over, full, broken] = [0, 0, 0]
-  for (const [, stages] of Map.groupBy(d.targets, (t) => t.faceId)) {
+  for (const [, all] of Map.groupBy(d.targets, (t) => t.faceId)) {
+    // of a choice of distance on one face only one is shot
+    const stages = all.filter((t) => t.choice === all[0]?.choice)
     const shots = goes({ ...d, targets: stages, earlier: [] }).map(shotsOf)
     const fired = shots.reduce((a, b) => a + b, 0)
     const programme = stages.reduce((n, t) => n + (t.shots ?? Number.NaN), 0)
