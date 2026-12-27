@@ -39,7 +39,7 @@ export const score: Guide = {
       '**¿Qué reglas?** Las de tu disciplina en este blanco. Sin disciplina, las de la prueba con la distancia más cercana a la tuya.',
       '**¿Qué tamaño tiene el impacto?** El del calibre de comprobación de la prueba si has elegido una disciplina; si no, el diámetro de la bala de tu cartucho. Si uno no se conoce, Shotbook toma el otro.',
       '**¿Varias zonas negras?** Cada una tiene su centro y sus zonas. Los disparos en una zona negra de prueba y los excluidos no cuentan ni para la puntuación ni para la agrupación.',
-      '**¿Un disparo no ha dado en el blanco?** Debajo de la lista {shots.title}, toca {score.miss}. Es entonces uno de tus disparos y vale 0 puntos.',
+      '**¿Un disparo no ha dado en el blanco?** En la lista {shots.title}, debajo de los disparos, toca **+** en {shots.missed}. Es entonces uno de tus disparos y vale 0 puntos.',
       '**¿Puntos enteros o décimas?** Se cuenta como en tu disciplina, casi siempre en puntos enteros. Si el blanco permite también décimas, la suma con décimas aparece al lado en pequeño. Si tu disciplina cuenta décimas, solo ves esa suma. Una mosca (diez interior) no da puntos adicionales.',
       '**¿La puntuación de toda una sesión?** Elige la {setup.discipline} una vez, arriba en la sesión: vale para todos sus blancos. Debajo ves el total y el máximo posible, cada parte y cuántos disparos faltan o sobran. Mientras queden blancos sin confirmar, ves el total provisional y de cuántos blancos es. En una prueba combinada (Kombi) ves también la parte de precisión como resultado propio.',
     ],

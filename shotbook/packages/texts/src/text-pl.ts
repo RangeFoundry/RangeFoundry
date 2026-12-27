@@ -507,6 +507,7 @@ export const pl: Texts = {
     many: '{n} pudeł, 0 punktów',
     other: '{n} pudła, 0 punktów',
   },
+  'shots.missed': 'Pudła (0 punktów)',
   'shots.missBack': 'Cofnij jedno pudło',
   'shots.missTaken': 'Pudło cofnięte.',
   'shot.delete': 'Usuń strzał {n}',
@@ -589,7 +590,7 @@ export const pl: Texts = {
   'score.shotsOf': '{n} z {all} strzałów',
   'score.missing': { one: 'brakuje {n}', few: 'brakuje {n}', many: 'brakuje {n}', other: 'brakuje {n}' },
   'score.tooMany': { one: 'za dużo o {n}', few: 'za dużo o {n}', many: 'za dużo o {n}', other: 'za dużo o {n}' },
-  'score.miss': 'Pudło, liczy się 0',
+  'score.miss': 'Policz jako pudło',
   'score.sighters':
     'Są wśród nich strzały próbne? Zaznacz je w kolumnie „{flyer}” na liście strzałów: przestaną się liczyć.',
   'score.best': 'Liczy się {n} najlepszych strzałów.',

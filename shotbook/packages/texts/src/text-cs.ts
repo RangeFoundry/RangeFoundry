@@ -494,6 +494,7 @@ export const cs: Texts = {
     many: '{n} mimo, 0 bodů',
     other: '{n} mimo, 0 bodů',
   },
+  'shots.missed': 'Mimo (0 bodů)',
   'shots.missBack': 'Odebrat jednu ránu mimo',
   'shots.missTaken': 'Rána mimo odebrána.',
   'shot.delete': 'Smazat ránu {n}',
@@ -576,7 +577,7 @@ export const cs: Texts = {
   'score.shotsOf': '{n} z {all} ran',
   'score.missing': { one: 'chybí {n}', few: 'chybí {n}', many: 'chybí {n}', other: 'chybí {n}' },
   'score.tooMany': { one: '{n} navíc', few: '{n} navíc', many: '{n} navíc', other: '{n} navíc' },
-  'score.miss': 'Mimo, počítá se 0',
+  'score.miss': 'Počítat jako ránu mimo',
   'score.sighters':
     'Jsou mezi nimi nástřelné rány? Zaškrtněte je v seznamu ran ve sloupci „{flyer}“: už se nepočítají.',
   'score.best': 'Počítá se {n} nejlepších ran.',

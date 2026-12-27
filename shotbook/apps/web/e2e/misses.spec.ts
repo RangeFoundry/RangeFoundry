@@ -24,6 +24,12 @@ async function open(page: Page, info: TestInfo): Promise<void> {
   const sessions = [
     { id: 's', date: '2026-12-26', name: 'Range day', groups: [group('a', 5, 'Group 1'), group('b', 4, 'Group 2')] },
   ]
+  sessions.push({
+    id: 'full',
+    date: '2026-12-25',
+    name: 'All shot',
+    groups: [{ ...group('c', 10, 'Group 1'), disciplineId: 'bdmp-pfg-1' }],
+  })
   const weapons = [{ id: 'w', name: 'My revolver', click: 0.00005 }]
   writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 6, sessions, weapons }))
   await start(page)
@@ -38,7 +44,7 @@ test('a miss counts as a shot of 0, from the session and from the list of shots,
   await open(page, info)
   const score = page.getByRole('region', { name: 'Score' })
   await expect(score).toContainText('9 of 40 shots')
-  await score.getByRole('button', { name: 'Group 2: Missed, counts 0' }).click()
+  await score.getByRole('button', { name: 'Group 2: Count as a miss' }).click()
   await expect(score).toContainText('10 of 40 shots')
   // both have 5 shots now: nobody knows whose the next one is
   await expect(score.getByRole('button')).toHaveCount(0)
@@ -50,14 +56,29 @@ test('a miss counts as a shot of 0, from the session and from the list of shots,
   const values = await openValues(page)
   const shots = values.getByText('Shots', { exact: true }).locator('..')
   await expect(shots).toContainText('4')
-  await page.getByRole('button', { name: 'Missed, counts 0' }).click()
+  const more = page.getByRole('button', { name: 'More: Missed (scores 0)' })
+  const less = page.getByRole('button', { name: 'Take back a miss' })
+  await expect(less).toBeDisabled()
+  await more.click()
   await expect(page.getByText('1 miss, scores 0').last()).toBeVisible()
   await expect(shots).toContainText('51 miss')
   await expectAxe(page)
-  await page.getByRole('button', { name: 'Take back a miss' }).click()
+  await less.click()
   await expect(shots).not.toContainText('miss')
   await page.keyboard.press('ControlOrMeta+z')
   await expect(shots).toContainText('51 miss')
+
+  // all 10 shots of its discipline are there: none can be missing
+  await page.goto('./#/sessions/full/groups/c')
+  await expect(page.getByRole('button', { name: 'Show shot 10 on the target' })).toBeVisible()
+  await expect(more).toHaveCount(0)
+  await page.getByRole('checkbox', { name: 'Flyer: do not count shot 10' }).click()
+  await more.click()
+  await expect(more).toBeVisible()
+  await less.click()
+  await expect(more).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Flyer: do not count shot 10' }).click()
+  await expect(more).toHaveCount(0)
 })
 
 test('the values say which way the hits have to go, in clicks of the weapon', async ({ page }, info) => {

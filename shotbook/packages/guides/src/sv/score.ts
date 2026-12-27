@@ -36,7 +36,7 @@ export const score: Guide = {
       '**Vilka regler?** De som din gren har för den här tavlan. Om du inte har valt någon gäller reglerna för den gren vars avstånd ligger närmast ditt.',
       '**Hur stor är träffen?** Lika stor som tolken i din gren om du har valt en, annars som kuldiametern för din patron. Om den ena är okänd tar Shotbook den andra.',
       '**Flera svarta ytor?** Var och en har sin egen mitt och egna ringar. Skott på en provyta och uteslutna skott räknas varken i poängen eller i träffbilden.',
-      '**Missade ett skott tavlan?** Tryck på {score.miss} under listan {shots.title}. Det är då ett av dina skott och ger 0 poäng.',
+      '**Missade ett skott tavlan?** Tryck på **+** vid {shots.missed}, under skotten i listan {shots.title}. Det är då ett av dina skott och ger 0 poäng.',
       '**Hela poäng eller decimaler?** Poängen räknas som i din gren, oftast i hela poäng. Om tavlan också tillåter decimaler står summan av dem bredvid i liten text. Om din gren räknar decimaler ser du bara den summan. En innertia ger inga extra poäng.',
       '**Resultatet för ett helt pass?** Välj {setup.discipline} en gång, högst upp i passet: den gäller för alla tavlor. Under den står summan och det högsta möjliga, varje del och hur många skott som saknas eller är för många. Så länge tavlor inte är bekräftade ser du delsumman och hur många tavlor den kommer från. I en kombinerad gren (Kombi) ser du också precisionsdelen som ett eget resultat.',
     ],

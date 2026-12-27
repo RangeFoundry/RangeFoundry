@@ -481,6 +481,7 @@ export const fr: Texts = {
   'shots.flyer': 'Exclure',
   'shot.flyer': 'Exclure le coup {n}',
   'shots.misses': { one: '{n} hors cible, 0 point', other: '{n} hors cible, 0 point' },
+  'shots.missed': 'Hors cible (0 point)',
   'shots.missBack': 'Retirer un coup hors cible',
   'shots.missTaken': 'Coup hors cible retiré.',
   'shot.delete': 'Supprimer le coup {n}',
@@ -548,7 +549,7 @@ export const fr: Texts = {
   'score.shotsOf': '{n} sur {all} coups',
   'score.missing': { one: '{n} en moins', other: '{n} en moins' },
   'score.tooMany': { one: '{n} en trop', other: '{n} en trop' },
-  'score.miss': 'Hors cible, compte 0',
+  'score.miss': 'Compter comme hors cible',
   'score.sighters':
     'Y a-t-il des coups d’essai ? Cochez-les sous « {flyer} » dans la liste des coups : ils ne comptent plus.',
   'score.best': 'Les {n} meilleurs coups comptent.',

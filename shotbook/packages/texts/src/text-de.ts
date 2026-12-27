@@ -485,6 +485,7 @@ export const de: Texts = {
   'shots.flyer': 'Ausreißer',
   'shot.flyer': 'Ausreißer: Schuss {n} nicht werten',
   'shots.misses': { one: '{n} daneben, 0 Ringe', other: '{n} daneben, 0 Ringe' },
+  'shots.missed': 'Daneben (0 Ringe)',
   'shots.missBack': 'Einen Schuss daneben streichen',
   'shots.missTaken': 'Schuss daneben gestrichen.',
   'shot.delete': 'Schuss {n} löschen',
@@ -552,7 +553,7 @@ export const de: Texts = {
   'score.shotsOf': '{n} von {all} Schuss',
   'score.missing': { one: '{n} fehlt', other: '{n} fehlen' },
   'score.tooMany': { one: '{n} zu viel', other: '{n} zu viel' },
-  'score.miss': 'Daneben, zählt 0',
+  'score.miss': 'Als Fehlschuss zählen',
   'score.sighters':
     'Sind Probeschüsse dabei? Hake sie in der Liste der Schüsse unter „{flyer}“ an: Sie zählen nicht mehr.',
   'score.best': 'Die besten {n} Schüsse zählen.',
