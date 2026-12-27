@@ -8,7 +8,7 @@ import {
 } from '@rangefoundry/range-catalog'
 import { type CatalogPickerProps, useText } from '@rangefoundry/range-ui'
 import { disciplinesIn, type Group, newestFirst, type Session, type ShotbookFile } from '@rangefoundry/session-model'
-import { statsOf } from '@rangefoundry/session-stats'
+import { faceOn, statsOf } from '@rangefoundry/session-stats'
 import { addEnglish, enTargets, type Translate } from '@rangefoundry/shotbook-texts'
 import { useMemo } from 'react'
 import { useBook } from './book.tsx'
@@ -55,13 +55,15 @@ const fitsOf = perCartridge(
     new Map(disciplinesFor(cartridge, catalog).map(({ discipline, allowed }, i) => [discipline.id, { allowed, i }])),
 )
 
-/** How the targets stand against the programme of `d`: the faces with more shots than it has, those with just as many, and the targets that hold no whole series. `goes` gives those on a face of it, `shotsOf` how many shots one has. */
-function programmeFit(d: Discipline, goes: (d: Discipline) => Group[], shotsOf: (g: Group) => number) {
+/** How the targets stand against the programme of `d`: the faces with more shots than it has, those with just as many, and the targets that hold no whole series. `its` are those that go with it, `shotsOf` says how many shots one has. */
+function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['faces'], shotsOf: (g: Group) => number) {
   let [over, full, broken] = [0, 0, 0]
-  for (const [, all] of Map.groupBy(d.targets, (t) => t.faceId)) {
+  // each on one face only: two of a programme may have the same rings
+  const on = Map.groupBy(its, (g) => faceOn(g.faceId ?? '', d, faces))
+  for (const [faceId, all] of Map.groupBy(d.targets, (t) => t.faceId)) {
     // of a choice of distance on one face only one is shot
     const stages = all.filter((t) => t.choice === all[0]?.choice)
-    const shots = goes({ ...d, targets: stages, earlier: [] }).map(shotsOf)
+    const shots = (on.get(faceId) ?? []).map(shotsOf)
     const fired = shots.reduce((a, b) => a + b, 0)
     const programme = stages.reduce((n, t) => n + (t.shots ?? Number.NaN), 0)
     const series = stages[0]?.seriesShots ?? d.seriesShots ?? 1
@@ -118,7 +120,7 @@ export function disciplineOfTargets(
   const ranked = all
     .filter(({ its }) => its.length === reached)
     .map(({ d, its }) => {
-      const { over, full, broken } = programmeFit(d, goes, shotsOf)
+      const { over, full, broken } = programmeFit(d, its, catalog.faces, shotsOf)
       const at = shot.ids.indexOf(d.id)
       const near = shot.sessions.size === 0 && isNear(d.federation) ? 0 : 1
       const byUser = [at < 0 ? 1 : 0, -(shot.sessions.get(d.federation) ?? 0), near]
@@ -134,7 +136,7 @@ export function disciplineOfTargets(
   // not with more shots over its programme than when it was shot
   const again = alike.filter(({ d, over }) => {
     const last = shot.last.get(d.id)
-    return last && over <= programmeFit(d, goingWith(last, catalog), shotsOf).over
+    return last && over <= programmeFit(d, goingWith(last, catalog)(d), catalog.faces, shotsOf).over
   })
   // a federation that is neither near nor shot before is not named past one that is
   const isHome = (d: Discipline) => isNear(d.federation) || shot.sessions.has(d.federation)

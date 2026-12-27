@@ -10,7 +10,7 @@ import {
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import { disciplineOfTargets } from '../src/session-discipline.ts'
-import { suggestionsIn } from '../src/suggestions.ts'
+import { goingWith, suggestionsIn } from '../src/suggestions.ts'
 
 const catalog = {
   cartridges: await loadCartridges(),
@@ -66,6 +66,21 @@ it('names the one that fits the targets best, whatever federation was shot befor
   // the federation still comes first among the others
   const second = of(eight, shotAs('bdmp-sp-1'))?.ids[1]
   expect(catalog.disciplines.find((d) => d.id === second)?.federation).toBe('bdmp')
+})
+
+it('counts a target for one face of a programme that has two with the same rings', () => {
+  const found = of([...targets(2, 'nra-b-6', {}), ...targets(4, 'nra-b-8', {})])
+  // 10 and 20 shots, not 30 on each
+  const national = ['cmp-national-match-pistol', 'nra-pistol-national-match', 'ssaa-pistol-national-match']
+  expect(found?.ids.slice(0, 3).toSorted()).toEqual(national)
+})
+
+it('goes by the distance the discipline is shot at on that face, not on another one', () => {
+  const parcours = catalog.disciplines.find((d) => d.id === 'bdmp-epp-pistol')
+  const at = (faceId: string, m: number) =>
+    parcours && goingWith(targets(1, faceId, { distance: si(m) }), catalog)(parcours).length
+  expect([at('bdmp-epp', 30), at('bdmp-epp-small', 10)]).toEqual([1, 1])
+  expect([at('bdmp-epp', 10), at('bdmp-epp-small', 30)]).toEqual([0, 0])
 })
 
 it('says nothing of targets that are all on own faces', () => {

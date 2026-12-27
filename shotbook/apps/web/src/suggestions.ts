@@ -82,14 +82,20 @@ function isOtherFace(setup: Setup, catalog: FitCatalog): boolean {
   })
 }
 
-/** Neither the discipline nor one of its stages is shot at the distance. */
-function isOtherDistance(setup: Setup, catalog: FitCatalog): boolean {
+/** Whether one of the distances `all` is the one `at`, m. */
+const isAmong = (all: readonly number[], at: number) => all.some((m) => Math.abs(m - at) < 0.05)
+
+/** Neither the discipline nor one of its stages is shot at the distance; with `on` only those on one of these faces count. */
+function isOtherDistance(setup: Setup, catalog: FitCatalog, on?: ReadonlySet<string | undefined>): boolean {
   const { distance, targets } = shotAs(setup, catalog)
   if (!distance) return false
   const own = distance.value / 1000
   const stages = stageDistances({ id: '', targets }, catalog.faces)
-  const all = [own, ...(distance.unit === 'm/yd' ? [own * 0.9144] : []), ...stages]
-  return !all.some((m) => Math.abs(m - (setup.distance ?? 0)) < 0.05)
+  const here = on ? stageDistances({ id: '', targets: targets.filter((t) => on.has(t.faceId)) }, catalog.faces) : stages
+  // that of the discipline may be that of a stage on another face
+  const isOwn = here.length === 0 || isAmong(here, own) || !isAmong(stages, own)
+  const said = isOwn ? [own, ...(distance.unit === 'm/yd' ? [own * 0.9144] : [])] : []
+  return !isAmong([...said, ...here], setup.distance ?? 0)
 }
 
 /** Gives those of `groups` that a discipline of the catalogue is shot with: on their face or one with the same rings, at their distance and with their cartridge. The user has said all three: what a photo only suggests says nothing here. */
@@ -108,7 +114,7 @@ export function goingWith(groups: readonly Group[], catalog: FitCatalog): (d: Di
       return (
         [...d.targets, ...(d.earlier ?? [])].some((t) => faces.has(t.faceId)) &&
         !(set.cartridgeId !== undefined && isOtherCartridge(setup, only)) &&
-        !(set.distance !== undefined && isOtherDistance(setup, only))
+        !(set.distance !== undefined && isOtherDistance(setup, only, faces))
       )
     }
     const its = new Set(kinds.filter(goes).flatMap((k) => k.of))
