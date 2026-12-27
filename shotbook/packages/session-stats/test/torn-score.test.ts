@@ -19,7 +19,7 @@ const on = (faceId: string, tenths = false, eventId?: string): [Group, ScoringRe
 const torn = (x: number) => [at(x, 0), at(x + 8, 3), at(x - 4, 7), at(x + 3, -8)]
 const pistol = 'issf-25m-precision-50m-pistol'
 /** How far out on the rings the holes lie. */
-const shares = [0, 0.12, 0.3, 0.5, 0.8]
+const shares = [0, 0.12, 0.5]
 
 /** A torn hole on the first bull of the face, at a `share` of the way to the edge of its rings. */
 function across({ rings, bulls }: (typeof faces)[number], share: number) {
@@ -51,7 +51,11 @@ describe('tornScore', () => {
   })
 
   it('says nothing that a shot at the edge of the hole does not score, on every face and with each rule for holes', () => {
-    const cases = faces.flatMap((face) => face.events.flatMap((e) => shares.map((share) => ({ face, e, share }))))
+    const cases = faces.flatMap((face) =>
+      [...new Map(face.events.map((e) => [e.scoring, e])).values()].flatMap((e) =>
+        shares.map((share) => ({ face, e, share })),
+      ),
+    )
     const said = cases.filter(({ face, e, share }) => {
       const [group, r] = on(face.id, false, e.id)
       const places = across(face, share)

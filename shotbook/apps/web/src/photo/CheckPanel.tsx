@@ -354,9 +354,8 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
   return (
     <Text role="status" size="sm" flex="1 1 7rem">
       {(marks.length > 0 || !ofShots) && <CountText p={p} group={group} />}{' '}
-      {missing > 0 && (torn?.says ?? t('photo.tapOthers', { n: missing }))}
-      {estimated > 0 && t('stat.estimated', { n: estimated })}
-      {!ofShots && !isGiven(p) && t('photo.moreShots')}
+      {missing > 0 && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
+      {estimated > 0 && t('stat.estimated', { n: estimated })} {!ofShots && !isGiven(p) && t('photo.moreShots')}
     </Text>
   )
 }
