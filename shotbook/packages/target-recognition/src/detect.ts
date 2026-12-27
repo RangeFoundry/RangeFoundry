@@ -13,6 +13,7 @@ import type { ModelManifest } from './model-manifest.ts'
 import { rectangle } from './raster-ops.ts'
 import { findReferenceObject } from './reference-objects.ts'
 import type { ReferenceCartridge, ReferenceObjectFit } from './reference-types.ts'
+import { withSecondLook } from './second-look.ts'
 import {
   bullCentres,
   type FaceFit,
@@ -542,7 +543,7 @@ async function sizedHoles<F extends PrintedFace>(
   const holesAt = (diameter: number) => learnedHoles(port, requestFor(diameter), () => onWhole(diameter))
   const searchedAt = async (size: HoleSize<F>, known?: Proposals) => {
     const found = known ?? (await holesAt(size.diameter))
-    return found && { found, size }
+    return found && { found: await withSecondLook(port, requestFor(size.diameter), found), size }
   }
   // the scale of a fitted face is good, and small holes among much print are hard to measure
   const first = stated !== undefined && (exact || target.fit) ? await holesAt(stated) : undefined
