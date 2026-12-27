@@ -32,17 +32,19 @@ export const LineIcon = ({ path, size = 18 }: { path: string; size?: number }): 
   </svg>
 )
 
-/** The tools Add, Move, Delete, with Set aim when `aim` is on; Delete is red, and each tooltip names the key. */
+/** The tools Add, Move, Delete, with Set aim when `aim` is on; Delete is red, and each tooltip names the key and where it works. */
 export function ModeSwitch(props: {
   /** The tool that is on, if any. */
   value: EditMode | undefined
   /** A tool was tapped, also the one that is on. */
   onChange: (mode: EditMode) => void
   aim?: boolean
+  /** The keys work on a photo, not on the target. */
+  onPhoto?: boolean
   /** One below the other, beside the target. */
   vertical?: boolean
 }): ReactElement {
-  const { value, onChange, aim = false, vertical = false } = props
+  const { value, onChange, aim = false, onPhoto = false, vertical = false } = props
   // four in a row need the width of a half screen
   const wide = aim ? { lg: 'row' as const } : { xs: 'row' as const }
   const inRow = vertical ? {} : wide
@@ -57,7 +59,7 @@ export function ModeSwitch(props: {
       {...(vertical ? { style: { flexDirection: 'column', alignItems: 'stretch' } } : { grow: true, flex: 1 })}
     >
       {(aim ? [...modes, aimMode] : modes).map(({ value: mode, key, text, icon }) => (
-        <NameTip key={mode} label={key && `${t(text)} (${key})`}>
+        <NameTip key={mode} label={key && t(onPhoto ? 'mode.keyPhoto' : 'mode.key', { mode: t(text), key })}>
           <UnstyledButton data-mode={mode} aria-pressed={value === mode} onClick={() => onChange(mode)}>
             <Flex
               component="span"
@@ -76,9 +78,16 @@ export function ModeSwitch(props: {
   )
 }
 
-/** The keys of the modes; Escape is `off`. */
+/** The keys of the modes, for the area of the target or the photo; Escape is `off`. On a button a letter does nothing: spoken words come as letters too. */
 export const modeKeys = (onChange: (mode: EditMode) => void, off: () => void): HotkeyItem[] => [
-  ...modes.map((m): HotkeyItem => [m.key, () => onChange(m.value)]),
+  ...modes.map(
+    (m): HotkeyItem => [
+      m.key,
+      (e) => {
+        if (!(e.target as Partial<Element> | null)?.closest?.('button')) onChange(m.value)
+      },
+    ],
+  ),
   ['Escape', off],
 ]
 

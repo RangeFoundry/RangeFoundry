@@ -153,14 +153,14 @@ export function Overlaid(props: { group: ShotGroup; stats: GroupStats; overlays:
   return <TargetOptions {...overlays} stats={stats} display={display} sheet={hasBulls(face)} />
 }
 
-/** The keys of the tools go on after a click on a control of the target, or of the open photo, that stands elsewhere. */
+/** Escape ends the tool also from a control of the target, or of the open photo, that stands elsewhere. */
 export function toolKeys(e: KeyboardEvent<HTMLElement>): void {
-  const { key, altKey, ctrlKey, metaKey, currentTarget, target } = e
+  const { key, currentTarget, target } = e
   // an open menu is in here for React only
-  if (altKey || ctrlKey || metaKey || !(target instanceof Node && currentTarget.contains(target))) return
+  if (key !== 'Escape' || !(target instanceof Node && currentTarget.contains(target))) return
   document
     .querySelector('.photo-check-area, .group-target')
-    ?.dispatchEvent(new window.KeyboardEvent('keydown', { key, code: e.code, shiftKey: e.shiftKey, bubbles: true }))
+    ?.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }))
 }
 
 /** What the taps, drags and keys on the target change. */
@@ -191,7 +191,7 @@ function useShotEdits(props: TargetPanelProps, area: RefObject<HTMLDivElement | 
   } satisfies Partial<TargetViewProps>
 }
 
-/** The target and its tools, whose keys work while it has the focus. */
+/** The target and its tools, whose keys work while the target has the focus. */
 export function TargetPanel(props: TargetPanelProps): ReactElement {
   const { group, photo, look, tool, setTool, low, stats, overlays, scores, countsTenths } = props
   const t = useText()

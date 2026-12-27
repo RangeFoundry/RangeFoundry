@@ -10,6 +10,7 @@ export const enScale = {
   'scale.askAim': '3 of 3: tap your point of aim.',
   'scale.movePoint': 'Tap a point, then the photo, to move it.',
   'scale.placePoint': 'Place point',
+  'scale.taken': 'A point is there already. Move it with Alt and an arrow, then place the next one.',
   'scale.distance': 'Distance between the points',
   'scale.squareOn': 'This takes the photo as square on and upright: a tilted photo gives wrong positions.',
   'scale.tooClose': 'The two points are too close together. Move one of them.',

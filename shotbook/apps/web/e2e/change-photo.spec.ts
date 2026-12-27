@@ -2,7 +2,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { fixture, goTo, newPhoto, openOldFile, readQuestion, saveFile, start, velocitiesRow } from './app.ts'
-import { addMarked, expectScale, openScale, scaleRow, searchAgain, searching, setupFace, tap } from './photo-screen.ts'
+import { addMarked, expectScale, giveShots, scaleRow, searchAgain, searching, setupFace, tap } from './photo-screen.ts'
 import { coinPhoto, facePhoto, onPhoto, type PhotoFile, tiltedPhoto } from './photos.ts'
 
 const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
@@ -76,17 +76,14 @@ test('another photo starts anew at once when nothing was corrected; a closed pic
   await expect(marks(page)).toHaveCount(found)
   await expect(faceScale(page)).toBeVisible()
 
-  const count = page.getByRole('textbox', { name: 'Shots on this target' })
-  await openScale(page)
-  await count.fill('37')
+  await giveShots(page, 37)
   await (await choose(page)).setFiles(await coinPhoto())
   await expect(coinScale(page)).toBeVisible({ timeout: 30_000 })
   await expect(question(page)).toHaveCount(0)
   // the group still has as many shots
   await searched(page)
   await expectScale(page, 'Scale: the 1 € on the photo.')
-  await openScale(page)
-  await expect(count).toHaveValue('37')
+  await expect(page.getByRole('button', { name: /^\d+ of 37 marked\.$/ })).toBeVisible()
   await expect(faceScale(page)).toHaveCount(0)
   // the group keeps its cartridge and its face
   await expect(page.getByRole('button', { name: /^Cartridge/ })).toContainText('308 Win.')

@@ -19,9 +19,13 @@ export interface Overlay {
   strays?: readonly { number: number; at: Point }[]
 }
 
-export const overlayColours: readonly string[] = ['blue', 'orange', 'teal', 'grape'].map(
-  (c) => `var(--mantine-color-${c}-filled)`,
-)
+/** Each at least 4.5:1 on white, for the texts, and 3:1 on the dark page, for the markers. */
+export const overlayColours: readonly string[] = [
+  'var(--mantine-color-blue-filled)',
+  '#c9430c',
+  'var(--mantine-color-teal-9)',
+  'var(--mantine-color-grape-7)',
+]
 /** So that the circles differ by more than colour. */
 const dashes = [undefined, '9 4', '2 4', '10 3 2 3']
 

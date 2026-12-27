@@ -362,6 +362,8 @@ export const pl: Texts = {
   'mode.label': 'Tryb edycji',
   'mode.add': 'Dodaj',
   'mode.move': 'Przesuń',
+  'mode.key': '{mode} ({key} na tarczy)',
+  'mode.keyPhoto': '{mode} ({key} na zdjęciu)',
   'target.setAim': 'Celowanie',
   'target.label.place': 'Tarcza: stuknij, żeby dodać strzał',
   'target.label.look': 'Tarcza: stuknij strzał, żeby go wyróżnić',
@@ -372,6 +374,8 @@ export const pl: Texts = {
   'target.keys':
     'Strzałki przechodzą od strzału do strzału. Alt i strzałka przesuwają strzał o 0,1 mm, z Shift o 1 mm.',
   'target.keysLook': 'Strzałki przechodzą od strzału do strzału.',
+  'target.bullKeys':
+    'Strzałki przechodzą od jednego czarnego pola do drugiego. Enter przybliża pole, a jeszcze raz pokazuje całą tarczę.',
   'target.aimKeys': 'Strzałki przesuwają punkt celowania o 0,1 mm, z Shift o 1 mm. Enter kończy.',
   'target.background': 'Pod strzałami',
   'target.drawn': 'Narysowana tarcza',
@@ -608,7 +612,7 @@ export const pl: Texts = {
   'compare.whyUntested':
     'Maksymalny rozrzut i średni promień nie są sprawdzane: CEP sprawdza już rozmiar grupy, a każde kolejne sprawdzenie utrudniałoby znalezienie prawdziwych różnic. Maksymalny rozrzut zależy też tylko od dwóch strzałów.',
   'compare.shaded':
-    'Podświetlone: różnica jest większa, niż zwykle powoduje przypadek. Może być prawdziwa, choć zakresy pod odchyleniem standardowym obu grup nakładają się. Granica obowiązuje dla wszystkich sprawdzanych wartości łącznie: gdy nic się nie różni, coś jest podświetlone w najwyżej 5 na 100 porównań. Dla CEP i odchylenia standardowego prędkości aplikacja sprawdza, jak daleko średnio leżą strzały od swojego środka albo prędkości od swojej średniej. Wartość większa tylko przez jeden odbiegający strzał rzadko jest więc podświetlona.',
+    'Podświetlone, z kreską po lewej: różnica jest większa, niż zwykle powoduje przypadek. Może być prawdziwa, choć zakresy pod odchyleniem standardowym obu grup nakładają się. Granica obowiązuje dla wszystkich sprawdzanych wartości łącznie: gdy nic się nie różni, coś jest podświetlone w najwyżej 5 na 100 porównań. Dla CEP i odchylenia standardowego prędkości aplikacja sprawdza, jak daleko średnio leżą strzały od swojego środka albo prędkości od swojej średniej. Wartość większa tylko przez jeden odbiegający strzał rzadko jest więc podświetlona.',
 
   'library.cartridges': 'Naboje',
   'library.faces': 'Tarcze',
@@ -1029,10 +1033,10 @@ export const pl: Texts = {
   'photo.size.guess': 'Ten rozmiar opiera się na szacunkowej skali.',
   'photo.shots': 'Strzały na tej tarczy',
   'photo.leftOut': {
-    one: '{n} znak obok papieru jest pominięty.',
-    few: '{n} znaki obok papieru są pominięte.',
-    many: '{n} znaków obok papieru jest pominiętych.',
-    other: '{n} znaku obok papieru jest pominięte.',
+    one: '{n} znak poza pierścieniami jest pominięty.',
+    few: '{n} znaki poza pierścieniami są pominięte.',
+    many: '{n} znaków poza pierścieniami jest pominiętych.',
+    other: '{n} znaku poza pierścieniami jest pominięte.',
   },
   'photo.showLeftOut': 'Pokaż do sprawdzenia',
   'photo.allHoles': 'Wszystkie to przestrzeliny ({n})',
@@ -1056,12 +1060,19 @@ export const pl: Texts = {
   'photo.addNone': 'Zapisz strzały',
   'photo.check': 'Sprawdź przestrzeliny',
   'photo.marked': {
-    one: 'Zaznaczono {n} przestrzelinę.',
-    few: 'Zaznaczono {n} przestrzeliny.',
-    many: 'Zaznaczono {n} przestrzelin.',
-    other: 'Zaznaczono {n} przestrzeliny.',
+    one: 'Zaznaczono: {n}.',
+    few: 'Zaznaczono: {n}.',
+    many: 'Zaznaczono: {n}.',
+    other: 'Zaznaczono: {n}.',
   },
-  'photo.didYouFire': 'Czy liczba strzałów to {n}? Dodaj te, których brakuje.',
+  'photo.markedOf': 'Zaznaczono {n} z {all}.',
+  'photo.tapOthers': {
+    one: 'Stuknij tam, gdzie brakuje {n}.',
+    few: 'Stuknij tam, gdzie brakuje {n}.',
+    many: 'Stuknij tam, gdzie brakuje {n}.',
+    other: 'Stuknij tam, gdzie brakuje {n}.',
+  },
+  'photo.howMany': 'Ile strzałów?',
   'photo.flag': 'sprawdź',
   'photo.scale.fromFace': 'Według tarczy',
   'photo.scale.missing': 'nieustawiona',
@@ -1162,6 +1173,7 @@ export const pl: Texts = {
   'scale.askAim': '3 z 3: stuknij swój punkt celowania.',
   'scale.movePoint': 'Stuknij punkt, a potem zdjęcie, żeby go przesunąć.',
   'scale.placePoint': 'Dodaj punkt',
+  'scale.taken': 'Tam jest już punkt. Przesuń go klawiszem Alt i strzałką, a potem dodaj następny.',
   'scale.distance': 'Odległość między punktami',
   'scale.squareOn':
     'Zdjęcie jest traktowane jako zrobione na wprost i prosto: zdjęcie pod kątem daje błędne położenia.',

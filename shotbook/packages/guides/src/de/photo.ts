@@ -40,7 +40,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Löcher berühren sich.** Dann haben sie manchmal nur eine gemeinsame Markierung oder gar keine. Tippe auf {photo.scaleAndHoles}, gib ein, wie viele Schüsse es sind, und tippe auf {photo.searchAgain}. Was du selbst gesetzt, verschoben oder bestätigt hast, bleibt.',
+    '**Löcher berühren sich.** Dann haben sie manchmal nur eine gemeinsame Markierung oder gar keine. Tippe auf {photo.howMany} und wähle die Zahl. Tippe dann dorthin, wo die anderen sind, auch auf eine Markierung.',
     '**Zwei Schüsse gingen durch ein Loch.** Tippe auf die Markierung dieses Lochs, dann auf {photo.markAgain}.',
     '**Shotbook hat die falsche Scheibe gewählt.** Manche haben die gleichen Ringe in einer anderen Größe. Tippe auf {setup.face}, dann auf deine. Sind die Schüsse schon gespeichert, fragt Shotbook, ob es sie auf dem Foto neu messen soll.',
     '**Das erste Foto dauert etwas länger.** Die Lochsuche wird einmal geladen, etwa 0,8 MB: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto. Danach gehen Fotos auch offline.',

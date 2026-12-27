@@ -344,6 +344,8 @@ export const sv: Texts = {
   'mode.label': 'Redigeringsläge',
   'mode.add': 'Placera',
   'mode.move': 'Flytta',
+  'mode.key': '{mode} ({key} på tavlan)',
+  'mode.keyPhoto': '{mode} ({key} på fotot)',
   'target.setAim': 'Riktpunkt',
   'target.label.place': 'Tavla: tryck för att placera ett skott',
   'target.label.look': 'Tavla: tryck på ett skott för att markera det',
@@ -353,6 +355,8 @@ export const sv: Texts = {
   'target.byKeyboard': 'Med tangentbord lägger du till ett skott med ”Lägg till med X och Y”.',
   'target.keys': 'Pilarna går från skott till skott. Alt och en pil flyttar ett skott 0,1 mm, med Skift 1 mm.',
   'target.keysLook': 'Pilarna går från skott till skott.',
+  'target.bullKeys':
+    'Pilarna går från en svart yta till nästa. Retur zoomar in en, och en gång till visar hela tavlan.',
   'target.aimKeys': 'Pilarna flyttar riktpunkten 0,1 mm, med Skift 1 mm. Retur avslutar.',
   'target.background': 'Bakom skotten',
   'target.drawn': 'Ritad tavla',
@@ -555,7 +559,7 @@ export const sv: Texts = {
   'compare.whyUntested':
     'Max spridning och medelradie prövas inte: CEP prövar redan träffbildens storlek, och varje ytterligare prövning skulle göra verkliga skillnader svårare att hitta. Max spridning beror dessutom på bara två skott.',
   'compare.shaded':
-    'Färgat: skillnaden är större än slumpen brukar ge. Den kan vara verklig även om intervallen under standardavvikelsen för de två träffbilderna överlappar. Gränsen gäller för alla prövade värden tillsammans: när inget skiljer sig färgas något i högst 5 av 100 jämförelser. För CEP och hastighetens standardavvikelse prövar appen hur långt skotten i genomsnitt ligger från sin mitt, eller hastigheterna från sitt medelvärde. Ett värde som är större bara på grund av ett enda avvikande skott färgas därför sällan.',
+    'Färgat, med ett streck till vänster: skillnaden är större än slumpen brukar ge. Den kan vara verklig även om intervallen under standardavvikelsen för de två träffbilderna överlappar. Gränsen gäller för alla prövade värden tillsammans: när inget skiljer sig färgas något i högst 5 av 100 jämförelser. För CEP och hastighetens standardavvikelse prövar appen hur långt skotten i genomsnitt ligger från sin mitt, eller hastigheterna från sitt medelvärde. Ett värde som är större bara på grund av ett enda avvikande skott färgas därför sällan.',
 
   'library.cartridges': 'Patroner',
   'library.faces': 'Tavlor',
@@ -944,8 +948,8 @@ export const sv: Texts = {
   'photo.size.guess': 'Storleken bygger på en gissad skala.',
   'photo.shots': 'Skott på den här tavlan',
   'photo.leftOut': {
-    one: '{n} markering bredvid papperet är utelämnad.',
-    other: '{n} markeringar bredvid papperet är utelämnade.',
+    one: '{n} markering utanför ringarna är utelämnad.',
+    other: '{n} markeringar utanför ringarna är utelämnade.',
   },
   'photo.showLeftOut': 'Visa för kontroll',
   'photo.allHoles': 'Alla {n} är träffar',
@@ -964,7 +968,9 @@ export const sv: Texts = {
   'photo.addNone': 'Spara skott',
   'photo.check': 'Kontrollera träffarna',
   'photo.marked': { one: '{n} träff markerad.', other: '{n} träffar markerade.' },
-  'photo.didYouFire': 'Sköt du {n}? Lägg till dem som saknas.',
+  'photo.markedOf': '{n} av {all} markerade.',
+  'photo.tapOthers': { one: 'Tryck där det saknas {n}.', other: 'Tryck där de andra {n} är.' },
+  'photo.howMany': 'Hur många skott?',
   'photo.flag': 'kontrollera',
   'photo.scale.fromFace': 'Från tavlan',
   'photo.scale.missing': 'inte inställd',
@@ -1048,6 +1054,7 @@ export const sv: Texts = {
   'scale.askAim': '3 av 3: tryck på din riktpunkt.',
   'scale.movePoint': 'Tryck på en punkt och sedan på fotot för att flytta den.',
   'scale.placePoint': 'Placera punkt',
+  'scale.taken': 'Där finns redan en punkt. Flytta den med Alt och en pil och placera sedan nästa.',
   'scale.distance': 'Avstånd mellan punkterna',
   'scale.squareOn': 'Fotot räknas som taget rakt framifrån och upprätt: ett snett foto ger fel lägen.',
   'scale.tooClose': 'De två punkterna är för nära varandra. Flytta en av dem.',
