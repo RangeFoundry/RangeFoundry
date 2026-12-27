@@ -40,7 +40,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Zásahy se dotýkají.** Mohou mít společnou značku, nebo žádnou. Klepněte na {photo.scaleAndHoles}, zadejte, kolik je tam ran, a klepněte na {photo.searchAgain}. Značky, které jste umístili, přesunuli nebo potvrdili, zůstanou.',
+    '**Zásahy se dotýkají.** Mohou mít společnou značku, nebo žádnou. Klepněte na {photo.howMany} a vyberte počet. Potom klepněte tam, kde jsou ostatní, i na značku.',
     '**Dvě rány prošly jedním otvorem.** Klepněte na značku tohoto otvoru a pak na {photo.markAgain}.',
     '**Shotbook vybral špatný terč.** Některé mají stejné kruhy v jiné velikosti. Klepněte na {setup.face} a pak na ten, na který jste stříleli. Pokud už jsou rány uložené, Shotbook se zeptá, zda je má na jejich fotce změřit znovu.',
     '**První fotka trvá o něco déle.** Hledání zásahů se načte jednou, asi 0,8 MB: samo, krátce po otevření Shotbooku, nebo s první fotkou. Potom fotky fungují i bez připojení.',

@@ -40,7 +40,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Des impacts se touchent.** Ils peuvent partager un repère ou n’en avoir aucun. Touchez {photo.scaleAndHoles}, saisissez le nombre de coups et touchez {photo.searchAgain}. Les repères que vous avez placés, déplacés ou confirmés restent.',
+    '**Des impacts se touchent.** Ils peuvent partager un repère ou n’en avoir aucun. Touchez {photo.howMany} et choisissez le nombre. Touchez ensuite là où sont les autres, même sur un repère.',
     '**Deux coups sont passés par le même trou.** Touchez le repère de ce trou, puis {photo.markAgain}.',
     '**Shotbook a choisi la mauvaise cible.** Certaines ont les mêmes zones dans une autre taille. Touchez {setup.face}, puis celle sur laquelle vous avez tiré. Si les coups sont déjà enregistrés, Shotbook demande s’il faut les mesurer à nouveau sur leur photo.',
     '**La première photo prend un peu plus de temps.** La recherche d’impacts se charge une fois, environ 0,8 Mo : d’elle-même peu après l’ouverture de Shotbook, ou avec votre première photo. Ensuite, les photos marchent aussi hors connexion.',

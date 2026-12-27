@@ -40,7 +40,7 @@ export const photo: Guide = {
     },
   ],
   trouble: [
-    '**Holes touch each other.** They can share a mark or have none. Tap {photo.scaleAndHoles}, type how many shots there are and tap {photo.searchAgain}. The marks you placed, moved or confirmed stay.',
+    '**Holes touch each other.** They can share a mark or have none. Tap {photo.howMany} and choose the number. Then tap where the others are, also on a mark.',
     '**Two shots went through one hole.** Tap the mark of that hole, then {photo.markAgain}.',
     '**Shotbook chose the wrong target face.** Some have the same rings in another size. Tap {setup.face}, then the one you shot. If the shots are saved already, Shotbook asks whether to measure them again on their photo.',
     '**The first photo takes a little longer.** The hole search loads once, about 0.8 MB: by itself soon after Shotbook opens, or with your first photo. After that, photos work offline too.',
