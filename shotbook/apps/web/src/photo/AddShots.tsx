@@ -10,7 +10,7 @@ import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { version as appVersion } from '../../package.json'
 import { useBook } from '../book.tsx'
 import { useFitCatalog } from '../catalog.ts'
-import { confirmedWith, targetBefore } from '../photo-suggestions.ts'
+import { confirmedWith, isOffDiscipline, targetBefore } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
 import { sizeFound } from './HoleSize.tsx'
@@ -69,6 +69,7 @@ export interface MainStep {
 /** Saves the shots, in place of those the group has: the page says so above them; or first answers what is asked. */
 export function SaveShots(props: {
   saving: Saving
+  onSave: () => void
   /** What stands in place of the button that saves, while something is to answer first. */
   first: MainStep | undefined
   /** What is missing before they can be saved, and the way to it. */
@@ -80,14 +81,14 @@ export function SaveShots(props: {
   onSkip: (() => void) | undefined
   onLeave: () => void
 }): ReactElement {
-  const { n, ready, action, yes, warning, ask } = props.saving
+  const { n, ready, action, yes, warning } = props.saving
   const t = useText()
   // beside the button that skips there is no room for more words
   const save = props.onSkip ? action : yes
   const { words, disabled, onClick } = props.first ?? {
     words: n === 0 ? t('photo.addNone') : save,
     disabled: !ready,
-    onClick: () => ask(),
+    onClick: props.onSave,
   }
   return (
     <Group className="action-bar photo-check-bar" gap="xs">
@@ -234,6 +235,8 @@ export interface Saving {
   yes: string
   /** What that confirms. */
   confirms: Setup
+  /** It confirms nothing, as the face is none of the discipline. */
+  offFace: boolean
   /** What that replaces, where the group has shots or a photo. */
   warning: string | undefined
   /** Saves them, after a question where the face or the scale is a guess; `plain` where the values to confirm were not in view: it confirms none of them. */
@@ -275,6 +278,17 @@ const isSaid = (scale: PhotoState['scale'], { faceId }: Setup, before: ShotGroup
   faceId !== undefined &&
   before?.faceId === faceId
 
+/** What saving confirms, and whether it is nothing because of the face; without a `catalog` nothing. */
+const confirmsOf = (
+  at: Parameters<typeof confirmedWith>[0],
+  seen: Parameters<typeof confirmedWith>[1],
+  suggested: Setup,
+  catalog: ReturnType<typeof useFitCatalog>,
+): Pick<Saving, 'confirms' | 'offFace'> => ({
+  confirms: catalog ? confirmedWith(at, seen, suggested, catalog) : {},
+  offFace: catalog !== undefined && isOffDiscipline(at, seen, suggested, catalog),
+})
+
 export function useSaving(props: {
   p: PhotoState
   session: Session
@@ -308,7 +322,9 @@ export function useSaving(props: {
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
   const now = scale && shotsOf(p.marking, scale, group)
   const seen = { faceId: scale?.face?.id, bullet: sizeFound(p) }
-  const confirms = catalog && !props.isExample ? confirmedWith({ session, group }, seen, props.suggested, catalog) : {}
+  // while the scale is set by hand the values are not on the screen
+  const known = props.isExample || p.byHand ? undefined : catalog
+  const { confirms, offFace } = confirmsOf({ session, group }, seen, props.suggested, known)
   const add = async (faceConfirmed: boolean, confirmed?: Setup) => {
     if (!now) return
     const faceId = group.faceId === undefined ? seen.faceId : undefined
@@ -337,6 +353,7 @@ export function useSaving(props: {
     action,
     yes,
     confirms,
+    offFace,
     warning: replaced(group, props.hasOld, t),
     adding,
     ready: now !== undefined && n > 0 && p.busy === undefined && !adding,

@@ -415,7 +415,7 @@ describe('a finger on the selected mark of the PhotoView', () => {
 
   it.each([
     ['slipped 8 px as it tapped', 8, 150, 0],
-    ['moved 8 px slowly', 8, 400, 1],
+    ['slipped 8 px as it tapped slowly', 8, 400, 0],
     ['moved 20 px at once', 20, 150, 1],
   ])('that %s, moves it so often: %s px in %s ms: %s', (_, px, ms, times) => {
     render(<Held start="a" />)
@@ -426,6 +426,26 @@ describe('a finger on the selected mark of the PhotoView', () => {
     lift(photo(), { ...at(100 + px, 100), pointerType: 'touch' }, ms)
     expect(spies.onMove).toHaveBeenCalledTimes(times)
     expect(spies.onPlace).not.toHaveBeenCalled()
+  })
+
+  it('that went out and came back moves it by the little that is left', () => {
+    render(<Held start="a" />)
+    finger('pointerDown', 100, 100)
+    finger('pointerMove', 108, 100)
+    expect(crossed()).toEqual({ x: 100, y: 100 })
+    finger('pointerMove', 120, 100)
+    finger('pointerMove', 103, 100)
+    finger('pointerUp', 103, 100)
+    expect(spies.onMove.mock.calls).toEqual([['a', { x: 103, y: 100 }]])
+  })
+
+  it('that comes down on another mark within its reach moves neither', () => {
+    const near: PhotoMark = { id: 'c', x: 112, y: 100, r: 5, look: 'sure', label: 'Mark 3, found' }
+    render(<Held start="a" of={[...marks, near]} />)
+    finger('pointerDown', 111, 100)
+    finger('pointerMove', 141, 100)
+    finger('pointerUp', 141, 100)
+    expect(spies.onMove).not.toHaveBeenCalled()
   })
 })
 
