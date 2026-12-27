@@ -16,7 +16,7 @@ import { shownName } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
-import { itemDay, itemText, missing, PickList, PickSheet, useItemSetup } from '../ComparePicker.tsx'
+import { itemDay, itemText, joined, missing, PickList, PickSheet, useItemSetup } from '../ComparePicker.tsx'
 import { useCompared } from '../compared.ts'
 import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
@@ -34,7 +34,9 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
       {chosen.map((item, i) => {
         const { name, where } = itemText(item, t)
         const label = `${letters[i]}${colon(t)}${name}`
-        const setup = setupOf(item)
+        const { differs, same } = setupOf(item, chosen)
+        // one line on a phone, where the result is to stay in view: the legend of the picture has the end of it
+        const more = chosen.length > 1 ? joined(differs, where, same) : joined(same, where)
         return (
           <Paper key={item.id} component="li" withBorder radius="md" pl="sm" className="compare-pick">
             <SubjectMark index={i} />
@@ -42,14 +44,9 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
               <Text fw={700} lh={1.3} truncate>
                 {label}
               </Text>
-              {where && (
-                <Text size="sm" c="dimmed" lh={1.3} truncate>
-                  {where}
-                </Text>
-              )}
-              {setup && (
-                <Text size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
-                  {setup}
+              {more && (
+                <Text size="sm" c="dimmed" lh={1.3} className="compare-pick-more">
+                  {more}
                 </Text>
               )}
             </div>
@@ -75,6 +72,13 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
   const t = useText()
   const { display } = useSettings()
   const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
+  const setupOf = useItemSetup()
+  const named = overlays.map((o, i) => {
+    const item = chosen[i]
+    if (!item) return o
+    const { differs, same } = setupOf(item, chosen)
+    return { ...o, label: `${letters[i]}${colon(t)}${joined(itemText(item, t).name, differs, same)}` }
+  })
   const picture = (
     <>
       <Title order={2} size="h4" mb="xs">
@@ -83,7 +87,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
       <TargetView
         label={t('compare.target')}
         display={forCompared(display, subjects)}
-        overlays={overlays}
+        overlays={named}
         angleAt={distance}
       />
     </>

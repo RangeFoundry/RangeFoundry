@@ -76,7 +76,7 @@ test('Compare from the menus has what it was opened from as its first pick, with
   await open(page, info)
   await page.goto('./#/sessions/s/groups/b')
   await groupAction(page, 'Compare')
-  const setup = '.38 Special · 25 m · My revolver · 25m Precision and 50m Pistol Target'
+  const setup = '38 Special · 25 m · My revolver · 25m Precision and 50m Pistol Target'
   const picks = page.getByRole('main').getByRole('listitem')
   await expect(picks).toHaveCount(1)
   await expect(picks).toContainText('A: Group 2')

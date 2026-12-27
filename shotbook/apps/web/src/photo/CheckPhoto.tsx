@@ -1,5 +1,5 @@
 /** The open photo in the place of the target of its group: its marks to check and correct, what it goes by, and the button that saves the shots. */
-import { ActionIcon, Alert, Anchor, Button, Group, Stack, Text } from '@mantine/core'
+import { ActionIcon, Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { counted, foundNothing, placer, shotsOf } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import {
@@ -219,10 +219,8 @@ function MarkedPhoto(props: {
   )
 }
 
-type Missable = Pick<CheckPhotoProps, 'p' | 'group' | 'onMiss'>
-
-/** How many holes are marked, of how many shots once the user gave that, and what to do about the others: tap them, or say that one missed the paper. */
-function CountText({ p, group, onMiss, unsure }: Missable & { unsure: number }): ReactElement {
+/** How many holes are marked, of how many shots once the user gave that, and what to do about the others. */
+function CountText({ p, group, unsure }: Pick<CheckPhotoProps, 'p' | 'group'> & { unsure: number }): ReactElement {
   const t = useText()
   const { shots, marking } = p
   const n = counted(marking.marks).length
@@ -245,21 +243,25 @@ function CountText({ p, group, onMiss, unsure }: Missable & { unsure: number }):
       )}
       {isGiven && ` ${next}`}
       {misses > 0 && ` ${t('shots.misses', { n: misses })}.`}
-      {missing > 0 && onMiss && (
-        <>
-          {' '}
-          <Anchor component="button" type="button" className="photo-check-count" inherit fw={700} onClick={onMiss}>
-            {t('score.miss')}
-          </Anchor>
-        </>
-      )}
     </>
   )
 }
 
+/** The other choice for a shot without a mark: it missed the paper. The scale comes first, as without it nothing scores. */
+function Miss({ p, group, onMiss }: Pick<CheckPhotoProps, 'p' | 'group' | 'onMiss'>): ReactElement | null {
+  const t = useText()
+  if (!onMiss || needsScale(p) || missingShots(p, group) === 0) return null
+  return (
+    <Button variant="default" px="sm" onClick={onMiss}>
+      {t('score.miss')}
+    </Button>
+  )
+}
+
 /** One line: what a tap does now, or how many holes are marked and how many need a yes, then whether the scale does. */
-function StatusLine({ editing: { mode, selected }, ...of }: Missable & { editing: Editing }): ReactElement {
-  const { p } = of
+function StatusLine(props: Pick<CheckPhotoProps, 'p' | 'group' | 'onMiss'> & { editing: Editing }): ReactElement {
+  const { p, group, onMiss } = props
+  const { mode, selected } = props.editing
   const t = useText()
   const { side } = useGroupLayout()
   const { marks } = p.marking
@@ -274,10 +276,11 @@ function StatusLine({ editing: { mode, selected }, ...of }: Missable & { editing
     <Group className="photo-check-status" gap="xs" justify="space-between">
       {/* with large text the button takes a line of its own */}
       <Text role="status" size="sm" flex="1 1 7rem">
-        {counts ? <CountText {...of} unsure={ids.length} /> : plain}
+        {counts ? <CountText p={p} group={group} unsure={ids.length} /> : plain}
       </Text>
       {/* beside the photo the values say so, on a phone they are below it */}
       {!side && rests && !asks && needsScale(p) && <CheckScale className="photo-check-scale" />}
+      {counts && <Miss p={p} group={group} onMiss={onMiss} />}
       {asks && (
         <Group gap={4} wrap="nowrap" flex="none">
           <PhotoMarkIcon look="unsure" />

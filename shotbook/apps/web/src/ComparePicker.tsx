@@ -19,7 +19,7 @@ import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 're
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
 
-const line = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
+export const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
 
 /** The day of an item, "25 December 2026", with a number where another session would read the same: "25 December 2026 (2)". */
 export const itemDay = ({ session, nth }: CompareItem, t: Translate): string =>
@@ -32,20 +32,29 @@ export function itemText(item: CompareItem, t: Translate): ItemText {
   const words = dayWords(session.date, t.language)
   const title = shownName(session)
   return group
-    ? { name: group.name || t('group.unnamed'), where: line(title, day, session.place), day: words }
-    : { name: title ?? day, where: line(title && day, session.place), day: words }
+    ? { name: group.name || t('group.unnamed'), where: joined(title, day, session.place), day: words }
+    : { name: title ?? day, where: joined(title && day, session.place), day: words }
 }
 
-/** Gives what an item was shot with, each value once: cartridge, distance, weapon and target face; without those its name says. */
-export function useItemSetup(): (item: CompareItem) => string {
+/** Gives what an item was shot with, each value once: cartridge, distance, weapon and target face, without those its name says; `differs` where `among` do not have it alike, and `same`. */
+export function useItemSetup(): (
+  item: CompareItem,
+  among?: readonly CompareItem[],
+) => { differs: string; same: string } {
   const t = useText()
   const textOf = useSetupText()
-  return (item) => {
+  return (item, among = []) => {
     const { name } = itemText(item, t)
-    return (['cartridgeId', 'distance', 'weaponId', 'faceId'] as const)
-      .map((key) => [...new Set(item.groups.map((g) => textOf({ [key]: g[key] })))].filter(Boolean).join(', '))
-      .filter((text) => text && !name.includes(text))
-      .join(' · ')
+    const values = (['cartridgeId', 'distance', 'weaponId', 'faceId'] as const).map((key) => {
+      const of = ({ groups }: CompareItem) =>
+        [...new Set(groups.map((g) => textOf({ [key]: g[key] })))].filter(Boolean).join(', ')
+      const text = of(item)
+      return { text: name.includes(text) ? undefined : text, differs: new Set(among.map(of)).size > 1 }
+    })
+    const [differs, same] = [true, false].map((x) =>
+      joined(...values.filter((v) => v.differs === x).map((v) => v.text)),
+    )
+    return { differs: differs ?? '', same: same ?? '' }
   }
 }
 
@@ -96,7 +105,7 @@ const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowPr
   const t = useText()
   const { display } = useSettings()
   const { name } = itemText(item, t)
-  const setup = useItemSetup()(item)
+  const { same: setup } = useItemSetup()(item)
   const faceId = item.group?.faceId
   const face = faceId === undefined || !faces ? undefined : findById(faces, faceId)
   return (
@@ -187,7 +196,7 @@ export function PickList(props: PickerProps): ReactElement {
   const found = useMemo(() => find(typed), [find, typed])
   // a tick may be on a row that is not listed yet; the page behind the sheet names it, the sheet covers that
   const named = (item: CompareItem, i: number) =>
-    `${letters[i]}: ${line(itemText(item, t).name, setupOf(item), item.group && itemDay(item, t))}`
+    `${letters[i]}: ${joined(itemText(item, t).name, setupOf(item).same, item.group && itemDay(item, t))}`
   const names = onClose ? chosenOf(items, picked).map(named) : []
   return (
     <div className="compare-picker">

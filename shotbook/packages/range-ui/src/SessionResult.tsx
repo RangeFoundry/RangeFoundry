@@ -53,7 +53,7 @@ interface NameProps {
 /** Where shots are missing: one of them missed the paper. Only where it can be of one group alone. */
 function Miss({ result, onMiss, groupName }: Pick<NameProps, 'onMiss' | 'groupName'> & { result: DisciplineResult }) {
   const t = useText()
-  const [stage, ...others] = result.stages.filter((s) => s.state === 'incomplete')
+  const [stage, ...others] = result.stages.filter((s) => s.state === 'incomplete' && s.shots > 0)
   const id = stage?.lacking
   // the shots of a stage that counts twice are those of the whole beside it
   if (!onMiss || id === undefined || others.length > 0 || result.stageOf !== undefined) return null

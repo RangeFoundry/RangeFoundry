@@ -427,6 +427,8 @@ for (const [disciplineId, scale] of [
     await expectScale(page, scale)
   })
 
+const others = (n: number) => `Tap where the other ${n} are.`
+
 test('with the shots on the target the search adds marks to check, up to that number', async ({ page }, info) => {
   const book = JSON.parse(readFileSync(fixture, 'utf8'))
   book.sessions[0].disciplineId = 'cmp-pistol-900'
@@ -461,15 +463,14 @@ test('with the shots on the target the search adds marks to check, up to that nu
   const yes = page.getByRole('button', { name: /^(It is a hole|All \d+ are holes)$/ })
   if (await yes.isVisible()) await yes.click()
   const now = await marks(page).count()
-  const others = (n: number) => `Tap where the other ${n} are.`
-  await expect(status).toHaveText(`${now} of 40 marked. ${others(40 - now)} Missed, counts 0`)
+  await expect(status).toHaveText(`${now} of 40 marked. ${others(40 - now)}`)
   await marks(page).first().click({ force: true })
-  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)} Missed, counts 0`)
+  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   // or says that one of them missed the paper
-  await status.getByRole('button', { name: 'Missed, counts 0' }).click()
-  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(38 - now)} 1 miss, scores 0. Missed, counts 0`)
+  await screen(page).getByRole('button', { name: 'Missed, counts 0' }).click()
+  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(38 - now)} 1 miss, scores 0.`)
   await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
-  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)} Missed, counts 0`)
+  await expect(status).toHaveText(`${now + 1} of 40 marked. ${others(39 - now)}`)
   // the number can still be changed with no mark left
   await deleteMarks(page)
   await giveShots(page, 12)
