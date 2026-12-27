@@ -225,20 +225,29 @@ function CountText({ p, unsure }: { p: PhotoState; unsure: number }): ReactEleme
   const { shots, marking } = p
   const n = counted(marking.marks).length
   const missing = missingShots(p)
-  const marked = t('photo.marked', { n })
   let next = missing > 0 ? t('photo.tapOthers', { n: missing }) : ''
   if (unsure > 0) next = t('photo.count.unsure', { n: unsure })
   const isGiven = shots !== undefined && !marking.ofShots
+  const over = n - (shots ?? n)
   // one button in one place, before and after the number is given: the focus comes back to it
   return (
     <>
       {!isGiven && (
         <>
-          <b>{marked}</b> {next}{' '}
+          <b>{t('photo.marked', { n })}</b> {next}{' '}
         </>
       )}
       {!marking.ofShots && (
-        <ShotCount p={p}>{isGiven && (shots < n ? marked : t('photo.markedOf', { n, all: shots }))}</ShotCount>
+        <ShotCount p={p}>
+          {isGiven &&
+            (over > 0
+              ? t('photo.overCount', {
+                  n,
+                  shots: t('count.shots', { n: shots }),
+                  over: t('score.tooMany', { n: over }),
+                })
+              : t('photo.markedOf', { n, all: shots }))}
+        </ShotCount>
       )}
       {isGiven && ` ${next}`}
     </>
@@ -252,7 +261,7 @@ function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing
   const { marks } = p.marking
   const i = marks.findIndex((m) => m.id === selected)
   const ids = marks.filter((m) => m.look === 'unsure').map((m) => m.id)
-  const plain = i >= 0 ? t('photo.moveMark', { n: i + 1 }) : t(photoLabels[mode])
+  const plain = i >= 0 ? t(mode === 'move' ? 'photo.moveMark' : 'photo.dragMark', { n: i + 1 }) : t(photoLabels[mode])
   const rests = i < 0 && mode === 'add'
   // without a mark too, as the number may fill them up
   const counts = rests && (marks.length > 0 || !p.marking.ofShots)

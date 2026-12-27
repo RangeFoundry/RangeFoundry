@@ -67,6 +67,8 @@ export interface PhotoViewProps {
   /** `add`: a tap places a mark, or selects the one right under it. `move`: a drag moves any mark, not only the selected one. `delete`: a tap deletes a mark, a dragged box those inside. */
   mode?: Exclude<EditMode, 'aim'>
   selected?: string | undefined
+  /** In Add too, a tap on a free place moves the selected mark there, as it does in Move; else it only lets go of it: a hole marked right stays where it is. */
+  tapMoves?: boolean | undefined
   onSelect: (id: string | undefined) => void
   /** A tap on no mark in Add, or the place button: a new mark at `p`. */
   onPlace: (p: PhotoPoint) => void
@@ -169,6 +171,7 @@ interface GestureProps {
   marks: readonly PhotoMark[]
   mode: Exclude<EditMode, 'aim'>
   selected: string | undefined
+  tapMoves?: boolean | undefined
   view: PhotoWindow
   setView: (change: (v: PhotoWindow) => PhotoWindow) => void
   /** The nearest point on the photo. */
@@ -217,7 +220,7 @@ function tapped(props: GestureProps, mark: PhotoMark | undefined, p: PhotoPoint)
     if (mark) props.onDelete([mark.id])
   } else if (mark) props.onSelect(mark.id === selected ? undefined : mark.id)
   else if (selected !== undefined) {
-    props.onMove(selected, p)
+    if (mode === 'move' || props.tapMoves) props.onMove(selected, p)
     props.onSelect(undefined)
   } else if (mode === 'add') props.onPlace(p)
 }
@@ -675,7 +678,7 @@ const areaStyle = (size: PhotoSize, fills: boolean, mode: EditMode): CSSProperti
   WebkitUserSelect: 'none',
 })
 
-/** A photo with marks: tap to place one, tap a mark then the photo (or drag it) to move it, by `mode`; pinch or the buttons zoom, a drag pans. */
+/** A photo with marks: tap to place one, drag a mark (or tap it, then the photo) to move it, by `mode` and `tapMoves`; pinch or the buttons zoom, a drag pans. */
 export function PhotoView(props: PhotoViewProps): ReactElement {
   const { size: photo, fills = false } = props
   const { ref, width, height } = useElementSize()
@@ -749,7 +752,7 @@ function Marks(props: MarksProps): ReactElement {
 
 function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivElement> }): ReactElement {
   const { label, src, size: photo, frame: size, marks, mode = 'add', fills = false, onSelect, onPlace, onMove } = props
-  // a tap moves the selected mark, so one that is gone must not stay selected
+  // a tap moves the selected mark or lets go of it, so one that is gone must not stay selected
   const selected = marks.find((m) => m.id === props.selected)?.id
   const t = useText()
   const svg = useRef<SVGSVGElement>(null)
