@@ -123,7 +123,7 @@ function ByDiscipline(results: Results): ReactElement {
             </Table.Td>
             <Table.Td pl="sm" {...numbers}>
               {last && outOf(last, display, t)}
-              {last?.state && (last.waiting > 0 || last.state !== 'complete') && (
+              {last?.state && last.state !== 'complete' && (
                 <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
                   {soFar(last, t) ?? t(`results.${last.state}`)}
                 </Text>
@@ -467,7 +467,7 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
             const [title, ...more] = [
               shownName(session),
               session.place,
-              r.state === 'complete' && r.waiting === 0 ? undefined : stateText(r, t),
+              r.state === 'complete' ? undefined : stateText(r, t),
               fromText(r, records, t),
             ].filter(Boolean)
             return (

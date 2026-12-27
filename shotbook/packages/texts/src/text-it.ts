@@ -1353,5 +1353,6 @@ export const it: Texts = {
   'session.openWith': 'Così: {score}',
   'session.openConfirm': { one: 'Conferma per {n} bersaglio', other: 'Conferma per {n} bersagli' },
   'session.openSet': { one: 'Impostato per {n} bersaglio.', other: 'Impostato per {n} bersagli.' },
+  'session.openNone': 'Non impostato per nessun bersaglio: i fori non corrispondono a questa cartuccia.',
   'session.openNot': 'Esclusi',
 }

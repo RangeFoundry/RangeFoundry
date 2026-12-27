@@ -1492,5 +1492,6 @@ export const pl: Texts = {
     many: 'Ustawiono dla {n} tarcz.',
     other: 'Ustawiono dla {n} tarczy.',
   },
+  'session.openNone': 'Nie ustawiono dla żadnej tarczy: przestrzeliny nie pasują do tego naboju.',
   'session.openNot': 'Pominięte',
 }

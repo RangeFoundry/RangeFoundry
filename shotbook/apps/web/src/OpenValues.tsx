@@ -175,13 +175,14 @@ function LeftOut({ session, of }: { session: Session; of: Open['leftOut'] }): Re
         {t('session.openNot')}
       </Text>
       {of.map(({ group, why }) => (
-        <Text key={group.id} size="sm" className="link-line">
-          <AnchorLink to="/sessions/$sessionId/groups/$groupId" params={{ sessionId: session.id, groupId: group.id }}>
-            {group.name || t('group.unnamed')}
-          </AnchorLink>
-          {colon(t)}
-          {reasonOf(why)}
-        </Text>
+        <div key={group.id}>
+          <Text size="sm" className="link-line">
+            <AnchorLink to="/sessions/$sessionId/groups/$groupId" params={{ sessionId: session.id, groupId: group.id }}>
+              {group.name || t('group.unnamed')}
+            </AnchorLink>
+          </Text>
+          <Text size="sm">{reasonOf(why)}</Text>
+        </div>
       ))}
     </div>
   )
@@ -199,7 +200,7 @@ export function OpenValues({ session }: { session: Session }): ReactElement | nu
     // what was tapped goes with what is open
     focusTitle()
     update((f) => withSession(f, session.id, edit), {
-      text: t('session.openSet', { n }),
+      text: n > 0 ? t('session.openSet', { n }) : t('session.openNone'),
       action: t('undo'),
       focus: focusTitle,
     })

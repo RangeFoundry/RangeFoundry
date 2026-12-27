@@ -102,4 +102,8 @@ it('takes the only distance of a discipline, and offers what was picked for all 
   }
   const set = withOpenSet(session, new Set(['a', 'b']), { cartridgeId: '38-special' })
   expect(set.groups.map((g) => g.cartridgeId)).toEqual(['38-special', '9-mm-luger'])
+  // with its discipline a target is asked for the face that its photo left open, but not for one the user has cleared
+  const left = [shot('a', { leftOpen: ['faceId'] }), shot('b', { leftOpen: ['faceId'], suggestedFaceId: rapid })]
+  const now = withOpenSet({ ...session, groups: left }, new Set(['a', 'b']), { disciplineId: dsb })
+  expect(now.groups.map((g) => g.leftOpen)).toEqual([undefined, ['faceId']])
 })

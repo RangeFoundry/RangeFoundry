@@ -1466,5 +1466,6 @@ export const cs: Texts = {
     many: 'Nastaveno pro {n} terče.',
     other: 'Nastaveno pro {n} terčů.',
   },
+  'session.openNone': 'Nenastaveno pro žádný terč: zásahy neodpovídají tomuto náboji.',
   'session.openNot': 'Vynecháno',
 }
