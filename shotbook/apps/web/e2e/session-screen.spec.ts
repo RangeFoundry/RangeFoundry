@@ -56,7 +56,7 @@ test('on a phone the groups come first, each a card that is a link, with the act
     await page.setViewportSize({ width, height: 760 })
     await page.evaluate(() => window.scrollTo(0, 0))
     const first = page.getByRole('link', {
-      name: /^Group 1 Score 48\s· 5\sshots\s· 811\sm\/s 308\sWin\.\s· 50m Rifle Target 12\.08\smm Extreme/,
+      name: /^Group 1 5\sshots\s· Extreme spread 12\.08\smm\s· 811\sm\/s 308\sWin\.\s· 50m Rifle Target 48 Score/,
     })
     await expect(first).toBeInViewport({ ratio: 1 })
     expect((await first.boundingBox())?.width).toBeGreaterThan(width - 50)

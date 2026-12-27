@@ -496,11 +496,11 @@ function Replaces({ group, hasPhoto }: { group: Group; hasPhoto: boolean }): Rea
 function Pinned({ s }: { s: ScreenState }): ReactElement {
   const { session, group, open, set, result } = s
   const { suggested } = s.suggest
-  const { stats, score, countsTenths: tenths, open: openPoints } = result
+  const { stats, score, tally, countsTenths: tenths, open: openPoints } = result
   const t = useText()
   return (
     <PinnedStats
-      {...{ stats, score, countsTenths: tenths }}
+      {...{ stats, score, tally, countsTenths: tenths }}
       isDraft={open.isOpen}
       sizesMissing={open.marks?.checkScale && <CheckScale />}
       scoreMissing={
@@ -721,7 +721,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const { target, list } = useTargetParts(s, notice, toCheck > 0)
   const { isOpen } = open
   const switches = switchesOf(s, side)
-  const { stats, score, countsTenths: tenths, open: openPoints } = result
+  const { stats, score, tally, countsTenths: tenths, open: openPoints } = result
   const print = useGroupPrint(s)
   const move = useMove(s)
   const top = <GroupTop key="top" s={s} />
@@ -756,7 +756,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           <Typed s={s} notice={notice} />
           {!isOpen && list}
           <AllValues
-            {...{ stats, score, countsTenths: tenths }}
+            {...{ stats, score, tally, countsTenths: tenths }}
             open={openPoints}
             noAngles={result.noAngles}
             move={move}

@@ -31,8 +31,31 @@ export interface GroupListProps {
   faces?: readonly TargetFace[] | undefined
 }
 
-/** The groups as cards for a phone: each a link with its shots, its velocity, what it was shot with and its size. */
-function Cards({ session, stats, display: d, href, setupText, score, faces }: GroupListProps): ReactElement {
+/** At the right of a card: the score of a group large, less so while its cartridge is not confirmed; the size of one without a score. */
+function First({ total, isOpen, size, d }: { total: Score | undefined; isOpen: boolean; size?: string; d: Display }) {
+  const t = useText()
+  const value = total ? scoreTexts(total, d).counted : size
+  if (value === undefined) return null
+  return (
+    <Box flex="none" ta="right">
+      <Text
+        fw={isOpen ? 400 : 700}
+        size={total && !isOpen ? 'xl' : 'md'}
+        lh={1.3}
+        style={{ fontVariantNumeric: 'tabular-nums' }}
+      >
+        {value}
+      </Text>
+      <Text size="xs" c="dimmed" lh={1.3}>
+        {t(total ? 'stat.score' : 'stat.extremeSpread')}
+      </Text>
+    </Box>
+  )
+}
+
+/** The groups as cards for a phone: each a link with its shots, its velocity, what it was shot with, and large its score, else its size. */
+function Cards(props: GroupListProps): ReactElement {
+  const { session, stats, display: d, href, setupText, score, faces } = props
   const t = useText()
   return (
     <Box component="section" aria-label={t('session.groups')}>
@@ -41,6 +64,7 @@ function Cards({ session, stats, display: d, href, setupText, score, faces }: Gr
           const { shotCount = 0, missCount = 0, extremeSpread, measured, velocity } = stats[i] ?? {}
           const fired = countedShots({ shotCount, missCount })
           const total = score(g)
+          const size = extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length)
           const count =
             fired === 0 && velocity ? t('count.velocities', { n: velocity.count }) : t('count.shots', { n: fired })
           return (
@@ -67,8 +91,8 @@ function Cards({ session, stats, display: d, href, setupText, score, faces }: Gr
                     </Text>
                     <Text size="sm" c="dimmed" lh={1.3}>
                       {[
-                        total && `${t('stat.score')} ${scoreTexts(total, d).counted}`,
                         count,
+                        total && size && `${t('stat.extremeSpread')} ${size}`,
                         velocity && shown('velocity', d, velocity.mean),
                       ]
                         .filter(Boolean)
@@ -80,16 +104,7 @@ function Cards({ session, stats, display: d, href, setupText, score, faces }: Gr
                       {setupText(g)}
                     </Text>
                   </Box>
-                  {extremeSpread && (
-                    <Box flex="none" ta="right">
-                      <Text fw={700} lh={1.3} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {shown('length', forSizes(d, measured), extremeSpread.length)}
-                      </Text>
-                      <Text size="xs" c="dimmed" lh={1.3}>
-                        {t('stat.extremeSpread')}
-                      </Text>
-                    </Box>
-                  )}
+                  <First {...{ total, d }} {...(size && { size })} isOpen={props.cartridgeOpen(g)} />
                 </Row>
               </Paper>
             </li>
@@ -103,7 +118,8 @@ function Cards({ session, stats, display: d, href, setupText, score, faces }: Gr
 const sizeText = (size: Size | undefined, d: Display) => (size ? shown('length', d, size.length) : '–')
 
 /** One row per group, the strings table: shots, sizes and velocities. */
-function Strings({ session, stats, display: d, href, setupText, score }: GroupListProps): ReactElement {
+function Strings(props: GroupListProps): ReactElement {
+  const { session, stats, display: d, href, setupText, score } = props
   const t = useText()
   const scores = session.groups.map(score)
   const hasScore = scores.some(Boolean)
@@ -146,7 +162,11 @@ function Strings({ session, stats, display: d, href, setupText, score }: GroupLi
                   </Text>
                 </Table.Th>
                 <Table.Td style={whole}>{st ? countedShots(st) : 0}</Table.Td>
-                {hasScore && <Table.Td style={whole}>{total ? scoreTexts(total, d).counted : '–'}</Table.Td>}
+                {hasScore && (
+                  <Table.Td style={whole} fw={total && !props.cartridgeOpen(g) ? 700 : undefined}>
+                    {total ? scoreTexts(total, d).counted : '–'}
+                  </Table.Td>
+                )}
                 <Table.Td style={whole}>{sizeText(st?.extremeSpread, sizes)}</Table.Td>
                 <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes)}</Table.Td>
                 <Table.Td style={whole}>{st?.velocity ? shown('velocity', d, st.velocity.mean) : '–'}</Table.Td>

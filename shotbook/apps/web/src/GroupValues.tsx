@@ -5,6 +5,7 @@ import {
   GroupStats,
   type GroupStatsProps,
   groupStatKeys,
+  Tally,
   useText,
   type VelocityStatKey,
   VelocityStats,
@@ -19,6 +20,8 @@ const isGroupKey = (k: StatKey): k is GroupStatKey => (groupStatKeys as readonly
 const isVelocityKey = (k: StatKey): k is VelocityStatKey => !isGroupKey(k)
 
 interface ValuesProps extends Pick<GroupStatsProps, 'score' | 'countsTenths'> {
+  /** How many tens, nines and so on the score has. */
+  tally: string | undefined
   stats: GroupStatsProps['stats'] & VelocityStatsProps['stats']
 }
 
@@ -31,7 +34,7 @@ export function PinnedStats(
       chooseCartridge: ReactNode
     },
 ): ReactElement {
-  const { stats, isDraft, chooseCartridge, ...ofScore } = props
+  const { stats, tally, isDraft, chooseCartridge, ...ofScore } = props
   const t = useText()
   const { display, pins } = useSettings()
   return (
@@ -58,6 +61,7 @@ export function PinnedStats(
           {chooseCartridge}
         </div>
       )}
+      {!chooseCartridge && !isDraft && pins.includes('score') && <Tally of={tally} />}
       {stats.failed && (
         <Text size="sm" fw={700}>
           {t('stat.failed')}
@@ -76,7 +80,7 @@ export function PinnedStats(
 export function AllValues(
   props: ValuesProps & Pick<GroupStatsProps, 'open' | 'suggested' | 'noAngles' | 'move'>,
 ): ReactElement {
-  const { stats, open, suggested, noAngles, move, ...ofScore } = props
+  const { stats, tally, open, suggested, noAngles, move, ...ofScore } = props
   const t = useText()
   const { display, pins, togglePin } = useSettings()
   const [choosing, setChoosing] = useState(false)
@@ -100,6 +104,7 @@ export function AllValues(
           pinned={pins.filter(isGroupKey)}
           {...onPin}
         />
+        <Tally of={tally} />
         {ofScore.score && (
           <Text className="link-line">
             <AnchorLink to="/guide/$guide" params={{ guide: 'score' }}>
