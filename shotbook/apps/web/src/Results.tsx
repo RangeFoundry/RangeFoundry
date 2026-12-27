@@ -433,7 +433,7 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
             ].filter(Boolean)
             return (
               <Table.Tr key={session.id}>
-                <Table.Td>{dayText(session.date, display.language)}</Table.Td>
+                <Table.Th scope="row">{dayText(session.date, display.language)}</Table.Th>
                 <Table.Td>
                   {title}
                   <small>{more.join(' · ')}</small>

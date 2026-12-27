@@ -328,19 +328,13 @@
 
   .print-compared {
     --target-height: 74mm;
+    /* 7.6 pt, which goes with the drawing */
     --letters: 1.12;
     margin-bottom: 2mm;
   }
 
-  /* 7.6 pt, which goes with the drawing */
   .print-compared svg text {
-    transform: scale(var(--letters));
-    transform-box: fill-box;
-    transform-origin: left bottom;
-  }
-
-  .print-compared [data-overlay-values] text {
-    transform-origin: center;
+    font-size: calc(var(--size) * var(--letters));
   }
 
   .print-compare:has(> .print-pick ~ .print-pick ~ .print-pick) .print-compared {
@@ -474,9 +468,15 @@
     font-weight: 700;
   }
 
+  .print-sheet .print-list {
+    --table-vertical-spacing: 0.35mm !important;
+    font-size: 8pt;
+    line-height: 1.15;
+  }
+
   /* else the discipline takes the room */
   .print-list thead th:nth-child(2) {
-    min-width: 34mm;
+    min-width: 29mm;
   }
 
   .print-list small:not(:empty) {
@@ -503,7 +503,6 @@
 
   /* the date is never cut */
   .print-list tbody th,
-  .print-list td:first-child,
   .print-number:is(td) {
     white-space: nowrap;
   }

@@ -360,6 +360,11 @@
     break-inside: avoid;
   }
 
+  /* 7.6 pt after the zoom */
+  .guide-picture figcaption {
+    font-size: calc(7.6pt / 0.7);
+  }
+
   /* its ground is not printed */
   .guide-number {
     min-width: 0;

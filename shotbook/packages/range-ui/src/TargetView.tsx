@@ -20,6 +20,7 @@ import {
 } from '@rangefoundry/svg-drawings/target'
 import { si } from '@rangefoundry/units'
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactElement,
@@ -328,6 +329,9 @@ function PhotoRing(props: { x: number; y: number; r: number; line: number; shot:
   )
 }
 
+/** For the paper, where a small drawing makes its letters larger. */
+const sized = (size: number): CSSProperties & { '--size': string } => ({ '--size': `${size}px` })
+
 /** Text on the drawing with an edge that keeps it readable on black and on white. */
 export const Lettering = (props: {
   x: number
@@ -344,6 +348,7 @@ export const Lettering = (props: {
     x={props.x}
     y={props.y}
     fontSize={props.size}
+    style={sized(props.size)}
     fontWeight={700}
     fill={props.colour ?? ink}
     stroke="#fff"
