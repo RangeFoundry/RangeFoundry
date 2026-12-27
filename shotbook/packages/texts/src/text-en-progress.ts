@@ -3,7 +3,8 @@ export const enProgress = {
   'results.none': 'No results yet. A session shows here once it has a discipline and shots with a score.',
   'results.byDiscipline': 'By discipline',
   'results.sessions': { one: '{n} session', other: '{n} sessions' },
-  'results.last': 'Last',
+  'results.last': 'Last {date}',
+  'results.bestScore': 'Best: {score}',
   'results.best': 'Best complete',
   'results.totals': 'Sessions and shots',
   'results.span': 'Period',
@@ -40,4 +41,5 @@ export const enProgress = {
   'results.averageLine': 'average: {mean}',
   'results.own': 'The shooter’s own entries. Not a certificate.',
   'results.empty': 'No results in this discipline yet.',
+  'results.toSessions': 'Go to sessions',
 } as const

@@ -29,7 +29,7 @@ import {
   sessionResults,
   sessionStats,
 } from '@rangefoundry/session-stats'
-import type { ReactElement, ReactNode } from 'react'
+import { Fragment, type ReactElement, type ReactNode } from 'react'
 import { useBook } from './book.tsx'
 import type { GroupResult } from './group-result.ts'
 import {
@@ -108,31 +108,47 @@ function Hits({ sheet: { group, result } }: { sheet: Sheet }): ReactElement {
   const { scores, countsTenths, stats } = result
   const face = findById(useScoring().faces ?? [], group.faceId ?? '')
   if (!scores) return <>{countedShots(stats)}</>
+  const texts = [
+    ...scores.flatMap((score, i) =>
+      group.shots[i]?.excluded || face?.bulls?.[score.bull ?? -1]?.sighter
+        ? []
+        : [ringTexts(score, countsTenths, display).counted],
+    ),
+    ...Array.from({ length: stats.missCount }, () => '0'),
+  ]
   return (
     <div className="print-hits">
-      {scores.map((score, i) =>
-        group.shots[i]?.excluded || face?.bulls?.[score.bull ?? -1]?.sighter ? null : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
-          <span key={i}>{ringTexts(score, countsTenths, display).counted}</span>
-        ),
-      )}
-      {Array.from({ length: stats.missCount }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a miss has nothing but its place
-        <span key={`miss ${i}`}>0</span>
+      {/* ten in a line, or five where ten have no room */}
+      {Array.from({ length: Math.ceil(texts.length / 5) }, (_, five) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
+        <Fragment key={five}>
+          <div>
+            {texts.slice(five * 5, five * 5 + 5).map((text, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: as above
+              <span key={i}>{text}</span>
+            ))}
+          </div>
+          {five % 2 === 1 && <br />}
+        </Fragment>
       ))}
     </div>
   )
 }
 
-/** The cells of a score: as it counts, out of `max` where there is one, and its tenths beside whole rings. */
-function ScoreCells(props: { score: Score | undefined; text?: string | undefined; hasTenths: boolean }): ReactElement {
-  const { score, text, hasTenths } = props
+/** The cells of a score: as it counts, out of `max` where there is one, and its tenths beside whole rings; tenths from `estimated` places are about so. */
+function ScoreCells(props: {
+  score: Score | undefined
+  text?: string | undefined
+  hasTenths: boolean
+  estimated?: number | undefined
+}): ReactElement {
+  const { score, text, hasTenths, estimated } = props
   const { display } = useSettings()
   const texts = score && scoreTexts(score, display)
   return (
     <>
-      <Table.Td>{text ?? texts?.counted ?? none}</Table.Td>
-      {hasTenths && <Table.Td>{texts?.tenths}</Table.Td>}
+      <Table.Td>{text ?? (texts ? aboutText(texts.counted, score.countsTenths && estimated) : none)}</Table.Td>
+      {hasTenths && <Table.Td>{texts?.tenths && aboutText(texts.tenths, estimated)}</Table.Td>}
     </>
   )
 }
@@ -173,7 +189,13 @@ function SheetRow(props: {
       <Table.Td>
         <Hits sheet={sheet} />
       </Table.Td>
-      {layout.hasScores && <ScoreCells score={groupTotal(group, scoring)} hasTenths={layout.hasTenths} />}
+      {layout.hasScores && (
+        <ScoreCells
+          score={groupTotal(group, scoring)}
+          hasTenths={layout.hasTenths}
+          estimated={result.stats.estimated}
+        />
+      )}
       {layout.columns.map(({ label, of }) => (
         <Table.Td key={label}>{of(sheet) ?? none}</Table.Td>
       ))}
@@ -379,7 +401,7 @@ function Targets({ parts, above }: { parts: readonly Part[]; above: number }): R
                 <b>{group.name || t('group.unnamed')}</b>{' '}
                 <span>
                   {total
-                    ? scoreTexts(total, display).counted
+                    ? aboutText(scoreTexts(total, display).counted, total.countsTenths && stats.estimated)
                     : spread && shown('length', forSizes(display, stats.measured), spread.length)}
                 </span>
               </figcaption>

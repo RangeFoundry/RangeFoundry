@@ -191,7 +191,8 @@ export const cs: Texts = {
   'results.none': 'Zatím žádné výsledky. Střelba se tu objeví, jakmile má disciplínu a rány s body.',
   'results.byDiscipline': 'Podle disciplíny',
   'results.sessions': { one: '{n} střelba', few: '{n} střelby', many: '{n} střelby', other: '{n} střeleb' },
-  'results.last': 'Poslední',
+  'results.last': 'Naposledy {date}',
+  'results.bestScore': 'Nejlepší: {score}',
   'results.best': 'Nejlepší úplný',
   'results.totals': 'Střelby a rány',
   'results.span': 'Období',
@@ -230,6 +231,7 @@ export const cs: Texts = {
   'results.averageLine': 'průměr: {mean}',
   'results.own': 'Vlastní záznamy střelce. Není to potvrzení.',
   'results.empty': 'V této disciplíně zatím nejsou výsledky.',
+  'results.toSessions': 'Přejít na střelby',
   'results.over': 'Vývoj výsledků',
   'sessions.searchNotLoaded': 'Hledání se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
   'sessions.actionsNotLoaded':
@@ -962,6 +964,12 @@ export const cs: Texts = {
   'cartridge.shoulderRadius': 'Poloměr u ramene',
   'cartridge.neckRadius': 'Poloměr u krčku',
   'cartridge.allowed': 'Povoleno pravidly',
+  'cartridge.allowedIn': {
+    one: 'Povoleno v {n} disciplíně.',
+    few: 'Povoleno ve {n} disciplínách.',
+    many: 'Povoleno v {n} disciplíny.',
+    other: 'Povoleno v {n} disciplínách.',
+  },
   'cartridge.check': 'Nejdřív ověřte v pravidlech',
   'cartridge.checkInfo':
     'Ráže vyhovuje, ale pravidla požadují víc, nebo limit zatím nebyl ověřen přímo v pravidlech svazu.',

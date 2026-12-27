@@ -310,14 +310,17 @@
   }
 
   .print-hits {
-    display: flex;
-    flex-wrap: wrap;
-    /* the five shots of a sheet stay in one line */
-    min-width: 39.5mm;
-    max-width: 76mm;
+    white-space: normal;
+  }
+
+  /* five shots, which stay in one line */
+  .print-hits > div {
+    display: inline-flex;
+    white-space: nowrap;
   }
 
   .print-hits span {
+    flex: none;
     min-width: 7.6mm;
     padding-right: 1.8mm;
   }

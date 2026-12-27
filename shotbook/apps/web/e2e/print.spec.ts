@@ -261,12 +261,12 @@ test('each kind of page of the Library reaches the paper with all its rows, and 
   const shell = await printed('library/cartridges/12')
   expect(await onPaper(shell.getByRole('heading', { name: '12/70' }))).toEqual(['12/70'])
   expect(await onPaper(shell.getByRole('rowheader', { name: /^12\/(35 T|70|89)$/ }))).toHaveLength(3)
-  expect(await onPaper(shell.getByRole('rowheader', { name: 'DSU' }))).toEqual(['DSU'])
+  expect(await onPaper(shell.getByText(/^Allowed in \d+ disciplines\.$/))).toHaveLength(1)
   await back()
 
   const face = await printed('library/faces/issf-10m-air-rifle')
   expect(await onPaper(target)).toHaveLength(1)
-  expect(await onPaper(face.getByRole('rowheader', { name: /^(10|Inner ten|ISSF)$/ }))).toHaveLength(3)
+  expect(await onPaper(face.getByRole('rowheader', { name: /^(10|Inner ten)$/ }))).toHaveLength(2)
   await back()
 
   const discipline = await printed('library/disciplines/issf-10m-air-rifle')
@@ -288,6 +288,54 @@ test('each kind of page of the Library reaches the paper with all its rows, and 
   const answers = page.locator('main details > :not(summary)')
   expect(await answers.count()).toBeGreaterThan(1)
   expect(await onPaper(answers)).toHaveLength(await answers.count())
+})
+
+test('a weapon and a face have a page with a foot, which waits only for what it shows', async ({ page }, info) => {
+  await page.route('**/assets/cartridges-*.js', (route) => route.abort())
+  const path = info.outputPath('weapon.shotbook.json')
+  const air = 'issf-10m-air-rifle'
+  const group = { id: 'g', name: '', aim: { x: 0, y: 0 }, shots: shotsOf(5), weaponId: 'w', distance: 10 }
+  const file = {
+    format: 'shotbook',
+    version: 7,
+    weapons: [{ id: 'w', name: 'Old rifle', notes: 'New spring' }],
+    sessions: [
+      { id: 's', date: '2026-11-14', place: 'Club range', groups: [{ ...group, faceId: air, disciplineId: air }] },
+    ],
+  }
+  writeFileSync(path, JSON.stringify(file))
+  await startToPrint(page)
+  await openFile(page, path)
+  const sheet = page.locator('.print-sheet')
+  const print = async (address: string) => {
+    await page.goto(`./#/library/${address}`)
+    await untilPrinted(page, () => page.getByRole('button', { name: 'Print', exact: true }).click())
+    await toPaper(page)
+  }
+  await print('weapons/w')
+  expect(await onPaper(sheet.getByText(/^(New spring|Club range|14 November 2026)$/))).toHaveLength(3)
+  const styles = await sheet.locator('style').allTextContents()
+  expect(styles.join('')).toContain('"Old rifle · Shotbook by RangeFoundry · "')
+  await expect(sheet.getByRole('link')).toHaveCount(0)
+  await page.emulateMedia({ media: null })
+  await page.keyboard.press('Shift')
+
+  await print(`faces/${air}`)
+  await expect(sheet.getByText(/^Allowed in \d+ disciplines\.$/)).toBeVisible()
+  // of the many disciplines the one that was shot
+  await expect(sheet.getByRole('row', { name: /^ISSF/ })).toHaveText(/10m Air Rifle$/)
+  await expect(sheet.getByText(/still loading|could not be loaded/)).toHaveCount(0)
+})
+
+test('while the disciplines load, the paper of a session says so', async ({ page }, info) => {
+  await page.route('**/assets/disciplines-*.js', () => {})
+  await openSession(page, info)
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+    await expect(page.locator('.print-sheet')).toBeAttached({ timeout: 100 })
+  }).toPass()
+  await toPaper(page)
+  expect(await onPaper(page.getByText('Names and scores are still loading.'))).toHaveLength(1)
 })
 
 test('without the target faces the paper says that the catalogue is missing', async ({ page }, info) => {

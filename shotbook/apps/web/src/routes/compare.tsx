@@ -187,6 +187,7 @@ const noPicks: string[] = []
 /** The kind and the picks, kept in the address, so Back and a reload have them; a change replaces it: Back leaves the screen instead of undoing ticks one by one. */
 function usePicks() {
   const { file } = useBook()
+  const { disciplines } = useScoring()
   const { kind = 'groups' as const, pick = noPicks } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const items = useMemo(() => itemsOf(file, kind), [file, kind])
@@ -209,7 +210,7 @@ function usePicks() {
     chosen,
     /** There is nothing to pick, nor to take out. */
     isEmpty: chosen.length === 0 && !file.sessions.some(isComparable),
-    pairs: useMemo(() => pairsOf(items), [items]),
+    pairs: useMemo(() => (disciplines ? pairsOf(items, disciplines) : []), [items, disciplines]),
     onPick,
     /** Some pick is not in the file. */
     gone: found < pick.length,

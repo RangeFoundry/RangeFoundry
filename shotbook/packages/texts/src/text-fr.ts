@@ -196,7 +196,8 @@ export const fr: Texts = {
     'Pas encore de résultat. Une séance apparaît ici dès qu’elle a une discipline et des coups avec un score.',
   'results.byDiscipline': 'Par discipline',
   'results.sessions': { one: '{n} séance', other: '{n} séances' },
-  'results.last': 'Dernier',
+  'results.last': 'Dernier : {date}',
+  'results.bestScore': 'Meilleur : {score}',
   'results.best': 'Meilleur complet',
   'results.totals': 'Séances et coups',
   'results.span': 'Période',
@@ -234,6 +235,7 @@ export const fr: Texts = {
   'results.averageLine': 'moyenne : {mean}',
   'results.own': 'Notes personnelles du tireur. Pas une attestation.',
   'results.empty': 'Pas encore de résultat dans cette discipline.',
+  'results.toSessions': 'Aller aux séances',
   'results.over': 'Résultats au fil du temps',
   'sessions.searchNotLoaded': 'La recherche n’a pas pu être chargée. Vérifiez la connexion, puis rechargez l’app.',
   'sessions.actionsNotLoaded':
@@ -927,6 +929,7 @@ export const fr: Texts = {
   'cartridge.shoulderRadius': 'Rayon à l’épaulement',
   'cartridge.neckRadius': 'Rayon au collet',
   'cartridge.allowed': 'Autorisé par le règlement',
+  'cartridge.allowedIn': { one: 'Autorisé dans {n} discipline.', other: 'Autorisé dans {n} disciplines.' },
   'cartridge.check': 'À vérifier d’abord dans le règlement',
   'cartridge.checkInfo':
     'Le calibre convient, mais le règlement exige davantage, ou la limite n’a pas encore été lue dans le règlement de la fédération.',

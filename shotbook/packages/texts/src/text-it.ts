@@ -191,7 +191,8 @@ export const it: Texts = {
     'Ancora nessun risultato. Una sessione compare qui quando ha una disciplina e colpi con un punteggio.',
   'results.byDiscipline': 'Per disciplina',
   'results.sessions': { one: '{n} sessione', other: '{n} sessioni' },
-  'results.last': 'Ultimo',
+  'results.last': 'Ultimo: {date}',
+  'results.bestScore': 'Migliore: {score}',
   'results.best': 'Migliore completo',
   'results.totals': 'Sessioni e colpi',
   'results.span': 'Periodo',
@@ -229,6 +230,7 @@ export const it: Texts = {
   'results.averageLine': 'media: {mean}',
   'results.own': 'Annotazioni personali del tiratore. Non è un attestato.',
   'results.empty': 'Ancora nessun risultato in questa disciplina.',
+  'results.toSessions': 'Vai alle sessioni',
   'results.over': 'Risultati nel tempo',
   'sessions.searchNotLoaded':
     'Non è stato possibile caricare la ricerca. Controlla la connessione, poi ricarica l’app.',
@@ -915,6 +917,7 @@ export const it: Texts = {
   'cartridge.shoulderRadius': 'Raggio alla spalla',
   'cartridge.neckRadius': 'Raggio al colletto',
   'cartridge.allowed': 'Ammesso dal regolamento',
+  'cartridge.allowedIn': { one: 'Ammesso in {n} disciplina.', other: 'Ammesso in {n} discipline.' },
   'cartridge.check': 'Da verificare prima nel regolamento',
   'cartridge.checkInfo':
     'Il calibro va bene, ma il regolamento chiede altro, oppure il limite non è ancora stato letto nel regolamento della federazione.',
