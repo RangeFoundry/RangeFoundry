@@ -29,7 +29,7 @@ const tens = (count: number) => Array.from({ length: count }, () => 0)
 const resultsOf = (...groups: Group[]) => resultsIn({ groups })
 const resultsIn = (own: Pick<Session, 'groups' | 'distance'>) => {
   const session = { id: 's', date: '2026-12-26', ...own }
-  return sessionResults({ format: 'shotbook', version: 5, sessions: [session] }, session, catalogue)
+  return sessionResults({ format: 'shotbook', version: 6, sessions: [session] }, session, catalogue)
 }
 
 // 25 mm for each ring on the precision face, 40 mm on the rapid-fire face from 50 mm on; every shot well inside its ring
@@ -123,6 +123,14 @@ describe('a Kombi, whose precision stage is a discipline too', () => {
         { disciplineId: kombi, shots: 40, state: 'complete' },
         { disciplineId: alone, stageOf: kombi, shots: 20, state: 'complete' },
       ])
+  })
+
+  it('names the groups of each result, whichever discipline they are set to', () => {
+    const [own, part] = [on(z9, tens(10), alone), on(z9, tens(10), kombi)]
+    expect(resultsOf(own, part, fastPart).results.map((r) => r.groups)).toEqual([
+      [own, part, fastPart],
+      [own, part],
+    ])
   })
 
   it('keeps them apart when each has its own', () => {
@@ -278,9 +286,10 @@ describe('a match that leaves a choice of distance or class', () => {
   })
 
   it('has a result for each when both were shot, never added together', () => {
-    expect(resultsOf(on(metres, tens(40), prone), on(yards, tens(20), prone)).results).toMatchObject([
-      { shots: 40, max: 400, state: 'complete' },
-      { shots: 20, max: 400, state: 'incomplete' },
+    const [far, near] = [on(metres, tens(40), prone), on(yards, tens(20), prone)]
+    expect(resultsOf(far, near).results).toMatchObject([
+      { shots: 40, max: 400, state: 'complete', groups: [{ id: far.id }] },
+      { shots: 20, max: 400, state: 'incomplete', groups: [{ id: near.id }] },
     ])
   })
 

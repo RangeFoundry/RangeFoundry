@@ -29,7 +29,7 @@ It holds no products, prices or loads, and no makers but in the names of cartrid
 
 ## Search
 
-Every word has to be found, in any order. Case, accents, spaces and "mm" do not matter: `9para` finds 9 mm Para. A point may stand for a hyphen (`30.06`), and `ae` for `ä`. Names with the words side by side come first, then common cartridges, then names with them as whole words: `Kombi` lists "25 m Kombi" before "Kombinationswettbewerb".
+Every word has to be found, in any order. Case, accents, spaces and "mm" do not matter: `9para` finds 9 mm Para. A point may stand for a hyphen (`30.06`), and `ae` for `ä`. Names with the words side by side come first, then common cartridges, then names with them as whole words: `Kombi` lists "25 m Kombi" before "Kombinationswettbewerb". Where the app says how near a federation is to the user, that comes before whole words: a German part of a word does not lose to a foreign name.
 
 Words the catalogue has no name for, such as `Dreistellung` or `PPC`, are in `otherWords` of `search.ts`. When nothing matches, a word of five letters or more may have one wrong letter: `Lugar` finds 9 mm Luger.
 

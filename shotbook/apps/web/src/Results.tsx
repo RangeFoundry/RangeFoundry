@@ -1,9 +1,9 @@
 /** The results over all sessions: an overview, and a page for each discipline. */
-import { Button, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { Button, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { type Display, forSizes, outOf, resultName, shown, stateText, useText } from '@rangefoundry/range-ui'
-import { type Session, today } from '@rangefoundry/session-model'
+import { type Session, today, weaponOf } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
@@ -13,7 +13,7 @@ import {
   resultsByDiscipline,
   sizesByCartridge,
 } from '@rangefoundry/session-stats'
-import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
@@ -24,6 +24,7 @@ import { useSettings } from './settings.tsx'
 import { AnchorLink, PageHead } from './ui.tsx'
 
 addEnglish(enProgress)
+addEnglish(enWeapon)
 
 /** So many results the chart and the list start with. */
 const firstShown = 40
@@ -365,17 +366,49 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
   )
 }
 
+/** The weapons the shots of a result were fired with, each once; undefined among them for a group that does not say. */
+const weaponsOf = ({ groups }: PastResult): (string | undefined)[] => [...new Set(groups.map((g) => g.weaponId))]
+
+/** The results `of` a discipline shot with the weapon `id` alone: the score of a session with two weapons is that of neither. */
+const shotWith = (of: readonly PastResult[], id: string) => of.filter((r) => weaponsOf(r).every((w) => w === id))
+
+/** Narrows the results `of` a discipline to one weapon, where they have several. */
+function useWeapon(of: readonly PastResult[]) {
+  const t = useText()
+  const { file } = useBook()
+  const [picked, setPicked] = useState('')
+  const used = [...new Set(of.flatMap(weaponsOf))].filter((id) => id !== undefined)
+  const choices = used.length > 1 ? used.filter((id) => shotWith(of, id).length > 0) : []
+  const nameOfWeapon = (id: string) => weaponOf(file, { weaponId: id })?.name ?? id
+  const id = choices.find((c) => c === picked)
+  const own = id === undefined ? of : shotWith(of, id)
+  const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && weaponsOf(r).includes(id))
+  return {
+    own,
+    name: id === undefined ? undefined : nameOfWeapon(id),
+    select: choices.length > 0 && (
+      <NativeSelect
+        maw={300}
+        label={t('setup.weapon')}
+        description={isLeftOut && t('weapon.alone')}
+        inputWrapperOrder={['label', 'input', 'description']}
+        value={id ?? ''}
+        onChange={(e) => setPicked(e.currentTarget.value)}
+        data={[{ value: '', label: t('weapon.all') }, ...choices.map((c) => ({ value: c, label: nameOfWeapon(c) }))]}
+      />
+    ),
+  }
+}
+
 /** What goes on paper: all results, with where and with what they were shot. */
 function OnPaper(props: Results & { all: readonly PastResult[]; name: string; children: ReactNode }): ReactElement {
   const { all, name, children, records } = props
   const t = useText()
   const { display } = useSettings()
-  const cartridges = ({ session, stageOf, disciplineId }: PastResult) => {
-    const own = session.groups.filter((g) => g.disciplineId === (stageOf ?? disciplineId))
-    return [...new Set(own.flatMap((g) => (g.cartridgeId === undefined ? [] : [g.cartridgeId])))]
+  const cartridges = ({ groups }: PastResult) =>
+    [...new Set(groups.flatMap((g) => g.cartridgeId ?? []))]
       .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
       .join(', ')
-  }
   const heads = [t('session.date'), t('session.place'), t('setup.cartridge'), t('stat.shots'), t('stat.score')]
   return (
     <Paged title={name}>
@@ -415,14 +448,16 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
   const t = useText()
   const results = useResults()
   const [all, setAll] = useState(false)
+  const weapon = useWeapon(results?.by.get(disciplineId) ?? [])
   if (!results) return <CatalogueLoading />
-  const own = results.by.get(disciplineId) ?? []
+  const { own } = weapon
   const progress = progressOf(own)
   const some = all ? own : own.slice(0, firstShown)
   const name = nameOf(disciplineId, results)
   const inTime = <InTime {...results} of={some} progress={progress} />
+  const titleOnPaper = [name, weapon.name].filter(Boolean).join(', ')
   const pages = (
-    <OnPaper {...results} all={own} name={name}>
+    <OnPaper {...results} all={own} name={titleOnPaper}>
       {inTime}
     </OnPaper>
   )
@@ -430,7 +465,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
     <>
       <PageHead
         title={name}
-        actions={own.length > 0 && <PrintButton of={{ title: name, pages }} />}
+        actions={own.length > 0 && <PrintButton of={{ title: titleOnPaper, pages }} />}
         back={
           <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
             {t('results.title')}
@@ -441,6 +476,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
         <Text>{t('results.empty')}</Text>
       ) : (
         <Stack gap="md">
+          {weapon.select}
           {inTime}
           <ResultRows {...results} of={some} progress={progress} />
           {own.length > firstShown && (

@@ -2,6 +2,7 @@ import {
   compareDisciplines,
   type Discipline,
   disciplineChoice,
+  findById,
   loadDisciplines,
   loadFederations,
   loadTargetFaces,
@@ -47,7 +48,7 @@ it("states the group's face, else those of its discipline, else none", () => {
   expect(ids(group())).toEqual([])
 })
 
-const used = (sessions: Session[]) => usedFederations({ format: 'shotbook', version: 5, sessions }, catalog)
+const used = (sessions: Session[]) => usedFederations({ format: 'shotbook', version: 6, sessions }, catalog)
 
 it('names the federations the user shot with, the last one first', () => {
   const nra = session('2026-01-01', { groups: [group('nra-a-51')] })
@@ -58,11 +59,12 @@ it('names the federations the user shot with, the last one first', () => {
 
 it('leads a search to the federations shot by, then to those of the country, its member of the ISSF before the larger ones', () => {
   const found = (query: string, ...sessions: Session[]) => {
-    const order = federationsFirst({ format: 'shotbook', version: 5, sessions }, catalog, 'DE').all
+    const places = federationsFirst({ format: 'shotbook', version: 6, sessions }, catalog, 'DE')
+    const order = places.map((f) => f.id)
     const choices = catalog.disciplines
       .toSorted((a, b) => order.indexOf(a.federation) - order.indexOf(b.federation) || compareDisciplines(a, b))
-      .map((d) => disciplineChoice(d, d.federation))
-    return search(choices, query).map((d) => d.id)
+      .map((d) => ({ ...disciplineChoice(d, d.federation), near: places[order.indexOf(d.federation)]?.near ?? 0 }))
+    return search(choices, query, (d) => d.near).map((d) => d.id)
   }
   expect(found('1101').slice(0, 2)).toEqual(['bds-1101', 'bkv-1101'])
   expect(found('1101', session('2026-01-01', { disciplineId: 'bkv-5101' }))[0]).toBe('bkv-1101')
@@ -71,13 +73,22 @@ it('leads a search to the federations shot by, then to those of the country, its
   // not to the "Kombinationswettbewerb" of the DSB
   expect(found('kombi')[0]).toBe('bds-1101')
   for (const query of ['gewehr', 'luftgewehr']) expect(found(query)[0]).toMatch(/^dsb-/)
+  // the start of a German word, which stands alone only in names of the NRA and of Norway
+  const german = new Set(catalog.federations.filter((f) => f.country === 'DE').map((f) => f.id))
+  const federationOf = (id: string | undefined) => findById(catalog.disciplines, id ?? '')?.federation ?? ''
+  const dsb = session('2026-01-01', { groups: [group('dsb-nr2-15m-rifle')] })
+  for (const query of ['sport', 'luftpistol']) {
+    expect(german).toContain(federationOf(found(query)[0]))
+    expect(german).toContain(federationOf(found(query, dsb)[0]))
+  }
+  // "Steinschloss-Dienstgewehr" of the BDMP holds the word whole, "Steinschlossgewehr" of the DSB does not
+  expect(federationOf(found('steinschloss')[0])).toBe('bdmp')
+  expect(federationOf(found('steinschloss', dsb)[0])).toBe('dsb')
   const nra = session('2026-01-01', { groups: [group('nra-a-51')] })
-  const { all, near } = federationsFirst({ format: 'shotbook', version: 5, sessions: [nra] }, catalog, 'DE')
-  expect(near.slice(0, 3)).toEqual(['nra', 'dsb', 'bds'])
-  expect(near).toContain('issf')
-  // one of another country, which nobody shot by
-  expect(near).not.toContain('oesb')
-  expect(all).toContain('oesb')
+  const places = federationsFirst({ format: 'shotbook', version: 6, sessions: [nra] }, catalog, 'DE')
+  expect(places.slice(0, 3).map((f) => f.id)).toEqual(['nra', 'dsb', 'bds'])
+  const nearOf = new Map(places.map((f) => [f.id, f.near]))
+  expect(['nra', 'dsb', 'issf', 'oesb'].map((id) => nearOf.get(id))).toEqual([0, 1, 2, 3])
 })
 
 it('tells the search the favourites and the common faces, of two as common the one with more rings first', async () => {

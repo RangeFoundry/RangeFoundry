@@ -13,7 +13,7 @@ import {
 import { useMediaQuery } from '@mantine/hooks'
 import { type Searchable, search } from '@rangefoundry/range-catalog'
 import type { Translate } from '@rangefoundry/shotbook-texts'
-import { Fragment, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, type MouseEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { useMoreRows } from './more-rows.tsx'
 import { Sheet } from './Sheet.tsx'
 import { useText } from './text.ts'
@@ -26,6 +26,8 @@ export interface Choice extends Searchable {
   detail?: string | undefined
   /** What the row above the list narrows it by, such as the short name of its federation. Records with one come in their order for the user: it also decides among equal matches of a search in one section. */
   group?: string
+  /** How near its group is to the user, 0 the nearest: among equal matches of a search the nearer ones come first, and whole words decide only among those as near. */
+  near?: number
 }
 
 /** Choices listed before all others, by id; an unknown id is left out. */
@@ -51,13 +53,14 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   /** The user confirms the suggestion; `onChange` when absent. */
   onConfirm?: ((id: string) => void) | undefined
   /** The starred records, listed first. */
-  favourites: readonly string[]
-  onToggleFavourite: (id: string) => void
+  favourites?: readonly string[]
+  /** Without it no record has a star. */
+  onToggleFavourite?: (id: string) => void
   /** A section above the favourites. */
   top?: ChoiceSection | undefined
-  /** Sections after the favourites, such as recent choices; a record is listed once, in the first section that has it. Among equal matches of a search their order decides, after the group chosen. */
+  /** Sections after the favourites, such as recent choices; a record is listed once, in the first section that has it, but for the section of the group chosen. Among equal matches of a search that are as near, their order decides after whole words and the group chosen. */
   first?: readonly ChoiceSection[]
-  /** A row of the `names` of groups to tap: those of the one chosen come first, also in a search, and the list of all is kept to them. The empty `value` is all. */
+  /** A row of the `names` of groups to tap: the records of the one chosen stand above the sections in place of the list of all, and count as the nearest in a search. The empty `value` is all. */
   groups?: { label: string; names: readonly string[]; value: string; onChange: (group: string) => void }
   /** What stands above the list. */
   note?: ReactNode
@@ -87,10 +90,6 @@ const star = (filled: boolean) => (
   </svg>
 )
 
-/** `choices` with those of `group` first. */
-const groupFirst = (choices: readonly Choice[], group: string) =>
-  choices.toSorted((a, b) => Number(b.group === group) - Number(a.group === group))
-
 /** The sections with their records, none twice, and the rest under `all`. */
 function sectionsOf(records: readonly Choice[], sections: readonly ChoiceSection[], all: string) {
   const left = new Map(records.map((r) => [r.id, r]))
@@ -106,15 +105,7 @@ function sectionsOf(records: readonly Choice[], sections: readonly ChoiceSection
   return [...first, { title: all, note: undefined, choices: [...left.values()] }]
 }
 
-/** The sections with those of `group` first in each, and the last one, of the rest, kept to them. */
-const keptTo = (group: string, sections: ReturnType<typeof sectionsOf>) =>
-  sections.map((s, i) =>
-    i < sections.length - 1
-      ? { ...s, choices: groupFirst(s.choices, group) }
-      : { ...s, title: group, choices: s.choices.filter((c) => c.group === group) },
-  )
-
-/** What a search finds, equal matches of `group` first, then in the order of the sections, in a section in that of the `records` where they have groups; `undefined` without a query. */
+/** What a search finds; equal matches by nearness, those of `group` among the nearest, then whole words, then those of `group`, then in the order of the sections, in a section in that of the `records` where they have groups; `undefined` without a query. */
 function foundIn(
   sections: ReturnType<typeof sectionsOf>,
   records: readonly Choice[],
@@ -125,7 +116,9 @@ function foundIn(
   const place = new Map(records.map((r, i) => [r.id, r.group === undefined ? 0 : i]))
   const placeOf = ({ id }: Choice) => place.get(id) ?? 0
   const choices = sections.flatMap((s) => s.choices.toSorted((a, b) => placeOf(a) - placeOf(b)))
-  return search(groupFirst(choices, group), query)
+  const isChosen = (c: Choice) => c.group === group
+  const groupFirst = choices.toSorted((a, b) => Number(isChosen(b)) - Number(isChosen(a)))
+  return search(groupFirst, query, (c) => (isChosen(c) ? 0 : (c.near ?? 0)))
 }
 
 function ChoiceRow(props: {
@@ -135,7 +128,7 @@ function ChoiceRow(props: {
   /** The sections it belongs to besides the one it is listed in. */
   reasons: readonly string[]
   onPick: () => void
-  onToggleFavourite: () => void
+  onToggleFavourite: (() => void) | undefined
 }): ReactElement {
   const { choice, current, favourite, reasons } = props
   const t = useText()
@@ -166,16 +159,18 @@ function ChoiceRow(props: {
           </Fragment>
         ))}
       </UnstyledButton>
-      <ActionIcon
-        variant="subtle"
-        color={favourite ? 'blue' : 'gray'}
-        aria-pressed={favourite}
-        style={clearOfSearch}
-        aria-label={t('picker.favourite', { name: [choice.name, choice.detail].filter(Boolean).join(', ') })}
-        onClick={props.onToggleFavourite}
-      >
-        {star(favourite)}
-      </ActionIcon>
+      {props.onToggleFavourite && (
+        <ActionIcon
+          variant="subtle"
+          color={favourite ? 'blue' : 'gray'}
+          aria-pressed={favourite}
+          style={clearOfSearch}
+          aria-label={t('picker.favourite', { name: [choice.name, choice.detail].filter(Boolean).join(', ') })}
+          onClick={props.onToggleFavourite}
+        >
+          {star(favourite)}
+        </ActionIcon>
+      )}
     </Group>
   )
 }
@@ -200,7 +195,12 @@ function Rows({
 }
 
 /** Opens the form for a record the list lacks, once the list is closed. */
-function AddButton({ add, onDone }: { add: NonNullable<CatalogPickerProps['add']>; onDone: () => void }): ReactElement {
+function AddButton(props: {
+  add: NonNullable<CatalogPickerProps['add']>
+  /** Closes the list. */
+  onDone: () => void
+}): ReactElement {
+  const { add, onDone } = props
   return (
     <Button
       className="words-wrap"
@@ -279,14 +279,21 @@ function listedIn(props: ListedProps, starred: readonly string[], query: string,
   const all = sectionsOf(records, [...(top ? [top] : []), favourite, ...first], t('picker.all'))
   const found = foundIn(all, records, query, group)
   const answer = t(found?.length === 0 ? 'picker.nothingFound' : 'picker.found')
-  const listed = (group ? keptTo(group, all) : all).filter((s) => s.choices.length > 0)
+  const chosen = { title: group, note: undefined, choices: records.filter((r) => r.group === group) }
+  const listed = (group ? [chosen, ...all.slice(0, -1)] : all).filter((s) => s.choices.length > 0)
   const sections = found ? [{ title: answer, note: undefined, choices: found }] : listed
   return { groups, found, answer, sections }
 }
 
+interface ChoicesProps extends ListedProps {
+  onDone: () => void
+  /** Closes the list for the form of a new record. */
+  onAdd: () => void
+}
+
 /** The search field and the list in the sheet. */
-function Choices(props: ListedProps & { onDone: () => void }): ReactElement {
-  const { label, value, favourites, top, first = [], note, add } = props
+function Choices(props: ChoicesProps): ReactElement {
+  const { label, value, favourites = [], onToggleFavourite, top, first = [], note, add } = props
   const t = useText()
   const [query, setQuery] = useState('')
   // the order at opening: a tapped star moves no row under the finger
@@ -294,7 +301,7 @@ function Choices(props: ListedProps & { onDone: () => void }): ReactElement {
   // on a phone the keyboard would cover the recent choices
   const touch = useMediaQuery('(pointer: coarse)', false, { getInitialValueInEffect: false })
   const { groups, found, answer, sections } = listedIn(props, starred, query, t)
-  // a record is listed once: its row names the other section it belongs to
+  // its row names the other section it belongs to
   const reasonsOf = (id: string, listedUnder: string) =>
     [top, first.find((s) => s.ids.includes(id))]
       .filter((s) => s?.ids.includes(id))
@@ -338,7 +345,7 @@ function Choices(props: ListedProps & { onDone: () => void }): ReactElement {
       </VisuallyHidden>
       {groups && <GroupRow {...groups} />}
       {note && <Text size="sm">{note}</Text>}
-      {add && <AddButton add={add} onDone={props.onDone} />}
+      {add && <AddButton add={add} onDone={props.onAdd} />}
       {sections.map(({ title, note: below, choices }) => (
         <Box key={title} component="section" aria-label={title}>
           <SectionHead title={title} note={below} />
@@ -354,7 +361,7 @@ function Choices(props: ListedProps & { onDone: () => void }): ReactElement {
                 favourite={favourites.includes(c.id)}
                 reasons={reasonsOf(c.id, title)}
                 onPick={() => pick(c.id)}
-                onToggleFavourite={() => props.onToggleFavourite(c.id)}
+                onToggleFavourite={onToggleFavourite && (() => onToggleFavourite(c.id))}
               />
             )}
           />
@@ -369,6 +376,11 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
   const { label, records, value, suggestion, action, onConfirm = props.onChange } = props
   const t = useText()
   const [open, setOpen] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const show = (e: MouseEvent<HTMLButtonElement>) => {
+    opener.current = e.currentTarget
+    setOpen(true)
+  }
   const close = () => setOpen(false)
   const nameOf = (id: string | undefined) =>
     id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
@@ -382,7 +394,7 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
           py={8}
           styles={{ label: { whiteSpace: 'normal' } }}
           disabled={!records}
-          onClick={() => setOpen(true)}
+          onClick={show}
         >
           {action}
         </Button>
@@ -398,11 +410,22 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
           twoLines
           onConfirm={() => suggestion !== undefined && onConfirm(suggestion)}
           disabled={!records}
-          onClick={() => setOpen(true)}
+          onClick={show}
         />
       )}
       <Sheet title={label} opened={open} onClose={close} size="85dvh">
-        {records && <Choices {...props} records={records} onDone={close} />}
+        {records && (
+          <Choices
+            {...props}
+            records={records}
+            onDone={close}
+            onAdd={() => {
+              // the form gives the focus back to what has it now, and the list is gone by then
+              opener.current?.focus({ preventScroll: true })
+              close()
+            }}
+          />
+        )}
       </Sheet>
     </>
   )

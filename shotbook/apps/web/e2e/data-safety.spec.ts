@@ -198,7 +198,7 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
   await start(page)
   await newSession(page, 'First')
   await expect.poll(() => storedText(page)).toContain('First')
-  const unreadable = '{"format":"shotbook","version":6,"sessions":[]}'
+  const unreadable = '{"format":"shotbook","version":7,"sessions":[]}'
   await storeText(page, unreadable)
   await page.reload()
   await page.getByRole('link', { name: 'Shotbook by RangeFoundry: sessions' }).click()

@@ -15,7 +15,7 @@ const group = (id: string, over: Partial<Group> = {}): Group => ({
 })
 const session = (id: string, date: string, ...groups: Group[]): Session => ({ id, date, groups })
 const pairs = (kind: CompareKind, ...sessions: Session[]) =>
-  pairsOf(itemsOf({ format: 'shotbook', version: 5, sessions }, kind)).map((p) => [
+  pairsOf(itemsOf({ format: 'shotbook', version: 6, sessions }, kind)).map((p) => [
     p.reason,
     ...p.items.map((i) => i.id),
   ])

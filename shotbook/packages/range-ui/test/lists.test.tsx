@@ -35,7 +35,7 @@ const at = (x: number) => ({ x: mm(x), y: mm(0) })
 const resultsOf = (one?: Partial<DisciplineResult>): SessionResults => {
   const score = { rings: 17, tenths: 18.5, countsTenths: false }
   return {
-    results: one ? [{ score, shots: 2, stages: [], cartridgeOpen: true, ...one }] : [],
+    results: one ? [{ score, shots: 2, groups: [], stages: [], cartridgeOpen: true, ...one }] : [],
     scored: one ? 1 : 0,
     groups: 2,
   }
@@ -161,6 +161,7 @@ describe('SessionList of groups that differ', () => {
       disciplineId: 'd',
       score: { rings: 90, countsTenths: false },
       shots: 10,
+      groups: [],
       cartridgeOpen: false,
       stages: [{ names: [], faceId, shots: 10 }],
     }))
@@ -817,7 +818,7 @@ describe('ShotTable and VelocityTable', () => {
 })
 
 describe('CatalogPicker with groups', () => {
-  it('keeps the list of all to the group chosen, which leads a search and a section; one not in the row hides nothing', async () => {
+  it('shows the group chosen above the other sections, which stay whole, and first in a search; one not in the row changes nothing', async () => {
     const onChange = vi.fn<(group: string) => void>()
     const grouped = [
       { id: 'a', name: 'Rifle 1', group: 'BDS' },
@@ -841,8 +842,9 @@ describe('CatalogPicker with groups', () => {
       ['BKV', true],
       ['BDS', false],
     ])
-    expect(names('Fits')).toEqual(['Rifle 4', 'Rifle 3'])
-    expect(names('BKV')).toEqual(['Rifle 2'])
+    expect(names('BKV')).toEqual(['Rifle 2', 'Rifle 4 Fits'])
+    expect(names('Fits')).toEqual(['Rifle 3', 'Rifle 4'])
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['BKV', 'Fits'])
     await userEvent.type(screen.getByRole('searchbox'), 'rifle')
     expect(names('Found')).toEqual(['Rifle 4 Fits', 'Rifle 2', 'Rifle 3 Fits', 'Rifle 1', 'Rifle 5'])
     await userEvent.click(within(row).getByRole('radio', { name: 'BDS' }))

@@ -24,6 +24,8 @@ export interface ListKind<T extends Listed> {
   records: readonly T[]
   /** The same in the order for equal matches of a search; as `records` where unset. */
   searched?: readonly T[]
+  /** How near a record is to the user, as `search` takes it. */
+  nearOf?: (record: T) => number
   facets: readonly Facet<T>[]
   sorts: readonly { value: string; text: string; compare: (a: T, b: T) => number }[]
   /** The line under the name. */
@@ -42,8 +44,8 @@ export interface ListState {
 
 export const pageSize = 50
 
-const foundIn = <T extends Listed>({ records, searched = records }: ListKind<T>, query: string) =>
-  query.trim() === '' ? records : search(searched, query)
+const foundIn = <T extends Listed>({ records, searched = records, nearOf }: ListKind<T>, query: string) =>
+  query.trim() === '' ? records : search(searched, query, nearOf)
 
 /** The rows of a list in its order, and the options of its filters. */
 function useRows<T extends Listed>(kind: ListKind<T>, { query, sort, chosen }: ListState) {

@@ -21,7 +21,7 @@ import {
 import { type Catalogue, type Choice, type Display, shown, shownTo, useText } from '@rangefoundry/range-ui'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useBook } from './book.tsx'
-import { federationsFirst, usedFederations } from './photo/used-federations.ts'
+import { type FederationPlace, federationsFirst, usedFederations } from './photo/used-federations.ts'
 import { useSettings } from './settings.tsx'
 
 /** One entry for each use on the screen whose records did not load. */
@@ -140,28 +140,33 @@ export function useCatalogue(): Catalogue | undefined {
 }
 
 /** The federations as {@link federationsFirst} orders them for this user. */
-function useFederationsFirst() {
+export function useFederationPlaces() {
   const { language } = useText()
   const { file } = useBook()
   const catalogue = useCatalogue()
-  return useMemo(() => catalogue && federationsFirst(file, catalogue, regionOf(language)), [file, catalogue, language])
+  // compared as text: it stays the same through a change of the file that moves none
+  const asked = useMemo(
+    () => JSON.stringify(catalogue ? federationsFirst(file, catalogue, regionOf(language)) : []),
+    [file, catalogue, language],
+  )
+  return useMemo(() => {
+    const all: FederationPlace[] = JSON.parse(asked)
+    const place = new Map(all.map((f, i) => [f.id, { near: f.near, i }]))
+    const placeOf = (id: string) => place.get(id)?.i ?? all.length
+    return {
+      all,
+      compare: (a: string, b: string) => placeOf(a) - placeOf(b),
+      // the user's own faces are of none
+      nearOf: (id: string) => place.get(id)?.near ?? 0,
+    }
+  }, [asked])
 }
 
 /** The short names of the federations the user shot by, those of their country and the international ones. */
 export function useNearFederations(): readonly string[] {
-  const near = useFederationsFirst()?.near ?? []
+  const { all } = useFederationPlaces()
   const name = useFederationName()
-  return name ? near.map(name) : []
-}
-
-/** Compares federations by their place for this user. */
-export function useFederationOrder(): (a: string, b: string) => number {
-  // as text it stays the same through a change of the file that moves none
-  const ids = useFederationsFirst()?.all.join() ?? ''
-  return useMemo(() => {
-    const place = new Map(ids.split(',').map((id, i) => [id, i]))
-    return (a, b) => (place.get(a) ?? place.size) - (place.get(b) ?? place.size)
-  }, [ids])
+  return name ? all.flatMap((f) => (f.near < 3 ? [name(f.id)] : [])) : []
 }
 
 /** The cartridges to pick from, each with its bullet diameter. */
@@ -236,17 +241,22 @@ export function useFaceChoices(chosen?: string, suggested?: string): readonly Ch
   const faces = useOfferedFaces(chosen, suggested)
   const federation = useFederationName()
   const uses = useFaceUses()
-  const order = useFederationOrder()
+  const { compare, nearOf } = useFederationPlaces()
   return useMemo(
     () =>
       federation &&
       faces
-        ?.toSorted((a, b) => order(a.federation, b.federation) || compareTargetFaces(a, b))
+        ?.toSorted((a, b) => compare(a.federation, b.federation) || compareTargetFaces(a, b))
         .map((f) => {
           const choice = faceChoice(f, federation(f.federation))
-          return { ...choice, group: choice.abbreviation, detail: uses?.(f) ?? choice.detail }
+          return {
+            ...choice,
+            group: choice.abbreviation,
+            near: nearOf(f.federation),
+            detail: uses?.(f) ?? choice.detail,
+          }
         }),
-    [faces, federation, uses, order],
+    [faces, federation, uses, compare, nearOf],
   )
 }
 
@@ -254,18 +264,19 @@ export function useFaceChoices(chosen?: string, suggested?: string): readonly Ch
 export function useDisciplineChoices(...used: (string | undefined)[]): readonly Choice[] | undefined {
   const disciplines = useDisciplines()
   const federation = useFederationName()
-  const order = useFederationOrder()
+  const { compare, nearOf } = useFederationPlaces()
   const choices = useMemo(
     () =>
       federation &&
       disciplines
-        ?.toSorted((a, b) => order(a.federation, b.federation) || compareDisciplines(a, b))
+        ?.toSorted((a, b) => compare(a.federation, b.federation) || compareDisciplines(a, b))
         .map((d) => ({
           ...disciplineChoice(d, federation(d.federation)),
           group: federation(d.federation),
+          near: nearOf(d.federation),
           hidden: d.hidden,
         })),
-    [disciplines, federation, order],
+    [disciplines, federation, compare, nearOf],
   )
   const kept = used.join()
   return useMemo(() => choices?.filter((c) => !c.hidden || kept.split(',').includes(c.id)), [choices, kept])

@@ -154,7 +154,7 @@ it('opens a stored version 1 copy without writing it, then stores it as the curr
   const loaded = await store.load()
   await expect(db.get('files', 'current')).resolves.toBe(v1)
   await store.save(loaded?.file ?? emptyShotbookFile())
-  expect(JSON.parse(String(await db.get('files', 'current')))).toEqual(file)
+  expect(JSON.parse(String(await db.get('files', 'current')))).toEqual({ ...file, version: 5 })
   db.close()
 })
 

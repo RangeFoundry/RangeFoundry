@@ -17,21 +17,28 @@ export const usedFederations = (file: ShotbookFile, catalog: Catalog): string[] 
     ...s.groups.map((g) => catalog.faces.find((f) => f.id === g.faceId)?.federation),
   ])
 
-/** Ids of all federations in the order for this user: those they shot by, the last one first, then those of their country, then the international ones, then the rest; within each the members of the ISSF first, then the one with the most disciplines. `near` are all but the rest. */
+/** A federation and how near it is to the user: 0 they shot by it, 1 it is of their country, 2 international, 3 any other. */
+export interface FederationPlace {
+  id: string
+  near: number
+}
+
+/** All federations in the order for this user: the nearest first; those they shot by with the last one first, the others with the members of the ISSF first, then the one with the most disciplines. */
 export function federationsFirst(
   file: ShotbookFile,
   catalog: Catalog & { federations: readonly Federation[] },
   region: string | undefined,
-): { all: string[]; near: string[] } {
+): FederationPlace[] {
   const size = Map.groupBy(catalog.disciplines, (d) => d.federation)
-  const farOf = ({ country }: Federation) => [region, 'international', country].indexOf(country)
-  const others = catalog.federations.toSorted(
-    (a, b) =>
-      farOf(a) - farOf(b) ||
-      Number(b.issf ?? false) - Number(a.issf ?? false) ||
-      (size.get(b.id)?.length ?? 0) - (size.get(a.id)?.length ?? 0),
-  )
+  const nearOf = ({ country }: Federation) => [region, 'international', country].indexOf(country) + 1
   const used = usedFederations(file, catalog)
-  const withUsed = (more: readonly Federation[]) => [...new Set([...used, ...more.map((f) => f.id)])]
-  return { all: withUsed(others), near: withUsed(others.filter((f) => farOf(f) < 2)) }
+  const others = catalog.federations
+    .filter((f) => !used.includes(f.id))
+    .toSorted(
+      (a, b) =>
+        nearOf(a) - nearOf(b) ||
+        Number(b.issf ?? false) - Number(a.issf ?? false) ||
+        (size.get(b.id)?.length ?? 0) - (size.get(a.id)?.length ?? 0),
+    )
+  return [...used.map((id) => ({ id, near: 0 })), ...others.map((f) => ({ id: f.id, near: nearOf(f) }))]
 }
