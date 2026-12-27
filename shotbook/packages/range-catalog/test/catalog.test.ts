@@ -101,14 +101,17 @@ describe('data', () => {
   })
 })
 
-it('scores the precision stage of each Kombi also in the discipline that has just this stage', () => {
+it('scores the precision stage of each Kombi and of its percussion counterpart also in the discipline that has just this stage', () => {
   const pairs = disciplines.flatMap((d) => d.targets.flatMap((t) => (t.alsoScoredAs ? [{ d, t }] : [])))
-  expect(pairs).toHaveLength(34)
+  expect(pairs).toHaveLength(39)
   for (const { d, t } of pairs) {
     const alone = findById(disciplines, t.alsoScoredAs ?? '')
     expect(alone?.targets, d.id).toMatchObject([{ faceId: t.faceId, shots: t.shots }])
-    // 1101 with 1001, 2801 with 2001
-    expect(alone?.number?.replace(/^(.)0/, d.number?.slice(0, 2) ?? ''), d.id).toBe(d.number)
+    // 6142 with 6141, 1101 with 1001, 2801 with 2001
+    const number = d.number ?? ''
+    expect(alone?.number, d.id).toBe(
+      number.startsWith('61') ? number.replace(/2$/, '1') : number.replace(/^(.)./, '$10'),
+    )
   }
 })
 

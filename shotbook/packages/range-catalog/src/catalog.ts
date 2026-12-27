@@ -143,7 +143,7 @@ export interface DisciplineTarget {
   distance?: Length
   stage?: string
   shots?: number
-  /** The discipline that this stage is scored in as well, on request of the shooter: BDS handbook K 3.09 and L 7.08 (30 June 2026), BKV rules H.1.3.09 (7 December 2021). */
+  /** The discipline that this stage is scored in as well, on request of the shooter: BDS handbook K 3.09 and L 7.08 (30 June 2026) and P 3.02.2.2 (30 August 2023), BKV rules H.1.3.09 (7 December 2021). */
   alsoScoredAs?: string
   /** Targets with another number are another way to shoot the same match, by its distance or the class of the gun, or a part with its own result: a score is that of the targets of one number. */
   choice?: number
