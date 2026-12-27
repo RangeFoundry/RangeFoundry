@@ -20,6 +20,7 @@ import {
   startSession,
 } from './app.ts'
 import {
+  add,
   addMarked,
   discard as cancel,
   expectAxe,
@@ -45,7 +46,6 @@ import {
 
 const isPhone = (info: TestInfo) => info.project.name === 'phone'
 const choosePhoto = (page: Page) => page.getByRole('button', { name: 'Choose photo' })
-const add = (page: Page) => page.getByRole('button', { name: /^(Save|Replace with) \d+ shots?$/ })
 const added = (page: Page) => page.getByText(/^Added \d+ shots? from the photo\.$/)
 const setup = (page: Page, label: string) =>
   page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })

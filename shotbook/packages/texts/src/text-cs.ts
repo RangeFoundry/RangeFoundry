@@ -1034,6 +1034,7 @@ export const cs: Texts = {
   'photo.mark.unsure': 'Značka {n}, ke kontrole',
   'photo.mark.hand': 'Značka {n}, vaše',
   'photo.moveMark': 'Značka {n}: klepnutím na fotku ji přesunete.',
+  'photo.dragMark': 'Značka {n}: tažením ji přesunete.',
   'photo.keys': 'Šipky přecházejí mezi značkami. Alt a šipka posunou značku, se Shiftem desetkrát dál.',
   'photo.isHole': 'Je to zásah',
   'photo.markAgain': 'Další zásah zde',
@@ -1091,6 +1092,13 @@ export const cs: Texts = {
     many: 'Uložit {n} rány',
     other: 'Uložit {n} ran',
   },
+  'photo.save': 'Uložit {n}',
+  'photo.unchecked': {
+    one: '{n} ke kontrole',
+    few: '{n} ke kontrole',
+    many: '{n} ke kontrole',
+    other: '{n} ke kontrole',
+  },
   'photo.addNone': 'Uložit rány',
   'photo.check': 'Zkontrolujte zásahy',
   'photo.marked': {
@@ -1100,6 +1108,7 @@ export const cs: Texts = {
     other: 'Označeno {n} zásahů.',
   },
   'photo.markedOf': 'Označeno {n} z {all}.',
+  'photo.overCount': 'Označeno {n}, {shots}: {over}?',
   'photo.tapOthers': {
     one: 'Klepněte tam, kde chybí {n}.',
     few: 'Klepněte tam, kde chybí {n}.',

@@ -987,6 +987,7 @@ export const it: Texts = {
   'photo.mark.unsure': 'Segno {n}, da controllare',
   'photo.mark.hand': 'Segno {n}, tuo',
   'photo.moveMark': 'Segno {n}: tocca la foto per spostarlo.',
+  'photo.dragMark': 'Segno {n}: trascinalo per spostarlo.',
   'photo.keys':
     'Le frecce passano da un segno all’altro. Alt e una freccia spostano un segno, con Maiusc dieci volte tanto.',
   'photo.isHole': 'È un foro',
@@ -1035,10 +1036,13 @@ export const it: Texts = {
   'photo.severalBulls':
     'Il bersaglio {face} ha più visuali e la foto non dice quale sia questa. I punteggi possono essere sbagliati: un 10 può valere 0. Usa una foto che mostri tutte le visuali.',
   'photo.addShots': { one: 'Salva {n} colpo', other: 'Salva {n} colpi' },
+  'photo.save': 'Salva {n}',
+  'photo.unchecked': { one: '{n} non controllato', other: '{n} non controllati' },
   'photo.addNone': 'Salva colpi',
   'photo.check': 'Controlla i fori',
   'photo.marked': { one: '{n} foro segnato.', other: '{n} fori segnati.' },
   'photo.markedOf': '{n} di {all} segnati.',
+  'photo.overCount': '{n} segnati, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tocca dove ne manca {n}.', other: 'Tocca dove si trovano gli altri {n}.' },
   'photo.howMany': 'Quanti colpi?',
   'photo.flag': 'controlla',
