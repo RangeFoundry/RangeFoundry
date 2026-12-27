@@ -357,6 +357,7 @@ export const sv: Texts = {
   'result.picture': 'Resultat som bild',
   print: 'Skriv ut',
   'print.total': 'Totalt',
+  'print.loading': 'Namn och resultat läses fortfarande in.',
   'result.show': 'Visa på bilden',
   'result.share': 'Dela resultatet',
   'result.save': 'Spara bilden',
@@ -602,7 +603,7 @@ export const sv: Texts = {
   'compare.whyUntested':
     'Max spridning och medelradie prövas inte: CEP prövar redan träffbildens storlek, och varje ytterligare prövning skulle göra verkliga skillnader svårare att hitta. Max spridning beror dessutom på bara två skott.',
   'compare.shaded':
-    'Färgat, med ett streck till vänster: skillnaden är större än slumpen brukar ge. Den kan vara verklig även om intervallen under standardavvikelsen för de två träffbilderna överlappar. Gränsen gäller för alla prövade värden tillsammans: när inget skiljer sig färgas något i högst 5 av 100 jämförelser. För CEP och hastighetens standardavvikelse prövar appen hur långt skotten i genomsnitt ligger från sin mitt, eller hastigheterna från sitt medelvärde. Ett värde som är större bara på grund av ett enda avvikande skott färgas därför sällan.',
+    'Markerat med ett streck till vänster: skillnaden är större än slumpen brukar ge. Den kan vara verklig även om intervallen under standardavvikelsen för de två träffbilderna överlappar. Gränsen gäller för alla prövade värden tillsammans: när inget skiljer sig markeras något i högst 5 av 100 jämförelser. För CEP och hastighetens standardavvikelse prövar appen hur långt skotten i genomsnitt ligger från sin mitt, eller hastigheterna från sitt medelvärde. Ett värde som är större bara på grund av ett enda avvikande skott markeras därför sällan.',
 
   'library.cartridges': 'Patroner',
   'library.faces': 'Tavlor',
@@ -962,6 +963,7 @@ export const sv: Texts = {
   'photo.mark.unsure': 'Markering {n}, att kontrollera',
   'photo.mark.hand': 'Markering {n}, av dig',
   'photo.moveMark': 'Markering {n}: tryck på fotot för att flytta den.',
+  'photo.dragMark': 'Markering {n}: dra den för att flytta den.',
   'photo.keys':
     'Pilarna går från markering till markering. Alt och en pil flyttar en markering, med Skift tio gånger så långt.',
   'photo.isHole': 'Det är en träff',
@@ -1008,10 +1010,13 @@ export const sv: Texts = {
   'photo.severalBulls':
     'Tavlan {face} har flera svarta ytor, och fotot visar inte vilken det här är. Poängen kan bli fel: en 10 kan räknas som 0. Använd ett foto som visar alla.',
   'photo.addShots': { one: 'Spara {n} skott', other: 'Spara {n} skott' },
+  'photo.save': 'Spara {n}',
+  'photo.unchecked': { one: '{n} okontrollerat', other: '{n} okontrollerade' },
   'photo.addNone': 'Spara skott',
   'photo.check': 'Kontrollera träffarna',
   'photo.marked': { one: '{n} träff markerad.', other: '{n} träffar markerade.' },
   'photo.markedOf': '{n} av {all} markerade.',
+  'photo.overCount': '{n} markerade, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tryck där det saknas {n}.', other: 'Tryck där de andra {n} är.' },
   'photo.howMany': 'Hur många skott?',
   'photo.flag': 'kontrollera',

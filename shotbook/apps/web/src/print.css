@@ -22,13 +22,15 @@
     --overlay: #000;
     color: #000;
     font-variant-numeric: tabular-nums;
+    /* no ground behind a difference, the line beside it is enough */
+    --mantine-primary-color-light: none;
+    --mantine-primary-color-filled: #000;
     overflow-wrap: anywhere;
-    /* the shade of a difference that a test finds */
-    print-color-adjust: exact;
   }
 
   .print-sheet table {
-    --table-border-color: #000 !important;
+    /* a browser draws no line thinner than a pixel of the screen: grey is what makes one light */
+    --table-border-color: #888 !important;
     --table-horizontal-spacing: 1mm !important;
     --table-vertical-spacing: 0.5mm !important;
     font-size: 8.5pt;
@@ -37,6 +39,10 @@
 
   .print-sheet :is(td, th, tr) {
     border-width: 0.3pt;
+  }
+
+  .print-sheet thead :is(tr, th) {
+    border-color: #000;
   }
 
   .print-sheet small {
@@ -62,7 +68,7 @@
     break-after: avoid;
   }
 
-  .print-sheet :is(tr:not(.print-rows tr), details, figure),
+  .print-sheet :is(tr:not(.print-rows tr), figure),
   .print-whole {
     break-inside: avoid;
   }
@@ -155,6 +161,10 @@
     gap: 5mm;
   }
 
+  .print-pictures > .paper-target {
+    flex: none;
+  }
+
   .print-values {
     display: grid;
     gap: 1.5mm;
@@ -168,12 +178,12 @@
   }
 
   .print-values .mantine-SimpleGrid-root {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(27mm, 1fr)) !important;
     gap: 1.5mm 4mm;
   }
 
   /* its two values in one line */
-  .print-values [data-stat="size"] {
+  .print-values :is([data-stat="size"], [data-stat="offset"]) {
     grid-column: span 2;
   }
 
@@ -207,14 +217,13 @@
   /* the shots in tables beside each other */
   .print-columns {
     display: grid;
-    gap: 5mm;
     align-items: start;
-    /* the marks of a shot between their words alone */
     overflow-wrap: break-word;
   }
 
   .print-columns :is(td, th) {
-    padding: 0.35mm 0.5mm;
+    padding: 0.35mm;
+    font-size: 8pt;
     text-align: right;
     white-space: nowrap;
   }
@@ -305,7 +314,8 @@
   }
 
   .print-hits span {
-    width: 8.5mm;
+    min-width: 8.5mm;
+    padding-right: 1mm;
   }
 
   .print-targets {
@@ -327,10 +337,15 @@
   }
 
   .print-compared {
-    --target-height: 74mm;
+    --target-height: 66mm;
     /* 7.6 pt, which goes with the drawing */
-    --letters: 1.12;
+    --letters: 1.26;
     margin-bottom: 2mm;
+  }
+
+  /* the ground of the column that stays in view on a phone would lie over the lines */
+  .print-compare th {
+    background: none !important;
   }
 
   .print-compared svg text {
@@ -469,6 +484,7 @@
   }
 
   .print-sheet .print-list {
+    --table-horizontal-spacing: 0.7mm !important;
     --table-vertical-spacing: 0.35mm !important;
     font-size: 8pt;
     line-height: 1.15;
@@ -484,7 +500,7 @@
   }
 
   .print-list tbody + tbody {
-    border-top: 0.3pt solid #000;
+    border-top: 0.3pt solid var(--table-border-color);
   }
 
   .print-list tbody:has(> :nth-child(-n + 4):last-child) {

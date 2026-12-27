@@ -366,6 +366,7 @@ export const it: Texts = {
   'result.picture': 'Risultato come immagine',
   print: 'Stampa',
   'print.total': 'Totale',
+  'print.loading': 'Nomi e punteggi sono ancora in caricamento.',
   'result.show': 'Mostra sull’immagine',
   'result.share': 'Condividi risultato',
   'result.save': 'Salva immagine',
@@ -616,7 +617,7 @@ export const it: Texts = {
   'compare.whyUntested':
     'La dispersione massima e il raggio medio non vengono verificati: il CEP verifica già la dimensione della rosata, e ogni verifica in più renderebbe più difficile trovare le differenze reali. Inoltre la dispersione massima dipende da due soli colpi.',
   'compare.shaded':
-    'In colore, con una linea a sinistra: la differenza è più grande di quella che di solito produce il caso. Può essere reale anche se gli intervalli sotto la deviazione standard delle due rosate si sovrappongono. Il limite vale per tutti i valori verificati insieme: quando nulla è diverso, al massimo 5 confronti su 100 mostrano un valore in colore. Per il CEP e la deviazione standard della velocità, l’app verifica quanto distano in media i colpi dal loro centro, o le velocità dalla loro media. Un valore più grande solo per un colpo anomalo è quindi raramente in colore.',
+    'Segnato con una linea a sinistra: la differenza è più grande di quella che di solito produce il caso. Può essere reale anche se gli intervalli sotto la deviazione standard delle due rosate si sovrappongono. Il limite vale per tutti i valori verificati insieme: quando nulla è diverso, al massimo 5 confronti su 100 segnano un valore. Per il CEP e la deviazione standard della velocità, l’app verifica quanto distano in media i colpi dal loro centro, o le velocità dalla loro media. Un valore più grande solo per un colpo anomalo è quindi raramente segnato.',
 
   'library.cartridges': 'Cartucce',
   'library.faces': 'Bersagli',
@@ -986,6 +987,7 @@ export const it: Texts = {
   'photo.mark.unsure': 'Segno {n}, da controllare',
   'photo.mark.hand': 'Segno {n}, tuo',
   'photo.moveMark': 'Segno {n}: tocca la foto per spostarlo.',
+  'photo.dragMark': 'Segno {n}: trascinalo per spostarlo.',
   'photo.keys':
     'Le frecce passano da un segno all’altro. Alt e una freccia spostano un segno, con Maiusc dieci volte tanto.',
   'photo.isHole': 'È un foro',
@@ -1034,10 +1036,13 @@ export const it: Texts = {
   'photo.severalBulls':
     'Il bersaglio {face} ha più visuali e la foto non dice quale sia questa. I punteggi possono essere sbagliati: un 10 può valere 0. Usa una foto che mostri tutte le visuali.',
   'photo.addShots': { one: 'Salva {n} colpo', other: 'Salva {n} colpi' },
+  'photo.save': 'Salva {n}',
+  'photo.unchecked': { one: '{n} non controllato', other: '{n} non controllati' },
   'photo.addNone': 'Salva colpi',
   'photo.check': 'Controlla i fori',
   'photo.marked': { one: '{n} foro segnato.', other: '{n} fori segnati.' },
   'photo.markedOf': '{n} di {all} segnati.',
+  'photo.overCount': '{n} segnati, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tocca dove ne manca {n}.', other: 'Tocca dove si trovano gli altri {n}.' },
   'photo.howMany': 'Quanti colpi?',
   'photo.flag': 'controlla',

@@ -1208,6 +1208,8 @@ export function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | '
   const from = (c: number) => Math.ceil((c - view.r) / step) * step
   const steps: number[] = []
   for (let v = 0; v <= (2 * view.r) / step; v++) steps.push(v * step)
+  // on paper what lies beyond the edge is not cut off
+  const hasRoom = (at: number, centre: number) => at <= centre + view.r
   const line = {
     stroke: 'var(--mantine-color-default-border)',
     strokeWidth: 1,
@@ -1217,8 +1219,24 @@ export function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | '
     <g aria-hidden="true">
       {steps.map((d) => (
         <g key={d} data-grid>
-          <line x1={from(view.cx) + d} x2={from(view.cx) + d} y1={-view.cy - view.r} y2={-view.cy + view.r} {...line} />
-          <line y1={from(-view.cy) + d} y2={from(-view.cy) + d} x1={view.cx - view.r} x2={view.cx + view.r} {...line} />
+          {hasRoom(from(view.cx) + d, view.cx) && (
+            <line
+              x1={from(view.cx) + d}
+              x2={from(view.cx) + d}
+              y1={-view.cy - view.r}
+              y2={-view.cy + view.r}
+              {...line}
+            />
+          )}
+          {hasRoom(from(-view.cy) + d, -view.cy) && (
+            <line
+              y1={from(-view.cy) + d}
+              y2={from(-view.cy) + d}
+              x1={view.cx - view.r}
+              x2={view.cx + view.r}
+              {...line}
+            />
+          )}
         </g>
       ))}
       <line x1={view.cx - view.r} x2={view.cx + view.r} y1={0} y2={0} {...line} stroke="var(--mantine-color-dimmed)" />

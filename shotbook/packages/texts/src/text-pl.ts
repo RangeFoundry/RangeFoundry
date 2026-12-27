@@ -378,6 +378,7 @@ export const pl: Texts = {
   'result.picture': 'Wynik jako obraz',
   print: 'Drukuj',
   'print.total': 'Razem',
+  'print.loading': 'Nazwy i wyniki jeszcze się wczytują.',
   'result.show': 'Pokaż na obrazie',
   'result.share': 'Udostępnij wynik',
   'result.save': 'Zapisz obraz',
@@ -663,7 +664,7 @@ export const pl: Texts = {
   'compare.whyUntested':
     'Maksymalny rozrzut i średni promień nie są sprawdzane: CEP sprawdza już rozmiar grupy, a każde kolejne sprawdzenie utrudniałoby znalezienie prawdziwych różnic. Maksymalny rozrzut zależy też tylko od dwóch strzałów.',
   'compare.shaded':
-    'Podświetlone, z kreską po lewej: różnica jest większa, niż zwykle powoduje przypadek. Może być prawdziwa, choć zakresy pod odchyleniem standardowym obu grup nakładają się. Granica obowiązuje dla wszystkich sprawdzanych wartości łącznie: gdy nic się nie różni, coś jest podświetlone w najwyżej 5 na 100 porównań. Dla CEP i odchylenia standardowego prędkości aplikacja sprawdza, jak daleko średnio leżą strzały od swojego środka albo prędkości od swojej średniej. Wartość większa tylko przez jeden odbiegający strzał rzadko jest więc podświetlona.',
+    'Oznaczone kreską po lewej: różnica jest większa, niż zwykle powoduje przypadek. Może być prawdziwa, choć zakresy pod odchyleniem standardowym obu grup nakładają się. Granica obowiązuje dla wszystkich sprawdzanych wartości łącznie: gdy nic się nie różni, coś jest oznaczone w najwyżej 5 na 100 porównań. Dla CEP i odchylenia standardowego prędkości aplikacja sprawdza, jak daleko średnio leżą strzały od swojego środka albo prędkości od swojej średniej. Wartość większa tylko przez jeden odbiegający strzał rzadko jest więc oznaczona.',
 
   'library.cartridges': 'Naboje',
   'library.faces': 'Tarcze',
@@ -1051,6 +1052,7 @@ export const pl: Texts = {
   'photo.mark.unsure': 'Znak {n}, do sprawdzenia',
   'photo.mark.hand': 'Znak {n}, Twój',
   'photo.moveMark': 'Znak {n}: stuknij zdjęcie, żeby go przesunąć.',
+  'photo.dragMark': 'Znak {n}: przeciągnij go, żeby go przesunąć.',
   'photo.keys': 'Strzałki przechodzą od znaku do znaku. Alt i strzałka przesuwają znak, z Shift dziesięć razy dalej.',
   'photo.isHole': 'To przestrzelina',
   'photo.markAgain': 'Jeszcze jedna tutaj',
@@ -1108,6 +1110,13 @@ export const pl: Texts = {
     many: 'Zapisz {n} strzałów',
     other: 'Zapisz {n} strzału',
   },
+  'photo.save': 'Zapisz {n}',
+  'photo.unchecked': {
+    one: '{n} do sprawdzenia',
+    few: '{n} do sprawdzenia',
+    many: '{n} do sprawdzenia',
+    other: '{n} do sprawdzenia',
+  },
   'photo.addNone': 'Zapisz strzały',
   'photo.check': 'Sprawdź przestrzeliny',
   'photo.marked': {
@@ -1117,6 +1126,7 @@ export const pl: Texts = {
     other: 'Zaznaczono: {n}.',
   },
   'photo.markedOf': 'Zaznaczono {n} z {all}.',
+  'photo.overCount': 'Zaznaczono {n}, {shots}: {over}?',
   'photo.tapOthers': {
     one: 'Stuknij tam, gdzie brakuje {n}.',
     few: 'Stuknij tam, gdzie brakuje {n}.',

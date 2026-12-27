@@ -368,6 +368,7 @@ export const es: Texts = {
   'result.picture': 'Resultado como imagen',
   print: 'Imprimir',
   'print.total': 'Total',
+  'print.loading': 'Los nombres y los resultados aún se están cargando.',
   'result.show': 'Mostrar en la imagen',
   'result.share': 'Compartir resultado',
   'result.save': 'Guardar imagen',
@@ -621,7 +622,7 @@ export const es: Texts = {
   'compare.whyUntested':
     'La dispersión máxima y el radio medio no se comprueban: el CEP ya comprueba el tamaño de la agrupación, y cada comprobación más haría más difícil encontrar las diferencias reales. Además, la dispersión máxima depende de solo dos disparos.',
   'compare.shaded':
-    'Sombreado, con una línea a la izquierda: la diferencia es mayor de lo que suele causar el azar. Puede ser real aunque se solapen los intervalos que aparecen bajo la desviación estándar de las dos agrupaciones. El límite vale para todos los valores comprobados juntos: cuando nada difiere, como mucho 5 de cada 100 comparaciones sombrean algún valor. En el CEP y la desviación estándar de la velocidad, la app comprueba a qué distancia media están los disparos de su centro, o las velocidades de su media. Por eso, un valor que es mayor solo por un disparo desviado rara vez aparece sombreado.',
+    'Marcado con una línea a la izquierda: la diferencia es mayor de lo que suele causar el azar. Puede ser real aunque se solapen los intervalos que aparecen bajo la desviación estándar de las dos agrupaciones. El límite vale para todos los valores comprobados juntos: cuando nada difiere, como mucho 5 de cada 100 comparaciones marcan algún valor. En el CEP y la desviación estándar de la velocidad, la app comprueba a qué distancia media están los disparos de su centro, o las velocidades de su media. Por eso, un valor que es mayor solo por un disparo desviado rara vez aparece marcado.',
 
   'library.cartridges': 'Cartuchos',
   'library.faces': 'Blancos',
@@ -991,6 +992,7 @@ export const es: Texts = {
   'photo.mark.unsure': 'Marca {n}, por revisar',
   'photo.mark.hand': 'Marca {n}, tuya',
   'photo.moveMark': 'Marca {n}: toca la foto para moverla.',
+  'photo.dragMark': 'Marca {n}: arrástrala para moverla.',
   'photo.keys': 'Las flechas van de una marca a otra. Alt y una flecha mueven una marca, con Mayús diez veces más.',
   'photo.isHole': 'Es un impacto',
   'photo.markAgain': 'Otro impacto aquí',
@@ -1038,10 +1040,13 @@ export const es: Texts = {
   'photo.severalBulls':
     'El blanco {face} tiene varias zonas negras y la foto no dice cuál es esta. La puntuación puede estar mal: un 10 puede contar como 0. Usa una foto que las muestre todas.',
   'photo.addShots': { one: 'Guardar {n} disparo', other: 'Guardar {n} disparos' },
+  'photo.save': 'Guardar {n}',
+  'photo.unchecked': { one: '{n} sin revisar', other: '{n} sin revisar' },
   'photo.addNone': 'Guardar disparos',
   'photo.check': 'Revisa los impactos',
   'photo.marked': { one: '{n} impacto marcado.', other: '{n} impactos marcados.' },
   'photo.markedOf': '{n} de {all} marcados.',
+  'photo.overCount': '{n} marcados, {shots}: ¿{over}?',
   'photo.tapOthers': { one: 'Toca donde falta {n}.', other: 'Toca donde están los otros {n}.' },
   'photo.howMany': '¿Cuántos disparos?',
   'photo.flag': 'revisar',

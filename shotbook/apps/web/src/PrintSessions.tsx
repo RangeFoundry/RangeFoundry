@@ -26,8 +26,9 @@ const none = '–'
 /** Each of `names` that is there, once. */
 const each = (names: readonly (string | undefined)[]) => [...new Set(names.filter(Boolean))].join(', ')
 
+/** The name of a record; a sign for it while the records are not there. */
 const nameIn = (all: readonly { id: string; name: string }[] | undefined) => (id: string | undefined) =>
-  id === undefined ? undefined : (findById(all ?? [], id)?.name ?? id)
+  id && (all ? (findById(all, id)?.name ?? id) : '…')
 
 interface Line {
   /** The discipline, or the target faces where there is none. */
@@ -35,6 +36,8 @@ interface Line {
   score?: string | undefined
   /** Its tenths, and how many shots of the programme there are where that is not all. */
   about?: (string | undefined)[]
+  /** In how many of the groups there are scores, where not in all. */
+  some?: string | undefined
 }
 
 /** Gives the results of a session, one in a line, and in a last one what its groups without a score were shot for. */
@@ -44,8 +47,17 @@ function useLines(): (session: Session, display: Display, t: Translate) => Line[
   const resultsOf = useSessionResults()
   const [disciplineName, faceName] = [nameIn(disciplines), nameIn(faces)]
   return (session, display, t) => {
-    const { results } = (faces && resultsOf?.(file, session, { faces, disciplines, cartridges })) ?? { results: [] }
-    const lines = results.map((r): Line => {
+    const {
+      results,
+      scored: n,
+      groups: all,
+    } = (faces && resultsOf?.(file, session, { faces, disciplines, cartridges })) ?? {
+      results: [],
+      scored: 0,
+      groups: 0,
+    }
+    const inSome = n < all ? t('sessions.scoreIn', { n, all }) : undefined
+    const lines = results.map((r, i): Line => {
       const name = disciplineName(r.disciplineId)
       const tenths = r.score && scoreTexts(r.score, display).tenths
       return {
@@ -53,6 +65,7 @@ function useLines(): (session: Session, display: Display, t: Translate) => Line[
           name === undefined ? each(r.stages.map((s) => faceName(s.faceId))) : resultName(name, r, results, faceName),
         score: outOf(r, display, t),
         about: [tenths && `${tenths} ${t('score.inTenths')}`, r.state === 'complete' ? undefined : ofProgramme(r, t)],
+        some: i === 0 ? inSome : undefined,
       }
     })
     const scored = new Set(results.flatMap((r) => r.stages.flatMap((s) => s.groups)))
@@ -85,7 +98,7 @@ function SessionRows({ session: s, lines }: { session: Session; lines: readonly 
   const cartridge = each(s.groups.map((g) => nameIn(cartridges)(g.cartridgeId)?.replaceAll(' ', '\u00a0')))
   const distance = each(s.groups.map((g) => g.distance && shown('range', display, g.distance)))
   const shared = { rowSpan: lines.length }
-  const rows = lines.map(({ what, score = none, about = [] }, i) => (
+  const rows = lines.map(({ what, score = none, about = [], some }, i) => (
     <Table.Tr key={what}>
       {i === 0 && (
         <>
@@ -97,7 +110,9 @@ function SessionRows({ session: s, lines }: { session: Session; lines: readonly 
           </Table.Td>
         </>
       )}
-      <Table.Td>{what}</Table.Td>
+      <Table.Td>
+        <Two of={[what, some]} />
+      </Table.Td>
       {i === 0 && (
         <>
           <Table.Td {...shared}>

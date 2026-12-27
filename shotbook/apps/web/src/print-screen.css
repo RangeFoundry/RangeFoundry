@@ -8,11 +8,6 @@
     max-width: none;
   }
 
-  /* the screen puts the focus on its title, which a keyboard makes visible */
-  main h1:focus-visible {
-    outline: none;
-  }
-
   main :is(h1, h2, h3, summary) {
     break-after: avoid;
   }

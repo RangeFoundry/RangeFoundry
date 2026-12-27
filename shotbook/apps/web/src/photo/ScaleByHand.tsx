@@ -53,6 +53,7 @@ function TwoPoints({ p, photo }: { p: PhotoState; photo: OpenedPhoto & { src: st
         size={photo}
         marks={marks}
         selected={selected}
+        tapMoves
         onSelect={setSelected}
         onPlace={(at) => next && put(next.id, at)}
         onMove={put}

@@ -371,6 +371,7 @@ export const fr: Texts = {
   'result.picture': 'Résultat en image',
   print: 'Imprimer',
   'print.total': 'Total',
+  'print.loading': 'Les noms et les scores sont encore en cours de chargement.',
   'result.show': 'Montrer sur l’image',
   'result.share': 'Partager le résultat',
   'result.save': 'Enregistrer l’image',
@@ -623,7 +624,7 @@ export const fr: Texts = {
   'compare.whyUntested':
     'L’écart maximal et le rayon moyen ne sont pas testés : le CEP teste déjà la taille du groupement, et chaque test de plus rendrait les vraies différences plus difficiles à trouver. De plus, l’écart maximal ne dépend que de deux coups.',
   'compare.shaded':
-    'En couleur, avec un trait à gauche : la différence est plus grande que ce que le hasard produit d’habitude. Elle peut être réelle même si les plages sous l’écart-type des deux groupements se chevauchent. La limite vaut pour toutes les valeurs testées ensemble : quand rien ne diffère, au plus 5 comparaisons sur 100 montrent une valeur en couleur. Pour le CEP et l’écart-type de vitesse, l’app teste à quelle distance moyenne les coups se trouvent de leur centre, ou les vitesses de leur moyenne. Une valeur plus grande à cause d’un seul coup aberrant est donc rarement en couleur.',
+    'Marqué d’un trait à gauche : la différence est plus grande que ce que le hasard produit d’habitude. Elle peut être réelle même si les plages sous l’écart-type des deux groupements se chevauchent. La limite vaut pour toutes les valeurs testées ensemble : quand rien ne diffère, au plus 5 comparaisons sur 100 marquent une valeur. Pour le CEP et l’écart-type de vitesse, l’app teste à quelle distance moyenne les coups se trouvent de leur centre, ou les vitesses de leur moyenne. Une valeur plus grande à cause d’un seul coup aberrant est donc rarement marquée.',
 
   'library.cartridges': 'Cartouches',
   'library.faces': 'Cibles',
@@ -994,6 +995,7 @@ export const fr: Texts = {
   'photo.mark.unsure': 'Repère {n}, à vérifier',
   'photo.mark.hand': 'Repère {n}, par vous',
   'photo.moveMark': 'Repère {n} : touchez la photo pour le déplacer.',
+  'photo.dragMark': 'Repère {n} : faites-le glisser pour le déplacer.',
   'photo.keys':
     'Les flèches vont d’un repère à l’autre. Alt et une flèche déplacent un repère, avec Maj dix fois plus loin.',
   'photo.isHole': 'C’est un impact',
@@ -1041,10 +1043,13 @@ export const fr: Texts = {
   'photo.severalBulls':
     'La cible {face} a plusieurs visuels, et la photo ne dit pas lequel est celui-ci. Les scores peuvent être faux : un 10 peut compter 0. Utilisez une photo qui montre tous les visuels.',
   'photo.addShots': { one: 'Enregistrer {n} coup', other: 'Enregistrer {n} coups' },
+  'photo.save': 'Enregistrer {n}',
+  'photo.unchecked': { one: '{n} non vérifié', other: '{n} non vérifiés' },
   'photo.addNone': 'Enregistrer les coups',
   'photo.check': 'Vérifiez les impacts',
   'photo.marked': { one: '{n} impact marqué.', other: '{n} impacts marqués.' },
   'photo.markedOf': '{n} sur {all} marqués.',
+  'photo.overCount': '{n} marqués, {shots} : {over} ?',
   'photo.tapOthers': { one: 'Touchez là où il en reste {n}.', other: 'Touchez là où sont les {n} autres.' },
   'photo.howMany': 'Combien de coups ?',
   'photo.flag': 'à vérifier',

@@ -1910,6 +1910,11 @@ g:focus:not(:focus-visible) {
     line-height: 1.35;
   }
 
+  /* the screen puts the focus on its title, which a keyboard makes visible */
+  main h1:focus-visible {
+    outline: none;
+  }
+
   /* a menu, a sheet or a question that is open, with the layer under it, which would leave the page blank */
   body > [data-portal] {
     display: none !important;
