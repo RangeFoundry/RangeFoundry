@@ -961,6 +961,7 @@ export const sv: Texts = {
   'photo.mark.unsure': 'Markering {n}, att kontrollera',
   'photo.mark.hand': 'Markering {n}, av dig',
   'photo.moveMark': 'Markering {n}: tryck på fotot för att flytta den.',
+  'photo.dragMark': 'Markering {n}: dra den för att flytta den.',
   'photo.keys':
     'Pilarna går från markering till markering. Alt och en pil flyttar en markering, med Skift tio gånger så långt.',
   'photo.isHole': 'Det är en träff',
@@ -1007,10 +1008,13 @@ export const sv: Texts = {
   'photo.severalBulls':
     'Tavlan {face} har flera svarta ytor, och fotot visar inte vilken det här är. Poängen kan bli fel: en 10 kan räknas som 0. Använd ett foto som visar alla.',
   'photo.addShots': { one: 'Spara {n} skott', other: 'Spara {n} skott' },
+  'photo.save': 'Spara {n}',
+  'photo.unchecked': { one: '{n} okontrollerat', other: '{n} okontrollerade' },
   'photo.addNone': 'Spara skott',
   'photo.check': 'Kontrollera träffarna',
   'photo.marked': { one: '{n} träff markerad.', other: '{n} träffar markerade.' },
   'photo.markedOf': '{n} av {all} markerade.',
+  'photo.overCount': '{n} markerade, {shots}: {over}?',
   'photo.tapOthers': { one: 'Tryck där det saknas {n}.', other: 'Tryck där de andra {n} är.' },
   'photo.howMany': 'Hur många skott?',
   'photo.flag': 'kontrollera',
