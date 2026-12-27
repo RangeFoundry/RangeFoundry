@@ -1,10 +1,10 @@
-import { maxNameLength, type ShotbookFile, shotbookFileSchema } from '@rangefoundry/session-model'
+import { inOldestVersion, maxNameLength, type ShotbookFile, shotbookFileSchema } from '@rangefoundry/session-model'
 import { message } from '@rangefoundry/shotbook-texts'
 import { ShotbookFileError } from './error.ts'
 import { isRecord, migrate } from './migrate.ts'
 
 // a file that was read is joined with what is here: until then no screen needs these
-export { withFaces, withFreeFaceIds } from '@rangefoundry/session-model'
+export { withFreeFaceIds, withOwn } from '@rangefoundry/session-model'
 
 /** Something a file of an earlier app holds and this app does not keep; `shotVelocities`: which shot had which velocity. */
 export type Loss = 'shotVelocities'
@@ -39,10 +39,10 @@ const listIn = (value: unknown, key: string): unknown[] => {
   return Array.isArray(list) ? list : []
 }
 
-/** The name of the target face in `data` that `path` leads into, in quotes and with a space after it: the user knows it by that. */
-function faceNamed(data: unknown, [list, i]: readonly PropertyKey[]): string {
-  const face = list === 'faces' && typeof i === 'number' ? listIn(data, 'faces')[i] : undefined
-  const typed = isRecord(face) ? face['name'] : undefined
+/** The name of the target face or the weapon in `data` that `path` leads into, in quotes and with a space after it: the user knows it by that. */
+function ownNamed(data: unknown, [list, i]: readonly PropertyKey[]): string {
+  const own = (list === 'faces' || list === 'weapons') && typeof i === 'number' ? listIn(data, list)[i] : undefined
+  const typed = isRecord(own) ? own['name'] : undefined
   const name = typeof typed === 'string' ? typed.trim() : ''
   return name && `"${name.slice(0, maxNameLength)}" `
 }
@@ -53,7 +53,7 @@ function validate(data: unknown): ShotbookFile {
   if (result.success) return result.data
   const details = result.error.issues.map((issue) => {
     const path = issue.path.map((key) => (typeof key === 'number' ? `[${key}]` : `.${String(key)}`)).join('')
-    return `${faceNamed(data, issue.path)}${path.slice(path.startsWith('.') ? 1 : 0) || 'file'}: ${issue.message}`
+    return `${ownNamed(data, issue.path)}${path.slice(path.startsWith('.') ? 1 : 0) || 'file'}: ${issue.message}`
   })
   throw new ShotbookFileError([message('file.badField')], undefined, details)
 }
@@ -92,7 +92,7 @@ export async function openShotbookFile(file: Blob): Promise<ReadFile> {
 
 /** The text of a file, indented; throws a {@link ShotbookFileError} rather than write one that would not open again. */
 export function serialiseShotbook(file: ShotbookFile): string {
-  const text = `${JSON.stringify(validate(file), null, 2)}\n`
+  const text = `${JSON.stringify(inOldestVersion(validate(file)), null, 2)}\n`
   const bytes = byteLength(text)
   if (bytes > maxFileBytes) throw tooLarge(bytes)
   return text

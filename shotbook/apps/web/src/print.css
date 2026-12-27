@@ -314,12 +314,14 @@
   .print-hits {
     display: flex;
     flex-wrap: wrap;
-    max-width: 85mm;
+    /* the five shots of a sheet stay in one line */
+    min-width: 39.5mm;
+    max-width: 76mm;
   }
 
   .print-hits span {
-    min-width: 8.5mm;
-    padding-right: 1mm;
+    min-width: 7.6mm;
+    padding-right: 1.8mm;
   }
 
   .print-targets {

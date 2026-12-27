@@ -2,7 +2,7 @@
 import { type RecordKind, type RecordLink, useText } from '@rangefoundry/range-ui'
 import type { ReactElement, ReactNode } from 'react'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { addressOf, listBefore } from './library-address.ts'
+import { addressOf, type LibraryKind, listBefore } from './library-address.ts'
 import type { PrintablePage } from './PrintPages.tsx'
 import { AnchorLink, PageHead, PrintButton } from './ui.tsx'
 
@@ -43,16 +43,16 @@ export const filteredLink = (kind: RecordKind, filters: Record<string, string>, 
   </AnchorLink>
 )
 
-/** The page of one record under its name; a line while the catalogue loads, or `unknown` when it has no such record. */
+/** The page of one record under its name; a line while the records load, or `unknown` when there is no such one. */
 export function RecordPage<T extends { name: string }>(props: {
-  kind: RecordKind
-  /** Whether the catalogue has loaded. */
+  kind: LibraryKind
+  /** Whether the records have loaded. */
   loaded: boolean
   record: T | undefined
   unknown: string
   children: (record: T) => ReactNode
-  /** What the printer gets of it. */
-  print: (record: T) => PrintablePage
+  /** What the printer gets of it, where it has a page of its own on paper. */
+  print?: (record: T) => PrintablePage
 }): ReactElement {
   const t = useText()
   const { kind, loaded, record, unknown, children, print } = props
@@ -64,7 +64,11 @@ export function RecordPage<T extends { name: string }>(props: {
   )
   return (
     <>
-      <PageHead title={record?.name ?? unknown} back={back} actions={record && <PrintButton of={print(record)} />} />
+      <PageHead
+        title={record?.name ?? unknown}
+        back={back}
+        actions={record && print && <PrintButton of={print(record)} />}
+      />
       {record && children(record)}
     </>
   )

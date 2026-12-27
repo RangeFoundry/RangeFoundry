@@ -19,6 +19,7 @@ function csvOf(sessions: readonly Session[], units: ShotsCsvOptions['units'], ov
     placeOf: onFace,
     cartridges: [],
     faces: [],
+    weapons: [],
     ...over,
   })
   expect(text.startsWith('\uFEFFsession,')).toBe(true)
@@ -235,7 +236,7 @@ it('writes the id of a record the catalogue does not have', () => {
 it('writes semicolons and decimal commas in a language with a decimal comma', () => {
   const [session] = file.sessions
   if (!session) throw new Error('fixture')
-  const options = { units: presetUnits('us'), setupOf, placeOf: onFace, cartridges: [], faces: [] }
+  const options = { units: presetUnits('us'), setupOf, placeOf: onFace, cartridges: [], faces: [], weapons: [] }
   const place = 'Lane 4; "left", 1.5 km'
   const lines = shotsCsv([{ ...session, place }], { ...options, language: 'de' }).split('\r\n')
   expect(lines[0]).toBe(
@@ -253,7 +254,15 @@ it.each(['metric-grams', 'us'] as const)(
     const units = presetUnits(preset)
     const sessions = file.sessions.map((s) => ({ ...s, place: 'Lane 4; "left", 1.5 km' }))
     const readBack = (language: string) => {
-      const text = shotsCsv(sessions, { units, language, setupOf, placeOf: onFace, cartridges: [], faces: [] })
+      const text = shotsCsv(sessions, {
+        units,
+        language,
+        setupOf,
+        placeOf: onFace,
+        cartridges: [],
+        faces: [],
+        weapons: [],
+      })
       return readVelocityText(text).strings.flatMap(({ rows, columns, suggested }) => {
         const column = columns.find((c) => c.index === suggested)
         if (!column) return []

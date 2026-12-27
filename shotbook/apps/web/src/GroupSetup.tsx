@@ -21,6 +21,8 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
     t('setup.face'),
     t('setup.distance'),
     ...(hasDiscipline || disciplineId === undefined ? [] : [t('setup.discipline')]),
+    // nothing is missing without one
+    ...((group.weaponId ?? suggested.weaponId) === undefined ? [] : [t('setup.weapon')]),
   ]
   /** `setup` in a line, which says when the face is neither set nor suggested; nothing for an empty one. */
   const line = (setup: Setup, distance?: string) =>

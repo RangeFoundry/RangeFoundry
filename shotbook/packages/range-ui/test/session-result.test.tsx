@@ -23,6 +23,7 @@ const match = (stages: StageResult[], over: Partial<DisciplineResult> = {}): Dis
   programme: 40,
   max: 400,
   state: 'complete',
+  groups: [],
   stages,
   cartridgeOpen: false,
   ...over,

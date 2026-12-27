@@ -14,7 +14,7 @@ export const score: Guide = {
     },
     {
       text: 'Souhlasí to? Klepněte na {setup.useBoth}.',
-      note: 'Pokud ne, vyberte {setup.face} a {setup.distance} sami. Vyberte také svůj {setup.cartridge}.',
+      note: 'Pokud ne, vyberte {setup.face} a {setup.distance} sami. Vyberte také svůj {setup.cartridge}. Pokud chcete, zadejte v poli {setup.weapon} i svou zbraň: Shotbook ji uchová v části {nav.library}.',
       pictures: [{ name: 'offer' }],
     },
     {

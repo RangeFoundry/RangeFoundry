@@ -1,5 +1,5 @@
 /** Adding, editing, deleting and joining the target faces the user entered. */
-import type { Group, OwnFace, ShotbookFile } from './model.ts'
+import type { Group, OwnFace, OwnWeapon, ShotbookFile } from './model.ts'
 
 /** What a face scores and is drawn by: all but its id, its name and whether it is offered. */
 export type FaceSizes = Omit<OwnFace, 'id' | 'name' | 'retired'>
@@ -32,18 +32,26 @@ export const withoutOwnFace = (file: ShotbookFile, id: string): ShotbookFile => 
   faces: retired(file.faces ?? [], id),
 })
 
-/** `file` with those of `faces` it does not have, and without offering one that is retired in `faces`; the same file when that changes nothing. */
-export function withFaces(file: ShotbookFile, faces: readonly OwnFace[] = []): ShotbookFile {
-  const { faces: here = [] } = file
-  const theirs = new Map(faces.map((f) => [f.id, f]))
-  const joined = here.map((f) => {
-    const old = theirs.get(f.id)?.retired
-    return old && !f.retired ? { ...f, retired: old } : f
+/** `here`, faces or weapons of the user's own, with those of `theirs` it does not have, and with each retired that is so in `theirs`; undefined when that changes nothing. */
+export function joinedOwn<T extends OwnFace | OwnWeapon>(
+  here: readonly T[] = [],
+  theirs: readonly T[] = [],
+): T[] | undefined {
+  const others = new Map(theirs.map((own) => [own.id, own]))
+  const joined = here.map((own) => {
+    const old = others.get(own.id)?.retired
+    return old && !own.retired ? { ...own, retired: old } : own
   })
-  const known = new Set(here.map((f) => f.id))
-  const more = faces.filter((f) => !known.has(f.id))
-  const isSame = more.length === 0 && joined.every((f, i) => f === here[i])
-  return isSame ? file : { ...file, faces: [...joined, ...more] }
+  const known = new Set(here.map((own) => own.id))
+  const more = theirs.filter((own) => !known.has(own.id))
+  const isSame = more.length === 0 && joined.every((own, i) => own === here[i])
+  return isSame ? undefined : [...joined, ...more]
+}
+
+/** `file` with those of `faces` it does not have, and without offering one that is retired in `faces`; the same file when that changes nothing. */
+export function withFaces(file: ShotbookFile, faces?: readonly OwnFace[]): ShotbookFile {
+  const joined = joinedOwn(file.faces, faces)
+  return joined ? { ...file, faces: joined } : file
 }
 
 /** `next`, to be joined with `file`: a face whose id stands for other sizes there gets an id of its own, with its groups, so that both keep their score; the same one when it is opened again. `freeId` makes one. */

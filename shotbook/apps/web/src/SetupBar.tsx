@@ -1,12 +1,10 @@
-/** The setup of a session and a group at a glance: cartridge, target face, distance and discipline, each one tap from its picker. */
+/** The setup of a session and a group at a glance: cartridge, target face, distance, discipline and weapon, each one tap from its picker. */
 import { Box, Button, CloseButton, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
-import { useLocalStorage } from '@mantine/hooks'
 import { plainNumber, type Unit, unitsOf } from '@rangefoundry/locale-format'
 import { type Discipline, findById, objectionTo, ownTargetFace, type TargetFace } from '@rangefoundry/range-catalog'
 import {
   CatalogPicker,
   type CatalogPickerProps,
-  type ChoiceSection,
   readNumber,
   rounded,
   Sheet,
@@ -39,8 +37,8 @@ import { isOffFace, stageDistances } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { type FormEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
+import { CartridgePicker, type PickerProps, sectionsFirst, useFavourites } from './CartridgePicker.tsx'
 import {
-  useCartridgeChoices,
   useCartridgeRules,
   useCartridges,
   useCatalogueFailed,
@@ -50,7 +48,7 @@ import {
   useTargetFaces,
 } from './catalog.ts'
 import { useDraft } from './draft.tsx'
-import { type FitSection, type Place, useFits } from './fits.ts'
+import { type Place, useFits } from './fits.ts'
 import { focusTitle } from './focus-title.ts'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useScoring } from './scoring.ts'
@@ -59,83 +57,9 @@ import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
 import { useDistanceText, useNoSingleText, useSessionDistance, useStages } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
-import { AnchorLink, wrapping } from './ui.tsx'
+import { wrapping } from './ui.tsx'
 import type { Change } from './undo.tsx'
-
-/** The ids stored, or none when the text is no list of them. */
-function readIds(text: string | undefined): string[] {
-  try {
-    const value: unknown = JSON.parse(text ?? '[]')
-    return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-/** The starred records of a kind, kept in this browser. */
-export function useFavourites(kind: 'cartridge' | 'face' | 'discipline') {
-  const [favourites, setFavourites] = useLocalStorage<string[]>({
-    key: `shotbook.favourites.${kind}`,
-    defaultValue: [],
-    getInitialValueInEffect: false,
-    deserialize: readIds,
-  })
-  const onToggleFavourite = (id: string) =>
-    setFavourites((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
-  return { favourites, onToggleFavourite }
-}
-
-interface PickerProps extends Pick<ValueButtonProps, 'mark' | 'id'> {
-  label?: string
-  value: string | undefined
-  onChange: (id: string | undefined) => void
-  /** Shown while there is no value, for the user to confirm. */
-  suggestion?: string | undefined
-  /** `onChange` when absent. */
-  onConfirm?: (id: string) => void
-  /** Whose other values say what is listed first. */
-  place: Place
-}
-
-/** What fits, then the recent choices `ids`, then what only the distance fits. */
-function sectionsFirst(fitting: FitSection[], title: string, ids: string[]): ChoiceSection[] {
-  return [...fitting.filter((s) => !s.weak), { title, ids }, ...fitting.filter((s) => s.weak)]
-}
-
-export function CartridgePicker({
-  place,
-  ...props
-}: PickerProps & Pick<CatalogPickerProps, 'top' | 'action'>): ReactElement {
-  const t = useText()
-  const { file } = useBook()
-  const { display } = useSettings()
-  const favourites = useFavourites('cartridge')
-  const first = sectionsFirst(
-    useFits('cartridgeId', place),
-    t('setup.recent'),
-    recent(file, (s) => [...s.groups.map((g) => g.cartridgeId).toReversed(), s.cartridgeId]),
-  )
-  const records = useCartridgeChoices(display)
-  const chosen = props.value === undefined ? undefined : findById(records ?? [], props.value)
-  const note = chosen && (
-    <Box py={10}>
-      <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: chosen.id }}>
-        {t('cartridge.open', { name: chosen.name })}
-      </AnchorLink>
-    </Box>
-  )
-  return (
-    <CatalogPicker
-      label={t('setup.cartridge')}
-      {...props}
-      {...favourites}
-      note={note}
-      records={records}
-      failed={useCatalogueFailed()}
-      first={first}
-    />
-  )
-}
+import { WeaponPicker } from './WeaponPicker.tsx'
 
 export function FacePicker({
   place,
@@ -576,10 +500,13 @@ function LiveNotes(props: {
   )
 }
 
-/** Gives what the button of a value needs besides the value: its id, and where a suggestion comes from. */
-function useOfValue(from: Suggested['from']) {
+/** Gives what the button of a value needs besides the value: its id, and where its suggestion comes from, if it has one. */
+function useOfValue({ suggested, from }: Suggested) {
   const t = useText()
-  return (key: SetupKey) => ({ id: `setup-${key}`, mark: from[key] && t(`setup.from.${from[key]}`) })
+  return (key: SetupKey) => ({
+    id: `setup-${key}`,
+    mark: suggested[key] !== undefined && from[key] ? t(`setup.from.${from[key]}`) : undefined,
+  })
 }
 
 /** The offer of the discipline just picked, until it is answered. */
@@ -695,14 +622,14 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
 }
 
 export function SetupBar(props: SetupBarProps): ReactElement {
-  const { session, group, suggested, from, change, asksFace = true, column = false } = props
+  const { session, group, suggested, change, asksFace = true, column = false } = props
   const t = useText()
   const bar = useRef<HTMLDivElement>(null)
   const now: Setup = group ?? session
   const place = { session, group }
   const { offer, endOffer, pick } = useDisciplinePick(props)
   const set = (values: SetupChange) => change((s) => setAt(s, group, values))
-  const ofValue = useOfValue(from)
+  const ofValue = useOfValue(props)
   /** For a button that goes with what it sets. */
   const setFromBar = (values: SetupChange) => {
     bar.current?.focus({ preventScroll: true })
@@ -749,6 +676,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
             onConfirm={(id) => set({ disciplineId: id })}
           />
         )}
+        <WeaponPicker place={place} suggestion={suggested.weaponId} {...ofValue('weaponId')} change={change} />
       </SimpleGrid>
       {Object.keys(suggested).length > 1 && (
         <Button variant="default" fullWidth mt={4} onClick={() => setFromBar(suggested)}>

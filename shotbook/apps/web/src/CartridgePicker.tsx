@@ -1,0 +1,93 @@
+/** Picks a cartridge of the catalogue; and what the pickers of the other values share with it. */
+import { Box } from '@mantine/core'
+import { useLocalStorage } from '@mantine/hooks'
+import { findById } from '@rangefoundry/range-catalog'
+import {
+  CatalogPicker,
+  type CatalogPickerProps,
+  type ChoiceSection,
+  useText,
+  type ValueButtonProps,
+} from '@rangefoundry/range-ui'
+import { recent } from '@rangefoundry/session-model'
+import type { ReactElement } from 'react'
+import { useBook } from './book.tsx'
+import { useCartridgeChoices, useCatalogueFailed } from './catalog.ts'
+import { type FitSection, type Place, useFits } from './fits.ts'
+import { useSettings } from './settings.tsx'
+import { AnchorLink } from './ui.tsx'
+
+/** The ids stored, or none when the text is no list of them. */
+function readIds(text: string | undefined): string[] {
+  try {
+    const value: unknown = JSON.parse(text ?? '[]')
+    return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** The starred records of a kind, kept in this browser. */
+export function useFavourites(kind: 'cartridge' | 'face' | 'discipline') {
+  const [favourites, setFavourites] = useLocalStorage<string[]>({
+    key: `shotbook.favourites.${kind}`,
+    defaultValue: [],
+    getInitialValueInEffect: false,
+    deserialize: readIds,
+  })
+  const onToggleFavourite = (id: string) =>
+    setFavourites((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+  return { favourites, onToggleFavourite }
+}
+
+export interface PickerProps extends Pick<ValueButtonProps, 'mark' | 'id'> {
+  label?: string
+  value: string | undefined
+  onChange: (id: string | undefined) => void
+  /** Shown while there is no value, for the user to confirm. */
+  suggestion?: string | undefined
+  /** `onChange` when absent. */
+  onConfirm?: (id: string) => void
+  /** Whose other values say what is listed first. */
+  place: Place
+}
+
+/** What fits, then the recent choices `ids`, then what only the distance fits. */
+export function sectionsFirst(fitting: FitSection[], title: string, ids: string[]): ChoiceSection[] {
+  return [...fitting.filter((s) => !s.weak), { title, ids }, ...fitting.filter((s) => s.weak)]
+}
+
+export function CartridgePicker({
+  place,
+  ...props
+}: PickerProps & Pick<CatalogPickerProps, 'top' | 'action' | 'empty'>): ReactElement {
+  const t = useText()
+  const { file } = useBook()
+  const { display } = useSettings()
+  const favourites = useFavourites('cartridge')
+  const first = sectionsFirst(
+    useFits('cartridgeId', place),
+    t('setup.recent'),
+    recent(file, (s) => [...s.groups.map((g) => g.cartridgeId).toReversed(), s.cartridgeId]),
+  )
+  const records = useCartridgeChoices(display)
+  const chosen = props.value === undefined ? undefined : findById(records ?? [], props.value)
+  const note = chosen && (
+    <Box py={10}>
+      <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: chosen.id }}>
+        {t('cartridge.open', { name: chosen.name })}
+      </AnchorLink>
+    </Box>
+  )
+  return (
+    <CatalogPicker
+      label={t('setup.cartridge')}
+      {...props}
+      {...favourites}
+      note={note}
+      records={records}
+      failed={useCatalogueFailed()}
+      first={first}
+    />
+  )
+}

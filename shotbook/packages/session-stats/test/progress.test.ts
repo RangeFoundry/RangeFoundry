@@ -25,7 +25,7 @@ const on = (faceId: string | undefined, count: number, right: number, discipline
 })
 const fileOf = (...sessions: [date: string, ...groups: Group[]][]): ShotbookFile => ({
   format: 'shotbook',
-  version: 5,
+  version: 6,
   sessions: sessions.map(([date, ...groups]) => ({ id: date, date, groups })),
 })
 const progressIn = (id: string, ...groups: Group[]) =>
@@ -42,6 +42,7 @@ const sums = (rings: readonly number[], more: Partial<PastResult> = {}): PastRes
         ...result,
         session,
         disciplineId: 'd',
+        groups: [],
         cartridgeOpen: false,
         stages: [{ ...result, names: [], faceId: 'f', groups: [] }],
       }

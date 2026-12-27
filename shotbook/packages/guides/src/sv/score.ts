@@ -14,7 +14,7 @@ export const score: Guide = {
     },
     {
       text: 'Var det så du sköt? Tryck på {setup.useBoth}.',
-      note: 'Om inte, välj {setup.face} och {setup.distance} själv. Välj också din {setup.cartridge}.',
+      note: 'Om inte, välj {setup.face} och {setup.distance} själv. Välj också din {setup.cartridge}. Om du vill kan du ange ditt vapen under {setup.weapon}: Shotbook sparar det under {nav.library}.',
       pictures: [{ name: 'offer' }],
     },
     {

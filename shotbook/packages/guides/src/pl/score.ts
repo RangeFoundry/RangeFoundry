@@ -14,7 +14,7 @@ export const score: Guide = {
     },
     {
       text: 'Zgadza się? Stuknij {setup.useBoth}.',
-      note: 'Jeśli nie, ustaw samodzielnie pola {setup.face} i {setup.distance}. Wybierz też swój {setup.cartridge}.',
+      note: 'Jeśli nie, ustaw samodzielnie pola {setup.face} i {setup.distance}. Wybierz też swój {setup.cartridge}. Jeśli chcesz, podaj swoją broń w polu {setup.weapon}: Shotbook zapamięta ją w sekcji {nav.library}.',
       pictures: [{ name: 'offer' }],
     },
     {
