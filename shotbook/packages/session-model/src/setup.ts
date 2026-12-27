@@ -258,9 +258,10 @@ export function nextDiscipline(session: Session, disciplines?: readonly Suggeste
 }
 
 /** `group` with `asked`, by default its face, to be suggested or asked for again, where it was left open. */
-export function withAsked({ leftOpen = [], ...group }: Group, asked: SetupKey = 'faceId'): Group {
+export function withAsked(group: Group, asked: SetupKey = 'faceId'): Group {
+  const { leftOpen = [], ...rest } = group
   const open = leftOpen.filter((key) => key !== asked)
-  return { ...group, ...(open.length > 0 && { leftOpen: open }) }
+  return open.length > 0 ? { ...group, leftOpen: open } : rest
 }
 
 /** The face whose rings may have measured the shots of `group`, also once the user has cleared it. */

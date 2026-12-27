@@ -2,7 +2,7 @@ import type { Si } from '@rangefoundry/units'
 import { z } from 'zod'
 import { fileVersion } from './empty.ts'
 import { maxFaceSize } from './limits.ts'
-import { type SetupKey, setupKeys } from './setup.ts'
+import { type SetupKey, setupKeys, withSetup } from './setup.ts'
 
 /** A point on the target in m: x to the right, y up, from the face centre. */
 export interface Point {
@@ -280,6 +280,14 @@ export const ownWeaponSchema: z.ZodType<OwnWeapon> = z.strictObject({
   retired: z.literal(true).exactOptional(),
 })
 
+/** `file` without the weapon of a session or a group that is none of its own: it names nothing, and only another program writes one. */
+function withKnownWeapons(file: ShotbookFile): ShotbookFile {
+  const known = new Set(file.weapons?.map((w) => w.id))
+  const checked = <T extends Group | Session>(item: T): T =>
+    item.weaponId === undefined || known.has(item.weaponId) ? item : withSetup(item, { weaponId: undefined })
+  return { ...file, sessions: file.sessions.map((s) => ({ ...checked(s), groups: s.groups.map(checked) })) }
+}
+
 export const shotbookFileSchema: z.ZodType<ShotbookFile> = z
   .strictObject({
     format: z.literal('shotbook', 'expected format "shotbook"'),
@@ -293,3 +301,4 @@ export const shotbookFileSchema: z.ZodType<ShotbookFile> = z
     uniqueIds(file.faces ?? [], ctx, ['faces'])
     uniqueIds(file.weapons ?? [], ctx, ['weapons'])
   })
+  .transform(withKnownWeapons)

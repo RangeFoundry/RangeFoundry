@@ -1,7 +1,7 @@
 import { ActionIcon, Box, Button, Group, Stack, Text, TextInput, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { type Searchable, search } from '@rangefoundry/range-catalog'
-import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
+import { Fragment, type MouseEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { useMoreRows } from './more-rows.tsx'
 import { Sheet } from './Sheet.tsx'
 import { useText } from './text.ts'
@@ -168,7 +168,12 @@ function Rows({
 }
 
 /** Opens the form for a record the list lacks, once the list is closed. */
-function AddButton({ add, onDone }: { add: NonNullable<CatalogPickerProps['add']>; onDone: () => void }): ReactElement {
+function AddButton(props: {
+  add: NonNullable<CatalogPickerProps['add']>
+  /** Closes the list. */
+  onDone: () => void
+}): ReactElement {
+  const { add, onDone } = props
   return (
     <Button
       className="words-wrap"
@@ -198,8 +203,15 @@ function SectionHead({ title, note }: { title: string; note: string | undefined 
   )
 }
 
+interface ChoicesProps extends CatalogPickerProps {
+  records: readonly Choice[]
+  onDone: () => void
+  /** Closes the list for the form of a new record. */
+  onAdd: () => void
+}
+
 /** The search field and the list in the sheet. */
-function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDone: () => void }): ReactElement {
+function Choices(props: ChoicesProps): ReactElement {
   const { label, records, value, favourites = [], onToggleFavourite, top, first = [], note, add } = props
   const t = useText()
   const [query, setQuery] = useState('')
@@ -255,7 +267,7 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
         {found && <span key={query}>{found.length > 0 ? `${answer}: ${found.length}` : answer}</span>}
       </VisuallyHidden>
       {note && <Text size="sm">{note}</Text>}
-      {add && <AddButton add={add} onDone={props.onDone} />}
+      {add && <AddButton add={add} onDone={props.onAdd} />}
       {sections.map(({ title, note: below, choices }) => (
         <Box key={title} component="section" aria-label={title}>
           <SectionHead title={title} note={below} />
@@ -286,6 +298,11 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
   const { label, records, value, suggestion, action, onConfirm = props.onChange } = props
   const t = useText()
   const [open, setOpen] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const show = (e: MouseEvent<HTMLButtonElement>) => {
+    opener.current = e.currentTarget
+    setOpen(true)
+  }
   const close = () => setOpen(false)
   const nameOf = (id: string | undefined) =>
     id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
@@ -299,7 +316,7 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
           py={8}
           styles={{ label: { whiteSpace: 'normal' } }}
           disabled={!records}
-          onClick={() => setOpen(true)}
+          onClick={show}
         >
           {action}
         </Button>
@@ -315,11 +332,22 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
           twoLines
           onConfirm={() => suggestion !== undefined && onConfirm(suggestion)}
           disabled={!records}
-          onClick={() => setOpen(true)}
+          onClick={show}
         />
       )}
       <Sheet title={label} opened={open} onClose={close} size="85dvh">
-        {records && <Choices {...props} records={records} onDone={close} />}
+        {records && (
+          <Choices
+            {...props}
+            records={records}
+            onDone={close}
+            onAdd={() => {
+              // the form gives the focus back to what has it now, and the list is gone by then
+              opener.current?.focus({ preventScroll: true })
+              close()
+            }}
+          />
+        )}
       </Sheet>
     </>
   )

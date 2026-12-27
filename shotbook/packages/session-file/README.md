@@ -22,7 +22,7 @@ serialiseShotbook(file) // the text to save
 
 Errors are `ShotbookFileError` (the bad fields are in `problems`), `FileReaderError` (the reader did not load), `ChangedElsewhereError` (another tab saved) and `SlowSaveError` (a save took over 2.5 seconds).
 
-It does not merge the sessions of two files. `oneSession` takes along the user's own target faces and weapons that the session uses. Photos are never in a session file.
+It does not merge the sessions of two files. `oneSession` takes along the user's own target faces and weapons that the session uses, a weapon without its note. Photos are never in a session file.
 
 ## Versions of the file
 

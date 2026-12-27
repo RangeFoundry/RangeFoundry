@@ -1,5 +1,6 @@
 /** An empty file, apart from the schemas: an app that starts with one does not load the validator for it. */
 import type { ShotbookFile } from './model.ts'
+import { weaponsUsed } from './own-weapon.ts'
 import { withAsked } from './setup.ts'
 
 /** The file format version this package describes. */
@@ -16,15 +17,18 @@ export const isEmptyFile = ({
 }: Pick<ShotbookFile, 'sessions' | 'faces' | 'weapons'>): boolean =>
   sessions.length === 0 && ![...faces, ...weapons].some((own) => !own.retired)
 
-/** `file` as it is written: without a weapon and without misses in the version before both, which an app that does not know them reads too. A weapon left open says nothing there. */
+/** `file` as it is written: without a deleted weapon that nothing uses, and without a weapon and without misses in the version before both, which an app that does not know them reads too. A weapon left open says nothing there. */
 export function inOldestVersion(file: ShotbookFile): Omit<ShotbookFile, 'version'> & { version: number } {
-  const { weapons = [], sessions } = file
+  const { weapons = [], ...rest } = file
+  const { sessions } = file
+  const used = weaponsUsed(file)
+  const kept = weapons.filter((w) => !w.retired || used.has(w.id))
   const isNew = sessions.some(
     (s) => s.weaponId !== undefined || s.groups.some((g) => (g.weaponId ?? g.misses) !== undefined),
   )
-  if (weapons.length > 0 || isNew) return { ...file, version: fileVersion }
+  if (kept.length > 0 || isNew) return { ...rest, version: fileVersion, ...(kept.length > 0 && { weapons: kept }) }
   return {
-    ...file,
+    ...rest,
     version: 5,
     sessions: sessions.map((s) => ({
       ...s,
