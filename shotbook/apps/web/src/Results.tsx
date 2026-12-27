@@ -419,7 +419,8 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
       .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
       .join(', ')
   const textsOf = ({ score }: Pick<PastResult, 'score'>) => score && scoreTexts(score, display)
-  const stages = all[0]?.stages ?? []
+  // a result that does not tell its stages apart has them as one
+  const stages = all.map((r) => r.stages).reduce((a, b) => (b.length > a.length ? b : a), [])
   const showsStages = stages.length > 1 && stages.length < 5
   const hasTenths = all.some((r) => textsOf(r)?.tenths)
   const heads = [
@@ -429,10 +430,14 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
     ...(hasTenths ? [t('score.inTenths')] : []),
     t('stat.pointsPerShot'),
   ]
+  const inStage = (r: PastResult, { faceId, names }: PastResult['stages'][number]) => {
+    const own = r.stages.find((s) => s.faceId === faceId && s.names.join() === names.join())
+    return own && own.shots > 0 ? textsOf(own)?.counted : undefined
+  }
   const numbersOf = (r: PastResult, i: number) => {
     const perShot = progress.perShot[i]
     return [
-      ...(showsStages ? r.stages.map((s) => (s.shots > 0 ? textsOf(s)?.counted : undefined)) : []),
+      ...(showsStages ? stages.map((s) => inStage(r, s)) : []),
       formatNumber(r.shots, 0, display.language),
       <b key="score">{outOf(r, display, t)}</b>,
       ...(hasTenths ? [textsOf(r)?.tenths] : []),

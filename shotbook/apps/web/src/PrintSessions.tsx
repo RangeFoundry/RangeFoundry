@@ -14,6 +14,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
+import { faceOpen } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
@@ -36,7 +37,7 @@ interface Line {
   score?: string | undefined
   /** Its tenths, and how many shots of the programme there are where that is not all. */
   about?: (string | undefined)[]
-  /** In how many of the groups there are scores, where not in all. */
+  /** In how many of the groups there are scores, where not in all, and whether the cartridge is open. */
   some?: string | undefined
 }
 
@@ -65,7 +66,7 @@ function useLines(): (session: Session, display: Display, t: Translate) => Line[
           name === undefined ? each(r.stages.map((s) => faceName(s.faceId))) : resultName(name, r, results, faceName),
         score: outOf(r, display, t),
         about: [tenths && `${tenths} ${t('score.inTenths')}`, r.state === 'complete' ? undefined : ofProgramme(r, t)],
-        some: i === 0 ? inSome : undefined,
+        some: [i === 0 && inSome, r.cartridgeOpen && t('score.cartridgeOpen')].filter(Boolean).join(' · '),
       }
     })
     const scored = new Set(results.flatMap((r) => r.stages.flatMap((s) => s.groups)))
@@ -135,7 +136,19 @@ function SessionRows({ session: s, lines }: { session: Session; lines: readonly 
       )}
     </Table.Tr>
   ))
-  return <>{rows}</>
+  return (
+    <>
+      {rows}
+      {best && s.groups.some((g) => faceOpen(g, { faces })) && (
+        <Table.Tr>
+          <Table.Td />
+          <Table.Td colSpan={6} className="print-note">
+            {t('stat.faceOpen')}
+          </Table.Td>
+        </Table.Tr>
+      )}
+    </>
+  )
 }
 
 /** `sessions`, newest first; with `query` those that it found. */

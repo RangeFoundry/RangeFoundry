@@ -65,6 +65,38 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
 })
 
+/** A session of a discipline with four stages on one face; `counts`: the shots of its groups. */
+const kombi = (month: number, counts: readonly number[]) => ({
+  id: `k${month}`,
+  date: `2026-0${month}-06`,
+  groups: counts.map((n, i) => ({
+    id: `k${month}-${i}`,
+    name: `${i}`,
+    faceId: 'bds-z9-25m-kurzwaffe',
+    disciplineId: 'bkv-1101',
+    cartridgeId: '9-mm-luger',
+    distance: 25,
+    aim: { x: 0, y: 0 },
+    shots: Array.from({ length: n }, () => ({ x: 0, y: 0 })),
+  })),
+})
+
+test('on paper the scores of a session stand under their own stages, also beside one that has them as one', async ({
+  page,
+}) => {
+  await open(page, [kombi(1, [20, 10, 5, 5]), kombi(2, [20, 10])])
+  await page.goto('./#/sessions/results/bkv-1101')
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.emulateMedia({ media: 'print' })
+  const rows = page.getByRole('table').filter({ hasText: 'Cartridge' }).getByRole('row')
+  const numbersOf = async (n: number) => (await rows.nth(n).locator('.print-number').allTextContents()).slice(0, 6)
+  await expect(rows).toHaveCount(3)
+  expect(await numbersOf(0)).toEqual(['Präzision', 'Intervall', 'Zeitserie 20 s', 'Zeitserie 10 s', 'Shots', 'Score'])
+  expect(await numbersOf(1)).toEqual(['–', '–', '–', '–', '30', '300 of 400'])
+  expect(await numbersOf(2)).toEqual(['200', '100', '50', '50', '40', '400 of 400'])
+})
+
 test('the paper has every result, also those the screen leaves out at first', async ({ page }) => {
   const all = Array.from({ length: 41 }, (_, i) => ({ ...session(1 + (i % 12), 0), id: `n${i}` }))
   await open(page, all)
