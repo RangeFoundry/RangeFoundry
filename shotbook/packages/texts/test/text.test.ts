@@ -16,6 +16,7 @@ import { enProgress } from '../src/text-en-progress.ts'
 import { enResult } from '../src/text-en-result.ts'
 import { enScale } from '../src/text-en-scale.ts'
 import { enSharing } from '../src/text-en-sharing.ts'
+import { enTargets } from '../src/text-en-targets.ts'
 import { es } from '../src/text-es.ts'
 import { fr } from '../src/text-fr.ts'
 import { it as italian } from '../src/text-it.ts'
@@ -27,6 +28,7 @@ const en = {
   ...enCartridge,
   ...enCompare,
   ...enDistance,
+  ...enTargets,
   ...enFace,
   ...enImport,
   ...enInstall,

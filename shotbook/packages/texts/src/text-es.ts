@@ -1256,4 +1256,10 @@ export const es: Texts = {
   'session.distanceChanged': 'Distancia cambiada. Los blancos con una propia la conservan.',
   'undo.distance': 'Deshacer distancia',
   'stat.noSingle': 'Sin ángulos: este blanco no tiene una distancia única.',
+  'setup.goWithAll': 'Van con todos los blancos: {n}',
+  'setup.goWithBut': 'Van con todos los blancos menos {names}: {n}',
+  'setup.goWithMost': 'Van con la mayoría de los blancos: {n}',
+  'setup.notWith': 'No con: {names}',
+  'setup.from.targets': 'Va con todos los blancos, aún sin confirmar',
+  'setup.from.targetsBut': 'Va con todos los blancos menos {names}, aún sin confirmar',
 }

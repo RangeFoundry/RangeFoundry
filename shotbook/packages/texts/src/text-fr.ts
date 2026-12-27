@@ -1263,4 +1263,10 @@ export const fr: Texts = {
   'session.distanceChanged': 'Distance changée. Les cibles qui ont la leur la gardent.',
   'undo.distance': 'Rétablir la distance',
   'stat.noSingle': 'Pas d’angles : cette cible n’a pas de distance unique.',
+  'setup.goWithAll': 'Vont avec toutes les cibles : {n}',
+  'setup.goWithBut': 'Vont avec toutes les cibles sauf {names} : {n}',
+  'setup.goWithMost': 'Vont avec la plupart des cibles : {n}',
+  'setup.notWith': 'Pas avec : {names}',
+  'setup.from.targets': 'Va avec toutes les cibles, pas encore confirmé',
+  'setup.from.targetsBut': 'Va avec toutes les cibles sauf {names}, pas encore confirmé',
 }

@@ -1,6 +1,7 @@
 /** Which suggestions go together: each value may come from another group, the session or the photo. */
-import { excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
+import { type Cartridge, type Discipline, excludes, type FitCatalog, findById } from '@rangefoundry/range-catalog'
 import {
+  disciplinesIn,
   type Group,
   offered,
   type Session,
@@ -12,6 +13,7 @@ import {
   setupKeys,
   suggestionSources,
   suggestionsFor,
+  withSetup,
 } from '@rangefoundry/session-model'
 import { sameRings, stageDistances } from '@rangefoundry/session-stats'
 import { useBook } from './book.tsx'
@@ -45,11 +47,28 @@ function shotAs({ disciplineId = '' }: Setup, { disciplines }: FitCatalog) {
   return { distance: discipline?.distance, targets: [...(discipline?.targets ?? []), ...(discipline?.earlier ?? [])] }
 }
 
-/** The rules ask for another cartridge; with loose powder and ball, any stands for the ball. */
-function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, { rules, cartridges }: FitCatalog) {
-  const cartridge = findById(cartridges, cartridgeId)
-  const rule = rules.find((r) => r.disciplines.includes(disciplineId))
-  return cartridge !== undefined && rule !== undefined && rule.any.length > 0 && excludes(rule, cartridge)
+/** Gives what `make` makes of a cartridge, made once for each: the catalogue it is of does not change. */
+export function perCartridge<T>(make: (cartridge: Cartridge, catalog: FitCatalog) => T) {
+  const made = new WeakMap<Cartridge, T>()
+  return (cartridge: Cartridge, catalog: FitCatalog): T => {
+    const it = made.get(cartridge) ?? make(cartridge, catalog)
+    made.set(cartridge, it)
+    return it
+  }
+}
+
+/** The disciplines whose rules ask for another cartridge; with loose powder and ball, any stands for the ball. */
+const ruledOut = perCartridge((cartridge, { rules }) => {
+  // the first rule of a discipline counts
+  const ruleOf = new Map(rules.toReversed().flatMap((rule) => rule.disciplines.map((id) => [id, rule] as const)))
+  const out = new Set(rules.filter((rule) => rule.any.length > 0 && excludes(rule, cartridge)))
+  return new Set([...ruleOf].flatMap(([id, rule]) => (out.has(rule) ? [id] : [])))
+})
+
+/** The rules ask for another cartridge. */
+function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
+  const cartridge = findById(catalog.cartridges, cartridgeId)
+  return cartridge !== undefined && ruledOut(cartridge, catalog).has(disciplineId)
 }
 
 /** The discipline is shot on other faces. */
@@ -63,15 +82,51 @@ function isOtherFace(setup: Setup, catalog: FitCatalog): boolean {
   })
 }
 
-/** Neither the discipline nor one of its stages is shot at the distance. */
-function isOtherDistance(setup: Setup, catalog: FitCatalog): boolean {
+/** Whether one of the distances `all` is the one `at`, m. */
+const isAmong = (all: readonly number[], at: number) => all.some((m) => Math.abs(m - at) < 0.05)
+
+/** Neither the discipline nor one of its stages is shot at the distance; with `on` only those on one of these faces count. */
+function isOtherDistance(setup: Setup, catalog: FitCatalog, on?: ReadonlySet<string | undefined>): boolean {
   const { distance, targets } = shotAs(setup, catalog)
   if (!distance) return false
   const own = distance.value / 1000
   const stages = stageDistances({ id: '', targets }, catalog.faces)
-  const all = [own, ...(distance.unit === 'm/yd' ? [own * 0.9144] : []), ...stages]
-  return !all.some((m) => Math.abs(m - (setup.distance ?? 0)) < 0.05)
+  const here = on ? stageDistances({ id: '', targets: targets.filter((t) => on.has(t.faceId)) }, catalog.faces) : stages
+  // that of the discipline may be that of a stage on another face
+  const isOwn = here.length === 0 || isAmong(here, own) || !isAmong(stages, own)
+  const said = isOwn ? [own, ...(distance.unit === 'm/yd' ? [own * 0.9144] : [])] : []
+  return !isAmong([...said, ...here], setup.distance ?? 0)
 }
+
+/** Gives those of `groups` that a discipline of the catalogue is shot with: on their face or one with the same rings, at their distance and with their cartridge. The user has said all three: what a photo only suggests says nothing here. */
+export function goingWith(groups: readonly Group[], catalog: FitCatalog): (d: Discipline) => Group[] {
+  // asked of every discipline: what is the same for all targets is worked out once
+  const kinds = [...Map.groupBy(groups, (g) => [g.faceId, g.cartridgeId, g.distance].join(' ')).values()].map((of) => {
+    const { faceId, cartridgeId, distance }: Setup = of[0] ?? {}
+    const face = findById(catalog.faces, faceId ?? '')
+    const alike = catalog.faces.filter((f) => face && f.rings.length > 0 && sameRings(f, face)).map((f) => f.id)
+    return { of, faces: new Set([faceId, ...alike]), set: withSetup<Setup>({}, { cartridgeId, distance }) }
+  })
+  return (d) => {
+    const only = { ...catalog, disciplines: [d] }
+    const goes = ({ faces, set }: (typeof kinds)[number]) => {
+      const setup = { ...set, disciplineId: d.id }
+      return (
+        [...d.targets, ...(d.earlier ?? [])].some((t) => faces.has(t.faceId)) &&
+        !(set.cartridgeId !== undefined && isOtherCartridge(setup, only)) &&
+        !(set.distance !== undefined && isOtherDistance(setup, only, faces))
+      )
+    }
+    const its = new Set(kinds.filter(goes).flatMap((k) => k.of))
+    return groups.filter((g) => its.has(g))
+  }
+}
+
+/** The targets of `session`, but for `group`, that say which discipline it was: those whose face the user has set, and none once a discipline is set. */
+export const targetsOf = (session: Session, group?: Group): Group[] =>
+  session.disciplineId === undefined && disciplinesIn(session).length === 0
+    ? session.groups.filter((g) => g.faceId !== undefined && g.id !== group?.id)
+    : []
 
 /** A face is on nearly every range somewhere: one use in ten or fewer does not make a value likely. */
 const isRare = (uses: readonly boolean[]) => uses.length > 0 && uses.filter(Boolean).length <= uses.length / 10
@@ -168,7 +223,10 @@ export function suggestionsIn(
   const { suggested: staged, isStage } = withNextStage(found.suggested, session, onFace, catalog)
   const first: Suggested = isStage ? { suggested: staged, from: { ...found.from, distance: 'discipline' } } : found
   const { disciplineId } = all
-  if (disciplineId === undefined || first.suggested.disciplineId !== undefined) return first
+  const discipline = findById(catalog.disciplines, disciplineId ?? '')
+  const others = targetsOf(session, group)
+  const isOfAll = !discipline || goingWith(others, catalog)(discipline).length === others.length
+  if (disciplineId === undefined || (first.suggested.disciplineId !== undefined && isOfAll)) return first
   // as if the discipline that does not fit was never said
   const { from, suggested } = read({ ...group, leftOpen: [...(group.leftOpen ?? []), 'disciplineId'] })
   const { faceId, ...rest } = suggested

@@ -54,6 +54,7 @@ import { type FitSection, type Place, useFits } from './fits.ts'
 import { focusTitle } from './focus-title.ts'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useScoring } from './scoring.ts'
+import { useSaidByTargets } from './session-discipline.ts'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
 import { useDistanceText, useNoSingleText, useSessionDistance, useStages } from './stages.ts'
@@ -178,7 +179,7 @@ export function FacePicker({
 function DisciplinePicker({
   place,
   ...props
-}: PickerProps & Pick<CatalogPickerProps, 'empty' | 'clears'>): ReactElement {
+}: PickerProps & Pick<CatalogPickerProps, 'empty' | 'top' | 'clears'>): ReactElement {
   const t = useText()
   const { file } = useBook()
   const favourites = useFavourites('discipline')
@@ -661,7 +662,9 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
   const t = useText()
   const { offer, endOffer, pick } = useDisciplinePick(props)
   const differs = !group && disciplinesIn(session).length > 1
-  const mark = from.disciplineId && t(`setup.from.${from.disciplineId}`)
+  const mark = differs ? undefined : from.disciplineId && t(`setup.from.${from.disciplineId}`)
+  // an earlier session says nothing where the targets do
+  const byTargets = useSaidByTargets(session)
   return (
     <>
       <DisciplinePicker
@@ -672,6 +675,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
         empty={differs ? t('session.disciplines') : undefined}
         clears={!group && disciplinesIn(session).length > 0}
         onChange={pick}
+        {...(!group && byTargets)}
       />
       {/* the whole width where the picker stands beside something */}
       <Box aria-live="polite" style={{ gridColumn: '1 / -1' }}>

@@ -1330,4 +1330,10 @@ export const cs: Texts = {
   'session.distanceChanged': 'Vzdálenost se změnila. Terče s vlastní vzdáleností si ji ponechají.',
   'undo.distance': 'Vrátit vzdálenost',
   'stat.noSingle': 'Bez úhlů: tento terč nemá jednotnou vzdálenost.',
+  'setup.goWithAll': 'Patří ke všem terčům: {n}',
+  'setup.goWithBut': 'Patří ke všem terčům kromě {names}: {n}',
+  'setup.goWithMost': 'Patří k většině terčů: {n}',
+  'setup.notWith': 'Ne k: {names}',
+  'setup.from.targets': 'Patří ke všem terčům, zatím nepotvrzeno',
+  'setup.from.targetsBut': 'Patří ke všem terčům kromě: {names}, zatím nepotvrzeno',
 }

@@ -1,38 +1,7 @@
 /** The distance of a session, that of a target of its own, and a discipline that is shot at several. */
-import { writeFileSync } from 'node:fs'
-import { AxeBuilder } from '@axe-core/playwright'
-import { expect, type Page, type TestInfo, test } from '@playwright/test'
-import { closeSetup, openFile, openSetup, openValues, readQuestion, start } from './app.ts'
-
-const shots = Array.from({ length: 5 }, (_, i) => ({ x: i / 100, y: 0 }))
-const group = (n: number, distance: number | undefined, own: object = {}) => ({
-  id: `g${n}`,
-  name: `Group ${n}`,
-  aim: { x: 0, y: 0 },
-  shots,
-  ...(distance !== undefined && { distance }),
-  ...own,
-})
-
-/** Opens a file with one session, which is on the screen then. */
-async function openSession(page: Page, info: TestInfo, groups: object[], own: object = {}) {
-  const session = { id: 's', date: '2026-12-26', name: 'Range day', ...own, groups }
-  const path = info.outputPath('one.shotbook.json')
-  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions: [session] }))
-  await start(page)
-  await openFile(page, path)
-  await page.goto('./#/sessions/s')
-  await expect(page.getByRole('heading', { name: 'Range day', level: 1 })).toBeVisible()
-}
-
-async function expectAxe(page: Page): Promise<void> {
-  // the sheet slides in for 250 ms
-  await page.waitForTimeout(400)
-  const scan = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze()
-  expect(scan.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
-}
+import { expect, type Page, test } from '@playwright/test'
+import { closeSetup, openSetup, openValues, readQuestion } from './app.ts'
+import { expectAxe, group, openSession } from './one-session.ts'
 
 const distance = (page: Page) => page.getByRole('button', { name: /^Distance / })
 const goToGroup = (page: Page, n: number) => page.goto(`./#/sessions/s/groups/g${n}`)
