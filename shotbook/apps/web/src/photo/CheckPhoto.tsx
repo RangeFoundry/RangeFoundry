@@ -253,23 +253,16 @@ function CountText({ p, group, unsure }: Pick<CheckPhotoProps, 'p' | 'group'> & 
   )
 }
 
-/** The other choice for a shot without a mark: it missed the paper, and the way to take that back. The scale comes first, as without it nothing scores. */
-function Miss({ p, group }: Pick<CheckPhotoProps, 'p' | 'group'>): ReactElement {
+/** The other choice for a shot without a mark: it missed the paper; once none is left without, the way to take that back. The scale comes first, as without it nothing scores. */
+function Miss({ p, group }: Pick<CheckPhotoProps, 'p' | 'group'>): ReactElement | null {
   const t = useText()
   const offers = canScore(group, useScoring()) && !needsScale(p) && missingShots(p, group) > 0
+  // one of the two: a second button would push the photo down
+  if (!offers && missesOf(p, group) === 0) return null
   return (
-    <>
-      {offers && (
-        <Button variant="default" px="sm" onClick={() => p.edit({ do: 'miss', by: 1 })}>
-          {t('score.miss')}
-        </Button>
-      )}
-      {missesOf(p, group) > 0 && (
-        <Button variant="default" px="sm" onClick={() => p.edit({ do: 'miss', by: -1 })}>
-          {t('shots.missBack')}
-        </Button>
-      )}
-    </>
+    <Button variant="default" px="sm" onClick={() => p.edit({ do: 'miss', by: offers ? 1 : -1 })}>
+      {t(offers ? 'score.miss' : 'shots.missBack')}
+    </Button>
   )
 }
 
