@@ -483,6 +483,8 @@ export const fr: Texts = {
   'score.tooMany': { one: '{n} en trop', other: '{n} en trop' },
   'score.sighters':
     'Y a-t-il des coups d’essai ? Cochez-les sous « {flyer} » dans la liste des coups : ils ne comptent plus.',
+  'score.best': 'Les {n} meilleurs coups comptent.',
+  'score.bestLater': 'C’est la somme de tous les coups. Avec {all} coups, les {n} meilleurs comptent.',
   'score.alsoOwn': 'La partie précision compte aussi comme discipline à part.',
   'stat.orConfirm': 'Vous pouvez aussi confirmer la suggestion.',
   'stat.noDistance': 'Pas d’angles : la distance n’est pas encore définie. Indiquez-la en haut.',

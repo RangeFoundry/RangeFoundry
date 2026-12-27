@@ -55,6 +55,25 @@ it('says in words which stage lacks shots, and which has too many and how to lea
   )
 })
 
+it('says that the best shots count, and before the match is complete that the sum is that of all', () => {
+  const best = { best: 10, programme: 13 }
+  expect(shown([match([stage('', 13)], { ...best, score: rings(99), max: 100 })])).toBe(
+    'Match d | 99 of 100 | 13 of 13 shots | The best 10 shots count.',
+  )
+  const part = stage('', 8, { programme: 13, state: 'incomplete' })
+  expect(shown([match([part], { ...best, max: undefined, state: 'incomplete' })])).toBe(
+    'Match d | 72 | 8 of 13 shots: 5 missing | This is the sum of all shots. With 13 shots, the best 10 count.',
+  )
+})
+
+it('tells two matches of one discipline apart by their target', () => {
+  const [metres, yards] = ['m', 'y'].map((faceId) => match([stage('', 20, { faceId })], { programme: 20, max: 200 }))
+  if (!metres || !yards) throw new Error('two')
+  expect(shown([metres, yards])).toBe(
+    'Match d · Face m | 180 of 200 | 20 of 20 shots | Match d · Face y | 180 of 200 | 20 of 20 shots',
+  )
+})
+
 it('shows groups without a discipline by target face, with no state', () => {
   const open = { programme: undefined, state: undefined }
   const faces = [stage('', 5, { ...open, max: 50 }), stage('', 5, { ...open, max: 50, faceId: 'g' })]

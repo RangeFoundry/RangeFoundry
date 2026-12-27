@@ -516,6 +516,8 @@ export const pl: Texts = {
   'score.tooMany': { one: 'za dużo o {n}', few: 'za dużo o {n}', many: 'za dużo o {n}', other: 'za dużo o {n}' },
   'score.sighters':
     'Są wśród nich strzały próbne? Zaznacz je w kolumnie „{flyer}” na liście strzałów: przestaną się liczyć.',
+  'score.best': 'Liczy się {n} najlepszych strzałów.',
+  'score.bestLater': 'To suma wszystkich strzałów. Przy {all} strzałach liczy się {n} najlepszych.',
   'score.alsoOwn': 'Część precyzyjna liczy się też jako osobna konkurencja.',
   'stat.orConfirm': 'Możesz też potwierdzić propozycję.',
   'stat.noDistance': 'Brak kątów: odległość nie jest jeszcze ustalona. Podaj ją u góry.',

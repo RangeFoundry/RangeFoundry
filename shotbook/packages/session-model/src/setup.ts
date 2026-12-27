@@ -227,10 +227,11 @@ export const disciplinesIn = ({ groups }: Session): string[] => [
   ...new Set(groups.flatMap((g) => g.disciplineId ?? [])),
 ]
 
-/** `session` with its discipline set, or cleared where it is undefined, on it and on all its groups. Changed at the group `at` of a session of several, it stays apart from the others: only those with the discipline of that group, or none, take it. */
+/** `session` with its discipline set, or cleared where it is undefined, on it and on all its groups. Changed at the group `at` of a session of several, it stays apart from the others: only those with the discipline of that group take it. */
 export function withDiscipline(session: Session, disciplineId: string | undefined, at?: string): Session {
   const was = disciplinesIn(session).length > 1 ? session.groups.find((g) => g.id === at) : undefined
-  const takes = (g: Group) => !was || g.disciplineId === undefined || g.disciplineId === was.disciplineId
+  const takes = (g: Group) =>
+    !was || g.id === at || (g.disciplineId !== undefined && g.disciplineId === was.disciplineId)
   return {
     ...withSetup(session, { disciplineId }),
     groups: session.groups.map((g) => (takes(g) ? withGroupSetup(g, { disciplineId }) : g)),
@@ -243,9 +244,9 @@ export function withSetupAt(session: Session, id: string, values: SetupChange): 
   return { ...next, groups: next.groups.map((g) => (g.id === id ? withGroupSetup(g, values) : g)) }
 }
 
-/** The discipline a new group of `session` takes over: none that is no longer offered, as `disciplines` say. */
+/** The discipline a new group of `session` takes over, first the one its groups share, as the page shows that: none that is no longer offered, as `disciplines` say. */
 export function nextDiscipline(session: Session, disciplines: readonly SuggestedDiscipline[] = []): string | undefined {
-  const id = session.disciplineId ?? disciplineOf(session)
+  const id = disciplineOf(session) ?? session.disciplineId
   return disciplines.some((d) => d.id === id && d.hidden) ? undefined : id
 }
 
