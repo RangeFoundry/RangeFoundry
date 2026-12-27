@@ -6,6 +6,7 @@ import {
   countsTenths,
   faceOpen,
   type GroupScoreResult,
+  groupTotal,
   scoreOf,
   shotScores,
   statsOf,
@@ -32,7 +33,8 @@ export function useGroupResult() {
       scores: score && !('issue' in score) ? score.score.shots : undefined,
       tally: tallyText(
         lacksFace ? [] : shotScores({ groups: [group] }, scoring),
-        countsTenths(group, scoring),
+        // as the total: a face without tenths counts whole rings in every discipline
+        groupTotal(group, scoring)?.countsTenths ?? false,
         display,
       ),
       open: [

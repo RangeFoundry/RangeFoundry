@@ -89,7 +89,7 @@ interface Stage {
 }
 
 /** The distance that holds for `group`: its own, or that of `session`. */
-const distanceFor = (group: Group, session: Session) => group.distance ?? distanceOf(session)
+export const distanceFor = (group: Group, session: Session): Group['distance'] => group.distance ?? distanceOf(session)
 
 const findFace = (id: string, faces: readonly ScoredFace[]) => faces.find((f) => f.id === id)
 

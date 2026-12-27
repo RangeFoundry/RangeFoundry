@@ -3,7 +3,7 @@ import type { Point } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import type { PastResult } from './progress.ts'
 import { type ScoringRecords, statsOf } from './scoring.ts'
-import { faceOn, stageDistances } from './session-results.ts'
+import { distanceFor, faceOn, stageDistances } from './session-results.ts'
 import { clearAxes } from './sight.ts'
 import { type GroupStats, groupStats } from './stats.ts'
 
@@ -13,7 +13,7 @@ export interface FaceShots {
   shots: Point[]
   /** Those of all shots as one group, aimed at the middle. */
   stats: GroupStats
-  /** How far their centre lies from the middle, m: 0 on an axis where that may be chance. None where the discipline is shot at several distances on this face: in mm they are no common measure. */
+  /** How far their centre lies from the middle, m: 0 on an axis where that may be chance. None where the shots come from several distances, by the discipline or by what the groups say: in mm they are no common measure. */
   offset?: Point
 }
 
@@ -31,15 +31,20 @@ export function shotsByFace(results: readonly PastResult[], r: ScoringRecords): 
     return groups.flatMap((group) => {
       const { faceId: own = '' } = group
       const faceId = (discipline && faceOn(own, discipline, faces)) ?? own
-      const isMixed = programme !== undefined && stageDistances(programme, faces, faceId).length > 1
+      const stages = programme ? stageDistances(programme, faces, faceId) : []
+      const isMixed = stages.length > 1
+      const distance = distanceFor(group, session) ?? stages[0]
       const shots = statsOf(group, r).shape?.shots ?? []
-      return shots.map((at) => ({ at, session, faceId, isMixed }))
+      return shots.map((at) => ({ at, session, faceId, isMixed, distance }))
     })
   })
   return [...Map.groupBy(all, (s) => s.faceId)].map(([faceId, of]) => {
     const shots = of.map((s) => s.at)
     const stats = groupStats({ id: faceId, name: '', aim: middle, shots })
-    if (of.some((s) => s.isMixed)) return { faceId, shots, stats }
+    const distances = of.flatMap((s) => s.distance ?? [])
+    const far = Math.max(...distances)
+    // within a tenth they are one distance, as 25 yd and 25 m
+    if (of.some((s) => s.isMixed) || far - Math.min(...distances) > far / 10) return { faceId, shots, stats }
     // by session: the sight, the light and the position are the same for all shots of a day, so they are no test of their own
     const days = [...Map.groupBy(of, (s) => s.session).values()].map((day) => {
       const points = day.map((s) => s.at)

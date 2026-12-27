@@ -24,13 +24,14 @@ const on = (faceId: string, right: readonly number[], over: Partial<Group> = {})
 const day = (n: number, groups: Group[]): Session => ({ id: `s${n}`, date: `2026-12-0${n}`, groups })
 const resultsOf = (sessions: Session[]) =>
   [...resultsByDiscipline({ format: 'shotbook', version: 6, sessions }, records).values()].flat()
-/** The offset of the centre of sessions of 20 shots, or as many as `counts` says, each session at one of `days`, mm right of the middle. */
-const offsetOf = (days: number[], counts: number[] = []) => {
+/** The offset of the centre of sessions of 20 shots, or as many as `counts` says, each session at one of `days`, mm right of the middle, and at 25 m or that of `metres`. */
+const offsetOf = (days: number[], counts: number[] = [], metres: number[] = []) => {
   const sessions = days.map((x, i) =>
     day(i + 1, [
       on(
         precision,
         Array.from({ length: counts[i] ?? 20 }, () => x),
+        { distance: mm((metres[i] ?? 25) * 1000) },
       ),
     ]),
   )
@@ -66,6 +67,9 @@ it('names no centre where one face is shot at several distances', () => {
   const [of] = shotsByFace(resultsOf(sessions), records)
   expect(of?.shots).toHaveLength(12)
   expect(of?.offset).toBeUndefined()
+  // a programme at 25 m, two days of it recorded at 50 m; 25 yd are 25 m
+  expect(offsetOf([30, 28, 32, 29], [], [25, 50, 25, 50])).toBeUndefined()
+  expect(offsetOf([30, 28, 32, 29], [], [25, 22.86, 25, 22.86])?.x).toBeCloseTo(0.02975)
 })
 
 it('lists the scores highest first, a miss as 0, and of a complete match only the best that count', () => {
