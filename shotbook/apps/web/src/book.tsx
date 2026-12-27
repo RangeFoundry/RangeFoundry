@@ -19,6 +19,7 @@ import {
   findSession,
   isEmptyFile,
   newId,
+  type OwnDiscipline,
   type Session,
   type ShotbookFile,
   withSession,
@@ -183,7 +184,10 @@ function useWorking(held: boolean) {
 }
 
 /** What joins a file that was read with the one here; it is in the part that has read it. */
-function joining(): Pick<Awaited<ReturnType<typeof loadFileReader>>, 'withOwn' | 'withFreeIds'> {
+function joining(): Pick<
+  Awaited<ReturnType<typeof loadFileReader>>,
+  'sessionsIn' | 'withOwn' | 'withFreeFaceIds' | 'withFreeIds'
+> {
   const part = fileReader()
   if (!part) throw new Error('No file has been read.')
   return part
@@ -204,9 +208,18 @@ function withOwnOf(stored: ShotbookFile, made: ShotbookFile): { file: ShotbookFi
 
 /** `file` with `opened`, the only session of `next`, and its faces, weapons and disciplines: in place of the one with its id, or beside it as a `copy`. */
 function withOpened(file: ShotbookFile, next: ShotbookFile, opened: Session, how: 'replace' | { copy: string }) {
-  const theirs = joining().withFreeIds(next, file, newId)
+  // one shot only in the session that goes needs no second id for what the opened session makes of it
+  const isKept = ({ id, retired }: OwnDiscipline) =>
+    how !== 'replace' ||
+    retired ||
+    !next.disciplines?.some((d) => d.id === id) ||
+    joining()
+      .sessionsIn(file, id)
+      .some((s) => s.id !== opened.id)
+  const here = file.disciplines ? { ...file, disciplines: file.disciplines.filter(isKept) } : file
+  const theirs = joining().withFreeIds(next, here, newId)
   const [added = opened] = theirs.sessions
-  const joined = joining().withOwn(file, theirs)
+  const joined = joining().withOwn(here, theirs)
   return how === 'replace' ? withSession(joined, opened.id, () => added) : withAdded(joined, added, newId(), how.copy)
 }
 
@@ -453,9 +466,9 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     if (loadError !== undefined) void readStored()
   }
 
-  /** The own faces, weapons and disciplines of `here` stay beside those of `next`; so does that one was edited or deleted, or an older file would offer it again. */
+  /** The own faces, weapons and disciplines of `here` stay beside those of `next`; so does that one was edited or deleted, or an older file would offer it again. A discipline both have is that of `next`, as a weapon is: no session is left that needs the one here. */
   const startFrom = (next: ShotbookFile, from?: SavedAs, here?: ShotbookFile) => {
-    setFile(here ? joining().withOwn(joining().withFreeIds(next, here, newId), here) : next)
+    setFile(here ? joining().withOwn(joining().withFreeFaceIds(next, here, newId), here) : next)
     setInFile(next)
     setOpened(from)
     list.current = { opened: from }

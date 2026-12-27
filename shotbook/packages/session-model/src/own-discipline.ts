@@ -12,13 +12,22 @@ export const ownDisciplines = ({ disciplines = [] }: Disciplines): OwnDiscipline
 export const alsoScored = (disciplines: readonly OwnDiscipline[]): string[] =>
   disciplines.flatMap((d) => d.stages.flatMap((s) => s.alsoScoredAs ?? []))
 
+/** Those of `disciplines` with one of `ids`, with those they count for as well, and so on. */
+export function withAlsoScored(
+  disciplines: readonly OwnDiscipline[],
+  ids: Iterable<string | undefined>,
+): OwnDiscipline[] {
+  const all = new Set(ids)
+  // this goes through what it adds, too
+  for (const id of all) for (const also of alsoScored(disciplines.filter((d) => d.id === id))) all.add(also)
+  return disciplines.filter((d) => all.has(d.id))
+}
+
 /** The disciplines of `file` to keep: all but the deleted ones that no session has and that no other counts for. */
 export function keptDisciplines({
   sessions,
   disciplines = [],
 }: Pick<ShotbookFile, 'sessions' | 'disciplines'>): OwnDiscipline[] {
-  const used = new Set(sessions.flatMap((s) => [s.disciplineId, ...disciplinesIn(s)]))
-  const kept = disciplines.filter((d) => !d.retired || used.has(d.id))
-  const also = new Set(alsoScored(kept))
-  return disciplines.filter((d) => kept.includes(d) || also.has(d.id))
+  const used = sessions.flatMap((s) => [s.disciplineId, ...disciplinesIn(s)])
+  return withAlsoScored(disciplines, [...used, ...ownDisciplines({ disciplines }).map((d) => d.id)])
 }

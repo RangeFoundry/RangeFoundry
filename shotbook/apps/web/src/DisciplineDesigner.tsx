@@ -27,6 +27,7 @@ import {
   errorsOf,
   type StageDraft,
   shotsIn,
+  unnamed,
 } from './discipline-draft.ts'
 import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
@@ -61,20 +62,20 @@ function Checked({ error, children }: { error: string | undefined; children: Rea
 
 function StageFields(props: {
   stage: StageDraft
-  /** Its place, from 1. */
-  n: number
+  /** What it is called without a name. */
+  unnamed: string
   isOnly: boolean
   errorOf: ErrorOf
   onChange: (part: Partial<StageDraft>) => void
 }): ReactElement {
-  const { stage, n, isOnly, errorOf, onChange } = props
+  const { stage, isOnly, errorOf, onChange } = props
   const t = useText()
   return (
     <Stack gap="sm">
       {!isOnly && (
         <TextInput
           label={t('session.name')}
-          placeholder={t('discipline.stageN', { n })}
+          placeholder={props.unnamed}
           value={stage.name}
           maxLength={maxNameLength}
           autoComplete="off"
@@ -122,6 +123,7 @@ function Stages(props: {
 }): ReactElement {
   const { stages, errorOf, onChange } = props
   const t = useText()
+  const { display } = useSettings()
   const list = useRef<HTMLDivElement>(null)
   const change = (stage: StageDraft, part: Partial<StageDraft>) =>
     onChange(stages.map((s) => (s === stage ? { ...s, ...part } : s)))
@@ -149,7 +151,7 @@ function Stages(props: {
   const fieldsOf = (stage: StageDraft, i: number) => (
     <StageFields
       stage={stage}
-      n={i + 1}
+      unnamed={unnamed(stages, i, { display, t })}
       isOnly={stages.length === 1}
       errorOf={errorOf}
       onChange={(part) => change(stage, part)}
@@ -208,6 +210,7 @@ function More(props: {
   const { stages, tenths, best, alsoId, alsoKey } = draft
   const t = useText()
   const [isSet] = useState(tenths || best !== '' || alsoId !== undefined)
+  const { display } = useSettings()
   const canTenths = canCountTenths(stages, faces)
   return (
     <Fold head={t('discipline.more')} open={isSet || errorOf('best') !== undefined || errorOf('also') !== undefined}>
@@ -244,7 +247,7 @@ function More(props: {
             label={t('discipline.alsoStage')}
             data={stages.map((s, i) => ({
               value: String(s.key),
-              label: s.name.trim() || t('discipline.stageN', { n: i + 1 }),
+              label: s.name.trim() || unnamed(stages, i, { display, t }),
             }))}
             value={String(alsoKey)}
             onChange={(e) => onChange({ alsoKey: Number(e.currentTarget.value) })}
@@ -297,14 +300,14 @@ export function DisciplineDesigner(props: {
   const { display } = useSettings()
   const { file, update } = useBook()
   const navigate = useNavigate()
-  const [draft, setDraft] = useState(() => draftOf(start, faces))
+  const from = { disciplines, faces, display, t }
+  const [draft, setDraft] = useState(() => draftOf(start, from))
   const [typed, setTyped] = useState(false)
   // a field left empty is no error before the user is done
   const [tried, setTried] = useState(false)
   const saved = useRef(false)
   const form = useRef<HTMLDivElement>(null)
   const { leave, stay } = useLeaving(typed, () => !saved.current)
-  const from = { disciplines, faces, display, t }
   const errors = errorsOf(draft, from)
   const isFilled = (field: string) =>
     field === 'also' || field === 'best' || draft.stages.some((s) => field === `shots${s.key}` && s.shots.trim() !== '')

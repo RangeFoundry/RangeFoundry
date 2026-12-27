@@ -77,8 +77,19 @@ export function distanceText({ value, unit }: Discipline['distance']): string {
   return feet % 3 === 0 ? `${feet / 3} yd` : `${feet} ft`
 }
 
-/** The distances a discipline is found under: one stated as "50 m/yd" under 50 m and under 50 yd. */
-export const distancesOf = ({ distance }: Discipline): string[] => {
+const isWhole = (x: number) => Math.abs(x - Math.round(x)) < 0.001
+
+/** The distance of a stage of an own discipline, `value` in mm, in yards where it is a whole number of them and not of metres. */
+export const ownDistance = (value: number): Discipline['distance'] => ({
+  value,
+  unit: !isWhole(value / 1000) && isWhole(value / 914.4) ? 'yd' : 'm',
+})
+
+/** The distances a discipline is found under: one stated as "50 m/yd" under 50 m and under 50 yd, an own one under that of each stage. */
+export const distancesOf = (d: Discipline): string[] => {
+  const { distance, targets } = d
+  if (isOwnDiscipline(d))
+    return [...new Set(targets.map((t) => distanceText(ownDistance((t.distance ?? distance).value))))]
   const text = distanceText(distance)
   return distance.unit === 'm/yd' ? [text.replace('/yd', ''), text.replace('m/', '')] : [text]
 }
@@ -115,7 +126,7 @@ export interface DisciplineChoice {
 
 /** `d` with its federation, distance and number, which tell apart those of one name; "issf 300m" finds it too. */
 export function disciplineChoice(d: Discipline, federation: string): DisciplineChoice {
-  const distance = distanceText(d.distance)
+  const distance = isOwnDiscipline(d) ? distancesOf(d).join(', ') : distanceText(d.distance)
   return {
     id: d.id,
     name: d.name,

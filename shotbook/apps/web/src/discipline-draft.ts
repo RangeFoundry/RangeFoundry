@@ -26,25 +26,37 @@ export interface DisciplineDraft {
   alsoKey: number
 }
 
+/** What the stage at `i` is called without a name: by its distance where each has another, else by its place. */
+export function unnamed(stages: readonly StageDraft[], i: number, { display, t }: Pick<From, 'display' | 't'>): string {
+  const distances = stages.map(({ distance: d }) => (d === undefined ? undefined : shown('range', display, d)))
+  const isOwn = new Set(distances).size === stages.length
+  return (isOwn && distances[i]) || t('discipline.stageN', { n: i + 1 })
+}
+
 /** `discipline` to start from, or an empty one. Of one with a choice of distance or class it takes the first. */
-export function draftOf(discipline: Discipline | undefined, faces: readonly TargetFace[]): DisciplineDraft {
+export function draftOf(
+  discipline: Discipline | undefined,
+  { faces, ...from }: Pick<From, 'faces' | 'display' | 't'>,
+): DisciplineDraft {
   if (!discipline) return { name: '', stages: [{ key: 0, name: '', shots: '' }], tenths: false, best: '', alsoKey: 0 }
   const { id, name, tenths = false, best } = discipline
   const targets = discipline.targets.filter((t) => t.choice === discipline.targets[0]?.choice)
   const also = targets.findIndex((t) => t.alsoScoredAs !== undefined)
+  const stages = targets.map((target, key) => {
+    const [distance] = stageDistances({ id, targets: [target] }, faces)
+    return {
+      key,
+      name: target.stage ?? '',
+      faceId: target.faceId,
+      distance: distance === undefined ? undefined : si<'length'>(distance),
+      shots: String(target.shots ?? ''),
+      eventId: target.eventId,
+    }
+  })
   return {
     name,
-    stages: targets.map((target, key) => {
-      const [distance] = stageDistances({ id, targets: [target] }, faces)
-      return {
-        key,
-        name: target.stage ?? '',
-        faceId: target.faceId,
-        distance: distance === undefined ? undefined : si<'length'>(distance),
-        shots: String(target.shots ?? ''),
-        eventId: target.eventId,
-      }
-    }),
+    // a name that nobody typed follows the next change of the distance or the order
+    stages: stages.map((s, i) => (s.name === unnamed(stages, i, from) ? { ...s, name: '' } : s)),
     tenths,
     best: String(best ?? ''),
     alsoId: targets[also]?.alsoScoredAs,
@@ -131,7 +143,8 @@ function distanceError({ distance }: StageDraft, { display, t }: From): string |
 }
 
 /** `draft`, in which nothing is wrong, as it is stored. */
-export function disciplineFrom(draft: DisciplineDraft, id: string, { disciplines, faces, t }: From): OwnDiscipline {
+export function disciplineFrom(draft: DisciplineDraft, id: string, from: From): OwnDiscipline {
+  const { disciplines, faces } = from
   const { stages, alsoId, alsoKey } = draft
   const [counted] = findById(disciplines, alsoId ?? '')?.targets ?? []
   const best = bestIn(draft)
@@ -147,7 +160,7 @@ export function disciplineFrom(draft: DisciplineDraft, id: string, { disciplines
       return [
         {
           // a result tells its stages apart by their names
-          ...(stages.length > 1 && { name: name.trim() || t('discipline.stageN', { n: i + 1 }) }),
+          ...(stages.length > 1 && { name: name.trim() || unnamed(stages, i, from) }),
           faceId,
           distance,
           shots,

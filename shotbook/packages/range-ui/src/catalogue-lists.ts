@@ -264,7 +264,8 @@ function disciplineFacets({ faces, federations }: Catalogue, t: Translate): Face
     {
       key: 'face',
       label: t('setup.face'),
-      values: (d) => d.targets.map((target) => target.faceId),
+      // one the user has deleted is no longer there
+      values: (d) => d.targets.map((target) => target.faceId).filter((id) => faceOf.has(id)),
       text: (id) => faceOf.get(id)?.name ?? id,
     },
   ]

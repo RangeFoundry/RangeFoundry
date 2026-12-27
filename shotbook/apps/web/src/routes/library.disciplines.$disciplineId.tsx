@@ -9,11 +9,11 @@ import {
   isOwnDiscipline,
   settles,
 } from '@rangefoundry/range-catalog'
-import { DisciplineRecord, openConditions, RecordRows, useText } from '@rangefoundry/range-ui'
+import { DisciplineRecord, openConditions, type RecordLink, RecordRows, useText } from '@rangefoundry/range-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, useState } from 'react'
 import { CatalogueLoading } from '../CatalogueState.tsx'
-import { useCartridgeRules, useCartridges, useCatalogue } from '../catalog.ts'
+import { useCartridgeRules, useCartridges, useCatalogue, useTargetFaces } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnDisciplineActions } from '../OwnDisciplineActions.tsx'
 import { useSettings } from '../settings.tsx'
@@ -76,7 +76,11 @@ function DisciplineScreen(): ReactElement {
   const { disciplineId } = Route.useParams()
   const { display } = useSettings()
   const catalogue = useCatalogue()
+  const faces = useTargetFaces() ?? []
   const record = catalogue && findById(catalogue.disciplines, disciplineId)
+  // a target the user has deleted has a name and no page
+  const link: RecordLink = (kind, to) =>
+    kind === 'faces' && !findById(catalogue?.faces ?? [], to.id) ? to.name : recordLink(kind, to)
   return (
     <RecordPage
       kind="disciplines"
@@ -91,9 +95,9 @@ function DisciplineScreen(): ReactElement {
             <DisciplineRecord
               discipline={discipline}
               federation={findById(catalogue.federations, discipline.federation)}
-              faces={catalogue.faces}
+              faces={faces}
               display={display}
-              link={recordLink}
+              link={link}
               disciplines={catalogue.disciplines}
             />
             {isOwnDiscipline(discipline) ? (

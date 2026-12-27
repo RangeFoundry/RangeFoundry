@@ -62,18 +62,18 @@ describe('a file with a discipline of the user', () => {
 })
 
 describe('one session on another device', () => {
-  it('brings its discipline, the one a stage counts for too, and the faces of both, and nothing else', () => {
+  it('brings its discipline, those it counts for too to the last of them, and their faces, and nothing else', () => {
     const [stage] = discipline('club').stages
     const kombi = discipline('kombi', { stages: [{ ...stage, alsoScoredAs: 'club' }] })
-    const club = discipline('club', { stages: [{ ...stage, faceId: 'other' }] })
+    const club = discipline('club', { stages: [{ ...stage, faceId: 'other', alsoScoredAs: 'last' }] })
     const all = {
       ...file,
       sessions: [shotIn('kombi')],
       faces: [face('own'), face('other'), face('unused')],
-      disciplines: [club, kombi, discipline('unused')],
+      disciplines: [club, kombi, discipline('unused'), discipline('last')],
     }
     const one = sent(oneSession(shotIn('kombi'), all))
-    expect(one.disciplines).toEqual([club, kombi])
+    expect(one.disciplines).toEqual([club, kombi, discipline('last')])
     expect(one.faces).toEqual([face('own'), face('other')])
   })
 })

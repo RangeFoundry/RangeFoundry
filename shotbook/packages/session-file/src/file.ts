@@ -4,7 +4,7 @@ import { ShotbookFileError } from './error.ts'
 import { isRecord, migrate } from './migrate.ts'
 
 // a file that was read is joined with what is here: until then no screen needs these
-export { withFreeIds, withOwn } from '@rangefoundry/session-model'
+export { sessionsIn, withFreeFaceIds, withFreeIds, withOwn } from '@rangefoundry/session-model'
 
 /** Something a file of an earlier app holds and this app does not keep; `shotVelocities`: which shot had which velocity. */
 export type Loss = 'shotVelocities'

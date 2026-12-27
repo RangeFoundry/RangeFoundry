@@ -1,11 +1,9 @@
 /** A discipline of the user's own as a record like those of the catalogue: all screens read it as one of them. */
-import { type Discipline, ownFederation } from '@rangefoundry/range-catalog'
+import { type Discipline, ownDistance, ownFederation } from '@rangefoundry/range-catalog'
 import { currentFaceId, facesSince, type OwnDiscipline, type OwnFace } from '@rangefoundry/session-model'
 
 /** `m` in mm, without the noise of the factor. */
 const length = (m: number) => ({ value: Number((m * 1000).toFixed(6)) })
-
-const isWhole = (x: number) => Math.abs(x - Math.round(x)) < 0.001
 
 /**
  * `own` as a record. A stage on a face the user has edited since is shot on the new one; shots on the one before stay
@@ -27,13 +25,11 @@ export function ownDisciplineRecord(own: OwnDiscipline, faces: OwnFace[] = []): 
       f.id !== faceId && facesSince({ faces }, f.id).at(-1) === faceId ? { faceId: f.id, now: faceId } : [],
     ),
   )
-  const first = stages[0]?.distance ?? 0
-  const inYards = !isWhole(first) && isWhole(first / 0.9144)
   return {
     id,
     name,
     federation: ownFederation,
-    distance: { ...length(first), unit: inYards ? 'yd' : 'm' },
+    distance: ownDistance(length(stages[0]?.distance ?? 0).value),
     ...(tenths && { tenths }),
     ...(best !== undefined && { best }),
     targets,

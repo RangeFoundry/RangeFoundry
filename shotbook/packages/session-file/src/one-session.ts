@@ -1,11 +1,11 @@
 /** One session as a file of its own, and that file opened where other sessions are. */
 import {
-  alsoScored,
   emptyShotbookFile,
   facesSince,
   type Session,
   type ShotbookFile,
   sessionName,
+  withAlsoScored,
 } from '@rangefoundry/session-model'
 import { isRecord } from './migrate.ts'
 
@@ -15,9 +15,8 @@ export function oneSession(
   { faces = [], weapons = [], disciplines = [] }: Pick<ShotbookFile, 'faces' | 'weapons' | 'disciplines'> = {},
 ): ShotbookFile {
   const used = new Set([session.weaponId, ...session.groups.flatMap((g) => [g.faceId, g.suggestedFaceId, g.weaponId])])
-  const set = new Set([session.disciplineId, ...session.groups.map((g) => g.disciplineId)])
-  const also = new Set(alsoScored(disciplines.filter((d) => set.has(d.id))))
-  const shot = disciplines.filter((d) => set.has(d.id) || also.has(d.id)).map(({ retired: _, ...d }) => d)
+  const set = [session.disciplineId, ...session.groups.map((g) => g.disciplineId)]
+  const shot = withAlsoScored(disciplines, set).map(({ retired: _, ...d }) => d)
   const last = (id: string) => facesSince({ faces }, id).at(-1)
   const ofShot = shot.flatMap((d) => d.stages.map((s) => s.faceId))
   const current = new Set(ofShot.map(last))

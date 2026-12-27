@@ -1,4 +1,4 @@
-import { loadDisciplines, loadTargetFaces, ownTargetFace } from '@rangefoundry/range-catalog'
+import { disciplineChoice, loadDisciplines, loadTargetFaces, ownTargetFace } from '@rangefoundry/range-catalog'
 import {
   emptyShotbookFile,
   type Group,
@@ -40,6 +40,7 @@ const club: OwnDiscipline = {
     { name: 'Other', faceId: 'b', distance: m(25), shots: 2 },
   ],
 }
+const units = { units: { range: { fromSi: (x: number) => x, toSi: (x: number) => x, symbol: 'm' } }, language: 'en' }
 let n = 0
 /** Tens and shots in the outer ring. */
 const on = (faceId: string, distance: number, tens: number, outer: number): Group => ({
@@ -115,8 +116,25 @@ describe('the result in a discipline of the user', () => {
   })
 })
 
+const stage = (key: number, at: number) => ({ key, name: '', faceId: 'issf-50m-rifle', distance: m(at), shots: '20' })
+
+describe('a discipline of several distances', () => {
+  const from = { disciplines: [], faces: catalogueFaces, display: units as never, t: english }
+  const made = (...at: number[]) => {
+    const draft = { name: 'Club', stages: at.map((x, i) => stage(i, x)), tenths: false, best: '', alsoKey: 0 }
+    return ownDisciplineRecord(disciplineFrom(draft, 'club', from))
+  }
+
+  it('is listed with each, and has stages called by them where no two are the same', () => {
+    expect(disciplineChoice(made(25, 50), 'Own').detail).toBe('Own · 25 m, 50 m')
+    expect(made(25, 50).targets.map((s) => s.stage)).toEqual(['25 m', '50 m'])
+    expect(made(25, 25).targets.map((s) => s.stage)).toEqual(['Stage 1', 'Stage 2'])
+    // so a changed distance does not leave the name of the old one
+    expect(draftOf(made(25, 50), from).stages.map((s) => s.name)).toEqual(['', ''])
+  })
+})
+
 describe('a copy of a discipline of the catalogue', () => {
-  const units = { units: { range: { fromSi: (x: number) => x, toSi: (x: number) => x, symbol: 'm' } }, language: 'en' }
   const from = {
     disciplines: catalogueDisciplines,
     faces: catalogueFaces,
@@ -127,7 +145,7 @@ describe('a copy of a discipline of the catalogue', () => {
   it.each(['dsb-25m-grosskaliber-38', 'issf-10m-air-rifle', 'bds-1101'])('scores as %s does', (id) => {
     const original = catalogueDisciplines.find((d) => d.id === id)
     if (!original) throw new Error('fixture')
-    const draft = draftOf(original, catalogueFaces)
+    const draft = draftOf(original, from)
     expect(Object.values(errorsOf(draft, from)).filter(Boolean)).toEqual([])
     const copy = ownDisciplineRecord(disciplineFrom(draft, 'copy', from))
     const groups = original.targets.map(
@@ -154,7 +172,7 @@ describe('a copy of a discipline of the catalogue', () => {
   it('says why a stage cannot count for another discipline too', () => {
     const kombi = draftOf(
       catalogueDisciplines.find((d) => d.id === 'bds-1101'),
-      catalogueFaces,
+      from,
     )
     const why = (part: object, alsoId = 'bds-1001') => {
       const stages = kombi.stages.map((s) => (s.key === kombi.alsoKey ? { ...s, ...part } : s))
