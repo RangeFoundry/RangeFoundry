@@ -500,10 +500,13 @@ function LiveNotes(props: {
   )
 }
 
-/** Gives what the button of a value needs besides the value: its id, and where a suggestion comes from. */
-function useOfValue(from: Suggested['from']) {
+/** Gives what the button of a value needs besides the value: its id, and where its suggestion comes from, if it has one. */
+function useOfValue({ suggested, from }: Suggested) {
   const t = useText()
-  return (key: SetupKey) => ({ id: `setup-${key}`, mark: from[key] && t(`setup.from.${from[key]}`) })
+  return (key: SetupKey) => ({
+    id: `setup-${key}`,
+    mark: suggested[key] !== undefined && from[key] ? t(`setup.from.${from[key]}`) : undefined,
+  })
 }
 
 /** The offer of the discipline just picked, until it is answered. */
@@ -619,14 +622,14 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
 }
 
 export function SetupBar(props: SetupBarProps): ReactElement {
-  const { session, group, suggested, from, change, asksFace = true, column = false } = props
+  const { session, group, suggested, change, asksFace = true, column = false } = props
   const t = useText()
   const bar = useRef<HTMLDivElement>(null)
   const now: Setup = group ?? session
   const place = { session, group }
   const { offer, endOffer, pick } = useDisciplinePick(props)
   const set = (values: SetupChange) => change((s) => setAt(s, group, values))
-  const ofValue = useOfValue(from)
+  const ofValue = useOfValue(props)
   /** For a button that goes with what it sets. */
   const setFromBar = (values: SetupChange) => {
     bar.current?.focus({ preventScroll: true })
