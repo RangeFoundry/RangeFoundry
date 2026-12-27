@@ -7,6 +7,7 @@ import type { TextKey } from '@rangefoundry/shotbook-texts'
 import { lazy, type ReactElement, Suspense, useEffect, useState } from 'react'
 import { useBook } from './book.tsx'
 import { download } from './file-io.ts'
+import { forgetFile } from './last-file.ts'
 import { sayNotDeleted, useNotDeleted } from './photo-failure.ts'
 import { type SaveStatusKind, saveStatusOf, savingAfter } from './save-status.ts'
 import { Confirm, Icon, Question, useAskedReload } from './ui.tsx'
@@ -221,7 +222,10 @@ function LoadProblems({ problems, onReload }: { problems: readonly string[]; onR
         }
         action={t('stored.startFresh')}
         disabled={saving}
-        onConfirm={startFresh}
+        onConfirm={() => {
+          forgetFile()
+          startFresh()
+        }}
         onClose={() => setConfirm(false)}
       />
     </Alert>

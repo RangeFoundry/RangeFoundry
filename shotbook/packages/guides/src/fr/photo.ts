@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Prenez une cible neuve et posez le papier bien à plat.',
-      note: 'Shotbook peut prendre du papier déchiré, du ruban adhésif ou des traits de stylo pour des impacts.',
+      note: 'Posez-la sur une surface unie et mate, pas sur une autre cible. Shotbook peut prendre du papier déchiré, du ruban adhésif ou des traits de stylo pour des impacts.',
     },
     {
       text: 'Prenez la photo bien de face, sous une lumière uniforme.',

@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Nimm eine frische Scheibe und leg das Papier flach hin.',
-      note: 'Risse, Klebeband und Stiftstriche kann Shotbook für Löcher halten.',
+      note: 'Am besten auf eine einfarbige, matte Unterlage, nicht auf eine andere Scheibe. Risse, Klebeband und Stiftstriche kann Shotbook für Löcher halten.',
     },
     {
       text: 'Fotografiere gerade von vorn, bei gleichmäßigem Licht.',

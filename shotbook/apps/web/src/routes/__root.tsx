@@ -103,7 +103,7 @@ function UpdateNotice(): ReactElement | null {
   }, [])
   if (!updated) return null
   return (
-    <Paper withBorder p="xs" pl="sm" mb="md" role="status">
+    <Paper className="update-notice" withBorder p="xs" pl="sm" mb="md" role="status">
       <Group justify="space-between" wrap="nowrap" gap="xs">
         <Text size="sm">{t('app.updated')}</Text>
         <Button variant="subtle" onClick={() => setUpdated(false)}>
