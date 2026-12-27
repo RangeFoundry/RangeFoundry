@@ -170,7 +170,7 @@ function useShotTable(): (of: OfGroup) => ShotTable {
     const columns = [4, 3, 2].find((n) => n <= most && fits(n)) ?? 1
     const rows = shots.map(({ n, words, counted, tenths, x, y }): ReactNode[] => [
       <Fragment key="n">
-        <b>{n}</b> <small>{words}</small>
+        {n} <small>{words}</small>
       </Fragment>,
       ...(scores
         ? [
