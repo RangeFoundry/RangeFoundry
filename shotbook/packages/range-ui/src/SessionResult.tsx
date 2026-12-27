@@ -2,7 +2,7 @@ import { Box, Flex, Paper, Stack, Text } from '@mantine/core'
 import type { DisciplineResult, SessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
-import { colon, type Display, ofProgramme, outOf, scoreTexts } from './format.ts'
+import { colon, type Display, ofProgramme, outOf, resultName, scoreTexts } from './format.ts'
 import { useText } from './text.ts'
 
 /** "25 of 40 shots: 15 missing (Duell)", with the stages that lack them or have too many where there are several. */
@@ -93,10 +93,10 @@ export function SessionResult({ of, ...names }: NameProps & { of: SessionResults
   const t = useText()
   const { results, scored, groups } = of
   if (results.length === 0) return null
-  const nameOf = ({ disciplineId: id, stages: [stage] }: DisciplineResult) => {
+  const nameOf = (result: DisciplineResult) => {
+    const { disciplineId: id } = result
     if (id === undefined) return t(results.length > 1 ? 'session.noDiscipline' : 'stat.score')
-    const isChoice = stage && results.filter((r) => r.disciplineId === id).length > 1
-    return [names.disciplineName(id), isChoice && names.faceName(stage.faceId)].filter(Boolean).join(' · ')
+    return resultName(names.disciplineName(id), result, results, names.faceName)
   }
   return (
     <Paper withBorder px="xs" py={{ base: 'xs', md: 4 }} component="section" aria-label={t('stat.score')}>

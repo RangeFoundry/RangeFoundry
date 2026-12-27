@@ -6,7 +6,13 @@ import {
   type Quantity,
   type UnitSystem,
 } from '@rangefoundry/locale-format'
-import { isMeasured, type RingScore, type Score, type StageResult } from '@rangefoundry/session-stats'
+import {
+  type DisciplineResult,
+  isMeasured,
+  type RingScore,
+  type Score,
+  type StageResult,
+} from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { parseNumber } from '@rangefoundry/units'
 
@@ -112,6 +118,17 @@ export function outOf({ score, max }: Counted, d: Display, t: Translate): string
 /** "15 of 40 shots", where the programme says how many. */
 export const ofProgramme = ({ shots, programme }: Counted, t: Translate): string | undefined =>
   programme === undefined ? undefined : t('score.shotsOf', { n: shots, all: programme })
+
+/** `name`, the discipline of `result`, with its target face where `results` has several of that discipline: one for each choice of target. */
+export function resultName(
+  name: string,
+  { disciplineId, stages: [stage] }: DisciplineResult,
+  results: readonly DisciplineResult[],
+  faceName: ((id: string) => string | undefined) | undefined,
+): string {
+  const isChoice = stage && results.filter((r) => r.disciplineId === disciplineId).length > 1
+  return [name, isChoice && faceName?.(stage.faceId)].filter(Boolean).join(' · ')
+}
 
 /** Whether a shot is an inner ten: the best ring of some faces is a 5. */
 export const isX = ({ value, innerTen }: RingScore): boolean => innerTen && value === 10
