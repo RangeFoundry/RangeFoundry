@@ -17,7 +17,7 @@ import {
   useText,
   VelocityStats,
 } from '@rangefoundry/range-ui'
-import { type Group, type Reading, type Session, shotFaceId } from '@rangefoundry/session-model'
+import { type Group, type Reading, type Session, shotFaceId, shotsFired } from '@rangefoundry/session-model'
 import { bullOf, readsLow } from '@rangefoundry/session-stats'
 import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from 'react'
 import { useTargetFaces } from './catalog.ts'
@@ -48,12 +48,14 @@ const signed = (text: string, { coldBore, excluded }: Pick<Reading, 'coldBore' |
   return excluded ? `(${own})` : own
 }
 
-/** What the signs of `all` mean, small beside their heading. */
-function Signs({ of: all }: { of: readonly Pick<Reading, 'coldBore' | 'excluded'>[] }): ReactElement {
+/** What the signs of `all` mean, small beside their heading, and how many shots missed the paper. */
+function Signs(props: { of: readonly Pick<Reading, 'coldBore' | 'excluded'>[]; misses?: number | undefined }) {
+  const { of: all, misses = 0 } = props
   const t = useText()
   const signs = [
     all.some((o) => o.coldBore) && `* ${t('shots.coldBore')}`,
     all.some((o) => o.excluded) && `( ) ${t('shots.excluded')}`,
+    misses > 0 && t('shots.misses', { n: misses }),
   ]
   return <small>{onlyTexts(signs).join(' · ')}</small>
 }
@@ -87,8 +89,8 @@ function Values({ group, result, more }: OfGroup & { more: ReactNode }): ReactEl
   const score = asks ? undefined : result.score
   return (
     <div className="print-values">
-      {group.shots.length === 0 && !group.velocities?.length && <Text size="sm">{t('shots.none')}</Text>}
-      {group.shots.length > 0 && <GroupStats {...{ stats, score, countsTenths, open, display }} />}
+      {shotsFired(group) === 0 && !group.velocities?.length && <Text size="sm">{t('shots.none')}</Text>}
+      {shotsFired(group) > 0 && <GroupStats {...{ stats, score, countsTenths, open, display }} />}
       {more}
     </div>
   )
@@ -195,7 +197,7 @@ function Shots({ heads, tables, widths, group }: ShotTable & { group: Group }): 
   return (
     <section>
       <Title order={2}>
-        {t('shots.title')} <Signs of={group.shots} />
+        {t('shots.title')} <Signs of={group.shots} misses={group.misses} />
       </Title>
       <div
         className="print-columns"

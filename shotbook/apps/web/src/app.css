@@ -340,6 +340,11 @@ html {
   padding-left: var(--mantine-spacing-sm);
 }
 
+/* one at a time: this one can wait */
+main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .save-reminder {
+  display: none;
+}
+
 .notice .mantine-Text-root {
   flex: 1;
 }
@@ -1422,6 +1427,18 @@ g:focus:not(:focus-visible) {
   gap: var(--mantine-spacing-xs);
   min-height: 48px;
   padding-block: 0.25rem;
+}
+
+.compare-pick-more {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.99em) {
+  .compare-pick-more[data-cut] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* a pair to compare with one tap */

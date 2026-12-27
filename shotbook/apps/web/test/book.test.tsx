@@ -478,6 +478,20 @@ describe('BookProvider opens a file', () => {
     expect(book.current.notice).toBeUndefined()
   })
 
+  it('without taking the sessions the browser still has for those of the file, when that is not stored', async () => {
+    localStorage.clear()
+    localStorage.setItem('shotbook.storedAt', '1000')
+    const store = storeWith({ ...emptyShotbookFile(), sessions: [a] })
+    store.save.mockImplementation(quota)
+    const book = await bookOn(store)
+    pickFile([b, newSession('c')], 5)
+    await act(() => book.current.open())
+    act(() => book.current.answer('replace'))
+    await waitFor(() => expect(book.current.notStored).toBeDefined())
+    expect(book.current.dirty).toBe(false)
+    expect(localStorage.getItem('shotbook.fileHolds')).toBeNull()
+  })
+
   it('of one session that is here too only after an answer', async () => {
     const book = await holding(a, b)
     pickFile([other])
@@ -944,8 +958,11 @@ describe('BookProvider saves one session', () => {
     expect([book.current.fileName, book.current.dirty]).toEqual(['all.json', false])
 
     picker.mockResolvedValue(handleOf('all.json'))
+    expect(localStorage.getItem('shotbook.fileHolds')).not.toBeNull()
     await act(() => book.current.saveSession(session))
     expect(book.current.dirty).toBe(true)
+    // else the reminder to save a file would stay away
+    expect([localStorage.getItem('shotbook.fileHolds'), localStorage.getItem('shotbook.fileAt')]).toEqual([null, null])
   })
 })
 

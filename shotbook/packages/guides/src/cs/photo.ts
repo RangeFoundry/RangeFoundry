@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Vezměte čistý terč a papír dobře vyrovnejte.',
-      note: 'Roztržený papír, pásku a čáry perem může Shotbook považovat za zásahy.',
+      note: 'Položte ho na jednobarevný matný podklad, ne na jiný terč. Roztržený papír, pásku a čáry perem může Shotbook považovat za zásahy.',
     },
     {
       text: 'Foťte přímo zepředu, v rovnoměrném světle.',

@@ -152,6 +152,59 @@
         }
       ]
     },
+    "phone-black.jpg": {
+      "about": "phone photo of very dark black: eight holes in it as dark, with only a faint rim, three on the paper, 0.7 of the bullet",
+      "size": [640, 640],
+      "pxPerMm": 6,
+      "caliberMm": 7.62,
+      "visibleDiameterPx": 32.004,
+      "holes": [
+        {
+          "x": 265.7,
+          "y": 247.1
+        },
+        {
+          "x": 375,
+          "y": 264.8
+        },
+        {
+          "x": 236.2,
+          "y": 313.6
+        },
+        {
+          "x": 318.2,
+          "y": 315.9
+        },
+        {
+          "x": 394.8,
+          "y": 344
+        },
+        {
+          "x": 266.3,
+          "y": 389.3
+        },
+        {
+          "x": 341.6,
+          "y": 405.2
+        },
+        {
+          "x": 293.3,
+          "y": 446.8
+        },
+        {
+          "x": 120.2,
+          "y": 119.3
+        },
+        {
+          "x": 548.6,
+          "y": 161.7
+        },
+        {
+          "x": 109.8,
+          "y": 509.3
+        }
+      ]
+    },
     "scan-orange.jpg": {
       "about": "scan of an orange face on a black diamond: light holes with burnt dark rims, 0.8 of the bullet",
       "size": [520, 520],

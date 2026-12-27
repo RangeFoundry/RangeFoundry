@@ -42,7 +42,7 @@ export interface PhotoEntryProps {
   /** That is the kept photo of the group, which lies there on the target, to measure its shots again by another face: until they are saved, the group keeps them and its face. */
   again?: Omit<TargetPhoto, 'src'> | undefined
   /** The session and the group are in no file yet; `isChanged` once the user set something for them. */
-  unsaved?: Pick<Unsaved, 'isChanged' | 'at' | 'day'> | undefined
+  unsaved?: Pick<Unsaved, 'isChanged' | 'at' | 'day' | 'isExample'> | undefined
   /** What is suggested for the group. */
   suggested: Setup
   /** Another photo was opened than the first. */
@@ -113,7 +113,7 @@ function usePhotoOf(
     onSameFace,
   }: Pick<PhotoEntryProps, 'session' | 'group' | 'again' | 'unsaved' | 'onSameFace'>,
   cartridge: Cartridge | undefined,
-): { p: PhotoState; saved: SavedSoFar } {
+): { p: PhotoState; saved: SavedSoFar | undefined } {
   const { file } = useBook()
   const { language } = useText()
   const { favourites } = useFavourites('face')
@@ -152,7 +152,7 @@ function usePhotoOf(
     if (faceId !== group.faceId) void p.searchAnew()
     else if (cartridgeId !== group.cartridgeId && !p.found?.sizeClear) void p.search()
   })
-  if (unsaved) return { p, saved: 'photo.nothingSaved' }
+  if (unsaved) return { p, saved: unsaved.isExample ? undefined : 'photo.nothingSaved' }
   if (first && first.cartridgeId !== group.cartridgeId) return { p, saved: 'photo.noShotSaved' }
   return { p, saved: faceChanged && !again ? 'photo.onlyFaceSaved' : 'photo.nothingSaved' }
 }
@@ -326,6 +326,11 @@ function useWanted(isLoss: boolean, isAdding: boolean, onSkip: () => void): bool
 const endsAll = (leaving: string | undefined, own: PhotoEntryProps['unsaved'], goOn: (() => void) | undefined) =>
   goOn !== undefined || (own !== undefined && leaving !== 'skip')
 
+/** Whether to ask before the photo is left: something is open that goes with it, or the `n` photos to come. Never for the example. */
+const asksFirst = (p: PhotoState, own: PhotoEntryProps['unsaved'], n: number): boolean =>
+  // else the photo did not open: nothing is left to ask about
+  !own?.isExample && (p.photo !== undefined || p.busy === 'opening' || own?.isChanged === true || n > 0)
+
 /** Leaves the photo, after a question when one is open: save its shots, discard them, or go on with it. Other ways off the screen ask too, and go on once the shots are saved. */
 function useLeave(
   p: PhotoState,
@@ -343,10 +348,8 @@ function useLeave(
   const asks = useWanted(isLoss, shots.adding, onSkip)
   // the save may have a question of its own
   const leaving = chosen === 'saves' ? undefined : (chosen ?? (asks ? 'skip' : undefined))
-  const hasPhoto = p.photo !== undefined || p.busy === 'opening'
-  // else the photo did not open: nothing is left to ask about
   const n = useOpenBeside(own, group.id)
-  const open = hasPhoto || own?.isChanged === true || n > 0
+  const open = asksFirst(p, own, n)
   if (chosen && !open) setLeaving(undefined)
   const { leave: goOn, waits, stay } = useLeaving(open, () => open, wayOut)
   const close = () => {
@@ -503,13 +506,23 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   const { photo } = p
   const onOpen: OnPhoto = (file, isTaken) => {
     onOther(file, isTaken)
-    void p.open(file)
+    // that one gets a group of its own
+    if (!unsaved?.isExample) void p.open(file)
   }
   useSeen(p, onSeen)
   useAhead(props, p)
   const { pick: pickFace, question: faceQuestion } = useFacePick(group.shots.length > 0 && !again, onFace)
   const [offered, setOffered] = useState(false)
-  const toSave = { session, group, suggested, hasOld, offered, onConfirm, onPickFace: pickFace }
+  const toSave = {
+    session,
+    group,
+    suggested,
+    hasOld,
+    isExample: unsaved?.isExample,
+    offered,
+    onConfirm,
+    onPickFace: pickFace,
+  }
   const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props)
   const toCheck = useOpenBeside(unsaved, group.id)
   const rest = unsaved && restText(toCheck, t)

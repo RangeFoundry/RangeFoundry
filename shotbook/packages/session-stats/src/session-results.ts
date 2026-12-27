@@ -11,7 +11,7 @@ import {
   statsOf,
   sumOf,
 } from './scoring.ts'
-import type { Score } from './stats.ts'
+import { countedShots, type Score } from './stats.ts'
 
 /** How the shots that count stand against the programme. */
 export type ProgrammeState = 'complete' | 'incomplete' | 'tooMany'
@@ -19,7 +19,7 @@ export type ProgrammeState = 'complete' | 'incomplete' | 'tooMany'
 interface Result {
   /** Undefined without a shot that counts. */
   score?: Score | undefined
-  /** The shots that count: no excluded and no sighting shots, and none of a group without a score. */
+  /** The shots that count, with the misses: no excluded and no sighting shots, and none of a group without a score. */
   shots: number
   /** The shots of the programme, where the catalogue states them. */
   programme?: number | undefined
@@ -35,6 +35,8 @@ export interface StageResult extends Result {
   faceId: string
   /** The ids of its groups, in their order. */
   groups: string[]
+  /** The id of the group that lacks shots, where the stage does and nothing else can be meant: its only one, or the one with the fewest. */
+  lacking?: string | undefined
 }
 
 export interface DisciplineResult extends Result {
@@ -117,7 +119,8 @@ function eachOf(group: Group, r: ScoringRecords): Scored['each'] {
   const score = scoreOf(group, r)
   if (!score || 'issue' in score) return []
   const { bulls } = findFace(group.faceId ?? '', r.faces ?? []) ?? {}
-  return score.score.shots.filter((s, i) => !group.shots[i]?.excluded && !bulls?.[s.bull ?? -1]?.sighter)
+  const hits = score.score.shots.filter((s, i) => !group.shots[i]?.excluded && !bulls?.[s.bull ?? -1]?.sighter)
+  return [...hits, ...Array.from({ length: group.misses ?? 0 }, () => ({ value: 0, decimal: 0 }))]
 }
 
 /** `of` cut into parts of as many shots as `stages` have, in their order. Undefined where a group lies across two of them, or shots are missing or left over. */
@@ -224,7 +227,7 @@ export function nextDistance(
       const its = onFaceOf(g)
       const at = distanceAmong(stageDistances({ ...discipline, targets: its }, faces), g.distance)
       const stages = at === undefined ? its : its.filter((t) => stageDistance(t, faces) === at)
-      return { at, stages, left: statsOf(g, { faces }).shotCount }
+      return { at, stages, left: countedShots(statsOf(g, { faces })) }
     })
     .toSorted((a, b) => Number(a.at === undefined) - Number(b.at === undefined))
   const lacking = targets.filter((t) => {
@@ -319,6 +322,12 @@ function stateOf(shots: number, programme: number | undefined): ProgrammeState |
   return shots < programme ? 'incomplete' : 'tooMany'
 }
 
+/** The id of the one of `of` with fewer shots than each other. */
+function lackingOf(of: readonly Scored[]): string | undefined {
+  const [fewest, next] = of.toSorted((a, b) => a.shots - b.shots)
+  return fewest && (!next || fewest.shots < next.shots) ? fewest.group.id : undefined
+}
+
 /** The state of all stages: too many in one of them are not made up by those that another lacks. */
 function stateOfAll(states: readonly (ProgrammeState | undefined)[]): ProgrammeState | undefined {
   if (states.length === 0 || states.includes(undefined)) return undefined
@@ -372,6 +381,7 @@ function resultOf(
       programme: s.programme,
       max,
       state,
+      ...(state === 'incomplete' && { lacking: lackingOf(s.of) }),
     }
   })
   const state = stateOfAll(results.map((s) => s.state))
@@ -430,7 +440,7 @@ function resultsOf(by: ReadonlyMap<string, readonly Scored[]>, r: ScoringRecords
  */
 export function sessionResults(file: ShotbookFile, session: Session, r: ScoringRecords): SessionResults {
   const scored = session.groups.flatMap((group): Scored[] => {
-    const [score, { shotCount: shots }] = [groupTotal(group, r), statsOf(group, r)]
+    const [score, shots] = [groupTotal(group, r), countedShots(statsOf(group, r))]
     if (!score || shots === 0 || group.faceId === undefined) return []
     const distance = distanceFor(group, session)
     return [{ ...score, group, faceId: group.faceId, distance, shots, each: eachOf(group, r) }]

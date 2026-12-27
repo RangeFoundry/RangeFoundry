@@ -164,7 +164,8 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
     id: `m${i}`,
     name: `Sheet ${i + 1}`,
     faceId: i < 4 ? 'issf-25m-precision-50m-pistol' : 'issf-25m-rapid-fire-pistol',
-    shots: shotsOf(5),
+    // the first has a shot that missed the paper
+    ...(i === 0 ? { shots: shotsOf(4), misses: 1 } : { shots: shotsOf(5) }),
   }))
   const velocities = Array.from({ length: count }, (_, i) => ({
     velocity: 700 + i,
@@ -202,9 +203,10 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
   )
 
   await page.goto('./#/sessions/match')
-  await expect(page.getByRole('region', { name: 'Score' })).toContainText('400 of 400')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText('390 of 400')
   expect(await pagesOf(page)).toBe(1)
-  await expect(page.locator('.print-sheet header')).toContainText('400 of 400')
+  await expect(page.locator('.print-sheet header')).toContainText('390 of 400')
+  await expect(page.locator('.print-hits').first().locator('span')).toHaveText([/^10/, /^10/, /^10/, /^10/, '0'])
   await page.keyboard.press('Shift')
 
   await page.goto('./#/sessions/photo/groups/long')

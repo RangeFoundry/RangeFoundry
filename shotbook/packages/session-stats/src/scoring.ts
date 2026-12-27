@@ -1,9 +1,10 @@
 /** Ring scores of groups on their target faces, with the event and hole size the group's discipline and cartridge give. */
-import { type Group, type Session, type ShotbookFile, suggestionsFor } from '@rangefoundry/session-model'
+import { type Group, type Session, type ShotbookFile, shotsFired, suggestionsFor } from '@rangefoundry/session-model'
 import type { FaceEvent, FaceLength, ScoringFace } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
 import type { Summary } from './compare.ts'
 import {
+  countedShots,
   type Faces,
   faceOf,
   type GroupScoreResult,
@@ -136,7 +137,7 @@ function scoreByDistance(group: Group, face: ScoredFace, bullet: ReturnType<type
 /** The score of {@link scoreOf}. */
 function freshScore(group: Group, r: ScoringRecords): GroupScoreResult | undefined {
   const face = r.faces?.find((f) => f.id === group.faceId)
-  if (!face || group.shots.length === 0) return undefined
+  if (!face || shotsFired(group) === 0) return undefined
   const chosen = eventOf(group, face, r)
   const bullet = bulletOf(group, r)
   return chosen
@@ -171,6 +172,13 @@ export function scoreOf(
 export const statsOf = (group: Group, { faces = [] }: ScoringRecords): GroupStats =>
   groupStats(group, undefined, faceOf(group, faces))
 
+/** Whether shots of `group` score: on its face, or on one that its discipline is shot on. */
+export function canScore({ faceId, disciplineId }: Group, { faces = [], disciplines = [] }: ScoringRecords): boolean {
+  const ids =
+    faceId === undefined ? disciplines.find((d) => d.id === disciplineId)?.targets.map((t) => t.faceId) : [faceId]
+  return faces.some((f) => ids?.includes(f.id) && f.rings.length > 0)
+}
+
 /** Whether the discipline of `group` counts tenths; without one, whole rings count. */
 export const countsTenths = ({ disciplineId }: Group, { disciplines = [] }: ScoringRecords): boolean =>
   disciplineId !== undefined && findById(disciplines, disciplineId)?.tenths === true
@@ -198,7 +206,7 @@ export function pointsPerShot(
   r: ScoringRecords,
 ): Pick<Summary, 'score' | 'scoreTenths' | 'countsTenths'> {
   const scored = groups.flatMap((g) => {
-    const [total, { shotCount }] = [groupTotal(g, r), statsOf(g, r)]
+    const [total, shotCount] = [groupTotal(g, r), countedShots(statsOf(g, r))]
     return total === undefined || shotCount === 0 ? [] : [{ ...total, shotCount }]
   })
   const sum = sumOf(scored)
@@ -216,7 +224,8 @@ const pellet = { id: 'pellet', bulletDiameter: { value: 4.5, unit: 'mm' } } as c
 
 /** Whether the score of `group` rests on a hole nobody said: it has no cartridge, and the pellet of an air gun or the one used before would score with another hole than the event does. That one counts also where it is not offered, as beside a photo. The hole that the discipline of the group rules is no guess. */
 export function cartridgeOpen(file: ShotbookFile, session: Session, group: Group, r: ScoringRecords): boolean {
-  if (group.cartridgeId !== undefined) return false
+  // a miss has no hole
+  if (group.cartridgeId !== undefined || group.shots.length === 0) return false
   const now = scoreOf(group, r)
   if (!now || 'issue' in now) return false
   const isOther = (cartridgeId: string | undefined, cartridges = r.cartridges) => {

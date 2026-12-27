@@ -11,6 +11,7 @@ import {
   type ReactElement,
   Suspense,
   useDeferredValue,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -28,6 +29,7 @@ import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { canPrint, MenuButton, NotLoaded, PageHead, PrintButton, printPage } from '../ui.tsx'
+import { useOpenUnsaved } from '../unsaved.ts'
 
 export const Route = createFileRoute('/sessions/')({ component: Sessions })
 
@@ -145,6 +147,18 @@ function ResultsCard(): ReactElement {
   )
 }
 
+/** Over the sessions: the offer to install, and the reminder to save a file. */
+function ListCards({ parts }: { parts: ListActions }): ReactElement | null {
+  const t = useText()
+  if (parts === 'failed') return <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>
+  return parts ? (
+    <>
+      <parts.InstallCard />
+      <parts.SaveReminder />
+    </>
+  ) : null
+}
+
 /** The sessions with a search over them once there are many. */
 function List({ parts }: { parts: ListActions }): ReactElement {
   const t = useText()
@@ -160,8 +174,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
   return (
     <>
       <PrintButton of={{ screen: t('nav.sessions'), query }} />
-      {parts && parts !== 'failed' && <parts.InstallCard />}
-      {parts === 'failed' && <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>}
+      <ListCards parts={parts} />
       {isLong && <ResultsCard />}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
@@ -216,14 +229,15 @@ function useFileActions(parts: ListActions): Action[] {
   const t = useText()
   const { file, open, save } = useBook()
   const { display } = useSettings()
-  const { cartridges, faces } = useScoring()
+  const { cartridges, faces, disciplines } = useScoring()
   const csv =
-    parts && parts !== 'failed' && cartridges && faces
+    parts && parts !== 'failed' && cartridges && faces && disciplines
       ? () =>
           parts.downloadShots(file.sessions, `shotbook-${today()}.csv`, display, {
+            file,
             cartridges,
             faces,
-            weapons: file.weapons,
+            disciplines,
           })
       : undefined
   return [
@@ -275,6 +289,47 @@ function HomeScreenFirst(): ReactElement | null {
   )
 }
 
+/** A drawn target to try the app with; its picture loads on the tap. */
+function TryExample(): ReactElement {
+  const t = useText()
+  const open = useOpenUnsaved()
+  const [state, setState] = useState<'loading' | 'failed'>()
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
+  const start = async () => {
+    setState('loading')
+    try {
+      const own = await (await import('../example.ts')).exampleGroup(t)
+      // the user may have gone on meanwhile
+      if (here.current) open(own)
+    } catch (e) {
+      console.error(e)
+      setState('failed')
+    }
+  }
+  return (
+    <div>
+      <Button
+        className="words-wrap"
+        variant="subtle"
+        fullWidth
+        loading={state === 'loading'}
+        onClick={() => void start()}
+      >
+        {t('example.try')}
+      </Button>
+      <Text size="sm" c="var(--mantine-color-error)" ta="center" role="status">
+        {state === 'failed' && t('example.notLoaded')}
+      </Text>
+    </div>
+  )
+}
+
 /** Without a session: where to start, and what the app does. */
 function FirstStart(props: {
   onStart: ComponentProps<typeof PhotoField>['onStart']
@@ -285,6 +340,7 @@ function FirstStart(props: {
   return (
     <Stack maw={480} mb="md">
       <PhotoField title={t('sessions.photo')} many onStart={props.onStart} />
+      <TryExample />
       <Text>{t('sessions.first')}</Text>
       <Text size="sm" c="dimmed">
         {t('sessions.photoStays')}

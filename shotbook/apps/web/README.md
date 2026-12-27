@@ -105,6 +105,6 @@ The policy also says that the app sets no cookie and loads nothing from other se
 
 ## Pictures
 
-`node scripts/icons.ts` draws the app icons from the icon in `public/brand`. `node scripts/screenshots.ts <address of the preview>` takes the pictures in `public/screenshots` from invented sessions. The browser's install dialog and the main README show them.
+`node scripts/icons.ts` draws the app icons from the icon in `public/brand`. `node scripts/screenshots.ts <address of the preview>` takes the pictures in `public/screenshots` from invented sessions. The browser's install dialog and the main README show them. `node scripts/example.ts` draws the example target of the first screen, `public/example/target.jpg`.
 
 License: AGPL-3.0-or-later; `public/brand` is not openly licensed.

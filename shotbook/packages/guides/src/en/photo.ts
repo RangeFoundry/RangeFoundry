@@ -5,7 +5,7 @@ export const photo: Guide = {
   steps: [
     {
       text: 'Use a fresh target and lay the paper flat.',
-      note: 'Shotbook can take torn paper, tape and pen strokes for holes.',
+      note: 'Lay it on a plain, matte surface, not on another target. Shotbook can take torn paper, tape and pen strokes for holes.',
     },
     {
       text: 'Take the photo straight from the front, in even light.',
