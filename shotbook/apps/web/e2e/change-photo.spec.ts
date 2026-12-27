@@ -75,6 +75,8 @@ test('another photo starts anew at once when nothing was corrected; a closed pic
   expect(button?.height).toBeGreaterThanOrEqual(44)
   await page.screenshot({ path: info.outputPath('change.png'), fullPage: true })
 
+  // at the end of the page no button lies under the bar, which the scan would call too small
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   // the browser says nothing when its picker is closed
   await choose(page)
   await page.waitForTimeout(400)
