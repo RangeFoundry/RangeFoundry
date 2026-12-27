@@ -356,6 +356,11 @@ html {
   padding-left: var(--mantine-spacing-sm);
 }
 
+/* one at a time: this one can wait */
+main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .save-reminder {
+  display: none;
+}
+
 .notice .mantine-Text-root {
   flex: 1;
 }

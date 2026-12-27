@@ -68,7 +68,7 @@ function GroupTitle(props: {
           {which || (
             <>
               {name}
-              {isUnsaved && <span className="not-saved"> · {t('group.notSaved')}</span>}
+              {isUnsaved && !own?.isExample && <span className="not-saved"> · {t('group.notSaved')}</span>}
             </>
           )}
         </span>
@@ -142,13 +142,15 @@ export function GroupHead(props: HeadProps): ReactElement {
             {look}
             <Group gap={4} wrap="nowrap">
               <UndoButtons history={undo} />
-              <GroupMenu
-                {...{ session, group, change, edit }}
-                onRemovePhoto={onRemovePhoto}
-                picture={picture}
-                print={print}
-                stays={own !== undefined || props.hasMore}
-              />
+              {!own?.isExample && (
+                <GroupMenu
+                  {...{ session, group, change, edit }}
+                  onRemovePhoto={onRemovePhoto}
+                  picture={picture}
+                  print={print}
+                  stays={own !== undefined || props.hasMore}
+                />
+              )}
             </Group>
           </Group>
         </Group>

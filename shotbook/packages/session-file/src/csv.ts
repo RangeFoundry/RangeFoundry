@@ -23,7 +23,15 @@ export interface ShotWith {
   faceId?: string | undefined
   /** m */
   distance?: number | undefined
+  disciplineId?: string | undefined
   weaponId?: string | undefined
+}
+
+/** What a shot scored: whole rings, tenths where the face can do them, and whether it is an inner ten. */
+interface ShotScore {
+  value: number
+  decimal?: number | undefined
+  innerTen: boolean
 }
 
 interface Named {
@@ -40,8 +48,11 @@ export interface ShotsCsvOptions {
   setupOf: (session: Session, group: Group) => ShotWith
   /** The bull a shot of a group belongs to, by its number where there are several, whether it is for sighting shots, and the place on it, m, as `shotPlace` of `@rangefoundry/session-stats` gives it; undefined while nobody has confirmed the sheet of several bulls: its cells stay empty. */
   placeOf: (group: Group, shot: Shot) => { bull?: number; sighter: boolean; x: number; y: number } | undefined
+  /** The score of each shot of a group, in their order; undefined while it has none, or one that rests on what nobody confirmed: its cells stay empty. */
+  scoresOf: (session: Session, group: Group) => readonly ShotScore[] | undefined
   cartridges: readonly Named[]
   faces: readonly Named[]
+  disciplines: readonly Named[]
   /** The user's own. */
   weapons: readonly Named[]
 }
@@ -50,7 +61,13 @@ export interface ShotsCsvOptions {
 const nameOf = (records: readonly Named[], id: string | undefined) =>
   csvText(records.find((r) => r.id === id)?.name ?? id)
 
-const headerOf = ({ range, length, velocity }: UnitSystem, hasStep: boolean): string[] => [
+/** Which columns are there only for groups that need them. */
+interface Extra {
+  hasStep: boolean
+  hasWeapon: boolean
+}
+
+const headerOf = ({ range, length, velocity }: UnitSystem, { hasStep, hasWeapon }: Extra): string[] => [
   'session',
   'date',
   'place',
@@ -73,16 +90,22 @@ const headerOf = ({ range, length, velocity }: UnitSystem, hasStep: boolean): st
   'sighter',
   `x from bull (${length.symbol})`,
   `y from bull (${length.symbol})`,
-  'weapon',
+  ...(hasWeapon ? ['weapon'] : []),
+  'discipline',
+  'rings',
+  'rings in tenths',
+  'inner ten',
 ]
 
-/** The rows of `group`: its shots, those that missed the paper, then its velocities; `hasStep`: with the two cells of its step. */
-function rowsOf(session: Session, group: Group, hasStep: boolean, options: ShotsCsvOptions): string[][] {
-  const { units, language, setupOf, placeOf, cartridges, faces, weapons } = options
+/** The rows of `group`: its shots, those that missed the paper, then its velocities. */
+function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, options: ShotsCsvOptions): string[][] {
+  const { units, language, setupOf, placeOf, scoresOf, cartridges, faces, disciplines, weapons } = options
   const number = (value: number | undefined) => csvNumber(value, language)
   const inUnit = (q: Quantity, si: number | undefined) => number(si === undefined ? si : units[q].fromSi(si))
-  const { cartridgeId, faceId, distance, weaponId } = setupOf(session, group)
-  const row = (kind: 'shot' | 'miss' | 'velocity', entry: Partial<Shot & Reading>, i: number, onBull: string[]) => [
+  const { cartridgeId, faceId, distance, disciplineId, weaponId } = setupOf(session, group)
+  const scores = scoresOf(session, group)
+  const weapon = hasWeapon ? [nameOf(weapons, weaponId)] : []
+  const row = (kind: 'shot' | 'miss' | 'velocity', entry: Partial<Shot & Reading>, i: number, last: string[]) => [
     csvText(session.id),
     csvText(session.date),
     csvText(session.place),
@@ -100,17 +123,26 @@ function rowsOf(session: Session, group: Group, hasStep: boolean, options: Shots
     csvText(sessionName(session)),
     nameOf(cartridges, cartridgeId),
     nameOf(faces, faceId),
-    ...onBull,
-    nameOf(weapons, weaponId),
+    ...last,
   ]
   const shots = group.shots.map((shot, i) => {
     const at = placeOf(group, shot)
     const onBull = [number(at?.bull), at ? String(at.sighter) : '', inUnit('length', at?.x), inUnit('length', at?.y)]
-    return row('shot', shot, i, onBull)
+    const score = scores?.[i]
+    const scored = [number(score?.value), number(score?.decimal), score ? String(score.innerTen) : '']
+    return row('shot', shot, i, [...onBull, ...weapon, score ? nameOf(disciplines, disciplineId) : '', ...scored])
   })
-  const nowhere = ['', '', '', '']
-  const misses = Array.from({ length: group.misses ?? 0 }, (_, i) => row('miss', {}, i, nowhere))
-  return [...shots, ...misses, ...(group.velocities ?? []).map((reading, i) => row('velocity', reading, i, nowhere))]
+  const none = ['', '', '', '']
+  // a miss counts 0, in tenths too where the shots have them
+  const tenths = scores?.some((s) => s.decimal !== undefined) ? '0' : ''
+  const missed = scores ? [nameOf(disciplines, disciplineId), '0', tenths, 'false'] : none
+  const misses = Array.from({ length: group.misses ?? 0 }, (_, i) =>
+    row('miss', {}, i, [...none, ...weapon, ...missed]),
+  )
+  const velocities = (group.velocities ?? []).map((reading, i) =>
+    row('velocity', reading, i, [...none, ...weapon, ...none]),
+  )
+  return [...shots, ...misses, ...velocities]
 }
 
 /**
@@ -124,8 +156,7 @@ export function shotsCsv(sessions: readonly Session[], options: ShotsCsvOptions)
   const separator = decimalMark(options.language) === ',' ? ';' : ','
   const hasStep = sessions.some((s) => s.groups.some((g) => g.step))
   const hasWeapon = sessions.some((s) => s.groups.some((g) => options.setupOf(s, g).weaponId !== undefined))
-  const rows = sessions.flatMap((s) => s.groups.flatMap((g) => rowsOf(s, g, hasStep, options)))
-  // that of the weapon is the last one
-  const cells = [headerOf(options.units, hasStep), ...rows].map((row) => (hasWeapon ? row : row.slice(0, -1)))
-  return `\uFEFF${cells.map((row) => `${row.join(separator)}\r\n`).join('')}`
+  const extra = { hasStep, hasWeapon }
+  const rows = sessions.flatMap((s) => s.groups.flatMap((g) => rowsOf(s, g, extra, options)))
+  return `\uFEFF${[headerOf(options.units, extra), ...rows].map((row) => `${row.join(separator)}\r\n`).join('')}`
 }

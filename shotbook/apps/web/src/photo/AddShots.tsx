@@ -253,6 +253,8 @@ export function useSaving(props: {
   suggested: Setup
   /** The group has a photo, which goes too. */
   hasOld?: boolean | undefined
+  /** Its shots are not saved, only shown. */
+  isExample?: boolean | undefined
   /** The user may want to share the photo. */
   offered: boolean
   /** The user confirmed the marks: the shots to save, and the photo when they may want to share it. */
@@ -296,7 +298,8 @@ export function useSaving(props: {
   // a miss of this photo is one of its shots
   const n = counted(p.marking.marks).length + Math.max(0, p.marking.misses)
   const old = group.shots.length
-  const { action, gap } = saveWords(p, group, n, t)
+  const { action: toSave, gap } = saveWords(p, group, n, t)
+  const action = props.isExample ? t('example.values') : toSave
   let warning = props.hasOld ? t('photo.replacesPhoto', { group: group.name }) : undefined
   if (old > 0) warning = t('photo.replaces', { n: old, group: group.name })
   return {
