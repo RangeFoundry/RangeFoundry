@@ -219,7 +219,12 @@ function useFileActions(parts: ListActions): Action[] {
   const { cartridges, faces } = useScoring()
   const csv =
     parts && parts !== 'failed' && cartridges && faces
-      ? () => parts.downloadShots(file.sessions, `shotbook-${today()}.csv`, display, { cartridges, faces })
+      ? () =>
+          parts.downloadShots(file.sessions, `shotbook-${today()}.csv`, display, {
+            cartridges,
+            faces,
+            weapons: file.weapons,
+          })
       : undefined
   return [
     { label: t('file.open'), run: () => void open() },
@@ -289,7 +294,7 @@ function FirstStart(props: {
         <Button variant="default" onClick={() => void open()}>
           {t('file.open')}
         </Button>
-        {/* target faces of the user's own */}
+        {/* target faces or weapons of the user's own */}
         {!isEmptyFile(file) && (
           <Button variant="default" onClick={() => void save()}>
             {t('file.save')}

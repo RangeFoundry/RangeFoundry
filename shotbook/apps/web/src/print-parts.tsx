@@ -71,6 +71,7 @@ const setupLabels = {
   faceId: 'setup.face',
   distance: 'setup.distance',
   disciplineId: 'setup.discipline',
+  weaponId: 'setup.weapon',
 } as const satisfies Record<SetupKey, string>
 
 export type SetupValues = Record<SetupKey, string | undefined>
@@ -89,6 +90,7 @@ export function useGroupValues(): (session: Session, group: Group) => SetupValue
       faceId: nameOf(faces, values.faceId),
       distance: noSingle(session, group) ?? values.distance,
       disciplineId: nameOf(disciplines, values.disciplineId),
+      weaponId: values.weaponId,
     }
   }
 }
@@ -97,12 +99,15 @@ export function useGroupValues(): (session: Session, group: Group) => SetupValue
 export const commonKeys = (groups: readonly SetupValues[]): SetupKey[] =>
   setupKeys.filter((key) => groups.every((g) => g[key] === groups[0]?.[key]))
 
+/** Whether a page has something to say of `key`: a value that is not given is missing there, but not every one has weapons. */
+const isTold = (of: SetupValues) => (key: SetupKey) => key !== 'weaponId' || of.weaponId !== undefined
+
 /** What it was shot with, each value under its name; one that is not given says so. */
 export function Setup({ of, keys = setupKeys }: { of: SetupValues; keys?: readonly SetupKey[] }): ReactElement {
   const t = useText()
   return (
     <dl className="print-setup">
-      {keys.map((key) => (
+      {keys.filter(isTold(of)).map((key) => (
         <div key={key}>
           <dt>{t(setupLabels[key])}</dt>
           <dd>{of[key] ?? <i>{t('setup.notGiven')}</i>}</dd>
@@ -116,7 +121,7 @@ export function Setup({ of, keys = setupKeys }: { of: SetupValues; keys?: readon
 export function useDifference(): (of: SetupValues, keys: readonly SetupKey[]) => string {
   const t = useText()
   return (of, keys) => {
-    const missing = keys.filter((key) => of[key] === undefined).map((key) => t(setupLabels[key]))
+    const missing = keys.filter((key) => of[key] === undefined && isTold(of)(key)).map((key) => t(setupLabels[key]))
     return onlyTexts([
       ...keys.map((key) => of[key]),
       missing.length > 0 && `${missing.join(', ')} ${t('setup.notGiven')}`,

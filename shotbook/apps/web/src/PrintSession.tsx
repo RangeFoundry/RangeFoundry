@@ -16,7 +16,7 @@ import {
   useText,
   VelocityStats,
 } from '@rangefoundry/range-ui'
-import type { Group, Session, SetupKey } from '@rangefoundry/session-model'
+import { type Group, type Session, type SetupKey, setupKeys } from '@rangefoundry/session-model'
 import {
   type DisciplineResult,
   groupTotal,
@@ -429,12 +429,7 @@ export function SessionPages({ session, title }: { session: Session; title: stri
     <>
       <Head session={session} title={title} main={main} />
       {first && <Setup of={first.values} keys={common} />}
-      {sheets.length > 0 && (
-        <Scores
-          {...{ results, parts }}
-          keys={(['cartridgeId', 'faceId', 'distance', 'disciplineId'] as const).filter((key) => !common.includes(key))}
-        />
-      )}
+      {sheets.length > 0 && <Scores {...{ results, parts }} keys={setupKeys.filter((key) => !common.includes(key))} />}
       {scored > 0 && scored < groups.length && (
         <Text size="xs">{`${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups.length })}`}</Text>
       )}

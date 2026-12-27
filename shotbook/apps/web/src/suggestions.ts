@@ -177,7 +177,7 @@ function clashes(key: SetupKey, setup: Setup, catalog: FitCatalog, known: Known)
 }
 
 /** The likeliest to be right first: what comes later has to fit it. */
-const order = ['faceId', 'cartridgeId', 'distance', 'disciplineId'] as const satisfies readonly SetupKey[]
+const order = ['faceId', 'cartridgeId', 'distance', 'disciplineId', 'weaponId'] as const satisfies readonly SetupKey[]
 
 /** The part of `suggested` that goes with what is `set` and with each other: the face a photo shows comes first, then what the user has chosen, and values taken over give way to both. No discipline while the catalogue, which says what it is shot with, is not loaded. */
 export function fitting(suggested: Setup, set: Setup, catalog: FitCatalog | undefined, known: Known): Setup {
@@ -212,7 +212,7 @@ export function suggestionsIn(
   const read = (g: Group | undefined) => {
     const from = suggestionSources(file, session, g, disciplines)
     const all = offered(suggestionsFor(file, session, g, disciplines), g)
-    const chosen = setupKeys.filter((key) => from[key] === 'session')
+    const chosen = setupKeys.filter((key) => from[key] === 'session' || from[key] === 'weapon')
     const known = { faceId: g?.suggestedFaceId, sessions: file.sessions, chosen }
     return { from, all, suggested: fitting(all, g ?? session, catalog, known) }
   }

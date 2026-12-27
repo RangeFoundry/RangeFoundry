@@ -1,6 +1,7 @@
 /** A setup in words. */
 import { colon, shown, useText } from '@rangefoundry/range-ui'
 import { type Group, type Session, type Setup, type SetupKey, setupKeys, withSetup } from '@rangefoundry/session-model'
+import { useBook } from './book.tsx'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
 import { useSettings } from './settings.tsx'
 import { useFollows, useNoSingleText } from './stages.ts'
@@ -12,21 +13,25 @@ const nameOf = (records: readonly { id: string; name: string }[] | undefined, id
 /** Gives each value of a setup in words, undefined where it is not set. */
 export function useSetupValues(): (setup: Setup) => Record<SetupKey, string | undefined> {
   const { display } = useSettings()
+  const { weapons } = useBook().file
   const [cartridges, faces, disciplines] = [useCartridges(), useTargetFaces(), useDisciplines()]
   return (s) => ({
     cartridgeId: nameOf(cartridges, s.cartridgeId),
     faceId: nameOf(faces, s.faceId),
     distance: s.distance === undefined ? undefined : shown('range', display, s.distance),
     disciplineId: nameOf(disciplines, s.disciplineId),
+    weaponId: nameOf(weapons, s.weaponId),
   })
 }
 
-/** Gives what a setup says in one line: cartridge, face, distance and discipline, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
+/** Gives what a setup says in one line: cartridge, face, distance, discipline and weapon, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
 export function useSetupText(): (setup: Setup, noFace?: string, distance?: string) => string {
   const valuesOf = useSetupValues()
   return (setup, noFace, distance) => {
     const s = valuesOf(setup)
-    return [s.cartridgeId, s.faceId ?? noFace, distance ?? s.distance, s.disciplineId].filter(Boolean).join(' · ')
+    return [s.cartridgeId, s.faceId ?? noFace, distance ?? s.distance, s.disciplineId, s.weaponId]
+      .filter(Boolean)
+      .join(' · ')
   }
 }
 

@@ -277,6 +277,8 @@ function pictureSize({ group, session, hasPhoto, high }: OfPage & { high: number
     shots.length > 0 ? heading + high * 4.1 : 0,
     speeds > 0 ? heading + speeds * row : 0,
     noteHeight(session),
+    // with a weapon the setup may need a second line
+    group.weaponId === undefined ? 0 : row,
   ].reduce((sum, mm) => sum + mm, 0)
   const room = leastPage - below
   // beside them the head, the setup and what the values mean; two pictures have the values below them too

@@ -1,5 +1,5 @@
 import { ActionIcon, Group, Text, UnstyledButton } from '@mantine/core'
-import { type ReactElement, useRef } from 'react'
+import { type MouseEventHandler, type ReactElement, useRef } from 'react'
 import { useText } from './text.ts'
 
 export interface ValueButtonProps {
@@ -16,7 +16,7 @@ export interface ValueButtonProps {
   mark?: string | undefined
   /** The value is only a part, and the suggestion is what it lacks: both show. */
   partly?: boolean
-  onClick: () => void
+  onClick: MouseEventHandler<HTMLButtonElement>
   /** Finds the button that opens the picker. */
   id?: string | undefined
   /** The user confirms the suggestion. */
