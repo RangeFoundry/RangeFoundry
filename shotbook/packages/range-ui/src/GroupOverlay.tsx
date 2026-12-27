@@ -20,6 +20,7 @@ export const overlayKeys = [
   'sd3',
   'density',
   'numbers',
+  'values',
   'aim',
 ] as const
 export type OverlayKey = (typeof overlayKeys)[number]
@@ -27,7 +28,7 @@ export type OverlayKey = (typeof overlayKeys)[number]
 /** On until the user chooses. */
 export const defaultOverlays: readonly OverlayKey[] = ['numbers', 'aim', 'offset', 'extremeSpread']
 
-type LineKey = Exclude<OverlayKey, 'density' | 'numbers' | 'aim'>
+type LineKey = Exclude<OverlayKey, 'density' | 'numbers' | 'values' | 'aim'>
 /** Each line has a colour and a pattern of its own, so that the colour is never needed; at least 4.5:1 on its white edge. */
 export const overlayLines: Record<LineKey, { colour: string; dash?: string }> = {
   extremeSpread: { colour: '#c2410c' },
@@ -410,6 +411,8 @@ interface GroupTextsProps extends GroupOverlayProps {
   marks: readonly { x: number; y: number; r: number }[]
   /** Where the point of aim is, when it is drawn. */
   aim: { x: number; y: number; r: number } | undefined
+  /** What each shot scored, for `values`. */
+  values: readonly string[] | undefined
   /** The shot that is picked out: its number stands in a frame, with its score. */
   picked: { index: number; score: string | undefined } | undefined
   /** The text of a line in the drawing. */
@@ -426,8 +429,8 @@ interface GroupTextsProps extends GroupOverlayProps {
 /** How far from a shot its number may stand, in letter heights. */
 const gaps = [0.05, 0.5, 1.2, 2, 3, 4]
 
-/** The numbers of the shots; that of the one picked out first, so that it has the best place, and with room for its frame. */
-function numbersOf({ show, view, marks, leastSize, picked }: GroupTextsProps): Label[] {
+/** The numbers of the shots, or what they scored; that of the one picked out first, so that it has the best place, and with room for its frame. */
+function numbersOf({ show, view, marks, leastSize, values, picked }: GroupTextsProps): Label[] {
   const isMany = marks.length > mostNumbers
   const few = marks.length <= 10 ? 0.08 : 0.06
   const size = Math.max(view.r * (isMany ? 0.04 : few), leastSize)
@@ -437,10 +440,11 @@ function numbersOf({ show, view, marks, leastSize, picked }: GroupTextsProps): L
     return spots ? [{ key: `n${i}`, text, size: high, from, spots }] : []
   }
   const first = picked ? [picked.index + 1, picked.score].filter(Boolean).join(' · ') : ''
-  const hasNumbers = show.includes('numbers') && !isMany
+  const numbers = show.includes('numbers') ? marks.map((_, i) => `${i + 1}`) : []
+  const texts = show.includes('values') && values ? values : numbers
   return [
     ...(picked ? numberOf(picked.index, first, size * framed).map((label) => ({ ...label, always: true })) : []),
-    ...(hasNumbers ? marks.flatMap((_, i) => (i === picked?.index ? [] : numberOf(i, `${i + 1}`))) : []),
+    ...(isMany ? [] : texts.flatMap((text, i) => (i === picked?.index ? [] : numberOf(i, text)))),
   ]
 }
 

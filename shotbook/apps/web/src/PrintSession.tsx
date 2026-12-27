@@ -13,7 +13,6 @@ import {
   shown,
   shownPair,
   shownTo,
-  soFar,
   useText,
   VelocityStats,
 } from '@rangefoundry/range-ui'
@@ -398,17 +397,17 @@ function Targets({ parts, above }: { parts: readonly Part[]; above: number }): R
   )
 }
 
-/** The result that the page is about: that of its only discipline, or its only scores. */
+/** The result that the page is about: that of its only discipline, or its only scores; not a sum so far, which stands in the table with what it is from. */
 function useMain(results: readonly DisciplineResult[]): MainValue | undefined {
   const t = useText()
   const { display } = useSettings()
   const { disciplines = [] } = useScoring()
   const [only, ...others] = results.filter((r) => r.stageOf === undefined)
-  const value = only && others.length === 0 ? outOf(only, display, t) : undefined
+  const value = only && others.length === 0 && only.waiting === 0 ? outOf(only, display, t) : undefined
   if (!only || value === undefined) return undefined
   const tenths = only.score && scoreTexts(only.score, display).tenths
   const name = findById(disciplines, only.disciplineId ?? '')?.name
-  return { value, of: [name ?? t('stat.score'), soFar(only, t), tenths && `${tenths} ${t('score.inTenths')}`] }
+  return { value, of: [name ?? t('stat.score'), tenths && `${tenths} ${t('score.inTenths')}`] }
 }
 
 export function SessionPages({ session, title }: { session: Session; title: string }): ReactElement {

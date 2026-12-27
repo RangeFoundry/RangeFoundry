@@ -12,7 +12,7 @@ import {
   statsOf,
   sumOf,
 } from './scoring.ts'
-import { countedShots, type Score } from './stats.ts'
+import { countedShots, type RingScore, type Score } from './stats.ts'
 
 /** How the shots that count stand against the programme. */
 export type ProgrammeState = 'complete' | 'incomplete' | 'tooMany'
@@ -70,6 +70,9 @@ export interface SessionResults {
   waiting: number
 }
 
+/** What a shot that counts scored; one that missed the paper scored 0. */
+export type ShotScore = Pick<RingScore, 'value' | 'decimal' | 'innerTen'>
+
 /** A group with a score, and how many of its shots count. */
 interface Scored extends Score {
   group: Group
@@ -78,7 +81,7 @@ interface Scored extends Score {
   distance: Group['distance'] | undefined
   shots: number
   /** What each of these shots scored. */
-  each: { value: number; decimal?: number | undefined }[]
+  each: ShotScore[]
 }
 
 interface Stage {
@@ -91,7 +94,7 @@ interface Stage {
 }
 
 /** The distance that holds for `group`: its own, or that of `session`. */
-const distanceFor = (group: Group, session: Session) => group.distance ?? distanceOf(session)
+export const distanceFor = (group: Group, session: Session): Group['distance'] => group.distance ?? distanceOf(session)
 
 const findFace = (id: string, faces: readonly ScoredFace[]) => faces.find((f) => f.id === id)
 
@@ -125,8 +128,23 @@ function eachOf(group: Group, r: ScoringRecords): Scored['each'] {
   if (!score || 'issue' in score) return []
   const { bulls } = findFace(group.faceId ?? '', r.faces ?? []) ?? {}
   const hits = score.score.shots.filter((s, i) => !group.shots[i]?.excluded && !bulls?.[s.bull ?? -1]?.sighter)
-  return [...hits, ...Array.from({ length: group.misses ?? 0 }, () => ({ value: 0, decimal: 0 }))]
+  return [...hits, ...Array.from({ length: group.misses ?? 0 }, () => ({ value: 0, decimal: 0, innerTen: false }))]
 }
+
+/** What each shot that a result is the sum of scored, the highest first; of a group alone, of all its shots that count. */
+export function shotScores(
+  { groups, state, best }: Pick<DisciplineResult, 'groups'> & Partial<Pick<DisciplineResult, 'state' | 'best'>>,
+  r: ScoringRecords,
+): ShotScore[] {
+  const shots = highestFirst(groups.flatMap((g) => eachOf(g, r)))
+  return state === 'complete' ? shots.slice(0, best) : shots
+}
+
+/** Whether a result stands as it is: all shots of its programme are there, or without one all groups of the session have a score, and nothing it rests on is to be confirmed. */
+export const isFinal = (
+  { state, cartridgeOpen: isOpen }: Pick<DisciplineResult, 'state' | 'cartridgeOpen'>,
+  { scored, groups }: Pick<SessionResults, 'scored' | 'groups'>,
+): boolean => !isOpen && (state === undefined ? scored === groups : state === 'complete')
 
 /** `of` cut into parts of as many shots as `stages` have, in their order. Undefined where a group lies across two of them, or shots are missing or left over. */
 function inOrder(of: readonly Scored[], stages: readonly (number | undefined)[]): Scored[][] | undefined {
@@ -188,12 +206,12 @@ function programmesOf(of: readonly Scored[], discipline: ScoredDiscipline | unde
   }))
 }
 
+const highestFirst = (shots: readonly ShotScore[]) =>
+  shots.toSorted((a, b) => b.value - a.value || (b.decimal ?? 0) - (a.decimal ?? 0))
+
 /** The score of the best `n` shots of `of`. */
 function bestOf(n: number, of: readonly Scored[]): Score {
-  const shots = of
-    .flatMap((s) => s.each)
-    .toSorted((a, b) => b.value - a.value || (b.decimal ?? 0) - (a.decimal ?? 0))
-    .slice(0, n)
+  const shots = highestFirst(of.flatMap((s) => s.each)).slice(0, n)
   const tenths = sumOfAll(shots.map((s) => s.decimal))
   return {
     rings: shots.reduce((sum, s) => sum + s.value, 0),

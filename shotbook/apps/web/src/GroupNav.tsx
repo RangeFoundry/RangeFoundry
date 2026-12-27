@@ -1,12 +1,13 @@
 /** The groups of a session, one tap from each other: a strip, and a list beside the target where there is room. */
-import { Text } from '@mantine/core'
+import { Text, VisuallyHidden } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
-import { forSizes, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
+import { forSizes, scoreTexts, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
 import type { Session } from '@rangefoundry/session-model'
-import { sessionStats } from '@rangefoundry/session-stats'
+import { cartridgeOpen, groupTotal, sessionStats } from '@rangefoundry/session-stats'
 import { useRouter } from '@tanstack/react-router'
 import { type ReactElement, type RefObject, useEffect, useRef } from 'react'
-import { useTargetFaces } from './catalog.ts'
+import { useBook } from './book.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { AnchorLink } from './ui.tsx'
 
@@ -33,7 +34,9 @@ export function useCurrentInView(id: string | undefined): RefObject<HTMLUListEle
 export function GroupNav({ session, groupId }: { session: Session; groupId?: string }): ReactElement | null {
   const t = useText()
   const { display } = useSettings()
-  const faces = useTargetFaces()
+  const { file } = useBook()
+  const records = useScoring()
+  const { faces } = records
   const list = useCurrentInView(groupId)
   const { id: sessionId, groups } = session
   if (groups.length < 2) return null
@@ -48,6 +51,7 @@ export function GroupNav({ session, groupId }: { session: Session; groupId?: str
         </li>
         {groups.map((g, i) => {
           const { extremeSpread: size, measured } = stats[i] ?? {}
+          const total = groupTotal(g, records)
           return (
             <li key={g.id}>
               <AnchorLink
@@ -60,11 +64,19 @@ export function GroupNav({ session, groupId }: { session: Session; groupId?: str
                   <Text span truncate fw={700}>
                     {g.name || t('group.unnamed')}
                   </Text>{' '}
-                  {size && (
-                    <Text span size="xs" c="dimmed">
-                      {shown('length', forSizes(display, measured), size.length)}
-                    </Text>
-                  )}
+                  <span className="group-values">
+                    {total && (
+                      <Text span fw={cartridgeOpen(file, session, g, records) ? 400 : 700}>
+                        <VisuallyHidden component="span">{t('stat.score')} </VisuallyHidden>
+                        {scoreTexts(total, display).counted}
+                      </Text>
+                    )}{' '}
+                    {size && (
+                      <Text span size="xs" c="dimmed">
+                        {shown('length', forSizes(display, measured), size.length)}
+                      </Text>
+                    )}
+                  </span>
                 </span>
               </AnchorLink>
             </li>

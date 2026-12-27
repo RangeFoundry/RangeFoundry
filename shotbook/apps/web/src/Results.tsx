@@ -25,6 +25,7 @@ import {
 } from '@rangefoundry/session-stats'
 import { addEnglish, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
+import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
 import { ProgressChart } from './ProgressChart.tsx'
@@ -522,6 +523,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
         <Stack gap="md">
           {weapon.select}
           <InTime {...results} of={some} progress={progress} />
+          <AllShots of={own} records={results.records} faces={results.records.faces} inTenths={progress.inTenths} />
           <ResultRows {...results} of={some} progress={progress} />
           {own.length > firstShown && (
             <Button variant="default" style={{ alignSelf: 'start' }} aria-expanded={all} onClick={() => setAll(!all)}>

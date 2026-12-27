@@ -1,8 +1,8 @@
-/** The score of a session by discipline, on its page and on paper. */
+/** The score of a session by discipline, on its page. */
 import { findById } from '@rangefoundry/range-catalog'
-import { SessionResult, type SessionResultProps } from '@rangefoundry/range-ui'
+import { SessionResult, type SessionResultProps, tallyText } from '@rangefoundry/range-ui'
 import type { Session } from '@rangefoundry/session-model'
-import { sessionResults } from '@rangefoundry/session-stats'
+import { sessionResults, shotScores } from '@rangefoundry/session-stats'
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
 import { useScoring } from './scoring.ts'
@@ -22,6 +22,7 @@ export function SessionScore({
       of={sessionResults(file, session, records)}
       display={display}
       {...miss}
+      tally={(r) => tallyText(shotScores(r, records), r.score?.countsTenths ?? false, display)}
       disciplineName={(id) => findById(disciplines, id)?.name ?? id}
       faceName={(id) => findById(faces, id)?.name ?? id}
     />

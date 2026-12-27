@@ -32,7 +32,7 @@ import {
 } from 'react'
 import { type Overlay, OverlayCircles, OverlayValues, overlayColours, reachOf } from './CompareOverlay.tsx'
 import { BoxShape, type EditMode } from './EditMode.tsx'
-import { bullName, type Display, ringTexts, shownPlace } from './format.ts'
+import { bullName, type Display, ringTexts, scoreTexts, shownPlace } from './format.ts'
 import { GroupLines, GroupTexts, type OverlayKey } from './GroupOverlay.tsx'
 import { isBrowserKey } from './keys.ts'
 import { Loupe, loupeZoom } from './Loupe.tsx'
@@ -88,7 +88,7 @@ export interface TargetViewProps {
   stats?: GroupStats | undefined
   /** At first the numbers of the shots and the point of aim. */
   show?: readonly OverlayKey[]
-  /** The ring score of each shot, which the one that is picked out shows; `countsTenths` as its discipline counts. */
+  /** The ring score of each shot, which the one that is picked out shows, and with `values` in `show` each; `countsTenths` as its discipline counts. */
   scores?: readonly RingScore[] | undefined
   countsTenths?: boolean
   /** The shot that is picked out. */
@@ -1041,6 +1041,10 @@ function pickedOf({ selected, scores, countsTenths = false, display }: TargetVie
     : { index: selected, score: score && ringTexts(score, countsTenths, display).counted }
 }
 
+/** What each shot scored, as its discipline counts. */
+const valuesOf = ({ scores, countsTenths = false, display }: TargetViewProps) =>
+  scores?.map((s) => scoreTexts({ rings: s.value, tenths: s.decimal, countsTenths }, display).counted)
+
 /** What to draw of the group. On a sheet of several bulls it is laid over the `bull` that is shown: there is no place for it on the whole sheet. */
 function groupIn({ show = plain, stats, face, aim, mode }: TargetViewProps, bull: NamedBull | undefined) {
   const isPlaced = !hasBulls(face) || bull !== undefined
@@ -1108,6 +1112,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
           leastSize={leastSize}
           marks={editing.shown.map((shot) => ({ ...drawn(shot), r: markOf(shot, view.r) + view.r * 0.015 }))}
           aim={shownAim && { ...drawn(shownAim), r: view.r * 0.05 }}
+          values={valuesOf(props)}
           picked={pickedOf(props)}
           letters={Lettering}
         />

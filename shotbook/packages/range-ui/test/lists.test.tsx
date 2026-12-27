@@ -113,7 +113,7 @@ describe('SessionList', () => {
     )
     const [first, second] = screen.getAllByRole('link') as [HTMLElement, HTMLElement]
     expect(first.textContent).toMatch(
-      /Load A2 June 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm50m Rifle: 17\sof 600 \(18\.5\sin tenths\)\s· 2\sof 60\sshots\s· in 1\sof 2\sgroups\s· 2\sgroups\s· 4\sshotsThe cartridge is not confirmed\.$/,
+      /Load A2 June 202617\sof 600\s· 50m Rifle\s· 18\.5\sin tenths\s· 2\sof 60\sshotsc1\s· 100\smScore in 1\sof 2\sgroups\s· 2\sgroups\s· 4\sshots\s· Best group 20\.00\smm \(2\sshots\)The cartridge is not confirmed\.$/,
     )
     expect(second.textContent).not.toContain('not confirmed')
     expect(second.textContent).toMatch(/1 May 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm2\sgroups\s· 4\sshots$/)
@@ -151,7 +151,7 @@ describe('SessionList of groups that differ', () => {
     const all = { ...resultsOf({ max: 20 }), groups: 1 }
     const { rerender } = render(<SessionList {...props} href={({ id }) => id} results={() => all} />)
     expect(screen.getByRole('link').textContent).toMatch(
-      /Score 17\sof 20 \(18\.5\sin tenths\)\s· 1\sgroup\s· 2\sshotsThe cartridge is not confirmed/,
+      /17\sof 20\s· Score\s· 18\.5\sin tenths.*1\sgroup\s· 2\sshots.*The cartridge is not confirmed/,
     )
     rerender(<SessionList {...props} href={({ id }) => id} results={() => resultsOf()} />)
     expect(screen.getByRole('link').textContent).not.toMatch(/Score|not confirmed/)
@@ -171,7 +171,7 @@ describe('SessionList of groups that differ', () => {
     const all = { results, scored: 2, groups: 2, waiting: 0 }
     const card = { sessions: [session('a', '2026-05-01')], display: metric, results: () => all }
     render(<SessionList {...card} {...names} href={({ id }) => id} />)
-    expect(screen.getByRole('link').textContent).toMatch(/Match\s· Face m: 90Match\s· Face y: 90/)
+    expect(screen.getByRole('link').textContent).toMatch(/90\s· Match\s· Face m90\s· Match\s· Face y/)
   })
 
   it('takes the best of groups at several distances by the angle, and leaves out one without a distance', () => {

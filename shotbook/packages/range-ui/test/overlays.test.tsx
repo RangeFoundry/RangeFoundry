@@ -218,7 +218,7 @@ describe('TargetOptions', () => {
   it('shows each value beside its switch, and what SD means and when it is uncertain', async () => {
     const onToggle = vi.fn<(key: OverlayKey) => void>()
     const props = { stats: groupStats(group), display: metric, onToggle }
-    const { rerender } = render(<TargetOptions {...props} show={['cep']} />)
+    const { rerender } = render(<TargetOptions {...props} scored show={['cep']} />)
     expect(screen.getAllByRole('checkbox')).toHaveLength(overlayKeys.length)
     expect(screen.getByRole('checkbox', { name: /^CEP/, checked: true })).toBeTruthy()
     await userEvent.click(screen.getByRole('checkbox', { name: /^Extreme spread ?50\.00\smm$/, checked: false }))
@@ -229,6 +229,7 @@ describe('TargetOptions', () => {
     )
     expect(screen.queryByText(/39 of 100/)).toBeNull()
     rerender(<TargetOptions {...props} show={['sd2']} />)
+    expect(screen.queryByRole('checkbox', { name: 'Shot scores' })).toBeNull()
     expect(screen.getByText(/39 of 100/)).toBeTruthy()
     expect(screen.getByText('Under 10 shots, SD and density are uncertain.')).toBeTruthy()
   })

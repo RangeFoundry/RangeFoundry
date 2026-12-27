@@ -2,7 +2,7 @@ import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { nextDistance, sessionResults } from '../src/index.ts'
+import { isFinal, nextDistance, sessionResults } from '../src/index.ts'
 
 const mm = (x: number) => si<'length'>(x / 1000)
 const [faces, disciplines, cartridges] = await Promise.all([loadTargetFaces(), loadDisciplines(), loadCartridges()])
@@ -68,6 +68,12 @@ const waitingOf = (...groups: Group[]) => {
   return [waiting, ...results.map((r) => r.waiting), ...(results[0]?.stages.map((s) => s.waiting) ?? [])]
 }
 
+/** Which results of the session are shown large. */
+const isLarge = (...groups: Group[]) => {
+  const of = resultsOf(...groups)
+  return of.results.map((r) => isFinal(r, of))
+}
+
 it('counts the targets that wait for their face, but no shots on plain paper', () => {
   const open = (own: Partial<Group>) => {
     const { faceId: _, ...rest } = on(rapid, fast.at)
@@ -85,6 +91,11 @@ it('counts the targets that wait for their face, but no shots on plain paper', (
   const match = [on(precision, tens(20), dsb), on(rapid, tens(20), dsb)]
   for (const own of [{ disciplineId: dsb }, { suggestedFaceId: rapid }, { disciplineId: dsb, suggestedFaceId: air }])
     expect(waitingOf(...match, open(own))).toEqual([0, 0, 0, 0])
+  // so it is shown large, and a sum so far never is
+  expect(isLarge(...match, open({ disciplineId: dsb }))).toEqual([true])
+  expect(isLarge(done, open({ disciplineId: dsb }))).toEqual([false])
+  const { disciplineId: _, ...alone } = done
+  expect(isLarge(alone, open({ suggestedFaceId: rapid }))).toEqual([false])
 })
 
 it('keeps the complete part of a match that is a discipline of its own, while the rest of it waits', () => {
