@@ -1,7 +1,18 @@
-import { ActionIcon, Box, Button, Group, Stack, Text, TextInput, UnstyledButton, VisuallyHidden } from '@mantine/core'
+import {
+  ActionIcon,
+  Box,
+  Button,
+  Chip,
+  Group,
+  Stack,
+  Text,
+  TextInput,
+  UnstyledButton,
+  VisuallyHidden,
+} from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { type Searchable, search } from '@rangefoundry/range-catalog'
-import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
+import { Fragment, type ReactElement, type ReactNode, useId, useState } from 'react'
 import { useMoreRows } from './more-rows.tsx'
 import { Sheet } from './Sheet.tsx'
 import { useText } from './text.ts'
@@ -12,6 +23,8 @@ export interface Choice extends Searchable {
   id: string
   /** What tells it from others of the same name, such as its federation and distance. */
   detail?: string | undefined
+  /** What the row above the list narrows it by, such as the short name of its federation. Records with one come in their order for the user: it also decides among equal matches of a search in one section. */
+  group?: string
 }
 
 /** Choices listed before all others, by id; an unknown id is left out. */
@@ -43,6 +56,8 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   top?: ChoiceSection | undefined
   /** Sections after the favourites, such as recent choices; a record is listed once, in the first section that has it. Among equal matches of a search their order decides. */
   first?: readonly ChoiceSection[]
+  /** A row to tap that keeps the list to the records of one `group`; the empty `value` is all. */
+  groups?: { label: string; value: string; onChange: (group: string) => void }
   /** What stands above the list. */
   note?: ReactNode
   /** A button above the list for a record it lacks; the list closes first. */
@@ -86,10 +101,16 @@ function sectionsOf(records: readonly Choice[], sections: readonly ChoiceSection
   return [...first, { title: all, note: undefined, choices: [...left.values()] }].filter((s) => s.choices.length > 0)
 }
 
-/** What a search finds, equal matches in the order of the sections; `undefined` without a query. */
-function foundIn(sections: ReturnType<typeof sectionsOf>, query: string): Choice[] | undefined {
+/** What a search finds, equal matches in the order of the sections, in a section in that of the `records` where they have groups; `undefined` without a query. */
+function foundIn(
+  sections: ReturnType<typeof sectionsOf>,
+  records: readonly Choice[],
+  query: string,
+): Choice[] | undefined {
   if (query.trim() === '') return undefined
-  const choices = sections.flatMap((s) => s.choices)
+  const place = new Map(records.map((r, i) => [r.id, r.group === undefined ? 0 : i]))
+  const placeOf = ({ id }: Choice) => place.get(id) ?? 0
+  const choices = sections.flatMap((s) => s.choices.toSorted((a, b) => placeOf(a) - placeOf(b)))
   return search(choices, query)
 }
 
@@ -195,9 +216,47 @@ function SectionHead({ title, note }: { title: string; note: string | undefined 
   )
 }
 
+/** The groups of the records in one row, all first, then the one chosen when the list opened, then the others in the order of the records. */
+function GroupRow({
+  records,
+  label,
+  value,
+  onChange,
+}: { records: readonly Choice[] } & NonNullable<CatalogPickerProps['groups']>): ReactElement {
+  const t = useText()
+  const name = useId()
+  // a tapped one does not move under the finger
+  const [first] = useState(value)
+  const groups = new Set(['', first, ...records.flatMap((r) => r.group ?? [])])
+  return (
+    <Box role="radiogroup" aria-label={label} className="picker-groups">
+      <Chip.Group value={value} onChange={onChange}>
+        {[...groups].map((g) => (
+          <Chip key={g} size="md" name={name} value={g}>
+            {g || t('picker.all')}
+          </Chip>
+        ))}
+      </Chip.Group>
+    </Box>
+  )
+}
+
+/** The records of the group chosen, and the row to choose it by. One kept from before that no record has any more hides nothing. */
+function inGroup(
+  all: readonly Choice[],
+  groups: CatalogPickerProps['groups'],
+): { records: readonly Choice[]; row?: ReactElement } {
+  if (!groups) return { records: all }
+  const records = all.filter((r) => r.group === groups.value)
+  const isKnown = records.length > 0
+  const row = <GroupRow {...groups} value={isKnown ? groups.value : ''} records={all} />
+  return { records: isKnown ? records : all, row }
+}
+
 /** The search field and the list in the sheet. */
 function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDone: () => void }): ReactElement {
-  const { label, records, value, favourites, top, first = [], note, add } = props
+  const { label, value, favourites, top, first = [], note, add } = props
+  const { records, row } = inGroup(props.records, props.groups)
   const t = useText()
   const [query, setQuery] = useState('')
   // the order at opening: a tapped star moves no row under the finger
@@ -206,7 +265,7 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
   const touch = useMediaQuery('(pointer: coarse)', false, { getInitialValueInEffect: false })
   const favourite = { title: t('picker.favourites'), ids: starred }
   const all = sectionsOf(records, [...(top ? [top] : []), favourite, ...first], t('picker.all'))
-  const found = foundIn(all, query)
+  const found = foundIn(all, records, query)
   const answer = t(found?.length === 0 ? 'picker.nothingFound' : 'picker.found')
   const sections = found ? [{ title: answer, note: undefined, choices: found }] : all
   // a record is listed once: its row names the other section it belongs to
@@ -251,6 +310,7 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
         {/* a new one for each search: the same text again would not be said */}
         {found && <span key={query}>{found.length > 0 ? `${answer}: ${found.length}` : answer}</span>}
       </VisuallyHidden>
+      {row}
       {note && <Text size="sm">{note}</Text>}
       {add && <AddButton add={add} onDone={props.onDone} />}
       {sections.map(({ title, note: below, choices }) => (

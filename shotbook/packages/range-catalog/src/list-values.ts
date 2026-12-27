@@ -82,6 +82,16 @@ export const distancesOf = ({ distance }: Discipline): string[] => {
   return distance.unit === 'm/yd' ? [text.replace('/yd', ''), text.replace('m/', '')] : [text]
 }
 
+/** `face` under its name in `language`, or its usual one where there is none; it is found by all of them. */
+export const faceIn = (face: TargetFace, language: string): TargetFace =>
+  face.names
+    ? {
+        ...face,
+        name: face.names[language] ?? face.name,
+        aliases: [face.name, ...(face.aliases ?? []), ...Object.values(face.names)],
+      }
+    : face
+
 /** `face` with the short name of its federation, which tells apart those of one name; "issf" finds it too. */
 export const faceChoice = (
   face: TargetFace,

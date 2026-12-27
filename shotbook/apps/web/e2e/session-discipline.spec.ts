@@ -35,3 +35,21 @@ test('a target that goes with no discipline of the others is named, and the list
   await expect(discipline(page)).not.toHaveText(/targets/)
   await expect(discipline(page)).toBeFocused()
 })
+
+test('the federation tapped above the list of disciplines is kept for the next time', async ({ page }, info) => {
+  await openSession(page, info, [group(1, 25, {})])
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  const row = sheet.getByRole('radiogroup', { name: 'Federation' })
+  await discipline(page).press('Enter')
+  await expect(row.getByRole('radio').first()).toHaveAccessibleName('All')
+  await row.getByText('BKV', { exact: true }).click()
+  await expect(sheet.getByRole('region', { name: 'All' }).getByRole('listitem').first()).toContainText('BKV')
+  await expectAxe(page)
+  await page.reload()
+  await discipline(page).press('Enter')
+  await expect(row.getByRole('radio', { name: 'BKV' })).toBeChecked()
+  // beside the first, so that it is in view
+  await expect(row.getByRole('radio').nth(1)).toHaveAccessibleName('BKV')
+  await sheet.getByRole('searchbox').fill('1101')
+  await expect(sheet.getByRole('region', { name: 'Found' }).getByRole('listitem')).toHaveCount(1)
+})

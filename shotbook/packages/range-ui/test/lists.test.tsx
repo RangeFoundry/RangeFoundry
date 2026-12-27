@@ -723,6 +723,36 @@ describe('CatalogPicker', () => {
     expect(onChange.mock.calls).toEqual([['b']])
   })
 
+  it('keeps the list and a search to the group chosen; a kept one that no record has any more hides nothing', async () => {
+    const onChange = vi.fn<(group: string) => void>()
+    const grouped = [
+      { id: 'a', name: 'Rifle 1', group: 'BKV' },
+      { id: 'b', name: 'Rifle 2', group: 'BDS' },
+    ]
+    const of = (value: string) =>
+      picker({ records: grouped, value: 'a', groups: { label: 'Federation', value, onChange } })
+    const { rerender } = render(of('BDS'))
+    // the chosen record is named also while the list leaves it out
+    await userEvent.click(screen.getByRole('button', { name: 'Cartridge Rifle 1' }))
+    const row = await screen.findByRole('radiogroup', { name: 'Federation' })
+    const chips = within(row).getAllByRole<HTMLInputElement>('radio')
+    expect(chips.map((c) => [c.value, c.checked])).toEqual([
+      ['', false],
+      ['BDS', true],
+      ['BKV', false],
+    ])
+    expect(names('All')).toEqual(['Rifle 2'])
+    await userEvent.type(screen.getByRole('searchbox'), 'rifle')
+    expect(names('Found')).toEqual(['Rifle 2'])
+    await userEvent.click(within(row).getByRole('radio', { name: 'BKV' }))
+    expect(onChange).toHaveBeenCalledWith('BKV')
+    rerender(of('gone'))
+    expect(names('Found')).toEqual(['Rifle 1', 'Rifle 2'])
+    // in a section too the order of the records decides, not that of its ids
+    rerender(picker({ records: grouped, value: 'a', top: { title: 'Fits', ids: ['b', 'a'] } }))
+    expect(names('Found')).toEqual(['Rifle 1 Fits', 'Rifle 2 Fits'])
+  })
+
   it('waits for its records', () => {
     render(picker({ records: undefined }))
     expect(screen.getByRole('button', { name: 'Cartridge Loading…' }).hasAttribute('disabled')).toBe(true)

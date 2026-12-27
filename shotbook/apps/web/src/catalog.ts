@@ -1,9 +1,12 @@
 /** Catalogue records for the screens, loaded on first use. */
 import {
+  compareDisciplines,
+  compareTargetFaces,
   disciplineChoice,
   type FitCatalog,
   faceChoice,
   faceFederations,
+  faceIn,
   faceWidth,
   findById,
   loadCartridgeRules,
@@ -18,7 +21,7 @@ import {
 import { type Catalogue, type Choice, type Display, shown, shownTo, useText } from '@rangefoundry/range-ui'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useBook } from './book.tsx'
-import { usedFederations } from './photo/used-federations.ts'
+import { federationsFirst, usedFederations } from './photo/used-federations.ts'
 import { useSettings } from './settings.tsx'
 
 /** One entry for each use on the screen whose records did not load. */
@@ -79,9 +82,20 @@ const useResultsPart = recordsHook(async () => [(await import('./session-results
 /** What gives the results of a session, once it is loaded. */
 export const useSessionResults = () => useResultsPart()?.[0]
 
-/** The faces of the catalogue and the user's own, also those kept only for the groups shot on them. */
+/** The faces last named in a language: the same records on every screen, as others keep what they know of them. */
+let inLanguage: { faces: readonly TargetFace[]; language: string; all: readonly TargetFace[] } | undefined
+
+function facesIn(faces: readonly TargetFace[], language: string): readonly TargetFace[] {
+  if (inLanguage?.faces !== faces || inLanguage.language !== language)
+    inLanguage = { faces, language, all: faces.map((f) => faceIn(f, language)) }
+  return inLanguage.all
+}
+
+/** The faces of the catalogue, by their names in the language of the user, and the user's own, also those kept only for the groups shot on them. */
 export function useTargetFaces(): readonly TargetFace[] | undefined {
-  const faces = useCatalogueFaces()
+  const { language } = useText()
+  const known = useCatalogueFaces()
+  const faces = known && facesIn(known, language)
   const own = useBook().file.faces
   return useMemo(() => faces && (own ? [...faces, ...own.map(ownTargetFace)] : faces), [faces, own])
 }
@@ -123,6 +137,22 @@ export function useCatalogue(): Catalogue | undefined {
     () => (faces && disciplines && federations ? { faces, disciplines, federations } : undefined),
     [faces, disciplines, federations],
   )
+}
+
+/** Compares federations by their place for this user, as {@link federationsFirst} orders them. */
+export function useFederationOrder(): (a: string, b: string) => number {
+  const { language } = useText()
+  const { file } = useBook()
+  const catalogue = useCatalogue()
+  // as text it stays the same through a change of the file that moves none
+  const ids = useMemo(
+    () => (catalogue ? federationsFirst(file, catalogue, regionOf(language)).join() : ''),
+    [file, catalogue, language],
+  )
+  return useMemo(() => {
+    const place = new Map(ids.split(',').map((id, i) => [id, i]))
+    return (a, b) => (place.get(a) ?? place.size) - (place.get(b) ?? place.size)
+  }, [ids])
 }
 
 /** The cartridges to pick from, each with its bullet diameter. */
@@ -197,14 +227,17 @@ export function useFaceChoices(chosen?: string, suggested?: string): readonly Ch
   const faces = useOfferedFaces(chosen, suggested)
   const federation = useFederationName()
   const uses = useFaceUses()
+  const order = useFederationOrder()
   return useMemo(
     () =>
       federation &&
-      faces?.map((f) => {
-        const choice = faceChoice(f, federation(f.federation))
-        return { ...choice, detail: uses?.(f) ?? choice.detail }
-      }),
-    [faces, federation, uses],
+      faces
+        ?.toSorted((a, b) => order(a.federation, b.federation) || compareTargetFaces(a, b))
+        .map((f) => {
+          const choice = faceChoice(f, federation(f.federation))
+          return { ...choice, group: choice.abbreviation, detail: uses?.(f) ?? choice.detail }
+        }),
+    [faces, federation, uses, order],
   )
 }
 
@@ -212,10 +245,18 @@ export function useFaceChoices(chosen?: string, suggested?: string): readonly Ch
 export function useDisciplineChoices(...used: (string | undefined)[]): readonly Choice[] | undefined {
   const disciplines = useDisciplines()
   const federation = useFederationName()
+  const order = useFederationOrder()
   const choices = useMemo(
     () =>
-      federation && disciplines?.map((d) => ({ ...disciplineChoice(d, federation(d.federation)), hidden: d.hidden })),
-    [disciplines, federation],
+      federation &&
+      disciplines
+        ?.toSorted((a, b) => order(a.federation, b.federation) || compareDisciplines(a, b))
+        .map((d) => ({
+          ...disciplineChoice(d, federation(d.federation)),
+          group: federation(d.federation),
+          hidden: d.hidden,
+        })),
+    [disciplines, federation, order],
   )
   const kept = used.join()
   return useMemo(() => choices?.filter((c) => !c.hidden || kept.split(',').includes(c.id)), [choices, kept])

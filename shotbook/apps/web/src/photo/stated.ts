@@ -3,6 +3,7 @@ import {
   type Discipline,
   type Federation,
   faceFederations,
+  faceIn,
   findById,
   loadDisciplines,
   loadFederations,
@@ -84,7 +85,7 @@ const ifLoaded = <T>(records: Promise<readonly T[]>) =>
     return []
   })
 
-/** `own` are the targets the user entered; `before` is the face of the target before in the session; `favourites` are face ids; `chosen`: the user chose the group's face with the photo in view. */
+/** `own` are the targets the user entered; `before` is the face of the target before in the session; `favourites` are face ids; `chosen`: the user chose the group's face with the photo in view; the faces are named in `language`. */
 export async function loadSaid(from: {
   group: Group
   own?: readonly OwnFace[] | undefined
@@ -92,6 +93,7 @@ export async function loadSaid(from: {
   favourites: readonly string[]
   chosen: boolean
   region: string | undefined
+  language: string
 }): Promise<Said> {
   const [known, disciplines, federations] = await Promise.all([
     loadTargetFaces(),
@@ -100,7 +102,7 @@ export async function loadSaid(from: {
   ])
   // one the user edited or deleted since is only looked for where the group has it
   const own = from.own?.filter((f) => !f.retired || f.id === from.group.faceId) ?? []
-  const faces = [...known, ...own.map(ownTargetFace)]
+  const faces = [...known.map((f) => faceIn(f, from.language)), ...own.map(ownTargetFace)]
   const catalog = { faces, disciplines }
   return {
     faces,

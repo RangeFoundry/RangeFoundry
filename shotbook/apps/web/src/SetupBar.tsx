@@ -189,6 +189,11 @@ function DisciplinePicker({
     recent(file, (s) => [...s.groups.map((g) => g.disciplineId).toReversed(), s.disciplineId]),
   )
   const records = useDisciplineChoices(props.value, props.suggestion)
+  const [federation, setFederation] = useLocalStorage({
+    key: 'shotbook.picker-federation',
+    defaultValue: '',
+    getInitialValueInEffect: false,
+  })
   return (
     <CatalogPicker
       {...props}
@@ -197,6 +202,7 @@ function DisciplinePicker({
       records={records}
       failed={useCatalogueFailed()}
       first={first}
+      groups={{ label: t('library.federation'), value: federation, onChange: setFederation }}
     />
   )
 }

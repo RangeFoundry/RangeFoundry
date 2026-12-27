@@ -88,13 +88,16 @@ describe('compareDisciplines with a prefix', () => {
     ])
   })
 
-  it('ISSF: without a number by distance, then name', () => {
-    const names = [d('issf', undefined, '50m Rifle', 50000), d('issf', undefined, '50m Pistol', 50000)]
-    const all = [...names, d('issf', undefined, '300m Rifle', 300000), d('issf', undefined, '10m Air Rifle', 10000)]
+  it('ISSF: without a number by firearm, distance, then name', () => {
+    const names = [d('issf', undefined, '50m Rifle Prone', 50000), d('issf', undefined, '50m Rifle', 50000)]
+    const rifles = [...names, d('issf', undefined, '300m Rifle', 300000), d('issf', undefined, '10m Air Rifle', 10000)]
+    const all: DisciplineKey[] = rifles.map((x) => ({ ...x, firearm: 'rifle' }))
+    all.push({ ...d('issf', undefined, '50m Pistol', 50000), firearm: 'pistol' })
     expect(all.toSorted(compareDisciplines).map((x) => x.name)).toEqual([
-      '10m Air Rifle',
       '50m Pistol',
+      '10m Air Rifle',
       '50m Rifle',
+      '50m Rifle Prone',
       '300m Rifle',
     ])
   })

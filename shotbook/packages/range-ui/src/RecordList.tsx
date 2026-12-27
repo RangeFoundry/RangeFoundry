@@ -22,6 +22,8 @@ export interface ListKind<T extends Listed> {
   label: string
   /** In their usual order. */
   records: readonly T[]
+  /** The same in the order for equal matches of a search; as `records` where unset. */
+  searched?: readonly T[]
   facets: readonly Facet<T>[]
   sorts: readonly { value: string; text: string; compare: (a: T, b: T) => number }[]
   /** The line under the name. */
@@ -40,9 +42,13 @@ export interface ListState {
 
 export const pageSize = 50
 
+const foundIn = <T extends Listed>({ records, searched = records }: ListKind<T>, query: string) =>
+  query.trim() === '' ? records : search(searched, query)
+
 /** The rows of a list in its order, and the options of its filters. */
-function useRows<T extends Listed>({ records, facets, sorts }: ListKind<T>, { query, sort, chosen }: ListState) {
-  const found = useMemo(() => (query.trim() === '' ? records : search(records, query)), [records, query])
+function useRows<T extends Listed>(kind: ListKind<T>, { query, sort, chosen }: ListState) {
+  const { records, facets, sorts } = kind
+  const found = useMemo(() => foundIn(kind, query), [kind, query])
   return useMemo(() => {
     const rows = facetRows(found, facets, chosen)
     const compare = sorts.find((s) => s.value === sort)?.compare
@@ -58,8 +64,7 @@ export interface FoundRows {
 
 export function foundRows<T extends Listed>(kind: ListKind<T>, state: ListState, t: Translate): FoundRows {
   const { query, sort, chosen } = state
-  const found = query.trim() === '' ? kind.records : search(kind.records, query)
-  const rows = facetRows(found, kind.facets, chosen)
+  const rows = facetRows(foundIn(kind, query), kind.facets, chosen)
   const order = kind.sorts.find((s) => s.value === sort)
   const words = kind.facets.map(({ key, label, text }) => {
     const on = chosen[key] ?? []

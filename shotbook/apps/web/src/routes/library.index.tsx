@@ -16,7 +16,7 @@ import {
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useMemo, useState } from 'react'
 import { CatalogueLoading } from '../CatalogueState.tsx'
-import { useCartridgeRules, useCartridges, useCatalogue } from '../catalog.ts'
+import { useCartridgeRules, useCartridges, useCatalogue, useFederationOrder } from '../catalog.ts'
 import { addressOf, keepList, kindOf, kinds, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
@@ -48,6 +48,15 @@ function List<T extends Listed>({ of, list }: { of: RecordKind; list: ListKind<T
   )
 }
 
+/** `list` with equal matches of a search in the order of the federations for this user. */
+function useSearched<T extends Listed & { federation: string }>(list: ListKind<T> | undefined) {
+  const order = useFederationOrder()
+  return useMemo(
+    () => list && { ...list, searched: list.records.toSorted((a, b) => order(a.federation, b.federation)) },
+    [list, order],
+  )
+}
+
 function Cartridges(): ReactElement {
   const t = useText()
   const { display } = useSettings()
@@ -68,7 +77,7 @@ function Faces(): ReactElement {
       <Button className="words-wrap" variant="default" mb="md" onClick={() => setAdding(true)}>
         {t('face.add')}
       </Button>
-      <List of="faces" list={list} />
+      <List of="faces" list={useSearched(list)} />
       <OwnFaceSheet
         opened={adding}
         onClose={() => setAdding(false)}
@@ -95,7 +104,7 @@ function Disciplines(): ReactElement {
     () => (catalogue && loaded ? disciplineList(catalogue, t, shotWith) : undefined),
     [catalogue, loaded, shotWith, t],
   )
-  return <List of="disciplines" list={list} />
+  return <List of="disciplines" list={useSearched(list)} />
 }
 
 function Federations(): ReactElement {

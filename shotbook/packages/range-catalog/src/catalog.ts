@@ -97,6 +97,8 @@ export interface FaceMark {
 export interface TargetFace {
   id: string
   name: string
+  /** What the rule book of a national federation calls it, by language code; README.md lists the books. */
+  names?: Record<string, string>
   /** Names in other languages, as a federation's events use them. */
   aliases?: string[]
   federation: string
@@ -255,6 +257,7 @@ export const cartridgeSchema: z.ZodType<Cartridge> = z.strictObject({
 export const targetFaceSchema: z.ZodType<TargetFace> = z.strictObject({
   id,
   name: text,
+  names: z.record(z.string().regex(/^[a-z]{2}$/), text).exactOptional(),
   aliases: z.array(text).min(1).exactOptional(),
   federation: id,
   rings: z.array(

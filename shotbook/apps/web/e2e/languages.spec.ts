@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import {
+  faceIn,
   loadCartridgeRules,
   loadCartridges,
   loadDisciplines,
@@ -28,21 +29,25 @@ import { facePhoto } from './photos.ts'
 const federations = await loadFederations()
 const disciplines = await loadDisciplines()
 const names = (records: readonly { name: string }[]) => records.map((r) => r.name)
+const longestFirst = (all: readonly string[]) => all.toSorted((a, b) => b.length - a.length)
 /** Names that stay as their rulebooks write them, longest first: one can hold another. */
-const catalogue = [
+const catalogue = longestFirst([
   ...(await loadCartridges()).flatMap(({ name, aliases = [], sheet }) => [
     name,
     ...aliases,
     // the number of its C.I.P. table; a shorter one is no word anyway
     ...(sheet && sheet.table.length > 2 ? [sheet.table] : []),
   ]),
-  ...names(await loadTargetFaces()),
   ...disciplines.flatMap((d) => [d.name, d.number ?? d.name, ...d.targets.flatMap((target) => target.stage ?? [])]),
   ...federations.flatMap((f) => [f.name, f.abbreviation]),
   ...federations.flatMap((f) =>
     [f.website, f.rules].flatMap((l) => (l ? [new URL(l).hostname.replace(/^www\./, '')] : [])),
   ),
-].toSorted((a, b) => b.length - a.length)
+])
+const faces = await loadTargetFaces()
+/** With the target faces as the language calls them. */
+const catalogueIn = (language: Language) =>
+  longestFirst([...catalogue, ...names(faces.map((f) => faceIn(f, language)))])
 
 const unread = new Set((await loadCartridgeRules()).flatMap((r) => (r.read ? [] : r.disciplines)))
 /** A discipline whose rule was not read in the federation's own book, with one target face, no 50 m rifle one: from the data, as each reading leaves fewer. */
@@ -100,7 +105,7 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
     ...Object.values(imprint),
     authority,
     '1.json',
-    ...catalogue,
+    ...catalogueIn(language),
     ...months,
     ...countries,
     ...Object.values(languageNames),
@@ -164,7 +169,7 @@ const textsOn = (page: Page): Promise<string[]> =>
   })
 
 /** Texts `within` a part of the page that are cut off, and those past the edge of the window. */
-const cutOff = (page: Page, within = 'body'): Promise<string[]> =>
+const cutOff = (page: Page, language: Language, within = 'body'): Promise<string[]> =>
   page.evaluate(
     ([part, known]) =>
       [...document.querySelectorAll<HTMLElement>(`${part} *`)]
@@ -184,10 +189,12 @@ const cutOff = (page: Page, within = 'body'): Promise<string[]> =>
           // the label of a field reaches into the one beside it
           if (e.matches('.mantine-InputWrapper-root') && e.scrollWidth > e.clientWidth + 1) return true
           const clips = getComputedStyle(e).overflowX !== 'visible' && getComputedStyle(e).overflowX !== 'auto'
-          return (clips && e.scrollWidth > e.clientWidth + 1) || e.getBoundingClientRect().right > innerWidth + 1
+          // this row scrolls to the side
+          const isPast = !e.closest('.picker-groups') && e.getBoundingClientRect().right > innerWidth + 1
+          return (clips && e.scrollWidth > e.clientWidth + 1) || isPast
         })
         .map((e) => `${e.className}, ${e.scrollWidth} in ${e.clientWidth} px: ${e.textContent?.slice(0, 60)}`),
-    [within, catalogue] as const,
+    [within, catalogueIn(language)] as const,
   )
 
 const languages = { cs, de, es, fr, it: italian, pl, sv } satisfies Partial<Record<Language, Texts>>
@@ -385,14 +392,14 @@ async function showTarget(walk: Walk): Promise<void> {
 }
 
 /** Narrow phones show each word of the photo's screen, and nothing of it is wider than the screen. */
-async function checkPhotoNarrow({ page }: Walk): Promise<void> {
+async function checkPhotoNarrow({ page, t }: Walk): Promise<void> {
   const size = page.viewportSize()
   if (!size || size.width >= 600) return
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: size.height })
     await expect
       .configure({ soft: true })
-      .poll(() => cutOff(page, '.photo-check'), `the photo at ${width} px`)
+      .poll(() => cutOff(page, t.language, '.photo-check'), `the photo at ${width} px`)
       .toEqual([])
   }
   await page.setViewportSize(size)
@@ -634,7 +641,7 @@ function checksOf(page: Page, language: keyof typeof languages, within = 'body')
         `${screen}: other text`,
       )
       .toEqual([])
-    expect.soft(await cutOff(page, area), `${screen}: cut off`).toEqual([])
+    expect.soft(await cutOff(page, language, area), `${screen}: cut off`).toEqual([])
   }
 }
 
