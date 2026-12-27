@@ -634,12 +634,12 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   const written = page.locator('.photo-check-values')
   await expect(written).toContainText('9 mm Luger · 25 m')
   await page.screenshot({ path: info.outputPath('own.png') })
-  // while the scale is set by hand they are not on the screen, and saving confirms none
+  // while the scale is set by hand they are not on the screen, and nothing can be saved
   await expect(add(page)).toHaveText(/^Right, save /)
   await expect(add(page)).toHaveAccessibleDescription(/9 mm Luger · 25 m/)
   await setScaleByHand(page)
   await expect(written).toHaveCount(0)
-  await expect(add(page)).toHaveText(/^Save \d+ shots$/)
+  await expect(add(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Back to the marks' }).click()
   if (isPhone(info)) {
     // hidden under the bar they are not confirmed: the first press brings them into view

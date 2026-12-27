@@ -271,16 +271,24 @@ const isSaid = (scale: PhotoState['scale'], { faceId }: Setup, before: ShotGroup
   faceId !== undefined &&
   before?.faceId === faceId
 
-/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. */
-const confirmsOf = (
+/** The worst that makes the holes hard to find on the photo, to tell. */
+export const worstOf = ({ found }: PhotoState) => found?.quality?.slice(0, 2) ?? []
+
+/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. A blurred photo may look like another face: then neither the face nor the distance that goes with it, as the user says which it is. */
+function confirmsOf(
   at: Parameters<typeof whyOpen>[0],
-  seen: Parameters<typeof confirmedWith>[1],
+  { isBlurred, ...seen }: Parameters<typeof confirmedWith>[1] & { isBlurred: boolean },
   suggested: Setup,
   catalog: ReturnType<typeof useFitCatalog>,
-): Pick<Saving, 'confirms' | 'why'> => ({
-  confirms: catalog ? confirmedWith(at, seen, suggested, catalog) : {},
-  why: catalog && whyOpen(at, seen, suggested, catalog),
-})
+): Pick<Saving, 'confirms' | 'why'> {
+  if (!catalog) return { confirms: {}, why: undefined }
+  if (isBlurred && at.group.faceId === undefined) {
+    const { distance, ...others } = suggested
+    const known = distance !== undefined && distance === at.session.distance ? suggested : others
+    return confirmsOf(at, { ...seen, faceId: undefined, isBlurred: false }, known, catalog)
+  }
+  return { confirms: confirmedWith(at, seen, suggested, catalog), why: whyOpen(at, seen, suggested, catalog) }
+}
 
 export function useSaving(props: {
   p: PhotoState
@@ -314,7 +322,8 @@ export function useSaving(props: {
   const catalog = useFitCatalog()
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
   const now = scale && shotsOf(p.marking, scale, group)
-  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p) }
+  const isBlurred = worstOf(p).some((q) => q.problem === 'blur')
+  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p), isBlurred }
   // while the scale is set by hand the values are not on the screen
   const known = props.isExample || p.byHand ? undefined : catalog
   const { confirms, why } = confirmsOf({ file, session, group }, seen, props.suggested, known)

@@ -6,6 +6,7 @@ import { fingersOf, middleOf } from './fingers.ts'
 import {
   add,
   addMarked,
+  answerAll,
   expectAxe,
   marks,
   onScreen,
@@ -13,8 +14,10 @@ import {
   openScale,
   photo,
   pick,
+  pressAdd,
   scaleRow,
   searched,
+  setScaleByHand,
   tap,
 } from './photo-screen.ts'
 import {
@@ -251,6 +254,66 @@ test('a scale from a coin that is only guessed asks to check', async ({ page }) 
   await check(page, await plainCoinPhoto())
   await expect(scaleRow(page)).toContainText('check')
   await expect((await openScale(page)).getByText(/^Scale: a guess, from what looks like a /)).toBeVisible()
+})
+
+test('while the scale is set by hand its button stands in place of Save, which then saves with that scale', async ({
+  page,
+}) => {
+  await check(page, await facePhoto())
+  await setScaleByHand(page)
+  await expect(add(page)).toHaveCount(0)
+  const bar = page.locator('.photo-check-bar')
+  await expect(bar.getByRole('button')).toHaveText(['Use this scale', 'Back to the marks'])
+  // the photo stays for a scale by the face
+  const by = page.getByRole('radiogroup', { name: 'Set the scale by' })
+  await by.getByText('Target face').click()
+  await expect(bar.getByRole('button').first()).toHaveText('Fit this face')
+  await expect(photo(page)).toBeInViewport({ ratio: 1 })
+  await by.getByText('Two points').click()
+  for (const x of [0.1, 0.9, 0.5]) await tap(page, { x, y: 0.5 })
+  const length = page.getByRole('textbox', { name: 'Distance between the points (mm)' })
+  await expect(length).toBeInViewport({ ratio: 1 })
+  await length.fill('200')
+  await bar.getByRole('button', { name: 'Use this scale' }).click()
+  await searched(page)
+  await expect(scaleRow(page)).toContainText('Two points')
+  await addMarked(page)
+  await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
+})
+
+test('the buttons over the photo cover no hole: in two rows they stand below it', async ({ page }) => {
+  test.skip(!isPhone(page), 'a phone')
+  await page.setViewportSize({ width: 320, height: 640 })
+  await check(page, await facePhoto())
+  const tool = page.getByRole('button', { name: 'Zoom in' })
+  const isBelow = async () => (await boxOf(tool)).y >= (await boxOf(photo(page))).bottom
+  expect(await isBelow()).toBe(false)
+  // the button that marks the middle comes with the keyboard
+  await photo(page).press('ArrowLeft')
+  await expect.poll(isBelow).toBe(true)
+})
+
+test('saving a blurred photo does not set the face it looks like, though the target before has it', async ({
+  page,
+}, info) => {
+  const book = JSON.parse(readFileSync(fixture, 'utf8'))
+  const [group] = book.sessions[0].groups
+  delete group.distance
+  book.sessions[0].groups = [
+    { ...group, id: 'before', name: 'Before' },
+    { ...group, shots: [], faceId: undefined },
+  ]
+  const path = info.outputPath('soft.shotbook.json')
+  writeFileSync(path, JSON.stringify(book))
+  await check(page, await softPhoto(3), path)
+  await expect(page.getByText(/^The photo is blurred\./)).toBeVisible()
+  await answerAll(page)
+  const values = page.locator('.photo-check-values')
+  await expect(values).toContainText('Still open: Target face')
+  await expect(values).not.toContainText('50m Rifle')
+  // the user says which it is, where a sharp photo would be saved at once
+  await pressAdd(page)
+  await expect(page.getByRole('dialog', { name: 'Is this the 50m Rifle Target?' })).toBeVisible()
 })
 
 test('a blurred photo says so also when the face is not sure', async ({ page }) => {

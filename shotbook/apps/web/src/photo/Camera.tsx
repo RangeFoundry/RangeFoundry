@@ -1,7 +1,7 @@
 /** Takes the photo with a live view: an outline to line the target up in, and one hint at a time before the shot. */
-import { Button, Modal, Text } from '@mantine/core'
+import { ActionIcon, Button, Modal, Text } from '@mantine/core'
 import type { TargetFace } from '@rangefoundry/range-catalog'
-import { useText, useWindow } from '@rangefoundry/range-ui'
+import { LineIcon, useText, useWindow } from '@rangefoundry/range-ui'
 import { brightness, type Hint, hintFor, outlineOf, tiltOf } from '@rangefoundry/target-recognition'
 import { type ReactElement, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { type CameraFailure, hasTorch, openCamera, setTorch, stopCamera, takePicture, whyNoCamera } from './camera.ts'
@@ -183,13 +183,13 @@ export function Camera({ face, onPhoto, onClose, onFail }: CameraProps): ReactEl
         />
         {size && <Guide face={face} {...size} />}
       </div>
-      <Text role="status" ta="center" mih="3.2em" fw={hint ? 700 : undefined}>
+      <Text className="camera-hint" role="status" ta="center" mih="3.2em" fw={hint ? 700 : undefined}>
         {hint ? `⚠ ${t(`camera.${hint}`)}` : t('camera.fit')}
       </Text>
       <div className="camera-controls">
-        <Button variant="default" onClick={onClose}>
-          {t('cancel')}
-        </Button>
+        <ActionIcon variant="default" aria-label={t('cancel')} onClick={onClose}>
+          <LineIcon path="M5 5l14 14M19 5L5 19" size={22} />
+        </ActionIcon>
         <button
           type="button"
           className="camera-shutter"

@@ -1279,9 +1279,10 @@ test.describe('with no hole on the photo', () => {
       { cartridgeId: undefined, faceId: 'issf-50m-rifle' },
       await blankPhoto(),
     )
-    const asks = page.getByText('No holes found. Which bullet was it?')
+    const asks = page.getByText('No holes found. Tap each hole on the photo.')
     await expect(asks).toBeVisible()
-    await expect(page.getByText('Or tap each hole on the photo.')).toBeVisible()
+    await expect(page.getByText('Which bullet was it?')).toBeVisible()
+    await expect(page.getByText('Were there more shots?')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Save shots', exact: true })).toBeDisabled()
     await expect(page.getByText(/Save 0 shots|^Quick check/)).toHaveCount(0)
     await expectAxe(page, 'no holes')
