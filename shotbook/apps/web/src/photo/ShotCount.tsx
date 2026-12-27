@@ -8,11 +8,16 @@ import type { PhotoState } from './use-photo.ts'
 /** The series most disciplines have. */
 const common = [5, 10, 15, 20]
 
+/** How many shots missed the paper: those the group has, and those marked on the photo. */
+export const missesOf = ({ marking }: PhotoState, { misses = 0 }: ShotGroup): number =>
+  Math.max(0, misses + marking.misses)
+
 /** How many shots still have no mark and are no misses; none while a mark waits for a yes, as it may be one of them. */
-export const missingShots = (
-  { shots = 0, marking: { marks, ofShots } }: PhotoState,
-  { misses = 0 }: Pick<ShotGroup, 'misses'>,
-): number => (ofShots || marks.some((m) => m.look === 'unsure') ? 0 : Math.max(0, shots - misses - marks.length))
+export const missingShots = (p: PhotoState, group: ShotGroup): number => {
+  const { marks, ofShots } = p.marking
+  if (ofShots || marks.some((m) => m.look === 'unsure')) return 0
+  return Math.max(0, (p.shots ?? 0) - missesOf(p, group) - marks.length)
+}
 
 /** Asks for the number, or shows the count in `children`, to change it. */
 export function ShotCount({ p, children }: { p: PhotoState; children: ReactNode }): ReactElement {

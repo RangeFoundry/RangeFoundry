@@ -42,7 +42,6 @@ function ClickField(props: {
         flex={1}
         label={t('weapon.click')}
         placeholder={t('weapon.optional')}
-        inputMode="decimal"
         autoComplete="off"
         value={value.text}
         error={error}

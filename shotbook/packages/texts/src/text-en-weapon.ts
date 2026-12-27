@@ -9,6 +9,7 @@ export const enWeapon = {
   'weapon.click': '1 click',
   'weapon.clickUnit': 'Unit of the click',
   'sight.move': 'Move the hits: {way}',
+  'sight.upright': '{move} (if the photo is upright)',
   'sight.chance': 'May still be chance.',
   'sight.clicks': { one: '{n} click', other: '{n} clicks' },
   'sight.left': '{by} left',

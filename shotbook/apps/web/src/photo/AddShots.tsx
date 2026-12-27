@@ -271,7 +271,8 @@ export function useSaving(props: {
     props.onAdding(add(faceConfirmed, confirmed))
   }
   const differs = useTwoFaces(scale, group) !== undefined
-  const n = counted(p.marking.marks).length
+  // a miss of this photo is one of its shots
+  const n = counted(p.marking.marks).length + Math.max(0, p.marking.misses)
   const old = group.shots.length
   let warning = props.hasOld ? t('photo.replacesPhoto', { group: group.name }) : undefined
   if (old > 0) warning = t('photo.replaces', { n: old, group: group.name })

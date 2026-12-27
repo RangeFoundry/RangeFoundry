@@ -17,6 +17,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import type { Shot, Group as ShotGroup } from '@rangefoundry/session-model'
+import { canScore } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import type { Message } from '@rangefoundry/shotbook-texts'
 import {
@@ -32,6 +33,7 @@ import {
 import { CheckScale } from '../CheckScale.tsx'
 import { useGroupLayout } from '../layout.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
+import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
@@ -42,7 +44,7 @@ import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
-import { missingShots, ShotCount } from './ShotCount.tsx'
+import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
 import { holePx, type PhotoState } from './use-photo.ts'
 import { useSlow, Veil } from './Veil.tsx'
 
@@ -224,12 +226,20 @@ function CountText({ p, group, unsure }: Pick<CheckPhotoProps, 'p' | 'group'> & 
   const t = useText()
   const { shots, marking } = p
   const n = counted(marking.marks).length
-  const { misses = 0 } = group
+  const misses = missesOf(p, group)
   const missing = missingShots(p, group)
   const marked = t('photo.marked', { n })
   let next = missing > 0 ? t('photo.tapOthers', { n: missing }) : ''
   if (unsure > 0) next = t('photo.count.unsure', { n: unsure })
   const isGiven = shots !== undefined && !marking.ofShots
+  const over = isGiven && misses > 0 ? n + misses - shots : 0
+  const overText = () =>
+    t('photo.overMisses', {
+      marked: n,
+      n: misses,
+      shots: t('count.shots', { n: shots ?? 0 }),
+      over: t('score.tooMany', { n: over }),
+    })
   // one button in one place, before and after the number is given: the focus comes back to it
   return (
     <>
@@ -239,28 +249,39 @@ function CountText({ p, group, unsure }: Pick<CheckPhotoProps, 'p' | 'group'> & 
         </>
       )}
       {!marking.ofShots && (
-        <ShotCount p={p}>{isGiven && (shots < n ? marked : t('photo.markedOf', { n, all: shots }))}</ShotCount>
+        <ShotCount p={p}>
+          {over > 0 ? overText() : isGiven && (shots < n ? marked : t('photo.markedOf', { n, all: shots }))}
+        </ShotCount>
       )}
       {isGiven && ` ${next}`}
-      {misses > 0 && ` ${t('shots.misses', { n: misses })}.`}
+      {misses > 0 && over <= 0 && ` ${t('shots.misses', { n: misses })}.`}
     </>
   )
 }
 
-/** The other choice for a shot without a mark: it missed the paper. The scale comes first, as without it nothing scores. */
-function Miss({ p, group, onMiss }: Pick<CheckPhotoProps, 'p' | 'group' | 'onMiss'>): ReactElement | null {
+/** The other choice for a shot without a mark: it missed the paper, and the way to take that back. The scale comes first, as without it nothing scores. */
+function Miss({ p, group }: Pick<CheckPhotoProps, 'p' | 'group'>): ReactElement {
   const t = useText()
-  if (!onMiss || needsScale(p) || missingShots(p, group) === 0) return null
+  const offers = canScore(group, useScoring()) && !needsScale(p) && missingShots(p, group) > 0
   return (
-    <Button variant="default" px="sm" onClick={onMiss}>
-      {t('score.miss')}
-    </Button>
+    <>
+      {offers && (
+        <Button variant="default" px="sm" onClick={() => p.edit({ do: 'miss', by: 1 })}>
+          {t('score.miss')}
+        </Button>
+      )}
+      {missesOf(p, group) > 0 && (
+        <Button variant="default" px="sm" onClick={() => p.edit({ do: 'miss', by: -1 })}>
+          {t('shots.missBack')}
+        </Button>
+      )}
+    </>
   )
 }
 
 /** One line: what a tap does now, or how many holes are marked and how many need a yes, then whether the scale does. */
-function StatusLine(props: Pick<CheckPhotoProps, 'p' | 'group' | 'onMiss'> & { editing: Editing }): ReactElement {
-  const { p, group, onMiss } = props
+function StatusLine(props: Pick<CheckPhotoProps, 'p' | 'group'> & { editing: Editing }): ReactElement {
+  const { p, group } = props
   const { mode, selected } = props.editing
   const t = useText()
   const { side } = useGroupLayout()
@@ -280,7 +301,7 @@ function StatusLine(props: Pick<CheckPhotoProps, 'p' | 'group' | 'onMiss'> & { e
       </Text>
       {/* beside the photo the values say so, on a phone they are below it */}
       {!side && rests && !asks && needsScale(p) && <CheckScale className="photo-check-scale" />}
-      {counts && <Miss p={p} group={group} onMiss={onMiss} />}
+      {counts && <Miss p={p} group={group} />}
       {asks && (
         <Group gap={4} wrap="nowrap" flex="none">
           <PhotoMarkIcon look="unsure" />
@@ -393,8 +414,12 @@ function useChange(p: PhotoState, onOpen: OnPhoto, onChange: () => void): { ask:
 export interface MarksNow {
   /** None before the scale is found, and accepted where it is a guess. */
   shots: Shot[]
+  /** How many more misses the group has with them. */
+  misses: number
   /** How many marks there are. */
   n: number
+  /** Some more wait for a yes. */
+  toCheck: boolean
   /** The user has to accept the scale or set it. */
   checkScale: boolean
   /** The face they count from, while the group has none. */
@@ -433,7 +458,9 @@ function useTold(props: CheckPhotoProps): void {
       const measured = scale && !foundNothing(scale) && !checkScale ? shotsOf(marking, scale, group) : undefined
       onMarks({
         shots: measured?.shots ?? [],
+        misses: marking.misses,
         n: counted(marking.marks).length,
+        toCheck: marking.marks.some((m) => m.look === 'unsure'),
         checkScale: checkScale && !byHand,
         faceId: group.faceId === undefined ? scale?.face?.id : undefined,
         steps: byHand ? undefined : { past: marking.past, future: marking.future, edit: p.edit },
@@ -467,8 +494,6 @@ export interface CheckPhotoProps extends CheckRowsProps {
   setOffered: (on: boolean) => void
   /** The group has a photo already, which this one replaces. */
   hasOld?: boolean | undefined
-  /** One of the shots that have no hole missed the paper; none where the target does not score. */
-  onMiss?: (() => void) | undefined
   /** The user keeps what the group has. */
   onKeep: () => void
   onLeave: () => void
@@ -564,7 +589,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           {!p.byHand && (
             <Stack key={isFirst ? 'waits' : 'says'} className="photo-check-says" gap={4} justify="center">
               <Status p={p} brief />
-              {!p.busy && <StatusLine {...{ p, editing }} group={props.group} onMiss={props.onMiss} />}
+              {!p.busy && <StatusLine {...{ p, editing }} group={props.group} />}
             </Stack>
           )}
           <div

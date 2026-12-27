@@ -708,6 +708,7 @@ export const sv: Texts = {
   'weapon.click': '1 klick',
   'weapon.clickUnit': 'Klickets enhet',
   'sight.move': 'Flytta träffarna: {way}',
+  'sight.upright': '{move} (om fotot är rättvänt)',
   'sight.chance': 'Kan fortfarande vara slump.',
   'sight.clicks': { one: '{n} klick', other: '{n} klick' },
   'sight.left': '{by} åt vänster',
@@ -1046,6 +1047,10 @@ export const sv: Texts = {
   'photo.check': 'Kontrollera träffarna',
   'photo.marked': { one: '{n} träff markerad.', other: '{n} träffar markerade.' },
   'photo.markedOf': '{n} av {all} markerade.',
+  'photo.overMisses': {
+    one: '{marked} markerade och {n} bom, {shots}: {over}.',
+    other: '{marked} markerade och {n} bommar, {shots}: {over}.',
+  },
   'photo.tapOthers': { one: 'Tryck där det saknas {n}.', other: 'Tryck där de andra {n} är.' },
   'photo.howMany': 'Hur många skott?',
   'photo.flag': 'kontrollera',

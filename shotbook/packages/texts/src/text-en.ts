@@ -745,6 +745,10 @@ export const en = {
   'photo.check': 'Check the holes',
   'photo.marked': { one: '{n} hole marked.', other: '{n} holes marked.' },
   'photo.markedOf': '{n} of {all} marked.',
+  'photo.overMisses': {
+    one: '{marked} marked and {n} miss, of {shots}: {over}.',
+    other: '{marked} marked and {n} misses, of {shots}: {over}.',
+  },
   'photo.tapOthers': { one: 'Tap where the other {n} is.', other: 'Tap where the other {n} are.' },
   'photo.howMany': 'How many shots?',
   'photo.flag': 'check',

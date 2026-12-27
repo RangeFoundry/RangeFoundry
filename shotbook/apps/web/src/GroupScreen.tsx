@@ -18,11 +18,10 @@ import {
   today,
   withField,
   withGroupSetup,
-  withMisses,
   withPhotoFace,
   withSetupAt,
 } from '@rangefoundry/session-model'
-import { canScore, smallSampleShots } from '@rangefoundry/session-stats'
+import { smallSampleShots } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Fragment, type ReactElement, useEffect, useEffectEvent, useState } from 'react'
@@ -57,9 +56,8 @@ import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SessionDiscipline, SetupBar, useOffered } from './SetupBar.tsx'
-import { missed, ShotList } from './ShotList.tsx'
+import { ShotList } from './ShotList.tsx'
 import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
-import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { ShareSheet } from './share/ShareSheet.tsx'
 import { useMoveText } from './sight.ts'
@@ -362,7 +360,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
         withGroupSetup(withPhotoShots(g, added), same),
         suggest.suggested,
       )
-    const n = added.shots.length
+    const n = added.shots.length + Math.max(0, added.misses ?? 0)
     if (own) {
       const saved = open.saveOwn(after)
       if (saved) {
@@ -399,7 +397,6 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
   const { session, group, own, open, again, undo, edit, editSetup, kept, set, suggest, next } = s
   const t = useText()
   const { file } = useBook()
-  const scoring = useScoring()
   const onConfirm = useConfirm(s, setThen)
   /** Another photo takes its group to a session of its own day, unless the user came from one or chose one. No step of Undo: the user did not ask for it. */
   const onOther = async (start: File, isTaken?: boolean) => {
@@ -440,9 +437,6 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
         )
       }
       onSameFace={(faceId) => set({ faceId })}
-      onMiss={
-        canScore(group, scoring) ? () => edit((g) => withMisses(g, 1), missed((group.misses ?? 0) + 1, t)) : undefined
-      }
       // the photo has asked, where the group has shots
       onFace={(face) =>
         (again ? editSetup : edit)(
@@ -644,11 +638,13 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
 const useGroupPrint = ({ session, group, open, kept }: ScreenState) =>
   usePrint(open.isOpen ? undefined : { session, group, photo: kept.photo })
 
-/** Which way the hits have to go: not while the face, the distance or the scale of the photo is open, as where the shots lie rests on them. */
-function useMove({ group, open, result, suggest }: ScreenState): string | undefined {
+/** Which way the hits have to go: not while the face, the distance, the scale of the photo or a mark on it is open, as where the shots lie rests on them. */
+function useMove({ group, open, kept, result, suggest }: ScreenState): string | undefined {
   const { faceId, distance } = suggest.suggested
+  const { marks } = open
   const isOpen = (faceId ?? distance) !== undefined || result.open.some((o) => o !== 'score.cartridgeOpen')
-  return useMoveText()(group, result.stats, isOpen || (open.marks !== undefined && open.marks.shots.length === 0))
+  const isUnread = marks !== undefined && (marks.toCheck || marks.shots.length === 0)
+  return useMoveText()(group, result.stats, { isOpen: isOpen || isUnread, onPhoto: open.isOpen || !!kept.photo })
 }
 
 export function GroupScreen(props: ScreenProps): ReactElement {

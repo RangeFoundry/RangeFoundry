@@ -411,7 +411,7 @@ it('drops the history of a session past the limit, and keeps that of the oldest 
 })
 
 /** A step of the marks at `at`, ms. */
-const mark = (at: number) => ({ at, marks: [], deleted: [], beside: [] })
+const mark = (at: number) => ({ at, marks: [], deleted: [], beside: [], misses: 0 })
 
 it('goes through the marks of an open photo and the changes to the group in the order they were made', async () => {
   const now = vi.spyOn(Date, 'now').mockReturnValue(100)

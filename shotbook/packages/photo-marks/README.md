@@ -1,6 +1,6 @@
 # @rangefoundry/photo-marks
 
-The bullet holes marked on a photo, from the search until they become shots of a group: add, move, keep, delete and undo.
+The bullet holes marked on a photo, from the search until they become shots of a group: add, move, keep, delete, say that a shot missed the paper, and undo.
 
 ```js
 import { counted, markReducer, noMarks } from '@rangefoundry/photo-marks'

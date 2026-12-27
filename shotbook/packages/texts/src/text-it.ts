@@ -722,6 +722,7 @@ export const it: Texts = {
   'weapon.click': '1 clic',
   'weapon.clickUnit': 'Unità del clic',
   'sight.move': 'Sposta i colpi: {way}',
+  'sight.upright': '{move} (se la foto è dritta)',
   'sight.chance': 'Può ancora essere un caso.',
   'sight.clicks': { one: '{n} clic', other: '{n} clic' },
   'sight.left': '{by} a sinistra',
@@ -1072,6 +1073,10 @@ export const it: Texts = {
   'photo.check': 'Controlla i fori',
   'photo.marked': { one: '{n} foro segnato.', other: '{n} fori segnati.' },
   'photo.markedOf': '{n} di {all} segnati.',
+  'photo.overMisses': {
+    one: '{marked} segnati e {n} mancato, {shots}: {over}.',
+    other: '{marked} segnati e {n} mancati, {shots}: {over}.',
+  },
   'photo.tapOthers': { one: 'Tocca dove ne manca {n}.', other: 'Tocca dove si trovano gli altri {n}.' },
   'photo.howMany': 'Quanti colpi?',
   'photo.flag': 'controlla',

@@ -12,8 +12,8 @@ import {
   letters,
   sectionsOf,
 } from '@rangefoundry/session-compare'
-import { shownName } from '@rangefoundry/session-model'
-import { type Faces, spread } from '@rangefoundry/session-stats'
+import { shotsFired, shownName } from '@rangefoundry/session-model'
+import { countedShots, type Faces, spread } from '@rangefoundry/session-stats'
 import { type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 'react'
 import { useSettings } from './settings.tsx'
@@ -36,6 +36,13 @@ export function itemText(item: CompareItem, t: Translate): ItemText {
     : { name: title ?? day, where: joined(title && day, session.place), day: words }
 }
 
+/** Whether `name` has `text` as words of its own: "Series 125 m" does not say 25 m. */
+const says = (name: string, text: string): boolean =>
+  name.split(text).some((before, i, parts) => {
+    const after = parts[i + 1]
+    return after !== undefined && !/[\p{L}\p{N}][.,]?$/u.test(before) && !/^[\p{L}\p{N}]/u.test(after)
+  })
+
 /** Gives what an item was shot with, each value once: cartridge, distance, weapon and target face, without those its name says; `differs` where `among` do not have it alike, and `same`. */
 export function useItemSetup(): (
   item: CompareItem,
@@ -49,7 +56,7 @@ export function useItemSetup(): (
       const of = ({ groups }: CompareItem) =>
         [...new Set(groups.map((g) => textOf({ [key]: g[key] })))].filter(Boolean).join(', ')
       const text = of(item)
-      return { text: name.includes(text) ? undefined : text, differs: new Set(among.map(of)).size > 1 }
+      return { text: says(name, text) ? undefined : text, differs: new Set(among.map(of)).size > 1 }
     })
     const [differs, same] = [true, false].map((x) =>
       joined(...values.filter((v) => v.differs === x).map((v) => v.text)),
@@ -62,17 +69,16 @@ export function useItemSetup(): (
 function contentText(item: CompareItem, faces: Faces | undefined, t: Translate, d: Display): string {
   const { group, groups } = item
   if (!group) {
-    const n = spread(groups, faces).length
+    const n = groups.reduce((sum, g) => sum + shotsFired(g), 0)
     return [itemText(item, t).where, t('count.groups', { n: groups.length }), t('count.shots', { n })]
       .filter(Boolean)
       .join(' · ')
   }
-  const { shotCount, extremeSpread, measured, velocity } = groupStatsOf(group, faces)
-  if (shotCount === 0 && velocity) return t('count.velocities', { n: velocity.count })
-  return [
-    t('count.shots', { n: shotCount }),
-    extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length),
-  ]
+  const stats = groupStatsOf(group, faces)
+  const { extremeSpread, measured, velocity } = stats
+  const n = countedShots(stats)
+  if (n === 0 && velocity) return t('count.velocities', { n: velocity.count })
+  return [t('count.shots', { n }), extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length)]
     .filter(Boolean)
     .join(' · ')
 }

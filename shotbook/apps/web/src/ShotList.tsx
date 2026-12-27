@@ -95,7 +95,7 @@ function Misses({ group, edit }: Pick<TargetPanelProps, 'group' | 'edit'>): Reac
 }
 
 /** What is said once a group has `n` misses. */
-export const missed = (n: number, t: Translate) => ({
+const missed = (n: number, t: Translate) => ({
   done: { text: t('shots.misses', { n }), action: t('undo'), focus: focusTitle },
 })
 

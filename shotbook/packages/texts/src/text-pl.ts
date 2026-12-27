@@ -774,6 +774,7 @@ export const pl: Texts = {
   'weapon.click': '1 klik',
   'weapon.clickUnit': 'Jednostka kliku',
   'sight.move': 'Przesuń trafienia: {way}',
+  'sight.upright': '{move} (jeśli zdjęcie nie jest obrócone)',
   'sight.chance': 'To może być jeszcze przypadek.',
   'sight.clicks': { one: '{n} klik', few: '{n} kliki', many: '{n} klików', other: '{n} kliku' },
   'sight.left': '{by} w lewo',
@@ -1156,6 +1157,12 @@ export const pl: Texts = {
     other: 'Zaznaczono: {n}.',
   },
   'photo.markedOf': 'Zaznaczono {n} z {all}.',
+  'photo.overMisses': {
+    one: 'Zaznaczono {marked} i {n} pudło, {shots}: {over}.',
+    few: 'Zaznaczono {marked} i {n} pudła, {shots}: {over}.',
+    many: 'Zaznaczono {marked} i {n} pudeł, {shots}: {over}.',
+    other: 'Zaznaczono {marked} i {n} pudła, {shots}: {over}.',
+  },
   'photo.tapOthers': {
     one: 'Stuknij tam, gdzie brakuje {n}.',
     few: 'Stuknij tam, gdzie brakuje {n}.',

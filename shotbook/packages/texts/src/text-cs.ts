@@ -759,6 +759,7 @@ export const cs: Texts = {
   'weapon.click': '1 klik',
   'weapon.clickUnit': 'Jednotka kliku',
   'sight.move': 'Posunout zásahy: {way}',
+  'sight.upright': '{move} (pokud fotka není otočená)',
   'sight.chance': 'Ještě to může být náhoda.',
   'sight.clicks': { one: '{n} klik', few: '{n} kliky', many: '{n} kliku', other: '{n} kliků' },
   'sight.left': '{by} doleva',
@@ -1138,6 +1139,12 @@ export const cs: Texts = {
     other: 'Označeno {n} zásahů.',
   },
   'photo.markedOf': 'Označeno {n} z {all}.',
+  'photo.overMisses': {
+    one: 'Označeno {marked} a {n} mimo, {shots}: {over}.',
+    few: 'Označeno {marked} a {n} mimo, {shots}: {over}.',
+    many: 'Označeno {marked} a {n} mimo, {shots}: {over}.',
+    other: 'Označeno {marked} a {n} mimo, {shots}: {over}.',
+  },
   'photo.tapOthers': {
     one: 'Klepněte tam, kde chybí {n}.',
     few: 'Klepněte tam, kde chybí {n}.',

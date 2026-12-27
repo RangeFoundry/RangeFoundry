@@ -739,6 +739,7 @@ export const de: Texts = {
   'weapon.click': '1 Klick',
   'weapon.clickUnit': 'Einheit des Klicks',
   'sight.move': 'Treffer verschieben: {way}',
+  'sight.upright': '{move} (wenn das Foto aufrecht ist)',
   'sight.chance': 'Kann noch Zufall sein.',
   'sight.clicks': { one: '{n} Klick', other: '{n} Klicks' },
   'sight.left': '{by} links',
@@ -1091,6 +1092,10 @@ export const de: Texts = {
   'photo.check': 'Löcher prüfen',
   'photo.marked': { one: '{n} Loch markiert.', other: '{n} Löcher markiert.' },
   'photo.markedOf': '{n} von {all} markiert.',
+  'photo.overMisses': {
+    one: '{marked} markiert und {n} daneben, {shots}: {over}.',
+    other: '{marked} markiert und {n} daneben, {shots}: {over}.',
+  },
   'photo.tapOthers': { one: 'Tippe, wo noch {n} fehlt.', other: 'Tippe, wo die anderen {n} sind.' },
   'photo.howMany': 'Wie viele Schüsse?',
   'photo.flag': 'prüfen',
