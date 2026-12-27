@@ -3,7 +3,7 @@ import { Box, Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/c
 import { counted, foundNothing, type HoleMark, isOffRings, leftOutOf, placer } from '@rangefoundry/photo-marks'
 import { colon, ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
 import { type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
-import { canScore, stackedIn } from '@rangefoundry/session-stats'
+import { canScore, timesAt } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
 import { type ReactElement, useState } from 'react'
@@ -322,6 +322,9 @@ function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving 
   const t = useText()
   return (
     <Group gap={6} align="center">
+      <Text size="sm" c="dimmed" w="100%">
+        {t('photo.torn.edge')}
+      </Text>
       {totals.length > 0 && (
         <>
           <Group role="group" aria-label={t('stat.score')} gap={6}>
@@ -334,9 +337,6 @@ function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving 
           <Text size="sm">{t('photo.torn.unsure')}</Text>
         </>
       )}
-      <Text size="sm" c="dimmed">
-        {t('photo.torn.edge')}
-      </Text>
       {add && (
         <Button data-once variant="subtle" px={6} disabled={!saving.ready} onClick={() => saving.ask(true)}>
           {saving.action}
@@ -350,7 +350,10 @@ function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving 
 function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): ReactElement {
   const t = useText()
   const { marks, ofShots } = p.marking
-  const [missing, estimated] = [missingShots(p, group), stackedIn(marks)]
+  const missing = missingShots(p, group)
+  const times = timesAt(marks)
+  // also the first of those at a place where no hole was found
+  const estimated = marks.filter((m, i) => times[i] === 0 || m.placeless).length
   return (
     <Text role="status" size="sm" flex="1 1 7rem">
       {(marks.length > 0 || !ofShots) && <CountText p={p} group={group} />}{' '}

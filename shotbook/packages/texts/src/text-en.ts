@@ -812,7 +812,8 @@ export const en = {
     one: '{n} is missing. Is it in this hole?',
     other: 'Are the other {n} in this hole?',
   },
-  'photo.torn.edge': 'Is a mark missing at the edge? Tap there first.',
+  'photo.torn.counted': 'Counted as {ring}, like the lowest-scoring mark.',
+  'photo.torn.edge': 'Is a hole outside the line? Tap there first.',
   'photo.torn.add': {
     one: '{n} shot in this hole',
     other: '{n} shots in this hole',

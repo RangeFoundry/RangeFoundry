@@ -1217,7 +1217,8 @@ export const fr: Texts = {
     one: 'Il en reste {n}. Est-il dans ce trou ?',
     other: 'Les {n} autres sont-ils dans ce trou ?',
   },
-  'photo.torn.edge': 'Un repère manque au bord ? Touchez d’abord là.',
+  'photo.torn.counted': 'Compté {ring}, comme le repère qui vaut le moins.',
+  'photo.torn.edge': 'Un trou est hors de la ligne ? Touchez d’abord là.',
   'photo.torn.add': {
     one: '{n} coup dans ce trou',
     other: '{n} coups dans ce trou',

@@ -1335,7 +1335,8 @@ export const pl: Texts = {
     many: 'Czy pozostałe ({n}) są w tej przestrzelinie?',
     other: 'Czy pozostałe ({n}) są w tej przestrzelinie?',
   },
-  'photo.torn.edge': 'Brakuje znaku na brzegu? Najpierw stuknij tam.',
+  'photo.torn.counted': 'Liczy się {ring}, jak najniższy znak.',
+  'photo.torn.edge': 'Czy jakaś przestrzelina leży poza linią? Najpierw stuknij tam.',
   'photo.torn.add': {
     one: '{n} strzał w tę przestrzelinę',
     few: '{n} strzały w tę przestrzelinę',

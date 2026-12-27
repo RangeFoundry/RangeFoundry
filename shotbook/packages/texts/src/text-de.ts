@@ -1228,7 +1228,8 @@ export const de: Texts = {
     one: 'Noch {n} fehlt. Ist er in diesem Loch?',
     other: 'Sind die anderen {n} in diesem Loch?',
   },
-  'photo.torn.edge': 'Fehlt am Rand eine Markierung? Tippe zuerst dort.',
+  'photo.torn.counted': 'Gezählt wird {ring}, wie die niedrigste Markierung.',
+  'photo.torn.edge': 'Liegt ein Loch außerhalb der Linie? Tippe zuerst dort.',
   'photo.torn.add': {
     one: '{n} Schuss in dieses Loch',
     other: '{n} Schüsse in dieses Loch',

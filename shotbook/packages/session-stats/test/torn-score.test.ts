@@ -42,6 +42,19 @@ describe('tornScore', () => {
     expect(tornScore(group, torn(30), margin, r)).toMatchObject({ low: 9, high: 10, steps: 1 })
   })
 
+  it('names places for both values that lie in the hole, on whatever side of the middle it is', () => {
+    const [group, r] = on(pistol)
+    const right = torn(22)
+    const left = right.map((p) => at(p.x * -1000, p.y * 1000))
+    const above = right.map((p) => at(p.y * 1000, p.x * 1000))
+    for (const places of [right, left, above]) {
+      const said = tornScore(group, places, margin, r)
+      expect(said).toMatchObject({ low: 9, high: 10 })
+      for (const spot of said ? [said.lowAt, said.highAt] : [])
+        expect(Math.min(...places.map((p) => Math.hypot(p.x - spot.x, p.y - spot.y)))).toBeLessThan(margin * 1.001)
+    }
+  })
+
   it('is a range in tenths, and unknown off the rings', () => {
     const [group, r] = on(pistol, true)
     const range = tornScore(group, torn(0), margin, r)

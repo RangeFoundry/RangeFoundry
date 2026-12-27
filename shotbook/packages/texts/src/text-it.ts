@@ -1206,7 +1206,8 @@ export const it: Texts = {
     one: 'Ne manca {n}. È in questo foro?',
     other: 'Gli altri {n} sono in questo foro?',
   },
-  'photo.torn.edge': 'Manca un segno sul bordo? Tocca prima lì.',
+  'photo.torn.counted': 'Si conta {ring}, come il segno che vale meno.',
+  'photo.torn.edge': 'C’è un foro fuori dalla linea? Tocca prima lì.',
   'photo.torn.add': {
     one: '{n} colpo in questo foro',
     other: '{n} colpi in questo foro',

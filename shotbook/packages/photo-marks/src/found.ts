@@ -100,10 +100,11 @@ export interface TornHole<M extends Round> {
   outline: Point[]
 }
 
-/** The one torn hole that `marks` have, also where a shot between may join two to it; undefined where they have none, or several. `weak`: where the search was not sure of a hole. `least`: the diameter of the bullet, px. */
+/** The one torn hole that `marks` have, also where a shot between may join two to it; undefined where they have none, or several. `weak`: where the search was not sure of a hole, the likeliest first; at most `most` of those in the torn hole count. `least`: the diameter of the bullet, px. */
 export function tornHole<M extends Round>(
   marks: readonly M[],
   weak: readonly Round[] = [],
+  most: number = weak.length,
   least = 0,
 ): TornHole<M> | undefined {
   const holes = tornHoles(marks)
@@ -112,7 +113,7 @@ export function tornHole<M extends Round>(
   )
   if (!around || others.length > 0) return undefined
   const hole = holes.flat()
-  const places = [...around, ...weakIn(hole, weak)]
+  const places = [...around, ...weakIn(hole, weak).slice(0, most)]
   const outline = places.flatMap(({ x, y, d }) =>
     Array.from({ length: 24 }, (_, i) => {
       const angle = (i * Math.PI) / 12

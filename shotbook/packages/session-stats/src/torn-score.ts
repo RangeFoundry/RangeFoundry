@@ -57,13 +57,20 @@ function middleOf(face: ScoredFace, places: readonly Point[], reach: (middle: Sp
   return !sighter && isAlone && others.every((b) => b?.index === index) ? centre : undefined
 }
 
-/** The places in a torn hole nearest to the `middle` of the bull and farthest from it, the farthest to all four sides. */
+/** The places in a torn hole nearest to the `middle` of the bull and farthest from it, and `others` as far from it as that to all four sides, which are not in the hole. */
 function endsOf(places: readonly Point[], margin: number, middle: Spot, far: number) {
   const at = (x: number, y: number): Point => ({ x: si(middle.x + x), y: si(middle.y + y) })
-  const near = nearestOf(places.map((p) => ({ x: p.x - middle.x, y: p.y - middle.y })))
+  const around = places.map((p) => ({ x: p.x - middle.x, y: p.y - middle.y }))
+  const near = nearestOf(around)
   const nearest = Math.hypot(near.x, near.y)
   const k = nearest > margin ? 1 - margin / nearest : 0
-  return { highAt: at(near.x * k, near.y * k), lowAt: at(far, 0), others: [at(-far, 0), at(0, far), at(0, -far)] }
+  const out = around.reduce((a, b) => (Math.hypot(b.x, b.y) > Math.hypot(a.x, a.y) ? b : a))
+  const angle = Math.atan2(out.y, out.x)
+  return {
+    highAt: at(near.x * k, near.y * k),
+    lowAt: at(far * Math.cos(angle), far * Math.sin(angle)),
+    others: [at(far, 0), at(-far, 0), at(0, far), at(0, -far)],
+  }
 }
 
 /** The values of `shots` of `group` as its discipline counts them; none where it does not score. */

@@ -1214,7 +1214,8 @@ export const es: Texts = {
     one: 'Falta {n}. ¿Está en este agujero?',
     other: '¿Están los otros {n} en este agujero?',
   },
-  'photo.torn.edge': '¿Falta una marca en el borde? Toca allí primero.',
+  'photo.torn.counted': 'Se cuenta {ring}, como la marca que menos vale.',
+  'photo.torn.edge': '¿Hay un agujero fuera de la línea? Toca allí primero.',
   'photo.torn.add': {
     one: '{n} disparo en este agujero',
     other: '{n} disparos en este agujero',

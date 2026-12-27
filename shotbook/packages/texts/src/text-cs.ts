@@ -1316,7 +1316,8 @@ export const cs: Texts = {
     many: 'Jsou zbývající ({n}) v tomto otvoru?',
     other: 'Jsou zbývající ({n}) v tomto otvoru?',
   },
-  'photo.torn.edge': 'Chybí značka na okraji? Klepněte nejdřív tam.',
+  'photo.torn.counted': 'Započítá se {ring}, jako u značky s nejnižší hodnotou.',
+  'photo.torn.edge': 'Je některý otvor mimo čáru? Klepněte nejdřív tam.',
   'photo.torn.add': {
     one: '{n} rána do tohoto otvoru',
     few: '{n} rány do tohoto otvoru',

@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import { openFile, openValues, readQuestion, start } from './app.ts'
-import { add, answerAll, expectAxe, giveShots, marks, pick, screen, searched } from './photo-screen.ts'
+import { add, answerAll, expectAxe, giveShots, marks, pick, placesOf, screen, searched } from './photo-screen.ts'
 import { type PhotoFile, tornPhoto } from './photos.ts'
 
 /** Opens the photo for a group and answers on all its marks; gives how many of ten shots are missing. */
@@ -40,6 +40,7 @@ test('shots missing in one torn hole are added with one press, and saved as shot
   expect(missing).toBeGreaterThan(1)
   await expect(screen(page)).not.toContainText('in this hole')
   await screen(page).getByRole('button', { name: '10', exact: true }).click()
+  await expect(screen(page)).toContainText('Is a hole outside the line? Tap there first.')
   await expect(screen(page)).toContainText(`The other ${missing} score 10 each, wherever they are in this hole.`)
   await expectAxe(page, 'torn hole')
 
@@ -76,3 +77,33 @@ test('where a line of the rings runs through the hole, the user says the score o
   await expect(screen(page)).toHaveCount(0)
   await expect(await openValues(page)).toContainText(`Score${middle} `)
 })
+
+const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+
+for (const [side, x, y] of [
+  ['left of the middle', -17, 5],
+  ['above the middle', 3, 19],
+] as const)
+  test(`the lowest score puts no shot outside a hole ${side}`, async ({ page }, info) => {
+    const found = 10 - (await check(page, info, await tornPhoto(x, y)))
+    const holes = await placesOf(marks(page))
+    await giveShots(page, found + 2)
+    const lowest = screen(page).getByRole('group', { name: 'Score' }).getByRole('button').first()
+    const rings = (await lowest.textContent()) ?? ''
+    await readQuestion(page)
+    await lowest.click()
+    await expect(marks(page)).toHaveCount(found + 2)
+    await expect(screen(page)).toContainText('The places of 2 shots are estimated.')
+    const bullet = Math.min(...holes.flatMap((a, i) => holes.slice(i + 1).map((b) => apart(a, b))))
+    for (const place of (await placesOf(marks(page))).slice(found))
+      expect(Math.min(...holes.map((h) => apart(h, place)))).toBeLessThan(0.7 * bullet)
+    await readQuestion(page)
+    await add(page).click()
+    await expect(screen(page)).toHaveCount(0)
+    const values = await openValues(page)
+    await expect(values).toContainText(`Score${rings} `)
+    // the marks lie 18.4 mm apart at most, and a shot half a bullet outside them
+    const spread = /Extreme spread([\d.]+)/.exec((await values.textContent()) ?? '')?.[1]
+    expect(Number(spread)).toBeGreaterThan(17)
+    expect(Number(spread)).toBeLessThan(24)
+  })

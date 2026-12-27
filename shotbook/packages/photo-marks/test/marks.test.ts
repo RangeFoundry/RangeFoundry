@@ -595,6 +595,9 @@ describe('a torn hole', () => {
     expect(tornHole(beside(20))?.places).toHaveLength(6)
     // a mark that a shot between may join to it counts for where that lies
     expect(tornHole([...hole, mark(66, 62), mark(90, 90)])?.places).toHaveLength(4)
+    // the likeliest places lie elsewhere: they take none away from the one in the hole
+    const weak = [mark(90, 20), mark(20, 90), mark(54, 54), mark(56, 56)]
+    expect(tornHole(hole, weak, 1)?.places).toEqual([...hole, mark(54, 54)])
   })
 
   it('has its weak places not asked one by one, but still those beside it', () => {
@@ -611,6 +614,10 @@ describe('a torn hole', () => {
     const stacked = markReducer(before, { do: 'stack', at: [at, at, at] })
     expect(stacked.marks.filter((m) => m.x === 50 && m.y === 50)).toHaveLength(4)
     expect(new Set(stacked.marks.map((m) => m.id)).size).toBe(6)
+    expect(stacked.marks.filter((m) => m.placeless)).toHaveLength(3)
+    // where the user moves one to it has a place
+    const moved = markReducer(stacked, { do: 'move', id: stacked.marks.at(-1)?.id ?? '', to: { x: 70, y: 70 } })
+    expect(moved.marks.filter((m) => m.placeless)).toHaveLength(2)
     expect(markReducer(stacked, { do: 'undo' }).marks).toEqual(before.marks)
     expect(markReducer(stacked, { ...found, marks: hole }).marks).toHaveLength(6)
   })

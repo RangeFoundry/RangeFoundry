@@ -31,6 +31,8 @@ export interface HoleMark extends Point {
   foundAt?: readonly OldPlace[] | undefined
   /** Left out, but likely one of the shots. */
   clearMiss?: true
+  /** Added for a shot in a torn hole that nobody can place, until the user moves it. */
+  placeless?: true | undefined
   /** The shot of the group it stands for, when that is measured again: what is said of it stays. */
   shot?: Shot | undefined
 }
@@ -193,10 +195,19 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
       return [
         // as a search must not take back the one that they lie on
         ...marks.map((m) => (edit.at.some((p) => apart(p, m) === 0) ? { ...m, look: 'hand' as const } : m)),
-        ...edit.at.map(({ x, y, d }, i) => ({ id: `m${lastId + 1 + i}`, x, y, d, look: 'hand' as const })),
+        ...edit.at.map(({ x, y, d }, i) => ({
+          id: `m${lastId + 1 + i}`,
+          x,
+          y,
+          d,
+          look: 'hand' as const,
+          placeless: true as const,
+        })),
       ]
     case 'move':
-      return marks.map((m) => (m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand' } : m))
+      return marks.map((m) =>
+        m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand', placeless: undefined } : m,
+      )
     case 'delete':
     case 'aim':
     case 'miss':

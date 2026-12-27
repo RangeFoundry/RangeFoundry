@@ -127,13 +127,19 @@ function totalsIn(
   return isTrue ? totals : []
 }
 
-/** What `n` shots in the hole score, in words. */
-function saysOf(range: TornScore | undefined, n: number, isChoice: boolean, [t, d]: [Translate, Display]): string {
+/** What `n` shots in the hole score, in words; `ring`: what each counts once added, undefined where the user chooses. */
+function saysOf(
+  range: TornScore | undefined,
+  n: number,
+  ring: number | undefined,
+  [t, d]: [Translate, Display],
+): string {
   if (!range) return t('photo.torn.plain', { n })
   const text = (value: number) => scoreText(value, d, range.inTenths)
   const [low, high] = [text(range.low), text(range.high)]
   if (range.steps === 0) return t('photo.torn.sure', { n, ring: low })
-  return t(isChoice ? 'photo.torn.two' : 'photo.torn.range', { n, low, high })
+  if (ring === undefined) return t('photo.torn.two', { n, low, high })
+  return `${t('photo.torn.range', { n, low, high })} ${t('photo.torn.counted', { ring: text(ring) })}`
 }
 
 /** The shots of `group` that lack a mark, where the photo has one torn hole; else undefined. */
@@ -146,7 +152,7 @@ export function useTorn(p: PhotoState, session: Session, group: ShotGroup, confi
   const { scale } = p
   /** The diameter of the bullet, px. */
   const bullet = scale && known.place ? (p.hole ?? 0) * scale.pxPerM : 0
-  const hole = n > 0 ? tornHole(counted(p.marking.marks), p.found?.missed.slice(0, n), bullet) : undefined
+  const hole = n > 0 ? tornHole(counted(p.marking.marks), p.found?.missed, n, bullet) : undefined
   if (!hole) return undefined
   const { set, place, isKnown } = known
   const by = byValue(hole, known, records)
@@ -166,7 +172,7 @@ export function useTorn(p: PhotoState, session: Session, group: ShotGroup, confi
   const lowest = by.slice(0, 1).flatMap(({ mark }) => Array.from({ length: n }, () => mark))
   const add = { words: t('photo.torn.add', { n }), onClick: stack(lowest) }
   return {
-    says: saysOf(range, n, isChoice, [t, display]),
+    says: saysOf(range, n, isChoice ? undefined : by[0]?.value, [t, display]),
     outline: hole.outline,
     add: isChoice ? undefined : add,
     totals: totals.map(({ rings, at }) => ({ rings, onClick: stack(at) })),

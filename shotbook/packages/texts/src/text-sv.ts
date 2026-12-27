@@ -1181,7 +1181,8 @@ export const sv: Texts = {
     one: 'Det saknas {n}. Är det i det här hålet?',
     other: 'Är de andra {n} i det här hålet?',
   },
-  'photo.torn.edge': 'Saknas en markering i kanten? Tryck först där.',
+  'photo.torn.counted': 'Räknas som {ring}, som markeringen med lägst poäng.',
+  'photo.torn.edge': 'Ligger ett hål utanför linjen? Tryck först där.',
   'photo.torn.add': {
     one: '{n} skott i det här hålet',
     other: '{n} skott i det här hålet',
