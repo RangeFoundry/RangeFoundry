@@ -24,7 +24,6 @@ export const numbers: Guide = {
     },
     {
       text: 'Per vedere un valore sul bersaglio, toccalo sotto {overlay.title}.',
-      note: 'Il pulsante è accanto a {target.whole}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

@@ -24,7 +24,6 @@ export const numbers: Guide = {
     },
     {
       text: 'To see a value on the target, tap it under {overlay.title}.',
-      note: 'The button is beside {target.whole}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

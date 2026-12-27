@@ -24,7 +24,6 @@ export const numbers: Guide = {
     },
     {
       text: 'Willst du einen Wert auf der Scheibe sehen, tippe ihn unter {overlay.title} an.',
-      note: 'Der Knopf steht neben {target.whole}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

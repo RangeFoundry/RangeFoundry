@@ -1,5 +1,5 @@
 /** The one screen of a group: its target with the result, and in the same place a photo whose holes are to check. A group from a photo is on it before it is in a file. */
-import { Alert, Button, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group as Row, SimpleGrid, Stack, Text } from '@mantine/core'
 import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import {
@@ -600,7 +600,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) 
       <div className="group-left">
         <TargetPanel {...ofShots} {...{ look, tool, setTool, low, stats, overlays }} onOpenShot={picking.pick} />
         {notice}
-        {own?.isExample && (side ? <AfterExample onDone={open.close} /> : switchesOf(s, side))}
+        {own?.isExample && (side ? <AfterExample onDone={open.close} /> : <Row gap="xs">{switchesOf(s, side)}</Row>)}
         {side && onTargetOf(s)}
         {/* those chosen already come first */}
         {!hasMore && !own?.isExample && (

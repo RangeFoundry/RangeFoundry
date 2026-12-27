@@ -24,7 +24,6 @@ export const numbers: Guide = {
     },
     {
       text: 'Żeby zobaczyć wartość na tarczy, stuknij ją w części {overlay.title}.',
-      note: 'Przycisk jest obok {target.whole}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

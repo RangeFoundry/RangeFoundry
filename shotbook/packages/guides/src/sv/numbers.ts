@@ -24,7 +24,6 @@ export const numbers: Guide = {
     },
     {
       text: 'Tryck på ett värde under {overlay.title} för att se det på tavlan.',
-      note: 'Knappen finns bredvid {target.whole}.',
       pictures: [{ name: 'onTarget' }],
     },
     {
