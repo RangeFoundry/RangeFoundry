@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'En {mode.add}, toca cada impacto que no tenga marca.',
-      note: 'Shotbook marca los impactos, pero se le escapan algunos, incluso en fotos buenas. Así que repasa tus disparos uno por uno. Deja el dedo sobre un impacto para verlo más grande.',
+      note: 'Shotbook marca los impactos, pero se le escapan algunos, incluso en fotos buenas. Así que repasa tus disparos uno por uno. Deja el dedo sobre un impacto para verlo más grande; así pones siempre una marca nueva, también junto a otra o encima.',
       pictures: [{ name: 'missed' }],
     },
     {

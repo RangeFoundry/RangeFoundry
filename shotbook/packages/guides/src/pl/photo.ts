@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'W trybie {mode.add} stuknij każdą przestrzelinę, która nie ma znaku.',
-      note: 'Shotbook zaznacza przestrzeliny, ale niektóre pomija, także na dobrych zdjęciach. Przejrzyj więc swoje strzały jeden po drugim. Przytrzymaj palec na przestrzelinie, żeby zobaczyć ją w powiększeniu.',
+      note: 'Shotbook zaznacza przestrzeliny, ale niektóre pomija, także na dobrych zdjęciach. Przejrzyj więc swoje strzały jeden po drugim. Przytrzymaj palec na przestrzelinie, żeby zobaczyć ją w powiększeniu; to zawsze dodaje nowy znak, także obok innego lub na nim.',
       pictures: [{ name: 'missed' }],
     },
     {

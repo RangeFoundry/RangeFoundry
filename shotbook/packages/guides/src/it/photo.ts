@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Con {mode.add}, tocca ogni foro che non ha un segno.',
-      note: 'Shotbook segna i fori, ma qualcuno gli sfugge, anche con foto buone. Ripassa quindi i tuoi colpi uno per uno. Tieni il dito fermo su un foro per vederlo più grande.',
+      note: 'Shotbook segna i fori, ma qualcuno gli sfugge, anche con foto buone. Ripassa quindi i tuoi colpi uno per uno. Tieni il dito fermo su un foro per vederlo più grande: così metti sempre un nuovo segno, anche accanto a un altro o sopra.',
       pictures: [{ name: 'missed' }],
     },
     {

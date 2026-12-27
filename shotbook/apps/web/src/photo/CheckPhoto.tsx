@@ -130,12 +130,14 @@ const aimMark = (aim: Point, p: PhotoState, label: string): PhotoMark => ({
 /** The mode and the selected mark; each change of mode, and each step of Undo, lets go of the mark. */
 function useMarkEditing({ marking }: PhotoState) {
   const [mode, setMode] = useState<EditMode>('add')
-  const [selected, setSelected] = useState<string>()
+  const [picked, setPicked] = useState<{ id: string; beside: Point | undefined }>()
+  const setSelected = (id: string | undefined, beside?: Point) =>
+    setPicked(id === undefined ? undefined : { id, beside })
   const { future } = marking
   const [seen, setSeen] = useState(future)
   if (future !== seen) {
     setSeen(future)
-    setSelected(undefined)
+    setPicked(undefined)
   }
   return {
     mode,
@@ -143,7 +145,9 @@ function useMarkEditing({ marking }: PhotoState) {
       setMode(next)
       setSelected(undefined)
     },
-    selected,
+    selected: picked?.id,
+    /** Where a finger tapped that took the selected mark from beside it. */
+    beside: picked?.beside,
     setSelected,
   }
 }
@@ -166,6 +170,10 @@ const startOf = ({ scale, found }: PhotoState): Point[] | undefined =>
 /** The mark on whose hole a point lies: one placed there is a second hole in it. */
 const markUnder = ({ marking }: PhotoState, at: Point): string | undefined =>
   marking.marks.find((m) => Math.hypot(m.x - at.x, m.y - at.y) < m.d / 2)?.id
+
+/** A new mark where the user points. */
+const placeAt = (p: PhotoState, at: Point, photo: CheckPhotoProps['photo']) =>
+  p.edit({ do: 'place', at, d: holePx(p.scale, p.found?.holeSize ?? p.hole, photo), on: markUnder(p, at) })
 
 /** The photo with its marks, and what a tap or a drag does to them. */
 function MarkedPhoto(props: {
@@ -195,9 +203,13 @@ function MarkedPhoto(props: {
         if (mode === 'aim') {
           p.edit({ do: 'aim', to: at })
           setMode('add')
-        } else p.edit({ do: 'place', at, d: holePx(p.scale, p.found?.holeSize ?? p.hole, photo), on: markUnder(p, at) })
+        } else placeAt(p, at, photo)
       }}
-      onMove={(id, to, byKey) => p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })}
+      onMove={(id, to, byKey) => {
+        p.edit(id === 'aim' ? { do: 'aim', to, byKey } : { do: 'move', id, to, byKey })
+        // the hole beside it may be the one it was moved to
+        setSelected(selected)
+      }}
       onDelete={(all) => {
         const ids = all.filter((id) => id !== 'aim')
         if (ids.length > 0) p.edit({ do: 'delete', ids })
@@ -302,8 +314,8 @@ function StatusLine(props: Pick<CheckPhotoProps, 'p' | 'group'> & { editing: Edi
 }
 
 /** What a tap does; with a mark selected, in the same place, what to do with that one. */
-function MarkTools({ p, editing }: { p: PhotoState; editing: Editing }): ReactElement {
-  const { mode, setMode, selected, setSelected } = editing
+function MarkTools({ p, photo, editing }: Pick<CheckPhotoProps, 'p' | 'photo'> & { editing: Editing }): ReactElement {
+  const { mode, setMode, selected, beside, setSelected } = editing
   const t = useText()
   const { low } = useGroupLayout()
   const mark = p.marking.marks.find((m) => m.id === selected)
@@ -330,7 +342,18 @@ function MarkTools({ p, editing }: { p: PhotoState; editing: Editing }): ReactEl
           {t('photo.isHole')}
         </Button>
       )}
-      {mark.look !== 'unsure' && (
+      {beside && (
+        <Button
+          variant="default"
+          onClick={() => {
+            placeAt(p, beside, photo)
+            setSelected(undefined)
+          }}
+        >
+          {t('photo.newHole')}
+        </Button>
+      )}
+      {!beside && mark.look !== 'unsure' && (
         <Button
           variant="default"
           onClick={() => {
@@ -344,9 +367,12 @@ function MarkTools({ p, editing }: { p: PhotoState; editing: Editing }): ReactEl
       <Button variant="default" onClick={act('delete')}>
         {t('photo.deleteMark')}
       </Button>
-      <Button variant="default" onClick={act()}>
-        {t('photo.done')}
-      </Button>
+      {/* four would cut their words on a phone, and a tap elsewhere lets go too */}
+      {!(beside && mark.look === 'unsure') && (
+        <Button variant="default" onClick={act()}>
+          {t('photo.done')}
+        </Button>
+      )}
     </Group>
   )
 }
@@ -517,7 +543,7 @@ function Photo(props: CheckPhotoProps & { editing: Editing; onRetake: () => void
     )
   return (
     <>
-      <MarkTools p={p} editing={editing} />
+      <MarkTools p={p} photo={photo} editing={editing} />
       <div className="photo-check-view">
         <MarkedPhoto p={p} photo={photo} group={group} editing={editing} onChange={onRetake} />
       </div>

@@ -1,5 +1,5 @@
 import { Box, Button, Group, VisuallyHidden } from '@mantine/core'
-import { useElementSize } from '@mantine/hooks'
+import { useElementSize, useMediaQuery } from '@mantine/hooks'
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -64,12 +64,13 @@ export interface PhotoViewProps {
   src: string
   size: PhotoSize
   marks: readonly PhotoMark[]
-  /** `add`: a tap places a mark, or selects the one right under it. `move`: a drag moves any mark, not only the selected one. `delete`: a tap deletes a mark, a dragged box those inside. */
+  /** `add`: a tap places a mark, or selects the one right under it, a finger also the one near it; a finger that rests always places one. `move`: a drag moves any mark, not only the selected one. `delete`: a tap deletes a mark, a dragged box those inside. */
   mode?: Exclude<EditMode, 'aim'>
   selected?: string | undefined
-  /** In Add too, a tap on a free place moves the selected mark there, as it does in Move; else it only lets go of it: a hole marked right stays where it is. */
+  /** In Add too, a tap on a free place moves the selected mark there, as it does in Move; else it only lets go of it: a hole marked right stays where it is. A finger then takes a mark as a mouse does. */
   tapMoves?: boolean | undefined
-  onSelect: (id: string | undefined) => void
+  /** `beside`: where a finger tapped that took the mark in Add without being on it; a hole may be there. */
+  onSelect: (id: string | undefined, beside?: PhotoPoint) => void
   /** A tap on no mark in Add, or the place button: a new mark at `p`. */
   onPlace: (p: PhotoPoint) => void
   /** `byKey`: one press of an arrow, of which a run is one change. */
@@ -95,6 +96,8 @@ export interface PhotoViewProps {
 
 /** A press within this many screen px of a mark takes the mark: a 44 px target. Not a tap in Add: holes that touch are normal, so one beside a hole is the next hole. */
 const reach = 22
+/** The same for the tap of a finger in Add. Half the marks have the next one within 14 px on a phone: a longer reach hits no more marks and takes more taps that were meant for a hole beside one. */
+const addReach = 13
 
 const colours: Readonly<Record<PhotoMarkLook, string>> = {
   sure: 'var(--mantine-color-blue-7)',
@@ -172,6 +175,8 @@ interface GestureProps {
   mode: Exclude<EditMode, 'aim'>
   selected: string | undefined
   tapMoves?: boolean | undefined
+  /** The main pointer of the device is a finger. */
+  coarse: boolean
   view: PhotoWindow
   setView: (change: (v: PhotoWindow) => PhotoWindow) => void
   /** The nearest point on the photo. */
@@ -212,13 +217,13 @@ function markNear(props: GestureProps, { k, point }: ReturnType<typeof pointIn>)
 }
 
 /** A tap at `p`, on `mark` or beside every mark. */
-function tapped(props: GestureProps, mark: PhotoMark | undefined, p: PhotoPoint): void {
+function tapped(props: GestureProps, mark: PhotoMark | undefined, p: PhotoPoint, beside?: PhotoPoint): void {
   const { mode, selected } = props
   if (mark && mark.id !== selected) focusMark(props.svg.current, mark.id)
   else props.svg.current?.focus({ preventScroll: true })
   if (mode === 'delete') {
     if (mark) props.onDelete([mark.id])
-  } else if (mark) props.onSelect(mark.id === selected ? undefined : mark.id)
+  } else if (mark) props.onSelect(mark.id === selected ? undefined : mark.id, beside)
   else if (selected !== undefined) {
     if (mode === 'move' || props.tapMoves) props.onMove(selected, p)
     props.onSelect(undefined)
@@ -230,6 +235,10 @@ interface Covered extends Pick<Gesture, 'from' | 'to'> {
   finger: Finger
   of: PhotoPoint | undefined
 }
+
+/** A pen counts as a finger on a screen made for fingers. */
+const isFinger = ({ pointerType }: PointerEvent, { coarse }: Pick<GestureProps, 'coarse'>) =>
+  pointerType === 'touch' || (pointerType === 'pen' && coarse)
 
 /** What the first pointer begins. */
 function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
@@ -250,7 +259,7 @@ function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
     // a second finger of the page, the first beside the photo
     moved: !e.isPrimary,
     held: false,
-    finger: e.pointerType === 'touch' ? fingerAt(e, k) : undefined,
+    finger: isFinger(e, props) ? fingerAt(e, k) : undefined,
   }
 }
 
@@ -322,6 +331,30 @@ function crossedMark(
 const idsIn = (marks: readonly PhotoMark[], box: Parameters<typeof inBox>[1]) =>
   inBox(marks, box).flatMap((i) => marks[i]?.id ?? [])
 
+/** A tap at `under`, on the photo or beside it. */
+function tappedAt(props: GestureProps, under: ReturnType<typeof pointIn>, byFinger: boolean): void {
+  const { k, point } = under
+  const p = onPhotoArea(point, props.size)
+  if (props.mode !== 'add') return tapped(props, markNear(props, under), p)
+  const on = crossedMark(props, point, drawnR)
+  if (on || !byFinger || props.tapMoves) return tapped(props, on, p)
+  tapped(
+    props,
+    crossedMark(props, point, () => addReach * k),
+    p,
+    p,
+  )
+}
+
+/** A finger that rested lifted with the cross of the loupe at `p`; `slid`: it looked for another place first. */
+function rested(props: GestureProps, p: PhotoPoint, slid: boolean): void {
+  if (props.mode !== 'add' || props.tapMoves) return tapped(props, slid ? undefined : crossedMark(props, p, loupeR), p)
+  // also on a mark, or with one selected: only a tap takes a mark or lets go
+  props.svg.current?.focus({ preventScroll: true })
+  if (props.selected !== undefined) props.onSelect(undefined)
+  props.onPlace(p)
+}
+
 /** Taps, drags and pinches on the photo; `dragged` is where the mark being dragged is now, `box` the box of Delete, `covered` what the loupe shows. A finger that rests looks for the place where a tap would set a mark; before that its drag pans. */
 function useGestures(props: GestureProps) {
   const { svg, size, marks, mode, selected, view, setView, onPhoto } = props
@@ -336,8 +369,7 @@ function useGestures(props: GestureProps) {
     // a mouse stays where it is
     if (isDouble(now, lastTap.current, e.pointerType === 'mouse' ? still : undefined)) return
     lastTap.current = now
-    const mark = mode === 'add' ? crossedMark(props, under.point, drawnR) : markNear(props, under)
-    tapped(props, mark, onPhotoArea(under.point, size))
+    tappedAt(props, under, isFinger(e, props))
   }
   const down = (e: PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return
@@ -383,9 +415,8 @@ function useGestures(props: GestureProps) {
     if (!g?.pointers.delete(e.pointerId) || g.pointers.size > 0) return
     const p = at({ x: e.clientX, y: e.clientY })
     if (g.held) {
-      // where the cross was: a finger that only rested takes the mark it lies on
       const to = settable(g.to)
-      if (to) tapped(props, g.moved ? undefined : crossedMark(props, to, loupeR), to)
+      if (to) rested(props, to, g.moved)
     } else if (!g.moved) tap(e, p)
     else if (g.corner) {
       // a box still open when the mode changes deletes nothing
@@ -456,14 +487,39 @@ function Drawings({ outlines, regions, unit }: Pick<PhotoViewProps, 'outlines' |
 const markSize = (view: PhotoWindow) => view.w * 0.012
 /** The radius of a mark as the photo draws it. */
 const drawnR = (m: PhotoMark, view: PhotoWindow) => Math.max(m.r, markSize(view))
+/** The radius of the ring around a small selected mark on a screen for fingers, which may have come down beside it: holes that touch it stay in view, screen px. */
+const ringR = 22
 /** The radius of a mark in the loupe: nearly always that of its hole. */
 const loupeR = (m: PhotoMark, view: PhotoWindow) => Math.max(m.r, markSize(view) / loupeZoom)
+
+/** What shows a mark of radius `r` as selected: its frame, and a ring around that where it is small. */
+function Selected({ r, ring }: { r: number; ring: number }): ReactElement {
+  const half = r * 1.7
+  const box = { x: -half, y: -half, width: 2 * half, height: 2 * half }
+  const white = { stroke: '#fff', strokeWidth: 5, vectorEffect: 'non-scaling-stroke' as const }
+  const black = { stroke: '#000', strokeWidth: 2, vectorEffect: 'non-scaling-stroke' as const }
+  return (
+    <>
+      <rect {...box} fill="rgb(255 255 255 / 25%)" {...white} />
+      <rect {...box} fill="none" {...black} />
+      {/* clear of the corners of the frame */}
+      {ring > r * 2.6 && (
+        <>
+          <circle r={ring} fill="none" {...white} />
+          <circle r={ring} fill="none" {...black} />
+        </>
+      )}
+    </>
+  )
+}
 
 /** One mark: a focusable button with the keys of a shot on the target: the arrows, Home and End go to another, Alt and an arrow moves it (Shift: ten steps), Delete removes it, Enter selects it. */
 function Mark(props: {
   mark: PhotoMark
   view: PhotoWindow
   selected: boolean
+  /** The radius of a ring around the frame of a small selected mark, photo px; 0 for none. */
+  ring: number
   onSelect: () => void
   /** The focus goes `by` so many marks on. */
   onGo: (by: number) => void
@@ -508,30 +564,7 @@ function Mark(props: {
       // a screen reader clicks without a pointer; a pointer's tap is read by the photo
       onClick={(e) => e.detail === 0 && props.onSelect()}
     >
-      {selected && (
-        <rect
-          x={-r * 1.7}
-          y={-r * 1.7}
-          width={r * 3.4}
-          height={r * 3.4}
-          fill="rgb(255 255 255 / 25%)"
-          stroke="#fff"
-          strokeWidth={5}
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
-      {selected && (
-        <rect
-          x={-r * 1.7}
-          y={-r * 1.7}
-          width={r * 3.4}
-          height={r * 3.4}
-          fill="none"
-          stroke="#000"
-          strokeWidth={2}
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
+      {selected && <Selected r={r} ring={props.ring} />}
       <circle r={r} fill="transparent" />
       <MarkShape look={m.look} r={r} />
     </g>
@@ -682,6 +715,7 @@ const areaStyle = (size: PhotoSize, fills: boolean, mode: EditMode): CSSProperti
 export function PhotoView(props: PhotoViewProps): ReactElement {
   const { size: photo, fills = false } = props
   const { ref, width, height } = useElementSize()
+  const coarse = useMediaQuery('(pointer: coarse)')
   const frame = framed(photo, fills ? { width, height } : undefined)
   const { left, top } = frame
   const onPhoto = (p: PhotoPoint) => onPhotoArea(moved(p, -left, -top), photo)
@@ -691,7 +725,10 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
       {...props}
       frame={frame}
       area={ref}
+      coarse={coarse}
+      ring={coarse && width > 0 ? ringR / width : 0}
       marks={props.marks.map((m) => ({ ...m, ...moved(m, left, top) }))}
+      onSelect={(id, beside) => props.onSelect(id, beside && onPhoto(beside))}
       onPlace={(p) => {
         const at = onPhoto(p)
         // beside the photo there is nothing to mark
@@ -704,6 +741,7 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
 
 interface MarksProps extends Pick<GestureProps, 'size' | 'marks' | 'mode' | 'selected' | 'view' | 'setView'> {
   box: DragBox | undefined
+  ring: number
   onSelect: PhotoViewProps['onSelect']
   onMove: PhotoViewProps['onMove']
   onDelete: (ids: readonly string[]) => void
@@ -726,6 +764,7 @@ function Marks(props: MarksProps): ReactElement {
           mark={m}
           view={view}
           selected={m.id === selected || boxed.has(i)}
+          ring={m.id === selected ? props.ring * view.w : 0}
           onSelect={() => (mode === 'delete' ? onDelete([m.id]) : onSelect(m.id === selected ? undefined : m.id))}
           onGo={(by) => {
             const to = marks[Math.min(Math.max(i + by, 0), marks.length - 1)]
@@ -750,7 +789,14 @@ function Marks(props: MarksProps): ReactElement {
   )
 }
 
-function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivElement> }): ReactElement {
+interface FrameProps extends PhotoViewProps, Pick<GestureProps, 'coarse'> {
+  frame: PhotoFrame
+  area: Ref<HTMLDivElement>
+  /** The radius of the ring of the selected mark, as a share of the width in view. */
+  ring: number
+}
+
+function InFrame(props: FrameProps): ReactElement {
   const { label, src, size: photo, frame: size, marks, mode = 'add', fills = false, onSelect, onPlace, onMove } = props
   // a tap moves the selected mark or lets go of it, so one that is gone must not stay selected
   const selected = marks.find((m) => m.id === props.selected)?.id
@@ -815,8 +861,8 @@ function InFrame(props: PhotoViewProps & { frame: PhotoFrame; area: Ref<HTMLDivE
             <Drawings outlines={props.outlines} regions={props.regions} unit={view.w / 26} />
           </g>
           <Marks
-            {...{ size, mode, selected, view, setView, box, onSelect, onMove, onDelete, hint }}
-            marks={shown}
+            {...{ size, marks: shown, mode, selected, view, setView, box, onSelect, onMove, onDelete, hint }}
+            ring={props.ring}
             onGo={(id) => focusMark(svg.current, id)}
           />
           {covered && <PhotoLoupe covered={covered} photo={picture} marks={shown} view={view} />}
