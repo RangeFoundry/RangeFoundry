@@ -25,6 +25,8 @@ export interface GroupListProps {
   score: (group: Group) => Score | undefined
   /** Whether that score is from the hole of an event while nobody has said the cartridge. */
   cartridgeOpen: (group: Group) => boolean
+  /** Whether a group is on a face that its discipline is not shot on. */
+  offFace: (group: Group) => boolean
   /** The faces of the groups, once they are loaded. */
   faces?: readonly TargetFace[] | undefined
 }
@@ -175,6 +177,7 @@ export function GroupList(props: GroupListProps): ReactElement {
     [groups.filter((_, i) => props.stats[i]?.failed), t('stat.failed')],
     [groups.filter((g) => faceOpen(g, props)), t('stat.faceOpen')],
     [groups.filter(props.cartridgeOpen), t('score.cartridgeOpen')],
+    [groups.filter(props.offFace), t('setup.offFace')],
   ] as const
   return (
     <>

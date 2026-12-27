@@ -26,17 +26,26 @@ interface ScoredTarget {
   eventId?: string | undefined
 }
 
+/** What scoring and the results of a session read of a discipline: its programme too. */
+export interface ScoredDiscipline {
+  id: string
+  tenths?: boolean | undefined
+  /** How many shots count, the best ones, where that is not all of them. */
+  best?: number | undefined
+  targets: readonly (ScoredTarget & {
+    stage?: string | undefined
+    shots?: number | undefined
+    alsoScoredAs?: string | undefined
+    /** Only the targets of one number are added up. */
+    choice?: number | undefined
+  })[]
+  earlier?: readonly ScoredTarget[] | undefined
+}
+
 /** The catalogue records scoring reads, such as those of `@rangefoundry/range-catalog`; lengths in mm. */
 export interface ScoringRecords {
   faces?: readonly ScoredFace[] | undefined
-  disciplines?:
-    | readonly {
-        id: string
-        tenths?: boolean | undefined
-        targets: readonly ScoredTarget[]
-        earlier?: readonly ScoredTarget[] | undefined
-      }[]
-    | undefined
+  disciplines?: readonly ScoredDiscipline[] | undefined
   cartridges?: readonly { id: string; bulletDiameter?: FaceLength | undefined }[] | undefined
 }
 
@@ -173,7 +182,7 @@ export function groupTotal(group: Group, r: ScoringRecords): Score | undefined {
 }
 
 /** The sum of `scores`, or undefined without one: in tenths only where every one of them has tenths, and counted in tenths only where every discipline counts them. */
-function sumOf(scores: readonly Score[]): Score | undefined {
+export function sumOf(scores: readonly Score[]): Score | undefined {
   if (scores.length === 0) return undefined
   const tenths = scores.flatMap((s) => s.tenths ?? [])
   return {
@@ -181,27 +190,6 @@ function sumOf(scores: readonly Score[]): Score | undefined {
     tenths: tenths.length < scores.length ? undefined : Math.round(tenths.reduce((a, x) => a + x, 0) * 10) / 10,
     countsTenths: scores.every((s) => s.countsTenths),
   }
-}
-
-/** The score of a session, and how many of its groups it is from: the others have none. */
-export interface SessionScore extends Score {
-  scored: number
-}
-
-/** The total of the scored groups of `session`. Undefined when none scores, and where they do not share face and discipline or another group names another discipline: such a sum is the score of nothing. */
-export function sessionScore({ groups }: Session, r: ScoringRecords): SessionScore | undefined {
-  const scored = groups.flatMap((group) => {
-    const total = groupTotal(group, r)
-    return total ? [{ group, total }] : []
-  })
-  const [first] = scored
-  const sum = sumOf(scored.map((s) => s.total))
-  if (!first || !sum) return undefined
-  const { faceId, disciplineId } = first.group
-  const isOne =
-    scored.every(({ group: g }) => g.faceId === faceId && g.disciplineId === disciplineId) &&
-    groups.every((g) => g.disciplineId === undefined || g.disciplineId === disciplineId)
-  return isOne ? { ...sum, scored: scored.length } : undefined
 }
 
 /** The points per shot over all scored ones of `groups`, as `compare` takes them: in whole rings, and in tenths where every scored group has them. */

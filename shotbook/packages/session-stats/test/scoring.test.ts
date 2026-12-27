@@ -9,7 +9,7 @@ import {
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { cartridgeOpen, compare, groupTotal, pointsPerShot, scoreOf, sessionScore } from '../src/index.ts'
+import { cartridgeOpen, compare, groupTotal, pointsPerShot, scoreOf, sessionResults } from '../src/index.ts'
 
 const mm = (x: number) => si<'length'>(x / 1000)
 const faces = await loadTargetFaces()
@@ -31,6 +31,9 @@ const total = (g: Group, r: Parameters<typeof scoreOf>[1]) => {
   const score = scoreOf(g, r)
   return score && ('issue' in score ? score.issue.code : score.score.total)
 }
+
+const resultsOf = (groups: Group[], r: Parameters<typeof sessionResults>[2], of: Session = session) =>
+  sessionResults({ format: 'shotbook', version: 5, sessions: [] }, { ...of, groups }, r).results
 
 describe('scoreOf', () => {
   it('takes the face event nearest the distance, with its gauge', () => {
@@ -102,12 +105,9 @@ describe('an old group whose discipline moved to a new face with the same rings'
     // the old face counts tenths, the new one does not
     expect(score).toMatchObject({ score: { total: 10, decimalTotal: 10 } })
     expect(scoreOf({ ...old, distance: mm(25_000) }, r)).toEqual(score)
-    expect(sessionScore({ ...session, groups: [old, { ...old, id: 'h' }] }, r)).toEqual({
-      rings: 20,
-      tenths: 20,
-      countsTenths: false,
-      scored: 2,
-    })
+    expect(resultsOf([old, { ...old, id: 'h' }], r)).toMatchObject([
+      { disciplineId: 'bds-1201', score: { rings: 20, tenths: 20, countsTenths: false }, shots: 2 },
+    ])
   })
 
   it('is set against a new group on the new face in whole rings alone', () => {
@@ -175,7 +175,7 @@ describe('a group without a discipline on a face that got more events', async ()
     const g = { ...near, faceId: 'bds-z20-25m-intervall', cartridgeId: '9-mm-luger', shots: at(0, 60) }
     expect(faces.find((f) => f.id === g.faceId)?.events.length).toBeGreaterThan(1)
     expect(total(g, records)).toBe(19)
-    expect(sessionScore({ ...session, groups: [g, { ...g, id: 'h' }] }, records)?.rings).toBe(38)
+    expect(resultsOf([g, { ...g, id: 'h' }], records)).toMatchObject([{ score: { rings: 38 } }])
   })
 
   it('takes the nearest event that says how large the hole is', () => {
@@ -234,8 +234,8 @@ describe('scoreOf with something missing', () => {
 
   it('reads nothing from the session: its values are only suggestions', () => {
     const { distance: _, ...near } = { ...group, faceId: 'issf-25m-precision-50m-pistol' }
-    const said = { ...session, distance: mm(25_000), disciplineId: 'd', cartridgeId: 'c', groups: [near] }
-    expect(sessionScore(said, { faces })).toBeUndefined()
+    const said = { ...session, distance: mm(25_000), disciplineId: 'd', cartridgeId: 'c' }
+    expect(resultsOf([near], { faces }, said)).toEqual([])
   })
 
   it('has no score without a face, or before the faces load', () => {
@@ -246,9 +246,10 @@ describe('scoreOf with something missing', () => {
 
   it('totals the scored groups of a session', () => {
     const two = { ...session, groups: [group, { ...group, id: 'h' }, { ...group, id: 'i', faceId: 'none' }] }
-    // two of three: whoever shows it has to say so
-    expect(sessionScore(two, { faces })).toEqual({ rings: 38, tenths: 41.4, countsTenths: false, scored: 2 })
-    expect(sessionScore(two, {})).toBeUndefined()
+    expect(resultsOf(two.groups, { faces })).toMatchObject([
+      { score: { rings: 38, tenths: 41.4, countsTenths: false }, shots: 4, max: 40 },
+    ])
+    expect(resultsOf(two.groups, {})).toEqual([])
     // as many points per shot as each of the two alone, without the excluded shot and the group that has no score
     const one = pointsPerShot([group], { faces })
     expect(one.scoreTenths?.value).toBeCloseTo(20.7 / group.shots.filter((s) => !s.excluded).length, 9)
@@ -299,7 +300,7 @@ describe('the rules of the disciplines', () => {
 })
 
 const totalWith = (more: Partial<Group>) => groupTotal({ ...group, ...more }, catalogue)
-const totalOf = (...groups: Group[]) => sessionScore({ ...session, groups }, catalogue)
+const totalsOf = (...groups: Group[]) => resultsOf(groups, catalogue).map((r) => r.score)
 
 describe('whole rings or tenths', () => {
   it('are for the discipline to say, on one face; without a discipline whole rings count', () => {
@@ -313,15 +314,19 @@ describe('whole rings or tenths', () => {
     expect(other).toEqual({ rings: 19, tenths: undefined, countsTenths: false })
   })
 
-  it('add up in a session only on one face in one discipline', () => {
+  it('add up in a session for each discipline apart, and without one over all faces', () => {
     const tenths = { ...group, disciplineId: 'issf-10m-air-rifle' }
-    expect(totalOf(tenths, tenths)).toEqual({ rings: 38, tenths: 41.4, countsTenths: true, scored: 2 })
-    expect(totalOf(tenths, group)).toBeUndefined()
-    expect(totalOf(tenths, { ...group, disciplineId: 'dsb-gewehr-10m' })).toBeUndefined()
+    const one = { rings: 19, tenths: 20.7 }
+    expect(totalsOf(tenths, tenths)).toEqual([{ rings: 38, tenths: 41.4, countsTenths: true }])
+    const [inTenths, inWhole] = [
+      { ...one, countsTenths: true },
+      { ...one, countsTenths: false },
+    ]
+    expect(totalsOf(tenths, group)).toEqual([inTenths, inWhole])
+    expect(totalsOf(tenths, { ...group, disciplineId: 'dsb-gewehr-10m' })).toEqual([inTenths, inWhole])
     const whole = { ...group, faceId: 'nra-usas-50', cartridgeId: '22-long-rifle' }
-    expect(totalOf(group, whole)).toBeUndefined()
-    // a second discipline whose shots have no score yet: the first is not the score of the session
-    expect(totalOf(tenths, { ...tenths, disciplineId: 'uits-c103p', shots: [] })).toBeUndefined()
+    expect(totalsOf(group, whole)).toEqual([{ rings: 38, tenths: undefined, countsTenths: false }])
+    expect(totalsOf(tenths, { ...tenths, disciplineId: 'uits-c103p', shots: [] })).toEqual([inTenths])
   })
 
   it('add up to the tenth, where the sum in binary lies a hair below it', () => {
@@ -333,7 +338,7 @@ describe('whole rings or tenths', () => {
       { ...tenths, shots: high ?? [] },
     ] as const
     expect(groups.map((g) => groupTotal(g, catalogue)?.tenths)).toEqual([10.1, 10.2])
-    expect(totalOf(...groups)?.tenths).toBe(20.3)
+    expect(totalsOf(...groups)).toMatchObject([{ tenths: 20.3 }])
   })
 })
 
@@ -477,7 +482,7 @@ describe('a group without shots', () => {
 
   it('has no score on a face, nor has a session of such groups', () => {
     expect(scoreOf(string, { faces })).toBeUndefined()
-    expect(sessionScore({ ...session, groups: [string] }, { faces })).toBeUndefined()
+    expect(resultsOf([string], { faces })).toEqual([])
   })
 })
 
@@ -497,6 +502,9 @@ it('counts whole rings on a target of the user, also in a discipline of tenths a
   expect(groupTotal(g, records)).toEqual({ rings: 19, tenths: undefined, countsTenths: false })
   const [a, b] = [pointsPerShot([g], records), pointsPerShot([issf], records)]
   expect([a.countsTenths, a.scoreTenths, b.countsTenths]).toEqual([false, undefined, true])
-  // two faces have no sum
-  expect(sessionScore({ ...session, groups: [g, issf] }, records)).toBeUndefined()
+  // the discipline is not shot on that target: its score stands apart
+  expect(resultsOf([g, issf], records).map((r) => [r.disciplineId, r.score?.rings])).toEqual([
+    ['issf-10m-air-rifle', 19],
+    [undefined, 19],
+  ])
 })

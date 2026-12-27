@@ -6,7 +6,13 @@ import {
   type Quantity,
   type UnitSystem,
 } from '@rangefoundry/locale-format'
-import { isMeasured, type RingScore, type Score } from '@rangefoundry/session-stats'
+import {
+  type DisciplineResult,
+  isMeasured,
+  type RingScore,
+  type Score,
+  type StageResult,
+} from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { parseNumber } from '@rangefoundry/units'
 
@@ -97,6 +103,34 @@ export const scoreTexts = (
   if (tenths === undefined) return { counted: scoreText(rings, d) }
   const inTenths = scoreText(tenths, d, true)
   return countsTenths ? { counted: inTenths } : { counted: scoreText(rings, d), tenths: inTenths }
+}
+
+/** How a session scored in a discipline or a stage of it. */
+type Counted = Pick<StageResult, 'score' | 'shots' | 'programme' | 'max'>
+
+/** "372 of 400", or the sum alone where nothing says the most there can be; nothing without a score. */
+export function outOf({ score, max }: Counted, d: Display, t: Translate): string | undefined {
+  if (!score) return undefined
+  const { counted } = scoreTexts(score, d)
+  return max === undefined ? counted : t('score.outOf', { score: counted, max: scoreText(max, d, score.countsTenths) })
+}
+
+/** "15 of 40 shots", where the programme says how many. */
+export const ofProgramme = ({ shots, programme }: Counted, t: Translate): string | undefined =>
+  programme === undefined ? undefined : t('score.shotsOf', { n: shots, all: programme })
+
+/** `name`, the discipline of `result`, with its target face where `results` has several of that discipline, one for each choice of target; with its stage where they are on one face. */
+export function resultName(
+  name: string,
+  result: DisciplineResult,
+  results: readonly DisciplineResult[],
+  faceName: ((id: string) => string | undefined) | undefined,
+): string {
+  const [stage] = result.stages
+  const others = results.filter((r) => r !== result && r.disciplineId === result.disciplineId)
+  if (!stage || others.length === 0) return name
+  const isOneFace = others.some((r) => r.stages[0]?.faceId === stage.faceId)
+  return [name, isOneFace ? stage.names.join(', ') : faceName?.(stage.faceId)].filter(Boolean).join(' · ')
 }
 
 /** Whether a shot is an inner ten: the best ring of some faces is a 5. */

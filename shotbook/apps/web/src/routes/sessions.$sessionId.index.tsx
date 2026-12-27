@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
 import { type Display, GroupList, useText, VelocityStats } from '@rangefoundry/range-ui'
@@ -11,7 +11,7 @@ import {
   withField,
   withSession,
 } from '@rangefoundry/session-model'
-import { cartridgeOpen, groupTotal, type SessionStats, sessionStats } from '@rangefoundry/session-stats'
+import { cartridgeOpen, groupTotal, isOffFace, type SessionStats, sessionStats } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { useAddGroup } from '../add-group.ts'
@@ -24,9 +24,12 @@ import { usePrint } from '../print.tsx'
 import { SessionActions } from '../SessionActions.tsx'
 import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
 import { SessionNote } from '../SessionNote.tsx'
+import { SessionScore } from '../SessionScore.tsx'
+import { SessionDiscipline } from '../SetupBar.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { useSetupText } from '../setup-text.ts'
+import { useSuggestions } from '../suggestions.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, PageHead } from '../ui.tsx'
 
@@ -132,6 +135,24 @@ function SessionTitle({
   )
 }
 
+/** What the session is shot for, and its score. */
+function Result({ session }: { session: Session }): ReactElement {
+  const { update } = useBook()
+  return (
+    // beside each other on a computer: six groups and the note stay in view
+    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
+      <Box>
+        <SessionDiscipline
+          session={session}
+          {...useSuggestions()(session)}
+          change={(edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done)}
+        />
+      </Box>
+      <SessionScore session={session} />
+    </SimpleGrid>
+  )
+}
+
 /** The groups, each with what it was shot with as far as that is set. */
 function Groups({ session, stats, d }: { session: Session; stats: SessionStats; d: Display }): ReactElement {
   const { file } = useBook()
@@ -145,6 +166,7 @@ function Groups({ session, stats, d }: { session: Session; stats: SessionStats; 
       setupText={useSetupText()}
       score={(g) => groupTotal(g, scoring)}
       cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
+      offFace={(g) => isOffFace(g, scoring)}
       faces={scoring.faces}
     />
   )
@@ -242,6 +264,8 @@ function SessionScreen(): ReactElement {
       <div className="session-grid">
         <GroupNav session={session} />
         <Stack className="session-groups" gap="sm">
+          {/* a key: the offer of a discipline is for this session */}
+          <Result key={session.id} session={session} />
           <Title order={2} size="h4">
             {t('session.groups')}
           </Title>

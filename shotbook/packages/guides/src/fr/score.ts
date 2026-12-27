@@ -39,6 +39,7 @@ export const score: Guide = {
       '**Quelle taille a l’impact ?** Celle de la jauge de l’épreuve si vous avez choisi une discipline, sinon le diamètre du projectile de votre cartouche. Si l’un des deux est inconnu, Shotbook prend l’autre.',
       '**Plusieurs visuels ?** Chacun a son centre et ses zones. Les coups sur un visuel d’essai et les coups exclus ne comptent ni pour le score ni pour le groupement.',
       '**Points entiers ou dixièmes ?** Le score se compte comme dans votre discipline, le plus souvent en points entiers. Si la cible permet aussi les dixièmes, leur total est écrit en petit à côté. Si votre discipline compte les dixièmes, vous ne voyez que ce total. Une mouche n’ajoute pas de point.',
+      '**Le score de toute une séance ?** Choisissez la {setup.discipline} une seule fois, en haut de la séance : elle vaut pour toutes ses cibles. Dessous, vous voyez le total et le maximum possible, chaque partie, et combien de coups manquent ou sont en trop. Pour une épreuve combinée (Kombi), la partie précision a aussi son propre score.',
     ],
   },
   trouble: [

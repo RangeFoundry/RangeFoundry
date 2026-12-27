@@ -216,6 +216,42 @@ export function withGroupSetup({ leftOpen = [], suggestedFaceId, ...group }: Gro
   }
 }
 
+/** The discipline that all groups of `session` have, or without a group its own; undefined where they differ or one has none. */
+export function disciplineOf({ disciplineId, groups: [first, ...others] }: Session): string | undefined {
+  if (!first) return disciplineId
+  return others.every((g) => g.disciplineId === first.disciplineId) ? first.disciplineId : undefined
+}
+
+/** The disciplines set on the groups of `session`, each once: one, but in older sessions. */
+export const disciplinesIn = ({ groups }: Session): string[] => [
+  ...new Set(groups.flatMap((g) => g.disciplineId ?? [])),
+]
+
+/** `session` with its discipline set, or cleared where it is undefined, on it and on all its groups. Changed at the group `at` of a session of several, it stays apart from the others: only those with the discipline of that group take it. */
+export function withDiscipline(session: Session, disciplineId: string | undefined, at?: string): Session {
+  const was = disciplinesIn(session).length > 1 ? session.groups.find((g) => g.id === at) : undefined
+  const takes = (g: Group) =>
+    !was || g.id === at || (g.disciplineId !== undefined && g.disciplineId === was.disciplineId)
+  return {
+    ...withSetup(session, { disciplineId }),
+    groups: session.groups.map((g) => (takes(g) ? withGroupSetup(g, { disciplineId }) : g)),
+  }
+}
+
+/** `session` with `values` set on its group `id`; the discipline among them holds for the whole session, as {@link withDiscipline} says. */
+export function withSetupAt(session: Session, id: string, values: SetupChange): Session {
+  const next = 'disciplineId' in values ? withDiscipline(session, values.disciplineId, id) : session
+  return { ...next, groups: next.groups.map((g) => (g.id === id ? withGroupSetup(g, values) : g)) }
+}
+
+/** The discipline a new group of `session` takes over, first the one its groups share, as the page shows that: none that is no longer offered, as `disciplines` say; while they load only the shared one. */
+export function nextDiscipline(session: Session, disciplines?: readonly SuggestedDiscipline[]): string | undefined {
+  const shared = disciplineOf(session)
+  if (!disciplines) return shared
+  const id = shared ?? session.disciplineId
+  return disciplines.some((d) => d.id === id && d.hidden) ? undefined : id
+}
+
 /** `group` with its face to be suggested or asked for again, where it was left open. */
 export function withFaceAsked({ leftOpen = [], ...group }: Group): Group {
   const open = leftOpen.filter((key) => key !== 'faceId')

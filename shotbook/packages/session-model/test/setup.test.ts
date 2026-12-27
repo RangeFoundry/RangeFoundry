@@ -2,15 +2,19 @@ import { toSi } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
 import type { Group } from '../src/index.ts'
 import {
+  disciplineOf,
   measuredFaceId,
+  nextDiscipline,
   offered,
   recent,
   type Session,
   shotFaceId,
   suggestionsFor,
+  withDiscipline,
   withGroupSetup,
   withNextSetup,
   withPhotoFace,
+  withSetupAt,
 } from '../src/index.ts'
 
 const m = (metres: number) => toSi('length', metres * 1000)
@@ -229,4 +233,51 @@ it('a change of the last group is what the next one is offered; one of another g
     [a, group('b')],
   ])
     expect(next(...groups)).toEqual({ ...before, groups })
+})
+
+const disciplinesOf = (s: Session) => [s.disciplineId, ...s.groups.map((g) => g.disciplineId)]
+/** A session of `disciplineId` with a group of each of `groups`. */
+const now = (disciplineId: string | undefined, ...groups: (string | undefined)[]) =>
+  session('s', '2026-07-01', {
+    ...(disciplineId !== undefined && { disciplineId }),
+    groups: groups.map((d, i) => group(`g${i}`, d === undefined ? {} : { disciplineId: d })),
+  })
+
+describe('the discipline of a session', () => {
+  it('is that of all its groups', () => {
+    expect(disciplineOf(now('a'))).toBe('a')
+    expect(disciplineOf(now('b', 'a', 'a'))).toBe('a')
+    expect(disciplineOf(now('a', 'a', 'b'))).toBeUndefined()
+    expect(disciplineOf(now('a', 'a', undefined))).toBeUndefined()
+  })
+
+  it('is set and cleared on all groups, from the session or from one of them', () => {
+    expect(disciplinesOf(withDiscipline(now('a', 'a', undefined), 'b'))).toEqual(['b', 'b', 'b'])
+    expect(disciplinesOf(withSetupAt(now(undefined, 'a', undefined), 'g1', { disciplineId: 'b' }))).toEqual([
+      'b',
+      'b',
+      'b',
+    ])
+    expect(disciplinesOf(withSetupAt(now('a', 'a', 'a'), 'g0', { disciplineId: undefined }))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('stays apart in a session of several, until it is set for the whole of it', () => {
+    const several = now('b', 'a', 'b', undefined)
+    expect(disciplinesOf(withSetupAt(several, 'g0', { disciplineId: 'c' }))).toEqual(['c', 'c', 'b', undefined])
+    expect(disciplinesOf(withDiscipline(several, 'c'))).toEqual(['c', 'c', 'c', 'c'])
+  })
+
+  it('goes to a new group, also where only the groups have one', () => {
+    expect(nextDiscipline(now('b', 'a'))).toBe('a')
+    expect(nextDiscipline(now('b', 'a', 'c'), [])).toBe('b')
+    // while the catalogue loads, not one that no target may have
+    expect(nextDiscipline(now('b', 'a', 'c'))).toBeUndefined()
+    expect(nextDiscipline(now(undefined, 'a'))).toBe('a')
+    expect(nextDiscipline(now(undefined))).toBeUndefined()
+    expect(nextDiscipline(now('a', 'a'), [{ id: 'a', targets: [], hidden: true }])).toBeUndefined()
+  })
 })

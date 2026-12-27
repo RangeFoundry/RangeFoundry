@@ -22,7 +22,7 @@ export interface ChoiceSection {
   note?: string | undefined
 }
 
-export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'> {
+export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id' | 'empty'> {
   label: string
   /** The records to pick from; undefined while they load. */
   records: readonly Choice[] | undefined
@@ -30,6 +30,8 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   failed?: boolean
   value: string | undefined
   onChange: (id: string | undefined) => void
+  /** There is something to clear also without one `value`: several stand for it. */
+  clears?: boolean | undefined
   /** The id of a record to offer on the button while there is no value; the list does not prefer it. */
   suggestion?: string | undefined
   /** The user confirms the suggestion; `onChange` when absent. */
@@ -238,7 +240,7 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
           onChange={(e) => setQuery(e.currentTarget.value)}
           onKeyDown={(e) => e.key === 'Enter' && found?.[0] && pick(found[0].id)}
         />
-        {value !== undefined && (
+        {(value !== undefined || props.clears) && (
           <Button variant="default" onClick={() => pick(undefined)}>
             {t('clear')}
           </Button>
@@ -305,6 +307,7 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
           suggestion={nameOf(suggestion)}
           mark={props.mark}
           id={props.id}
+          empty={props.empty}
           // a long name of a target face is told from the next one by its end
           twoLines
           onConfirm={() => suggestion !== undefined && onConfirm(suggestion)}

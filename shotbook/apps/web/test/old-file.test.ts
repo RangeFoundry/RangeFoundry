@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
 import { parseShotbook, serialiseShotbook } from '@rangefoundry/session-file'
-import { groupStats, sessionScore, sessionStats } from '@rangefoundry/session-stats'
+import { groupStats, sessionResults, sessionStats } from '@rangefoundry/session-stats'
 import { describe, expect, it } from 'vitest'
 
 interface Entry {
@@ -95,8 +95,12 @@ describe('a version 1 file whose groups take cartridge and distance from their s
       disciplines: await loadDisciplines(),
       cartridges: await loadCartridges(),
     }
-    for (const { sessions } of [first, parseShotbook(serialiseShotbook(first))]) {
-      expect(sessions.map((s) => sessionScore(s, records))).toMatchObject([{ tenths: 206.3 }, { tenths: 143 }])
+    for (const opened of [first, parseShotbook(serialiseShotbook(first))]) {
+      const { sessions } = opened
+      expect(sessions.map((s) => sessionResults(opened, s, records).results)).toMatchObject([
+        [{ score: { tenths: 206.3 } }],
+        [{ score: { tenths: 143 } }],
+      ])
       const stats = sessions.map((s) => sessionStats(s))
       expect(stats.map((s) => s.pooled.cep?.moa?.toFixed(6))).toEqual(['0.218541', '0.552640'])
       expect(stats.map((s) => s.groups.map((g) => g.extremeSpread?.moa?.toFixed(6)))).toEqual([
@@ -117,10 +121,11 @@ describe('a file saved before the catalogue corrected the target of its discipli
       version: 4,
       sessions: [{ id: 's', date: '2026-12-01', groups }],
     })
-    const session = parseShotbook(saved).sessions[0]
+    const again = parseShotbook(saved)
+    const session = again.sessions[0]
     if (!session) throw new Error('no session')
     expect(session.groups[0]?.disciplineId).toBe(disciplineId)
-    const score = sessionScore(session, { faces, disciplines, cartridges })
+    const { score } = sessionResults(again, session, { faces, disciplines, cartridges }).results[0] ?? {}
     return score?.tenths ?? score?.rings
   }
   const issf = 'issf-25m-precision-50m-pistol'

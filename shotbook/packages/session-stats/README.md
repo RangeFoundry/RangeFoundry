@@ -16,15 +16,16 @@ const summaries = [group('a', 0.005), group('b', 0.015)].map((g) => groupSummary
 onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 ```
 
-| Function                                   | Gives                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `groupStats`, `sessionStats`               | Sizes, offset from aim and velocities, with intervals                                   |
-| `scoreOf`, `sessionScore`, `pointsPerShot` | Ring scores, from the records of a catalogue, whole rings and tenths apart              |
-| `compare`, `onlyDifferences`               | Differences to the first one, `meaningful` where a test finds one                       |
-| `readsLow`                                 | Whether a group is so small that its mean radius reads clearly low                      |
-| `strayShots`                               | The far-off shot a difference rests on, or that makes a value much larger               |
-| `comparePicture`                           | The compared shots, CEP and stray shots on one scale: angles where the distances differ |
-| `shotPlace`, `spread`                      | Where a shot is on its bull; all shots about their group's centre                       |
+| Function                     | Gives                                                                                   |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `groupStats`, `sessionStats` | Sizes, offset from aim and velocities, with intervals                                   |
+| `scoreOf`, `pointsPerShot`   | Ring scores, from the records of a catalogue, whole rings and tenths apart              |
+| `compare`, `onlyDifferences` | Differences to the first one, `meaningful` where a test finds one                       |
+| `readsLow`                   | Whether a group is so small that its mean radius reads clearly low                      |
+| `sessionResults`             | The results of a session by discipline: stages, shots and maximum of the programme      |
+| `strayShots`                 | The far-off shot a difference rests on, or that makes a value much larger               |
+| `comparePicture`             | The compared shots, CEP and stray shots on one scale: angles where the distances differ |
+| `shotPlace`, `spread`        | Where a shot is on its bull; all shots about their group's centre                       |
 
 `groupStats` also gives the `shape` of a group: where its centre, its two farthest shots, its box and its SD ellipse lie, so that a drawing has the same numbers.
 

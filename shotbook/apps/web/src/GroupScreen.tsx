@@ -1,5 +1,5 @@
 /** The one screen of a group: its target with the result, and in the same place a photo whose holes are to check. A group from a photo is on it before it is in a file. */
-import { Alert, Button, Stack, Text } from '@mantine/core'
+import { Alert, Button, SimpleGrid, Stack, Text } from '@mantine/core'
 import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import { type EditMode, shown, useSteady, useTargetZoom, useText, useUndoKeys } from '@rangefoundry/range-ui'
@@ -18,6 +18,8 @@ import {
   today,
   withField,
   withGroupSetup,
+  withPhotoFace,
+  withSetupAt,
 } from '@rangefoundry/session-model'
 import { smallSampleShots } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
@@ -49,7 +51,7 @@ import { usePrint } from './print.tsx'
 import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
-import { CartridgePicker, DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
+import { CartridgePicker, DistancePicker, FacePicker, SessionDiscipline, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
 import { updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useSettings } from './settings.tsx'
@@ -252,10 +254,11 @@ function useNextPhoto(): (own: Unsaved, replace: boolean) => void {
   const t = useText()
   const { file } = useBook()
   const openUnsaved = useOpenUnsaved()
+  const disciplines = useDisciplines()
   return ({ from, session, day, rest: [next, ...rest], of }, replace) => {
     if (!next) return
     const into = from ?? (next.day === day ? session.id : undefined)
-    const to = { ...next, from, rest, of, into }
+    const to = { ...next, from, rest, of, into, disciplines }
     openUnsaved(
       unsavedIn(file, next.start, (n) => t('group.defaultName', { n }), to),
       { replace, ignoreBlocker: true },
@@ -334,7 +337,7 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
     tool,
     setTool,
     suggest,
-    set: (values: SetupChange) => changeSetup((s) => inGroup(s, group.id, (g) => withGroupSetup(g, values))),
+    set: (values: SetupChange) => changeSetup((s) => withSetupAt(s, group.id, values)),
     look: { zoom, onPhoto, setOnPhoto },
     result: useResult(session, open.shown, suggest.suggested, open.marks),
     overlays: useOverlays(),
@@ -491,14 +494,37 @@ function Pinned({ s }: { s: ScreenState }): ReactElement {
   )
 }
 
+/** The session of an unsaved group, and with the first group on a phone its discipline. */
+function SessionRow(props: {
+  s: ScreenState
+  own: Unsaved
+  hasDiscipline: boolean
+  offered: ReturnType<typeof useOffered>
+}): ReactElement {
+  const { s, own, hasDiscipline, offered } = props
+  const { session, group, changeSetup, move } = s
+  const { suggested, from } = s.suggest
+  // the photo says it only where one alone is shot on its face: then what was shot last, where that fits
+  const before = useSuggestions()(session, withPhotoFace(group, suggested.faceId))
+  const ofDiscipline = suggested.disciplineId === undefined ? before : { suggested, from }
+  return (
+    // side by side: the photo stays in view
+    <SimpleGrid cols={hasDiscipline ? 2 : 1} spacing={4} verticalSpacing={0}>
+      <SessionPicker own={own} onPick={(picked) => move(own, picked)} />
+      {hasDiscipline && <SessionDiscipline {...{ session, group, ...ofDiscipline, offered, change: changeSetup }} />}
+    </SimpleGrid>
+  )
+}
+
 /** What the group was shot with, and its values. */
 function GroupTop({ s }: { s: ScreenState }): ReactElement {
-  const { session, group, own, open, again, changeSetup, kept, move, suggest } = s
+  const { session, group, own, open, again, changeSetup, kept, suggest } = s
   const { suggested, from, asksFace } = suggest
   const { side, low } = useGroupLayout()
   // turning the phone leaves an open list or sheet of the setup where it is
   const GroupsSetup = useSteady(side && !low) ? SetupBar : GroupSetup
   const offeredHere = useOffered()
+  const hasDiscipline = own !== undefined && GroupsSetup === GroupSetup && session.groups.length === 1
   const t = useText()
   return (
     <div className="group-top">
@@ -509,11 +535,11 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
         </Alert>
       )}
       <Stack gap={4}>
-        {own && <SessionPicker own={own} onPick={(picked) => move(own, picked)} />}
+        {own && <SessionRow {...{ s, own, hasDiscipline }} offered={offeredHere} />}
         <GroupsSetup
           // its sheet closes over the photo to measure again
           key={again ? 'again' : 'now'}
-          {...{ session, group, suggested, from, asksFace, change: changeSetup }}
+          {...{ session, group, suggested, from, asksFace, hasDiscipline, change: changeSetup }}
           cartridges={open.marks?.cartridges}
           faces={open.marks?.faces}
           offered={offeredHere}

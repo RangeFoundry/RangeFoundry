@@ -18,8 +18,9 @@ import {
   type ValueButtonProps,
 } from '@rangefoundry/range-ui'
 import {
+  disciplineOf,
+  disciplinesIn,
   facesFor,
-  inGroup,
   ownFaces,
   recent,
   type Session,
@@ -27,10 +28,12 @@ import {
   type SetupChange,
   type SetupKey,
   type Group as ShotGroup,
+  withDiscipline,
   withFaceAsked,
-  withGroupSetup,
   withSetup,
+  withSetupAt,
 } from '@rangefoundry/session-model'
+import { isOffFace } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { type FormEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
@@ -46,11 +49,14 @@ import {
 } from './catalog.ts'
 import { useDraft } from './draft.tsx'
 import { type FitSection, type Place, useFits } from './fits.ts'
+import { focusTitle } from './focus-title.ts'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
 import type { Suggested } from './suggestions.ts'
 import { AnchorLink, wrapping } from './ui.tsx'
+import type { Change } from './undo.tsx'
 
 /** The ids stored, or none when the text is no list of them. */
 function readIds(text: string | undefined): string[] {
@@ -166,7 +172,10 @@ export function FacePicker({
   )
 }
 
-function DisciplinePicker({ place, ...props }: PickerProps): ReactElement {
+function DisciplinePicker({
+  place,
+  ...props
+}: PickerProps & Pick<CatalogPickerProps, 'empty' | 'clears'>): ReactElement {
   const t = useText()
   const { file } = useBook()
   const favourites = useFavourites('discipline')
@@ -456,6 +465,17 @@ function SeveralNote({ faceId }: { faceId: string | undefined }): ReactElement |
   )
 }
 
+/** Says that the target is not one of its discipline: the score counts apart. */
+function OffFaceNote({ now }: { now: Setup }): ReactElement | null {
+  const t = useText()
+  if (!isOffFace(now, useScoring())) return null
+  return (
+    <Text size="sm" c="dimmed" px={4} mt={4}>
+      {t('setup.offFace')}
+    </Text>
+  )
+}
+
 /** What there is to say of the setup `now`; a live area, as the note and the offer come after the picker has closed. */
 function LiveNotes(props: {
   now: Setup
@@ -469,6 +489,7 @@ function LiveNotes(props: {
     <Box aria-live="polite">
       <RulesNote now={now} />
       <SeveralNote faceId={now.faceId} />
+      <OffFaceNote now={now} />
       {offer && <OfferNote offer={offer} onUse={() => onAnswer(offer)} onKeep={() => onAnswer()} />}
       {children}
     </Box>
@@ -486,13 +507,15 @@ export const useOffered = () => useState<{ disciplineId: string; offer: Offer }>
 
 export interface SetupBarProps extends Suggested {
   session: Session
-  /** The group on the screen, whose setup is shown; else that of the session, for its first group. */
+  /** The group on the screen, whose setup is shown; else that of the session for its next group, without the discipline. */
   group?: ShotGroup
-  change: (edit: (s: Session) => Session) => void
+  change: Change<Session>
   /** One value under the other, as in a sheet or a narrow column; else two beside each other. */
   column?: boolean
   /** Off while a photo is searched: it may show the face. */
   asksFace?: boolean
+  /** The discipline set stands beside it already. */
+  hasDiscipline?: boolean
   /** The cartridges to list first. */
   cartridges?: CatalogPickerProps['top']
   /** The faces to list first. */
@@ -502,33 +525,94 @@ export interface SetupBarProps extends Suggested {
 }
 
 /** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */
-const leavesFace = (group: ShotGroup | undefined, picked: Discipline | undefined): boolean =>
-  group !== undefined && group.shots.length > 0 && !group.suggestedFaceId && facesOf(picked).length > 1
+const leavesFace = (group: ShotGroup, picked: Discipline | undefined): boolean =>
+  group.shots.length > 0 && !group.suggestedFaceId && facesOf(picked).length > 1
+
+/** Sets or clears the discipline of `session`, from its `group` or for all of it, and keeps what the one just picked offers. */
+function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarProps, keyof Suggested>) {
+  const t = useText()
+  const disciplines = useDisciplines()
+  const own = useOffered()
+  const [picked, setPicked] = offered ?? own
+  // a session says it for its next group
+  const { distance } = group ?? { distance: session.distance ?? session.groups.at(-1)?.distance }
+  const now: Setup = group ?? withSetup({}, { disciplineId: disciplineOf(session), distance })
+  return {
+    // Undo may take the discipline back: its offer goes with it
+    offer: picked?.disciplineId === now.disciplineId ? picked?.offer : undefined,
+    endOffer: () => setPicked(undefined),
+    pick: (id: string | undefined) => {
+      const next = id === undefined ? undefined : findById(disciplines ?? [], id)
+      const set = (s: Session) => (group ? withSetupAt(s, group.id, { disciplineId: id }) : withDiscipline(s, id))
+      const { groups } = set(session)
+      const changed = groups.filter((g, i) => g.disciplineId !== session.groups[i]?.disciplineId)
+      const text = groups.every((g) => g.disciplineId === id)
+        ? t('session.disciplineChanged')
+        : t('session.disciplineChangedAt', { n: changed.length })
+      const asked = (g: ShotGroup) => (g.disciplineId === id && leavesFace(g, next) ? withFaceAsked(g) : g)
+      change(
+        (s) => {
+          const after = set(s)
+          return { ...after, groups: after.groups.map(asked) }
+        },
+        changed.some((g) => g.id !== group?.id)
+          ? { done: { text, action: t('undo.discipline'), focus: focusTitle } }
+          : undefined,
+      )
+      const offer = next && offerOf(next, now, group !== undefined)
+      setPicked(offer && { disciplineId: next.id, offer })
+    },
+  }
+}
+
+/** The discipline of a session in one row, for all its groups; on the screen of a `group` that of the group. */
+export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFace' | 'cartridges' | 'faces'>) {
+  const { session, group, suggested, from, change } = props
+  const t = useText()
+  const { offer, endOffer, pick } = useDisciplinePick(props)
+  const differs = !group && disciplinesIn(session).length > 1
+  const mark = from.disciplineId && t(`setup.from.${from.disciplineId}`)
+  return (
+    <>
+      <DisciplinePicker
+        place={{ session, group }}
+        value={group ? group.disciplineId : disciplineOf(session)}
+        suggestion={differs ? undefined : suggested.disciplineId}
+        mark={mark}
+        empty={differs ? t('session.disciplines') : undefined}
+        clears={!group && disciplinesIn(session).length > 0}
+        onChange={pick}
+      />
+      {/* the whole width where the picker stands beside something */}
+      <Box aria-live="polite" style={{ gridColumn: '1 / -1' }}>
+        {offer && (
+          <OfferNote
+            offer={offer}
+            onUse={() => {
+              change((s) => (group ? withSetupAt(s, group.id, offer) : withSetup(s, offer)))
+              endOffer()
+            }}
+            onKeep={endOffer}
+          />
+        )}
+      </Box>
+    </>
+  )
+}
 
 export function SetupBar(props: SetupBarProps): ReactElement {
   const { session, group, suggested, from, change, asksFace = true, column = false } = props
   const t = useText()
-  const disciplines = useDisciplines()
   const bar = useRef<HTMLDivElement>(null)
   const now: Setup = group ?? session
   const place = { session, group }
-  const own = useOffered()
-  const [offered, setOffered] = props.offered ?? own
-  // Undo may take the discipline back: its offer goes with it
-  const offer = offered?.disciplineId === now.disciplineId ? offered?.offer : undefined
-  const set = (values: SetupChange, then = (g: ShotGroup) => g) =>
-    change((s) => (group ? inGroup(s, group.id, (g) => then(withGroupSetup(g, values))) : withSetup(s, values)))
+  const { offer, endOffer, pick } = useDisciplinePick(props)
+  const set = (values: SetupChange) => change((s) => (group ? withSetupAt(s, group.id, values) : withSetup(s, values)))
   const ofValue = useOfValue(from)
   /** For a button that goes with what it sets. */
   const setFromBar = (values: SetupChange) => {
     bar.current?.focus({ preventScroll: true })
     set(values)
-  }
-  const pickDiscipline = (id: string | undefined) => {
-    const picked = id === undefined ? undefined : findById(disciplines ?? [], id)
-    set({ disciplineId: id }, leavesFace(group, picked) ? withFaceAsked : undefined)
-    const next = picked && offerOf(picked, now, group !== undefined)
-    setOffered(next && { disciplineId: picked.id, offer: next })
   }
   return (
     <Box role="group" aria-label={t('setup.label')} ref={bar} tabIndex={-1}>
@@ -558,15 +642,17 @@ export function SetupBar(props: SetupBarProps): ReactElement {
           {...ofValue('distance')}
           onChange={(m) => set({ distance: si(m) })}
         />
-        <DisciplinePicker
-          place={place}
-          value={now.disciplineId}
-          suggestion={suggested.disciplineId}
-          {...ofValue('disciplineId')}
-          onChange={pickDiscipline}
-          // it comes with a distance and a face of its own suggestion
-          onConfirm={(id) => set({ disciplineId: id })}
-        />
+        {group && (
+          <DisciplinePicker
+            place={place}
+            value={group.disciplineId}
+            suggestion={suggested.disciplineId}
+            {...ofValue('disciplineId')}
+            onChange={pick}
+            // it comes with a distance and a face of its own suggestion
+            onConfirm={(id) => set({ disciplineId: id })}
+          />
+        )}
       </SimpleGrid>
       {Object.keys(suggested).length > 1 && (
         <Button variant="default" fullWidth mt={4} onClick={() => setFromBar(suggested)}>
@@ -577,7 +663,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
         {...{ now, offer }}
         onAnswer={(used) => {
           if (used) set(used)
-          setOffered(undefined)
+          endOffer()
         }}
       >
         {group && asksFace && (

@@ -33,6 +33,7 @@ import { useShown } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
 import { useGroupResult, useWeather } from './print.tsx'
 import { PrintPage, useOnPaper } from './print-page.tsx'
+import { SessionScore } from './SessionScore.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
@@ -343,7 +344,9 @@ function SessionPages({ session, title }: { session: Session; title: string }): 
   return (
     <>
       <Head session={session} title={title} />
-      {/* the score of the whole session has its place here */}
+      <div className="print-whole">
+        <SessionScore session={session} />
+      </div>
       {groups.length > 0 && <Overview groups={groups} results={results} />}
       <Meaning results={results} />
       {groups.filter((g) => g.velocities?.length).length > 1 && (

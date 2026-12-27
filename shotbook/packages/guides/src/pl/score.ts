@@ -43,6 +43,7 @@ export const score: Guide = {
       '**Jak duża jest przestrzelina?** Taka jak kalibromierz konkurencji, jeśli ją wybierzesz, a w innym razie taka jak średnica pocisku Twojego naboju. Gdy jedno nie jest znane, Shotbook bierze drugie.',
       '**Kilka czarnych pól?** Każde ma własny środek i pierścienie. Strzały na polu próbnym i strzały wykluczone nie liczą się ani do wyniku, ani do grupy.',
       '**Pełne punkty czy dziesiętne?** Liczy się tak jak w Twojej konkurencji, najczęściej w pełnych punktach. Jeśli tarcza pozwala też na wartości dziesiętne, ich suma jest podana obok małym drukiem. Jeśli Twoja konkurencja liczy wartości dziesiętne, widzisz tylko tę sumę. Wewnętrzna dziesiątka nie dodaje punktów.',
+      '**Wynik całego treningu?** Ustaw pole {setup.discipline} raz, na górze treningu: dotyczy wszystkich jego tarcz. Pod nim widać sumę i najwyższy możliwy wynik, każdą część oraz ile strzałów brakuje lub jest za dużo. W konkurencji łączonej (Kombi) część precyzyjna ma też własny wynik.',
     ],
   },
   trouble: [

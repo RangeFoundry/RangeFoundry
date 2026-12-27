@@ -138,6 +138,10 @@ export interface DisciplineTarget {
   eventId: string
   stage?: string
   shots?: number
+  /** The discipline that this stage is scored in as well, on request of the shooter: BDS handbook K 3.09 and L 7.08 (30 June 2026), BKV rules H.1.3.09 (7 December 2021). */
+  alsoScoredAs?: string
+  /** Targets with another number are another way to shoot the same match, by its distance or the class of the gun, or a part with its own result: a score is that of the targets of one number. */
+  choice?: number
   seriesShots?: number
   sighters?: Sighters
 }
@@ -156,6 +160,8 @@ export interface Discipline {
   sighters?: Sighters
   /** Its rule book counts tenths. Without it whole rings count, also where the book does not settle it. */
   tenths?: true
+  /** How many shots count where not all do, the best ones: ten of the 13 of a muzzle-loading match of the MLAIC. */
+  best?: number
   targets: DisciplineTarget[]
   /** Targets this catalogue named before it was corrected. Nothing offers them: a saved group on one keeps its event and its score. */
   earlier?: Pick<DisciplineTarget, 'faceId' | 'eventId'>[]
@@ -328,11 +334,14 @@ export const disciplineSchema: z.ZodType<Discipline> = z.strictObject({
   seriesShots: count.exactOptional(),
   sighters: sighters.exactOptional(),
   tenths: z.literal(true).exactOptional(),
+  best: count.exactOptional(),
   targets: z.array(
     z.strictObject({
       faceId: id,
       eventId: id,
       stage: text.exactOptional(),
+      alsoScoredAs: id.exactOptional(),
+      choice: count.exactOptional(),
       shots: count.exactOptional(),
       seriesShots: count.exactOptional(),
       sighters: sighters.exactOptional(),

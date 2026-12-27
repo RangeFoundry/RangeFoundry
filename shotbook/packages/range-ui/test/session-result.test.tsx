@@ -1,0 +1,88 @@
+import type { DisciplineResult, StageResult } from '@rangefoundry/session-stats'
+import { screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import { SessionResult } from '../src/index.ts'
+import { metric, render } from './render.tsx'
+
+const rings = (sum: number) => ({ rings: sum, tenths: undefined, countsTenths: false })
+const stage = (name: string, shots: number, over: Partial<StageResult> = {}): StageResult => ({
+  names: name ? [name] : [],
+  faceId: 'f',
+  score: rings(shots * 9),
+  shots,
+  programme: 20,
+  max: 200,
+  state: 'complete',
+  ...over,
+})
+const match = (stages: StageResult[], over: Partial<DisciplineResult> = {}): DisciplineResult => ({
+  disciplineId: 'd',
+  score: rings(stages.reduce((n, s) => n + s.shots * 9, 0)),
+  shots: stages.reduce((n, s) => n + s.shots, 0),
+  programme: 40,
+  max: 400,
+  state: 'complete',
+  stages,
+  cartridgeOpen: false,
+  ...over,
+})
+/** What is shown of `results`, scored in 2 of `groups` groups. */
+const shown = (results: DisciplineResult[], groups = 2) => {
+  const names = { disciplineName: (id: string) => `Match ${id}`, faceName: (id: string) => `Face ${id}` }
+  const { unmount } = render(<SessionResult of={{ results, scored: 2, groups }} display={metric} {...names} />)
+  const text = [...screen.getByRole('region', { name: 'Score' }).querySelectorAll('p')]
+    .map((p) => p.textContent)
+    .join(' | ')
+  unmount()
+  return text
+}
+
+it('shows a complete match by stage, and the discipline that its first stage counts for too', () => {
+  const alone = match([stage('Slow', 20)], { disciplineId: 'e', programme: 20, max: 200, stageOf: 'd' })
+  expect(shown([match([stage('Slow', 20), stage('Fast', 20)]), alone])).toBe(
+    'Match d | 360 of 400 | Slow | 180 of 200 | Fast | 180 of 200 | 40 of 40 shots | Match e | 180 of 200 | 20 of 20 shots | The precision part also counts as its own discipline.',
+  )
+})
+
+it('says in words which stage lacks shots, and which has too many and how to leave sighters out', () => {
+  const none = stage('Fast', 0, { score: undefined, state: 'incomplete' })
+  expect(shown([match([stage('Slow', 20), none], { state: 'incomplete' })], 3)).toBe(
+    'Match d | 180 of 400 | Slow | 180 of 200 | Fast | 0 of 20 shots | 20 of 40 shots: 20 missing (Fast) | Score in 2 of 3 groups',
+  )
+  const many = stage('Slow', 25, { max: undefined, state: 'tooMany' })
+  expect(shown([match([many, stage('Fast', 20)], { max: undefined, state: 'tooMany' })])).toBe(
+    'Match d | 405 | Slow | 225 | 25 of 20 shots | Fast | 180 of 200 | 45 of 40 shots: 5 too many (Slow) | Are there sighters among them? Tick them under “Flyer” in the list of shots: they no longer count.',
+  )
+})
+
+it('says that the best shots count, and before the match is complete that the sum is that of all', () => {
+  const best = { best: 10, programme: 13 }
+  expect(shown([match([stage('', 13)], { ...best, score: rings(99), max: 100 })])).toBe(
+    'Match d | 99 of 100 | 13 of 13 shots | The best 10 shots count.',
+  )
+  const part = stage('', 8, { programme: 13, state: 'incomplete' })
+  expect(shown([match([part], { ...best, max: undefined, state: 'incomplete' })])).toBe(
+    'Match d | 72 | 8 of 13 shots: 5 missing | This is the sum of all shots. With 13 shots, the best 10 count.',
+  )
+})
+
+it('tells two matches of one discipline apart by their target, on one face by their stage', () => {
+  const [metres, yards] = ['m', 'y'].map((faceId) => match([stage('', 20, { faceId })], { programme: 20, max: 200 }))
+  if (!metres || !yards) throw new Error('two')
+  expect(shown([metres, yards])).toBe(
+    'Match d · Face m | 180 of 200 | 20 of 20 shots | Match d · Face y | 180 of 200 | 20 of 20 shots',
+  )
+  const [near, far] = ['20 yards', '25 metres'].map((name) => match([stage(name, 20)], { programme: 20, max: 200 }))
+  if (!near || !far) throw new Error('two')
+  expect(shown([near, far])).toBe(
+    'Match d · 20 yards | 180 of 200 | 20 of 20 shots | Match d · 25 metres | 180 of 200 | 20 of 20 shots',
+  )
+})
+
+it('shows groups without a discipline by target face, with no state', () => {
+  const open = { programme: undefined, state: undefined }
+  const faces = [stage('', 5, { ...open, max: 50 }), stage('', 5, { ...open, max: 50, faceId: 'g' })]
+  expect(shown([match(faces, { ...open, disciplineId: undefined, max: 100, cartridgeOpen: true })])).toBe(
+    'Score | 90 of 100 | Face f | 45 of 50 | Face g | 45 of 50 | The cartridge is not confirmed.',
+  )
+})
