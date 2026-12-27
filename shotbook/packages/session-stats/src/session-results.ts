@@ -1,5 +1,5 @@
 /** The results of a session: its scored groups by discipline, each against the shots and rings its programme has. */
-import type { Group, Session, ShotbookFile } from '@rangefoundry/session-model'
+import { distanceOf, type Group, type Session, type ShotbookFile } from '@rangefoundry/session-model'
 import {
   cartridgeOpen,
   groupTotal,
@@ -61,6 +61,8 @@ export interface SessionResults {
 interface Scored extends Score {
   group: Group
   faceId: string
+  /** The one that holds for it. */
+  distance: Group['distance'] | undefined
   shots: number
   /** What each of these shots scored. */
   each: { value: number; decimal?: number | undefined }[]
@@ -74,6 +76,9 @@ interface Stage {
   alsoScoredAs?: string | undefined
   of: Scored[]
 }
+
+/** The distance that holds for `group`: its own, or that of `session`. */
+const distanceFor = (group: Group, session: Session) => group.distance ?? distanceOf(session)
 
 const findFace = (id: string, faces: readonly ScoredFace[]) => faces.find((f) => f.id === id)
 
@@ -147,19 +152,21 @@ export const distanceAmong = (distances: readonly number[], distance: number | u
         .filter((m) => Math.abs(m - distance) <= m / 10)
         .toSorted((a, b) => Math.abs(a - distance) - Math.abs(b - distance))[0]
 
-/** Which choice of distance or class of `discipline` the group `g` is of: that of its face, and of several on one face the one nearest its distance, else that of the `others` there, without any the first. */
-function choiceOf(g: Group, discipline: ScoredDiscipline, faces: readonly ScoredFace[], others: readonly Group[]) {
-  const on = g.faceId === undefined ? undefined : faceOn(g.faceId, discipline, faces)
+/** Which choice of distance or class of `discipline` a target is of: that of its face, and of several on one face the one nearest the `distance` it is shot at, without any the first. */
+function choiceOf(
+  { faceId, distance }: { faceId?: string | undefined; distance?: Group['distance'] | undefined },
+  discipline: ScoredDiscipline,
+  faces: readonly ScoredFace[],
+) {
+  const on = faceId === undefined ? undefined : faceOn(faceId, discipline, faces)
   const its = discipline.targets.filter((t) => t.faceId === on)
-  const distance = g.distance ?? others.find((o) => o.faceId === g.faceId && o.distance !== undefined)?.distance
   const away = (t: Target) => Math.abs((stageDistance(t, faces) ?? 0) - (distance ?? 0))
   return (distance === undefined ? its : its.toSorted((a, b) => away(a) - away(b)))[0]?.choice
 }
 
 /** `discipline` as `of` shot it: where its rules leave a choice of distance or class, once for each choice with shots. */
 function programmesOf(of: readonly Scored[], discipline: ScoredDiscipline | undefined, faces: readonly ScoredFace[]) {
-  const groups = of.map((s) => s.group)
-  const by = Map.groupBy(of, ({ group }) => discipline && choiceOf(group, discipline, faces, groups))
+  const by = Map.groupBy(of, (s) => discipline && choiceOf(s, discipline, faces))
   return [...by].map(([choice, its]) => ({
     its,
     programme: discipline && { ...discipline, targets: discipline.targets.filter((t) => t.choice === choice) },
@@ -195,7 +202,9 @@ export function nextDistance(
   const others = session.groups.filter((g) => g.id !== group.id && g.disciplineId === discipline.id)
   const isOn = ({ faceId }: Group) => faceId !== undefined && faceOn(faceId, discipline, faces) !== undefined
   const chosen = [group, ...others].find(isOn)
-  const choice = chosen ? choiceOf(chosen, discipline, faces, others) : discipline.targets[0]?.choice
+  const choice = chosen
+    ? choiceOf({ faceId: chosen.faceId, distance: distanceFor(chosen, session) }, discipline, faces)
+    : discipline.targets[0]?.choice
   const targets = discipline.targets.filter((t) => t.choice === choice)
   const distances = stageDistances({ ...discipline, targets }, faces)
   const shot = new Map<number | undefined, number>()
@@ -399,7 +408,8 @@ export function sessionResults(file: ShotbookFile, session: Session, r: ScoringR
   const scored = session.groups.flatMap((group): Scored[] => {
     const [score, { shotCount: shots }] = [groupTotal(group, r), statsOf(group, r)]
     if (!score || shots === 0 || group.faceId === undefined) return []
-    return [{ ...score, group, faceId: group.faceId, shots, each: eachOf(group, r) }]
+    const distance = distanceFor(group, session)
+    return [{ ...score, group, faceId: group.faceId, distance, shots, each: eachOf(group, r) }]
   })
   const by = Map.groupBy(scored, ({ group }) => (isOffFace(group, r) ? undefined : group.disciplineId))
   const named = new Map([...by].flatMap(([id, of]) => (id === undefined ? [] : [[id, of] as const])))
