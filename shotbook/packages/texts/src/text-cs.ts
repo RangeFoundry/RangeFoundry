@@ -1321,4 +1321,13 @@ export const cs: Texts = {
   'guide.title.score': 'Jak obodovat terč',
   'guide.title.data': 'Jak uchovat svá data',
   'guide.scoring': 'Jak funguje bodování',
+  'setup.asSession': '{distance}, jako střelba',
+  'setup.onlyHere': '{distance}, jen tento terč',
+  'setup.useSession': 'Použít vzdálenost střelby ({distance})',
+  'setup.noSingle': 'Bez jednotné vzdálenosti',
+  'setup.fromTo': '{from} až {to}',
+  'setup.ofDiscipline': 'Vzdálenosti disciplíny',
+  'session.distanceChanged': 'Vzdálenost se změnila. Terče s vlastní vzdáleností si ji ponechají.',
+  'undo.distance': 'Vrátit vzdálenost',
+  'stat.noSingle': 'Bez úhlů: tento terč nemá jednotnou vzdálenost.',
 }

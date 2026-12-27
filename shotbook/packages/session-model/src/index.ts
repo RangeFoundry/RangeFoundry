@@ -1,5 +1,6 @@
 export * from './change.ts'
 export * from './conditions.ts'
+export * from './distance.ts'
 export * from './edit.ts'
 export * from './empty.ts'
 export * from './history.ts'

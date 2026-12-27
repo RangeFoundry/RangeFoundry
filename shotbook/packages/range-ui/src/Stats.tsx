@@ -142,6 +142,8 @@ export interface GroupStatsProps extends PinProps<GroupStatKey> {
   sizesMissing?: ReactNode
   /** What the values rest on that the user has not confirmed. */
   open?: readonly ('score.cartridgeOpen' | 'stat.faceOpen' | 'stat.scaleOpen')[]
+  /** Why there are no angles, where that is not for a distance to be set. */
+  noAngles?: string | undefined
   /** What is suggested for the values that are missing. */
   suggested?: Setup | undefined
 }
@@ -171,9 +173,9 @@ function scoreNote(r: GroupScoreResult, { display: d, suggested = {} }: GroupSta
 }
 
 /** Why the sizes have no angles. */
-const angleNote = ({ extremeSpread, distance }: GroupStatistics, suggested: Setup | undefined, t: Translate) =>
-  extremeSpread && distance === undefined
-    ? orConfirm(t('stat.noDistance'), suggested?.distance !== undefined, t)
+const angleNote = ({ stats, noAngles, suggested }: GroupStatsProps, t: Translate) =>
+  stats.extremeSpread && stats.distance === undefined
+    ? (noAngles ?? orConfirm(t('stat.noDistance'), suggested?.distance !== undefined, t))
     : undefined
 
 /** The `notes` that hold, on one line. */
@@ -287,7 +289,8 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
     open = [],
     scoreMissing: __,
     sizesMissing,
-    suggested,
+    noAngles: ___,
+    suggested: ____,
     ...pins
   } = props
   const t = useText()
@@ -296,7 +299,7 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
     const first = sizesMissing && cells.find((c) => c.key !== 'shots' && pins.show?.includes(c.key))
     return <Cells cells={cells.map((c) => (c === first ? { ...c, value: sizesMissing } : c))} pins={pins} />
   }
-  const noAngles = angleNote(g, suggested, t)
+  const noAngles = angleNote(props, t)
   return (
     <Box>
       <Cells cells={cells} pins={pins} />

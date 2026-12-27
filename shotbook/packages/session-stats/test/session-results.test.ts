@@ -1,8 +1,8 @@
 import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
-import type { Group } from '@rangefoundry/session-model'
+import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { sessionResults } from '../src/index.ts'
+import { nextDistance, sessionResults } from '../src/index.ts'
 
 const mm = (x: number) => si<'length'>(x / 1000)
 const [faces, disciplines, cartridges] = await Promise.all([loadTargetFaces(), loadDisciplines(), loadCartridges()])
@@ -26,8 +26,9 @@ const on = (faceId: string, right: readonly number[], disciplineId?: string): Gr
 })
 /** `count` shots in the middle: tens. */
 const tens = (count: number) => Array.from({ length: count }, () => 0)
-const resultsOf = (...groups: Group[]) => {
-  const session = { id: 's', date: '2026-12-26', groups }
+const resultsOf = (...groups: Group[]) => resultsIn({ groups })
+const resultsIn = (own: Pick<Session, 'groups' | 'distance'>) => {
+  const session = { id: 's', date: '2026-12-26', ...own }
   return sessionResults({ format: 'shotbook', version: 5, sessions: [session] }, session, catalogue)
 }
 
@@ -164,6 +165,82 @@ describe('a Kombi with all stages on one face', () => {
   })
 })
 
+const several = 'bds-1201'
+const onSeveral = disciplines.find((d) => d.id === several)
+/** A sheet of `count` shots at `m`, or at several distances without one. */
+const sheet = (m: number | undefined, count: number): Group => {
+  const { distance: _, ...group } = on(onSeveral?.targets[0]?.faceId ?? '', tens(count), several)
+  return m === undefined ? group : { ...group, distance: mm(m * 1000) }
+}
+const stagesOf = (...groups: Group[]) =>
+  resultsOf(...groups).results.flatMap((r) => r.stages.map((s) => [s.names.join(), s.shots, s.programme]))
+
+describe('a match at several distances on one face', () => {
+  it('tells the stages apart by distance, in whatever order they were shot', () => {
+    const twice = [20, 5, 15, 10, 10, 15, 5, 20].map((m) => sheet(m, 5))
+    expect(resultsOf(...twice).results).toMatchObject([{ programme: 40, state: 'complete' }])
+    expect(stagesOf(...twice)).toEqual(
+      ['Fertigkeit 5 m', 'Fertigkeit 10 m', 'Fertigkeit 15 m', 'Fertigkeit 20 m']
+        .concat(['Parcours 20 m', 'Parcours 15 m', 'Parcours 10 m', 'Parcours 5 m'])
+        .map((name) => [name, 5, 5]),
+    )
+  })
+
+  it('names what is still to be shot at each distance', () => {
+    expect(stagesOf(sheet(10, 5), sheet(5, 5))).toEqual([
+      ['Fertigkeit 5 m,Parcours 5 m', 5, 10],
+      ['Fertigkeit 10 m,Parcours 10 m', 5, 10],
+      ['Fertigkeit 15 m,Parcours 15 m', 0, 10],
+      ['Fertigkeit 20 m,Parcours 20 m', 0, 10],
+    ])
+  })
+
+  it('is complete with 5 and 10 m on one sheet, which has no distance', () => {
+    const groups = [sheet(undefined, 10), sheet(20, 10), sheet(15, 10), sheet(undefined, 10)]
+    expect(resultsOf(...groups).results).toMatchObject([{ shots: 40, max: 400, state: 'complete' }])
+    expect(stagesOf(...groups)).toEqual([
+      ['Fertigkeit 5 m,Fertigkeit 10 m,Parcours 10 m,Parcours 5 m', 20, 20],
+      ['Fertigkeit 15 m,Parcours 15 m', 10, 10],
+      ['Fertigkeit 20 m,Parcours 20 m', 10, 10],
+    ])
+  })
+
+  it.each([
+    ['all targets have', [sheet(20, 20), sheet(20, 20)]],
+    ['one of them has none and the others have', [sheet(20, 30), sheet(undefined, 10)]],
+  ])('stays complete where %s the distance of the session, as in an older file', (_, sheets) => {
+    expect(resultsOf(...sheets).results).toMatchObject([{ shots: 40, state: 'complete', max: 400, stages: [{}] }])
+  })
+})
+
+/** The distance offered to a group after `groups`. */
+const next = (...groups: Group[]) => {
+  const now = sheet(undefined, 0)
+  return onSeveral && nextDistance({ id: 's', date: '2026-12-26', groups: [...groups, now] }, now, onSeveral, faces)
+}
+
+it('offers the distance of the first stage that lacks shots, and none after the last', () => {
+  expect(next()).toBe(5)
+  expect(next(sheet(5, 5))).toBe(10)
+  // in yards, and shot before its turn
+  expect(next(sheet(5 * 0.9144, 5), sheet(15, 5))).toBe(10)
+  // 5 and 10 m on one sheet
+  expect(next(sheet(undefined, 10))).toBe(15)
+  expect(next(...[5, 10, 15, 20].map((m) => sheet(m, 5)))).toBe(20)
+  expect(next(...[5, 10, 15, 20].map((m) => sheet(m, 10)))).toBeUndefined()
+  // a target the discipline is not shot on
+  expect(next({ ...sheet(undefined, 40), faceId: air })).toBe(5)
+})
+
+it('counts shots without a distance for the stages on their face', () => {
+  const match = 'cmp-national-match-pistol'
+  const discipline = disciplines.find((d) => d.id === match)
+  const { distance: _, ...rapidFire } = on('nra-b-8', tens(20), match)
+  const now = { ...rapidFire, id: 'now', faceId: 'nra-b-6', shots: [] }
+  const session = { id: 's', date: '2026-12-26', groups: [rapidFire, now] }
+  expect(discipline && nextDistance(session, now, discipline, faces)).toBe(45.72)
+})
+
 describe('a match of which the best shots count', () => {
   const kuchenreuter = 'mlaic-6-kuchenreuter'
   const fives = [115, 115, 115].map((x) => x + 25)
@@ -230,6 +307,35 @@ describe('a match that leaves a choice of distance or class', () => {
     expect(resultsOf(on(faceId, tens(shots), id)).results).toMatchObject([
       { programme: shots, max: shots * 10, state: 'complete' },
     ])
+  })
+})
+
+describe('a choice of distance on one face', () => {
+  const light = 'nsra-light-sport-rifle'
+  const at = (m: number | undefined, count: number): Group => {
+    const { distance: _, ...group } = on('nsra-pistol-pl14', tens(count), light)
+    return m === undefined ? group : { ...group, distance: mm(m * 1000) }
+  }
+
+  it('is told by the distance of the target, else that of the session', () => {
+    const at25 = [{ shots: 30, programme: 30, state: 'complete', stages: [{ names: ['25 metres'] }] }]
+    expect(resultsOf(at(undefined, 15), at(25, 15)).results).toMatchObject(at25)
+    expect(resultsIn({ distance: mm(25_000), groups: [at(undefined, 30)] }).results).toMatchObject(at25)
+    const own = resultsIn({ distance: mm(25_000), groups: [at(18.288, 30)] }).results
+    expect(own).toMatchObject([{ stages: [{ names: ['20 yards'] }] }])
+  })
+
+  it('offers the distance that was shot, and no other once its programme is complete', () => {
+    const discipline = disciplines.find((d) => d.id === light)
+    const now = at(undefined, 0)
+    const session = { id: 's', date: '2026-12-26' }
+    const offered = (...groups: Group[]) =>
+      discipline && nextDistance({ ...session, groups: [...groups, now] }, now, discipline, faces)
+    expect(offered(at(25, 15))).toBe(25)
+    expect(offered(at(25, 30))).toBeUndefined()
+    // the other choice is over, not the one of this session
+    const both = { ...session, distance: mm(25_000), groups: [at(18.288, 30), now] }
+    expect(discipline && nextDistance(both, now, discipline, faces)).toBe(25)
   })
 })
 

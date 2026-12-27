@@ -2,6 +2,7 @@ import { localeOf } from '@rangefoundry/locale-format'
 import { en } from './text-en.ts'
 import type { enCartridge } from './text-en-cartridge.ts'
 import type { enCompare } from './text-en-compare.ts'
+import type { enDistance } from './text-en-distance.ts'
 import type { enFace } from './text-en-face.ts'
 import type { enImport } from './text-en-import.ts'
 import type { enInstall } from './text-en-install.ts'
@@ -36,6 +37,7 @@ export type Plural<Text extends string = string> = Partial<Record<Intl.LDMLPlura
 type English = typeof en &
   typeof enCartridge &
   typeof enCompare &
+  typeof enDistance &
   typeof enFace &
   typeof enImport &
   typeof enInstall &

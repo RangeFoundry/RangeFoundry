@@ -190,19 +190,6 @@ export function withSetup<T extends Setup>(item: T, values: SetupChange): T {
   return next
 }
 
-/** The values the next target of a session is offered; the face is the one its photo shows. */
-const nextKeys = ['cartridgeId', 'distance', 'disciplineId'] as const
-
-/** `after`, where its last group was just given another setup than in `before`, with that as its own setup: it is offered to the next group. A value the group does not have stays on offer, unless it is that of a group before it; one taken away there stays too. */
-export function withNextSetup(before: Session, after: Session): Session {
-  const [was, now] = [before.groups.at(-1), after.groups.at(-1)]
-  if (!was || !now || was.id !== now.id) return after
-  if (!nextKeys.some((key) => now[key] !== undefined && was[key] !== now[key])) return after
-  const isOfAnother = (key: (typeof nextKeys)[number]) => after.groups.some((g) => g !== now && g[key] === after[key])
-  const values = nextKeys.map((key) => [key, now[key] ?? (isOfAnother(key) ? undefined : after[key])])
-  return withSetup(after, Object.fromEntries(values))
-}
-
 /** `group` with each of `values` set, or cleared where it is undefined: a cleared value stays open. Shots keep a cleared face as `suggestedFaceId`: it is offered no longer, but their places may come from its rings. */
 export function withGroupSetup({ leftOpen = [], suggestedFaceId, ...group }: Group, values: SetupChange): Group {
   const cleared = group.shots.length > 0 && values.faceId === undefined ? (group.faceId ?? suggestedFaceId) : undefined
@@ -252,9 +239,9 @@ export function nextDiscipline(session: Session, disciplines?: readonly Suggeste
   return disciplines.some((d) => d.id === id && d.hidden) ? undefined : id
 }
 
-/** `group` with its face to be suggested or asked for again, where it was left open. */
-export function withFaceAsked({ leftOpen = [], ...group }: Group): Group {
-  const open = leftOpen.filter((key) => key !== 'faceId')
+/** `group` with `asked`, by default its face, to be suggested or asked for again, where it was left open. */
+export function withAsked({ leftOpen = [], ...group }: Group, asked: SetupKey = 'faceId'): Group {
+  const open = leftOpen.filter((key) => key !== asked)
   return { ...group, ...(open.length > 0 && { leftOpen: open }) }
 }
 
@@ -272,5 +259,5 @@ export const keptFaceId = (group: Group): string | undefined =>
 /** `group` with the face a photo search recognised to confirm, unless it keeps the one it has. */
 export function withPhotoFace(group: Group, faceId: string | undefined): Group {
   if (faceId === undefined || keptFaceId(group) !== undefined) return group
-  return { ...withFaceAsked(group), suggestedFaceId: faceId }
+  return { ...withAsked(group), suggestedFaceId: faceId }
 }

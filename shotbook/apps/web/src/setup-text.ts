@@ -1,26 +1,37 @@
 /** A setup in words. */
 import { colon, shown, useText } from '@rangefoundry/range-ui'
-import { type Setup, setupKeys } from '@rangefoundry/session-model'
+import { type Group, type Session, type Setup, setupKeys, withSetup } from '@rangefoundry/session-model'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
 import { useSettings } from './settings.tsx'
+import { useFollows, useNoSingleText } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
 
 const nameOf = (records: readonly { id: string; name: string }[] | undefined, id: string | undefined) =>
   id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
 
-/** Gives what a setup says in one line: cartridge, face, distance and discipline, as far as they are set; `noFace` stands for a face that is not. */
-export function useSetupText(): (setup: Setup, noFace?: string) => string {
+/** Gives what a setup says in one line: cartridge, face, distance and discipline, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
+export function useSetupText(): (setup: Setup, noFace?: string, distance?: string) => string {
   const { display } = useSettings()
   const [cartridges, faces, disciplines] = [useCartridges(), useTargetFaces(), useDisciplines()]
-  return (s, noFace) =>
+  return (s, noFace, distance) =>
     [
       nameOf(cartridges, s.cartridgeId),
       nameOf(faces, s.faceId) ?? noFace,
-      s.distance === undefined ? undefined : shown('range', display, s.distance),
+      distance ?? (s.distance === undefined ? undefined : shown('range', display, s.distance)),
       nameOf(disciplines, s.disciplineId),
     ]
       .filter(Boolean)
       .join(' · ')
+}
+
+/** Gives what a group was shot with, below the distance of its session: that is not said again, unless a group has none: it would look as if it had that one too. */
+export function useGroupText(): (session: Session, group: Group, noFace?: string) => string {
+  const textOf = useSetupText()
+  const [noSingle, follows] = [useNoSingleText(), useFollows()]
+  return (session, group, noFace) => {
+    const isSaidAbove = follows(session, group) && session.groups.every((g) => g.distance !== undefined)
+    return textOf(isSaidAbove ? withSetup(group, { distance: undefined }) : group, noFace, noSingle(session, group))
+  }
 }
 
 /** Gives where the suggested values come from, a line for each source; it names its values unless they are all that the row shows, `isAlone`. */

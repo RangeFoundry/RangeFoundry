@@ -1245,4 +1245,13 @@ export const it: Texts = {
   'guide.title.score': 'Calcolare i punti di un bersaglio',
   'guide.title.data': 'Conservare i tuoi dati',
   'guide.scoring': 'Come funziona il punteggio',
+  'setup.asSession': '{distance}, come la sessione',
+  'setup.onlyHere': '{distance}, solo questo bersaglio',
+  'setup.useSession': 'Usa quella della sessione ({distance})',
+  'setup.noSingle': 'Nessuna distanza unica',
+  'setup.fromTo': 'da {from} a {to}',
+  'setup.ofDiscipline': 'Distanze della disciplina',
+  'session.distanceChanged': 'Distanza cambiata. I bersagli con una propria la mantengono.',
+  'undo.distance': 'Annulla distanza',
+  'stat.noSingle': 'Nessun angolo: questo bersaglio non ha una distanza unica.',
 }

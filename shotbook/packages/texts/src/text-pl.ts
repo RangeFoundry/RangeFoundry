@@ -1347,4 +1347,13 @@ export const pl: Texts = {
   'guide.title.score': 'Jak policzyć punkty na tarczy',
   'guide.title.data': 'Jak zachować swoje dane',
   'guide.scoring': 'Jak działa punktacja',
+  'setup.asSession': '{distance}, jak trening',
+  'setup.onlyHere': '{distance}, tylko ta tarcza',
+  'setup.useSession': 'Użyj odległości treningu ({distance})',
+  'setup.noSingle': 'Brak jednej odległości',
+  'setup.fromTo': 'od {from} do {to}',
+  'setup.ofDiscipline': 'Odległości konkurencji',
+  'session.distanceChanged': 'Zmieniono odległość. Tarcze z własną ją zachowują.',
+  'undo.distance': 'Przywróć odległość',
+  'stat.noSingle': 'Brak kątów: ta tarcza nie ma jednej odległości.',
 }

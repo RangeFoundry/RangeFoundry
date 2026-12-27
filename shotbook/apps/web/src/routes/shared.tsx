@@ -8,10 +8,11 @@ import { type ReactElement, useEffect, useState } from 'react'
 import { useBook } from '../book.tsx'
 import { useDisciplines } from '../catalog.ts'
 import { dated } from '../PhotoWays.tsx'
+import { movedTo } from '../save-unsaved.ts'
 import { useSettings } from '../settings.tsx'
 import { dropSharedPhoto, sharedPhoto } from '../shared-photo.ts'
 import { AnchorLink, Confirm, PageHead } from '../ui.tsx'
-import { movedTo, unsavedIn, useOpenUnsaved } from '../unsaved.ts'
+import { unsavedIn, useOpenUnsaved } from '../unsaved.ts'
 
 export const Route = createFileRoute('/shared')({
   component: Shared,

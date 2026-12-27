@@ -1269,4 +1269,13 @@ export const de: Texts = {
   'guide.title.score': 'Eine Scheibe werten',
   'guide.title.data': 'Deine Daten behalten',
   'guide.scoring': 'So wird gewertet',
+  'setup.asSession': '{distance}, wie die Sitzung',
+  'setup.onlyHere': '{distance}, nur diese Scheibe',
+  'setup.useSession': 'Die der Sitzung nehmen ({distance})',
+  'setup.noSingle': 'Keine einzelne Entfernung',
+  'setup.fromTo': '{from} bis {to}',
+  'setup.ofDiscipline': 'Entfernungen der Disziplin',
+  'session.distanceChanged': 'Entfernung geändert. Scheiben mit eigener behalten sie.',
+  'undo.distance': 'Entfernung zurücknehmen',
+  'stat.noSingle': 'Keine Winkel: Für diese Scheibe ist keine einzelne Entfernung angegeben.',
 }

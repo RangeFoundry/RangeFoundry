@@ -36,7 +36,8 @@ import { PrintPage, useOnPaper } from './print-page.tsx'
 import { SessionScore } from './SessionScore.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
-import { useSetupText } from './setup-text.ts'
+import { useGroupText, useSetupText } from './setup-text.ts'
+import { useNoSingleText, useSessionDistance } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import { faceOf } from './TargetPanel.tsx'
 
@@ -51,13 +52,22 @@ const none = '–'
 const onlyTexts = (all: readonly (string | false | undefined)[]) => all.filter((x) => typeof x === 'string' && x !== '')
 const still = () => undefined
 
-/** When and where it was, and the note. */
-function Head({ session, title }: { session: Session; title: string }): ReactElement {
+/** When and where it was, how far away, and the note. */
+function Head({
+  session,
+  title,
+  distance,
+}: {
+  session: Session
+  title: string
+  distance?: string | undefined
+}): ReactElement {
   const { language } = useSettings().display
   const place = onlyTexts([
     title !== dayText(session.date, language) && dayText(session.date, language),
     session.place,
     useWeather(session),
+    distance,
   ])
   return (
     <header>
@@ -70,17 +80,16 @@ function Head({ session, title }: { session: Session; title: string }): ReactEle
   )
 }
 
-/** Gives what a group was shot with, and says where shots have no face, so no score. */
-function useGroupSetup(): (group: Group) => string {
+/** Gives what a group was shot with, and says where shots have no face, so no score; `isAlone`: with its distance, which else stands above all groups. */
+function useGroupSetup(): (session: Session, group: Group, isAlone?: boolean) => string {
   const t = useText()
-  const setupText = useSetupText()
+  const [setupText, groupText, noSingle] = [useSetupText(), useGroupText(), useNoSingleText()]
   const faces = useTargetFaces()
   // a sheet of several bulls is drawn before it is confirmed, which the words beside it say
-  return (group) =>
-    setupText(
-      group,
-      group.shots.length > 0 && !hasBulls(faceOf(shotFaceId(group), faces)) ? t('setup.noFace') : undefined,
-    )
+  return (session, group, isAlone = false) => {
+    const noFace = group.shots.length > 0 && !hasBulls(faceOf(shotFaceId(group), faces)) ? t('setup.noFace') : undefined
+    return isAlone ? setupText(group, noFace, noSingle(session, group)) : groupText(session, group, noFace)
+  }
 }
 
 /** The target of `group`: as near as its shots and the point of aim allow, a sheet of several bulls whole. */
@@ -271,10 +280,11 @@ function Speeds({ group }: { group: Group }): ReactElement {
 }
 
 /** A row for each group, with a column for each value that one of them has. */
-function Overview({ groups, results }: { groups: readonly Group[]; results: readonly GroupResult[] }): ReactElement {
+function Overview({ session, results }: { session: Session; results: readonly GroupResult[] }): ReactElement {
+  const { groups } = session
   const t = useText()
   const { display: d } = useSettings()
-  const setupText = useSetupText()
+  const setupText = useGroupText()
   const columns: { label: string; of: (r: GroupResult) => string | undefined }[] = [
     { label: t('stat.shots'), of: ({ stats }) => `${stats.shotCount}` },
     {
@@ -316,7 +326,7 @@ function Overview({ groups, results }: { groups: readonly Group[]; results: read
             <Table.Th scope="row">
               {g.name || t('group.unnamed')}
               <Text size="xs" c="dimmed">
-                {setupText(g)}
+                {setupText(session, g)}
               </Text>
             </Table.Th>
             {used.map(({ label, of }) => {
@@ -341,15 +351,16 @@ function SessionPages({ session, title }: { session: Session; title: string }): 
   const { display } = useSettings()
   const setupOf = useGroupSetup()
   const { groups } = session
+  const distance = useSessionDistance()(session)
   const results = useResults(session, groups)
   const all = sessionStats(session, undefined, useTargetFaces())
   return (
     <>
-      <Head session={session} title={title} />
+      <Head {...{ session, title, distance }} />
       <div className="print-whole">
         <SessionScore session={session} />
       </div>
-      {groups.length > 0 && <Overview groups={groups} results={results} />}
+      {groups.length > 0 && <Overview {...{ session, results }} />}
       <Meaning results={results} />
       {groups.filter((g) => g.velocities?.length).length > 1 && (
         <section className="print-whole">
@@ -367,7 +378,7 @@ function SessionPages({ session, title }: { session: Session; title: string }): 
               <Title order={2} size="h4">
                 {group.name || t('group.unnamed')}
               </Title>
-              <Text size="sm">{setupOf(group)}</Text>
+              <Text size="sm">{setupOf(session, group)}</Text>
               <div className="print-beside">
                 {group.shots.length > 0 && <Target {...{ group, result }} />}
                 <Values {...{ group, result }} />
@@ -393,7 +404,7 @@ function GroupPages(props: { session: Session; group: Group; photo: PhotoOfGroup
         <Title order={2} size="h3">
           {group.name || t('group.unnamed')}
         </Title>
-        <Text>{setupOf(group)}</Text>
+        <Text>{setupOf(session, group, true)}</Text>
         <div className="print-beside print-whole">
           {group.shots.length > 0 && <Target {...{ group, result }} />}
           <Values {...{ group, result }} />

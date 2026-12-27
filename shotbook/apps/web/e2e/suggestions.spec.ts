@@ -235,15 +235,14 @@ test('Use all confirms them together; two groups keep different cartridges, save
   await link(page, 'All').click()
   const groups = page.getByRole('region', { name: 'Groups' })
   if ((page.viewportSize()?.width ?? 0) >= 768)
-    await expect(groups.getByRole('rowheader')).toHaveText([
-      /^Group 1.*223 Rem\. · 25 m$/,
-      /^Group 2.*308 Win\. · 25 m$/,
-    ])
+    await expect(groups.getByRole('rowheader')).toHaveText([/^Group 1.*223 Rem\.$/, /^Group 2.*308 Win\.$/])
   else
     await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'shots' })).toHaveText([
-      /223 Rem\. · 25 m/,
-      /308 Win\. · 25 m/,
+      /223 Rem\./,
+      /308 Win\./,
     ])
+  // said once for both
+  await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText('Distance 25 m')
   // the next target is offered what was said last
   await expect(page.getByRole('button', { name: /^Offered for the next target / })).toContainText('308 Win.')
   await goTo(page, 'Sessions')
@@ -263,9 +262,9 @@ test('a new session gets the last one as suggestions, saves none of them, and it
   await start(page)
   await openOldFile(page, fixture)
   await startAtSession(page)
+  await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText(/100 m.*not set yet/)
   await openDetails(page, 'next')
   await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/)
-  await expect(setup(page, 'Distance')).toHaveText(/100 m.*not set yet/)
   await expectAxe(page)
   await closeDetails(page)
   const download = page.waitForEvent('download')
@@ -489,16 +488,16 @@ test('after an empty session the values come from the next older one', async ({ 
   await goTo(page, 'Sessions')
   await startAtSession(page)
   await openDetails(page, 'next')
-  await expect(suggested(page)).toHaveCount(2)
+  await expect(suggested(page)).toHaveCount(1)
   await closeDetails(page)
   await openDetails(page)
   await page.getByRole('textbox', { name: 'Place', exact: true }).fill('North range')
   await closeDetails(page)
   await goTo(page, 'Sessions')
   await startAtSession(page)
+  await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText(/25 m.*not set yet/)
   await openDetails(page, 'next')
   await expect(setup(page, 'Cartridge')).toHaveText(/223 Rem\..*not set yet/)
-  await expect(setup(page, 'Distance')).toHaveText(/25 m.*not set yet/)
 })
 
 test('the suggestions are back once a photo in the group is left, and once its shots are undone', async ({ page }) => {

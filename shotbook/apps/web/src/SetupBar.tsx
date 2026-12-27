@@ -20,6 +20,7 @@ import {
 import {
   disciplineOf,
   disciplinesIn,
+  distanceOf,
   facesFor,
   ownFaces,
   recent,
@@ -28,12 +29,13 @@ import {
   type SetupChange,
   type SetupKey,
   type Group as ShotGroup,
+  withAsked,
   withDiscipline,
-  withFaceAsked,
+  withDistance,
   withSetup,
   withSetupAt,
 } from '@rangefoundry/session-model'
-import { isOffFace } from '@rangefoundry/session-stats'
+import { isOffFace, stageDistances } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { type FormEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
@@ -54,6 +56,7 @@ import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
+import { useDistanceText, useNoSingleText, useSessionDistance, useStages } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
 import { AnchorLink, wrapping } from './ui.tsx'
 import type { Change } from './undo.tsx'
@@ -287,14 +290,17 @@ function TypedDistance(props: {
   )
 }
 
-/** The distances to pick from, m: those that fit, recent and usual ones, each once by its `name`. */
+/** The distances to pick from, m: those of a discipline with several, else those that fit, recent and usual ones, each once by its `name`. */
 function useDistances(place: Place, name: (m: number) => string) {
   const t = useText()
   const { file } = useBook()
   const unit = useSettings().display.units.range
   const listed = new Set<string>()
+  const stages = useStages()(place.session, place.group)
+  const fitting = useFits('distance', place)
+  if (stages) return [{ title: t('setup.ofDiscipline'), distances: stages.distances }]
   return [
-    ...useFits('distance', place).map(({ title, ids }) => ({ title, ids: ids.map(Number) })),
+    ...fitting.map(({ title, ids }) => ({ title, ids: ids.map(Number) })),
     {
       title: t('setup.recent'),
       ids: recent(file, (s) => [...s.groups.map((g) => g.distance).toReversed(), s.distance]),
@@ -306,12 +312,70 @@ function useDistances(place: Place, name: (m: number) => string) {
   }))
 }
 
+/** The distances to tap: back to that of the session, those listed, and no single one for a discipline with several. */
+function DistanceChoices(props: {
+  place: Place
+  value: number | undefined
+  onPick: (m: number | undefined) => void
+}): ReactElement {
+  const { place, value, onPick } = props
+  const { session, group } = place
+  const t = useText()
+  const { display } = useSettings()
+  const name = (m: number) => shown('range', display, m)
+  const stages = useStages()(session, group)
+  const sections = useDistances(place, name)
+  const ofSession = distanceOf(session)
+  const isOwn = group && !stages && value !== undefined && ofSession !== undefined && value !== ofSession
+  const isNow = (m: number) => value !== undefined && name(m) === name(value)
+  const isLeftOpen = value === undefined && group?.leftOpen?.includes('distance')
+  return (
+    <>
+      {isOwn && (
+        <Button variant="default" {...wrapping} onClick={() => onPick(ofSession)}>
+          {t('setup.useSession', { distance: name(ofSession) })}
+        </Button>
+      )}
+      {sections.map(({ title, distances }) => (
+        <Box key={title} component="section" aria-label={title} hidden={distances.length === 0}>
+          <Text size="sm" fw={700} c="dimmed" mb={4}>
+            {title}
+          </Text>
+          <SimpleGrid cols={3} spacing="xs">
+            {distances.map((m) => (
+              <Button
+                key={m}
+                px={4}
+                variant={isNow(m) ? 'filled' : 'default'}
+                aria-current={isNow(m) || undefined}
+                onClick={() => onPick(m)}
+              >
+                {name(m)}
+              </Button>
+            ))}
+          </SimpleGrid>
+        </Box>
+      ))}
+      {group && stages && stages.distances.length > 1 && (
+        <Button
+          variant={isLeftOpen ? 'filled' : 'default'}
+          aria-current={isLeftOpen || undefined}
+          onClick={() => onPick(undefined)}
+        >
+          {t('setup.noSingle')}
+        </Button>
+      )}
+    </>
+  )
+}
+
 /** The distance, picked from those that fit, recent and usual ones, stepped to or typed. */
 export function DistancePicker(
   props: Pick<ValueButtonProps, 'mark' | 'id'> & {
     /** m */
     value: number | undefined
-    onChange: (m: number) => void
+    /** Without a distance the target is shot at several, which only one of a discipline with several can be. */
+    onChange: (m: number | undefined) => void
     /** m; shown while there is no value, for the user to confirm. */
     suggestion: number | undefined
     place: Place
@@ -324,16 +388,16 @@ export function DistancePicker(
   const { display } = useSettings()
   const [open, setOpen] = useState(false)
   const name = (m: number) => shown('range', display, m)
-  const isNow = (m: number) => value !== undefined && name(m) === name(value)
+  const text = useDistanceText()
+  const inWords = place.group && text(place.session, place.group)
   const { setDraft, finish, question } = useDraft()
-  const pick = (m: number) => {
+  const pick = (m: number | undefined) => {
     onChange(m)
     setDraft(undefined)
     setOpen(false)
   }
   const onTyped = (m: number | null | undefined) =>
     setDraft(m === undefined ? undefined : { ...(m !== null && { save: () => onChange(m) }) })
-  const sections = useDistances(place, name)
   return (
     <>
       {action ? (
@@ -343,7 +407,7 @@ export function DistancePicker(
       ) : (
         <ValueButton
           label={t('setup.distance')}
-          value={value === undefined ? undefined : name(value)}
+          value={inWords ?? (value === undefined ? undefined : name(value))}
           suggestion={suggestion === undefined ? undefined : name(suggestion)}
           mark={props.mark}
           id={props.id}
@@ -353,31 +417,46 @@ export function DistancePicker(
       )}
       <Sheet title={t('setup.distance')} opened={open} onClose={() => finish(() => setOpen(false))}>
         <Stack gap="sm" pb="md">
-          {sections.map(({ title, distances }) => (
-            <Box key={title} component="section" aria-label={title} hidden={distances.length === 0}>
-              <Text size="sm" fw={700} c="dimmed" mb={4}>
-                {title}
-              </Text>
-              <SimpleGrid cols={3} spacing="xs">
-                {distances.map((m) => (
-                  <Button
-                    key={m}
-                    px={4}
-                    variant={isNow(m) ? 'filled' : 'default'}
-                    aria-current={isNow(m) || undefined}
-                    onClick={() => pick(m)}
-                  >
-                    {name(m)}
-                  </Button>
-                ))}
-              </SimpleGrid>
-            </Box>
-          ))}
+          <DistanceChoices {...{ place, value }} onPick={pick} />
           <TypedDistance value={value} onPick={pick} onTyped={onTyped} />
         </Stack>
       </Sheet>
       {question}
     </>
+  )
+}
+
+/** The distance of a session, for its targets that have none of their own; that of a discipline with several is set on each. */
+export function SessionDistance({ session, suggested, from, change }: Omit<SetupBarProps, 'group'>): ReactElement {
+  const t = useText()
+  const inWords = useSessionDistance()(session)
+  const noSingle = useNoSingleText()
+  if (useStages()(session))
+    return (
+      <Box px="xs" style={{ alignSelf: 'center' }}>
+        <Text component="span" display="block" size="xs" lh={1.3} c="dimmed">
+          {t('setup.distance')}
+        </Text>{' '}
+        <Text component="span" size="sm" lh={1.35} fw={700}>
+          {inWords}
+        </Text>
+      </Box>
+    )
+  return (
+    <DistancePicker
+      place={{ session }}
+      value={distanceOf(session)}
+      suggestion={suggested.distance}
+      mark={from.distance && t(`setup.from.${from.distance}`)}
+      onChange={(m) =>
+        change(
+          (s) => withDistance(s, m === undefined ? undefined : si(m), (g) => noSingle(s, g) !== undefined),
+          session.groups.length > 0
+            ? { done: { text: t('session.distanceChanged'), action: t('undo.distance'), focus: focusTitle } }
+            : undefined,
+        )
+      }
+    />
   )
 }
 
@@ -524,6 +603,13 @@ export interface SetupBarProps extends Suggested {
   offered?: ReturnType<typeof useOffered>
 }
 
+/** `values` set on `group`, or without one on `session`, whose distance is that of its targets too. */
+const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChange): Session => {
+  if (group) return withSetupAt(session, group.id, values)
+  const { distance, ...rest } = values
+  return withSetup(distance === undefined ? session : withDistance(session, distance), rest)
+}
+
 /** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */
 const leavesFace = (group: ShotGroup, picked: Discipline | undefined): boolean =>
   group.shots.length > 0 && !group.suggestedFaceId && facesOf(picked).length > 1
@@ -532,11 +618,10 @@ const leavesFace = (group: ShotGroup, picked: Discipline | undefined): boolean =
 function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarProps, keyof Suggested>) {
   const t = useText()
   const disciplines = useDisciplines()
+  const faces = useTargetFaces()
   const own = useOffered()
   const [picked, setPicked] = offered ?? own
-  // a session says it for its next group
-  const { distance } = group ?? { distance: session.distance ?? session.groups.at(-1)?.distance }
-  const now: Setup = group ?? withSetup({}, { disciplineId: disciplineOf(session), distance })
+  const now: Setup = group ?? withSetup({}, { disciplineId: disciplineOf(session), distance: distanceOf(session) })
   return {
     // Undo may take the discipline back: its offer goes with it
     offer: picked?.disciplineId === now.disciplineId ? picked?.offer : undefined,
@@ -549,7 +634,12 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
       const text = groups.every((g) => g.disciplineId === id)
         ? t('session.disciplineChanged')
         : t('session.disciplineChangedAt', { n: changed.length })
-      const asked = (g: ShotGroup) => (g.disciplineId === id && leavesFace(g, next) ? withFaceAsked(g) : g)
+      const hasStages = next && faces && stageDistances(next, faces).length > 1
+      const asked = (g: ShotGroup) => {
+        if (g.disciplineId !== id) return g
+        const again = hasStages ? withAsked(g, 'distance') : g
+        return leavesFace(g, next) ? withAsked(again) : again
+      }
       change(
         (s) => {
           const after = set(s)
@@ -559,7 +649,7 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
           ? { done: { text, action: t('undo.discipline'), focus: focusTitle } }
           : undefined,
       )
-      const offer = next && offerOf(next, now, group !== undefined)
+      const offer = next && offerOf(next, now, group !== undefined, faces)
       setPicked(offer && { disciplineId: next.id, offer })
     },
   }
@@ -589,7 +679,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
           <OfferNote
             offer={offer}
             onUse={() => {
-              change((s) => (group ? withSetupAt(s, group.id, offer) : withSetup(s, offer)))
+              change((s) => setAt(s, group, offer))
               endOffer()
             }}
             onKeep={endOffer}
@@ -607,7 +697,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
   const now: Setup = group ?? session
   const place = { session, group }
   const { offer, endOffer, pick } = useDisciplinePick(props)
-  const set = (values: SetupChange) => change((s) => (group ? withSetupAt(s, group.id, values) : withSetup(s, values)))
+  const set = (values: SetupChange) => change((s) => setAt(s, group, values))
   const ofValue = useOfValue(from)
   /** For a button that goes with what it sets. */
   const setFromBar = (values: SetupChange) => {
@@ -635,13 +725,15 @@ export function SetupBar(props: SetupBarProps): ReactElement {
             onChange={(id) => set({ faceId: id })}
           />
         )}
-        <DistancePicker
-          place={place}
-          value={now.distance}
-          suggestion={suggested.distance}
-          {...ofValue('distance')}
-          onChange={(m) => set({ distance: si(m) })}
-        />
+        {group && (
+          <DistancePicker
+            place={place}
+            value={group.distance}
+            suggestion={suggested.distance}
+            {...ofValue('distance')}
+            onChange={(m) => set({ distance: m === undefined ? undefined : si(m) })}
+          />
+        )}
         {group && (
           <DisciplinePicker
             place={place}

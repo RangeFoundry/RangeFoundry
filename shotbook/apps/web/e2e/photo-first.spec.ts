@@ -354,15 +354,15 @@ test('a new group beside one from a photo gets suggestions from the groups befor
   await groupAction(page, 'Add group')
   await openSetup(page)
   await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/)
-  await expect(distance(page)).toHaveText(/300 m.*not set yet/)
+  // 300 m was of the target on the photo only
+  await expect(distance(page)).toHaveText(/100 m.*not set yet/)
   await setup(page, 'Confirm Cartridge').click()
   await closeSetup(page)
   await back(page, 'Sessions').click()
   const [session] = await saved(page)
   const old = before.groups.length
-  // the other groups are as they were, and the session has what the last one says, for the next: no distance, as it has none
-  const { distance: _, ...rest } = before
-  expect({ ...session, groups: session.groups.slice(0, old) }).toEqual({ ...rest, cartridgeId: '308-win' })
+  // the other groups and the distance of the session are as they were, and it has the cartridge of the last one, for the next
+  expect({ ...session, groups: session.groups.slice(0, old) }).toEqual({ ...before, cartridgeId: '308-win' })
   const [photo, typed] = session.groups.slice(old)
   expect(photo).toMatchObject({ distance: 300 })
   expect(photo).not.toHaveProperty('cartridgeId')

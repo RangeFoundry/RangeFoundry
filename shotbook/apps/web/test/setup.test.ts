@@ -5,6 +5,7 @@ import {
   findById,
   loadDisciplines,
   loadFederations,
+  loadTargetFaces,
 } from '@rangefoundry/range-catalog'
 import { newGroup, newSession, type Session, type Setup } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
@@ -57,5 +58,11 @@ describe('picking a discipline', () => {
     expect(offerOf(discipline(['f1']), now, false)).toEqual({ distance: 300 })
     expect(offerOf(discipline(['f1']), {}, true)).toEqual({ distance: 300, faceId: 'f1' })
     expect(offerOf(discipline(['mine']), { ...now, distance: si(300) }, true)).toBeUndefined()
+  })
+
+  it('offers no distance of a discipline that is shot at several', async () => {
+    const [disciplines, faces] = await Promise.all([loadDisciplines(), loadTargetFaces()])
+    const several = disciplines.find((d) => d.id === 'bds-1201')
+    expect(several && offerOf(several, now, false, faces)).toBeUndefined()
   })
 })

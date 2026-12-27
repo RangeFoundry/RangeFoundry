@@ -18,6 +18,7 @@ import {
 import { isAnother } from '@rangefoundry/target-recognition'
 import { si } from '@rangefoundry/units'
 import { useFitCatalog } from './catalog.ts'
+import { withNextStage } from './stages.ts'
 import { fitting, type Sources, type Suggested } from './suggestions.ts'
 
 /** What a search of the photo gave. */
@@ -79,7 +80,8 @@ export function photoSuggestions(group: Group, session: Session, seen: Seen | un
   const own = seen ? fit({ ...ofSession(session, seen, catalog), ...face }) : {}
   // the group may keep another face than the photo shows
   const shown = seen && faceId !== undefined && faceId === seen.faceId
-  return fit({ ...(shown && ofFace(faceId, { ...own, ...group }, catalog)), ...own, ...face })
+  const all = fit({ ...(shown && ofFace(faceId, { ...own, ...group }, catalog)), ...own, ...face })
+  return seen ? withNextStage(all, session, { ...group, ...face }, catalog).suggested : all
 }
 
 /** Where each of the `suggested` values of {@link photoSuggestions} comes from. */
@@ -104,7 +106,9 @@ export function usePhotoSuggestions(group: Group, session: Session, seen: Seen |
   const catalog = useFitCatalog()
   const { id, date } = session
   const suggested = photoSuggestions(group, catalog ? session : { id, date, groups: [] }, seen, catalog ?? nothing)
-  return { suggested, from: photoSources(suggested, group, session, seen) }
+  const from = photoSources(suggested, group, session, seen)
+  const { isStage } = withNextStage({}, session, group, catalog ?? nothing)
+  return { suggested, from: isStage ? { ...from, distance: 'discipline' } : from }
 }
 
 /** The last target before `group` in `session` whose face the user has confirmed. */
@@ -125,13 +129,19 @@ export function sameAsBefore(session: Session, group: Group, faceId: string, sug
   return Object.keys(same).length > 0 ? { ...same, faceId } : undefined
 }
 
-/** `group`, a group of `session` with the shots of its photo, with the values left open that nobody set and the photo did not suggest: an earlier group or an older session may say one later. Of those it `suggested`, one that would now come from an earlier group with another value is left open too. The face is left open only where no discipline is set to suggest it or to ask for it. */
+/** `group`, a group of `session` with the shots of its photo, with the values left open that nobody set and the photo did not suggest: an earlier group or an older session may say one later. Of those it `suggested`, one that would now come from an earlier group with another value is left open too. The face is left open only where no discipline is set to suggest it or to ask for it, and the distance not where the discipline has several, `hasStages`: left open there, the target has several too. */
 export function withPhotoGaps(
   {
     file,
     session,
     disciplines,
-  }: { file: ShotbookFile; session: Session; disciplines: readonly SuggestedDiscipline[] | undefined },
+    hasStages = false,
+  }: {
+    file: ShotbookFile
+    session: Session
+    disciplines: readonly SuggestedDiscipline[] | undefined
+    hasStages?: boolean
+  },
   group: Group,
   suggested: Setup,
 ): Group {
@@ -139,6 +149,7 @@ export function withPhotoGaps(
   const open = setupKeys.filter(
     (key) =>
       key !== 'faceId' &&
+      !(key === 'distance' && hasStages) &&
       group[key] === undefined &&
       (suggested[key] === undefined || (next[key] !== undefined && next[key] !== suggested[key])),
   )

@@ -33,10 +33,10 @@ import { SessionActions } from '../SessionActions.tsx'
 import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
 import { SessionNote } from '../SessionNote.tsx'
 import { SessionScore } from '../SessionScore.tsx'
-import { SessionDiscipline } from '../SetupBar.tsx'
+import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { useSetupText } from '../setup-text.ts'
+import { useGroupText } from '../setup-text.ts'
 import { useSuggestions } from '../suggestions.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, PageHead } from '../ui.tsx'
@@ -152,15 +152,23 @@ function Result({ session }: { session: Session }): ReactElement {
   const results = faces && disciplines ? sessionResults(file, session, records).results : []
   // that of a stage has the page of the whole beside it
   const own = results.flatMap((r) => (r.stageOf === undefined ? (resultKey(r) ?? []) : []))
+  const setup: Omit<SetupBarProps, 'group'> = {
+    session,
+    ...useSuggestions()(session),
+    change: (edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done),
+  }
   return (
     // beside each other on a computer: six groups and the note stay in view
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
       <Box>
-        <SessionDiscipline
-          session={session}
-          {...useSuggestions()(session)}
-          change={(edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done)}
-        />
+        {/* dense: what the discipline offers goes below both */}
+        <Box
+          display="grid"
+          style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(7rem, 1fr)', gridAutoFlow: 'dense', columnGap: 4 }}
+        >
+          <SessionDiscipline {...setup} />
+          <SessionDistance {...setup} />
+        </Box>
         {own.length > 0 && file.sessions.length > 1 && (
           <Text size="sm" className="link-line">
             <AnchorLink
@@ -181,13 +189,14 @@ function Result({ session }: { session: Session }): ReactElement {
 function Groups({ session, stats, d }: { session: Session; stats: SessionStats; d: Display }): ReactElement {
   const { file } = useBook()
   const scoring = useScoring()
+  const textOf = useGroupText()
   return (
     <GroupList
       session={session}
       stats={stats.groups}
       display={d}
       href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
-      setupText={useSetupText()}
+      setupText={(g) => textOf(session, g)}
       score={(g) => groupTotal(g, scoring)}
       cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
       offFace={(g) => isOffFace(g, scoring)}

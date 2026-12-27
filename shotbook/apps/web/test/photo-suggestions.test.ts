@@ -266,6 +266,15 @@ it('never suggests an own target from an earlier group, on the photo or after sa
   expect(laterOf({ faceId: own.id })).toEqual([own.id, own.id])
 })
 
+it('offers beside a photo the distance of the next stage, and asks for it again once the shots are saved without', () => {
+  const photo: Group = { ...group, disciplineId: 'bds-1201' }
+  const now: Session = { ...empty, distance: si<'length'>(25), groups: [photo] }
+  expect(photoSuggestions(photo, now, {}, catalog).distance).toBe(5)
+  const book = { file: file([now]), session: now, disciplines: catalog.disciplines }
+  expect(withPhotoGaps({ ...book, hasStages: true }, photo, {}).leftOpen).not.toContain('distance')
+  expect(withPhotoGaps(book, photo, {}).leftOpen).toContain('distance')
+})
+
 it('takes over with one yes what the target before had, only for the face it had', () => {
   const [cartridgeId, distance] = ['9-mm-luger', si<'length'>(25)]
   const before: Group = { ...group, id: 'before', faceId: precision, cartridgeId, distance }

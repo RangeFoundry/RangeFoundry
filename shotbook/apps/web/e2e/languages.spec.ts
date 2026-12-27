@@ -494,18 +494,15 @@ async function suggestions(walk: Walk): Promise<void> {
   await closeDialog(walk)
   await row('session.next').click()
   await check('session-next')
+  await closeDialog(walk)
   // the last group has only a face: a second suggestion for "Use all"
   await page
-    .getByRole('group', { name: t('setup.label') })
-    .getByRole('button', { name: t('setup.distance') })
+    .getByRole('main')
+    .getByRole('button', { name: `${t('setup.distance')} ` })
     .click()
   // the choice can lie where the button was: a click right after it counts as the second of a double tap
   await readQuestion(page)
   await page.getByRole('dialog').getByRole('button', { name: '100 m', exact: true }).click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: t('done'), exact: true })
-    .click()
   await press(walk, t('session.addGroup'))
   const all = page.getByRole('button', { name: t('setup.useAll'), exact: true })
   await openSetup(walk)

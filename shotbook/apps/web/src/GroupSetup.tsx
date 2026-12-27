@@ -5,12 +5,17 @@ import type { ReactElement } from 'react'
 import { DetailsRow } from './SessionDetails.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
 import { useSetupMarks, useSetupText } from './setup-text.ts'
+import { useDistanceText, useFollows } from './stages.ts'
 
 export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, 'group'>>): ReactElement {
-  const { group, suggested, from, change, hasDiscipline } = props
+  const { session, group, suggested, from, change, hasDiscipline } = props
   const { disciplineId, ...others } = group
   const t = useText()
   const textOf = useSetupText()
+  // one line has no room to say that it is the one of the session
+  const follows = useFollows()(session, group)
+  const inWords = useDistanceText()(session, group)
+  const ownDistance = follows ? undefined : inWords
   const shows = [
     t('setup.cartridge'),
     t('setup.face'),
@@ -18,9 +23,10 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
     ...(hasDiscipline || disciplineId === undefined ? [] : [t('setup.discipline')]),
   ]
   /** `setup` in a line, which says when the face is neither set nor suggested; nothing for an empty one. */
-  const line = (setup: Setup) =>
-    textOf(setup) && textOf(setup, suggested.faceId === undefined ? t('setup.noFace') : undefined)
-  const value = line(hasDiscipline ? others : group)
+  const line = (setup: Setup, distance?: string) =>
+    textOf(setup, undefined, distance) &&
+    textOf(setup, suggested.faceId === undefined ? t('setup.noFace') : undefined, distance)
+  const value = line(hasDiscipline ? others : group, ownDistance)
   return (
     <DetailsRow
       label={shows.join(', ')}
@@ -31,7 +37,7 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
       mark={useSetupMarks()({ suggested, from }, !value)}
       id="setup-row"
       // what is to be confirmed is shown in full
-      twoLines={textOf(suggested) !== ''}
+      twoLines={textOf(suggested) !== '' || ownDistance !== undefined}
       onConfirm={() => change((s) => withSetupAt(s, group.id, suggested))}
     >
       <SetupBar {...props} column />

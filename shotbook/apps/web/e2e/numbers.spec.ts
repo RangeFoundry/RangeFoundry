@@ -32,7 +32,6 @@ test('an ambiguous distance is asked about, and to discard it sets none', async 
   await newSession(page)
   await fillPlace(page, 'North range')
   await groupAction(page, 'Show session')
-  await openDetails(page, 'next')
   const distance = page.getByRole('button', { name: /^Distance/ })
   const typed = page.getByRole('textbox', { name: 'Another distance (m)' })
   await distance.click()
@@ -43,12 +42,10 @@ test('an ambiguous distance is asked about, and to discard it sets none', async 
   await readQuestion(page)
   await page.getByRole('button', { name: 'Discard value' }).click()
   await expect(typed).toHaveCount(0)
-  await closeDetails(page)
   expect(await savedSession(page)).not.toHaveProperty('distance')
 
   await page.getByRole('link', { name: /1 group/ }).click()
   await groupAction(page, 'Show session')
-  await openDetails(page, 'next')
   await distance.click()
   await typed.fill('20000')
   await expect(page.getByText('Enter a number up to 10000.')).toBeVisible()
@@ -56,7 +53,6 @@ test('an ambiguous distance is asked about, and to discard it sets none', async 
   await expect(page.getByText(/^Type 1000/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Set', exact: true }).click()
   await expect(typed).toHaveCount(0)
-  await closeDetails(page)
   expect((await savedSession(page)).distance).toBe(1000)
 })
 

@@ -1,7 +1,7 @@
 /** Date, place, weather and the next setup of a session, saved as they are typed: rows that each open a sheet. */
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { ConditionField, Sheet, TemperatureField, useText, ValueButton } from '@rangefoundry/range-ui'
-import { offered, type Session, withField, withSetup } from '@rangefoundry/session-model'
+import { offered, type Session, type SetupKey, withField, withSetup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { DateField } from './DateField.tsx'
 import { type Draft, useDraft } from './draft.tsx'
@@ -147,8 +147,8 @@ export function NextSetup({ session, edit }: DetailsProps): ReactElement {
   const t = useText()
   const textOf = useSetupText()
   const { from, suggested: all } = useSuggestions()(session)
-  // the discipline is that of all targets, and set above them
-  const besides = { leftOpen: ['disciplineId' as const] }
+  // these are of all targets, and set above them
+  const besides = { leftOpen: ['distance', 'disciplineId'] as SetupKey[] }
   const suggestions = { from, suggested: offered(all, besides) }
   const { suggested } = suggestions
   const value = textOf(offered(session, besides))
