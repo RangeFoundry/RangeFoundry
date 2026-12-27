@@ -66,11 +66,16 @@ it('says that the best shots count, and before the match is complete that the su
   )
 })
 
-it('tells two matches of one discipline apart by their target', () => {
+it('tells two matches of one discipline apart by their target, on one face by their stage', () => {
   const [metres, yards] = ['m', 'y'].map((faceId) => match([stage('', 20, { faceId })], { programme: 20, max: 200 }))
   if (!metres || !yards) throw new Error('two')
   expect(shown([metres, yards])).toBe(
     'Match d · Face m | 180 of 200 | 20 of 20 shots | Match d · Face y | 180 of 200 | 20 of 20 shots',
+  )
+  const [near, far] = ['20 yards', '25 metres'].map((name) => match([stage(name, 20)], { programme: 20, max: 200 }))
+  if (!near || !far) throw new Error('two')
+  expect(shown([near, far])).toBe(
+    'Match d · 20 yards | 180 of 200 | 20 of 20 shots | Match d · 25 metres | 180 of 200 | 20 of 20 shots',
   )
 })
 

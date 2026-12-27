@@ -69,9 +69,9 @@ function withTyped(session: Session, typed: Typed): Session {
 /** `group` with the discipline of the session `to`; where that has none, without the one it took over from the session `from`. */
 function inDisciplineOf(group: Group, to: Session, from: Session | undefined): Group {
   // shortcut: also one that is no longer offered, as only the user moves a photo into so old a session
-  const disciplineId = nextDiscipline(to)
+  const disciplineId = nextDiscipline(to, [])
   if (disciplineId !== undefined) return withGroupSetup(group, { disciplineId })
-  const isTakenOver = from !== undefined && group.disciplineId === nextDiscipline(from)
+  const isTakenOver = from !== undefined && group.disciplineId === nextDiscipline(from, [])
   return isTakenOver ? withSetup(group, { disciplineId }) : group
 }
 

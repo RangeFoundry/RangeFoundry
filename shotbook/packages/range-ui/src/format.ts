@@ -119,15 +119,18 @@ export function outOf({ score, max }: Counted, d: Display, t: Translate): string
 export const ofProgramme = ({ shots, programme }: Counted, t: Translate): string | undefined =>
   programme === undefined ? undefined : t('score.shotsOf', { n: shots, all: programme })
 
-/** `name`, the discipline of `result`, with its target face where `results` has several of that discipline: one for each choice of target. */
+/** `name`, the discipline of `result`, with its target face where `results` has several of that discipline, one for each choice of target; with its stage where they are on one face. */
 export function resultName(
   name: string,
-  { disciplineId, stages: [stage] }: DisciplineResult,
+  result: DisciplineResult,
   results: readonly DisciplineResult[],
   faceName: ((id: string) => string | undefined) | undefined,
 ): string {
-  const isChoice = stage && results.filter((r) => r.disciplineId === disciplineId).length > 1
-  return [name, isChoice && faceName?.(stage.faceId)].filter(Boolean).join(' · ')
+  const [stage] = result.stages
+  const others = results.filter((r) => r !== result && r.disciplineId === result.disciplineId)
+  if (!stage || others.length === 0) return name
+  const isOneFace = others.some((r) => r.stages[0]?.faceId === stage.faceId)
+  return [name, isOneFace ? stage.names.join(', ') : faceName?.(stage.faceId)].filter(Boolean).join(' · ')
 }
 
 /** Whether a shot is an inner ten: the best ring of some faces is a 5. */
