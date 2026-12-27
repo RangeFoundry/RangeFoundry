@@ -908,7 +908,9 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   .shot-table:has(.shot-cut) .shot-delete {
     display: none;
   }
+}
 
+@container (max-width: 26rem) {
   .shot-table:has(.shot-cut) :is(th, td:first-child) {
     hyphens: auto;
   }
