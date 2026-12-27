@@ -60,6 +60,8 @@ export interface PhotoEntryProps {
   onConfirm: (added: SavedShots, offer?: Offer, ends?: boolean) => void
   /** The user says yes to the face the photo looks like. */
   onSameFace: (faceId: string) => void
+  /** One of the shots that have no hole missed the paper; none where the target does not score. */
+  onMiss: (() => void) | undefined
   /** The user says the group was shot on another face. */
   onFace: (face: TargetFace) => void
   /** Leaves the photo; nothing is saved. */

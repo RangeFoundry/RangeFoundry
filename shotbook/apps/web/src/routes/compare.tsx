@@ -12,11 +12,11 @@ import {
   pairsOf,
 } from '@rangefoundry/session-compare'
 import { compareSearch } from '@rangefoundry/session-compare/address'
-import { shownName, weaponOf } from '@rangefoundry/session-model'
+import { shownName } from '@rangefoundry/session-model'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
-import { itemDay, itemText, missing, PickList, PickSheet } from '../ComparePicker.tsx'
+import { itemDay, itemText, missing, PickList, PickSheet, useItemSetup } from '../ComparePicker.tsx'
 import { useCompared } from '../compared.ts'
 import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
@@ -28,13 +28,13 @@ export const Route = createFileRoute('/compare')({ component: Compare, validateS
 /** The picks with their marker and letter, each with a button to take it out. */
 function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove: (id: string) => void }): ReactElement {
   const t = useText()
-  const { file } = useBook()
+  const setupOf = useItemSetup()
   return (
     <SimpleGrid component="ul" cols={{ base: 1, sm: 2 }} spacing={4} p={0} m={0} style={{ listStyle: 'none' }}>
       {chosen.map((item, i) => {
         const { name, where } = itemText(item, t)
         const label = `${letters[i]}${colon(t)}${name}`
-        const weapons = [...new Set(item.groups.map((g) => weaponOf(file, g)?.name))].filter(Boolean).join(', ')
+        const setup = setupOf(item)
         return (
           <Paper key={item.id} component="li" withBorder radius="md" pl="sm" className="compare-pick">
             <SubjectMark index={i} />
@@ -47,9 +47,9 @@ function Picks({ chosen, onRemove }: { chosen: readonly CompareItem[]; onRemove:
                   {where}
                 </Text>
               )}
-              {weapons && (
+              {setup && (
                 <Text size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
-                  {weapons}
+                  {setup}
                 </Text>
               )}
             </div>

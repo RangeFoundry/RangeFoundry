@@ -98,6 +98,17 @@ describe('a match with other shots than its programme', () => {
     ])
   })
 
+  it('counts a miss as a shot of 0 rings, also in a group without a hole', () => {
+    const { results } = resultsOf({ ...on(precision, tens(19), dsb), misses: 1 }, { ...on(rapid, [], dsb), misses: 20 })
+    expect(results).toMatchObject([{ score: { rings: 190 }, shots: 40, max: 400, state: 'complete' }])
+  })
+
+  it('names the group that lacks shots only where no other can be meant', () => {
+    const [short, full, other] = [on(precision, tens(4), dsb), on(precision, tens(5), dsb), on(precision, tens(5), dsb)]
+    expect(resultsOf(full, short, other).results[0]?.stages[0]?.lacking).toBe(short.id)
+    expect(resultsOf(full, other).results[0]?.stages[0]?.lacking).toBeUndefined()
+  })
+
   it('has a maximum of 600 with 60 shots', () => {
     const { results } = resultsOf(on(precision, tens(30), 'issf-25m-pistol'), on(rapid, tens(30), 'issf-25m-pistol'))
     expect(results).toMatchObject([{ score: { rings: 600 }, max: 600, state: 'complete' }])
@@ -249,6 +260,16 @@ describe('a match of which the best shots count', () => {
     const groups = [on(precision, [...fives, 40], kuchenreuter), on(precision, tens(9), kuchenreuter)]
     expect(resultsOf(...groups).results).toMatchObject([
       { score: { rings: 99 }, best: 10, max: 100, shots: 13, programme: 13, state: 'complete' },
+    ])
+  })
+
+  it('has a miss as one of the 13', () => {
+    const groups = [on(precision, tens(9), kuchenreuter), { ...on(precision, [40, 40], kuchenreuter), misses: 2 }]
+    expect(resultsOf(...groups).results).toMatchObject([
+      { score: { rings: 99 }, max: 100, shots: 13, programme: 13, state: 'complete' },
+    ])
+    expect(resultsOf({ ...on(precision, tens(9), kuchenreuter), misses: 4 }).results).toMatchObject([
+      { score: { rings: 90 }, state: 'complete' },
     ])
   })
 

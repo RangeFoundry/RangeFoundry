@@ -178,6 +178,7 @@ export async function groupAction(
   page: Page,
   action:
     | 'Show session'
+    | 'Compare'
     | 'Result as picture'
     | 'Print'
     | 'Rename group'
@@ -296,7 +297,7 @@ export async function goTo(page: Page, place: 'Sessions' | 'Compare' | 'Library'
 export async function sessionAction(
   page: Page,
   label: string,
-  action: 'Save as file' | 'Save shots as CSV' | 'Duplicate' | 'Delete',
+  action: 'Save as file' | 'Save shots as CSV' | 'Compare' | 'Duplicate' | 'Delete',
 ): Promise<void> {
   const name = `Actions: ${label}`
   if ((page.viewportSize()?.width ?? 0) >= 768)

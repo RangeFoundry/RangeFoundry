@@ -1,5 +1,5 @@
 /** Entering, changing and deleting a weapon of the user's own. */
-import { Button, Group, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import {
   maxNameLength,
@@ -12,10 +12,12 @@ import {
 } from '@rangefoundry/session-model'
 import { addEnglish, enFace, enWeapon } from '@rangefoundry/shotbook-texts'
 import { useNavigate } from '@tanstack/react-router'
-import { type FormEvent, type ReactElement, useRef, useState } from 'react'
+import { type FormEvent, type ReactElement, type Ref, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
 import { focusTitle } from './focus-title.ts'
+import { useSettings } from './settings.tsx'
+import { clickUnitNames, readClick, type TypedClick, typedClick } from './sight.ts'
 import { Confirm } from './ui.tsx'
 
 addEnglish(enFace)
@@ -23,6 +25,41 @@ addEnglish(enWeapon)
 
 /** Its cartridge goes with nothing else set. */
 const nowhere = { session: newSession('') }
+
+/** What one click of the sight moves the hits by, in the unit its maker names. */
+function ClickField(props: {
+  ref: Ref<HTMLInputElement>
+  value: TypedClick
+  error: string | undefined
+  onChange: (value: TypedClick) => void
+}): ReactElement {
+  const { ref, value, error, onChange } = props
+  const t = useText()
+  return (
+    <Group gap="xs" wrap="nowrap" align="flex-start">
+      <TextInput
+        ref={ref}
+        flex={1}
+        label={t('weapon.click')}
+        placeholder={t('weapon.optional')}
+        inputMode="decimal"
+        autoComplete="off"
+        value={value.text}
+        error={error}
+        onChange={(e) => onChange({ ...value, text: e.currentTarget.value })}
+      />
+      <NativeSelect
+        w="8.5rem"
+        // stands beside the field, whose label is above both
+        label={'\u00a0'}
+        aria-label={t('weapon.clickUnit')}
+        data={[...clickUnitNames]}
+        value={value.unit}
+        onChange={(e) => onChange({ ...value, unit: clickUnitNames[e.currentTarget.selectedIndex] ?? value.unit })}
+      />
+    </Group>
+  )
+}
 
 function WeaponForm(props: {
   weapon: OwnWeapon | undefined
@@ -35,16 +72,24 @@ function WeaponForm(props: {
   const [draft, setDraft] = useState<Omit<OwnWeapon, 'id'>>(() => weapon ?? { name: '' })
   const [tried, setTried] = useState(false)
   const field = useRef<HTMLInputElement>(null)
+  const { display } = useSettings()
+  const [first] = useState(() => typedClick(weapon?.click, display))
+  const [click, setClick] = useState(first)
+  const clickField = useRef<HTMLInputElement>(null)
   const change = (next: typeof draft) => {
     setDraft(next)
     onTyped()
   }
   const name = draft.name.trim()
+  // one nobody touched stays as it is, however it is shown
+  const read = click === first ? { click: weapon?.click, error: undefined } : readClick(click, display.language, t)
   const save = (e: FormEvent) => {
     e.preventDefault()
-    if (name) return onSave(withField({ ...draft, name }, 'notes', draft.notes?.trim()))
+    if (name && !read.error)
+      return onSave(withField(withField({ ...draft, name }, 'notes', draft.notes?.trim()), 'click', read.click))
     setTried(true)
-    field.current?.focus()
+    const wrong = name ? clickField : field
+    wrong.current?.focus()
   }
   return (
     <form noValidate onSubmit={save}>
@@ -64,6 +109,15 @@ function WeaponForm(props: {
           value={draft.cartridgeId}
           empty={t('weapon.optional')}
           onChange={(id) => change(withField(draft, 'cartridgeId', id))}
+        />
+        <ClickField
+          ref={clickField}
+          value={click}
+          error={tried ? read.error : undefined}
+          onChange={(next) => {
+            setClick(next)
+            onTyped()
+          }}
         />
         {hasNote && (
           <Textarea

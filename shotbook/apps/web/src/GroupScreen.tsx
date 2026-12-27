@@ -18,10 +18,11 @@ import {
   today,
   withField,
   withGroupSetup,
+  withMisses,
   withPhotoFace,
   withSetupAt,
 } from '@rangefoundry/session-model'
-import { smallSampleShots } from '@rangefoundry/session-stats'
+import { canScore, smallSampleShots } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Fragment, type ReactElement, useEffect, useEffectEvent, useState } from 'react'
@@ -56,10 +57,12 @@ import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SessionDiscipline, SetupBar, useOffered } from './SetupBar.tsx'
-import { ShotList } from './ShotList.tsx'
+import { missed, ShotList } from './ShotList.tsx'
 import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { ShareSheet } from './share/ShareSheet.tsx'
+import { useMoveText } from './sight.ts'
 import { useNoSingleText, useStages } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import { faceOf, LookSwitches, Overlaid, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
@@ -396,6 +399,7 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
   const { session, group, own, open, again, undo, edit, editSetup, kept, set, suggest, next } = s
   const t = useText()
   const { file } = useBook()
+  const scoring = useScoring()
   const onConfirm = useConfirm(s, setThen)
   /** Another photo takes its group to a session of its own day, unless the user came from one or chose one. No step of Undo: the user did not ask for it. */
   const onOther = async (start: File, isTaken?: boolean) => {
@@ -436,6 +440,9 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
         )
       }
       onSameFace={(faceId) => set({ faceId })}
+      onMiss={
+        canScore(group, scoring) ? () => edit((g) => withMisses(g, 1), missed((group.misses ?? 0) + 1, t)) : undefined
+      }
       // the photo has asked, where the group has shots
       onFace={(face) =>
         (again ? editSetup : edit)(
@@ -637,6 +644,13 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
 const useGroupPrint = ({ session, group, open, kept }: ScreenState) =>
   usePrint(open.isOpen ? undefined : { session, group, photo: kept.photo })
 
+/** Which way the hits have to go: not while the face, the distance or the scale of the photo is open, as where the shots lie rests on them. */
+function useMove({ group, open, result, suggest }: ScreenState): string | undefined {
+  const { faceId, distance } = suggest.suggested
+  const isOpen = (faceId ?? distance) !== undefined || result.open.some((o) => o !== 'score.cartridgeOpen')
+  return useMoveText()(group, result.stats, isOpen || (open.marks !== undefined && open.marks.shots.length === 0))
+}
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
@@ -654,6 +668,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const switches = switchesOf(s)
   const { stats, score, countsTenths: tenths, open: openPoints } = result
   const print = useGroupPrint(s)
+  const move = useMove(s)
   const shownOn = { group, stats, overlays }
   const top = <GroupTop key="top" s={s} />
   // with keys: turning the phone changes the order, and the open photo stays
@@ -695,6 +710,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
             {...{ stats, score, countsTenths: tenths }}
             open={openPoints}
             noAngles={result.noAngles}
+            move={move}
             suggested={s.suggest.suggested}
             onTarget={!isOpen && (side ? <Overlaid {...shownOn} /> : <ShowOnTarget {...shownOn} />)}
           />

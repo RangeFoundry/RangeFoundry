@@ -1,5 +1,5 @@
 /** The open photo in the place of the target of its group: its marks to check and correct, what it goes by, and the button that saves the shots. */
-import { ActionIcon, Alert, Button, Group, Stack, Text } from '@mantine/core'
+import { ActionIcon, Alert, Anchor, Button, Group, Stack, Text } from '@mantine/core'
 import { counted, foundNothing, placer, shotsOf } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import {
@@ -101,7 +101,7 @@ function useMarksOnPhoto(p: PhotoState, group: ShotGroup): PhotoMark[] {
   const t = useText()
   const { display } = useSettings()
   const place = p.scale && placer(p.scale, group, p.marking.aim)
-  const through = missingShots(p) > 0
+  const through = missingShots(p, group) > 0
   const marks = p.marking.marks.map(
     (m, i): PhotoMark => ({
       id: m.id,
@@ -219,12 +219,15 @@ function MarkedPhoto(props: {
   )
 }
 
-/** How many holes are marked, of how many shots once the user gave that, and what to do about the others. */
-function CountText({ p, unsure }: { p: PhotoState; unsure: number }): ReactElement {
+type Missable = Pick<CheckPhotoProps, 'p' | 'group' | 'onMiss'>
+
+/** How many holes are marked, of how many shots once the user gave that, and what to do about the others: tap them, or say that one missed the paper. */
+function CountText({ p, group, onMiss, unsure }: Missable & { unsure: number }): ReactElement {
   const t = useText()
   const { shots, marking } = p
   const n = counted(marking.marks).length
-  const missing = missingShots(p)
+  const { misses = 0 } = group
+  const missing = missingShots(p, group)
   const marked = t('photo.marked', { n })
   let next = missing > 0 ? t('photo.tapOthers', { n: missing }) : ''
   if (unsure > 0) next = t('photo.count.unsure', { n: unsure })
@@ -241,12 +244,22 @@ function CountText({ p, unsure }: { p: PhotoState; unsure: number }): ReactEleme
         <ShotCount p={p}>{isGiven && (shots < n ? marked : t('photo.markedOf', { n, all: shots }))}</ShotCount>
       )}
       {isGiven && ` ${next}`}
+      {misses > 0 && ` ${t('shots.misses', { n: misses })}.`}
+      {missing > 0 && onMiss && (
+        <>
+          {' '}
+          <Anchor component="button" type="button" className="photo-check-count" inherit fw={700} onClick={onMiss}>
+            {t('score.miss')}
+          </Anchor>
+        </>
+      )}
     </>
   )
 }
 
 /** One line: what a tap does now, or how many holes are marked and how many need a yes, then whether the scale does. */
-function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing: Editing }): ReactElement {
+function StatusLine({ editing: { mode, selected }, ...of }: Missable & { editing: Editing }): ReactElement {
+  const { p } = of
   const t = useText()
   const { side } = useGroupLayout()
   const { marks } = p.marking
@@ -261,7 +274,7 @@ function StatusLine({ p, editing: { mode, selected } }: { p: PhotoState; editing
     <Group className="photo-check-status" gap="xs" justify="space-between">
       {/* with large text the button takes a line of its own */}
       <Text role="status" size="sm" flex="1 1 7rem">
-        {counts ? <CountText p={p} unsure={ids.length} /> : plain}
+        {counts ? <CountText {...of} unsure={ids.length} /> : plain}
       </Text>
       {/* beside the photo the values say so, on a phone they are below it */}
       {!side && rests && !asks && needsScale(p) && <CheckScale className="photo-check-scale" />}
@@ -451,6 +464,8 @@ export interface CheckPhotoProps extends CheckRowsProps {
   setOffered: (on: boolean) => void
   /** The group has a photo already, which this one replaces. */
   hasOld?: boolean | undefined
+  /** One of the shots that have no hole missed the paper; none where the target does not score. */
+  onMiss?: (() => void) | undefined
   /** The user keeps what the group has. */
   onKeep: () => void
   onLeave: () => void
@@ -546,7 +561,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           {!p.byHand && (
             <Stack key={isFirst ? 'waits' : 'says'} className="photo-check-says" gap={4} justify="center">
               <Status p={p} brief />
-              {!p.busy && <StatusLine p={p} editing={editing} />}
+              {!p.busy && <StatusLine {...{ p, editing }} group={props.group} onMiss={props.onMiss} />}
             </Stack>
           )}
           <div

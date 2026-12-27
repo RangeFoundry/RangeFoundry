@@ -3,7 +3,7 @@ import { Button, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { type Display, forSizes, outOf, resultName, shown, stateText, useText } from '@rangefoundry/range-ui'
-import { type Session, today, weaponOf } from '@rangefoundry/session-model'
+import { type Session, shotsFired, today, weaponOf } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
@@ -139,7 +139,7 @@ function Totals({ sessions }: { sessions: readonly Session[] }): ReactElement {
   const day = today()
   const yearAgo = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`
   const row = (name: string, of: readonly Session[]) => {
-    const shots = of.reduce((n, s) => n + s.groups.reduce((m, g) => m + g.shots.length, 0), 0)
+    const shots = of.reduce((n, s) => n + s.groups.reduce((m, g) => m + shotsFired(g), 0), 0)
     return (
       <Table.Tr>
         <Table.Th scope="row" fw={400}>
@@ -370,7 +370,7 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
 const weaponsOf = ({ session, stageOf, disciplineId }: PastResult): (string | undefined)[] => [
   ...new Set(
     session.groups
-      .filter((g) => g.disciplineId === (stageOf ?? disciplineId) && g.shots.length > 0)
+      .filter((g) => g.disciplineId === (stageOf ?? disciplineId) && shotsFired(g) > 0)
       .map((g) => g.weaponId),
   ),
 ]

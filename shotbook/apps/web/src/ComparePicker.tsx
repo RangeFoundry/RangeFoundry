@@ -17,6 +17,7 @@ import { type Faces, spread } from '@rangefoundry/session-stats'
 import { type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 'react'
 import { useSettings } from './settings.tsx'
+import { useSetupText } from './setup-text.ts'
 
 const line = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
 
@@ -33,6 +34,19 @@ export function itemText(item: CompareItem, t: Translate): ItemText {
   return group
     ? { name: group.name || t('group.unnamed'), where: line(title, day, session.place), day: words }
     : { name: title ?? day, where: line(title && day, session.place), day: words }
+}
+
+/** Gives what an item was shot with, each value once: cartridge, distance, weapon and target face; without those its name says. */
+export function useItemSetup(): (item: CompareItem) => string {
+  const t = useText()
+  const textOf = useSetupText()
+  return (item) => {
+    const { name } = itemText(item, t)
+    return (['cartridgeId', 'distance', 'weaponId', 'faceId'] as const)
+      .map((key) => [...new Set(item.groups.map((g) => textOf({ [key]: g[key] })))].filter(Boolean).join(', '))
+      .filter((text) => text && !name.includes(text))
+      .join(' · ')
+  }
 }
 
 /** What an item holds: "5 shots · 25.70 mm" of a group, "3 groups · 15 shots" of a session. */
@@ -82,6 +96,7 @@ const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowPr
   const t = useText()
   const { display } = useSettings()
   const { name } = itemText(item, t)
+  const setup = useItemSetup()(item)
   const faceId = item.group?.faceId
   const face = faceId === undefined || !faces ? undefined : findById(faces, faceId)
   return (
@@ -99,6 +114,9 @@ const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowPr
             </Text>{' '}
             <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
               {contentText(item, faces, t, display)}
+            </Text>{' '}
+            <Text component="span" display="block" size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
+              {setup}
             </Text>
           </div>
         </Group>
@@ -162,14 +180,15 @@ function Found({
 export function PickList(props: PickerProps): ReactElement {
   const { kind, items, picked, faces, cartridges, onClose } = props
   const t = useText()
+  const setupOf = useItemSetup()
   const [query, setQuery] = useState('')
   const typed = useDeferredValue(query)
   const find = useMemo(() => finder(items, (item) => itemText(item, t), cartridges), [items, cartridges, t])
   const found = useMemo(() => find(typed), [find, typed])
   // a tick may be on a row that is not listed yet; the page behind the sheet names it, the sheet covers that
   const named = (item: CompareItem, i: number) =>
-    `${letters[i]}: ${[itemText(item, t).name, item.group && itemDay(item, t)].filter(Boolean).join(', ')}`
-  const names = onClose && chosenOf(items, picked).map(named).join(' · ')
+    `${letters[i]}: ${line(itemText(item, t).name, setupOf(item), item.group && itemDay(item, t))}`
+  const names = onClose ? chosenOf(items, picked).map(named) : []
   return (
     <div className="compare-picker">
       <SegmentedControl
@@ -197,11 +216,11 @@ export function PickList(props: PickerProps): ReactElement {
       {/* a new search starts at the top of its list */}
       <Found key={`${kind} ${typed}`} {...{ found, picked, faces }} onToggle={props.onToggle} />
       <Box className="compare-bar">
-        {names && (
-          <Text size="sm" mb={4} lh={1.3} lineClamp={3}>
-            {names}
+        {names.map((name) => (
+          <Text key={name} size="sm" lh={1.3} truncate>
+            {name}
           </Text>
-        )}
+        ))}
         <Group justify="space-between" wrap="nowrap" gap="xs">
           <Text fw={700} role="status">
             {t('compare.picked', { n: picked.length })}

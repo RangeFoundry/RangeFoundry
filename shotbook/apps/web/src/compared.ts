@@ -4,7 +4,7 @@ import { colon, useText } from '@rangefoundry/range-ui'
 import { type CompareItem, groupStatsOf, letters, summaryOf } from '@rangefoundry/session-compare'
 import { type Compared, cartridgeOpen, comparePicture, pointsPerShot, strayShots } from '@rangefoundry/session-stats'
 import { useBook } from './book.tsx'
-import { itemText } from './ComparePicker.tsx'
+import { itemText, useItemSetup } from './ComparePicker.tsx'
 import { useScoring } from './scoring.ts'
 import { useSuggestions } from './suggestions.ts'
 
@@ -14,6 +14,7 @@ export function useCompared(chosen: readonly CompareItem[]) {
   const { file } = useBook()
   const scoring = useScoring()
   const suggestions = useSuggestions()
+  const setupOf = useItemSetup()
   const failed = chosen.map((c) => c.groups.filter((g) => groupStatsOf(g, scoring.faces).failed))
   const subjects: (Subject & Compared)[] = chosen.map((c, i) => {
     return {
@@ -35,7 +36,7 @@ export function useCompared(chosen: readonly CompareItem[]) {
   const overlays: Overlay[] = chosen.map((c, i) => {
     const { name, where } = itemText(c, t)
     return {
-      label: `${letters[i]}${colon(t)}${[name, where].filter(Boolean).join(' · ')}`,
+      label: `${letters[i]}${colon(t)}${[name, setupOf(c), where].filter(Boolean).join(' · ')}`,
       letter: letters[i],
       shots: [],
       ...parts[i],

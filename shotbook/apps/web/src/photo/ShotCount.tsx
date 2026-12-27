@@ -1,15 +1,18 @@
 /** The number of shots on the target, beside the count of the marks: the user gives it, and it is trusted. */
 import { Anchor, Button, Group, NumberInput, Stack } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
+import type { Group as ShotGroup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import type { PhotoState } from './use-photo.ts'
 
 /** The series most disciplines have. */
 const common = [5, 10, 15, 20]
 
-/** How many shots still have no mark; none while a mark waits for a yes, as it may be one of them. */
-export const missingShots = ({ shots = 0, marking: { marks, ofShots } }: PhotoState): number =>
-  ofShots || marks.some((m) => m.look === 'unsure') ? 0 : Math.max(0, shots - marks.length)
+/** How many shots still have no mark and are no misses; none while a mark waits for a yes, as it may be one of them. */
+export const missingShots = (
+  { shots = 0, marking: { marks, ofShots } }: PhotoState,
+  { misses = 0 }: Pick<ShotGroup, 'misses'>,
+): number => (ofShots || marks.some((m) => m.look === 'unsure') ? 0 : Math.max(0, shots - misses - marks.length))
 
 /** Asks for the number, or shows the count in `children`, to change it. */
 export function ShotCount({ p, children }: { p: PhotoState; children: ReactNode }): ReactElement {

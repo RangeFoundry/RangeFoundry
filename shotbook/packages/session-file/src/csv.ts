@@ -76,13 +76,13 @@ const headerOf = ({ range, length, velocity }: UnitSystem, hasStep: boolean): st
   'weapon',
 ]
 
-/** The rows of `group`: its shots, then its velocities; `hasStep`: with the two cells of its step. */
+/** The rows of `group`: its shots, those that missed the paper, then its velocities; `hasStep`: with the two cells of its step. */
 function rowsOf(session: Session, group: Group, hasStep: boolean, options: ShotsCsvOptions): string[][] {
   const { units, language, setupOf, placeOf, cartridges, faces, weapons } = options
   const number = (value: number | undefined) => csvNumber(value, language)
   const inUnit = (q: Quantity, si: number | undefined) => number(si === undefined ? si : units[q].fromSi(si))
   const { cartridgeId, faceId, distance, weaponId } = setupOf(session, group)
-  const row = (kind: 'shot' | 'velocity', entry: Partial<Shot & Reading>, i: number, onBull: string[]) => [
+  const row = (kind: 'shot' | 'miss' | 'velocity', entry: Partial<Shot & Reading>, i: number, onBull: string[]) => [
     csvText(session.id),
     csvText(session.date),
     csvText(session.place),
@@ -108,11 +108,13 @@ function rowsOf(session: Session, group: Group, hasStep: boolean, options: Shots
     const onBull = [number(at?.bull), at ? String(at.sighter) : '', inUnit('length', at?.x), inUnit('length', at?.y)]
     return row('shot', shot, i, onBull)
   })
-  return [...shots, ...(group.velocities ?? []).map((reading, i) => row('velocity', reading, i, ['', '', '', '']))]
+  const nowhere = ['', '', '', '']
+  const misses = Array.from({ length: group.misses ?? 0 }, (_, i) => row('miss', {}, i, nowhere))
+  return [...shots, ...misses, ...(group.velocities ?? []).map((reading, i) => row('velocity', reading, i, nowhere))]
 }
 
 /**
- * One row per shot of `sessions`, then one per velocity, each kind numbered from 1 in its group, as nobody knows which
+ * One row per shot of `sessions`, then one per shot that missed the paper and one per velocity, each kind numbered from 1 in its group, as nobody knows which
  * velocity belongs to which hole; each unit is named in its column header; lines end in CRLF (RFC 4180), and a
  * byte-order mark at the start tells a spreadsheet that the text is UTF-8. A spreadsheet set to a country with a decimal
  * comma parts cells at semicolons, so the separator goes with the decimal mark. The columns of the step are there only

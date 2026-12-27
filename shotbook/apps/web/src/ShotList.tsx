@@ -1,12 +1,14 @@
 /** The shots of a group in a table, and a sheet that adds one by its X and Y. */
-import { Button, Text } from '@mantine/core'
-import { ringTexts, Sheet, ShotForm, ShotTable, useText } from '@rangefoundry/range-ui'
-import { type Shot, shotFaceId } from '@rangefoundry/session-model'
+import { ActionIcon, Button, Group, Text } from '@mantine/core'
+import { LineIcon, ringTexts, Sheet, ShotForm, ShotTable, useText } from '@rangefoundry/range-ui'
+import { type Shot, shotFaceId, withMisses } from '@rangefoundry/session-model'
+import { canScore } from '@rangefoundry/session-stats'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import { useBlocker } from '@tanstack/react-router'
 import { type ReactElement, useRef, useState } from 'react'
-import { useTargetFaces } from './catalog.ts'
 import { EntryList, type usePicked } from './EntryList.tsx'
 import { focusTitle } from './focus-title.ts'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { faceOf, type TargetPanelProps } from './TargetPanel.tsx'
 import { Confirm } from './ui.tsx'
@@ -57,6 +59,46 @@ function AddShot({ onAdd }: { onAdd: (shot: Shot) => void }): ReactElement {
   )
 }
 
+/** The shots that missed the paper, below those on it: a row to take one back, and a button for one more where the target scores. */
+function Misses({ group, edit }: Pick<TargetPanelProps, 'group' | 'edit'>): ReactElement {
+  const t = useText()
+  const { misses = 0 } = group
+  const offers = canScore(group, useScoring())
+  return (
+    <>
+      {misses > 0 && (
+        <Group justify="space-between" wrap="nowrap" gap="xs" mt={4}>
+          <Text fw={700}>{t('shots.misses', { n: misses })}</Text>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            aria-label={t('shots.missBack')}
+            onClick={() => {
+              // its row goes with the last one
+              if (misses === 1) focusTitle()
+              edit((g) => withMisses(g, -1), {
+                done: { text: t('shots.missTaken'), action: t('undo'), focus: focusTitle },
+              })
+            }}
+          >
+            <LineIcon path="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" size={20} />
+          </ActionIcon>
+        </Group>
+      )}
+      {offers && (
+        <Button variant="subtle" px="xs" onClick={() => edit((g) => withMisses(g, 1), missed(misses + 1, t))}>
+          {t('score.miss')}
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** What is said once a group has `n` misses. */
+export const missed = (n: number, t: Translate) => ({
+  done: { text: t('shots.misses', { n }), action: t('undo'), focus: focusTitle },
+})
+
 /** A row lights its shot up on the target. */
 export function ShotList(
   props: Pick<TargetPanelProps, 'group' | 'edit' | 'scores' | 'countsTenths' | 'selected' | 'onSelectShot'> & {
@@ -67,7 +109,7 @@ export function ShotList(
   const { group, scores, countsTenths, edit, picking, selected, onSelectShot } = props
   const t = useText()
   const { display } = useSettings()
-  const faces = useTargetFaces()
+  const { faces } = useScoring()
   return (
     <EntryList
       title={t('shots.title')}
@@ -103,8 +145,9 @@ export function ShotList(
           }}
         />
       ) : (
-        <Text c="dimmed">{t('shots.none')}</Text>
+        !group.misses && <Text c="dimmed">{t('shots.none')}</Text>
       )}
+      <Misses group={group} edit={edit} />
     </EntryList>
   )
 }
