@@ -1,14 +1,17 @@
 /** What a list of the Library shows, as its address keeps it: a filter's chosen values in one parameter, separated by commas. */
 import type { ListState, RecordKind } from '@rangefoundry/range-ui'
 
-export const kinds: readonly RecordKind[] = ['cartridges', 'faces', 'disciplines', 'federations']
+/** The records of the catalogue, and the user's own weapons, which it has none of. */
+export type LibraryKind = RecordKind | 'weapons'
+
+export const kinds: readonly LibraryKind[] = ['cartridges', 'faces', 'weapons', 'disciplines', 'federations']
 
 /** The address parameters: `kind`, `q`, `sort`, `page` and one for each filter in use. */
 export type LibraryAddress = Record<string, string | number>
 
 const own = new Set(['kind', 'q', 'sort', 'page'])
 
-export const kindOf = ({ kind }: LibraryAddress): RecordKind => kinds.find((k) => k === kind) ?? 'cartridges'
+export const kindOf = ({ kind }: LibraryAddress): LibraryKind => kinds.find((k) => k === kind) ?? 'cartridges'
 
 export function stateOf(address: LibraryAddress): ListState {
   const page = Number(address['page'])
@@ -25,7 +28,7 @@ export function stateOf(address: LibraryAddress): ListState {
 }
 
 /** The address of a list; what is as at first stays out of it. */
-export const addressOf = (kind: RecordKind, state: Partial<ListState> = {}): LibraryAddress => ({
+export const addressOf = (kind: LibraryKind, state: Partial<ListState> = {}): LibraryAddress => ({
   ...(kind !== 'cartridges' && { kind }),
   ...(state.query && { q: state.query }),
   ...(state.sort && { sort: state.sort }),
@@ -43,4 +46,4 @@ export const keepList = (address: LibraryAddress): void => {
   last = address
 }
 /** The list last shown, or that of `kind` when the page was opened by its own address. */
-export const listBefore = (kind: RecordKind): LibraryAddress => last ?? addressOf(kind)
+export const listBefore = (kind: LibraryKind): LibraryAddress => last ?? addressOf(kind)

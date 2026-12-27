@@ -1,18 +1,21 @@
 /** One session as a file of its own, and that file opened where other sessions are. */
-import {
-  emptyShotbookFile,
-  type OwnFace,
-  type Session,
-  type ShotbookFile,
-  sessionName,
-} from '@rangefoundry/session-model'
+import { emptyShotbookFile, type Session, type ShotbookFile, sessionName } from '@rangefoundry/session-model'
 import { isRecord } from './migrate.ts'
 
-/** A file that holds only `session` and those of `faces`, the user's own, that its groups use; who opens it is offered each of them. */
-export function oneSession(session: Session, faces: readonly OwnFace[] = []): ShotbookFile {
-  const used = new Set(session.groups.flatMap((g) => [g.faceId, g.suggestedFaceId]))
+/** A file that holds only `session` and those of `faces` and `weapons`, the user's own, that it uses; who opens it is offered each of them. */
+export function oneSession(
+  session: Session,
+  { faces = [], weapons = [] }: Pick<ShotbookFile, 'faces' | 'weapons'> = {},
+): ShotbookFile {
+  const used = new Set([session.weaponId, ...session.groups.flatMap((g) => [g.faceId, g.suggestedFaceId, g.weaponId])])
   const own = faces.filter((f) => used.has(f.id)).map(({ retired: _, ...face }) => face)
-  return { ...emptyShotbookFile(), sessions: [session], ...(own.length > 0 && { faces: own }) }
+  const fired = weapons.filter((w) => used.has(w.id)).map(({ retired: _, ...weapon }) => weapon)
+  return {
+    ...emptyShotbookFile(),
+    sessions: [session],
+    ...(own.length > 0 && { faces: own }),
+    ...(fired.length > 0 && { weapons: fired }),
+  }
 }
 
 /** `title` without the characters a file system refuses, at most 60 long; a character of several parts, such as an emoji, stays whole. */

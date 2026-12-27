@@ -33,7 +33,7 @@ const total = (g: Group, r: Parameters<typeof scoreOf>[1]) => {
 }
 
 const resultsOf = (groups: Group[], r: Parameters<typeof sessionResults>[2], of: Session = session) =>
-  sessionResults({ format: 'shotbook', version: 5, sessions: [] }, { ...of, groups }, r).results
+  sessionResults({ format: 'shotbook', version: 6, sessions: [] }, { ...of, groups }, r).results
 
 describe('scoreOf', () => {
   it('takes the face event nearest the distance, with its gauge', () => {
@@ -389,7 +389,7 @@ describe('cartridgeOpen', () => {
   const cartridge: Cartridge = { id: 'c', name: 'C', bulletDiameter: { value: 5.6 } }
   const same: Cartridge = { ...cartridge, bulletDiameter: { value: 4.5 } }
   const open = (g: Group, s: Session = said, more: object = { cartridges: [cartridge] }) =>
-    cartridgeOpen({ format: 'shotbook', version: 5, sessions: [{ ...s, groups: [g] }] }, { ...s, groups: [g] }, g, {
+    cartridgeOpen({ format: 'shotbook', version: 6, sessions: [{ ...s, groups: [g] }] }, { ...s, groups: [g] }, g, {
       faces,
       ...more,
     })

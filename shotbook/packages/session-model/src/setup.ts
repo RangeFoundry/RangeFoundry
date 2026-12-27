@@ -1,9 +1,10 @@
 /** What a group is shot with, what to suggest for it, and what was used lately. */
 import type { Group, Session, ShotbookFile } from './model.ts'
 import { currentFaceId } from './own-face.ts'
+import { ownWeapons, weaponOf } from './own-weapon.ts'
 
 /** The values of a group's setup; here, apart from the schemas, so that a first screen does not load the validator. */
-export const setupKeys = ['cartridgeId', 'faceId', 'distance', 'disciplineId'] as const
+export const setupKeys = ['cartridgeId', 'faceId', 'distance', 'disciplineId', 'weaponId'] as const
 
 export type SetupKey = (typeof setupKeys)[number]
 
@@ -20,8 +21,8 @@ export interface SuggestedDiscipline {
   hidden?: boolean | undefined
 }
 
-/** Where a suggested value comes from: the photo of the group, the discipline set on it or its session, the target before in the session, what the session itself says for the next one, or an earlier session. */
-export type SuggestionSource = 'photo' | 'discipline' | 'before' | 'session' | 'earlier'
+/** Where a suggested value comes from: the photo of the group, the weapon set on it, the discipline set on it or its session, the target before in the session, what the session itself says for the next one, or an earlier session. */
+export type SuggestionSource = 'photo' | 'weapon' | 'discipline' | 'before' | 'session' | 'earlier'
 
 /** Most recent choices offered. */
 const recentCount = 5
@@ -93,6 +94,12 @@ function saidBefore(session: Session, group: Group | undefined): Said[] {
   return groups.length < session.groups.length - 1 ? [...groups, own] : [own, ...groups]
 }
 
+/** The cartridge of the weapon set on `item`. */
+function saidByWeapon(file: ShotbookFile, item: Setup): Said[] {
+  const cartridgeId = weaponOf(file, item)?.cartridgeId
+  return cartridgeId === undefined ? [] : [{ from: 'weapon', setup: { cartridgeId } }]
+}
+
 /** What may be suggested to `group`, or without one to `session`, the likeliest first. */
 function sourcesFor(
   file: ShotbookFile,
@@ -106,6 +113,7 @@ function sourcesFor(
   // with shots it is asked which of several faces they are on: another group does not know
   const isAsked = others.length > 0 && (group?.shots.length ?? 0) > 0
   return [
+    ...saidByWeapon(file, group ?? session),
     ...(group?.suggestedFaceId === undefined
       ? []
       : [{ from: 'photo' as const, setup: { faceId: group.suggestedFaceId } }]),
@@ -129,13 +137,13 @@ const presentFace = (faceId: string | undefined, discipline: SuggestedDiscipline
   discipline?.earlier?.some((t) => t.faceId === faceId) ? discipline.targets[0]?.faceId : faceId
 
 /**
- * What to suggest for each value that `group`, or without one `session`, does not have: the face a photo search
- * recognised, else the only face of the discipline set on the group or the session, else what the session and the groups
+ * What to suggest for each value that `group`, or without one `session`, does not have: the cartridge of the weapon it
+ * has; the face a photo search recognised, else the only face of the discipline set on the group or the session, else what the session and the groups
  * before it, then the next older session with such a value say; no face of an older session where a discipline is set, nor
  * of a group before it once `group` has shots and the discipline is shot on several faces. It
  * counts for nothing until the user confirms it; {@link offered} leaves out what the group has left open. What a discipline
  * is shot on comes from `disciplines`: with them, too, a face that the discipline had before gives way to the one it has
- * now, unless a photo shows it, and a hidden discipline is not suggested.
+ * now, unless a photo shows it, and a hidden discipline is not suggested; nor is a weapon the user has deleted.
  */
 export function suggestionsFor(
   file: ShotbookFile,
@@ -149,6 +157,7 @@ export function suggestionsFor(
     (now[key] === undefined && sources.find((s) => s.setup[key] !== undefined)?.setup) || {}
   const { cartridgeId } = from('cartridgeId')
   const { distance } = from('distance')
+  const { weaponId } = from('weaponId')
   const { disciplineId } = from('disciplineId')
   // a session has no face to suggest one for
   const { faceId: used } = group ? from('faceId') : {}
@@ -156,7 +165,16 @@ export function suggestionsFor(
   // the shots of the group count from the face its own photo showed
   const isSeen = used === undefined || used === group?.suggestedFaceId
   const faceId = isSeen ? used : presentFace(currentFaceId(file, used), shot)
-  return withSetup({}, { cartridgeId, faceId, distance, disciplineId: shot?.hidden ? undefined : disciplineId })
+  return withSetup(
+    {},
+    {
+      cartridgeId,
+      faceId,
+      distance,
+      disciplineId: shot?.hidden ? undefined : disciplineId,
+      weaponId: ownWeapons(file).some((w) => w.id === weaponId) ? weaponId : undefined,
+    },
+  )
 }
 
 /** Where each value of {@link suggestionsFor} comes from. */

@@ -1,4 +1,3 @@
-import { setupKeys } from '@rangefoundry/session-model'
 import { message } from '@rangefoundry/shotbook-texts'
 import { ShotbookFileError } from './error.ts'
 
@@ -8,6 +7,9 @@ export const isRecord = (value: unknown): value is FileData =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const hasEntries = (list: unknown) => Array.isArray(list) && list.length > 0
+
+/** What a group of version 4 was shot with. */
+const setupKeys = ['cartridgeId', 'faceId', 'distance', 'disciplineId']
 
 /** `group` with the values it was shot without marked as left open: an older app gave nothing to confirm. */
 function withGapsLeftOpen(group: FileData): FileData {
@@ -39,6 +41,8 @@ const upgrades: readonly ((data: FileData) => FileData)[] = [
   // before version 4 a group was shot with what its session says
   ({ sessions, ...data }) => ({ ...data, sessions: Array.isArray(sessions) ? sessions.map(withOwnSetup) : sessions }),
   // version 5 only adds the optional `faces`, the user's own targets
+  (data) => data,
+  // version 6 only adds the optional `weapons`, the user's own, and the `weaponId` of a session and a group
   (data) => data,
 ]
 

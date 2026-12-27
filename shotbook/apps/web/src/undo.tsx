@@ -75,6 +75,7 @@ const changeTexts = {
   shots: 'shots.title',
   velocities: 'velocities.title',
   cartridgeId: 'setup.cartridge',
+  weaponId: 'setup.weapon',
   faceId: 'setup.face',
   suggestedFaceId: 'setup.face',
   distance: 'setup.distance',

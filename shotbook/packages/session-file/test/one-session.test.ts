@@ -45,7 +45,7 @@ describe('one session in a file', () => {
       { ...group, id: 'b', suggestedFaceId: 'seen' },
     ]
     const faces = [{ ...face('own'), retired: { next: 'new' } }, face('new'), face('seen')]
-    const text = serialiseShotbook(oneSession({ ...session, groups }, faces))
+    const text = serialiseShotbook(oneSession({ ...session, groups }, { faces }))
     expect(parseShotbook(text).faces).toEqual([face('own'), face('seen')])
   })
 

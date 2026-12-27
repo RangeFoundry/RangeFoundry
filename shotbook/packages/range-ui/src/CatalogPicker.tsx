@@ -37,8 +37,9 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   /** The user confirms the suggestion; `onChange` when absent. */
   onConfirm?: ((id: string) => void) | undefined
   /** The starred records, listed first. */
-  favourites: readonly string[]
-  onToggleFavourite: (id: string) => void
+  favourites?: readonly string[]
+  /** Without it no record has a star. */
+  onToggleFavourite?: (id: string) => void
   /** A section above the favourites. */
   top?: ChoiceSection | undefined
   /** Sections after the favourites, such as recent choices; a record is listed once, in the first section that has it. Among equal matches of a search their order decides. */
@@ -100,7 +101,7 @@ function ChoiceRow(props: {
   /** The sections it belongs to besides the one it is listed in. */
   reasons: readonly string[]
   onPick: () => void
-  onToggleFavourite: () => void
+  onToggleFavourite: (() => void) | undefined
 }): ReactElement {
   const { choice, current, favourite, reasons } = props
   const t = useText()
@@ -131,16 +132,18 @@ function ChoiceRow(props: {
           </Fragment>
         ))}
       </UnstyledButton>
-      <ActionIcon
-        variant="subtle"
-        color={favourite ? 'blue' : 'gray'}
-        aria-pressed={favourite}
-        style={clearOfSearch}
-        aria-label={t('picker.favourite', { name: [choice.name, choice.detail].filter(Boolean).join(', ') })}
-        onClick={props.onToggleFavourite}
-      >
-        {star(favourite)}
-      </ActionIcon>
+      {props.onToggleFavourite && (
+        <ActionIcon
+          variant="subtle"
+          color={favourite ? 'blue' : 'gray'}
+          aria-pressed={favourite}
+          style={clearOfSearch}
+          aria-label={t('picker.favourite', { name: [choice.name, choice.detail].filter(Boolean).join(', ') })}
+          onClick={props.onToggleFavourite}
+        >
+          {star(favourite)}
+        </ActionIcon>
+      )}
     </Group>
   )
 }
@@ -197,7 +200,7 @@ function SectionHead({ title, note }: { title: string; note: string | undefined 
 
 /** The search field and the list in the sheet. */
 function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDone: () => void }): ReactElement {
-  const { label, records, value, favourites, top, first = [], note, add } = props
+  const { label, records, value, favourites = [], onToggleFavourite, top, first = [], note, add } = props
   const t = useText()
   const [query, setQuery] = useState('')
   // the order at opening: a tapped star moves no row under the finger
@@ -268,7 +271,7 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
                 favourite={favourites.includes(c.id)}
                 reasons={reasonsOf(c.id, title)}
                 onPick={() => pick(c.id)}
-                onToggleFavourite={() => props.onToggleFavourite(c.id)}
+                onToggleFavourite={onToggleFavourite && (() => onToggleFavourite(c.id))}
               />
             )}
           />

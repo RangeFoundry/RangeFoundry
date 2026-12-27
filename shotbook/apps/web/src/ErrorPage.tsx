@@ -2,7 +2,7 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { storedText } from '@rangefoundry/session-file'
-import { isEmptyFile, type ShotbookFile } from '@rangefoundry/session-model'
+import { inOldestVersion, isEmptyFile, type ShotbookFile } from '@rangefoundry/session-model'
 import { CatchBoundary, type ErrorComponentProps } from '@tanstack/react-router'
 import { type CSSProperties, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { onSessionsStored } from './autosave.ts'
@@ -20,7 +20,7 @@ const saveText = (text: string) => download(text, nameFor())
 /** The stored copy; `unknown` until it is read, and when the browser does not give it. */
 type Stored = { text: string } | 'none' | 'unknown'
 
-/** Whether `text` is a file without sessions and target faces; one that cannot be read may have some. */
+/** Whether `text` is a file without sessions, target faces and weapons; one that cannot be read may have some. */
 function isEmpty(text: string): boolean {
   try {
     return isEmptyFile(JSON.parse(text))
@@ -46,7 +46,7 @@ function useStoredCopy(): Stored {
 
 /** The sessions as the text of a file: those of `file`, else the stored copy. */
 function textOf(file: ShotbookFile | undefined, stored: Stored): string | undefined {
-  if (file && !isEmptyFile(file)) return JSON.stringify(file)
+  if (file && !isEmptyFile(file)) return JSON.stringify(inOldestVersion(file))
   return typeof stored === 'object' ? stored.text : undefined
 }
 
