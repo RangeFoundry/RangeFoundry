@@ -222,24 +222,65 @@ function figuresOf(cartridge: Cartridge) {
   return { spec, closed, figures: closed ? [] : all.filter((f) => f.drawn.some((d) => d.side === 'cartridge')) }
 }
 
-/** A cartridge on paper: every length a shell is sold in, one after the other, with nothing to choose or to tap. */
+/** The one that is shown first. */
+const usualOf = (figures: readonly Figure[]) => figures.find((f) => usualLength.test(f.variant ?? '')) ?? figures[0]
+
+/** Every length a shell is sold in, with the values that are not the same in all. */
+function Lengths({ lengths, display }: { lengths: readonly { name: string; rows: Row[] }[]; display: Display }) {
+  const t = useText()
+  const all = lengths.flatMap(({ rows }) => rows)
+  const varied = [...Map.groupBy(all, (r) => r.symbol)].flatMap(([symbol, its]) =>
+    its.length < lengths.length || its.some((r) => r.value !== its[0]?.value) ? [symbol] : [],
+  )
+  return (
+    <Table mt="md">
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th scope="col">{t('cartridge.caseLength')}</Table.Th>
+          {varied.map((symbol) => (
+            <Table.Th key={symbol} scope="col" ta="right">
+              {symbolText(symbol)}
+            </Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {lengths.map(({ name, rows }) => (
+          <Table.Tr key={name}>
+            <Table.Th scope="row">{name}</Table.Th>
+            {varied.map((symbol) => {
+              const row = rows.find((r) => r.symbol === symbol)
+              return (
+                <Table.Td key={symbol} ta="right">
+                  {row ? valueText(row, display) : '–'}
+                </Table.Td>
+              )
+            })}
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
+  )
+}
+
+/** A cartridge on paper: its drawing beside its values, and every length a shell is sold in, with nothing to choose or to tap. */
 export function CartridgeSheets({ cartridge, display }: { cartridge: Cartridge; display: Display }): ReactElement {
   const { spec, figures } = figuresOf(cartridge)
-  if (figures.length === 0) return <CartridgeRecord cartridge={cartridge} display={display} />
+  const figure = usualOf(figures)
+  if (!figure) return <CartridgeRecord cartridge={cartridge} display={display} />
+  const rows = (variant: string | undefined) => rowsOf(spec.values, variant, cartridge.origin?.estimates)
+  const lengths = figures.map(({ variant }) => ({ name: variant ?? '', rows: rows(variant) }))
   return (
     <>
       <Origin cartridge={cartridge} />
-      {figures.map((figure) => (
-        <section key={figure.variant ?? ''} className="print-figure">
-          {figure.variant && (
-            <Title order={2} size="h4">
-              {figure.variant}
-            </Title>
-          )}
-          <Drawing {...{ cartridge, figures, figure, display }} />
-          <Values rows={rowsOf(spec.values, figure.variant, cartridge.origin?.estimates)} display={display} />
-        </section>
-      ))}
+      <section className="print-figure">
+        {figure.variant && <Title order={2}>{figure.variant}</Title>}
+        <Drawing {...{ cartridge, figures, figure, display }} />
+        <div>
+          <Values rows={rows(figure.variant)} display={display} />
+          {lengths.length > 1 && <Lengths {...{ lengths, display }} />}
+        </div>
+      </section>
     </>
   )
 }
@@ -250,8 +291,7 @@ export function CartridgeRecord({ cartridge, display }: { cartridge: Cartridge; 
   const { spec, closed, figures } = useMemo(() => figuresOf(cartridge), [cartridge])
   const [variant, setVariant] = useState<string>()
   const [marked, setMarked] = useState<string>()
-  const figure =
-    figures.find((f) => f.variant === variant) ?? figures.find((f) => usualLength.test(f.variant ?? '')) ?? figures[0]
+  const figure = figures.find((f) => f.variant === variant) ?? usualOf(figures)
   // a pellet has no C.I.P. sheet whose symbols could name its diameter
   const rows = cartridge.kind === 'air' ? [] : rowsOf(spec.values, figure?.variant, cartridge.origin?.estimates)
   return (

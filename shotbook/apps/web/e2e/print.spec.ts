@@ -148,6 +148,26 @@ test('a long list keeps its cards when the paper is narrower than the screen', a
   expect(errors).toEqual([])
 })
 
+test('the list of sessions prints the ones that the search found, with what it is searched for', async ({
+  page,
+}, info) => {
+  const places = Array.from({ length: 60 }, (_, i) => (i % 2 === 0 ? 'North range' : 'South range'))
+  // one shot on the paper, two beside it
+  const missed = { id: 'g', name: '', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], misses: 2 }
+  await open(
+    page,
+    info,
+    places.map((place, i) => ({ id: `s${i}`, date: '2026-11-14', place, groups: i === 0 ? [missed] : [] })),
+  )
+  await page.getByRole('searchbox', { name: 'Search sessions' }).fill('north')
+  await expect(page.getByRole('status').getByText('30 of 60')).toBeVisible()
+  expect(await pagesOf(page)).toBe(1)
+  await toPaper(page)
+  expect(await onPaper(page.locator('.print-sheet').getByRole('rowheader'))).toHaveLength(30)
+  await expect(page.locator('.print-sheet').getByText(/north \(30 of 60/)).toBeVisible()
+  await expect(page.locator('.print-sheet').getByRole('cell', { name: '3', exact: true })).toBeVisible()
+})
+
 const shotsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ x: (i % 9) / 1000, y: (i % 7) / 1000 }))
 
 test('a match of eight sheets, and a group with its photo, 60 shots and 60 velocities, are one page each', async ({
@@ -237,9 +257,10 @@ test('each kind of page of the Library reaches the paper with all its rows, and 
   const [cartridges, disciplines] = await Promise.all([loadCartridges(), loadDisciplines()])
   const target = page.locator('.print-sheet svg[role="group"]')
 
-  // a shell sold in several lengths: on screen one at a time
+  // a shell sold in several lengths: one is drawn, and all are named
   const shell = await printed('library/cartridges/12')
   expect(await onPaper(shell.getByRole('heading', { name: '12/70' }))).toEqual(['12/70'])
+  expect(await onPaper(shell.getByRole('rowheader', { name: /^12\/(35 T|70|89)$/ }))).toHaveLength(3)
   expect(await onPaper(shell.getByRole('rowheader', { name: 'DSU' }))).toEqual(['DSU'])
   await back()
 
