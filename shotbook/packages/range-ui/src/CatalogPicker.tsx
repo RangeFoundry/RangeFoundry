@@ -30,6 +30,8 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   failed?: boolean
   value: string | undefined
   onChange: (id: string | undefined) => void
+  /** There is something to clear also without one `value`: several stand for it. */
+  clears?: boolean | undefined
   /** The id of a record to offer on the button while there is no value; the list does not prefer it. */
   suggestion?: string | undefined
   /** The user confirms the suggestion; `onChange` when absent. */
@@ -238,7 +240,7 @@ function Choices(props: CatalogPickerProps & { records: readonly Choice[]; onDon
           onChange={(e) => setQuery(e.currentTarget.value)}
           onKeyDown={(e) => e.key === 'Enter' && found?.[0] && pick(found[0].id)}
         />
-        {value !== undefined && (
+        {(value !== undefined || props.clears) && (
           <Button variant="default" onClick={() => pick(undefined)}>
             {t('clear')}
           </Button>

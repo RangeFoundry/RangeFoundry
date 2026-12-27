@@ -164,15 +164,85 @@ describe('a Kombi with all stages on one face', () => {
   })
 })
 
+describe('a match of which the best shots count', () => {
+  const kuchenreuter = 'mlaic-6-kuchenreuter'
+  const fives = [115, 115, 115].map((x) => x + 25)
+
+  it('has the score of the best ten out of 100 once all 13 are there, over all its groups', () => {
+    const groups = [on(precision, [...fives, 40], kuchenreuter), on(precision, tens(9), kuchenreuter)]
+    expect(resultsOf(...groups).results).toMatchObject([
+      { score: { rings: 99 }, best: 10, max: 100, shots: 13, programme: 13, state: 'complete' },
+    ])
+  })
+
+  it('counts no excluded shot among them', () => {
+    const { shots, ...group } = on(precision, [...tens(10), ...fives, 0], kuchenreuter)
+    const one = { ...group, shots: shots.map((s, i) => (i === 0 ? { ...s, excluded: true } : s)) }
+    expect(resultsOf(one).results).toMatchObject([{ score: { rings: 100 }, shots: 13, state: 'complete' }])
+  })
+
+  it.each([
+    [12, 'incomplete'],
+    [14, 'tooMany'],
+  ] as const)('has the sum of all and no maximum with %i shots', (count, state) => {
+    const [result] = resultsOf(on(precision, tens(count), kuchenreuter)).results
+    expect(result).toMatchObject({ score: { rings: 10 * count }, best: 10, max: undefined, state })
+  })
+})
+
+describe('a match that leaves a choice of distance or class', () => {
+  const prone = 'nsra-50-yd-prone-40'
+  const [metres, yards] = ['issf-50m-rifle', 'nsra-1989-long-range-50-yd'] as const
+
+  it('has the programme of the one that was shot', () => {
+    expect(resultsOf(on(metres, tens(40), prone)).results).toMatchObject([
+      { score: { rings: 400 }, programme: 40, max: 400, state: 'complete', stages: [{ names: ['50 metres'] }] },
+    ])
+  })
+
+  it('has a result for each when both were shot, never added together', () => {
+    expect(resultsOf(on(metres, tens(40), prone), on(yards, tens(20), prone)).results).toMatchObject([
+      { shots: 40, max: 400, state: 'complete' },
+      { shots: 20, max: 400, state: 'incomplete' },
+    ])
+  })
+
+  it('goes by the distance where both are shot on one face, without a distance by the first', () => {
+    const { distance: _, ...open } = on('nsra-pistol-pl14', tens(30), 'nsra-light-sport-rifle')
+    const [near, far] = [18_288, 25_000].map((x) => ({ ...open, id: `at ${x}`, distance: mm(x) }))
+    if (!near || !far) throw new Error('two')
+    const [at20Yards, at25Metres] = ['20 yards', '25 metres'].map((name) => ({
+      shots: 30,
+      programme: 30,
+      max: 300,
+      state: 'complete',
+      stages: [{ names: [name] }],
+    }))
+    expect(resultsOf(near, far).results).toMatchObject([at20Yards, at25Metres])
+    expect(resultsOf(far).results).toMatchObject([at25Metres])
+    expect(resultsOf(open).results).toMatchObject([at20Yards])
+  })
+
+  it.each([
+    ['its three positions on the face of the distance', 'cmp-smallbore-3-position', metres, 60],
+    ['one programme where both are shot on one face', 'nsra-light-sport-rifle', 'nsra-pistol-pl14', 30],
+  ] as const)('has %s', (_, id, faceId, shots) => {
+    expect(resultsOf(on(faceId, tens(shots), id)).results).toMatchObject([
+      { programme: shots, max: shots * 10, state: 'complete' },
+    ])
+  })
+})
+
+it('shows no empty stage beside the shots on a target that the catalogue named before', () => {
+  const [result] = resultsOf(on(precision, tens(15), 'dsb-luntenschlossgewehr-50m')).results
+  expect(result).toMatchObject({ score: { rings: 150 }, stages: [{ faceId: precision, shots: 15 }] })
+  expect(result?.stages).toHaveLength(1)
+})
+
 describe('the maximum', () => {
   it('is in tenths where the discipline counts them', () => {
     const [result] = resultsOf(on(air, tens(60), 'issf-10m-air-rifle')).results
     expect(result).toMatchObject({ score: { tenths: 654, countsTenths: true }, max: 654, state: 'complete' })
-  })
-
-  it('is missing where only the best shots of a programme count, and the shots are complete all the same', () => {
-    const [result] = resultsOf(on(precision, tens(13), 'mlaic-6-kuchenreuter')).results
-    expect(result).toMatchObject({ score: { rings: 130 }, max: undefined, state: 'complete' })
   })
 
   it('is that of the shots fired without a discipline, over all faces, and there is no programme', () => {

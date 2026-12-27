@@ -36,6 +36,8 @@ export interface ScoredDiscipline {
     stage?: string | undefined
     shots?: number | undefined
     alsoScoredAs?: string | undefined
+    /** Only the targets of one number are added up. */
+    choice?: number | undefined
   })[]
   earlier?: readonly ScoredTarget[] | undefined
 }

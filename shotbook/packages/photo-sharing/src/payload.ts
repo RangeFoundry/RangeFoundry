@@ -74,7 +74,7 @@ export function marksOf(from: {
   /** What the search found. */
   found:
     | {
-        /** `leftOut`: past the edge of the paper, so no mark unless the user asked for it. */
+        /** `leftOut`: past the edge of the paper or off the rings, so no mark unless the user asked for it. */
         marks: readonly (Hole & { confidence: number; leftOut?: boolean })[]
         regions: readonly { outline: readonly { x: number; y: number }[]; holes: number }[]
       }

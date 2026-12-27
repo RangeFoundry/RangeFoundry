@@ -57,7 +57,7 @@ Points on the photo are in px from its top left edge. Points on the target are i
 **The holes**
 
 - `marks` are the holes, each with `confidence` and `sure`. `missed` are likely holes the search left out, for a caller that knows how many shots were fired.
-- `beside` are marks past the edge of the paper. `unresolved` are regions of touching holes it cannot count.
+- `beside` are marks past the edge of the paper, and marks off the rings and away from the group that are not clear, such as handwriting. `unresolved` are regions of touching holes it cannot count.
 - `holeDiameter` is the bullet's. It names the holes, but the model measures them on the photo: it tries up to 11 sizes on the whole photo and searches at the one where it finds most. With a fitted face it first tries the bullet's own size and keeps it when that clearly works. When it finds too little at any size, it goes by the bullet, or without one searches for small rifle holes on the photo's scale. Holes under about 1/110 of the photo's longer side are too small for this.
 - `size` holds the common bullet the holes look like when it is not the stated one, or the size of the holes itself when no common bullet leaves such holes. `sizeClear` says whether the photo shows it clearly. A bullet leaves holes up to a fifth smaller than itself, so a 9 mm one can look like 7.8 mm.
 - With `exact`, `holeDiameter` is the size of the holes on this very photo, as a label gives it. Nothing is measured then.

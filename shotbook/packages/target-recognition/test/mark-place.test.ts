@@ -234,6 +234,24 @@ it('leaves out the holes in the backstop but tells them, also more than on the t
   expect(shots.map((p) => near(found.marks, p).map((m) => m.sure))).toEqual(shots.map(() => [true]))
 })
 
+it('leaves out what is not clear off the rings and away from the group, as handwriting, unless a clear mark lies there too', async () => {
+  // the model is half as sure in the corner with the pin
+  const run: typeof model.run = async (input) => {
+    const { data, dims } = await model.run(input)
+    const [height, width] = [defined(dims.at(-2)), defined(dims.at(-1))]
+    const inCorner = (i: number) => i % width > 0.7 * width && i < 0.3 * height * width
+    return { dims, data: Float32Array.from(data, (v, i) => (inCorner(i) ? 0.5 * v : v)) }
+  }
+  const on = async (dots: readonly Point[]) => {
+    const image = sheet(shots, dots)
+    const target = defined(statedScale(image, [pistol], { faces: [pistol] }))
+    const found = await detectHoles(image, target, { holeDiameter: 0.0045, model: { manifest, run } })
+    return [near(found.marks, pin).length, near(found.beside.marks, pin).length, found.marks.length]
+  }
+  expect(await on([pin])).toEqual([0, 1, shots.length])
+  expect(await on([pin, miss])).toEqual([1, 0, shots.length + 2])
+})
+
 /** The model, with a second, weaker peak this many cells beside each clear one: a cell is an eighth of a hole. */
 const doubled =
   (cells: number): typeof model.run =>

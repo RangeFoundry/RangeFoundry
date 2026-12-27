@@ -156,6 +156,21 @@ describe('SessionList of groups that differ', () => {
     expect(screen.getByRole('link').textContent).not.toMatch(/Score|not confirmed/)
   })
 
+  it('tells two matches of one discipline apart by their target', () => {
+    const results = ['m', 'y'].map((faceId) => ({
+      disciplineId: 'd',
+      score: { rings: 90, countsTenths: false },
+      shots: 10,
+      cartridgeOpen: false,
+      stages: [{ names: [], faceId, shots: 10 }],
+    }))
+    const names = { disciplineName: () => 'Match', faceName: (id: string) => `Face ${id}` }
+    const all = { results, scored: 2, groups: 2 }
+    const card = { sessions: [session('a', '2026-05-01')], display: metric, results: () => all }
+    render(<SessionList {...card} {...names} href={({ id }) => id} />)
+    expect(screen.getByRole('link').textContent).toMatch(/Match\s· Face m: 90Match\s· Face y: 90/)
+  })
+
   it('takes the best of groups at several distances by the angle, and leaves out one without a distance', () => {
     const { distance: _, ...nowhere } = { ...shotAt('n', 1), shots: [at(0), at(1)] }
     const groups = [

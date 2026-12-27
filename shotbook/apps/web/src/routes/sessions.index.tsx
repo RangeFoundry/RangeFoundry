@@ -108,6 +108,7 @@ const Cards = memo(function Cards(props: {
       href: hrefOf,
       cartridgeName: (id: string) => findById(cartridges ?? [], id)?.name,
       disciplineName: (id: string) => findById(disciplines ?? [], id)?.name,
+      faceName: (id: string) => findById(faces ?? [], id)?.name,
       results: (s: Session) => {
         if (faces && sessionResults) return sessionResults(file, s, records)
         return s.groups.some((g) => g.faceId) ? null : undefined

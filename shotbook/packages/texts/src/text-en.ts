@@ -201,6 +201,10 @@ export const en = {
   'session.all': 'All',
   'session.next': 'Offered for the next target',
   'session.disciplineChanged': 'Discipline changed for all targets of the session.',
+  'session.disciplineChangedAt': {
+    one: 'Discipline changed for {n} target.',
+    other: 'Discipline changed for {n} targets.',
+  },
   'session.disciplines': 'The targets have different ones',
   'session.noDiscipline': 'Without a discipline',
   'session.noGroups': 'No groups yet. Add one to enter shots.',
@@ -454,6 +458,8 @@ export const en = {
   'score.tooMany': { one: '{n} too many', other: '{n} too many' },
   'score.sighters':
     'Are there sighters among them? Tick them under “{flyer}” in the list of shots: they no longer count.',
+  'score.best': 'The best {n} shots count.',
+  'score.bestLater': 'This is the sum of all shots. With {all} shots, the best {n} count.',
   'score.alsoOwn': 'The precision part also counts as its own discipline.',
   // behind why there is no angle or score
   'stat.orConfirm': 'You can also confirm the suggestion.',
@@ -706,8 +712,8 @@ export const en = {
   'photo.size.guess': 'This size rests on a guessed scale.',
   'photo.shots': 'Shots on this target',
   'photo.leftOut': {
-    one: '{n} mark beside the paper is left out.',
-    other: '{n} marks beside the paper are left out.',
+    one: '{n} mark outside the rings is left out.',
+    other: '{n} marks outside the rings are left out.',
   },
   'photo.showLeftOut': 'Show to check',
   'photo.allHoles': 'All {n} are holes',
@@ -728,7 +734,9 @@ export const en = {
   'photo.addNone': 'Save shots',
   'photo.check': 'Check the holes',
   'photo.marked': { one: '{n} hole marked.', other: '{n} holes marked.' },
-  'photo.didYouFire': 'Did you fire {n}? Add any it missed.',
+  'photo.markedOf': '{n} of {all} marked.',
+  'photo.tapOthers': { one: 'Tap where the other {n} is.', other: 'Tap where the other {n} are.' },
+  'photo.howMany': 'How many shots?',
   'photo.flag': 'check',
   'photo.scale.fromFace': 'From the face',
   'photo.scale.missing': 'not set',
