@@ -2,6 +2,7 @@ import {
   emptyShotbookFile,
   type OwnFace,
   ownFaceSchema,
+  ownWeaponSchema,
   type Session,
   sessionSchema,
 } from '@rangefoundry/session-model'
@@ -27,6 +28,15 @@ const sessionOf = (id: string): Session =>
 
 const face = (id: string): OwnFace =>
   ownFaceSchema.parse({ id, name: id, rings: [{ value: 10, diameter: 0.05 }], blackDiameter: 0.05 })
+
+it('the file of one session takes along the weapon it was shot with, without the note on it', () => {
+  const weapon = ownWeaponSchema.parse({ id: 'w', name: 'Club rifle', cartridgeId: '308-win', click: 0.0001 })
+  const weapons = [
+    { ...weapon, notes: 'Mine' },
+    { id: 'x', name: 'Other' },
+  ]
+  expect(oneSession({ ...sessionOf('s'), weaponId: 'w' }, { weapons }).weapons).toEqual([weapon])
+})
 
 describe('one session in a file', () => {
   const session = sessionOf('s')

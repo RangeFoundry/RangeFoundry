@@ -2,14 +2,14 @@
 import { emptyShotbookFile, type Session, type ShotbookFile, sessionName } from '@rangefoundry/session-model'
 import { isRecord } from './migrate.ts'
 
-/** A file that holds only `session` and those of `faces` and `weapons`, the user's own, that it uses; who opens it is offered each of them. */
+/** A file that holds only `session` and those of `faces` and `weapons`, the user's own, that it uses; who opens it is offered each of them. The note on a weapon stays with the user. */
 export function oneSession(
   session: Session,
   { faces = [], weapons = [] }: Pick<ShotbookFile, 'faces' | 'weapons'> = {},
 ): ShotbookFile {
   const used = new Set([session.weaponId, ...session.groups.flatMap((g) => [g.faceId, g.suggestedFaceId, g.weaponId])])
   const own = faces.filter((f) => used.has(f.id)).map(({ retired: _, ...face }) => face)
-  const fired = weapons.filter((w) => used.has(w.id)).map(({ retired: _, ...weapon }) => weapon)
+  const fired = weapons.filter((w) => used.has(w.id)).map(({ retired: _, notes: __, ...weapon }) => weapon)
   return {
     ...emptyShotbookFile(),
     sessions: [session],

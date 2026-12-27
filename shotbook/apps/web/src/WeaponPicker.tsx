@@ -3,6 +3,7 @@ import { findById } from '@rangefoundry/range-catalog'
 import { CatalogPicker, useText, type ValueButtonProps } from '@rangefoundry/range-ui'
 import {
   inGroup,
+  type OwnWeapon,
   ownWeapons,
   recent,
   type Session,
@@ -40,14 +41,17 @@ export function WeaponPicker(
     .filter((w) => offered.has(w) || w.id === value)
     .map((w) => ({ ...w, detail: findById(cartridges ?? [], w.cartridgeId ?? '')?.name }))
   const used = recent(file, (s) => [...s.groups.map((g) => g.weaponId).toReversed(), s.weaponId])
-  const pick = (weaponId: string | undefined, weapon = weaponOf(file, { weaponId })) =>
-    change((s) => {
-      if (!group) return withSetup(s, { weaponId })
-      const next = withSetupAt(s, group.id, { weaponId })
-      if (weapon?.cartridgeId === undefined) return next
-      // one left open is offered again, now that the weapon says it
-      return inGroup(next, group.id, (g) => (g.cartridgeId === undefined ? withAsked(g, 'cartridgeId') : g))
-    })
+  const pick = (weaponId: string | undefined, made?: OwnWeapon) =>
+    change(
+      (s) => {
+        if (!group) return withSetup(s, { weaponId })
+        const next = withSetupAt(s, group.id, { weaponId })
+        if ((made ?? weaponOf(file, { weaponId }))?.cartridgeId === undefined) return next
+        // one left open is offered again, now that the weapon says it
+        return inGroup(next, group.id, (g) => (g.cartridgeId === undefined ? withAsked(g, 'cartridgeId') : g))
+      },
+      { made },
+    )
   return (
     <>
       <CatalogPicker

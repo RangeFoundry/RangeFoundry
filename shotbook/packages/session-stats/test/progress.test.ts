@@ -42,6 +42,7 @@ const sums = (rings: readonly number[], more: Partial<PastResult> = {}): PastRes
         ...result,
         session,
         disciplineId: 'd',
+        groups: [],
         cartridgeOpen: false,
         stages: [{ ...result, names: [], faceId: 'f' }],
       }

@@ -35,7 +35,7 @@ const at = (x: number) => ({ x: mm(x), y: mm(0) })
 const resultsOf = (one?: Partial<DisciplineResult>): SessionResults => {
   const score = { rings: 17, tenths: 18.5, countsTenths: false }
   return {
-    results: one ? [{ score, shots: 2, stages: [], cartridgeOpen: true, ...one }] : [],
+    results: one ? [{ score, shots: 2, groups: [], stages: [], cartridgeOpen: true, ...one }] : [],
     scored: one ? 1 : 0,
     groups: 2,
   }
@@ -161,6 +161,7 @@ describe('SessionList of groups that differ', () => {
       disciplineId: 'd',
       score: { rings: 90, countsTenths: false },
       shots: 10,
+      groups: [],
       cartridgeOpen: false,
       stages: [{ names: [], faceId, shots: 10 }],
     }))

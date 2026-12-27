@@ -367,13 +367,7 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
 }
 
 /** The weapons the shots of a result were fired with, each once; undefined among them for a group that does not say. */
-const weaponsOf = ({ session, stageOf, disciplineId }: PastResult): (string | undefined)[] => [
-  ...new Set(
-    session.groups
-      .filter((g) => g.disciplineId === (stageOf ?? disciplineId) && g.shots.length > 0)
-      .map((g) => g.weaponId),
-  ),
-]
+const weaponsOf = ({ groups }: PastResult): (string | undefined)[] => [...new Set(groups.map((g) => g.weaponId))]
 
 /** The results `of` a discipline shot with the weapon `id` alone: the score of a session with two weapons is that of neither. */
 const shotWith = (of: readonly PastResult[], id: string) => of.filter((r) => weaponsOf(r).every((w) => w === id))
@@ -411,12 +405,10 @@ function OnPaper(props: Results & { all: readonly PastResult[]; name: string; ch
   const { all, name, children, records } = props
   const t = useText()
   const { display } = useSettings()
-  const cartridges = ({ session, stageOf, disciplineId }: PastResult) => {
-    const own = session.groups.filter((g) => g.disciplineId === (stageOf ?? disciplineId))
-    return [...new Set(own.flatMap((g) => (g.cartridgeId === undefined ? [] : [g.cartridgeId])))]
+  const cartridges = ({ groups }: PastResult) =>
+    [...new Set(groups.flatMap((g) => g.cartridgeId ?? []))]
       .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
       .join(', ')
-  }
   const heads = [t('session.date'), t('session.place'), t('setup.cartridge'), t('stat.shots'), t('stat.score')]
   return (
     <Paged title={name}>
