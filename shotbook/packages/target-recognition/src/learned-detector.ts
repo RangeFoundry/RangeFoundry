@@ -63,7 +63,7 @@ export function learnedDetector(manifest: ModelManifest, run: RunModel): Inferen
   return { propose: async (request) => propose(request, manifest, heatOf) }
 }
 
-type Box = { x0: number; y0: number; x1: number; y1: number }
+export type Box = { x0: number; y0: number; x1: number; y1: number }
 type Size = { w: number; h: number; pw: number; ph: number }
 
 /** A plain run on the region, else the paper's outline with the face's black area; `at` and `auto` change nothing, as the scale comes from the expected hole diameter. */
@@ -147,7 +147,7 @@ function coverage(from: number, to: number): { first: number; shares: Float64Arr
 }
 
 /** Planar RGB (0 to 255) of the box resampled to `w` x `h`, each working px the mean of the photo area it covers. */
-function resample(image: RgbaImage, { x0, y0, x1, y1 }: Box, { w, h }: Size): Float32Array {
+export function resample(image: RgbaImage, { x0, y0, x1, y1 }: Box, { w, h }: Pick<Size, 'w' | 'h'>): Float32Array {
   const [cw, ch] = [x1 - x0, y1 - y0]
   const cols = coverage(cw, w)
   const rows = coverage(ch, h)

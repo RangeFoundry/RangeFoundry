@@ -1,8 +1,9 @@
 /** Says what the photo makes hard for detection, never that a detection is right. Codes only: the app has the words. */
-import type { Ellipse } from '@rangefoundry/shot-groups'
+import type { Ellipse, Point } from '@rangefoundry/shot-groups'
 import { nth } from '@rangefoundry/statistics'
 import { grayGrid, shareInside } from './face-image.ts'
 import type { RgbaImage } from './image.ts'
+import { isBlurred } from './photo-blur.ts'
 import { clamp } from './raster-ops.ts'
 
 /** What is wrong with the photo; each code stands for one thing to say and one to change when retaking it. */
@@ -17,7 +18,7 @@ export type QualityProblem =
   | 'greyBlack'
   /** Even the brightest part is dim. */
   | 'exposure'
-  /** The edges of the target are soft. */
+  /** The edges are soft for the size of the holes. */
   | 'blur'
   /** A bright reflection covers part of the paper. */
   | 'glare'
@@ -62,8 +63,10 @@ export type PhotoView = {
   scale: number
   /** The black area found, image px; absent when none was. */
   black?: Ellipse | undefined
-  /** The hole diameter on `image`, px, from the scale of a face found for sure; absent without one, and then only a strong blur and a small photo are told. */
+  /** The hole diameter on `image`, px, from the scale of a face found for sure; absent without one, and then only a small photo is told. */
   holePx?: number | undefined
+  /** The holes found, image px from its edge, `d` across: by them the blur is judged. */
+  marks?: readonly (Point & { d: number })[] | undefined
   /** The black area may be a thing on the sheet, such as a coin: its contrast is not judged. */
   blackUnsure?: boolean | undefined
   /** The selected target's layout, or the one of the face found for sure; absent: no target known. */
@@ -81,11 +84,6 @@ const LEAST_LIT = 0.2
 /** The least share of the sheet's blocks that one of its four sides needs to be judged. */
 const LEAST_SIDE = 0.05
 
-/** The least share of the black area's diameter that a soft edge takes where it hides holes. */
-const LEAST_SOFT = 0.01
-/** How much steeper than the edge of the black area nothing is on a photo that is soft all over. */
-const STEEPER = 1.6
-
 /** Fair and bad limits per measure; the first number is the fair limit. */
 const limits = {
   /** Tilt of the black area's plane, degrees (arccos of its axis ratio). */
@@ -96,10 +94,6 @@ const limits = {
   greyBlack: [110, 150],
   /** Brightest part of the photo, grey levels (below). */
   exposure: [90, 50],
-  /** Width of the black area's edge in holes (above). */
-  blur: [0.3, 0.6],
-  /** Width of the black area's edge, image px, where no hole size is known (above): a sharp photo of `FACE_LONG` px has 2 to 4. */
-  softEdge: [8, 16],
   /** Share of saturated paper (above). */
   glare: [0.04, 0.15],
   /** Largest relative difference of the sheet's grey level between the four sides (above). */
@@ -163,55 +157,12 @@ function steepestRise(p: readonly number[]): { at: number; rise: number } {
   return { at, rise }
 }
 
-/** Grey levels along the outward normal of the ellipse at parameter `t`, `n` samples `step` px apart about its edge. */
-function normalProfile(image: RgbaImage, e: Ellipse, t: number, { n, step }: { n: number; step: number }) {
-  const [c, s] = [Math.cos(e.angle), Math.sin(e.angle)]
-  const [u, v] = [e.semiMajor * Math.cos(t), e.semiMinor * Math.sin(t)]
-  const [nu, nv] = [Math.cos(t) / e.semiMajor, Math.sin(t) / e.semiMinor]
-  const [nx, ny] = [c * nu - s * nv, s * nu + c * nv]
-  const nl = Math.hypot(nx, ny)
-  return Array.from({ length: n }, (_, i) => {
-    const o = (i - (n >> 1)) * step
-    return lumaAt(image, e.centreX + c * u - s * v + (nx / nl) * o, e.centreY + s * u + c * v + (ny / nl) * o)
-  })
-}
-
 /** The profile averaged over 5 samples. */
 const smooth = (p: readonly number[]) =>
   p.map((_, i) => {
     const w = p.slice(Math.max(0, i - 2), i + 3)
     return w.reduce((a, b) => a + b, 0) / w.length
   })
-
-/** Profiles on 120 normal rays aligned at their steepest point: the 10 to 90 % width of a Gaussian edge, image px, and its steepest rise, grey levels per px; undefined without a step. */
-function edgeOf(image: RgbaImage, e: Ellipse): { width: number; slope: number } | undefined {
-  const [span, step, rays] = [clamp(0.1 * ((e.semiMajor + e.semiMinor) / 2), 6, 30), 0.25, 120]
-  const n = Math.round((2 * span) / step) + 1
-  const [sum, count] = [new Float64Array(n), new Float64Array(n)]
-  let used = 0
-  for (let k = 0; k < rays; k++) {
-    const p = normalProfile(image, e, (2 * Math.PI * k) / rays, { n, step })
-    const [lo, hi] = ends(p)
-    // the black area is darker inside than outside
-    if (hi - lo < 25) continue
-    const shift = (n >> 1) - steepestRise(smooth(p)).at
-    p.forEach((g, i) => {
-      const j = i + shift
-      if (j < 0 || j >= n) return
-      sum[j] = nth(sum, j) + g
-      count[j] = nth(count, j) + 1
-    })
-    used++
-  }
-  if (used < rays / 4) return undefined
-  // bins that fewer than half of the rays reach are left out
-  const avg = Array.from({ length: n }, (_, i) =>
-    nth(count, i) >= used / 2 ? nth(sum, i) / nth(count, i) : Number.NaN,
-  )
-  const [lo, hi] = ends(avg)
-  const { rise } = steepestRise(avg)
-  return rise > 0 && hi > lo ? { width: (hi - lo) / (rise / step), slope: rise / step } : undefined
-}
 
 /** Red and blue over green: a shadow leaves them as they are, another material has its own. */
 type Tint = { red: number; blue: number }
@@ -390,25 +341,12 @@ function shapeIssues(add: Add, black: Ellipse, image: RgbaImage, layout: TargetL
   if (!layout) add('framing', framed, limits.framing)
 }
 
-/** Width of the edge of the black area, px, when it is a measure of the whole photo: 0 where something else on it is sharp, as the area may be a soft shadow, and on a black area so large that its holes are too. */
-function softEdge(image: RgbaImage, black: Ellipse): number {
-  const { width, slope } = edgeOf(image, black) ?? { width: 0, slope: 0 }
-  if (width <= limits.softEdge[0] || width < LEAST_SOFT * 2 * black.semiMajor) return 0
-  let steeper = 0
-  for (let y = 2; y < image.height - 2; y += 3)
-    for (let x = 2; x < image.width - 2; x += 3)
-      if (slopeAt(image, x, y).g > STEEPER * slope && ++steeper === 20) return 0
-  return width
-}
-
-/** Soft edges and small holes. The size of a hole tells how soft an edge may be and whether a hole is small: without a face's scale only a photo that is bad for any hole is told. */
+/** Small holes; without a face's scale only a photo that is small for any hole is told. */
 function sizeIssues(add: Add, { image, scale, holePx }: PhotoView, black: Ellipse | undefined) {
   if (holePx) {
-    const width = (black && edgeOf(image, black)?.width) || edgeSharpness(image, holePx)
-    if (width !== undefined) add('blur', width / holePx, limits.blur)
     const px = holePx / scale
     add('resolution', px, limits.resolution, Math.max(1, Math.round(px)))
-  } else if (black) add('blur', softEdge(image, black), limits.softEdge)
+  }
   if (!black || !holePx) {
     const longPhoto = Math.max(image.width, image.height) / scale
     add('photoSize', longPhoto / 80, limits.resolution, Math.round(longPhoto))
@@ -417,7 +355,7 @@ function sizeIssues(add: Add, { image, scale, holePx }: PhotoView, black: Ellips
 
 /** Worst first; empty is no statement that the holes will be found right. */
 export function photoQuality(view: PhotoView): QualityIssue[] {
-  const { image, layout } = view
+  const { image, layout, marks = [] } = view
   // an ellipse without an area is none
   const black = view.black && view.black.semiMinor > 0 ? view.black : undefined
   const issues: QualityIssue[] = []
@@ -428,6 +366,7 @@ export function photoQuality(view: PhotoView): QualityIssue[] {
   const long = Math.max(image.width, image.height)
   const s = Math.max(1, Math.ceil(long / GRID))
   const m = gridMeasures(image, black, s)
+  if (isBlurred(image, marks)) issues.push({ problem: 'blur', level: 'bad' })
   if (black) shapeIssues(add, black, image, layout)
   if (!black && edgeSharpness(image, long / 80) === undefined) issues.push({ problem: 'face', level: 'bad' })
   sizeIssues(add, view, black)

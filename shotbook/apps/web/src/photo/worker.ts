@@ -181,12 +181,12 @@ async function holesOn(
   }
 }
 
-/** What the photo makes hard; the size of a hole and the face count only where the search is sure of the face, a dark area as that of a target only with a face on the photo or said by the user. */
+/** What the photo makes hard, the blur by the `marks` found; the size of a hole and the face count only where the search is sure of the face, a dark area as that of a target only with a face on the photo or said by the user. */
 function qualityOf(
   image: RgbaImage,
   { target, source, object }: Scaled,
   stated: readonly TargetFace[],
-  hole: number | undefined,
+  { marks, hole }: Pick<Detection, 'marks'> & { hole: number | undefined },
 ): QualityIssue[] {
   const expected = object === undefined && stated.some((f) => layoutOf(f)?.dark)
   const sure = source === 'detected' && target.fit !== undefined
@@ -196,6 +196,7 @@ function qualityOf(
     black: target.black,
     blackUnsure: target.fit === undefined && !expected,
     holePx: sure && hole ? hole * target.pxPerM : undefined,
+    marks,
     layout: sure ? layoutOf(target.face) : undefined,
   })
 }
@@ -218,6 +219,7 @@ async function detect(request: DetectRequest, id: number): Promise<Detection> {
     sure: m.sure,
   })
   const { fit } = target
+  const marks = found.marks.map(onPhoto)
   return {
     scale: {
       ...rest,
@@ -231,13 +233,13 @@ async function detect(request: DetectRequest, id: number): Promise<Detection> {
       },
       outlines: fit ? bullOutlines(fit) : [],
     },
-    marks: found.marks.map(onPhoto),
+    marks,
     missed: found.missed.map(onPhoto),
     beside: { marks: found.beside.marks.map(onPhoto), missed: found.beside.missed.map(onPhoto) },
     holeSize: found.size,
     sizeClear: found.sizeClear,
     ...(request.scale.by === 'search' && {
-      quality: qualityOf(photo, scale, request.scale.stated, found.size ?? request.holeDiameter),
+      quality: qualityOf(photo, scale, request.scale.stated, { marks, hole: found.size ?? request.holeDiameter }),
     }),
     regions: found.unresolved.map((r) => ({ outline: r.outline.map((p) => applyMatrix(toImage, p)), holes: r.holes })),
     ...problem,
