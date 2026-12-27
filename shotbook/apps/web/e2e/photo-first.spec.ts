@@ -309,10 +309,10 @@ test('on a day with a session the photo goes into it as a new, scored group, whi
 test('nothing is taken from the last group without a yes, and Cancel saves nothing', async ({ page }, info) => {
   await startWithCamera(page)
   await openOldFile(page, fixture)
-  await expect(page.getByRole('main').getByRole('link')).toHaveCount(2)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
   await takePhoto(page, info)
   await cancel(page)
-  await expect(page.getByRole('main').getByRole('link')).toHaveCount(2)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
 
   await takePhoto(page, info, false)
   // not confirmed: the shots are added all the same; the yes is to the face

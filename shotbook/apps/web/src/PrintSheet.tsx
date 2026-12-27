@@ -1,4 +1,4 @@
-/** What goes on paper in place of the screen: a session, a group or a comparison, complete, with nothing to tap. */
+/** What goes on paper in place of the screen: a session, a group, a comparison or the results of a discipline, complete, with nothing to tap. */
 import { Button, Stack, Switch, Table, Text, Title } from '@mantine/core'
 import { dayText, formatQuantity } from '@rangefoundry/locale-format'
 import {
@@ -44,6 +44,8 @@ export type Printed =
   | { session: Session }
   | { session: Session; group: Group; photo: PhotoOfGroup['photo'] }
   | { chosen: readonly CompareItem[] }
+  /** Pages that a screen makes itself. */
+  | { title: string; pages: ReactNode }
 
 const none = '–'
 const onlyTexts = (all: readonly (string | false | undefined)[]) => all.filter((x) => typeof x === 'string' && x !== '')
@@ -465,10 +467,12 @@ function Pages({ of, onPhoto }: { of: Printed; onPhoto: boolean }): ReactElement
   const t = useText()
   const { language } = useSettings().display
   const day = 'session' in of ? dayText(of.session.date, language) : ''
-  const title = 'session' in of ? (shownName(of.session) ?? day) : t('nav.compare')
+  const ofScreen = 'pages' in of ? of.title : t('nav.compare')
+  const title = 'session' in of ? (shownName(of.session) ?? day) : ofScreen
   return (
     <PrintPage foot={title === day || day === '' ? title : `${day} · ${title}`}>
       <CatalogueMissing />
+      {'pages' in of && of.pages}
       {'chosen' in of && <ComparePages chosen={of.chosen} />}
       {'group' in of && <GroupPages {...of} title={title} photo={onPhoto ? of.photo : undefined} />}
       {'session' in of && !('group' in of) && <SessionPages session={of.session} title={title} />}

@@ -236,6 +236,18 @@
     display: none;
   }
 
+  /* no finger taps it there */
+  .print-sheet a {
+    min-height: 0;
+    padding-block: 0;
+    color: inherit;
+  }
+
+  /* what scrolls on the screen would not break over pages */
+  .print-sheet .mantine-TableScrollContainer-scrollContainer {
+    overflow: visible;
+  }
+
   .print-sheet summary {
     padding-bottom: 1mm !important;
     font-weight: 700;

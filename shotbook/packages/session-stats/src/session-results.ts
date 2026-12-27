@@ -42,6 +42,8 @@ export interface DisciplineResult extends Result {
   stages: StageResult[]
   /** How many shots of the programme count, the best ones: the score is theirs once the programme is complete, until then that of all shots. */
   best?: number | undefined
+  /** Which of the programmes it is where the rules leave a choice, as the catalogue numbers them. */
+  choice?: number | undefined
   /** Whether a part of the score rests on a hole nobody said. */
   cartridgeOpen: boolean
   /** The discipline that has the shots of this result as one of its stages: they count for both, and are never added together. */
@@ -132,6 +134,7 @@ function programmesOf(of: readonly Scored[], discipline: ScoredDiscipline | unde
     return (distance === undefined ? targets : targets.toSorted((a, b) => away(a) - away(b)))[0]?.choice
   }
   return [...Map.groupBy(of, choiceOf)].map(([choice, its]) => ({
+    choice,
     its,
     programme: discipline && { ...discipline, targets: discipline.targets.filter((t) => t.choice === choice) },
   }))
@@ -252,7 +255,7 @@ function resultOf(
   return { result: { ...result, ...withBest(result, of, discipline?.best, faces) }, stages, of }
 }
 
-type Built = ReturnType<typeof resultOf> & { stageOf?: string }
+type Built = ReturnType<typeof resultOf> & { stageOf?: string; choice?: number | undefined }
 
 /** The discipline that a stage of `discipline` counts for as well. */
 const partOf = (discipline: ScoredDiscipline | undefined) =>
@@ -269,7 +272,10 @@ function resultsOf(by: ReadonlyMap<string, readonly Scored[]>, r: ScoringRecords
     const discipline = r.disciplines?.find((d) => d.id === id)
     const also = partOf(discipline)
     if (also === undefined)
-      return programmesOf(of, discipline, r.faces ?? []).map(({ its, programme }) => resultOf(its, r, id, programme))
+      return programmesOf(of, discipline, r.faces ?? []).map(({ choice, its, programme }) => ({
+        ...resultOf(its, r, id, programme),
+        choice,
+      }))
     const own = by.get(also) ?? []
     const both = resultOf([...own, ...of], r, id)
     const stage = both.stages.find((s) => s.alsoScoredAs === also)
@@ -300,10 +306,11 @@ export function sessionResults(file: ShotbookFile, session: Session, r: ScoringR
   const others = by.get(undefined)
   const built: Built[] = [...resultsOf(named, r), ...(others ? [resultOf(others, r)] : [])]
   return {
-    results: built.map(({ result, of, stageOf }) => ({
+    results: built.map(({ result, of, stageOf, choice }) => ({
       ...result,
       cartridgeOpen: of.some((s) => cartridgeOpen(file, session, s.group, r)),
       ...(stageOf !== undefined && { stageOf }),
+      ...(choice !== undefined && { choice }),
     })),
     scored: scored.length,
     groups: session.groups.length,

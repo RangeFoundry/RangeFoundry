@@ -6,7 +6,7 @@ import { colon, type Display, ofProgramme, outOf, resultName, scoreTexts } from 
 import { useText } from './text.ts'
 
 /** "25 of 40 shots: 15 missing (Duell)", with the stages that lack them or have too many where there are several. */
-function stateText(result: DisciplineResult, t: Translate): string | undefined {
+export function stateText(result: DisciplineResult, t: Translate): string | undefined {
   const { stages, state } = result
   const part = (of: 'incomplete' | 'tooMany', key: 'score.missing' | 'score.tooMany') => {
     const its = stages.filter((s) => s.state === of)

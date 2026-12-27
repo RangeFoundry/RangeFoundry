@@ -1,9 +1,12 @@
 import { dayText, monthYearText } from '@rangefoundry/locale-format'
+import { loadDisciplines } from '@rangefoundry/range-catalog'
 import { emptyShotbookFile } from '@rangefoundry/session-model'
 import { isLanguage, languageNames } from '@rangefoundry/shotbook-texts'
+import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import { sessionFinder } from '../src/session-search.ts'
 
+const disciplines = await loadDisciplines()
 const dates = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}-06`)
 const file = { ...emptyShotbookFile(), sessions: dates.map((date) => ({ id: date, date, groups: [] })) }
 
@@ -22,3 +25,19 @@ it.each(Object.keys(languageNames).filter(isLanguage))(
     }
   },
 )
+
+it('finds the sessions of a discipline by its name', () => {
+  const [discipline] = disciplines
+  if (!discipline) throw new Error('no discipline in the catalogue')
+  const shot = {
+    id: 'g',
+    name: '',
+    aim: { x: si<'length'>(0), y: si<'length'>(0) },
+    shots: [],
+    disciplineId: discipline.id,
+  }
+  const [first, ...others] = file.sessions
+  if (!first) throw new Error('no session')
+  const find = sessionFinder({ ...file, sessions: [{ ...first, groups: [shot] }, ...others] }, 'en', [], disciplines)
+  expect(find(discipline.name).map((s) => s.id)).toEqual([first.id])
+})
