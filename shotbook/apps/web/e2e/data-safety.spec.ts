@@ -103,20 +103,21 @@ test('opening a file after a reload asks before it replaces the sessions', async
   await expect(page.getByRole('link', { name: /My year/ })).toBeVisible()
 
   await openFile(page, fixture)
-  // its words stay while it fades out
+  await expect(dialog).toBeVisible()
+  // its words stay until it is gone
   await page.evaluate(() => {
-    const said = new Set<string>()
+    const said = new Set<string | null>()
+    const question = document.querySelector('[role="dialog"]')
     const look = () => {
-      for (const { textContent: text } of document.querySelectorAll('[role="dialog"]'))
-        if (text?.startsWith('Replace the sessions')) said.add(text)
-      Object.assign(window, { said: said.size })
-      requestAnimationFrame(look)
+      if (question?.isConnected) {
+        said.add(question.textContent)
+        requestAnimationFrame(look)
+      } else Object.assign(window, { said: said.size })
     }
     look()
   })
   await dialog.getByRole('button', { name: 'Open and replace' }).click()
-  await expect(dialog).toBeHidden()
-  expect(await page.evaluate(() => Number(Reflect.get(window, 'said')))).toBe(1)
+  await expect.poll(() => page.evaluate(() => Number(Reflect.get(window, 'said')))).toBe(1)
   await acceptLosses(page)
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /My year/ })).toHaveCount(0)

@@ -198,12 +198,12 @@ function InSheet(props: ShownOnTarget): ReactElement {
   )
 }
 
-/** The way to the results of the discipline of `group`, with all its shots, once there is another session. */
+/** The way to the results of the discipline of `group`, with all its shots. */
 function AllResults({ session, group }: Pick<ShownOnTarget, 'session' | 'group'>): ReactElement | null {
   const t = useText()
   const { file } = useBook()
   const records = useScoring()
-  if (group.disciplineId === undefined || file.sessions.length < 2) return null
+  if (group.disciplineId === undefined) return null
   // that of a stage has the page of the whole beside it
   const result = sessionResults(file, session, records).results.find(
     (r) => r.stageOf === undefined && r.groups.some((g) => g.id === group.id),
