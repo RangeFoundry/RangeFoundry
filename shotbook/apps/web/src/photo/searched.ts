@@ -3,13 +3,15 @@ import { useSyncExternalStore } from 'react'
 import type { Detection, DetectRequest } from './protocol.ts'
 
 /** What the user or the sessions said for the search. */
-const saidIn = ({ scale, insist, cartridges, holeDiameter }: DetectRequest): string =>
-  JSON.stringify([scale.by === 'search' && scale.stated.map((f) => f.id), insist, cartridges, holeDiameter])
+const saidIn = ({ scale, faces, insist, cartridges, holeDiameter }: DetectRequest): string => {
+  const ids = [scale.by === 'search' ? scale.stated : [], faces].map((all) => all.map((f) => f.id))
+  return JSON.stringify([ids, insist, cartridges, holeDiameter])
+}
 
 interface Searched {
   said: string
   /** The faces the user is likely to shoot: which of several a guess is about. */
-  prefer: string
+  prefer: readonly string[]
   found: Detection
 }
 const all = new WeakMap<File, Searched>()
@@ -17,7 +19,7 @@ const all = new WeakMap<File, Searched>()
 /** Keeps what a search for the scale of `photo` gave, but not where it ran without the hole model: that may be there the next time. */
 export function keepSearch(photo: File, request: DetectRequest, found: Detection): void {
   if (request.scale.by !== 'search' || found.modelLate || found.modelProblem) return
-  all.set(photo, { said: saidIn(request), prefer: request.prefer.join(' '), found })
+  all.set(photo, { said: saidIn(request), prefer: request.prefer, found })
 }
 
 /** What the same search of `photo` gave before: also where the user has said nothing more of faces that look the same than which one it took. */
@@ -25,10 +27,11 @@ export function searchedBefore(photo: File, request: DetectRequest): Detection |
   const kept = all.get(photo)
   if (!kept || request.scale.by !== 'search' || kept.said !== saidIn(request)) return undefined
   const { face, alternatives = [] } = kept.found.scale ?? {}
-  // of faces that look the same another one may be likelier now
-  const likely = request.prefer.find((id) => id === face?.id || alternatives.some((f) => f.id === id))
-  const isStill = likely === undefined || likely === face?.id || kept.prefer === request.prefer.join(' ')
-  return isStill ? kept.found : undefined
+  const likeliest = (prefer: readonly string[]) =>
+    prefer.find((id) => id === face?.id || alternatives.some((f) => f.id === id))
+  // of faces that look the same another one may be likelier now, or none any more
+  const likely = likeliest(request.prefer)
+  return likely === face?.id || likely === likeliest(kept.prefer) ? kept.found : undefined
 }
 
 let searching: File | undefined

@@ -50,8 +50,11 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
     const { disciplineId, cartridgeId, distance } = edit(all)
     sayForAll(withSetup({}, { disciplineId, cartridgeId, distance }))
   }
-  const isSaid = ['faceId' as const, ...keys.filter((key) => setup[key] !== undefined)]
-  const parts = { session: all, suggested: offered(suggested, { leftOpen: isSaid }), from, change }
+  // it holds for the whole session: with other targets in it, that is where it is changed
+  const hasDiscipline = session.groups.length === 1
+  const isAsked = (key: SetupKey) => setup[key] === undefined && (hasDiscipline || key !== 'disciplineId')
+  const leftOpen = ['faceId' as const, ...keys.filter((key) => !isAsked(key))]
+  const parts = { session: all, suggested: offered(suggested, { leftOpen }), from, change }
   const close = () => {
     setOpen(false)
     // it opened by itself: there is nowhere to go back to
@@ -70,8 +73,7 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
         <Stack gap="sm">
           <Text size="sm">{t('photo.batch.all.text')}</Text>
           <SimpleGrid cols={1} spacing={4}>
-            {/* it holds for the whole session: with other targets in it, that is where it is changed */}
-            {session.groups.length === 1 && <SessionDiscipline {...parts} />}
+            {hasDiscipline && <SessionDiscipline {...parts} />}
             <SessionDistance {...parts} />
             <SetupBar {...parts} column />
           </SimpleGrid>

@@ -1,6 +1,7 @@
 /** What becomes of several photos chosen together, as they are checked one after the other. */
 
 import { useText } from '@rangefoundry/range-ui'
+import type { Group, Session } from '@rangefoundry/session-model'
 import { useRouter } from '@tanstack/react-router'
 import { useBook } from './book.tsx'
 import { useDisciplines } from './catalog.ts'
@@ -24,7 +25,11 @@ export function openBeside({ photos }: Batch, at: number): number[] {
 }
 
 /** The place of the photo whose group is `groupId` among those chosen together: that of `own`, not saved yet, or one saved; undefined for any other group. */
-export function placeIn(batch: Batch | undefined, own: Unsaved | undefined, groupId: string): number | undefined {
+export function placeIn(
+  batch: Batch | undefined,
+  own: Pick<Unsaved, 'at'> | undefined,
+  groupId: string,
+): number | undefined {
   if (own) return own.at
   const at = batch?.photos.findIndex((p) => p.saved?.groupId === groupId) ?? -1
   return at < 0 ? undefined : at
@@ -37,14 +42,22 @@ export function notePhoto(at: number | undefined, change: Partial<BatchPhoto>): 
     setBatch({ ...batch, photos: batch.photos.map((p, i) => (i === at ? { ...p, ...change } : p)) })
 }
 
-/** How many photos are still to check besides that of `own`. */
-export function useOpenBeside(own: Pick<Unsaved, 'at'> | undefined): number {
+/** How many photos are still to check besides that of the group `groupId`, which is `own` while it is not saved. */
+export function useOpenBeside(own: Pick<Unsaved, 'at'> | undefined, groupId: string): number {
   const batch = useBatch()
-  return batch && own?.at !== undefined ? openBeside(batch, own.at).length : 0
+  const at = placeIn(batch, own, groupId)
+  return batch && at !== undefined ? openBeside(batch, at).length : 0
 }
 
 /** Where a photo is left for another one. */
 export type LeftAt = Pick<Unsaved, 'session' | 'day'> & { at: number }
+
+/** The photo of `group` as the one to leave; undefined where it is none of several. */
+export function leftAt(session: Session, group: Group, own: Unsaved | undefined): LeftAt | undefined {
+  const batch = batchNow()
+  const at = placeIn(batch, own, group.id)
+  return at === undefined ? undefined : { session, at, day: own?.day ?? batch?.photos[at]?.day ?? session.date }
+}
 
 /** Gives the unsaved group for the photo at `at` of `batch`: in the session that the one before went into where it is of the same day. */
 export function useGroupFor(): (batch: Batch, at: number, before?: LeftAt) => Unsaved | undefined {

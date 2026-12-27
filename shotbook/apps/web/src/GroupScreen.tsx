@@ -28,7 +28,7 @@ import { Fragment, type ReactElement, useEffect, useEffectEvent, useState } from
 import { flushSync } from 'react-dom'
 import { BatchNav } from './BatchNav.tsx'
 import { BatchSetup } from './BatchSetup.tsx'
-import { notePhoto, openBeside, placeIn, useNextPhoto } from './batch.ts'
+import { type LeftAt, leftAt, notePhoto, openBeside, placeIn, useNextPhoto } from './batch.ts'
 import { useBook } from './book.tsx'
 import { CheckScale } from './CheckScale.tsx'
 import { useDisciplines, useTargetFaces } from './catalog.ts'
@@ -340,8 +340,8 @@ type ScreenState = ReturnType<typeof useScreen>
 interface Then {
   /** The photo, for the user to share. */
   offer?: Offer | undefined
-  /** The group just saved, with the photos to check after its own. */
-  saved?: Unsaved | undefined
+  /** The photo just saved, where another of several follows. */
+  saved?: LeftAt | undefined
 }
 
 /** Takes the marks over as the shots of the group. */
@@ -380,7 +380,9 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
     open.setStart(undefined)
     setTool(undefined)
     look.zoom.toShots(added.shots)
-    setThen({ offer: toShare, saved: ends ? undefined : own })
+    // one opened again stays, unless the user wants another
+    const goesOn = !ends && (own || batchNow()?.next !== undefined)
+    setThen({ offer: toShare, saved: goesOn ? leftAt(session, group, own) : undefined })
     focusTitle()
     window.scrollTo(0, 0)
   }
@@ -407,10 +409,11 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
     else open.moveTo(changed, sessionsOn(file, day)[0] ?? newSession(newId(), day)).flip()
   }
   const onSkip = () => {
-    if (own?.at === undefined) return
+    const left = leftAt(session, group, own)
+    if (!left) return
     // one left for another that the user wants is still to check
-    if (batchNow()?.next === undefined) notePhoto(own.at, { isSkipped: true })
-    next({ session, day: own.day, at: own.at }, true)
+    if (batchNow()?.next === undefined) notePhoto(left.at, { isSkipped: true })
+    next(left, true)
   }
   return open.start === undefined ? null : (
     <PhotoEntry
@@ -599,17 +602,21 @@ function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) 
 }
 
 /** The photos chosen with that of the group, until all of them are saved; `n` of them are still to check besides this one. */
-function useBatchNav({ session, group, own, next }: ScreenState): { photos: ReactElement | undefined; n: number } {
+function useBatchNav({ session, group, own, open, next }: ScreenState): {
+  photos: ReactElement | undefined
+  n: number
+} {
   const batch = useBatch()
   const at = placeIn(batch, own, group.id)
   if (!batch || at === undefined || batch.photos.every((p) => p.saved)) return { photos: undefined, n: 0 }
   const n = openBeside(batch, at).length
   const onGo = (to: number) => {
     setBatch({ ...batch, next: to })
+    const left = leftAt(session, group, own)
     // an open photo may ask first
-    if (!own) next({ session, day: batch.photos[at]?.day ?? session.date, at }, true)
+    if (left && !open.isOpen) next(left, true)
   }
-  return { photos: <BatchNav {...{ batch, at, onGo }} asks={own ? 0 : n} />, n }
+  return { photos: <BatchNav {...{ batch, at, onGo }} asks={open.isOpen ? 0 : n} />, n }
 }
 
 /** What to show of the target, once there is something on it. */
@@ -634,9 +641,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const { session, group, own, open, undo, change, edit, kept, overlays, result, question } = s
   const { side } = useGroupLayout()
   const [{ offer, saved }, setThen] = useState<Then>({})
-  const goOn = useEffectEvent(({ session: into, day, at }: Unsaved) => {
-    if (at !== undefined) s.next({ session: into, day, at }, false)
-  })
+  const goOn = useEffectEvent((left: LeftAt) => s.next(left, false))
   // after the group is in the file and its photo is shared or not
   useEffect(() => {
     if (saved && !offer) goOn(saved)

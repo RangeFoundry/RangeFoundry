@@ -322,11 +322,15 @@ function useWanted(isLoss: boolean, isAdding: boolean, onSkip: () => void): bool
   return isWanted && isLoss
 }
 
+/** Whether the photos to come are left too: not for another of them, nor where the photo of a saved group only closes. */
+const endsAll = (leaving: string | undefined, own: PhotoEntryProps['unsaved'], goOn: (() => void) | undefined) =>
+  goOn !== undefined || (own !== undefined && leaving !== 'skip')
+
 /** Leaves the photo, after a question when one is open: save its shots, discard them, or go on with it. Other ways off the screen ask too, and go on once the shots are saved. */
 function useLeave(
   p: PhotoState,
   toSave: ToSave,
-  { unsaved: own, onClose, onSkip }: Pick<PhotoEntryProps, 'unsaved' | 'onClose' | 'onSkip'>,
+  { group, unsaved: own, onClose, onSkip }: Pick<PhotoEntryProps, 'group' | 'unsaved' | 'onClose' | 'onSkip'>,
 ): { leave: () => void; keep: () => void; skip: () => void; saving: Saving; question: ReactElement } {
   const t = useText()
   const [chosen, setLeaving] = useState<'skip' | 'leave' | 'saves'>()
@@ -341,7 +345,7 @@ function useLeave(
   const leaving = chosen === 'saves' ? undefined : (chosen ?? (asks ? 'skip' : undefined))
   const hasPhoto = p.photo !== undefined || p.busy === 'opening'
   // else the photo did not open: nothing is left to ask about
-  const n = useOpenBeside(own)
+  const n = useOpenBeside(own, group.id)
   const open = hasPhoto || own?.isChanged === true || n > 0
   if (chosen && !open) setLeaving(undefined)
   const { leave: goOn, waits, stay } = useLeaving(open, () => open, wayOut)
@@ -364,7 +368,7 @@ function useLeave(
       <>
         <LeaveQuestion
           opened={leaving !== undefined || goOn !== undefined}
-          rest={leaving !== 'skip' && restText(n, t)}
+          rest={endsAll(leaving, own, goOn) && restText(n, t)}
           n={shots.ready ? shots.n : 0}
           {...{ action: shots.action, warning: shots.warning, own }}
           corrected={p.corrected}
@@ -376,7 +380,7 @@ function useLeave(
           onDiscard={() => {
             const go = goOn ?? (leaving === 'skip' ? onSkip : onClose)
             // the user was told that the photos to come are not kept
-            if (go !== onSkip) setBatch(undefined)
+            if (endsAll(leaving, own, goOn)) setBatch(undefined)
             go()
             close()
           }}
@@ -507,7 +511,8 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   const [offered, setOffered] = useState(false)
   const toSave = { session, group, suggested, hasOld, offered, onConfirm, onPickFace: pickFace }
   const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props)
-  const rest = restText(useOpenBeside(unsaved), t)
+  const toCheck = useOpenBeside(unsaved, group.id)
+  const rest = unsaved && restText(toCheck, t)
   const onSkip = rest ? skip : undefined
   const faces = useTargetFaces()
   const face = group.faceId === undefined || !faces ? undefined : findById(faces, group.faceId)
