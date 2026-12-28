@@ -3,6 +3,11 @@
 {"id":"diana-point","makerId":"diana","name":"Point","type":"pellet"},
 {"id":"diana-sport","makerId":"diana","name":"Sport","type":"pellet"},
 {"id":"eley-tenex-air","makerId":"eley","name":"Tenex Air","type":"pellet"},
+{"id":"gamo-expander","makerId":"gamo","name":"Expander","type":"pellet"},
+{"id":"gamo-match","makerId":"gamo","name":"Match","type":"pellet"},
+{"id":"gamo-pro-hunter","makerId":"gamo","name":"Pro Hunter","type":"pellet"},
+{"id":"gamo-pro-magnum","makerId":"gamo","name":"Pro Magnum","type":"pellet"},
+{"id":"gamo-red-fire","makerId":"gamo","name":"Red Fire","type":"pellet"},
 {"id":"geco-diabolo","makerId":"geco","name":"Diabolo","type":"pellet"},
 {"id":"geco-superpoint","makerId":"geco","name":"Superpoint","type":"pellet"},
 {"id":"h-n-baracuda","makerId":"h-n","name":"Baracuda","type":"pellet"},
@@ -224,6 +229,14 @@
 {"ammunitionId":"rws-superdome","cartridgeId":"5-5-mm-diabolo","bulletWeight":0.00094},
 {"ammunitionId":"rws-superpoint-extra","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00053},
 {"ammunitionId":"rws-superpoint-extra","cartridgeId":"5-5-mm-diabolo","bulletWeight":0.00094},
-{"ammunitionId":"top-shot-competition-pellet","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00053}
+{"ammunitionId":"top-shot-competition-pellet","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00053},
+{"ammunitionId":"gamo-pro-magnum","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00049},
+{"ammunitionId":"gamo-pro-magnum","cartridgeId":"5-5-mm-diabolo","bulletWeight":0.001},
+{"ammunitionId":"gamo-pro-hunter","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00049},
+{"ammunitionId":"gamo-expander","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00049},
+{"ammunitionId":"gamo-expander","cartridgeId":"5-5-mm-diabolo","bulletWeight":0.001},
+{"ammunitionId":"gamo-match","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00049},
+{"ammunitionId":"gamo-match","cartridgeId":"5-5-mm-diabolo","bulletWeight":0.001},
+{"ammunitionId":"gamo-red-fire","cartridgeId":"4-5-mm-diabolo","bulletWeight":0.00051}
 ]
 }
