@@ -71,9 +71,9 @@ export function GunQuestions({ gun, onDone }: { gun: ListedGun; onDone: (values:
   const [variant, setVariant] = useState(() => onlyVariant(gun))
   const nameOf = (id: string) => findById(cartridges ?? [], id)?.name ?? id
   const take = (next: GunVariant) => {
-    // one whose cartridge is not known may be any of the gun
+    // one whose cartridge is not known may be any of the gun, and is asked also where the list knows only one
     const known = { ...anyVariant(gun), ...next }
-    if (hasSeveral(known)) setVariant(known)
+    if (hasSeveral(known) || (!next.cartridgeIds && known.cartridgeIds?.length)) setVariant(known)
     else onDone(copiedGun(gun, known, display))
   }
   if (!variant) {
@@ -84,12 +84,16 @@ export function GunQuestions({ gun, onDone }: { gun: ListedGun; onDone: (values:
         { key: String(v.barrelLength), text, detail: v.cartridgeIds?.map(nameOf).join(', '), onPick: () => take(v) },
       ]
     })
-    const other = { key: 'other', text: t('gun.notListed'), onPick: () => take(anyVariant(gun)) }
+    const other = { key: 'other', text: t('gun.notListed'), onPick: () => take({}) }
     return <Step key="barrel" gun={gun} question={t('gun.whichBarrel')} answers={[...barrels, other]} />
   }
   const inEach = (variant.cartridgeIds ?? []).map(
     (id): Answer => ({ key: id, text: nameOf(id), onPick: () => onDone(copiedGun(gun, variant, display, id)) }),
   )
-  const other = { key: 'other', text: t('gun.notListed'), onPick: () => onDone(copiedGun(gun, variant, display)) }
+  const other = {
+    key: 'other',
+    text: t('gun.notListed'),
+    onPick: () => onDone(copiedGun(gun, { ...variant, cartridgeIds: [] }, display)),
+  }
   return <Step key="cartridge" gun={gun} question={t('gun.whichCartridge')} answers={[...inEach, other]} />
 }

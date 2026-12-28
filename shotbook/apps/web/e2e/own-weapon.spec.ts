@@ -123,17 +123,25 @@ test('a gun is asked for a cartridge its barrel leaves open, fills in inches, an
   await expect(name).toHaveValue('Mine')
   await name.fill('')
 
-  await pick('mauser 18 pure')
+  await pick('mountain eagle rifle')
   const answers = form.getByRole('group', { name: /Which barrel length/ }).getByRole('button')
   // nothing without a length
-  await expect(answers).toHaveText(['20.1″ · 510 mm', '24.4″ · 620 mm', 'Not in the list'])
+  await expect(answers).toHaveText([/24″\s·\s610\smm/, /26″\s·\s660\smm/, 'Not in the list'])
   await answers.first().press('Enter')
   await form
     .getByRole('group', { name: /Which cartridge/ })
     .getByRole('button', { name: '308 Win.' })
     .press('Enter')
   await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('308 Win.')
-  await expect(barrel).toHaveValue('20.1')
+  await expect(barrel).toHaveValue('24')
+  // the only one known is of another barrel, so it is not filled in unasked
+  await pick('walther rs3')
+  await form.getByRole('button', { name: /580\smm/ }).press('Enter')
+  const cartridges = form.getByRole('group', { name: /Which cartridge/ }).getByRole('button')
+  await expect(cartridges).toHaveText(['308 Win.', 'Not in the list'])
+  await cartridges.last().press('Enter')
+  await expect(name).toHaveValue('Walther RS3')
+  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('Optional')
   await pick('colt king cobra')
   await form.getByRole('button', { name: /^4″ · 102 mm/ }).press('Enter')
   await expect(name).toHaveValue('Colt King Cobra')
