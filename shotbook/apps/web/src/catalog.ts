@@ -28,8 +28,8 @@ import { ownDisciplineRecord } from './own-discipline.ts'
 import { type FederationPlace, federationsFirst, usedFederations } from './photo/used-federations.ts'
 import { useSettings } from './settings.tsx'
 
-/** One entry for each use on the screen whose records did not load. */
-const failed = new Set<object>()
+/** One entry for each use on the screen whose records did not load, with what should have loaded them. */
+const failed = new Map<object, unknown>()
 const listeners = new Set<() => void>()
 const tell = () => {
   for (const listener of listeners) listener()
@@ -39,8 +39,9 @@ const listen = (listener: () => void) => {
   return () => void listeners.delete(listener)
 }
 
-/** Whether the screen shown uses a part of the catalogue that did not load. */
-export const useCatalogueFailed = (): boolean => useSyncExternalStore(listen, () => failed.size > 0)
+/** Whether the screen shown uses a part of the catalogue that did not load; with `load` only the part that it loads. */
+export const useCatalogueFailed = (load?: () => Promise<unknown>): boolean =>
+  useSyncExternalStore(listen, () => (load ? [...failed.values()].includes(load) : failed.size > 0))
 
 /**
  * A hook with the records `load` gives, or undefined while they load and when they do not. A later screen has them at
@@ -63,7 +64,7 @@ function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean) =
         (e: unknown) => {
           console.error(e)
           if (!live) return
-          failed.add(use)
+          failed.set(use, load)
           tell()
         },
       )

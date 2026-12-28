@@ -195,7 +195,8 @@ export const de: Texts = {
     'Noch keine Ergebnisse. Eine Sitzung steht hier, sobald sie eine Disziplin und gewertete Schüsse hat.',
   'results.byDiscipline': 'Nach Disziplin',
   'results.sessions': { one: '{n} Sitzung', other: '{n} Sitzungen' },
-  'results.last': 'Zuletzt',
+  'results.last': 'Zuletzt {date}',
+  'results.bestScore': 'Bestes: {score}',
   'results.best': 'Bestes vollständiges',
   'results.totals': 'Sitzungen und Schüsse',
   'results.span': 'Zeitraum',
@@ -234,6 +235,7 @@ export const de: Texts = {
   'results.averageLine': 'Durchschnitt: {mean}',
   'results.own': 'Selbst eingetragen. Keine Bescheinigung.',
   'results.empty': 'Noch keine Ergebnisse in dieser Disziplin.',
+  'results.toSessions': 'Zu den Sitzungen',
   'results.over': 'Ergebnisse im Verlauf',
   'sessions.searchNotLoaded': 'Die Suche konnte nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   'sessions.actionsNotLoaded':
@@ -940,6 +942,8 @@ export const de: Texts = {
   'cartridge.shoulderRadius': 'Radius an der Schulter',
   'cartridge.neckRadius': 'Radius am Hals',
   'cartridge.allowed': 'Nach den Regeln erlaubt',
+  'cartridge.allowedIn': { one: 'Erlaubt in {n} Disziplin.', other: 'Erlaubt in {n} Disziplinen.' },
+  'cartridge.disciplinesShot': 'Disziplinen, die du geschossen hast',
   'cartridge.check': 'Erst in der Sportordnung nachsehen',
   'cartridge.checkInfo':
     'Das Kaliber passt, aber die Regeln verlangen mehr, oder die Grenze wurde noch nicht in der Sportordnung des Verbands nachgelesen.',

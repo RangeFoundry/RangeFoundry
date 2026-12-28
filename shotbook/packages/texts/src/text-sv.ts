@@ -188,7 +188,8 @@ export const sv: Texts = {
   'results.none': 'Inga resultat än. Ett pass visas här när det har en gren och skott med poäng.',
   'results.byDiscipline': 'Per gren',
   'results.sessions': { one: '{n} pass', other: '{n} pass' },
-  'results.last': 'Senaste',
+  'results.last': 'Senast {date}',
+  'results.bestScore': 'Bästa: {score}',
   'results.best': 'Bästa fullständiga',
   'results.totals': 'Pass och skott',
   'results.span': 'Period',
@@ -225,6 +226,7 @@ export const sv: Texts = {
   'results.averageLine': 'medelvärde: {mean}',
   'results.own': 'Skyttens egna anteckningar. Inget intyg.',
   'results.empty': 'Inga resultat i den här grenen än.',
+  'results.toSessions': 'Till passen',
   'results.over': 'Resultat över tid',
   'sessions.searchNotLoaded': 'Sökningen kunde inte läsas in. Kontrollera anslutningen och läs in appen igen.',
   'sessions.actionsNotLoaded':
@@ -904,6 +906,8 @@ export const sv: Texts = {
   'cartridge.shoulderRadius': 'Radie vid skuldran',
   'cartridge.neckRadius': 'Radie vid halsen',
   'cartridge.allowed': 'Tillåtet enligt reglerna',
+  'cartridge.allowedIn': { one: 'Tillåtet i {n} gren.', other: 'Tillåtet i {n} grenar.' },
+  'cartridge.disciplinesShot': 'Grenar du har skjutit',
   'cartridge.check': 'Kontrollera regelboken först',
   'cartridge.checkInfo':
     'Kalibern passar, men reglerna kräver mer, eller så har gränsen ännu inte lästs i förbundets egen regelbok.',

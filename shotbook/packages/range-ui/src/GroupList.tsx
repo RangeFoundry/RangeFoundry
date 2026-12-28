@@ -33,10 +33,21 @@ export interface GroupListProps {
   faces?: readonly TargetFace[] | undefined
 }
 
+/** The score of a group: tenths of shots with an `estimated` place are about so. */
+const totalText = (total: Score, d: Display, estimated: number | undefined) =>
+  aboutText(scoreTexts(total, d).counted, total.countsTenths && estimated)
+
 /** At the right of a card: the score of a group large, less so while its cartridge is not confirmed; the size of one without a score. */
-function First({ total, isOpen, size, d }: { total: Score | undefined; isOpen: boolean; size?: string; d: Display }) {
+function First(props: {
+  total: Score | undefined
+  estimated: number | undefined
+  isOpen: boolean
+  size?: string
+  d: Display
+}) {
+  const { total, estimated, isOpen, size, d } = props
   const t = useText()
-  const value = total ? scoreTexts(total, d).counted : size
+  const value = total ? totalText(total, d, estimated) : size
   if (value === undefined) return null
   return (
     <Box flex="none" ta="right">
@@ -63,7 +74,7 @@ function Cards(props: GroupListProps): ReactElement {
     <Box component="section" aria-label={t('session.groups')}>
       <Stack gap="xs" component="ul" p={0} m={0} style={{ listStyle: 'none' }}>
         {session.groups.map((g, i) => {
-          const { shotCount = 0, missCount = 0, extremeSpread, measured, velocity } = stats[i] ?? {}
+          const { shotCount = 0, missCount = 0, extremeSpread, measured, estimated, velocity } = stats[i] ?? {}
           const fired = countedShots({ shotCount, missCount })
           const total = score(g)
           const size = extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length)
@@ -107,7 +118,7 @@ function Cards(props: GroupListProps): ReactElement {
                       {setupText(g)}
                     </Text>
                   </Box>
-                  <First {...{ total, d }} {...(size && { size })} isOpen={props.cartridgeOpen(g)} />
+                  <First {...{ total, estimated, d }} {...(size && { size })} isOpen={props.cartridgeOpen(g)} />
                 </Row>
               </Paper>
             </li>
@@ -123,17 +134,18 @@ const sizeText = (size: Size | undefined, d: Display, estimated?: number) =>
 
 interface ScoreCellProps {
   total: Score | undefined
+  estimated: number | undefined
   isOpen: boolean
   waits: boolean
   d: Display
 }
 
 /** The score of a group in the table, bold once its cartridge is confirmed, or that it is still open. */
-function ScoreCell({ total, isOpen, waits, d }: ScoreCellProps) {
+function ScoreCell({ total, estimated, isOpen, waits, d }: ScoreCellProps) {
   const t = useText()
   return (
     <Table.Td style={whole} fw={total && !isOpen ? 700 : undefined}>
-      {(total && scoreTexts(total, d).counted) ?? (waits ? t('score.open') : '–')}
+      {(total && totalText(total, d, estimated)) ?? (waits ? t('score.open') : '–')}
     </Table.Td>
   )
 }
@@ -183,7 +195,14 @@ function Strings(props: GroupListProps): ReactElement {
                   </Text>
                 </Table.Th>
                 <Table.Td style={whole}>{st ? countedShots(st) : 0}</Table.Td>
-                {hasScore && <ScoreCell {...{ total, d }} isOpen={props.cartridgeOpen(g)} waits={waits(g)} />}
+                {hasScore && (
+                  <ScoreCell
+                    {...{ total, d }}
+                    estimated={st?.estimated}
+                    isOpen={props.cartridgeOpen(g)}
+                    waits={waits(g)}
+                  />
+                )}
                 <Table.Td style={whole}>{sizeText(st?.extremeSpread, sizes)}</Table.Td>
                 <Table.Td style={whole}>{sizeText(st?.meanRadius, sizes, st?.estimated)}</Table.Td>
                 <Table.Td style={whole}>{st?.velocity ? shown('velocity', d, st.velocity.mean) : '–'}</Table.Td>

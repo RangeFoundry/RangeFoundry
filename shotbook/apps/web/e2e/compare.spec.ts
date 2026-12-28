@@ -247,6 +247,21 @@ test('the first screen offers pairs, and one tap compares them', async ({ page }
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
 })
 
+test('pairs are offered without the disciplines too, but not while they load', async ({ page }, info) => {
+  const settled = Promise.withResolvers<undefined>()
+  await page.route('**/assets/disciplines-*.js', async (route) => {
+    await settled.promise
+    await route.abort()
+  })
+  await page.route('**/assets/cartridges-*.js', (route) => route.abort())
+  await openLarge(page, info)
+  const pairs = page.getByRole('region', { name: 'Compare right away' }).getByRole('button')
+  await expect(page.getByText(/The catalogue could not be loaded/)).toBeVisible()
+  await expect(pairs).toHaveCount(0)
+  settled.resolve(undefined)
+  await expect(pairs).toHaveCount(3)
+})
+
 test('at 320 px a long name leaves the date of a pair in view', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the width is set here')
   const group = {

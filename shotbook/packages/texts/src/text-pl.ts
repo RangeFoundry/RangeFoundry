@@ -198,7 +198,8 @@ export const pl: Texts = {
   'results.none': 'Nie ma jeszcze wyników. Trening pojawi się tutaj, gdy ma konkurencję i strzały z punktami.',
   'results.byDiscipline': 'Według konkurencji',
   'results.sessions': { one: '{n} trening', few: '{n} treningi', many: '{n} treningów', other: '{n} treningu' },
-  'results.last': 'Ostatni',
+  'results.last': 'Ostatnio {date}',
+  'results.bestScore': 'Najlepszy: {score}',
   'results.best': 'Najlepszy pełny',
   'results.totals': 'Treningi i strzały',
   'results.span': 'Okres',
@@ -238,6 +239,7 @@ export const pl: Texts = {
   'results.averageLine': 'średnia: {mean}',
   'results.own': 'Własne zapisy strzelca. To nie jest zaświadczenie.',
   'results.empty': 'W tej konkurencji nie ma jeszcze wyników.',
+  'results.toSessions': 'Przejdź do treningów',
   'results.over': 'Wyniki w czasie',
   'sessions.searchNotLoaded': 'Nie udało się wczytać wyszukiwania. Sprawdź połączenie i wczytaj aplikację ponownie.',
   'sessions.actionsNotLoaded':
@@ -986,6 +988,13 @@ export const pl: Texts = {
   'cartridge.shoulderRadius': 'Promień przy ramieniu',
   'cartridge.neckRadius': 'Promień przy szyjce',
   'cartridge.allowed': 'Dozwolone w przepisach',
+  'cartridge.allowedIn': {
+    one: 'Dozwolone w {n} konkurencji.',
+    few: 'Dozwolone w {n} konkurencjach.',
+    many: 'Dozwolone w {n} konkurencjach.',
+    other: 'Dozwolone w {n} konkurencji.',
+  },
+  'cartridge.disciplinesShot': 'Konkurencje z twoich treningów',
   'cartridge.check': 'Najpierw sprawdź w przepisach',
   'cartridge.checkInfo':
     'Kaliber pasuje, ale przepisy wymagają czegoś więcej albo limitu nie sprawdzono jeszcze w przepisach związku.',

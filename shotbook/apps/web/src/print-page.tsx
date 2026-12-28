@@ -53,27 +53,27 @@ function CatalogueMissing(): ReactElement | null {
   return <Text fw={700}>{t(failed ? 'catalogue.notLoaded' : 'print.loading')}</Text>
 }
 
-/** A page of its own in place of the screen. */
-export const PrintPage = ({ foot, children }: { foot: string; children: ReactNode }): ReactElement =>
+/** A page of its own in place of the screen; `whole` when all it shows is loaded, whatever else of the catalogue is not. */
+export const PrintPage = (props: { foot: string; whole?: boolean; children: ReactNode }): ReactElement =>
   createPortal(
     <div className="print-sheet">
       {/* here, so that it is for this page alone */}
       <style>{printCss}</style>
-      <CatalogueMissing />
-      {children}
-      <PrintFoot foot={foot} />
+      {!props.whole && <CatalogueMissing />}
+      {props.children}
+      <PrintFoot foot={props.foot} />
     </div>,
     document.body,
   )
 
-/** The button that opens the print window, where there is one. */
+/** The button that opens the print window, where there is one; beside a title on a phone its sign alone. */
 export function PrintNow({ disabled = false }: { disabled?: boolean }): ReactElement | null {
   const t = useText()
   if (!canPrint()) return null
   return (
     <Button
       variant="default"
-      className="on-screen"
+      className="on-screen print-now"
       leftSection={printIcon}
       disabled={disabled}
       onClick={() => void printPage()}

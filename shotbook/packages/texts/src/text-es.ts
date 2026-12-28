@@ -192,7 +192,8 @@ export const es: Texts = {
     'Aún no hay resultados. Una sesión aparece aquí cuando tiene una disciplina y disparos con puntuación.',
   'results.byDiscipline': 'Por disciplina',
   'results.sessions': { one: '{n} sesión', other: '{n} sesiones' },
-  'results.last': 'Último',
+  'results.last': 'Último: {date}',
+  'results.bestScore': 'Mejor: {score}',
   'results.best': 'Mejor completo',
   'results.totals': 'Sesiones y disparos',
   'results.span': 'Periodo',
@@ -231,6 +232,7 @@ export const es: Texts = {
   'results.averageLine': 'media: {mean}',
   'results.own': 'Anotaciones propias del tirador. No es un certificado.',
   'results.empty': 'Aún no hay resultados en esta disciplina.',
+  'results.toSessions': 'Ir a las sesiones',
   'results.over': 'Resultados a lo largo del tiempo',
   'sessions.searchNotLoaded': 'No se ha podido cargar la búsqueda. Comprueba la conexión y recarga la app.',
   'sessions.actionsNotLoaded':
@@ -928,6 +930,8 @@ export const es: Texts = {
   'cartridge.shoulderRadius': 'Radio en el hombro',
   'cartridge.neckRadius': 'Radio en el cuello',
   'cartridge.allowed': 'Permitido por el reglamento',
+  'cartridge.allowedIn': { one: 'Permitido en {n} disciplina.', other: 'Permitido en {n} disciplinas.' },
+  'cartridge.disciplinesShot': 'Disciplinas de tus sesiones',
   'cartridge.check': 'Comprobar antes en el reglamento',
   'cartridge.checkInfo':
     'El calibre encaja, pero el reglamento pide más, o el límite aún no se ha leído en el reglamento de la federación.',

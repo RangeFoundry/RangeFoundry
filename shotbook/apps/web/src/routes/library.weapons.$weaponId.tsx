@@ -1,7 +1,7 @@
 import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
-import { Facts, useText } from '@rangefoundry/range-ui'
-import { newestFirst, ownWeapons } from '@rangefoundry/session-model'
+import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
+import { newestFirst, type OwnWeapon, ownWeapons } from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useBook } from '../book.tsx'
@@ -21,39 +21,48 @@ function WeaponScreen(): ReactElement {
   const { file, ready } = useBook()
   const { display } = useSettings()
   const cartridges = useCartridges()
+  const factsOf = (weapon: OwnWeapon, link: RecordLink) => {
+    const { cartridgeId, notes } = weapon
+    const cartridge = cartridgeId === undefined ? undefined : findById(cartridges ?? [], cartridgeId)
+    return (
+      <Facts
+        label={weapon.name}
+        facts={[
+          [t('setup.cartridge'), cartridge ? link('cartridges', cartridge) : cartridgeId],
+          [t('weapon.click'), weapon.click && clickText(weapon.click, display)],
+          [
+            t('weapon.notes'),
+            notes && <span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{notes}</span>,
+          ],
+          [t('stat.shots'), formatNumber(shotsWith(file.sessions, weapon.id), 0, display.language)],
+        ]}
+      />
+    )
+  }
   return (
     <RecordPage
       kind="weapons"
       loaded={ready}
       record={ownWeapons(file).find((w) => w.id === weaponId)}
       unknown={t('weapon.unknown')}
+      print={(weapon) => ({
+        weapon,
+        // on paper a name leads nowhere
+        facts: factsOf(weapon, (_, { name }) => name),
+        whole: weapon.cartridgeId === undefined || cartridges !== undefined,
+      })}
     >
-      {(weapon) => {
-        const { cartridgeId, notes } = weapon
-        const cartridge = cartridgeId === undefined ? undefined : findById(cartridges ?? [], cartridgeId)
-        return (
-          <>
-            <Facts
-              label={weapon.name}
-              facts={[
-                [t('setup.cartridge'), cartridge ? recordLink('cartridges', cartridge) : cartridgeId],
-                [t('weapon.click'), weapon.click && clickText(weapon.click, display)],
-                [
-                  t('weapon.notes'),
-                  notes && <span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{notes}</span>,
-                ],
-                [t('stat.shots'), formatNumber(shotsWith(file.sessions, weapon.id), 0, display.language)],
-              ]}
-            />
-            <OwnWeaponActions weapon={weapon} />
-            <SessionRows
-              sessions={newestFirst(file).filter((s) => s.groups.some((g) => g.weaponId === weapon.id))}
-              none={t('weapon.noSessions')}
-              shots={(s) => shotsWith([s], weapon.id)}
-            />
-          </>
-        )
-      }}
+      {(weapon) => (
+        <>
+          {factsOf(weapon, recordLink)}
+          <OwnWeaponActions weapon={weapon} />
+          <SessionRows
+            sessions={newestFirst(file).filter((s) => s.groups.some((g) => g.weaponId === weapon.id))}
+            none={t('weapon.noSessions')}
+            shots={(s) => shotsWith([s], weapon.id)}
+          />
+        </>
+      )}
     </RecordPage>
   )
 }

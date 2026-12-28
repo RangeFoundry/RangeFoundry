@@ -240,6 +240,57 @@ a.words-wrap {
   opacity: 1;
 }
 
+/* in the row of a title Print is a sign alone, with its name for a screen reader: a long title keeps the width */
+@media (max-width: 47.99em) {
+  .mantine-Group-root:has(> h1):has(.print-now) {
+    flex-wrap: nowrap;
+  }
+
+  :has(> h1) .print-now {
+    flex: none;
+    width: 44px;
+    padding: 0;
+
+    & .mantine-Button-section {
+      margin: 0;
+    }
+
+    & .mantine-Button-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+}
+
+.results-table {
+  container-type: inline-size;
+}
+
+/* no room beside the name: the values stand under it, and their heads too */
+@container (max-width: 20rem) {
+  .results-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .results-table :is(th, td) {
+    /* over the style of the cell */
+    padding-left: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+  }
+
+  .results-table :is(th, td):is(:first-child, :nth-child(2):last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .results-table :is(th, td):first-child {
+    padding-bottom: 0;
+  }
+}
+
 /* a link on a line of its own, for a finger */
 .link-line > :is(a, button) {
   display: inline-flex;

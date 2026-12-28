@@ -12,6 +12,7 @@ import {
   shown,
   soFar,
   stateText,
+  unbroken,
   useText,
 } from '@rangefoundry/range-ui'
 import { type Session, shotsFired, shownName, today, weaponOf } from '@rangefoundry/session-model'
@@ -33,7 +34,7 @@ import { ProgressChart } from './ProgressChart.tsx'
 import { PrintButton } from './print.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
-import { AnchorLink, PageHead } from './ui.tsx'
+import { AnchorLink, ButtonLink, PageHead } from './ui.tsx'
 
 addEnglish(enProgress)
 addEnglish(enWeapon)
@@ -76,7 +77,7 @@ function Section(props: {
 }): ReactElement {
   const { title, note, heads = [], children } = props
   return (
-    <section>
+    <section className="results-table">
       <Title order={2} size="h4">
         {title}
       </Title>
@@ -109,34 +110,41 @@ function ByDiscipline(results: Results): ReactElement {
   const t = useText()
   const { display } = useSettings()
   return (
-    <Section title={t('results.byDiscipline')} heads={[t('setup.discipline'), t('results.last')]}>
+    <Section title={t('results.byDiscipline')} heads={[t('setup.discipline'), t('stat.score')]}>
       {[...results.by].map(([key, its]) => {
         const [last] = its
         const { best } = progressOf(its)
         const state = last?.state === 'complete' ? undefined : last?.state
+        const [lastText, bestText] = [last, best].map((r) => r && outOf(r, display, t))
+        const isBest = last?.state === 'complete' && lastText === bestText
         // a discipline without a number of shots has no state, but may wait for targets
         const note = (last && soFar(last, t)) ?? (state && t(`results.${state}`))
         return (
           <Table.Tr key={key}>
             <Table.Td className="link-line">
               <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: key }}>
-                {nameOf(key, results)}
+                {unbroken(nameOf(key, results))}
               </AnchorLink>
               <Text size="sm" c="dimmed">
                 {t('results.sessions', { n: its.length })}
               </Text>
             </Table.Td>
             <Table.Td pl="sm" {...numbers}>
-              {last && outOf(last, display, t)}
+              {lastText}
               {note && (
                 <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
                   {note}
                 </Text>
               )}
+              {last && (
+                <Text size="sm" c="dimmed">
+                  {t('results.last', { date: dayText(last.session.date, display.language) })}
+                </Text>
+              )}
               {/* no column of its own: a narrow phone has no room for a third */}
-              {best && (
+              {bestText && !isBest && (
                 <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
-                  {t('results.best')}: <span style={{ whiteSpace: 'nowrap' }}>{outOf(best, display, t)}</span>
+                  {t('results.bestScore', { score: bestText.replaceAll(' ', '\u00a0') })}
                 </Text>
               )}
             </Table.Td>
@@ -522,7 +530,10 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
         }
       />
       {own.length === 0 ? (
-        <Text>{t('results.empty')}</Text>
+        <Stack align="flex-start">
+          <Text>{t('results.empty')}</Text>
+          <ButtonLink to="/sessions">{t('results.toSessions')}</ButtonLink>
+        </Stack>
       ) : (
         <Stack gap="md">
           {weapon.select}

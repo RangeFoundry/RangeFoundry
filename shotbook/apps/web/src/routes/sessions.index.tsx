@@ -147,11 +147,15 @@ function ResultsCard(): ReactElement {
   )
 }
 
+/** Under the title, when the actions did not load. */
+function ActionsFailed({ parts }: { parts: ListActions }): ReactElement | false {
+  const t = useText()
+  return parts === 'failed' && <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>
+}
+
 /** Over the sessions: the offer to install, and the reminder to save a file. */
 function ListCards({ parts }: { parts: ListActions }): ReactElement | null {
-  const t = useText()
-  if (parts === 'failed') return <NotLoaded sayKept>{t('sessions.actionsNotLoaded')}</NotLoaded>
-  return parts ? (
+  return parts && parts !== 'failed' ? (
     <>
       <parts.InstallCard />
       <parts.SaveReminder />
@@ -175,7 +179,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     <>
       <PrintButton of={{ sessions: found, query: counted ? query : '' }} />
       <ListCards parts={parts} />
-      {isLong && <ResultsCard />}
+      {sessions.some((s) => s.groups.some((g) => g.disciplineId)) && <ResultsCard />}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
         <>
@@ -196,8 +200,6 @@ function List({ parts }: { parts: ListActions }): ReactElement {
         </>
       )}
       <Cards sessions={sessions} found={found} months={isLong} parts={parts} />
-      {/* under a short list, so that its first session stays near the top */}
-      {!isLong && sessions.length > 1 && <ResultsCard />}
     </>
   )
 }
@@ -407,6 +409,7 @@ function Sessions(): ReactElement {
           )
         }
       />
+      {!isEmpty && <ActionsFailed parts={parts} />}
       <Suspense fallback={null}>
         <PhotoDrop many onPhotos={startPhoto} />
       </Suspense>

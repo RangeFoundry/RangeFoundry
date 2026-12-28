@@ -32,10 +32,10 @@ async function open(page: Page, sessions: readonly object[]): Promise<void> {
 
 const row = (page: Page) => page.getByRole('main').getByRole('link', { name: /^Results/ })
 
-test('one session has no results over time in the list, but a link to them on its target', async ({ page }) => {
+test('one session has its results over time in the list, and a link to them on its target', async ({ page }) => {
   const one = session(1, 0)
   await open(page, [{ ...one, groups: one.groups.slice(0, 1) }])
-  await expect(row(page)).toHaveCount(0)
+  await expect(row(page)).toBeVisible()
   // a session with one group opens on that
   await page.getByRole('main').getByRole('listitem').getByRole('link').first().click()
   await page.getByRole('button', { name: 'Show on the target' }).click()
