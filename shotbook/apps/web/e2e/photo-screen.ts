@@ -71,6 +71,8 @@ export const setupFace = (page: Page): Locator =>
 /** Opens the list of target faces from the setup of the group. */
 export async function openFaces(page: Page): Promise<Locator> {
   await openSetup(page)
+  // the sheet may have the button where the row was tapped
+  await readQuestion(page)
   await page
     .getByRole('group', { name: 'Setup' })
     .getByRole('button', { name: /^Target face/ })

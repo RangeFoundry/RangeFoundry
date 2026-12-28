@@ -1886,7 +1886,8 @@ g:focus:not(:focus-visible) {
 
 .photo-check-panel .mantine-Button-label {
   white-space: normal;
-  line-height: 1.2;
+  /* the tails of a g are not cut off */
+  line-height: 1.25;
 }
 
 /* one line of text, with the room of a finger, up to its neighbours but not over them */

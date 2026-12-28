@@ -361,7 +361,11 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
   const none = foundNone(p)
   return (
     <Text role="status" size="sm" flex="1 1 7rem">
-      {none && <b>{t('photo.noHoles')}</b>}{' '}
+      {none && (
+        <>
+          <b>{t('photo.noHoles')}</b>{' '}
+        </>
+      )}
       {(marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
       {missing > 0 && !none && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
       {estimated > 0 && t('stat.estimated', { n: estimated })} {asksShots(p) && t('photo.moreShots')}
