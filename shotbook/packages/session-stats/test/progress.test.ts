@@ -25,7 +25,7 @@ const on = (faceId: string | undefined, count: number, right: number, discipline
 })
 const fileOf = (...sessions: [date: string, ...groups: Group[]][]): ShotbookFile => ({
   format: 'shotbook',
-  version: 7,
+  version: 8,
   sessions: sessions.map(([date, ...groups]) => ({ id: date, date, groups })),
 })
 const progressIn = (id: string, ...groups: Group[]) =>

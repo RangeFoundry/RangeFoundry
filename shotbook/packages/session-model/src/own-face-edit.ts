@@ -1,5 +1,5 @@
 /** Adding, editing, deleting and joining the target faces the user entered. */
-import type { Group, OwnDiscipline, OwnFace, OwnWeapon, ShotbookFile } from './model.ts'
+import type { Group, OwnAmmunition, OwnDiscipline, OwnFace, OwnWeapon, ShotbookFile } from './model.ts'
 
 /** What a face scores and is drawn by: all but its id, its name and whether it is offered. */
 export type FaceSizes = Omit<OwnFace, 'id' | 'name' | 'retired'>
@@ -32,8 +32,8 @@ export const withoutOwnFace = (file: ShotbookFile, id: string): ShotbookFile => 
   faces: retired(file.faces ?? [], id),
 })
 
-/** `here`, faces, weapons or disciplines of the user's own, with those of `theirs` it does not have, and with each retired that is so in `theirs`; undefined when that changes nothing. */
-export function joinedOwn<T extends OwnFace | OwnWeapon | OwnDiscipline>(
+/** `here`, faces, weapons, ammunition or disciplines of the user's own, with those of `theirs` it does not have, and with each retired that is so in `theirs`; undefined when that changes nothing. */
+export function joinedOwn<T extends OwnFace | OwnWeapon | OwnAmmunition | OwnDiscipline>(
   here: readonly T[] = [],
   theirs: readonly T[] = [],
 ): T[] | undefined {

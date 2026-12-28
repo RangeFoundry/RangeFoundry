@@ -25,6 +25,7 @@ export interface ShotWith {
   distance?: number | undefined
   disciplineId?: string | undefined
   weaponId?: string | undefined
+  ammunitionId?: string | undefined
 }
 
 /** What a shot scored: whole rings, tenths where the face can do them, and whether it is an inner ten. */
@@ -55,6 +56,7 @@ export interface ShotsCsvOptions {
   disciplines: readonly Named[]
   /** The user's own. */
   weapons: readonly Named[]
+  ammunition: readonly Named[]
 }
 
 /** The name of the record `id`, or the id where the catalogue has none. */
@@ -65,9 +67,10 @@ const nameOf = (records: readonly Named[], id: string | undefined) =>
 interface Extra {
   hasStep: boolean
   hasWeapon: boolean
+  hasAmmunition: boolean
 }
 
-const headerOf = ({ range, length, velocity }: UnitSystem, { hasStep, hasWeapon }: Extra): string[] => [
+const headerOf = ({ range, length, velocity }: UnitSystem, { hasStep, hasWeapon, hasAmmunition }: Extra): string[] => [
   'session',
   'date',
   'place',
@@ -95,14 +98,16 @@ const headerOf = ({ range, length, velocity }: UnitSystem, { hasStep, hasWeapon 
   'rings',
   'rings in tenths',
   'inner ten',
+  ...(hasAmmunition ? ['ammunition'] : []),
 ]
 
 /** The rows of `group`: its shots, those that missed the paper, then its velocities. */
-function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, options: ShotsCsvOptions): string[][] {
-  const { units, language, setupOf, placeOf, scoresOf, cartridges, faces, disciplines, weapons } = options
+function rowsOf(session: Session, group: Group, extra: Extra, options: ShotsCsvOptions): string[][] {
+  const { hasStep, hasWeapon, hasAmmunition } = extra
+  const { units, language, setupOf, placeOf, scoresOf, cartridges, faces, disciplines, weapons, ammunition } = options
   const number = (value: number | undefined) => csvNumber(value, language)
   const inUnit = (q: Quantity, si: number | undefined) => number(si === undefined ? si : units[q].fromSi(si))
-  const { cartridgeId, faceId, distance, disciplineId, weaponId } = setupOf(session, group)
+  const { cartridgeId, faceId, distance, disciplineId, weaponId, ammunitionId } = setupOf(session, group)
   const scores = scoresOf(session, group)
   const weapon = hasWeapon ? [nameOf(weapons, weaponId)] : []
   const row = (kind: 'shot' | 'miss' | 'velocity', entry: Partial<Shot & Reading>, i: number, last: string[]) => [
@@ -124,6 +129,7 @@ function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, o
     nameOf(cartridges, cartridgeId),
     nameOf(faces, faceId),
     ...last,
+    ...(hasAmmunition ? [nameOf(ammunition, ammunitionId)] : []),
   ]
   const shots = group.shots.map((shot, i) => {
     const at = placeOf(group, shot)
@@ -150,13 +156,14 @@ function rowsOf(session: Session, group: Group, { hasStep, hasWeapon }: Extra, o
  * velocity belongs to which hole; each unit is named in its column header; lines end in CRLF (RFC 4180), and a
  * byte-order mark at the start tells a spreadsheet that the text is UTF-8. A spreadsheet set to a country with a decimal
  * comma parts cells at semicolons, so the separator goes with the decimal mark. The columns of the step are there only
- * when a group of an older file has one, that of the weapon only when a group has one.
+ * when a group of an older file has one, those of the weapon and the ammunition only when a group has one.
  */
 export function shotsCsv(sessions: readonly Session[], options: ShotsCsvOptions): string {
   const separator = decimalMark(options.language) === ',' ? ';' : ','
   const hasStep = sessions.some((s) => s.groups.some((g) => g.step))
-  const hasWeapon = sessions.some((s) => s.groups.some((g) => options.setupOf(s, g).weaponId !== undefined))
-  const extra = { hasStep, hasWeapon }
+  const has = (key: 'weaponId' | 'ammunitionId') =>
+    sessions.some((s) => s.groups.some((g) => options.setupOf(s, g)[key] !== undefined))
+  const extra = { hasStep, hasWeapon: has('weaponId'), hasAmmunition: has('ammunitionId') }
   const rows = sessions.flatMap((s) => s.groups.flatMap((g) => rowsOf(s, g, extra, options)))
   return `\uFEFF${[headerOf(options.units, extra), ...rows].map((row) => `${row.join(separator)}\r\n`).join('')}`
 }

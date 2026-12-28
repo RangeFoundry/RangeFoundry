@@ -59,7 +59,7 @@ A session is one value, its points per shot, as the shots of one day share the f
 
 ## How the hits are judged
 
-The centre of a session is one value, for the same reason. `hitPosition` tells the centre of all shots from the middle only on an axis where the sessions agree on it. From 10 sessions on, the newer half is set against the older one with the same t test, each axis below a chance of 0.005: of simulated shooters whose centre never moves, 9 of 100 were told that it did at least once in 30 sessions, and 18 of 100 in 100. That is for one target and one period; who looks at more sees it more often. With several weapons or cartridges among the sessions it says nothing of a move. Without a discipline, groups on plain paper or with an aim beside the middle lie around their point of aim. The trail has a centre for each session, and with more than 13 of them one for each month, quarter or year.
+The centre of a session is one value, for the same reason. `hitPosition` tells the centre of all shots from the middle only on an axis where the sessions agree on it. From 10 sessions on, the newer half is set against the older one with the same t test, each axis below a chance of 0.005: of simulated shooters whose centre never moves, 9 of 100 were told that it did at least once in 30 sessions, and 18 of 100 in 100. That is for one target and one period; who looks at more sees it more often. With several weapons, ammunition or cartridges among the sessions it says nothing of a move. Without a discipline, groups on plain paper or with an aim beside the middle lie around their point of aim. The trail has a centre for each session, and with more than 13 of them one for each month, quarter or year.
 
 It does not format or word anything.
 

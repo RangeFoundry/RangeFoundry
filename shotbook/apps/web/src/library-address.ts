@@ -1,10 +1,17 @@
 /** What a list of the Library shows, as its address keeps it: a filter's chosen values in one parameter, separated by commas. */
 import type { ListState, RecordKind } from '@rangefoundry/range-ui'
 
-/** The records of the catalogue, and the user's own weapons, which it has none of. */
-export type LibraryKind = RecordKind | 'weapons'
+/** The records of the catalogue, and the user's own weapons and ammunition, which it has none of. */
+export type LibraryKind = RecordKind | 'weapons' | 'ammunition'
 
-export const kinds: readonly LibraryKind[] = ['cartridges', 'faces', 'weapons', 'disciplines', 'federations']
+export const kinds: readonly LibraryKind[] = [
+  'cartridges',
+  'faces',
+  'weapons',
+  'ammunition',
+  'disciplines',
+  'federations',
+]
 
 /** The address parameters: `kind`, `q`, `sort`, `page` and one for each filter in use. */
 export type LibraryAddress = Record<string, string | number>

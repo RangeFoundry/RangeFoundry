@@ -1,6 +1,10 @@
 import {
   emptyShotbookFile,
+  groupSchema,
+  newGroup,
+  type OwnAmmunition,
   type OwnFace,
+  ownAmmunitionSchema,
   ownFaceSchema,
   ownWeaponSchema,
   type Session,
@@ -8,6 +12,7 @@ import {
 } from '@rangefoundry/session-model'
 import { describe, expect, it } from 'vitest'
 import {
+  hidesLoads,
   oneSession,
   parseShotbook,
   sameSession,
@@ -28,6 +33,28 @@ const sessionOf = (id: string): Session =>
 
 const face = (id: string): OwnFace =>
   ownFaceSchema.parse({ id, name: id, rings: [{ value: 10, diameter: 0.05 }], blackDiameter: 0.05 })
+
+it('passes on ammunition without its load, lot and note, and says so, unless it is told to keep them', () => {
+  const load = { powder: 'P', charge: 0.00274 }
+  const known = ownAmmunitionSchema.parse({ id: 'a', name: 'My load', kind: 'load', bulletWeight: 0.0109 })
+  const bought = ownAmmunitionSchema.parse({ id: 'b', name: 'Match', kind: 'factory', bullet: 'HP' })
+  const ammunition: OwnAmmunition[] = []
+  for (const own of [
+    { ...known, bullet: 'HP', load, lot: '7', notes: 'Mine' },
+    { ...bought, lot: '8' },
+  ])
+    ammunition.push(ownAmmunitionSchema.parse(own))
+  const group = { ...newGroup('g', 'G'), ammunitionId: 'a' }
+  const changed = groupSchema.parse({ ...group, loadChange: { charge: 0.00275 } })
+  const session = { ...sessionOf('s'), ammunitionId: 'b', groups: [changed] }
+  expect(hidesLoads(session, { ammunition })).toBe(true)
+  const passed = oneSession(session, { ammunition })
+  expect(passed.ammunition).toEqual([known, bought])
+  expect(passed.sessions[0]?.groups).toEqual([group])
+  const whole = oneSession(session, { ammunition }, true)
+  expect(whole).toMatchObject({ ammunition, sessions: [session] })
+  expect(hidesLoads({ ...session, groups: [group] }, { ammunition: [known, bought] })).toBe(false)
+})
 
 it('the file of one session takes along the weapon it was shot with, without the note on it', () => {
   const weapon = ownWeaponSchema.parse({ id: 'w', name: 'Club rifle', cartridgeId: '308-win', click: 0.0001 })

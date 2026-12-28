@@ -33,11 +33,11 @@ export class UntrainedScaleError extends RangeError {
   override name = 'UntrainedScaleError'
 }
 
-// at 0.7 of its trained size the shipped model keeps an F1 score of 0.67 on the validation photos, about twice the classical detector's; on drawn discs it finds none there
+// below this share of the size it works at, the model finds hardly any holes
 const MIN_HOLE = 0.7
-/** Peaks from this share of the manifest's threshold up are given as `weak`: on labelled photos about 6 in 10 of those used are holes the model missed. */
+/** Peaks from this share of the manifest's threshold up are given as `weak`: about 6 in 10 of those used are holes the model missed. */
 const WEAK = 2 / 3
-/** The shipped model's peaks lie this many cells up and to the left of the holes' centres: about the same on drawn holes and on labelled photos, at every hole size. */
+/** The shipped model's peaks lie this many cells up and to the left of the holes' centres: about the same at every hole size. */
 const LEAN = 0.16
 // the classical detector's margin around the region, in expected hole diameters
 const MARGIN = 3

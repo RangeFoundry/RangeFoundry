@@ -6,8 +6,8 @@ import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useEffect, useState } from 'react'
 import type { PhotoState } from './use-photo.ts'
 
-/** The size of the hole model and its engine, MB. */
-export const modelMb = (t: Translate): string => formatNumber(0.8, 1, t.language)
+/** The size of both hole models and their engine, MB. */
+export const modelMb = (t: Translate): string => formatNumber(1.6, 1, t.language)
 
 /** How far the download of the hole model is, from the MB so far. */
 export const downloadText = (t: Translate, mb: number): string =>

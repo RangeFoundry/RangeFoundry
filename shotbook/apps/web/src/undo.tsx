@@ -5,7 +5,9 @@ import { sameSession } from '@rangefoundry/session-file'
 import {
   changeOf,
   type GroupChange,
+  idsUsed,
   noHistory,
+  type OwnAmmunition,
   type OwnWeapon,
   recorded,
   redone,
@@ -14,9 +16,10 @@ import {
   type StepHistory,
   type Stepped,
   undone,
-  weaponsUsed,
   withNextSetup,
+  withOwnAmmunition,
   withOwnWeapon,
+  withoutOwnAmmunition,
   withoutOwnWeapon,
   withSession,
   withSetup,
@@ -31,8 +34,8 @@ export interface ChangeKind {
   field?: string
   /** Takes back the part of the change that is in no session, as the photo of a group; a second call brings it again. */
   flip?: () => void
-  /** The weapon the user has made for this change: it goes with its Undo, and comes back with Redo. */
-  made?: OwnWeapon | undefined
+  /** The weapon or the ammunition the user has made for this change: it goes with its Undo, and comes back with Redo. */
+  made?: OwnWeapon | OwnAmmunition | undefined
 }
 
 export type Change<T> = (edit: (item: T) => T, kind?: ChangeKind) => void
@@ -51,7 +54,7 @@ interface Step {
   session: Session
   groupId: string
   flip?: (() => void) | undefined
-  made?: OwnWeapon | undefined
+  made?: ChangeKind['made']
   /** When the change was made, ms. */
   at: number
 }
@@ -71,13 +74,19 @@ function note(after: Session, step: Step, run?: string): void {
   histories.set(after, history)
 }
 
-/** `file` with the session of `step` in place of `id`. A weapon made for that step goes once it is undone, unless something else uses it or the user has changed it since, and is there again once it is redone. */
+/** `file` with the session of `step` in place of `id`. A weapon or ammunition made for that step goes once it is undone, unless something else uses it or the user has changed it since, and is there again once it is redone. */
 function withStep(file: ShotbookFile, id: string, { session, made }: Step, way: 'undo' | 'redo'): ShotbookFile {
   const next = withSession(file, id, () => session)
-  const now = made && next.weapons?.find((w) => w.id === made.id)
+  if (!made) return next
+  const isAmmunition = 'kind' in made
+  const now = (isAmmunition ? next.ammunition : next.weapons)?.find((o) => o.id === made.id)
   if (!now) return next
-  if (way === 'redo') return now.retired ? withOwnWeapon(next, made) : next
-  return now === made && !weaponsUsed(next).has(made.id) ? withoutOwnWeapon(next, made.id) : next
+  if (way === 'redo') {
+    if (!now.retired) return next
+    return isAmmunition ? withOwnAmmunition(next, made) : withOwnWeapon(next, made)
+  }
+  if (now !== made || idsUsed(next, isAmmunition ? 'ammunitionId' : 'weaponId').has(made.id)) return next
+  return isAmmunition ? withoutOwnAmmunition(next, made.id) : withoutOwnWeapon(next, made.id)
 }
 
 /** The step of group `groupId`, if that is where it was made. */
@@ -93,6 +102,8 @@ const changeTexts = {
   velocities: 'velocities.title',
   cartridgeId: 'setup.cartridge',
   weaponId: 'setup.weapon',
+  ammunitionId: 'setup.ammunition',
+  loadChange: 'ammunition.inGroup',
   faceId: 'setup.face',
   suggestedFaceId: 'setup.face',
   distance: 'setup.distance',

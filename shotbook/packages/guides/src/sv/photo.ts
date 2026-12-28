@@ -47,6 +47,6 @@ export const photo: Guide = {
     '**Träffar går i varandra.** De kan dela på en markering eller inte ha någon. Välj antalet skott under fotot. Tryck sedan där de andra är. Finns det redan en markering där, tryck på {photo.markAgain}. Många skott i ett enda uppslitet hål kan Shotbook inte skilja åt: ta foton mellan serierna eller använd en ny tavla.',
     '**Två skott gick genom samma hål.** Tryck på hålets markering och sedan på {photo.markAgain}.',
     '**Shotbook valde fel tavla.** Vissa har samma ringar i en annan storlek. Tryck på {setup.face} och sedan på den du sköt på. Om skotten redan är sparade frågar Shotbook om de ska mätas igen på fotot.',
-    '**Det första fotot tar lite längre tid.** Träffsökningen laddas en gång, ungefär 0,8 MB: av sig själv strax efter att Shotbook har öppnats, eller med ditt första foto. Sedan fungerar foton även utan anslutning.',
+    '**Det första fotot tar lite längre tid.** Träffsökningen laddas en gång, ungefär 1,6 MB: av sig själv strax efter att Shotbook har öppnats, eller med ditt första foto. Sedan fungerar foton även utan anslutning.',
   ],
 }

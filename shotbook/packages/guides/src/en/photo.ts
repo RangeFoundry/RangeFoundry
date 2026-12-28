@@ -47,6 +47,6 @@ export const photo: Guide = {
     '**Holes touch each other.** They can share a mark or have none. Choose the number of shots below the photo. Then tap where the others are. If a mark is there already, tap {photo.markAgain}. Shotbook cannot tell many shots in one torn hole apart: take a photo between the series, or use a new target.',
     '**Two shots went through one hole.** Tap the mark of that hole, then {photo.markAgain}.',
     '**Shotbook chose the wrong target face.** Some have the same rings in another size. Tap {setup.face}, then the one you shot. If the shots are saved already, Shotbook asks whether to measure them again on their photo.',
-    '**The first photo takes a little longer.** The hole search loads once, about 0.8 MB: by itself soon after Shotbook opens, or with your first photo. After that, photos work offline too.',
+    '**The first photo takes a little longer.** The hole search loads once, about 1.6 MB: by itself soon after Shotbook opens, or with your first photo. After that, photos work offline too.',
   ],
 }

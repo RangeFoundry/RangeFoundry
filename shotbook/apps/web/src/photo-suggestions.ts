@@ -1,10 +1,13 @@
-/** What a photo suggests for its group, and what it leaves open once its shots are saved: what the photo shows, and the cartridge, the weapon and the distance the session says for its next target; no other value of the session or of an earlier one, as that says nothing about this target. */
+/** What a photo suggests for its group, and what it leaves open once its shots are saved: what the photo shows, and the cartridge, the weapon, the ammunition and the distance the session says for its next target; no other value of the session or of an earlier one, as that says nothing about this target. */
 import { type FitCatalog, findById } from '@rangefoundry/range-catalog'
 import {
   facesFor,
+  firedIn,
   type Group,
   isFromBefore,
+  type OwnAmmunition,
   offered,
+  ownAmmunition,
   ownWeapons,
   type Session,
   type Setup,
@@ -13,7 +16,6 @@ import {
   setupKeys,
   shotFaceId,
   suggestionsFor,
-  weaponOf,
   withGroupSetup,
   withPhotoFace,
 } from '@rangefoundry/session-model'
@@ -36,23 +38,32 @@ export interface Seen {
   bullet?: number | undefined
 }
 
-/** The catalogue, with the user's own weapons. */
-type Known = FitCatalog & Pick<ShotbookFile, 'weapons'>
+/** The user's own that a group is shot with. */
+type Own = Pick<ShotbookFile, 'weapons' | 'ammunition'>
 
-/** The cartridge the session says for `group`, that of its weapon first. */
-const saidCartridge = (session: Session, group: Group, file: Pick<ShotbookFile, 'weapons'>) =>
-  weaponOf(file, group)?.cartridgeId ?? session.cartridgeId
+/** The catalogue, with the user's own weapons and ammunition. */
+type Known = FitCatalog & Own
+
+/** The cartridge the session says for `group`, that of its ammunition or its weapon first. */
+const saidCartridge = (session: Session, group: Group, file: Own) =>
+  firedIn(file, group)?.cartridgeId ?? session.cartridgeId
+
+/** Whether ammunition may be that of a group with a cartridge: undefined for one that is not known, null for one the photo contradicts. */
+const goesWith = ({ cartridgeId }: OwnAmmunition, fired: string | null | undefined): boolean =>
+  cartridgeId === undefined || fired === undefined || cartridgeId === fired
 
 /** What the session says, but for a cartridge whose bullet makes other holes. */
 function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): Setup {
-  const { distance, weaponId } = session
+  const { distance, weaponId, ammunitionId } = session
   const cartridgeId = saidCartridge(session, group, catalog)
   const bullet = findById(catalog.cartridges, cartridgeId ?? '')?.bulletDiameter?.value
+  const own = ownAmmunition(catalog).find((a) => a.id === ammunitionId)
   const isOther = seen.bullet !== undefined && bullet !== undefined && isAnother(seen.bullet, bullet / 1000)
   return {
     ...(cartridgeId !== undefined && !isOther && { cartridgeId }),
     ...(distance !== undefined && { distance }),
     ...(weaponId !== undefined && ownWeapons(catalog).some((w) => w.id === weaponId) && { weaponId }),
+    ...(own && goesWith(own, isOther ? null : (group.cartridgeId ?? cartridgeId)) && { ammunitionId: own.id }),
   }
 }
 
@@ -70,7 +81,7 @@ function ofFace(faceId: string, set: Setup, all: FitCatalog, others: readonly Gr
   }
 }
 
-/** What to suggest for `group` of `session` with its photo open: the cartridge, the weapon and the distance the session says and the photo does not contradict, the cartridge of a weapon set on the group first, then the face it shows and what goes with that face alone, all of it fitting together; where it shows none, the only face of the discipline set on the group; nothing before the photo is searched. The cartridge is else the user's to say: many make the same hole. */
+/** What to suggest for `group` of `session` with its photo open: the cartridge, the weapon, the ammunition and the distance the session says and the photo does not contradict, the cartridge of ammunition or a weapon set on the group first, then the face it shows and what goes with that face alone, all of it fitting together; where it shows none, the only face of the discipline set on the group; nothing before the photo is searched. The cartridge is else the user's to say: many make the same hole. */
 export function photoSuggestions(group: Group, session: Session, seen: Seen | undefined, catalog: Known): Setup {
   const withSeen = withPhotoFace(group, seen?.faceId)
   // one the user has cleared is offered again only because the photo shows it
@@ -78,7 +89,7 @@ export function photoSuggestions(group: Group, session: Session, seen: Seen | un
   const [first, ...more] = seen && group.disciplineId !== undefined ? facesFor(session, group, catalog.disciplines) : []
   const faceId = kept ?? (more.length === 0 ? first : undefined)
   const face: Setup = faceId === undefined ? {} : { faceId }
-  const isFired = weaponOf(catalog, group)?.cartridgeId !== undefined
+  const isFired = firedIn(catalog, group) !== undefined
   const chosen = (['cartridgeId', 'distance'] as const).filter(
     (key) => (key === 'cartridgeId' && isFired) || !isFromBefore(session, key),
   )
@@ -114,7 +125,7 @@ const ofDiscipline = ({ disciplineId = '' }: Group, { disciplines, faces }: FitC
 
 /** Where each of the `suggested` values of {@link photoSuggestions} comes from. */
 export function photoSources(suggested: Setup, group: Group, session: Session, seen: Seen | undefined): Sources {
-  const of = (key: 'cartridgeId' | 'distance' | 'weaponId') => {
+  const of = (key: 'cartridgeId' | 'distance' | 'weaponId' | 'ammunitionId') => {
     if (suggested[key] !== session[key]) return 'face'
     return isFromBefore(session, key, group) ? 'before' : 'session'
   }
@@ -125,6 +136,7 @@ export function photoSources(suggested: Setup, group: Group, session: Session, s
     distance: of('distance'),
     disciplineId: 'face',
     weaponId: of('weaponId'),
+    ammunitionId: of('ammunitionId'),
   }
 }
 
@@ -133,14 +145,14 @@ const nothing: FitCatalog = { cartridges: [], faces: [], disciplines: [], rules:
 /** {@link photoSuggestions} with the catalogue as far as it is loaded: while a list is missing only the face is suggested. */
 export function usePhotoSuggestions(group: Group, session: Session, seen: Seen | undefined): Suggested {
   const catalog = useFitCatalog()
-  const { weapons } = useBook().file
+  const { weapons = [], ammunition = [] } = useBook().file
   const { id, date } = session
   const said = catalog ? session : { id, date, groups: [] }
-  const suggested = photoSuggestions(group, said, seen, { ...(catalog ?? nothing), ...(weapons && { weapons }) })
-  const fired = weaponOf({ weapons: weapons ?? [] }, group)?.cartridgeId
+  const suggested = photoSuggestions(group, said, seen, { ...(catalog ?? nothing), weapons, ammunition })
+  const fired = firedIn({ weapons, ammunition }, group)
   const from: Sources = {
     ...photoSources(suggested, group, session, seen),
-    ...(fired !== undefined && fired === suggested.cartridgeId && { cartridgeId: 'weapon' }),
+    ...(fired && fired.cartridgeId === suggested.cartridgeId && { cartridgeId: fired.from }),
   }
   const { isStage } = withNextStage({}, session, group, catalog ?? nothing)
   const isOnly =
@@ -172,7 +184,7 @@ function isOffDiscipline(
 
 /** Why saving the shots of `group` leaves a value open: the face is none of the discipline, or the holes contradict the cartridge the session says. */
 export function whyOpen(
-  at: { file: Pick<ShotbookFile, 'weapons'>; session: Session; group: Group },
+  at: { file: Own; session: Session; group: Group },
   seen: Pick<Seen, 'faceId' | 'bullet'>,
   suggested: Setup,
   catalog: FitCatalog,
@@ -182,7 +194,7 @@ export function whyOpen(
   return isSet ? undefined : against(seen.bullet, saidCartridge(at.session, at.group, at.file), catalog)
 }
 
-/** What saving the shots of `group` confirms of what is `suggested`: the face `faceId` its photo shows, the distance, the cartridge unless holes of a `bullet`, m, contradict it, and the weapon only as on the target before with the same face. Nothing where that face {@link isOffDiscipline}. */
+/** What saving the shots of `group` confirms of what is `suggested`: the face `faceId` its photo shows, the distance, the cartridge unless holes of a `bullet`, m, contradict it, and the weapon and the ammunition only as on the target before with the same face. Nothing where that face {@link isOffDiscipline}. */
 export function confirmedWith(
   at: { session: Session; group: Group },
   seen: Pick<Seen, 'faceId' | 'bullet'>,
@@ -197,7 +209,7 @@ export function confirmedWith(
     ...(cartridgeId !== undefined && !against(seen.bullet, cartridgeId, catalog) && { cartridgeId }),
     ...(shown !== undefined && { faceId: shown }),
     ...(distance !== undefined && { distance }),
-    ...sameWeapon(targetBefore(session, group), group.faceId ?? shown, suggested),
+    ...sameOwn(targetBefore(session, group), group.faceId ?? shown, suggested),
   }
 }
 
@@ -208,11 +220,16 @@ export function withConfirmed(group: Group, confirmed: Setup): Group {
   return withGroupSetup(group, values)
 }
 
-/** The weapon suggested, where the target `before` had it and the face `faceId`. */
-const sameWeapon = (before: Group | undefined, faceId: string | undefined, { weaponId }: Setup): Setup =>
-  weaponId !== undefined && before?.weaponId === weaponId && before.faceId === faceId ? { weaponId } : {}
+/** The weapon and the ammunition suggested, where the target `before` had them and the face `faceId`. */
+function sameOwn(before: Group | undefined, faceId: string | undefined, { weaponId, ammunitionId }: Setup): Setup {
+  if (before?.faceId !== faceId) return {}
+  return {
+    ...(weaponId !== undefined && before?.weaponId === weaponId && { weaponId }),
+    ...(ammunitionId !== undefined && before?.ammunitionId === ammunitionId && { ammunitionId }),
+  }
+}
 
-/** `group`, a group of `session` with the shots of its photo, with the values left open that nobody set and the photo did not suggest: an earlier group or an older session may say one later. Of those it `suggested`, one that would now come from an earlier group with another value is left open too. The face is left open only where no discipline is set to suggest it or to ask for it, and the distance not where the discipline has several, `hasStages`: left open there, the target has several too; no weapon is left open where the user has none. */
+/** `group`, a group of `session` with the shots of its photo, with the values left open that nobody set and the photo did not suggest: an earlier group or an older session may say one later. Of those it `suggested`, one that would now come from an earlier group with another value is left open too. The face is left open only where no discipline is set to suggest it or to ask for it, and the distance not where the discipline has several, `hasStages`: left open there, the target has several too; no weapon or ammunition is left open where the user has none. */
 export function withPhotoGaps(
   {
     file,
@@ -234,6 +251,7 @@ export function withPhotoGaps(
       key !== 'faceId' &&
       !(key === 'distance' && hasStages) &&
       !(key === 'weaponId' && ownWeapons(file).length === 0) &&
+      !(key === 'ammunitionId' && ownAmmunition(file).length === 0) &&
       group[key] === undefined &&
       (suggested[key] === undefined || (next[key] !== undefined && next[key] !== suggested[key])),
   )

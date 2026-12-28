@@ -29,7 +29,7 @@ const shot = (id: string, own: Partial<Group>): Group => ({
 const openIn = (groups: Group[], own: Partial<Session> = {}, bullets: Record<string, number> = {}) => {
   const session: Session = { id: 's', date: '2026-12-27', ...own, groups }
   const older: Session = { id: 'o', date: '2026-12-01', groups: [shot('old', { ...all, faceId: precision })] }
-  const file = { format: 'shotbook' as const, version: 7 as const, sessions: [older, session] }
+  const file = { format: 'shotbook' as const, version: 8 as const, sessions: [older, session] }
   const { rows, missing, leftOut } = openValues(file, session, catalog, new Map(Object.entries(bullets)))
   return {
     after: withRowsSet(session, rows).groups,

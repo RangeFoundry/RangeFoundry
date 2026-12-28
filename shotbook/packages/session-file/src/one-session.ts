@@ -2,6 +2,7 @@
 import {
   emptyShotbookFile,
   facesSince,
+  type OwnAmmunition,
   type Session,
   type ShotbookFile,
   sessionName,
@@ -9,11 +10,36 @@ import {
 } from '@rangefoundry/session-model'
 import { isRecord } from './migrate.ts'
 
-/** A file that holds only `session` and those of `faces`, `weapons` and `disciplines`, the user's own, that it uses, with the faces of the disciplines; who opens it is offered each of them, but for a face edited since where a discipline has the new one. The note on a weapon stays with the user. */
+/** `ammunition` as others get it: its name, kind, cartridge, bullet and head size; of an own load not the bullet either, which is a part of that. */
+const withoutLoad = ({ load: _, lot: __, notes: ___, bullet, ...rest }: OwnAmmunition): OwnAmmunition => ({
+  ...rest,
+  ...(bullet !== undefined && rest.kind !== 'load' && { bullet }),
+})
+
+/** `session` as others get it: unless `withLoads`, without what its groups changed of a load. */
+const passedOn = (session: Session, withLoads: boolean): Session =>
+  !withLoads && session.groups.some((g) => g.loadChange !== undefined)
+    ? { ...session, groups: session.groups.map(({ loadChange: _, ...group }) => group) }
+    : session
+
+/** The ammunition set on `session` or one of its groups. */
+const ammunitionIn = ({ ammunition = [] }: Pick<ShotbookFile, 'ammunition'>, session: Session): OwnAmmunition[] => {
+  const used = new Set([session, ...session.groups].map((x) => x.ammunitionId))
+  return ammunition.filter((a) => used.has(a.id))
+}
+
+/** Whether {@link oneSession} leaves something out of the ammunition of `session` unless it is told to keep it. */
+export const hidesLoads = (session: Session, file: Pick<ShotbookFile, 'ammunition'>): boolean =>
+  session.groups.some((g) => g.loadChange !== undefined) ||
+  ammunitionIn(file, session).some((a) => Object.keys(withoutLoad(a)).length < Object.keys(a).length)
+
+/** A file that holds only `session` and those of `faces`, `weapons`, `ammunition` and `disciplines`, the user's own, that it uses, with the faces of the disciplines; who opens it is offered each of them, but for a face edited since where a discipline has the new one. The note on a weapon stays with the user, and so do the load, the lot and the note of ammunition unless `withLoads`. */
 export function oneSession(
   session: Session,
-  { faces = [], weapons = [], disciplines = [] }: Pick<ShotbookFile, 'faces' | 'weapons' | 'disciplines'> = {},
+  file: Pick<ShotbookFile, 'faces' | 'weapons' | 'ammunition' | 'disciplines'> = {},
+  withLoads = false,
 ): ShotbookFile {
+  const { faces = [], weapons = [], disciplines = [] } = file
   const used = new Set([session.weaponId, ...session.groups.flatMap((g) => [g.faceId, g.suggestedFaceId, g.weaponId])])
   const set = [session.disciplineId, ...session.groups.map((g) => g.disciplineId)]
   const shot = withAlsoScored(disciplines, set).map(({ retired: _, ...d }) => d)
@@ -28,11 +54,13 @@ export function oneSession(
     .filter((f) => used.has(f.id) || linked.has(f.id))
     .map(({ retired, ...face }) => (retired?.next !== undefined && linked.has(face.id) ? { ...face, retired } : face))
   const fired = weapons.filter((w) => used.has(w.id)).map(({ retired: _, notes: __, ...weapon }) => weapon)
+  const loaded = ammunitionIn(file, session).map(({ retired: _, ...a }) => (withLoads ? a : withoutLoad(a)))
   return {
     ...emptyShotbookFile(),
-    sessions: [session],
+    sessions: [passedOn(session, withLoads)],
     ...(own.length > 0 && { faces: own }),
     ...(fired.length > 0 && { weapons: fired }),
+    ...(loaded.length > 0 && { ammunition: loaded }),
     ...(shot.length > 0 && { disciplines: shot }),
   }
 }

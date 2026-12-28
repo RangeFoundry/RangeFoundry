@@ -22,6 +22,7 @@ function csvOf(sessions: readonly Session[], units: ShotsCsvOptions['units'], ov
     faces: [],
     disciplines: [],
     weapons: [],
+    ammunition: [],
     ...over,
   })
   expect(text.startsWith('\uFEFFsession,')).toBe(true)
@@ -251,19 +252,20 @@ it('writes the weapon, then the discipline and the score of a shot, with a decim
   const lines = shotsCsv([missed], {
     units: presetUnits('metric-grams'),
     language: 'de',
-    setupOf: () => ({ disciplineId: 'd', weaponId: 'w' }),
+    setupOf: () => ({ disciplineId: 'd', weaponId: 'w', ammunitionId: 'a' }),
     placeOf: onFace,
     scoresOf: () => [{ value: 9, decimal: 9.4, innerTen: false }],
     cartridges: [],
     faces: [],
     disciplines: [{ id: 'd', name: 'Rapid; 25 m' }],
     weapons: [{ id: 'w', name: 'My rifle' }],
+    ammunition: [{ id: 'a', name: 'My load' }],
   }).split('\r\n')
-  expect(lines[0]?.endsWith(';weapon;discipline;rings;rings in tenths;inner ten')).toBe(true)
-  expect(lines[1]?.endsWith(';0;0;My rifle;"Rapid; 25 m";9;9,4;false')).toBe(true)
-  expect(lines[2]?.endsWith(';miss;1;;;;false;false;;;;;;;;;My rifle;"Rapid; 25 m";0;0;false')).toBe(true)
+  expect(lines[0]?.endsWith(';weapon;discipline;rings;rings in tenths;inner ten;ammunition')).toBe(true)
+  expect(lines[1]?.endsWith(';0;0;My rifle;"Rapid; 25 m";9;9,4;false;My load')).toBe(true)
+  expect(lines[2]?.endsWith(';miss;1;;;;false;false;;;;;;;;;My rifle;"Rapid; 25 m";0;0;false;My load')).toBe(true)
   // nobody knows which velocity belongs to which hole
-  expect(lines[3]?.endsWith(';800;false;false;;;;;;;;;My rifle;;;;')).toBe(true)
+  expect(lines[3]?.endsWith(';800;false;false;;;;;;;;;My rifle;;;;;My load')).toBe(true)
 })
 
 it('writes the id of a record the catalogue does not have', () => {
@@ -283,6 +285,7 @@ it('writes semicolons and decimal commas in a language with a decimal comma', ()
     faces: [],
     disciplines: [],
     weapons: [],
+    ammunition: [],
   }
   const place = 'Lane 4; "left", 1.5 km'
   const lines = shotsCsv([{ ...session, place }], { ...options, language: 'de' }).split('\r\n')
@@ -311,6 +314,7 @@ it.each(['metric-grams', 'us'] as const)(
         faces: [],
         disciplines: [],
         weapons: [],
+        ammunition: [],
       })
       return readVelocityText(text).strings.flatMap(({ rows, columns, suggested }) => {
         const column = columns.find((c) => c.index === suggested)

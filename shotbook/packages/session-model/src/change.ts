@@ -26,5 +26,8 @@ export function changeOf(before: Group, after: Group): GroupChange | undefined {
   // a value that has none may be left open, or be asked for again
   const setup = setupKeys.filter((key) => differs(key) || isOpen(before, key) !== isOpen(after, key))
   if (setup.length > 1) return 'setup'
-  return setup[0] ?? (['velocities', 'misses', 'aim', 'name', 'suggestedFaceId', 'step'] as const).find(differs)
+  return (
+    setup[0] ??
+    (['loadChange', 'velocities', 'misses', 'aim', 'name', 'suggestedFaceId', 'step'] as const).find(differs)
+  )
 }

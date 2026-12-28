@@ -47,6 +47,6 @@ export const photo: Guide = {
     '**Alcuni fori si toccano.** Possono avere un segno in comune o non averne nessuno. Scegli il numero dei colpi sotto la foto. Poi tocca dove si trovano gli altri. Se lì c’è già un segno, tocca {photo.markAgain}. Shotbook non può distinguere tanti colpi in un unico foro strappato: scatta una foto tra una serie e l’altra, o usa un bersaglio nuovo.',
     '**Due colpi sono passati per lo stesso foro.** Tocca il segno di quel foro, poi {photo.markAgain}.',
     '**Shotbook ha scelto il bersaglio sbagliato.** Alcuni hanno gli stessi anelli in un’altra misura. Tocca {setup.face}, poi quello su cui hai sparato. Se i colpi sono già salvati, Shotbook chiede se misurarli di nuovo sulla loro foto.',
-    '**La prima foto richiede un po’ più di tempo.** La ricerca dei fori si carica una volta, circa 0,8 MB: da sola, poco dopo l’apertura di Shotbook, o con la tua prima foto. Dopo, le foto funzionano anche senza connessione.',
+    '**La prima foto richiede un po’ più di tempo.** La ricerca dei fori si carica una volta, circa 1,6 MB: da sola, poco dopo l’apertura di Shotbook, o con la tua prima foto. Dopo, le foto funzionano anche senza connessione.',
   ],
 }

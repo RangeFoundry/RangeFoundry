@@ -1,4 +1,4 @@
-/** Seeded synthetic target photos for training a hole detector: faces at the true ring geometry of the face records, holes with tears, rims, halos and folded flaps, print and dirt that look like holes, a sheet edge, light and noise; `make-synthetic.mts` adds blur and JPEG and writes them. Pixel centers are integer coordinates. */
+/** Drawn target photos, the same for the same seed: faces at the true ring geometry of the face records, holes with tears, rims, halos and folded flaps, print and dirt that look like holes, a sheet edge, light and noise; `make-synthetic.mts` adds blur and JPEG and writes them. Pixel centers are integer coordinates. */
 
 import { normalsFrom } from '@rangefoundry/statistics'
 import { clamp } from '../../../src/raster-ops.ts'

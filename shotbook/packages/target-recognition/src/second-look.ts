@@ -1,6 +1,6 @@
 /** A second look at very dark black, where a hole shows only a faint rim: the model runs once more there on raised values. */
 import type { Point } from '@rangefoundry/shot-groups'
-import { MAYBE_BELOW } from './confidence-tier.ts'
+import { UNSURE } from './confidence-tier.ts'
 import { type HoleProposal, type Region, searchArea } from './hole-detection.ts'
 import type { RgbaImage } from './image.ts'
 import type { InferencePort, ProposalRequest, Proposals } from './inference-port.ts'
@@ -18,8 +18,6 @@ const CELLS = 20
 const GAMMA = 0.5
 /** A place nearer than this to a mark is the same hole. */
 const APART = 0.5
-/** The most confidence of an added mark: it is never sure. */
-const UNSURE = MAYBE_BELOW - 0.001
 
 /** The brightness (BT.709 luma) of the px at (x, y). */
 function lumaAt({ width, data }: RgbaImage, x: number, y: number): number {

@@ -32,7 +32,7 @@ const on = (faceId: string, right: readonly number[], over: Partial<Group> = {})
 })
 const day = (n: number, groups: Group[]): Session => ({ id: `s${n}`, date: `2026-12-0${n}`, groups })
 const resultsOf = (sessions: Session[]) =>
-  [...resultsByDiscipline({ format: 'shotbook', version: 7, sessions }, records).values()].flat()
+  [...resultsByDiscipline({ format: 'shotbook', version: 8, sessions }, records).values()].flat()
 /** The hits of `results` by their face, also those of a single session. */
 const shotsByFace = (results: readonly PastResult[]) =>
   [...Map.groupBy(placedResults(results, records), (p) => p.spot).values()].map((of) => ({
@@ -146,14 +146,16 @@ it('says that the centre moved only from 10 sessions on, and only where chance d
 
 const half = (i: number) => (i < 5 ? 'a' : 'b')
 
-it('says of no shift where the sessions were shot with several weapons or cartridges', () => {
+it('says of no shift where the sessions were shot with several weapons, ammunition or cartridges', () => {
   const right = [1, -2, 2, 0, -1, 31, 28, 32, 30, 29]
   expect(monthly(right, () => ({ weaponId: 'a' }))).toMatchObject({ moved: { n: 5 } })
-  const [guns, rounds] = [
+  const [guns, loads, rounds] = [
     monthly(right, (i) => ({ weaponId: half(i) })),
+    monthly(right, (i) => ({ weaponId: 'a', ammunitionId: half(i) })),
     monthly(right, (i) => ({ weaponId: 'a', cartridgeId: half(i) })),
   ]
   expect([guns.moved, guns.several]).toEqual([undefined, 'weapons'])
+  expect([loads.moved, loads.several]).toEqual([undefined, 'ammunition'])
   expect([rounds.moved, rounds.several]).toEqual([undefined, 'cartridges'])
 })
 

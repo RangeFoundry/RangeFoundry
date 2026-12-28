@@ -90,8 +90,8 @@ export interface HitPosition {
   trail?: { step: TrailStep; centres: Point[] }
   /** The centre of the last `n` sessions from that of the `n` before, m, from `changeFrom` sessions on: 0 on an axis where that may be chance. */
   moved?: Point & { n: number }
-  /** Why there is no `moved` from as many sessions on: another weapon or cartridge has another centre, which would look like a shift. */
-  several?: 'weapons' | 'cartridges'
+  /** Why there is no `moved` from as many sessions on: another weapon, ammunition or cartridge has another centre, which would look like a shift. */
+  several?: 'weapons' | 'ammunition' | 'cartridges'
 }
 
 const meanOf = (points: readonly Readonly<Record<'x' | 'y', number>>[], axis: 'x' | 'y') =>
@@ -144,8 +144,10 @@ function movedIn(days: readonly { x: number; y: number }[]): HitPosition['moved'
 
 /** What `placed` were shot with several of, as far as they say it. */
 function severalIn(placed: readonly PlacedGroup[]): HitPosition['several'] {
-  const countOf = (key: 'weaponId' | 'cartridgeId') => new Set(placed.flatMap((p) => p.group[key] ?? [])).size
+  const countOf = (key: 'weaponId' | 'ammunitionId' | 'cartridgeId') =>
+    new Set(placed.flatMap((p) => p.group[key] ?? [])).size
   if (countOf('weaponId') > 1) return 'weapons'
+  if (countOf('ammunitionId') > 1) return 'ammunition'
   return countOf('cartridgeId') > 1 ? 'cartridges' : undefined
 }
 

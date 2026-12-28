@@ -162,6 +162,13 @@ describe('holeSizeOn', () => {
   })
 })
 
+it('neither tries nor gives a size under 9 px without a fitted face, where noise looks like holes', async () => {
+  const { asked, search } = photoOf(8)
+  const size = await holeSizeOn(1000, { pxPerM: 1 }, search)
+  expect(Math.min(...asked)).toBeGreaterThanOrEqual(9)
+  expect(defined(size).diameter).toBeGreaterThanOrEqual(9)
+})
+
 it('takes holes a little smaller than the bullet for its own, as paper closes behind it', () => {
   expect([isAnother(0.00782, 0.00903), isAnother(0.0057, 0.00903), isAnother(0.00903, 0.0045)]).toEqual([
     false,

@@ -46,6 +46,8 @@ const upgrades: readonly ((data: FileData) => FileData)[] = [
   (data) => data,
   // version 7 only adds the optional `disciplines`, the user's own
   (data) => data,
+  // version 8 only adds the optional `ammunition`, the user's own, the `ammunitionId` of a session and a group, the `loadChange` of a group, and the `barrelLength` and the `variant` of a weapon
+  (data) => data,
 ]
 
 /** Checks the format and version of parsed JSON and brings it forward to version `upgrades.length + 1`; the result still needs validation. */

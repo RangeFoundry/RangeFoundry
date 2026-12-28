@@ -1,9 +1,10 @@
-/** The hole model and the engine that runs it: downloaded ahead or on first use, checked, and kept on the device for offline use. */
+/** The hole model, the one asked at the centre of a target and the engine that runs both: downloaded ahead or on first use, checked, and kept on the device for offline use. */
 
 import { message } from '@rangefoundry/shotbook-texts'
 import { type HoleModel, holeNet, modelManifest } from '@rangefoundry/target-recognition'
-import manifestJson from '@rangefoundry/target-recognition/model/hole-model-0.2.0.json'
-import { cacheName, modelUrl, wasmUrl } from './files.ts'
+import centreJson from '@rangefoundry/target-recognition/model/hole-model-0.2.0.json'
+import modelJson from '@rangefoundry/target-recognition/model/hole-model-0.3.0.json'
+import { cacheName, centreUrl, modelUrl, wasmUrl } from './files.ts'
 import { PhotoError } from './protocol.ts'
 
 /** A download that brings nothing for this long, ms, is given up; the next search starts a new one. */
@@ -19,16 +20,17 @@ async function openCache(): Promise<Cache | undefined> {
   }
 }
 
-/** The files at `urls`, from the kept copies or the network; `onProgress` gets the MB downloaded in steps of 0.1, then undefined at the end. */
+/** The files at `urls`, from the kept copies or the network; `onProgress` gets the MB downloaded, counted on from `before` bytes, in steps of 0.1, then undefined at the end. */
 async function filesAt(
   urls: readonly [string, string],
   cache: Cache | undefined,
   onProgress: (mb: number | undefined) => void,
+  before: number,
 ): Promise<[ArrayBuffer, ArrayBuffer]> {
   const stop = new AbortController()
   const giveUp = () => stop.abort()
   let timer = setTimeout(giveUp, stalledAfter)
-  let bytes = 0
+  let bytes = before
   let shown = -1
   const onBytes = (n: number) => {
     if (stop.signal.aborted) return
@@ -69,18 +71,21 @@ async function keep(cache: Cache, files: readonly (readonly [string, ArrayBuffer
   for (const [url, bytes] of files) if (!(await cache.match(url))) await cache.put(url, new Response(bytes))
 }
 
-/** Loads and starts the model; rejects with a `PhotoError` that tells why it cannot. */
-export async function loadHoleModel(onProgress: (mb: number | undefined) => void): Promise<HoleModel> {
+/** Loads and starts the model at `url`; rejects with a `PhotoError` that tells why it cannot. */
+async function load(
+  { json, url, before }: { json: unknown; url: string; before: number },
+  onProgress: (mb: number | undefined) => void,
+): Promise<HoleModel> {
   // browsers keep files and compute checksums only on https and localhost
   if (!self.isSecureContext) throw new PhotoError(message('model.needsHttps'))
-  const manifest = modelManifest.parse(manifestJson)
+  const manifest = modelManifest.parse(json)
   const cache = await openCache()
-  const [model, wasm] = await filesAt([modelUrl, wasmUrl], cache, onProgress).catch((cause: unknown) => {
+  const [model, wasm] = await filesAt([url, wasmUrl], cache, onProgress, before).catch((cause: unknown) => {
     throw new PhotoError(message('model.notDownloaded'), { cause })
   })
   const { bytes, sha256 } = manifest.file
   if (model.byteLength !== bytes || hex(await crypto.subtle.digest('SHA-256', model)) !== sha256) {
-    await cache?.delete(modelUrl)
+    await cache?.delete(url)
     throw new PhotoError(message('model.wrongFile'))
   }
   const run = await holeNet(wasm, new Uint8Array(model)).catch(async (cause: unknown) => {
@@ -89,10 +94,23 @@ export async function loadHoleModel(onProgress: (mb: number | undefined) => void
     throw new PhotoError(message('model.notStarted'), { cause })
   })
   const files = [
-    [modelUrl, model],
+    [url, model],
     [wasmUrl, wasm],
   ] as const
   // no room to keep them: Photo works now, and loads them again next time
   if (cache) await keep(cache, files).catch((e: unknown) => console.error(e))
   return { manifest, run }
+}
+
+export const loadHoleModel = (onProgress: (mb: number | undefined) => void): Promise<HoleModel> =>
+  load({ json: modelJson, url: modelUrl, before: 0 }, onProgress)
+
+/** The model asked where the hole model misses holes, as at the centre of a target, to be loaded after the hole model. */
+export const loadCentreModel = (onProgress: (mb: number | undefined) => void): Promise<HoleModel> =>
+  load({ json: centreJson, url: centreUrl, before: modelJson.file.bytes }, onProgress)
+
+/** The model for the centre where it is kept on the device, as from before an update that could not bring the new hole model along. */
+export async function loadKeptModel(): Promise<HoleModel | undefined> {
+  const kept = await (await openCache())?.match(centreUrl)
+  return kept && loadCentreModel(() => undefined)
 }

@@ -77,8 +77,8 @@ The policy also says that the app sets no cookie and loads nothing from other se
 
 - Installing and working offline need https or localhost.
 - The build writes `sw.js` from `service-worker.js` with the list of its files. A new version takes over at the next start.
-- The hole model (0.8 MB) and the engine that runs it (9 kB) are not in that list. They load in the background once the app itself is on the device and idle, or when a photo entry first opens. With a data saver on or over a 2G connection only the photo entry loads them. They have a cache of their own, so an app update loads them again only when they changed: then it brings them along. If that fails, the update goes on, and the next start with a connection loads them.
-- A search waits 10 seconds for the model. Then a simpler search answers, and the screen says so.
+- The hole model, a second one for what it misses (0.8 MB each) and the engine that runs both (9 kB) are not in that list. They load in the background once the app itself is on the device and idle, or when a photo entry first opens. With a data saver on or over a 2G connection only the photo entry loads them. They have a cache of their own, so an app update loads them again only when they changed: then it brings them along. If that fails, the update goes on, and the next start with a connection loads them.
+- A search waits 10 seconds for both models. With only the first it searches without the second, and does not say so. Without the first a simpler search answers, and the screen says so.
 
 **Printing**
 

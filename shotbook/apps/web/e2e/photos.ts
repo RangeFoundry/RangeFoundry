@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { photoScene } from '../../../packages/target-recognition/test/face-photos.ts'
-import { faceById, project, render } from '../../../packages/target-recognition/test/face-render.ts'
+import { faceById, project, render, tornEdge } from '../../../packages/target-recognition/test/face-render.ts'
 
 export interface PhotoFile {
   name: string
@@ -30,6 +30,7 @@ const sceneAt = (tilt: number) =>
     noise: 2,
     holes: drawnHoles.map((h) => ({ ...h, diameter: 7.82 })),
     holeGrey: 205,
+    torn: true,
     sheet: { box: [-1.15 * outer, -1.15 * outer, 1.15 * outer, 1.15 * outer], background: 95 },
     camera: { width: 1200, height: 900, pxPerMm: 4.6, tilt, roll: 2, depth: 5 },
   })
@@ -72,7 +73,7 @@ export const tiltedPhoto = async (): Promise<PhotoFile> =>
 
 /** The 10 m air rifle target with six holes, whose rings also fit the 300 m rifle target. */
 export const airRiflePhoto = async (): Promise<PhotoFile> => {
-  const { image } = render(photoScene(faceById('issf-10m-air-rifle'), 'corner', 4.5))
+  const { image } = render({ ...photoScene(faceById('issf-10m-air-rifle'), 'corner', 4.5), torn: true })
   const raw = { width: image.width, height: image.height, channels: 4 } as const
   const drawnFace = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
   return jpeg(await drawnFace.jpeg({ quality: 90 }).toBuffer(), 'air-rifle.jpg')
@@ -80,7 +81,7 @@ export const airRiflePhoto = async (): Promise<PhotoFile> => {
 
 /** The BDMP Nr. 1 50 m target, whose rings are those of the 25 m one at twice the size. */
 export const bdmpPhoto = async (): Promise<PhotoFile> => {
-  const { image } = render(photoScene(faceById('bdmp-nr1-50m'), 'whole', 7.82))
+  const { image } = render({ ...photoScene(faceById('bdmp-nr1-50m'), 'whole', 7.82), torn: true })
   const raw = { width: image.width, height: image.height, channels: 4 } as const
   const drawnFace = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
   return jpeg(await drawnFace.jpeg({ quality: 90 }).toBuffer(), 'bdmp.jpg')
@@ -95,6 +96,7 @@ export const lightCentrePhoto = async (faceId = 'bds-z9-25m-kurzwaffe', diameter
     noise: 2,
     holes: at.flatMap((x, i) => (i % 2 === 0 ? [{ x, y: at[i + 1] ?? 0, diameter }] : [])),
     holeGrey: 110,
+    torn: true,
     camera: { width: 1400, height: 1400, pxPerMm: 5, tilt: 3, depth: 4 },
   })
   const raw = { width: image.width, height: image.height, channels: 4 } as const
@@ -114,6 +116,7 @@ const filled = async (id: string, holes: number[], height: number, line: number)
     noise: 2,
     holes: holes.map((d, i) => ({ x: r * Math.cos(0.4 + 1.1 * i), y: r * Math.sin(0.4 + 1.1 * i), diameter: d })),
     holeGrey: 205,
+    torn: true,
   })
   const raw = { width: image.width, height: image.height, channels: 4 } as const
   const sharpened = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
@@ -131,6 +134,7 @@ export const movingPhoto = async (bulls: 'both' | 'one'): Promise<PhotoFile> => 
     noise: 2,
     holes: [{ x: both ? -70 : 0, y: 0, diameter: 4.5 }],
     holeGrey: 205,
+    torn: true,
   })
   const raw = { width: image.width, height: image.height, channels: 4 } as const
   const sheet = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
@@ -164,6 +168,7 @@ const sheetScene = () => {
     noise: 2,
     holes: sheetHoles.map((h) => ({ ...h, diameter: 7.82 })),
     holeGrey: 100,
+    torn: true,
   })
 }
 
@@ -178,7 +183,7 @@ export const sheetPhoto = async (): Promise<{ file: PhotoFile; at: { x: number; 
   }
 }
 
-/** What lies on `pistolPhoto`, mm from the centre of the target: 4.5 mm holes in the black, one on the paper outside the rings, a pin in the corner and holes in the backstop. */
+/** What lies on `pistolPhoto`, mm from the centre of the target: 4.5 mm holes in the black, one on the paper outside the rings, a pin in the corner, drawn like a hole, and holes in the backstop; and a round dot in the black, larger than a hole, which the search leaves to check. */
 export const pistolSheet = {
   shots: [
     { x: 10, y: 8 },
@@ -189,6 +194,7 @@ export const pistolSheet = {
   ],
   miss: { x: -79, y: -72 },
   pin: { x: 77, y: 77 },
+  dot: { x: 20, y: 4 },
   backstop: [
     { x: 105, y: 40 },
     { x: 112, y: 35 },
@@ -198,15 +204,18 @@ export const pistolSheet = {
   ],
 } as const
 
-const dot = { width: 4.5, height: 4.5, grey: 25, round: true }
 const pistol = render({
   face: faceById('issf-10m-air-pistol'),
   camera: { width: 1200, height: 900, pxPerMm: 4.5, roll: 2, depth: 5 },
   line: 0.3,
   noise: 2,
-  holes: [...pistolSheet.shots, ...pistolSheet.backstop].map((h) => ({ ...h, diameter: 4.5 })),
+  holes: [
+    ...[...pistolSheet.shots, ...pistolSheet.backstop].map((h) => ({ ...h, diameter: 4.5 })),
+    ...[pistolSheet.miss, pistolSheet.pin].map((p) => ({ ...p, diameter: 4.5, grey: 25 })),
+  ],
   holeGrey: 205,
-  marks: [pistolSheet.miss, pistolSheet.pin].map((p) => ({ ...p, ...dot })),
+  torn: true,
+  marks: [{ ...pistolSheet.dot, width: 6, height: 6, grey: 100, round: true }],
   sheet: { box: [-85, -85, 85, 85], background: 95 },
 })
 
@@ -233,6 +242,7 @@ export const farPhoto = async (): Promise<PhotoFile> => {
     noise: 2,
     holes: drawnHoles.map(({ x, y }) => ({ x: 6 * x, y: 6 * y, diameter: 7.82 })),
     holeGrey: 205,
+    torn: true,
   })
   const raw = { width: image.width, height: image.height, channels: 4 } as const
   const sheet = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
@@ -258,6 +268,16 @@ export const phonePhoto = async (): Promise<PhotoFile> =>
 
 const disc = (x: number, y: number, r: number, fill: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`
 
+/** The same with a torn edge, as a hole in paper has. */
+const tornDisc = (x: number, y: number, r: number, fill: string) => {
+  const edge = Array.from({ length: 72 }, (_, i) => {
+    const [dx, dy] = [Math.cos((i * Math.PI) / 36), Math.sin((i * Math.PI) / 36)]
+    const reach = r * tornEdge(dx, dy, x + 2 * y)
+    return `${(x + reach * dx).toFixed(1)},${(y + reach * dy).toFixed(1)}`
+  })
+  return `<polygon points="${edge.join(' ')}" fill="${fill}"/>`
+}
+
 /** A pale sheet with a 1 euro coin (23.25 mm, 8 px per mm) and three holes, or `holesAt` (px): a scale without a face, so the aim point is still to be set. Of a coin with another `middle` the search is not sure which one it is. */
 export const coinPhoto = async (
   holesAt: readonly (readonly [number, number])[] = [
@@ -268,7 +288,7 @@ export const coinPhoto = async (
   middle = '#bec0c2',
 ): Promise<PhotoFile> => {
   const coin = [disc(900, 600, 93, '#9f8b50'), disc(900, 600, 87.4, '#ccb266'), disc(900, 600, 65.1, middle)]
-  const holes = holesAt.map(([x, y]) => disc(x, y, 31, '#2a2622'))
+  const holes = holesAt.map(([x, y]) => tornDisc(x, y, 31, '#2a2622'))
   const paper = '<rect width="1200" height="900" fill="#e8e5dd"/>'
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900">${[paper, ...coin, ...holes].join('')}</svg>`
   return jpeg(await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer(), 'coin.jpg')
@@ -277,17 +297,22 @@ export const coinPhoto = async (
 /** The same sheet with a coin of one colour. */
 export const plainCoinPhoto = (): Promise<PhotoFile> => coinPhoto(undefined, '#ccb266')
 
-/** One hole alone and two clumps of three, of which the hole model marks too few. */
-export const clumpPhoto = (): Promise<PhotoFile> =>
-  coinPhoto([
-    [300, 250],
-    [330, 250],
-    [315, 276],
-    [600, 250],
-    [644, 250],
-    [622, 288],
+const pair = (x: number, y: number, apart: number) => [[x, y] as const, [x + apart, y] as const]
+
+/** One hole alone, five pairs that overlap more and more and three in one, of which the search marks too few. */
+export const clumpPhoto = (): Promise<PhotoFile> => {
+  return coinPhoto([
     [520, 520],
+    ...pair(120, 120, 16),
+    ...pair(360, 120, 19),
+    ...pair(600, 120, 22),
+    ...pair(120, 420, 25),
+    ...pair(120, 700, 28),
+    [360, 420],
+    [390, 420],
+    [375, 446],
   ])
+}
 
 /** A sheet that fills the photo, with no catalogue face, no object and no paper edge. */
 export const plainPhoto = (): PhotoFile =>
@@ -312,6 +337,7 @@ export const tornPhoto = async (x: number, y: number): Promise<PhotoFile> => {
     noise: 2,
     holes: [{ x, y, diameter: 9.03 }, ...around(6, 9.2, 0.2), ...around(3, 5.5, 0.7)],
     holeGrey: 205,
+    torn: true,
     camera: { width: 1500, height: 1500, pxPerMm: 5.4, tilt: 3, depth: 4 },
     sheet: { box: [-130, -130, 130, 130], background: 95 },
   })

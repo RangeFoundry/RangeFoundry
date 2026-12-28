@@ -47,6 +47,6 @@ export const photo: Guide = {
     '**Zásahy se dotýkají.** Mohou mít společnou značku, nebo žádnou. Pod fotkou vyberte počet ran. Potom klepněte tam, kde jsou ostatní. Když už tam značka je, klepněte na {photo.markAgain}. Mnoho ran v jednom roztrženém otvoru Shotbook nerozliší: foťte mezi sériemi, nebo vezměte nový terč.',
     '**Dvě rány prošly jedním otvorem.** Klepněte na značku tohoto otvoru a pak na {photo.markAgain}.',
     '**Shotbook vybral špatný terč.** Některé mají stejné kruhy v jiné velikosti. Klepněte na {setup.face} a pak na ten, na který jste stříleli. Pokud už jsou rány uložené, Shotbook se zeptá, zda je má na jejich fotce změřit znovu.',
-    '**První fotka trvá o něco déle.** Hledání zásahů se načte jednou, asi 0,8 MB: samo, krátce po otevření Shotbooku, nebo s první fotkou. Potom fotky fungují i bez připojení.',
+    '**První fotka trvá o něco déle.** Hledání zásahů se načte jednou, asi 1,6 MB: samo, krátce po otevření Shotbooku, nebo s první fotkou. Potom fotky fungují i bez připojení.',
   ],
 }

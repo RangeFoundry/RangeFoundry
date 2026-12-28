@@ -131,6 +131,36 @@ test('hits without a discipline have a way to them, by weapon and in a period th
   await expect(period).toHaveValue('week')
 })
 
+const load = (id: string, primer: string) => ({ id, name: 'My load', kind: 'load', load: { primer } })
+
+test('hits are narrowed to one ammunition: without a discipline, of a weapon and on its own page', async ({ page }) => {
+  const sessions = [3, 5, 7, 9].map((n) => ({
+    id: `f${n}`,
+    date: daysAgo(n),
+    groups: ['a', 'b'].map((id) => ({
+      ...freeTarget('one', id === 'a' ? 0.01 : -0.03),
+      id,
+      ...((id === 'a' || n < 6) && { ammunitionId: id }),
+    })),
+  }))
+  const weapons = [{ id: 'one', name: 'Old pistol' }]
+  await open(page, sessions, { version: 8, weapons, ammunition: [load('a', 'First'), load('b', 'Second')] })
+  await row(page).click()
+  const hits = page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
+  const filter = hits.getByRole('combobox', { name: 'Ammunition' })
+  for (const address of [undefined, './#/library/weapons/one']) {
+    if (address) await page.goto(address)
+    await expect(hits).toContainText('4 sessions · 80 shots')
+    // two of one name are told apart
+    await expect(filter.locator('option')).toHaveText(['All ammunition', 'My load (First)', 'My load (Second)'])
+    await filter.selectOption('My load (Second)')
+    await expect(hits).toContainText('2 sessions · 20 shots')
+  }
+  await page.goto('./#/library/ammunition/a')
+  await expect(hits).toContainText('4 sessions · 40 shots')
+  await expect(filter).toHaveCount(0)
+})
+
 test('many sessions in one month say whether the centre moved, though they have no dots', async ({ page }) => {
   const sessions = Array.from({ length: 14 }, (_, i) => ({
     id: `m${i}`,

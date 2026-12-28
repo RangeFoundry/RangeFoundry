@@ -250,7 +250,7 @@ const names = {
   cartridgeId: 'setup.cartridge',
   disciplineId: 'setup.discipline',
 } as const
-const inLine = ['faceId', 'distance', 'cartridgeId', 'weaponId'] as const
+const inLine = ['faceId', 'distance', 'cartridgeId', 'weaponId', 'ammunitionId'] as const
 
 /** The values nobody is asked for: those set, those saving confirms, and the names of the missing ones, with the way to change them. */
 function OtherValues({ session, group, saving, asked }: AskedProps & { asked: Asked }): ReactElement {

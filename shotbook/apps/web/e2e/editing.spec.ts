@@ -161,6 +161,8 @@ test('a discipline shows its federation and distance, and offers its distance an
   await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target/)
 
   await setup(page, 'Discipline').click()
+  // on a phone the row lies where the finger was: at once it is the second tap of a double tap
+  await readQuestion(page)
   await page
     .getByRole('region', { name: 'Recent' })
     .getByRole('button', { name: /^\.30 M1 Carbine/ })

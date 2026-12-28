@@ -47,6 +47,6 @@ export const photo: Guide = {
     '**Löcher berühren sich.** Dann haben sie manchmal nur eine gemeinsame Markierung oder gar keine. Wähle unter dem Foto die Zahl deiner Schüsse. Tippe dann dorthin, wo die anderen sind. Ist dort schon eine Markierung, tippe auf {photo.markAgain}. Viele Schüsse in einem ausgerissenen Loch kann Shotbook nicht unterscheiden: Fotografiere zwischen den Serien oder nimm eine neue Scheibe.',
     '**Zwei Schüsse gingen durch ein Loch.** Tippe auf die Markierung dieses Lochs, dann auf {photo.markAgain}.',
     '**Shotbook hat die falsche Scheibe gewählt.** Manche haben die gleichen Ringe in einer anderen Größe. Tippe auf {setup.face}, dann auf deine. Sind die Schüsse schon gespeichert, fragt Shotbook, ob es sie auf dem Foto neu messen soll.',
-    '**Das erste Foto dauert etwas länger.** Die Lochsuche wird einmal geladen, etwa 0,8 MB: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto. Danach gehen Fotos auch offline.',
+    '**Das erste Foto dauert etwas länger.** Die Lochsuche wird einmal geladen, etwa 1,6 MB: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto. Danach gehen Fotos auch offline.',
   ],
 }

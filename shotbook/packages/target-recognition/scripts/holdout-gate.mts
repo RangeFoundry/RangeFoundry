@@ -56,7 +56,7 @@ import {
 } from '../src/index.ts'
 import { insidePolygon } from '../src/raster-ops.ts'
 
-/** The photo folder, the labeler's label set file and the freeze file. */
+/** The photo folder, the file with the holes and the freeze file. */
 export type GatePaths = { photos: string; labels: string; freeze: string }
 
 /** A hole by the distance from its center to the nearest other one: under one hole diameter, under two, or farther. */

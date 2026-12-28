@@ -1,4 +1,4 @@
-/** The one question for several photos chosen together: the discipline, the cartridge, the weapon and the distance of them all. */
+/** The one question for several photos chosen together: the discipline, the cartridge, the weapon, the ammunition and the distance of them all. */
 import { Button, Group, SimpleGrid, Stack, Text } from '@mantine/core'
 import { Sheet, useText, ValueButton } from '@rangefoundry/range-ui'
 import {
@@ -22,7 +22,13 @@ import { batchNow, setBatch, setUnsaved, unsavedNow, useBatch } from './unsaved.
 addEnglish(enBatch)
 
 /** What the user says once; the face is the one each photo shows. */
-const keys = ['disciplineId', 'cartridgeId', 'weaponId', 'distance'] as const satisfies readonly SetupKey[]
+const keys = [
+  'disciplineId',
+  'cartridgeId',
+  'weaponId',
+  'ammunitionId',
+  'distance',
+] as const satisfies readonly SetupKey[]
 
 /** Sets `said` for all photos not saved yet: on the open one now, on the others when they open. No step of Undo, which would take it back on one alone. */
 function sayForAll(said: Setup): void {
@@ -46,8 +52,8 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
   // as a session without targets has it
   const all: Session = { id: session.id, date: session.date, groups: [], ...setup }
   const change: Change<Session> = (edit) => {
-    const { disciplineId, cartridgeId, weaponId, distance } = edit(all)
-    sayForAll(withSetup({}, { disciplineId, cartridgeId, weaponId, distance }))
+    const { disciplineId, cartridgeId, weaponId, ammunitionId, distance } = edit(all)
+    sayForAll(withSetup({}, { disciplineId, cartridgeId, weaponId, ammunitionId, distance }))
   }
   // it holds for the whole session: with other targets in it, that is where it is changed
   const hasDiscipline = session.groups.length === 1

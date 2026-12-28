@@ -99,9 +99,11 @@ export type Scene = {
   black?: number
   /** Gaussian noise (grey levels), blur radius (px). */
   noise?: number
-  /** Holes: face mm, diameter mm, also beside the sheet; drawn with this grey (default the paper's). */
-  holes?: Array<{ x: number; y: number; diameter: number }>
+  /** Holes: face mm, diameter mm, also beside the sheet; drawn with their own grey, else `holeGrey` (default the paper's). */
+  holes?: Array<{ x: number; y: number; diameter: number; grey?: number }>
   holeGrey?: number
+  /** Tear the edges of the holes, as in paper: the model distrusts perfect circles, which print has and holes have not. */
+  torn?: boolean
   /** Print marks (numerals), pasters and tape: boxes (`round`: ellipses) centered at face mm, width and height in mm, drawn with this grey. */
   marks?: Array<{ x: number; y: number; width: number; height: number; grey: number; round?: boolean }> | undefined
   /** Dark patches in image px: [x0, y0, x1, y1], grey. */
@@ -239,10 +241,22 @@ function printGrey(draw: Draw, X: number, Y: number, v: number): number {
   return holeGrey(draw, X, Y, out)
 }
 
+/** The radius of a torn edge in the direction (dx, dy) from the middle, as a share of the round one; each `seed` gives another edge. */
+export const tornEdge = (dx: number, dy: number, seed: number): number => {
+  const t = Math.atan2(dy, dx)
+  return 1 + 0.06 * Math.sin(3 * t + seed) + 0.05 * Math.sin(5 * t + 2.3 * seed) + 0.04 * Math.sin(8 * t + 4.1 * seed)
+}
+
+/** Whether the point (x, y) lies in the hole of this `diameter` about `c`, with a torn edge of its own where `torn`. */
+export function inHole({ x, y }: Point, c: Point, diameter: number, torn = false): boolean {
+  const [dx, dy] = [x - c.x, y - c.y]
+  return Math.hypot(dx, dy) <= (diameter / 2) * (torn ? tornEdge(dx, dy, c.x + 2 * c.y) : 1)
+}
+
 /** `v` at face point (X, Y), or the grey of a hole there. */
 function holeGrey({ scene, look: { paper } }: Draw, X: number, Y: number, v: number): number {
-  const inHole = scene.holes?.some((h) => Math.hypot(X - h.x, Y - h.y) <= h.diameter / 2)
-  return inHole ? (scene.holeGrey ?? paper) : v
+  const hole = scene.holes?.find((h) => inHole({ x: X, y: Y }, h, h.diameter, scene.torn))
+  return hole ? (hole.grey ?? scene.holeGrey ?? paper) : v
 }
 
 /** `v` at radius `r`, or the ring line's grey where a ring line passes: light in the black, which `edge` measures to. */

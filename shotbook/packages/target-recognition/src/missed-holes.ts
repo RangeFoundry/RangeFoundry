@@ -3,7 +3,7 @@ import type { Point } from '@rangefoundry/shot-groups'
 import type { HoleProposal } from './hole-detection.ts'
 import type { Proposals } from './inference-port.ts'
 
-// Lengths in hole diameters. Chosen on 193 labelled photos, where values near these score within 0.01 F1.
+// Lengths in hole diameters. Values near these do about as well.
 /** A weak peak this near a mark is more often a hole (6 of 10) than one farther off (4 of 10), so it comes first. */
 const NEAR = 3
 /** Two holes with centres closer than this cannot be told apart. */

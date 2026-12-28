@@ -13,7 +13,7 @@ const CENTERS = [
   [50.5, 16.5],
   [40.5, 38.5],
 ] as const
-// what make.py prints: the training project's scoring on the same model and photo
+// what make.py prints: another decoder on the same model and photo
 const PYTHON_PEAKS = [
   [50, 16],
   [20, 24],
@@ -31,7 +31,7 @@ function disks() {
 
 describe('decode parity', () => {
   it('finds the peaks of the Python scoring within 1 px from the ONNX output', async () => {
-    // the manifest fixture's input and output contracts are the training project's
+    // the manifest fixture's input and output contracts are those of make.py
     const manifest = modelManifest.parse(JSON.parse(fixture('model-manifest.json').toString()))
     const port = learnedDetector(manifest, await onnxRun(fixture('decode-parity/dark-disks.onnx')))
     const { proposals } = await port.propose({

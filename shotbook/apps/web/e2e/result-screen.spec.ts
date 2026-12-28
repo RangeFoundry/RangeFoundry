@@ -19,6 +19,7 @@ import {
 import {
   add,
   addMarked,
+  answerAll,
   discard,
   expectAxe,
   expectScale,
@@ -140,6 +141,8 @@ test('a guessed scale says so, and is accepted with the face it goes by', async 
   await expect(strip).not.toContainText(' mm')
   await page.getByRole('button', { name: 'All values' }).click()
   await expect(page.getByText('The scale is not confirmed.')).toBeVisible()
+  // one of the holes may be to check, which comes before the face
+  await answerAll(page)
   await strip.getByRole('button', { name: 'Check scale' }).click()
   const right = page.getByRole('group', { name: 'Which target face?' }).getByRole('button').first()
   await expect(right).toBeInViewport({ ratio: 1 })

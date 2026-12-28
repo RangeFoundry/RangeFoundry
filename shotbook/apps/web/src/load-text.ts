@@ -1,0 +1,39 @@
+/** The sizes of ammunition and its load, in words. */
+import { unbroken } from '@rangefoundry/range-ui'
+import type { LoadChange } from '@rangefoundry/session-model'
+import { type AmountUnit, amountText, amountUnits, lengthUnits } from './amounts.ts'
+import { useSettings } from './settings.tsx'
+
+/** Every size of ammunition, with the units it is typed in. */
+export function useAmmunitionUnits() {
+  const { display } = useSettings()
+  const { mass, headSize } = amountUnits
+  const length = lengthUnits(display, 'length')
+  return {
+    charge: mass,
+    bulletWeight: mass,
+    headSize,
+    overallLength: length,
+    baseToOgive: length,
+  } satisfies Record<keyof LoadChange | 'bulletWeight' | 'headSize', readonly AmountUnit[]>
+}
+
+/** Gives a size of ammunition with its unit, undefined where it is not known. */
+export function useSizeText() {
+  const { language } = useSettings().display
+  const units = useAmmunitionUnits()
+  return (key: keyof typeof units, si: number | undefined) =>
+    si === undefined ? undefined : unbroken(amountText(si, units[key], language))
+}
+
+/** Gives the value a group changed of its load: "42.3 gr". */
+export function useLoadChangeText(): (change: LoadChange) => string {
+  const sizeText = useSizeText()
+  return (change) =>
+    (['charge', 'overallLength', 'baseToOgive'] as const)
+      .flatMap((key) => {
+        const size = change[key]
+        return size === undefined ? [] : (sizeText(key, size) ?? [])
+      })
+      .join(' ')
+}

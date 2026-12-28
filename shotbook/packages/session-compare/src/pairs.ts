@@ -5,7 +5,7 @@ import { sameDistance, stageDistances } from '@rangefoundry/session-stats'
 import type { CompareItem } from './items.ts'
 
 /** Why two items make a pair, the most useful first. */
-const reasons = ['sameSetup', 'oneSession', 'otherDistance'] as const
+const reasons = ['sameSetup', 'otherAmmunition', 'oneSession', 'otherDistance'] as const
 
 export interface Pair {
   reason: (typeof reasons)[number]
@@ -19,10 +19,16 @@ interface Setup {
   cartridgeId: string | undefined
   faceId: string | undefined
   distance: number
-  weaponId: string | undefined
+  /** Of all its groups; undefined among several for a group that does not say. */
+  weapons: ReadonlySet<string | undefined>
+  ammunition: ReadonlySet<string | undefined>
   /** Whether it was a rifle or a pistol, where that is known. */
   firearm: Discipline['firearm']
 }
+
+/** What a group was loaded with: its ammunition, with what it changed of the load. */
+const loadOf = ({ ammunitionId, loadChange }: Group): string | undefined =>
+  ammunitionId && JSON.stringify([ammunitionId, loadChange])
 
 /** The only one of `all`, where they agree. */
 const onlyOf = <T>(all: readonly T[]): T | undefined => (new Set(all).size === 1 ? all[0] : undefined)
@@ -67,30 +73,53 @@ function setupOf(item: CompareItem, firearmOf: FirearmOf): Setup[] {
       sameDistance(g.distance, distance),
   )
   const all = [first, ...more]
-  const weaponId = onlyOf(all.map((g) => g.weaponId))
+  const weapons = new Set(all.map((g) => g.weaponId))
+  const ammunition = new Set(all.map(loadOf))
   const firearm = onlyOf(all.map((g) => firearmOf(g)))
-  return isOne ? [{ item, cartridgeId, faceId, distance, weaponId, firearm }] : []
+  return isOne ? [{ item, cartridgeId, faceId, distance, weapons, ammunition, firearm }] : []
 }
 
 const isOneSession = (a: Setup, b: Setup) => a.item.session.id === b.item.session.id
 const isSameCartridge = (a: Setup, b: Setup) => a.cartridgeId !== undefined && a.cartridgeId === b.cartridgeId
 
+/** The only one of `ids`, where all groups say the same. */
+const onlyIn = (ids: ReadonlySet<string | undefined>) => onlyOf([...ids])
+
+/** Whether both were shot with one and the same weapon, as far as the groups say. */
+const isOneWeapon = (a: Setup, b: Setup) => onlyIn(a.weapons) !== undefined && onlyIn(a.weapons) === onlyIn(b.weapons)
+
+/** Whether both were shot with the same weapon, or neither says with which: one that says it goes with none that does not. */
+const mixesNoWeapons = (a: Setup, b: Setup) =>
+  a.weapons.size === 1 && b.weapons.size === 1 && onlyIn(a.weapons) === onlyIn(b.weapons)
+
+/** Whether one weapon shot both at the same distance, each with other ammunition. */
+function isOtherAmmunition(a: Setup, b: Setup): boolean {
+  const [one, other] = [onlyIn(a.ammunition), onlyIn(b.ammunition)]
+  return (
+    isOneWeapon(a, b) &&
+    one !== undefined &&
+    other !== undefined &&
+    one !== other &&
+    sameDistance(a.distance, b.distance)
+  )
+}
+
 /** Whether one was shot with a rifle and the other with a pistol. */
 const isOtherKind = (a: Setup, b: Setup) =>
-  a.firearm !== undefined &&
-  b.firearm !== undefined &&
-  a.firearm !== b.firearm &&
-  (a.weaponId === undefined || a.weaponId !== b.weaponId)
+  a.firearm !== undefined && b.firearm !== undefined && a.firearm !== b.firearm && !isOneWeapon(a, b)
 
 /** Whether two setups make a pair for each reason. */
 const fits: Readonly<Record<Pair['reason'], (a: Setup, b: Setup) => boolean>> = {
   sameSetup: (a, b) =>
     !isOneSession(a, b) &&
+    mixesNoWeapons(a, b) &&
+    !isOtherAmmunition(a, b) &&
     isSameCartridge(a, b) &&
     a.faceId !== undefined &&
     a.faceId === b.faceId &&
     sameDistance(a.distance, b.distance),
-  oneSession: (a, b) => isOneSession(a, b) && sameDistance(a.distance, b.distance),
+  otherAmmunition: isOtherAmmunition,
+  oneSession: (a, b) => isOneSession(a, b) && !isOtherAmmunition(a, b) && sameDistance(a.distance, b.distance),
   otherDistance: (a, b) => isSameCartridge(a, b) && !sameDistance(a.distance, b.distance),
 }
 

@@ -76,8 +76,8 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   groups?: { label: string; names: readonly string[]; value: string; onChange: (group: string) => void }
   /** What stands above the list. */
   note?: ReactNode
-  /** A button above the list for a record it lacks; the list closes first. */
-  add?: { text: string; run: () => void } | undefined
+  /** A button for a record the list lacks, above it, or below it where it `isLast`; the list closes first. `run` gets what was searched for. */
+  add?: { text: string; run: (query: string) => void; isLast?: boolean } | undefined
   /** The text of a button that opens the list, in place of the chosen record. */
   action?: string | undefined
 }
@@ -208,18 +208,22 @@ function Rows({
 
 /** Opens the form for a record the list lacks, once the list is closed. */
 function AddButton(props: {
-  add: NonNullable<CatalogPickerProps['add']>
+  add: CatalogPickerProps['add']
+  /** It stands below the list. */
+  isLast?: boolean
+  query: string
   /** Closes the list. */
   onDone: () => void
-}): ReactElement {
-  const { add, onDone } = props
+}): ReactElement | null {
+  const { add, isLast = false, query, onDone } = props
+  if (!add || (add.isLast ?? false) !== isLast) return null
   return (
     <Button
       className="words-wrap"
       variant="default"
       onClick={() => {
         onDone()
-        add.run()
+        add.run(query.trim())
       }}
     >
       {add.text}
@@ -360,6 +364,7 @@ function Choices(props: ChoicesProps): ReactElement {
       {t('picker.remove')}
     </Button>
   )
+  const ofAdd = { add, query, onDone: props.onAdd }
   return (
     <Stack gap="xs" pb="md">
       <SearchField
@@ -376,7 +381,7 @@ function Choices(props: ChoicesProps): ReactElement {
       </VisuallyHidden>
       {groups && <GroupRow {...groups} />}
       {note && <Text size="sm">{note}</Text>}
-      {add && <AddButton add={add} onDone={props.onAdd} />}
+      <AddButton {...ofAdd} />
       {sections.length === 0 && remove}
       {sections.map(({ title, note: below, choices }, i) => (
         <Box key={title} component="section" aria-label={title}>
@@ -411,6 +416,7 @@ function Choices(props: ChoicesProps): ReactElement {
           {t('picker.clearSearch')}
         </Button>
       )}
+      <AddButton {...ofAdd} isLast />
     </Stack>
   )
 }

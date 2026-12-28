@@ -1,43 +1,56 @@
 /** An empty file, apart from the schemas: an app that starts with one does not load the validator for it. */
-import type { ShotbookFile } from './model.ts'
+import type { Session, ShotbookFile } from './model.ts'
 import { keptDisciplines } from './own-discipline.ts'
-import { weaponsUsed } from './own-weapon.ts'
+import { idsUsed } from './own-weapon.ts'
 import { withAsked } from './setup.ts'
 
 /** The file format version this package describes. */
-export const fileVersion = 7
+export const fileVersion = 8
 
 /** A file with no sessions. */
 export const emptyShotbookFile = (): ShotbookFile => ({ format: 'shotbook', version: fileVersion, sessions: [] })
 
-/** Whether `file` holds nothing the user made: neither sessions nor target faces, weapons or disciplines; those kept only for groups that are gone do not count. */
+/** Whether `file` holds nothing the user made: neither sessions nor target faces, weapons, ammunition or disciplines; those kept only for groups that are gone do not count. */
 export const isEmptyFile = ({
   sessions,
   faces = [],
   weapons = [],
+  ammunition = [],
   disciplines = [],
-}: Pick<ShotbookFile, 'sessions' | 'faces' | 'weapons' | 'disciplines'>): boolean =>
-  sessions.length === 0 && ![...faces, ...weapons, ...disciplines].some((own) => !own.retired)
+}: Pick<ShotbookFile, 'sessions' | 'faces' | 'weapons' | 'ammunition' | 'disciplines'>): boolean =>
+  sessions.length === 0 && ![...faces, ...weapons, ...ammunition, ...disciplines].some((own) => !own.retired)
 
-/** `file` as it is written: without a deleted weapon or discipline that nothing uses, and in the oldest version that has all it holds, which an app that does not know the rest reads too: 7 with a discipline, 6 with a weapon or misses, else 5. A weapon left open says nothing there. */
+/** `sessions` without the word that `key` of a group was left open. */
+const withoutOpen = (sessions: readonly Session[], key: 'weaponId' | 'ammunitionId'): Session[] =>
+  sessions.map((s) => ({ ...s, groups: s.groups.map((g) => (g.leftOpen?.includes(key) ? withAsked(g, key) : g)) }))
+
+/** Whether `file` holds what only version 8 has. */
+const isOfNewest = ({ sessions, weapons = [], ammunition = [] }: Omit<ShotbookFile, 'version'>): boolean =>
+  ammunition.length > 0 ||
+  weapons.some((w) => (w.barrelLength ?? w.variant) !== undefined) ||
+  sessions.some((s) => s.groups.some((g) => g.loadChange !== undefined))
+
+/** Those of `own` that are offered or `used`. */
+const keptOf = <T extends { id: string; retired?: true }>(own: readonly T[] = [], used: ReadonlySet<string>): T[] =>
+  own.filter((o) => !o.retired || used.has(o.id))
+
+/** `file` as it is written: without a deleted weapon, ammunition or discipline that nothing uses, and in the oldest version that has all it holds, which an app that does not know the rest reads too: 8 with ammunition or with the barrel length or the variant of a weapon, 7 with a discipline, 6 with a weapon or misses, else 5. A value left open that a version does not know says nothing there. */
 export function inOldestVersion(file: ShotbookFile): Omit<ShotbookFile, 'version'> & { version: number } {
-  const { weapons = [], disciplines: _, ...rest } = file
-  const { sessions } = file
-  const used = weaponsUsed(file)
-  const kept = weapons.filter((w) => !w.retired || used.has(w.id))
+  const { weapons: _, ammunition: __, disciplines: ___, ...rest } = file
+  const fired = idsUsed(file, 'weaponId')
+  const kept = keptOf(file.weapons, fired)
+  const loaded = keptOf(file.ammunition, idsUsed(file, 'ammunitionId'))
   const disciplines = keptDisciplines(file)
-  const isNew = sessions.some(
-    (s) => s.weaponId !== undefined || s.groups.some((g) => (g.weaponId ?? g.misses) !== undefined),
-  )
-  const own = { ...rest, ...(kept.length > 0 && { weapons: kept }) }
-  if (disciplines.length > 0) return { ...own, version: fileVersion, disciplines }
-  if (kept.length > 0 || isNew) return { ...own, version: 6 }
-  return {
+  const own = {
     ...rest,
-    version: 5,
-    sessions: sessions.map((s) => ({
-      ...s,
-      groups: s.groups.map((g) => (g.leftOpen?.includes('weaponId') ? withAsked(g, 'weaponId') : g)),
-    })),
+    ...(kept.length > 0 && { weapons: kept }),
+    ...(loaded.length > 0 && { ammunition: loaded }),
+    ...(disciplines.length > 0 && { disciplines }),
   }
+  if (isOfNewest(own)) return { ...own, version: fileVersion }
+  const sessions = withoutOpen(file.sessions, 'ammunitionId')
+  if (disciplines.length > 0) return { ...own, version: 7, sessions }
+  const isNew = fired.size > 0 || file.sessions.some((s) => s.groups.some((g) => g.misses !== undefined))
+  if (kept.length > 0 || isNew) return { ...own, version: 6, sessions }
+  return { ...own, version: 5, sessions: withoutOpen(sessions, 'weaponId') }
 }

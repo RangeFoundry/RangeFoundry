@@ -1,4 +1,5 @@
 export * from './text.ts'
+export { enAmmunition } from './text-en-ammunition.ts'
 export { enBackup } from './text-en-backup.ts'
 export { enBatch } from './text-en-batch.ts'
 export { enCartridge } from './text-en-cartridge.ts'
