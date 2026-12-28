@@ -60,7 +60,7 @@ test('a mark dragged by a finger is seen in the loupe where it lands', async ({ 
   // one that is not selected stays where it is
   await pull(first)
   await touch('touchEnd', [])
-  await expect(undo(page)).toBeDisabled()
+  await expect(undo(page)).toHaveCount(0)
   await photo(page).scrollIntoViewIfNeeded()
   const at = await middleOf(mark)
   await touch('touchStart', [at])
@@ -91,7 +91,7 @@ test('a drag that starts at once moves the enlarged photo, with no loupe and no 
   await expect(loupe(page)).toHaveCount(0)
   await touch('touchEnd', [])
   expect(await view()).not.toBe(before)
-  await expect(undo(page)).toBeDisabled()
+  await expect(undo(page)).toHaveCount(0)
 })
 
 test('a second finger, a turn of the phone and a cancelled touch drop it, and no click follows', async ({ page }) => {
@@ -117,7 +117,7 @@ test('a second finger, a turn of the phone and a cancelled touch drop it, and no
     if (name !== 'a cancelled touch') await touch('touchEnd', [])
     await page.waitForTimeout(300)
     expect(clicks(), name).toBe(before)
-    await expect(undo(page), name).toBeDisabled()
+    await expect(undo(page), name).toHaveCount(0)
   }
   // one that rested and lifted sends none either
   await page.setViewportSize({ width: 390, height: 844 })

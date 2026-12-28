@@ -19,8 +19,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Pod fotkou klepněte na každý obrázek, na kterém není zásah.',
-      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. Pak klepněte na tlačítko s odpovědí, například {photo.isHole}, dokud nějaké obrázky zbývají. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
+      text: 'Pod fotkou řekněte, na kterých obrázcích je zásah.',
+      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. U jednoho obrázku klepněte na {photo.isHole} nebo {photo.noneHoles 1}. Když je jich víc, klepněte nejdřív na každý, na kterém není zásah, a pak na tlačítko s odpovědí. Značky mimo kruhy jsou málokdy zásahy. Žádné obrázky? Pak není co kontrolovat.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -30,13 +30,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Nahoře zkontrolujte {setup.face}.',
-      note: 'Není to ten, na který jste stříleli? Klepněte na něj a vyberte svůj. Závisí na tom velikost skupiny.',
+      text: 'Pod fotkou zkontrolujte, který terč je vybraný.',
+      note: 'Není to ten, na který jste stříleli? Klepněte na ten svůj. Závisí na tom velikost skupiny.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Klepněte na {photo.right 5} nebo {photo.addShots 5}.',
-      note: 'Na tlačítku uvidíte svůj počet ran. Když se Shotbook zeptá na terč nebo měřítko, zkontrolujte je a potvrďte. Nad ním vidíte, co se spolu s ranami potvrdí. Není tam něco správně? Klepněte na {photo.changeValues}.',
+      text: 'Klepněte na {photo.addShots 5}.',
+      note: 'Na tlačítku uvidíte svůj počet ran. Nad ním klepněte na vzdálenost, ze které jste stříleli. Uložením potvrdíte terč a ostatní hodnoty, které tam jsou. Není něco správně? Klepněte na {photo.changeValues}.',
       see: 'svou skupinu s číslem u každé rány.',
       pictures: [{ name: 'save' }],
     },

@@ -20,12 +20,14 @@ export async function pick(page: Page, file: PhotoFile): Promise<void> {
 export const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
 export const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
 export const add = (page: Page) =>
-  page.getByRole('button', { name: /^(Save|Right, save|Replace with) \d+( shots?)?(, \d+\s(unchecked|missing))?$/ })
-/** The button that takes what is said of the marks to check. */
+  page.getByRole('button', { name: /^(Save|Replace with) \d+( shots?)?(, \d+\s(unchecked|missing))?$/ })
+/** The button that takes what is said of the marks to check: of the two for a single one, the likely answer. */
 export const answer = (page: Page) =>
-  page.getByRole('button', {
-    name: /^(It is a hole|All \d+ are holes|\d+ (is a hole|are holes), \d+ not|It is no hole|None is a hole)$/,
-  })
+  page
+    .getByRole('button', {
+      name: /^(Yes, a hole|All \d+ are holes|\d+ (is a hole|are holes), \d+ not|No, not a hole|None is a hole)$/,
+    })
+    .and(page.locator('[data-variant="filled"]'))
 
 /** Answers on the marks to check as the panel has it, until none is left: those on the rings are holes, those off them are none. */
 export async function answerAll(page: Page): Promise<void> {
@@ -85,9 +87,12 @@ export async function openFaces(page: Page): Promise<Locator> {
 
 /** Opens the question for the number of shots, beside the count of the marks; the first time it comes once no mark is left to check. */
 export async function openShots(page: Page): Promise<Locator> {
-  const way = screen(page).getByRole('button', {
-    name: /^(Other|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
-  })
+  const way = screen(page)
+    .getByRole('button', {
+      name: /^(Other|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
+    })
+    // before the way to other faces and distances
+    .first()
   if (!(await way.isVisible())) await answerAll(page)
   await way.click()
   const sheet = page.getByRole('dialog', { name: 'How many shots?' })

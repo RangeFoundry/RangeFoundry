@@ -19,8 +19,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Below the photo, tap each picture that shows no hole.',
-      note: 'Shotbook is not sure about these marks, so they do not count yet. Then tap the button with the answer, such as {photo.isHole}, until no pictures are left. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
+      text: 'Below the photo, say which pictures show a hole.',
+      note: 'Shotbook is not sure about these marks, so they do not count yet. For one picture, tap {photo.isHole} or {photo.noneHoles 1}. With several, first tap each that shows no hole, then the button with the answer. Marks off the rings are seldom holes. No pictures? Then there is nothing to check.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -30,13 +30,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Check the {setup.face} at the top.',
-      note: 'Is it not the one you shot? Tap it and choose yours. The size of your group depends on it.',
+      text: 'Below the photo, check which target face is chosen.',
+      note: 'Is it not the one you shot? Tap yours. The size of your group depends on it.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tap {photo.right 5} or {photo.addShots 5}.',
-      note: 'Your button shows your own number. If Shotbook asks about the target face or the scale, check it and say yes. Above it stands what is confirmed with the shots. Is something wrong there? Tap {photo.changeValues}.',
+      text: 'Tap {photo.addShots 5}.',
+      note: 'Your button shows your own number. Above it, tap the distance you shot from. Saving confirms the target face and the other values that stand there. Is something wrong? Tap {photo.changeValues}.',
       see: 'your group, with a number beside each shot.',
       pictures: [{ name: 'save' }],
     },

@@ -94,7 +94,7 @@ test('a photo in place of the first one takes the group to its own day', async (
   await pick(page, await takenPhoto('old.jpg', '2025:08:03 10:00:00'))
   await expect(title(page, /^3 August 2025 Group 1/)).toBeVisible()
   await searched(page)
-  await page.getByRole('button', { name: 'Change photo' }).click()
+  await page.getByRole('button', { name: 'New photo' }).click()
   await readQuestion(page)
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('dialog').getByRole('button', { name: 'Choose photo' }).click()
@@ -104,7 +104,7 @@ test('a photo in place of the first one takes the group to its own day', async (
   await expect(title(page, /^4 August 2025 Group 1/)).toBeVisible()
   await searched(page)
   // the app moved it, not the user
-  await expect(page.getByRole('button', { name: /^Undo/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0)
   await page.keyboard.press('ControlOrMeta+z')
   await expect(title(page, /^4 August 2025 Group 1/)).toBeVisible()
   await saveMarked(page)
@@ -369,11 +369,6 @@ test('who leaves while the shots are saved is not brought to the next photo', as
   await choose(page, [await facePhoto(), await facePhoto()])
   await searched(page)
   await pressAdd(page)
-  await readQuestion(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^Yes, / })
-    .click()
   await page.goBack()
   await expect(title(page, 'Sessions')).toBeVisible()
   // the next photo would have come by now

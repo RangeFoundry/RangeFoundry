@@ -24,13 +24,13 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Scegli in alto la tua {setup.cartridge}.',
+      text: 'Scegli la tua {setup.cartridge}.',
       note: 'Ora Shotbook sa quanto sono grandi i fori, e cerca di nuovo se serve. Se suggerisce una misura, confermala solo se è quella della tua palla.',
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Sotto la foto, tocca ogni immagine che non mostra un foro.',
-      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Poi tocca il pulsante con la risposta, per esempio {photo.isHole}, finché non restano più immagini. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
+      text: 'Sotto la foto, indica quali immagini mostrano un foro.',
+      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Con una sola immagine, tocca {photo.isHole} o {photo.noneHoles 1}. Con più immagini, tocca prima ognuna che non mostra un foro, poi il pulsante con la risposta. I segni fuori dagli anelli sono raramente fori. Nessuna immagine? Allora non c’è niente da controllare.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Conta ancora una volta, poi tocca {photo.right 5} o {photo.addShots 5}.',
+      text: 'Conta ancora una volta, poi tocca {photo.addShots 5}.',
       see: 'i tuoi colpi sulla tua foto.',
     },
   ],

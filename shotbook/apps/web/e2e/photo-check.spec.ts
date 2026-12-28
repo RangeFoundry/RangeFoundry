@@ -14,7 +14,6 @@ import {
   openScale,
   photo,
   pick,
-  pressAdd,
   scaleRow,
   searched,
   setScaleByHand,
@@ -294,13 +293,13 @@ test('while the scale is set by hand its button stands in place of Save, which t
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
 })
 
-test('the buttons over the photo cover no hole: in two rows they stand below it', async ({ page }) => {
+test('the buttons of the photo stand below it, where they cover no hole', async ({ page }) => {
   test.skip(!isPhone(page), 'a phone')
   await page.setViewportSize({ width: 320, height: 640 })
   await check(page, await facePhoto())
   const tool = page.getByRole('button', { name: 'Zoom in' })
   const isBelow = async () => (await boxOf(tool)).y >= (await boxOf(photo(page))).bottom
-  expect(await isBelow()).toBe(false)
+  expect(await isBelow()).toBe(true)
   // the button that marks the middle comes with the keyboard
   await photo(page).press('ArrowLeft')
   await expect.poll(isBelow).toBe(true)
@@ -322,11 +321,12 @@ test('saving a blurred photo does not set the face it looks like, though the tar
   await expect(page.getByText(/^The photo is blurred\./)).toBeVisible()
   await answerAll(page)
   const values = page.locator('.photo-check-values')
-  await expect(values).toContainText('Still open: Target face')
-  await expect(values).not.toContainText('50m Rifle')
+  const faces = values.getByRole('group', { name: 'Which target face?' }).getByRole('button')
+  await expect(faces.first()).toHaveAccessibleName(/^50m Rifle Target From the photo$/)
   // the user says which it is, where a sharp photo would be saved at once
-  await pressAdd(page)
-  await expect(page.getByRole('dialog', { name: 'Is this the 50m Rifle Target?' })).toBeVisible()
+  await expect(add(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Choose target', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Target face' })).toBeVisible()
 })
 
 test('a blurred photo says so also when the face is not sure', async ({ page }) => {

@@ -62,6 +62,7 @@ export interface PhotoEntryProps {
   onSameFace: (faceId: string) => void
   /** The user says the group was shot on another face. */
   onFace: (face: TargetFace) => void
+  onDistance: (m: number | undefined) => void
   /** Leaves the photo; nothing is saved. */
   onClose: () => void
 }

@@ -1164,15 +1164,15 @@ export const de: Texts = {
   'photo.dragMark': 'Markierung {n}: Ziehe sie, um sie zu verschieben.',
   'photo.keys':
     'Die Pfeiltasten gehen von Markierung zu Markierung. Alt und ein Pfeil verschieben eine Markierung, mit Umschalt zehnmal so weit.',
-  'photo.isHole': 'Ist ein Schussloch',
+  'photo.isHole': 'Ja, Schussloch',
   'photo.hole': 'Loch',
   'photo.notHole': 'kein Loch',
   'photo.areHoles': {
-    one: 'Ist das ein Schussloch? Tippe es an, wenn nicht.',
+    one: 'Ist das ein Schussloch?',
     other: 'Sind das Schusslöcher? Tippe an, was keins ist.',
   },
   'photo.areHolesBeside': {
-    one: 'Neben den Ringen, also selten ein Schussloch. Tippe es an, wenn es eins ist.',
+    one: 'Neben den Ringen, also selten ein Schussloch. Ist das eins?',
     other: 'Neben den Ringen, also selten Schusslöcher. Tippe an, was eins ist.',
   },
   'photo.someHoles': {
@@ -1180,7 +1180,7 @@ export const de: Texts = {
     other: '{n} sind Löcher, {none} nicht',
   },
   'photo.noneHoles': {
-    one: 'Ist kein Schussloch',
+    one: 'Nein, kein Loch',
     other: 'Keins ist ein Schussloch',
   },
   'photo.move': 'Verschieben',
@@ -1215,10 +1215,6 @@ export const de: Texts = {
   },
   'photo.showLeftOut': 'Zeigen',
   'photo.allHoles': 'Alle {n} sind Schusslöcher',
-  'photo.getsFace':
-    'Positionen zählen von der Mitte der Scheibe {face} auf dem Foto. Sie wird der Gruppe vorgeschlagen.',
-  'photo.asksFace':
-    'Positionen zählen von der Mitte der Scheibe {face} auf dem Foto. Beim Speichern der Schüsse fragt die App, ob es diese Scheibe ist.',
   'photo.looksFace': 'Das sieht aus wie die Scheibe {face}.',
   'photo.useFace': '{face} nehmen',
   'photo.keepFace': '{face} behalten',
@@ -1229,12 +1225,14 @@ export const de: Texts = {
   'photo.severalBulls':
     'Die Scheibe {face} hat mehrere Spiegel, und das Foto verrät nicht, welcher das ist. Die Ringe können falsch sein: Eine 10 kann als 0 zählen. Nimm ein Foto, das alle Spiegel zeigt.',
   'photo.addShots': { one: '{n} Schuss speichern', other: '{n} Schüsse speichern' },
-  'photo.right': {
-    one: 'Stimmt, {n} Schuss speichern',
-    other: 'Stimmt, {n} Schüsse speichern',
-  },
   'photo.confirms': 'Speichern bestätigt auch:',
   'photo.changeValues': 'Ändern',
+  'photo.whichFace': 'Welche Scheibe?',
+  'photo.whichDistance': 'Welche Entfernung?',
+  'photo.looksSame': 'Sieht gleich aus',
+  'photo.anotherFace': 'Andere',
+  'photo.anotherDistance': 'Andere',
+  'photo.give': 'Angeben',
   'photo.save': '{n} speichern',
   'photo.unchecked': { one: '{n} ungeprüft', other: '{n} ungeprüft' },
   'photo.addNone': 'Schüsse speichern',

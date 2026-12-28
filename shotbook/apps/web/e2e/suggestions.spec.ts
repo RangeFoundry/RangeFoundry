@@ -282,6 +282,9 @@ test('a new session gets the last one as suggestions, saves none of them, and it
   expect(Object.keys(saved).toSorted()).toEqual(['date', 'groups', 'id'])
 })
 
+/** The face above Save that is suggested. */
+const suggestedAbove = (page: Page) => page.locator('#photo-check-face > [data-suggested]')
+
 test('a face the photo search recognised is suggested, with no score until it is confirmed', async ({ page }) => {
   await openSession(
     page,
@@ -299,9 +302,7 @@ test('a face the photo search recognised is suggested, with no score until it is
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles(await airRiflePhoto())
-  await expect(page.getByText(/^Positions count from the centre of the 10m Air Rifle Target/)).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(suggestedAbove(page)).toContainText('10m Air Rifle Target', { timeout: 30_000 })
   await tap(page, { x: 0.5, y: 0.5 })
   await saveOnLeaving(page)
   const open = async () => {
@@ -342,8 +343,6 @@ test('a face the photo search recognised is suggested, with no score until it is
 
 const noShots = { id: 'g', name: 'Group 1', aim: { x: 0, y: 0 }, shots: [], cartridgeId: '223-rem', distance: 50 }
 
-const suggestsFace = /which is suggested as the group’s face/
-
 test('a second photo of another face takes the place of one not confirmed', async ({ page }) => {
   await openSession(page, [{ ...noShots, disciplineId: 'issf-50m-rifle-prone' }])
   await goTo(page, 'Sessions')
@@ -351,7 +350,7 @@ test('a second photo of another face takes the place of one not confirmed', asyn
   await pick(page, await facePhoto())
   await searched(page)
   await expectScale(page, /^Scale: the /)
-  await expect(page.getByText(suggestsFace)).toBeVisible()
+  await expect(suggestedAbove(page)).toContainText('50m Rifle Target')
   await tap(page, { x: 0.5, y: 0.5 })
   await saveOnLeaving(page)
   await openSetup(page)
@@ -377,8 +376,7 @@ test('a second photo of another face keeps the first face, once confirmed, and s
   await pick(page, await facePhoto())
   await searched(page)
   await expectScale(page, /^Scale: a guess/)
-  await expect(page.getByText(/the app asks whether it is this face\.$/)).toBeVisible()
-  await expect(page.getByText(suggestsFace)).toHaveCount(0)
+  await expect(suggestedAbove(page)).toContainText('50m Rifle Target')
   await tap(page, { x: 0.5, y: 0.5 })
   await addMarked(page)
   await openSetup(page)

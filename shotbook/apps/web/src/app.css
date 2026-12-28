@@ -684,17 +684,21 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   --target-height: max(13rem, calc(100dvh - var(--over-photo) - 5rem));
 }
 
+/* so do the questions there */
+.group-grid:not([data-side]):has(.photo-check-ask) {
+  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 5.5rem));
+}
+
 .page-head-tight {
   margin-block: -0.75rem 0.5rem;
 }
 
 /* the red of the brand that also marks what is to check */
-.not-saved,
 .photo-check-flag {
   color: #b93a08;
 }
 
-:root[data-mantine-color-scheme="dark"] :is(.not-saved, .photo-check-flag) {
+:root[data-mantine-color-scheme="dark"] .photo-check-flag {
   color: var(--mantine-color-orange-4);
 }
 
@@ -944,10 +948,6 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 .group-title > span + span {
   font-size: var(--mantine-font-size-sm);
   font-weight: 400;
-}
-
-.group-title .not-saved {
-  font-weight: 700;
 }
 
 .session-grid {
@@ -1322,23 +1322,24 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   position: static;
 }
 
-/* a suggestion of the photo takes this much */
-.group-grid[data-side]:has(.photo-check) [id^="setup-"] {
-  min-height: 4.5625rem;
-}
-
 /* what the end of the first search would move comes with it */
 .group-grid[data-side]:has([data-waits]) :is(.stats-strip, .group-rest) {
   visibility: hidden;
 }
 
-/* Save is always in view, below what it is about */
+/* Save is always in view, right below what it is about */
 .group-grid[data-side] .photo-check > .photo-check-bar {
   position: sticky;
   inset-inline: auto;
-  order: 1;
-  align-self: end;
   padding-inline: 0;
+}
+
+/* a low screen shows little beside the photo: there it stays at the lower edge, whatever is scrolled to */
+@media (max-height: 31.25em) {
+  .group-grid[data-side] .photo-check > .photo-check-bar {
+    order: 1;
+    align-self: end;
+  }
 }
 
 @media (min-width: 62em) {
@@ -2144,52 +2145,13 @@ g:focus:not(:focus-visible) {
   height: var(--target-height);
 }
 
-/* on the photo, which has all of the height */
-.photo-check-view > div > .mantine-Group-root {
-  margin-inline: 0.25rem;
-}
-
-/* in two rows they would cover holes: then they stand below the photo, which keeps its least height */
-.group-grid:not([data-side]) .photo-check-view:has([data-wraps]) {
-  height: max(var(--target-height), 19rem);
-}
-
-.photo-check-view > div > .mantine-Group-root:not([data-wraps]) {
-  /* over its own style */
-  position: absolute !important;
-  inset: auto 0 0.5rem;
-  /* a tap between the buttons is one on the photo */
-  pointer-events: none;
-}
-
-/* the smallest phones held sideways have no height for a second row: the words take two lines */
-@media (min-width: 35em) and (max-width: 42em) and (max-height: 31.25em) {
-  .photo-check-view > div > .mantine-Group-root {
-    flex-wrap: nowrap;
-  }
-
-  .photo-check-view .mantine-Button-root {
-    padding-inline: 0.375rem !important;
-  }
-
-  .photo-check-view .mantine-Button-label {
-    font-size: 0.8125rem;
-    line-height: 1.15;
-    white-space: normal;
-  }
-}
-
-/* the scale by hand: the photo is seen whole, and the buttons stand below it */
+/* the scale by hand: the photo is seen whole */
 .photo-check-area:has([style*="--shape"]) {
   container-type: inline-size;
 }
 
 .photo-check-view[style*="--shape"] {
   height: min(var(--target-height), 100cqw * var(--shape) + 3.75rem);
-}
-
-.photo-check-view > div > .mantine-Group-root button {
-  pointer-events: auto;
 }
 
 .photo-check-scale {
@@ -2216,6 +2178,73 @@ g:focus:not(:focus-visible) {
   white-space: normal;
   /* the tails of a g are not cut off */
   line-height: 1.25;
+}
+
+/* the questions right above Save, each with its answers in a row */
+.photo-check-ask {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem 0.625rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.photo-check-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.photo-check-answer {
+  /* no word of a name is broken while it fits a row of its own */
+  min-width: min-content;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  min-height: 44px;
+  padding: 2px 6px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.photo-check-answers > * {
+  flex: 1 1 3.25rem;
+}
+
+/* the word whole: it takes a row of its own where there is no room */
+.photo-check-answers > .mantine-Button-root {
+  flex-basis: auto;
+  padding-inline: 6px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* no name ends a line within a number */
+.photo-check-answer > b {
+  display: block;
+  text-wrap: balance;
+}
+
+/* a face says where it comes from in a second line */
+.photo-check-answer:has(small) {
+  flex-basis: 6rem;
+}
+
+.photo-check-answer > small {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.photo-check-answer:is([aria-pressed="true"], [data-suggested]) {
+  border-color: var(--mantine-color-blue-filled);
+  background: var(--mantine-color-blue-light);
+}
+
+/* as every suggestion that is not confirmed */
+.photo-check-answer[data-suggested] {
+  border-style: dashed;
 }
 
 /* one line of text, with the room of a finger, up to its neighbours but not over them */
@@ -2367,6 +2396,30 @@ g:focus:not(:focus-visible) {
   padding-inline: 0.5rem !important;
 }
 
+/* all four in one row on the smallest phones, also held sideways, in two lines if they must */
+@media (max-width: 23em), (min-width: 35em) and (max-width: 42em) and (max-height: 31.25em) {
+  .photo-check-view .mantine-Group-root {
+    flex-wrap: nowrap;
+  }
+
+  .photo-check-view .mantine-Button-root {
+    height: auto;
+    min-height: 44px;
+    padding-inline: min(0.375rem, 6px) !important;
+  }
+
+  /* never narrower than its longest word */
+  .photo-check-view .mantine-Button-root:not([aria-label]) {
+    min-width: min-content;
+  }
+
+  .photo-check-view .mantine-Button-label {
+    font-size: min(0.8125rem, 5vmin);
+    line-height: 1.15;
+    white-space: normal;
+  }
+}
+
 .photo-check-status {
   min-height: 44px;
 }
@@ -2430,6 +2483,11 @@ g:focus:not(:focus-visible) {
   font-size: var(--mantine-font-size-lg);
 }
 
+/* beside another answer */
+.photo-check-save:has(+ .mantine-Button-root:not(.photo-skip)) {
+  font-size: var(--mantine-font-size-md);
+}
+
 /* two long ones side by side */
 .photo-check-hand ~ .photo-check-bar .photo-check-save {
   font-size: var(--mantine-font-size-sm);
@@ -2440,8 +2498,8 @@ g:focus:not(:focus-visible) {
   font-size: min(1em, 5vmin);
 }
 
-/* of three each is as wide as its longest word */
-.photo-check-bar:has(.photo-skip) .mantine-Button-root {
+/* of three, or of two answers, each is as wide as its longest word */
+.photo-check-bar:has(.photo-skip, .photo-check-save + .mantine-Button-root) .mantine-Button-root {
   flex-basis: auto;
   min-width: min-content;
 }

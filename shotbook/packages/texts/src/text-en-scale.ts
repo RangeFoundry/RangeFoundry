@@ -1,4 +1,4 @@
-/** The English texts of a photo's scale set by hand, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
+/** The English texts of the questions above an open photo's save button, and of its scale set by hand, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enScale = {
   'scale.title': 'Set the scale',
   'scale.by': 'Set the scale by',
@@ -16,4 +16,10 @@ export const enScale = {
   'scale.tooClose': 'The two points are too close together. Move one of them.',
   'scale.faceOnPhoto': 'Target face on the photo',
   'scale.back': 'Back to the marks',
+  'photo.whichFace': 'Which target face?',
+  'photo.whichDistance': 'Which distance?',
+  'photo.looksSame': 'Looks the same',
+  'photo.anotherFace': 'Other',
+  'photo.anotherDistance': 'Other',
+  'photo.give': 'Set',
 } as const

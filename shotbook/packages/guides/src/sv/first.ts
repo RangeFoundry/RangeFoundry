@@ -19,8 +19,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Tryck under fotot på varje bild som inte visar en träff.',
-      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Tryck sedan på knappen med svaret, till exempel {photo.isHole}, tills inga bilder är kvar. Markeringar utanför ringarna är redan överstrukna: tryck bara på dem om det är en träff där. Inga bilder? Då finns det inget att kontrollera.',
+      text: 'Säg under fotot vilka bilder som visar en träff.',
+      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Vid en enda bild trycker du på {photo.isHole} eller {photo.noneHoles 1}. Vid flera trycker du först på varje bild som inte visar en träff, sedan på knappen med svaret. Markeringar utanför ringarna är sällan träffar. Inga bilder? Då finns det inget att kontrollera.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -30,13 +30,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Kontrollera vad som står vid {setup.face} högst upp.',
-      note: 'Är det inte den du sköt på? Tryck på den och välj din. Träffbildens storlek beror på det.',
+      text: 'Kontrollera under fotot vilken tavla som är vald.',
+      note: 'Är det inte den du sköt på? Tryck på din. Träffbildens storlek beror på det.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tryck på {photo.right 5} eller {photo.addShots 5}.',
-      note: 'På din knapp står ditt eget antal. Om Shotbook frågar om tavlan eller skalan, kontrollera och svara ja. Ovanför står vad som bekräftas tillsammans med skotten. Är något fel där? Tryck på {photo.changeValues}.',
+      text: 'Tryck på {photo.addShots 5}.',
+      note: 'På din knapp står ditt eget antal. Tryck ovanför på avståndet du sköt på. När du sparar bekräftas tavlan och de andra värdena som står där. Är något fel? Tryck på {photo.changeValues}.',
       see: 'din träffbild, med ett nummer vid varje skott.',
       pictures: [{ name: 'save' }],
     },

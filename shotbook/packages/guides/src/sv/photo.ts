@@ -24,13 +24,13 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Välj din {setup.cartridge} högst upp.',
+      text: 'Välj din {setup.cartridge}.',
       note: 'Nu vet Shotbook hur stora träffarna är och söker igen om det hjälper. Om det föreslår en storlek, bekräfta den bara om den stämmer med din kula.',
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Tryck under fotot på varje bild som inte visar en träff.',
-      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Tryck sedan på knappen med svaret, till exempel {photo.isHole}, tills inga bilder är kvar. Markeringar utanför ringarna är redan överstrukna: tryck bara på dem om det är en träff där. Inga bilder? Då finns det inget att kontrollera.',
+      text: 'Säg under fotot vilka bilder som visar en träff.',
+      note: 'Shotbook är inte säker på de här markeringarna, så de räknas inte än. Vid en enda bild trycker du på {photo.isHole} eller {photo.noneHoles 1}. Vid flera trycker du först på varje bild som inte visar en träff, sedan på knappen med svaret. Markeringar utanför ringarna är sällan träffar. Inga bilder? Då finns det inget att kontrollera.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Räkna en gång till och tryck sedan på {photo.right 5} eller {photo.addShots 5}.',
+      text: 'Räkna en gång till och tryck sedan på {photo.addShots 5}.',
       see: 'dina skott på ditt foto.',
     },
   ],

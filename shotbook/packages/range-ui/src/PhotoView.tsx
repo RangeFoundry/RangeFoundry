@@ -621,21 +621,6 @@ function Mark(props: {
 /** Out of sight, but with its size and its place in the tab order, also for a screen reader. */
 const unseen: CSSProperties = { position: 'absolute', top: 0, left: 0, opacity: 0, pointerEvents: 'none' }
 
-/** Whether a row takes more than one line: then it has no place on the photo. */
-function useWraps(): { row: RefObject<HTMLDivElement | null>; wraps: boolean } {
-  const row = useRef<HTMLDivElement>(null)
-  const [wraps, setWraps] = useState(false)
-  useEffect(() => {
-    const observer = new ResizeObserver(([seen]) => {
-      const first = seen?.target.firstElementChild?.getBoundingClientRect().height ?? 0
-      setWraps((seen?.target.getBoundingClientRect().height ?? 0) > 1.5 * first)
-    })
-    if (row.current) observer.observe(row.current)
-    return () => observer.disconnect()
-  }, [])
-  return { row, wraps }
-}
-
 /** Zoom, the whole target or photo, and a mark in the middle of the view: the photo without gestures. The last shows for the keyboard only, as a tap sets a mark where it is wanted. */
 function Tools(props: {
   zoom: (by: number) => void
@@ -654,10 +639,9 @@ function Tools(props: {
 }): ReactElement {
   const t = useText()
   const { view, setView, onWhole } = props
-  const { row, wraps } = useWraps()
   const isShown = view.x === onWhole.x && view.y === onWhole.y && view.w === onWhole.w
   return (
-    <Group ref={row} gap="xs" mt="xs" pos="relative" data-wraps={wraps || undefined}>
+    <Group gap="xs" mt="xs" pos="relative">
       <Button
         variant="default"
         px="sm"

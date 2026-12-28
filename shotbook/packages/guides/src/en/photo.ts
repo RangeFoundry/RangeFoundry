@@ -24,13 +24,13 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Choose your {setup.cartridge} at the top.',
+      text: 'Choose your {setup.cartridge}.',
       note: 'Now Shotbook knows how large the holes are, and searches again if that helps. If it suggests a size, confirm it only if it is that of your bullet.',
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Below the photo, tap each picture that shows no hole.',
-      note: 'Shotbook is not sure about these marks, so they do not count yet. Then tap the button with the answer, such as {photo.isHole}, until no pictures are left. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
+      text: 'Below the photo, say which pictures show a hole.',
+      note: 'Shotbook is not sure about these marks, so they do not count yet. For one picture, tap {photo.isHole} or {photo.noneHoles 1}. With several, first tap each that shows no hole, then the button with the answer. Marks off the rings are seldom holes. No pictures? Then there is nothing to check.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Count once more, then tap {photo.right 5} or {photo.addShots 5}.',
+      text: 'Count once more, then tap {photo.addShots 5}.',
       see: 'your shots on your photo.',
     },
   ],

@@ -24,13 +24,13 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Elige arriba tu {setup.cartridge}.',
+      text: 'Elige tu {setup.cartridge}.',
       note: 'Ahora Shotbook sabe qué tamaño tienen los impactos, y busca de nuevo si eso ayuda. Si sugiere un tamaño, confírmalo solo si es el de tu bala.',
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Debajo de la foto, toca cada imagen en la que no haya un impacto.',
-      note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. Después toca el botón con la respuesta, por ejemplo {photo.isHole}, hasta que no queden imágenes. Las marcas fuera de las zonas ya están tachadas: tócalas solo si allí hay un impacto. ¿No hay imágenes? Entonces no hay nada que revisar.',
+      text: 'Debajo de la foto, di en qué imágenes hay un impacto.',
+      note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. Con una sola imagen, toca {photo.isHole} o {photo.noneHoles 1}. Con varias, toca primero cada una en la que no haya un impacto y después el botón con la respuesta. Las marcas fuera de las zonas rara vez son impactos. ¿No hay imágenes? Entonces no hay nada que revisar.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Cuenta otra vez y toca {photo.right 5} o {photo.addShots 5}.',
+      text: 'Cuenta otra vez y toca {photo.addShots 5}.',
       see: 'tus disparos sobre tu foto.',
     },
   ],

@@ -1122,15 +1122,15 @@ export const sv: Texts = {
   'photo.dragMark': 'Markering {n}: dra den för att flytta den.',
   'photo.keys':
     'Pilarna går från markering till markering. Alt och en pil flyttar en markering, med Skift tio gånger så långt.',
-  'photo.isHole': 'Det är en träff',
+  'photo.isHole': 'Ja, en träff',
   'photo.hole': 'Träff',
   'photo.notHole': 'Ingen träff',
   'photo.areHoles': {
-    one: 'Är det en träff? Tryck på den om det inte är det.',
+    one: 'Är det en träff?',
     other: 'Är det träffar? Tryck på dem som inte är det.',
   },
   'photo.areHolesBeside': {
-    one: 'Utanför ringarna, så sällan en träff. Tryck på den om det är en.',
+    one: 'Utanför ringarna, alltså sällan en träff. Är det en?',
     other: 'Utanför ringarna, så sällan träffar. Tryck på dem som är det.',
   },
   'photo.someHoles': {
@@ -1138,7 +1138,7 @@ export const sv: Texts = {
     other: '{n} är träffar, {none} inte',
   },
   'photo.noneHoles': {
-    one: 'Det är ingen träff',
+    one: 'Nej, ingen träff',
     other: 'Ingen är en träff',
   },
   'photo.move': 'Flytta',
@@ -1173,9 +1173,6 @@ export const sv: Texts = {
   },
   'photo.showLeftOut': 'Visa',
   'photo.allHoles': 'Alla {n} är träffar',
-  'photo.getsFace': 'Lägena räknas från mitten av tavlan {face} på fotot, som föreslås för träffbilden.',
-  'photo.asksFace':
-    'Lägena räknas från mitten av tavlan {face} på fotot. När du sparar skotten frågar appen om det är den här tavlan.',
   'photo.looksFace': 'Det här liknar tavlan {face}.',
   'photo.useFace': 'Använd {face}',
   'photo.keepFace': 'Behåll {face}',
@@ -1185,12 +1182,14 @@ export const sv: Texts = {
   'photo.severalBulls':
     'Tavlan {face} har flera svarta ytor, och fotot visar inte vilken det här är. Poängen kan bli fel: en 10 kan räknas som 0. Använd ett foto som visar alla.',
   'photo.addShots': { one: 'Spara {n} skott', other: 'Spara {n} skott' },
-  'photo.right': {
-    one: 'Stämmer, spara {n} skott',
-    other: 'Stämmer, spara {n} skott',
-  },
   'photo.confirms': 'När du sparar bekräftas också:',
   'photo.changeValues': 'Ändra',
+  'photo.whichFace': 'Vilken tavla?',
+  'photo.whichDistance': 'Vilket avstånd?',
+  'photo.looksSame': 'Ser likadan ut',
+  'photo.anotherFace': 'Annan',
+  'photo.anotherDistance': 'Annat',
+  'photo.give': 'Ange',
   'photo.save': 'Spara {n}',
   'photo.unchecked': { one: '{n} okontrollerat', other: '{n} okontrollerade' },
   'photo.addNone': 'Spara skott',
