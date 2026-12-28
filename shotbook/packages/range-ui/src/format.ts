@@ -114,12 +114,12 @@ export const scoreTexts = (
 }
 
 /** How a session scored in a discipline or a stage of it. */
-type Counted = Pick<StageResult, 'score' | 'shots' | 'programme' | 'max' | 'waiting'>
+type Counted = Pick<StageResult, 'score' | 'shots' | 'programme' | 'max' | 'waiting' | 'estimated'>
 
 /** "372 of 400", or the sum alone where nothing says the most there can be, or targets still wait to count; nothing without a score. */
-export function outOf({ score, max, waiting }: Counted, d: Display, t: Translate): string | undefined {
+export function outOf({ score, max, waiting, estimated }: Counted, d: Display, t: Translate): string | undefined {
   if (!score) return undefined
-  const { counted } = scoreTexts(score, d)
+  const counted = aboutText(scoreTexts(score, d).counted, score.countsTenths && estimated)
   return max === undefined || waiting > 0
     ? counted
     : t('score.outOf', { score: counted, max: scoreText(max, d, score.countsTenths) })

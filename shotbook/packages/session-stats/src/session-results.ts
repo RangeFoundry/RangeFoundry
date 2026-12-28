@@ -30,6 +30,8 @@ interface Result {
   state?: ProgrammeState | undefined
   /** How many targets with shots may be of it but do not count yet, as what they are shot with is not confirmed: with any, the score is the sum so far, not to be set against `max` or `programme`. None once all shots of the programme are there. */
   waiting: number
+  /** Some of its shots have an estimated place, and its tenths count from it. */
+  estimated?: boolean | undefined
 }
 
 export interface StageResult extends Result {
@@ -70,6 +72,31 @@ export interface SessionResults {
   waiting: number
 }
 
+/** Groups that stand together under one heading: those of a `stage`, or on one face without a result. */
+export interface GroupSection {
+  stage?: StageResult
+  faceId?: string | undefined
+  groups: Group[]
+}
+
+/** The groups of a session, each once, under the stages of its results. One without a score stands with the stage on its face, or apart where that could be several. */
+export function sectionsOf(groups: readonly Group[], { results }: Pick<SessionResults, 'results'>): GroupSection[] {
+  const stages = results
+    .filter((r) => r.stageOf === undefined)
+    .flatMap((r) => r.stages)
+    .filter((s) => s.groups.length > 0)
+  const stageOf = (g: Group) => {
+    const own = stages.find((s) => s.groups.includes(g.id))
+    const [on, ...others] = stages.filter((s) => s.faceId === g.faceId)
+    return own ?? (others.length === 0 ? on : undefined)
+  }
+  const by = Map.groupBy(groups, stageOf)
+  return [
+    ...stages.map((stage) => ({ stage, faceId: stage.faceId, groups: by.get(stage) ?? [] })),
+    ...[...Map.groupBy(by.get(undefined) ?? [], (g) => g.faceId)].map(([faceId, its]) => ({ faceId, groups: its })),
+  ]
+}
+
 /** What a shot that counts scored; one that missed the paper scored 0. */
 export type ShotScore = Pick<RingScore, 'value' | 'decimal' | 'innerTen'>
 
@@ -80,6 +107,7 @@ interface Scored extends Score {
   /** The one that holds for it. */
   distance: Group['distance'] | undefined
   shots: number
+  estimated: boolean
   /** What each of these shots scored. */
   each: ShotScore[]
 }
@@ -430,6 +458,7 @@ function resultOf(
       max,
       state,
       waiting: 0,
+      estimated: s.of.some((g) => g.estimated),
       ...(state === 'incomplete' && { lacking: lackingOf(s.of) }),
     }
   })
@@ -443,6 +472,7 @@ function resultOf(
     max: state === 'tooMany' ? undefined : sumOfAll(stages.map((s) => mostOf(s, score?.countsTenths))),
     state,
     waiting: 0,
+    estimated: of.some((g) => g.estimated),
     stages: results,
   }
   return { result: { ...result, ...withBest(result, of, discipline?.best, faces) }, stages, of }
@@ -490,10 +520,21 @@ function resultsOf(by: ReadonlyMap<string, readonly Scored[]>, r: ScoringRecords
  */
 export function sessionResults(file: ShotbookFile, session: Session, r: ScoringRecords): SessionResults {
   const scored = session.groups.flatMap((group): Scored[] => {
-    const [score, shots] = [groupTotal(group, r), countedShots(statsOf(group, r))]
+    const [score, stats] = [groupTotal(group, r), statsOf(group, r)]
+    const shots = countedShots(stats)
     if (!score || shots === 0 || group.faceId === undefined) return []
     const distance = distanceFor(group, session)
-    return [{ ...score, group, faceId: group.faceId, distance, shots, each: eachOf(group, r) }]
+    return [
+      {
+        ...score,
+        group,
+        faceId: group.faceId,
+        distance,
+        shots,
+        estimated: Boolean(stats.estimated),
+        each: eachOf(group, r),
+      },
+    ]
   })
   const by = Map.groupBy(scored, ({ group }) => (isOffFace(group, r) ? undefined : group.disciplineId))
   const named = new Map([...by].flatMap(([id, of]) => (id === undefined ? [] : [[id, of] as const])))

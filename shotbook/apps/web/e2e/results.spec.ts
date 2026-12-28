@@ -55,8 +55,8 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
 
   const main = page.getByRole('main')
   await expect(main).toContainText('Higher than before.')
-  await expect(main.getByRole('img', { name: 'Points per shot of 10 sessions' })).toBeVisible()
-  await expect(main).toContainText('Best complete: 400 of 400')
+  await expect(main.getByRole('img', { name: 'Points of 10 sessions' })).toBeVisible()
+  await expect(main).toContainText('Best: 400 of 400')
 
   await expect(main.getByRole('heading', { name: 'All shots, last 10 sessions' })).toBeVisible()
   await expect(main).toContainText('290×10\u00a0X · 55×8 · 55×6')
@@ -65,7 +65,7 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   // the newest is picked, a tap picks the nearest, and the arrows go on from there
   const picker = main.getByRole('slider', { name: 'Session in the chart' })
   await expect(picker).toHaveAttribute('aria-valuetext', /^6 October 2026: \d+ of 400$/)
-  const chart = main.getByRole('img', { name: 'Points per shot of 10 sessions' })
+  const chart = main.getByRole('img', { name: 'Points of 10 sessions' })
   const { width = 0, height = 0 } = (await chart.boundingBox()) ?? {}
   await chart.click({ position: { x: width * 0.15, y: height / 2 } })
   await expect(picker).toHaveAttribute('aria-valuetext', /^6 January 2026: /)
@@ -74,10 +74,9 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(picker).toHaveAttribute('aria-valuetext', /^6 February 2026: /)
   await expect(main.getByRole('link', { name: '6 February 2026' })).toHaveCount(2)
 
-  const table = main.getByRole('table').last()
-  await expect(table.getByRole('row')).toHaveCount(11)
-  await expect(table.getByRole('row').nth(2)).toContainText('400 of 400')
-  await expect(table.getByRole('row').nth(2)).toContainText('10.00')
+  const table = main.getByRole('region', { name: 'Sessions', exact: true })
+  await expect(table.getByRole('row')).toHaveCount(10)
+  await expect(table.getByRole('row').nth(1)).toContainText('400 of 400')
   await expectAxe(page, 'results of a discipline')
 
   // at double text size a table scrolls in itself, not the page
@@ -125,7 +124,7 @@ for (const engine of ['', ' @webkit'])
       Array.from({ length: 15 }, (_, i) => ({ ...session(1, i % 3), id: `n${i}`, date: dayInJune(i) })),
     )
     await page.goto('./#/sessions/results/dsb-25m-grosskaliber-38')
-    const chart = page.getByRole('img', { name: 'Points per shot of 15 sessions' })
+    const chart = page.getByRole('img', { name: 'Points of 15 sessions' })
     const picker = page.getByRole('slider', { name: 'Session in the chart' })
     await chart.evaluate((e) => e.scrollIntoView({ block: 'center' }))
     const box = await chart.boundingBox()

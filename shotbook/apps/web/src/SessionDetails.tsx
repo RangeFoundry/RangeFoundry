@@ -1,14 +1,28 @@
-/** Date, place, weather and the next setup of a session, saved as they are typed: rows that each open a sheet. */
+/** Date, place, weather and the setup of a session, saved as they are typed: rows that each open a sheet. */
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
-import { ConditionField, Sheet, TemperatureField, useText, ValueButton } from '@rangefoundry/range-ui'
-import { offered, type Session, type SetupKey, withField, withSetup } from '@rangefoundry/session-model'
-import { type ReactElement, type ReactNode, useState } from 'react'
+import { ConditionField, outOf, Sheet, TemperatureField, unbroken, useText, ValueButton } from '@rangefoundry/range-ui'
+import { sameSession } from '@rangefoundry/session-file'
+import {
+  disciplineOf,
+  findSession,
+  offered,
+  type Session,
+  type ShotbookFile,
+  setupKeys,
+  withField,
+  withSetup,
+} from '@rangefoundry/session-model'
+import { sessionResults } from '@rangefoundry/session-stats'
+import { type ReactElement, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
+import { type Done, useBook } from './book.tsx'
 import { DateField } from './DateField.tsx'
 import { type Draft, useDraft } from './draft.tsx'
-import { SetupBar } from './SetupBar.tsx'
+import { focusTitle } from './focus-title.ts'
+import { SessionDiscipline, SessionDistance, SetupBar, sharedIn } from './SetupBar.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
-import { useSetupMarks } from './setup-marks.tsx'
 import { useSetupText } from './setup-text.ts'
+import { useSessionDistance } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import type { Change } from './undo.tsx'
 import { useUnsaved } from './unsaved.ts'
@@ -89,13 +103,15 @@ export function DetailsRow(props: {
   /** What the row says while it is empty. */
   empty?: string
   twoLines?: boolean
+  /** What a tap does, at the right. */
+  action?: string
   /** Closes the sheet with `close` once nothing in it is left to save. */
   onClosing?: (close: () => void) => void
   /** Stands beside Done, in place of what says that all is saved as it is typed. */
   note?: string
   children: ReactNode
 }): ReactElement {
-  const { label, title = label, value, suggestion, mark, id, onConfirm, empty, twoLines, children } = props
+  const { label, title = label, value, suggestion, mark, id, onConfirm, empty, twoLines, action, children } = props
   const { onClosing = (go) => go(), note } = props
   const t = useText()
   const [open, setOpen] = useState(false)
@@ -111,6 +127,7 @@ export function DetailsRow(props: {
         partly
         empty={empty}
         twoLines={twoLines}
+        action={action}
         onClick={() => setOpen(true)}
         {...(onConfirm && { onConfirm })}
       />
@@ -151,26 +168,73 @@ export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
   )
 }
 
-/** What the next target of the session is offered, which its user changes here or on the last group. */
-export function NextSetup({ session, edit }: DetailsProps): ReactElement {
+/** The fields of the sheet for all groups. Once that closes, by whatever way, one Undo takes back all that was changed in it, and says how that changed the score. */
+function SharedFields(props: { session: Session; change: Change<Session> }): ReactElement {
+  const { session } = props
+  const t = useText()
+  const { offerUndo } = useBook()
+  const { display } = useSettings()
+  const { faces, disciplines, cartridges } = useScoring()
+  const { from, suggested } = useSuggestions()(session)
+  const [opened] = useState(session)
+  /** The scores, those of a stage that counts twice left out; undefined until the catalogue is there. */
+  const scoresIn = (file: ShotbookFile, of: Session): string | undefined => {
+    if (!faces || !disciplines) return undefined
+    const { results } = sessionResults(file, of, { faces, disciplines, cartridges })
+    const scores = results.flatMap((r) =>
+      r.stageOf === undefined ? (outOf({ ...r, max: undefined }, display, t) ?? []) : [],
+    )
+    return scores.join(' · ') || '–'
+  }
+  // what is typed and not set yet is set as the sheet closes, so only the book has the file with it
+  const onClosed = useEffectEvent(() =>
+    offerUndo(opened, (before, now): Done | undefined => {
+      const [was, is] = [findSession(before, opened.id), findSession(now, opened.id)]
+      if (!was || !is || is.groups.length === 0 || sameSession(was, is)) return undefined
+      const [old, score] = [scoresIn(before, was), scoresIn(now, is)]
+      const rescored = old !== undefined && score !== undefined && old !== score
+      const text = [t('session.sharedChanged'), rescored && t('session.rescored', { from: old, to: score })]
+      return { text: text.filter(Boolean).join(' '), action: t('undo'), focus: focusTitle }
+    }),
+  )
+  useEffect(() => () => onClosed(), [])
+  const shared = sharedIn(session, opened)
+  // the notice would lie behind the sheet
+  const change: Change<Session> = (edit) => props.change(edit)
+  const parts = { session, from, change, opened }
+  return (
+    <>
+      <SessionDiscipline {...parts} suggested={suggested} />
+      {session.groups.length > 1 && <Text size="sm">{t('session.sharedOwn')}</Text>}
+      <SessionDistance {...parts} suggested={suggested} />
+      <SetupBar
+        {...parts}
+        suggested={offered(suggested, {
+          leftOpen: ['distance', 'disciplineId', ...setupKeys.filter((key) => shared[key] !== undefined)],
+        })}
+        column
+      />
+    </>
+  )
+}
+
+/** What holds for all groups of the session, which its user changes here for all that have no value of their own. `leavesOut`: the discipline is said beside it. */
+export function SharedSetup(props: { session: Session; change: Change<Session>; leavesOut: boolean }): ReactElement {
+  const { session, leavesOut, change } = props
   const t = useText()
   const textOf = useSetupText()
-  const { from, suggested: all } = useSuggestions()(session)
-  // these are of all targets, and set above them
-  const besides = { leftOpen: ['distance', 'disciplineId'] as SetupKey[] }
-  const suggestions = { from, suggested: offered(all, besides) }
-  const { suggested } = suggestions
-  const value = textOf(offered(session, besides))
+  const inWords = useSessionDistance()(session)
+  const { cartridgeId, weaponId } = sharedIn(session)
+  const disciplineId = leavesOut ? undefined : disciplineOf(session)
   return (
     <DetailsRow
-      label={t('session.next')}
-      value={value}
-      suggestion={textOf(suggested)}
-      mark={useSetupMarks()(suggestions, !value)}
-      twoLines={textOf(suggested) !== ''}
-      onConfirm={() => edit((s) => withSetup(s, suggested))}
+      label={t('session.shared')}
+      value={unbroken(textOf(withSetup({}, { cartridgeId, weaponId, disciplineId }), undefined, inWords))}
+      empty={[t('setup.cartridge'), t('setup.distance'), t('setup.weapon')].join(', ')}
+      twoLines
+      action={t('edit')}
     >
-      <SetupBar session={session} {...suggestions} change={edit} column />
+      <SharedFields session={session} change={change} />
     </DetailsRow>
   )
 }

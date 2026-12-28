@@ -140,7 +140,7 @@ function ScoreCells(props: {
   score: Score | undefined
   text?: string | undefined
   hasTenths: boolean
-  estimated?: number | undefined
+  estimated?: number | boolean | undefined
 }): ReactElement {
   const { score, text, hasTenths, estimated } = props
   const { display } = useSettings()
@@ -218,7 +218,7 @@ function SumRow(props: {
       <Table.Th colSpan={2} scope={kind === 'stage' ? 'rowgroup' : 'row'}>
         {name}
       </Table.Th>
-      <ScoreCells score={of.score} text={outOf(of, display, t)} hasTenths={layout.hasTenths} />
+      <ScoreCells score={of.score} text={outOf(of, display, t)} hasTenths={layout.hasTenths} estimated={of.estimated} />
       {layout.columns.length > 0 && <Table.Td colSpan={layout.columns.length} />}
     </Table.Tr>
   )

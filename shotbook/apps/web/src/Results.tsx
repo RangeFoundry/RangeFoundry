@@ -8,17 +8,21 @@ import {
   forSizes,
   outOf,
   resultName,
+  scoreText,
   scoreTexts,
   shown,
   soFar,
   stateText,
   unbroken,
+  unbrokenName,
   useText,
+  useWide,
 } from '@rangefoundry/range-ui'
 import { type Session, shotsFired, shownName, today, weaponOf } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
+  chartFrom,
   type PastResult,
   type Progress,
   progressOf,
@@ -30,7 +34,7 @@ import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { ProgressChart } from './ProgressChart.tsx'
+import { chartText, ProgressChart } from './ProgressChart.tsx'
 import { PrintButton } from './print.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
@@ -41,8 +45,6 @@ addEnglish(enWeapon)
 
 /** So many results the chart and the list start with. */
 const firstShown = 40
-/** So many points a chart takes: two are read as a line. */
-const chartFrom = 3
 
 const numbers = { ta: 'right', style: { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } } as const
 
@@ -260,25 +262,30 @@ export function ResultsPage(): ReactElement {
   )
 }
 
-/** What the sessions say together: whether the last ones differ from those before, or that they are too few to tell. */
+/** What the sessions say together: whether the last ones differ from those before, or quietly from how many on that shows. */
 function Statement({ progress, display }: { progress: Progress; display: Display }): ReactElement {
   const t = useText()
-  const { compared, mean, counted } = progress
-  const text = (x: number) => formatNumber(x, 2, display.language)
+  const { compared, counted, whole } = progress
+  const text = (x: number, isAbout = false) => aboutText(formatNumber(x, 2, display.language), isAbout)
   if (!compared)
     return (
-      <Paper withBorder p="md">
-        {mean !== undefined && <Text fw={700}>{t('results.average', { n: counted, mean: text(mean) })}</Text>}
-        <Text>{t('results.tooFew', { n: changeFrom })}</Text>
-      </Paper>
+      <Text size="sm" c="dimmed">
+        {t(whole ? 'results.tooFewWhole' : 'results.tooFew', { n: changeFrom, counted })}
+      </Text>
     )
   const { n, last, before, change } = compared
   const chance = text(last) === text(before) ? undefined : t('results.chance')
   const note = change === 'none' ? chance : t('results.rare')
   return (
-    <Paper withBorder p="md">
+    <Paper withBorder p="sm">
       <Text fw={700}>{t(change === 'none' ? 'results.same' : `results.${change}`)}</Text>
-      <Text>{t('results.means', { n, last: text(last), before: text(before) })}</Text>
+      <Text>
+        {t('results.means', {
+          n,
+          last: text(last, whole?.estimated.last),
+          before: text(before, whole?.estimated.before),
+        })}
+      </Text>
       {note && (
         <Text size="sm" c="dimmed">
           {note}
@@ -288,25 +295,101 @@ function Statement({ progress, display }: { progress: Progress; display: Display
   )
 }
 
+/** A result that stands as it is: a sum so far is not shown like one. */
+const isDone = ({ state, waiting, cartridgeOpen }: PastResult) =>
+  !cartridgeOpen && waiting === 0 && (state === undefined || state === 'complete')
+
+/** A number with what it is above it and what goes with it below. */
+function Tile(props: { label: string; value: string | undefined; large: boolean; notes: string[] }): ReactElement {
+  const { label, value, large, notes } = props
+  return (
+    <Paper withBorder px="sm" py="xs">
+      <Text size="sm" c="dimmed" lh={1.35}>
+        {label}
+      </Text>
+      <Text
+        {...(large && { size: 'xl', fw: 700 })}
+        className="tile-value"
+        lh={1.3}
+        style={{ fontVariantNumeric: 'tabular-nums' }}
+      >
+        {unbroken(value ?? '–')}
+      </Text>
+      {notes.map((note) => (
+        <Text key={note} size="sm" lh={1.35}>
+          {note}
+        </Text>
+      ))}
+    </Paper>
+  )
+}
+
+/** The mean of the last results, in rings where all have one maximum; nothing before there is a chart. */
+function MeanTile({ progress }: { progress: Progress }): ReactElement | null {
+  const t = useText()
+  const { display } = useSettings()
+  const { compared, counted, whole, inTenths } = progress
+  const mean = compared?.last ?? progress.mean
+  if (counted < chartFrom || mean === undefined) return null
+  const perShot = t('results.perShot', {
+    mean: aboutText(formatNumber(mean, 2, display.language), whole?.estimated.last),
+  })
+  const n = compared?.n ?? counted
+  if (!whole)
+    return <Tile label={t(compared ? 'results.meanLast' : 'results.mean', { n })} value={perShot} large notes={[]} />
+  const label = t(compared ? 'results.meanLastWhole' : 'results.meanWhole', { n })
+  const max = scoreText(whole.max, display, inTenths)
+  const value = t('score.outOf', { score: chartText(progress, display)(mean, whole.estimated.last), max })
+  return <Tile label={label} value={value} large notes={[perShot]} />
+}
+
+/** The last result beside the best one, and the mean once there is a chart. */
+function Tiles({ of, progress }: { of: readonly PastResult[]; progress: Progress }): ReactElement | null {
+  const t = useText()
+  const { display } = useSettings()
+  const [last] = of
+  if (!last) return null
+  const [lastText, bestText] = [last, progress.best].map((r) => r && outOf(r, display, t))
+  const isBest = last.state === 'complete' && lastText === bestText
+  return (
+    <div className="results-tiles">
+      <Tile
+        label={t('results.last', { date: dayText(last.session.date, display.language) })}
+        value={lastText}
+        large={isDone(last)}
+        notes={[
+          isDone(last) ? undefined : stateText(last, t),
+          isBest ? t('results.bestYet') : bestText && t('results.bestScore', { score: unbroken(bestText) }),
+        ].filter((note) => note !== undefined)}
+      />
+      <MeanTile progress={progress} />
+    </div>
+  )
+}
+
 /** The discipline whose stage a result is, as that of a Kombi. */
 const fromText = ({ stageOf }: PastResult, records: Results['records'], t: Translate) =>
   stageOf === undefined ? undefined : t('results.from', { name: nameIn(records.disciplines, stageOf) })
 
-/** The results of a discipline, newest first, with the values of the chart. */
+/** The sessions of a discipline, newest first, each with its result; with its points per shot where the chart has these. */
 function ResultRows(props: Results & { of: readonly PastResult[]; progress: Progress }): ReactElement {
   const { of, progress, records } = props
   const t = useText()
   const { display } = useSettings()
+  const isInChart = !progress.whole && progress.counted >= chartFrom
   return (
-    <Section title={t('results.title')} heads={[t('nav.sessions'), t('stat.score'), t('stat.pointsPerShot')]}>
+    <Section title={t('nav.sessions')}>
       {of.map((r, i) => {
+        const { session } = r
         const perShot = progress.perShot[i]
-        const notes = [stateText(r, t), fromText(r, records, t)].filter((note) => note !== undefined)
+        const [day, name] = [dayText(session.date, display.language), shownName(session)]
+        const facts = [name && day, session.place].filter(Boolean).join(' · ')
+        const notes = [facts, isDone(r) ? undefined : stateText(r, t), fromText(r, records, t)].filter(Boolean)
         return (
-          <Table.Tr key={r.session.id}>
-            <Table.Td className="link-line">
-              <AnchorLink to="/sessions/$sessionId" params={{ sessionId: r.session.id }}>
-                {dayText(r.session.date, display.language)}
+          <Table.Tr key={session.id}>
+            <Table.Td className="link-line" style={{ overflowWrap: 'anywhere' }}>
+              <AnchorLink to="/sessions/$sessionId" params={{ sessionId: session.id }}>
+                {name ?? day}
               </AnchorLink>
               {notes.map((note) => (
                 <Text key={note} size="sm" c="dimmed">
@@ -314,11 +397,13 @@ function ResultRows(props: Results & { of: readonly PastResult[]; progress: Prog
                 </Text>
               ))}
             </Table.Td>
-            <Table.Td pl="sm" {...numbers}>
+            <Table.Td pl="sm" {...numbers} {...(isDone(r) ? { fw: 700 } : { c: 'dimmed' })}>
               {outOf(r, display, t)}
-            </Table.Td>
-            <Table.Td pl="sm" {...numbers}>
-              {perShot === undefined ? '–' : formatNumber(perShot, 2, display.language)}
+              {isInChart && perShot !== undefined && (
+                <Text size="sm" c="dimmed">
+                  {t('results.perShot', { mean: formatNumber(perShot, 2, display.language) })}
+                </Text>
+              )}
             </Table.Td>
           </Table.Tr>
         )
@@ -328,34 +413,42 @@ function ResultRows(props: Results & { of: readonly PastResult[]; progress: Prog
 }
 
 /** The chart, and what the results say together. */
-function InTime(props: Results & { of: readonly PastResult[]; progress: Progress; onPaper?: boolean }): ReactElement {
-  const { of, progress, records, onPaper } = props
+function InTime(props: {
+  of: readonly PastResult[]
+  /** So many points at most, those of the last sessions that count. */
+  limit?: number | undefined
+  progress: Progress
+  onPaper?: boolean
+}): ReactElement {
+  const { of, limit, progress, onPaper } = props
   const t = useText()
   const { display } = useSettings()
-  const { counted, best, stages, compared, perShot } = progress
-  const points = of.flatMap((result, i) => {
-    const value = perShot[i]
-    return value === undefined ? [] : [{ result, perShot: value }]
-  })
+  const { counted, perShot, whole } = progress
+  const points = of
+    .flatMap((result, i) => {
+      const value = perShot[i]
+      return value === undefined ? [] : [{ result, perShot: value }]
+    })
+    .slice(0, limit)
   const leftOut = perShot.length - counted
+  const whyLeftOut = whole ? t('results.onlyComplete') : t('results.leftOut', { n: leftOut })
   // of the best 10 of 13 there is no fair value with 12 shots or 14
   const ofBest = of.find((r) => r.best !== undefined && r.programme !== undefined)
   const notes = [
     ofBest?.best !== undefined && t('score.best', { n: ofBest.best }),
-    leftOut > 0 &&
-      (ofBest?.programme === undefined
-        ? t('results.leftOut', { n: leftOut })
-        : t('results.onlyFull', { n: ofBest.programme })),
+    leftOut > 0 && (ofBest?.programme === undefined ? whyLeftOut : t('results.onlyFull', { n: ofBest.programme })),
     points.some((p) => p.result.state === 'incomplete' && p.result.stages.length > 1) && t('results.weighted'),
   ].filter((note) => typeof note === 'string')
   return (
     <>
       {counted < chartFrom ? (
-        <Text>{t('results.chartFrom', { n: chartFrom })}</Text>
+        <Text size="sm" c="dimmed">
+          {t('results.chartFrom', { n: chartFrom })}
+        </Text>
       ) : (
         <>
+          <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />
           <Statement progress={progress} display={display} />
-          {points.length > 0 && <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />}
         </>
       )}
       {notes.length > 0 && (
@@ -363,29 +456,29 @@ function InTime(props: Results & { of: readonly PastResult[]; progress: Progress
           {notes.join(' ')}
         </Text>
       )}
-      {best && (
-        <Text className="link-line">
-          {t('results.best')}: <b>{outOf(best, display, t)}</b>,{' '}
-          <AnchorLink to="/sessions/$sessionId" params={{ sessionId: best.session.id }}>
-            {dayText(best.session.date, display.language)}
-          </AnchorLink>
-        </Text>
-      )}
-      {counted >= chartFrom && stages.length > 0 && (
-        <Section title={t('results.stages', { n: compared?.n ?? counted })}>
-          {stages.map((s) => (
-            <Table.Tr key={`${s.faceId} ${s.names.join(' ')}`}>
-              <Table.Th scope="row" fw={400}>
-                {s.names.join(', ') || nameIn(records.faces, s.faceId)}
-              </Table.Th>
-              <Table.Td pl="sm" {...numbers}>
-                {formatNumber(s.perShot, 2, display.language)}
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Section>
-      )}
     </>
+  )
+}
+
+/** The points per shot of each stage; nothing with one alone, or before there is a chart. */
+function Stages({ progress, records }: { progress: Progress } & Pick<Results, 'records'>): ReactElement | null {
+  const t = useText()
+  const { display } = useSettings()
+  const { counted, stages, compared } = progress
+  if (counted < chartFrom || stages.length === 0) return null
+  return (
+    <Section title={t('results.stages', { n: compared?.n ?? counted })}>
+      {stages.map((s) => (
+        <Table.Tr key={`${s.faceId} ${s.names.join(' ')}`}>
+          <Table.Th scope="row" fw={400}>
+            {s.names.join(', ') || nameIn(records.faces, s.faceId)}
+          </Table.Th>
+          <Table.Td pl="sm" {...numbers}>
+            {formatNumber(s.perShot, 2, display.language)}
+          </Table.Td>
+        </Table.Tr>
+      ))}
+    </Section>
   )
 }
 
@@ -398,6 +491,7 @@ const shotWith = (of: readonly PastResult[], id: string) => of.filter((r) => wea
 /** Narrows the results `of` a discipline to one weapon, where they have several. */
 function useWeapon(of: readonly PastResult[]) {
   const t = useText()
+  const wide = useWide()
   const { file } = useBook()
   const [picked, setPicked] = useState('')
   const used = [...new Set(of.flatMap(weaponsOf))].filter((id) => id !== undefined)
@@ -409,12 +503,17 @@ function useWeapon(of: readonly PastResult[]) {
   return {
     own,
     name: id === undefined ? undefined : nameOfWeapon(id),
+    note: isLeftOut && (
+      <Text size="sm" c="dimmed">
+        {t('weapon.alone')}
+      </Text>
+    ),
     select: choices.length > 0 && (
       <NativeSelect
-        maw={300}
+        maw={wide ? 360 : 300}
+        // beside the title its name stands before it
+        {...(wide && { styles: { root: { display: 'flex', alignItems: 'center', gap: 8 } } })}
         label={t('setup.weapon')}
-        description={isLeftOut && t('weapon.alone')}
-        inputWrapperOrder={['label', 'input', 'description']}
         value={id ?? ''}
         onChange={(e) => setPicked(e.currentTarget.value)}
         data={[{ value: '', label: t('weapon.all') }, ...choices.map((c) => ({ value: c, label: nameOfWeapon(c) }))]}
@@ -423,15 +522,16 @@ function useWeapon(of: readonly PastResult[]) {
   }
 }
 
+const cartridgesText = ({ groups }: PastResult, records: Results['records']) =>
+  [...new Set(groups.flatMap((g) => g.cartridgeId ?? []))]
+    .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
+    .join(', ')
+
 /** What goes on paper: all results in the chart too, and each with its stages, where and with what it was shot. */
 function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progress; name: string }): ReactElement {
   const { all, progress, name, records } = props
   const t = useText()
   const { display } = useSettings()
-  const cartridges = ({ groups }: PastResult) =>
-    [...new Set(groups.flatMap((g) => g.cartridgeId ?? []))]
-      .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
-      .join(', ')
   const textsOf = ({ score }: Pick<PastResult, 'score'>) => score && scoreTexts(score, display)
   // a result that does not tell its stages apart has them as one
   const stages = all.map((r) => r.stages).reduce((a, b) => (b.length > a.length ? b : a), [])
@@ -460,7 +560,9 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
   }
   return (
     <Paged title={name}>
-      <InTime {...props} of={all} onPaper />
+      <Tiles of={all} progress={progress} />
+      <InTime of={all} progress={progress} onPaper />
+      <Stages progress={progress} records={records} />
       <Table className="print-list">
         <Table.Thead>
           <Table.Tr>
@@ -490,7 +592,7 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
                   {title}
                   <small>{more.join(' · ')}</small>
                 </Table.Td>
-                <Table.Td>{cartridges(r)}</Table.Td>
+                <Table.Td>{cartridgesText(r, records)}</Table.Td>
                 {numbersOf(r, i).map((value, j) => (
                   <Table.Td key={heads[j]} className="print-number">
                     {value ?? '–'}
@@ -505,12 +607,13 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
   )
 }
 
-/** One discipline: its chart, whether the last results differ from those before, and all of them. */
+/** One discipline: its last result and the mean, its chart, whether the last results differ from those before, and all sessions by name. */
 export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }): ReactElement {
   const t = useText()
   const results = useResults()
   const [all, setAll] = useState(false)
   const weapon = useWeapon(results?.by.get(disciplineId) ?? [])
+  const wide = useWide()
   if (!results) return <CatalogueLoading />
   const { own } = weapon
   const progress = progressOf(own)
@@ -521,8 +624,15 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
   return (
     <>
       <PageHead
-        title={name}
-        actions={own.length > 0 && <PrintButton of={{ title: titleOnPaper, pages }} />}
+        title={unbrokenName(name)}
+        actions={
+          own.length > 0 && (
+            <>
+              {wide && weapon.select}
+              <PrintButton of={{ title: titleOnPaper, pages }} />
+            </>
+          )
+        }
         back={
           <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
             {t('results.title')}
@@ -535,16 +645,30 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
           <ButtonLink to="/sessions">{t('results.toSessions')}</ButtonLink>
         </Stack>
       ) : (
-        <Stack gap="md">
-          {weapon.select}
-          <InTime {...results} of={some} progress={progress} />
+        <Stack gap="xl">
+          <div className="results-grid">
+            <Stack gap="sm">
+              <Tiles of={own} progress={progress} />
+              {!wide && weapon.select}
+              {weapon.note}
+              <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />
+            </Stack>
+            <Stack gap="sm" className="results-sessions">
+              <ResultRows {...results} of={some} progress={progress} />
+              {own.length > firstShown && (
+                <Button
+                  variant="default"
+                  style={{ alignSelf: 'start' }}
+                  aria-expanded={all}
+                  onClick={() => setAll(!all)}
+                >
+                  {all ? t('entries.showLess') : t('entries.showAll', { n: own.length })}
+                </Button>
+              )}
+            </Stack>
+            <Stages progress={progress} records={results.records} />
+          </div>
           <AllShots of={own} records={results.records} faces={results.records.faces} inTenths={progress.inTenths} />
-          <ResultRows {...results} of={some} progress={progress} />
-          {own.length > firstShown && (
-            <Button variant="default" style={{ alignSelf: 'start' }} aria-expanded={all} onClick={() => setAll(!all)}>
-              {all ? t('entries.showLess') : t('entries.showAll', { n: own.length })}
-            </Button>
-          )}
         </Stack>
       )}
     </>

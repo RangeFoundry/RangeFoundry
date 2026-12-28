@@ -1,7 +1,7 @@
 /** The groups of a session, one tap from each other: a strip, and a list beside the target where there is room. */
 import { Text, VisuallyHidden } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
-import { forSizes, scoreTexts, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
+import { aboutText, forSizes, scoreTexts, shown, TargetThumb, useText } from '@rangefoundry/range-ui'
 import type { Session } from '@rangefoundry/session-model'
 import { cartridgeOpen, groupTotal, sessionStats } from '@rangefoundry/session-stats'
 import { useRouter } from '@tanstack/react-router'
@@ -30,8 +30,8 @@ export function useCurrentInView(id: string | undefined): RefObject<HTMLUListEle
   return list
 }
 
-/** Nothing for a single group; `groupId` is the one on the screen, none for the screen of all. */
-export function GroupNav({ session, groupId }: { session: Session; groupId?: string }): ReactElement | null {
+/** Nothing for a single group; `groupId` is the one on the screen. */
+export function GroupNav({ session, groupId }: { session: Session; groupId: string }): ReactElement | null {
   const t = useText()
   const { display } = useSettings()
   const { file } = useBook()
@@ -50,7 +50,7 @@ export function GroupNav({ session, groupId }: { session: Session; groupId?: str
           </AnchorLink>
         </li>
         {groups.map((g, i) => {
-          const { extremeSpread: size, measured } = stats[i] ?? {}
+          const { extremeSpread: size, measured, estimated } = stats[i] ?? {}
           const total = groupTotal(g, records)
           return (
             <li key={g.id}>
@@ -68,7 +68,7 @@ export function GroupNav({ session, groupId }: { session: Session; groupId?: str
                     {total && (
                       <Text span fw={cartridgeOpen(file, session, g, records) ? 400 : 700}>
                         <VisuallyHidden component="span">{t('stat.score')} </VisuallyHidden>
-                        {scoreTexts(total, display).counted}
+                        {aboutText(scoreTexts(total, display).counted, total.countsTenths && estimated)}
                       </Text>
                     )}{' '}
                     {size && (

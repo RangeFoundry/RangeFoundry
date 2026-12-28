@@ -65,7 +65,7 @@ test('the actions are on the card, beside its link, 44 px high, and pass axe', a
   const item = page.getByRole('listitem').filter({ has: novemberCard(page) })
   await expect(novemberCard(page).getByRole('button')).toHaveCount(0)
   const buttons = item.getByRole('button')
-  await expect(buttons).toHaveCount(phone ? 1 : 5)
+  await expect(buttons).toHaveCount(phone ? 1 : 2)
   for (const button of await buttons.all()) {
     await expect(button).toBeInViewport()
     const box = await button.boundingBox()
@@ -81,20 +81,20 @@ test('the actions are on the card, beside its link, 44 px high, and pass axe', a
   await novemberCard(page).focus()
   await page.keyboard.press('Tab')
   await expect(buttons.first()).toBeFocused()
-  if (phone) await page.keyboard.press('Enter')
-  else await expect(page.getByRole('tooltip', { name: 'Save as file' })).toBeVisible()
+  if (!phone) await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
   await page.waitForTimeout(400)
   const scan = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
   expect(scan.violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
   await page.screenshot({ path: info.outputPath('actions.png') })
-  if (!phone) return
   await expect(page.getByRole('dialog', { name: label }).getByRole('button')).toHaveText([
     '',
+    // a button of its own where there is room
+    ...(phone ? ['Compare'] : []),
     'Save as file',
     'Save shots as CSV',
-    'Compare',
     'Duplicate',
     'Delete',
   ])
@@ -136,11 +136,10 @@ test('duplicate and delete, each with an Undo', async ({ page }) => {
   await expect(novemberCard(page)).toHaveCount(1)
 })
 
-test('after Cancel in the delete question the focus is on the button that asked', async ({ page }, info) => {
+test('after Cancel in the delete question the focus is on the button that asked', async ({ page }) => {
   await start(page)
   await openOldFile(page, fixture)
   const item = page.getByRole('listitem').filter({ has: novemberCard(page) })
-  const name = info.project.name === 'phone' ? `Actions: ${label}` : 'Delete'
   const dialog = page.getByRole('dialog', { name: 'Delete this session?' })
   for (const cancel of [
     () => page.keyboard.press('Escape'),
@@ -153,7 +152,7 @@ test('after Cancel in the delete question the focus is on the button that asked'
     await cancel()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.waitForTimeout(100)
-    await expect(item.getByRole('button', { name, exact: true })).toBeFocused()
+    await expect(item.getByRole('button', { name: `Actions: ${label}`, exact: true })).toBeFocused()
   }
 })
 

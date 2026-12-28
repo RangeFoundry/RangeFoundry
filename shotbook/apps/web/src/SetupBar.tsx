@@ -21,6 +21,7 @@ import {
   disciplinesIn,
   distanceOf,
   facesFor,
+  followingIn,
   ownDisciplines,
   ownFaces,
   recent,
@@ -29,11 +30,13 @@ import {
   type SetupChange,
   type SetupKey,
   type Group as ShotGroup,
+  sharedOf,
   withAsked,
   withDiscipline,
   withDistance,
   withSetup,
   withSetupAt,
+  withShared,
 } from '@rangefoundry/session-model'
 import { isOffFace } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
@@ -373,7 +376,8 @@ export function DistancePicker(
 }
 
 /** The distance of a session, for its targets that have none of their own; that of a discipline with several is set on each. */
-export function SessionDistance({ session, suggested, from, change }: Omit<SetupBarProps, 'group'>): ReactElement {
+export function SessionDistance(props: Omit<SetupBarProps, 'group'>): ReactElement {
+  const { session, suggested, from, change, opened = session } = props
   const t = useText()
   const inWords = useSessionDistance()(session)
   const [noSingle, notSet] = [useNoSingleText(), useNotSet()]
@@ -391,12 +395,13 @@ export function SessionDistance({ session, suggested, from, change }: Omit<Setup
   return (
     <DistancePicker
       place={{ session }}
-      value={distanceOf(session)}
+      value={distanceOf(followingIn(session, opened, 'distance'))}
       suggestion={suggested.distance}
       mark={from.distance && notSet(from.distance)}
       onChange={(m) =>
         change(
-          (s) => withDistance(s, m === undefined ? undefined : si(m), (g) => noSingle(s, g) !== undefined),
+          (s) =>
+            withDistance(s, m === undefined ? undefined : si(m), (g) => noSingle(s, g) !== undefined, props.opened),
           session.groups.length > 0
             ? { done: { text: t('session.distanceChanged'), action: t('undo.distance'), focus: focusTitle } }
             : undefined,
@@ -526,9 +531,11 @@ export const useOffered = () => useState<{ disciplineId: string; offer: Offer }>
 
 export interface SetupBarProps extends Suggested {
   session: Session
-  /** The group on the screen, whose setup is shown; else that of the session for its next group, without the discipline. */
+  /** The group on the screen, whose setup is shown; else the cartridge and the weapon of the session, for all its groups. */
   group?: ShotGroup
   change: Change<Session>
+  /** The session when its sheet opened: which groups go with it holds until that closes. */
+  opened?: Session | undefined
   /** One value under the other, as in a sheet or a narrow column; else two beside each other. */
   column?: boolean
   /** Off while a photo is searched: it may show the face. */
@@ -543,11 +550,15 @@ export interface SetupBarProps extends Suggested {
   offered?: ReturnType<typeof useOffered>
 }
 
-/** `values` set on `group`, or without one on `session`, whose distance is that of its targets too. */
-const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChange): Session => {
+/** `values` set on `group`, or without one on `session` and those of its targets that have none of their own. */
+const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChange, opened?: Session): Session => {
   if (group) return withSetupAt(session, group.id, values)
   const { distance, ...rest } = values
-  return withSetup(distance === undefined ? session : withDistance(session, distance), rest)
+  const at = distance === undefined ? session : withDistance(session, distance, undefined, opened)
+  return (['cartridgeId', 'weaponId'] as const).reduce(
+    (s, key) => (key in values ? withShared(s, key, values[key], opened) : s),
+    withSetup(at, rest),
+  )
 }
 
 /** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */
@@ -623,7 +634,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
           <OfferNote
             offer={offer}
             onUse={() => {
-              change((s) => setAt(s, group, offer))
+              change((s) => setAt(s, group, offer, props.opened))
               endOffer()
             }}
             onKeep={endOffer}
@@ -634,14 +645,21 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
   )
 }
 
+/** The cartridge and the weapon of `session`, by the groups that went with it when it was `opened`. */
+export const sharedIn = (session: Session, opened = session): Setup =>
+  withSetup(session, {
+    cartridgeId: sharedOf(followingIn(session, opened, 'cartridgeId'), 'cartridgeId'),
+    weaponId: sharedOf(followingIn(session, opened, 'weaponId'), 'weaponId'),
+  })
+
 export function SetupBar(props: SetupBarProps): ReactElement {
-  const { session, group, suggested, change, asksFace = true, column = false } = props
+  const { session, group, suggested, change, opened, asksFace = true, column = false } = props
   const t = useText()
   const bar = useRef<HTMLDivElement>(null)
-  const now: Setup = group ?? session
+  const now: Setup = group ?? sharedIn(session, opened)
   const place = { session, group }
   const { offer, endOffer, pick } = useDisciplinePick(props)
-  const set = (values: SetupChange) => change((s) => setAt(s, group, values))
+  const set = (values: SetupChange) => change((s) => setAt(s, group, values, opened))
   const { heading, markOf } = useMarksBelow(props)
   /** What the button of a value needs besides the value. */
   const ofValue = (key: SetupKey) => ({
@@ -695,7 +713,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
             onConfirm={(id) => set({ disciplineId: id })}
           />
         )}
-        <WeaponPicker place={place} suggestion={suggested.weaponId} {...ofValue('weaponId')} change={change} />
+        <WeaponPicker {...{ place, change, opened }} suggestion={suggested.weaponId} {...ofValue('weaponId')} />
       </SimpleGrid>
       {Object.keys(suggested).length > 1 && (
         <Button variant="default" fullWidth mt={4} onClick={() => setFromBar(suggested)}>

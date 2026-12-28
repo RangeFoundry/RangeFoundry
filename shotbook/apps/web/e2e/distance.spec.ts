@@ -1,14 +1,21 @@
 /** The distance of a session, that of a target of its own, and a discipline that is shot at several. */
 import { expect, type Page, test } from '@playwright/test'
-import { closeSetup, openSetup, openValues, readQuestion } from './app.ts'
+import { closeDetails, closeSetup, openDetails, openSetup, openValues, readQuestion } from './app.ts'
 import { expectAxe, group, openSession } from './one-session.ts'
 
 const distance = (page: Page) => page.getByRole('button', { name: /^Distance / })
+const shared = (page: Page) => page.getByRole('button', { name: /^For all groups / })
 const goToGroup = (page: Page, n: number) => page.goto(`./#/sessions/s/groups/g${n}`)
 const pick = async (page: Page, name: string) => {
   await distance(page).click()
   await readQuestion(page)
   await page.getByRole('dialog', { name: 'Distance' }).getByRole('button', { name, exact: true }).click()
+}
+/** For the session, in the sheet with what holds for all groups. */
+const pickForAll = async (page: Page, name: string) => {
+  await openDetails(page, 'shared')
+  await pick(page, name)
+  await closeDetails(page)
 }
 
 test('a target keeps its own distance when that of the session changes, until it takes that one', async ({
@@ -24,7 +31,7 @@ test('a target keeps its own distance when that of the session changes, until it
   await closeSetup(page)
 
   await page.goto('./#/sessions/s')
-  await expect(distance(page)).toHaveText('Distance 25 m')
+  await expect(shared(page)).toContainText('25 m')
   const list = page.getByRole('region', { name: 'Groups' })
   await expect(list).toContainText('10 m')
   await expect(list).not.toContainText('25 m')
@@ -37,12 +44,12 @@ test('a target keeps its own distance when that of the session changes, until it
     'Group 225 m',
     'Group 310 m',
   ])
-  await pick(page, '50 m')
-  await expect(distance(page)).toHaveText('Distance 50 m')
+  await pickForAll(page, '50 m')
+  await expect(shared(page)).toContainText('50 m')
   await expect(list).toContainText('10 m')
-  await page.getByRole('button', { name: 'Undo distance' }).click()
-  await expect(distance(page)).toHaveText('Distance 25 m')
-  await pick(page, '50 m')
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(shared(page)).toContainText('25 m')
+  await pickForAll(page, '50 m')
   await expectAxe(page)
 
   await goToGroup(page, 1)
@@ -70,7 +77,7 @@ test('beside a target without a distance the others say theirs, in the list and 
 test('another distance of the session leaves a target shot at several as it is', async ({ page }, info) => {
   const several = group(2, undefined, { disciplineId: 'bds-1201', leftOpen: ['distance'] })
   await openSession(page, info, [group(1, 25), several, group(3, undefined)], { distance: 25 })
-  await pick(page, '50 m')
+  await pickForAll(page, '50 m')
   await goToGroup(page, 2)
   await openSetup(page)
   await expect(distance(page)).toHaveText('Distance No single distance')
@@ -83,7 +90,7 @@ test('another distance of the session leaves a target shot at several as it is',
 test('a discipline with several distances offers them at each target, the next stage first', async ({ page }, info) => {
   const own = { disciplineId: 'bds-1201', cartridgeId: '9-mm-luger' }
   await openSession(page, info, [group(1, 5, own), group(2, undefined, own)], { disciplineId: 'bds-1201' })
-  await expect(page.getByText('5 to 20 m', { exact: true })).toBeVisible()
+  await expect(shared(page)).toContainText('5 to 20 m')
   await expect(distance(page)).toHaveCount(0)
 
   await goToGroup(page, 2)

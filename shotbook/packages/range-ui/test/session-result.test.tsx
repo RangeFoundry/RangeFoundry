@@ -48,21 +48,30 @@ const shown = (results: DisciplineResult[], groups = 2) => {
   return text
 }
 
-it('shows a complete match by stage, and the discipline that its first stage counts for too', () => {
+it('shows a complete match, and the discipline that its first stage counts for too', () => {
   const alone = match([stage('Slow', 20)], { disciplineId: 'e', programme: 20, max: 200, stageOf: 'd' })
   expect(shown([match([stage('Slow', 20), stage('Fast', 20)]), alone])).toBe(
-    'Match d | 360 of 400 | Slow | 180 of 200 | Fast | 180 of 200 | 40 of 40 shots | Match e | 180 of 200 | 20 of 20 shots | This part also counts as its own discipline.',
+    'Match d | 360 of 400 | 40 of 40 shots | Also counts as: Match e | 180 of 200',
   )
+})
+
+it('marks a sum in tenths with estimated places, and not one in whole rings', () => {
+  const tenths = { rings: 180, tenths: 188.4, countsTenths: true }
+  const [about, exact] = [tenths, rings(180)].map((score) =>
+    shown([match([stage('', 20)], { score, estimated: true, max: 218 })]).replaceAll('\u202f', ' '),
+  )
+  expect(about).toContain('| ≈ 188.4 of 218')
+  expect(exact).toContain('| 180 of 218')
 })
 
 it('says in words which stage lacks shots, and which has too many and how to leave sighters out', () => {
   const none = stage('Fast', 0, { score: undefined, state: 'incomplete' })
   expect(shown([match([stage('Slow', 20), none], { state: 'incomplete' })], 3)).toBe(
-    'Match d | 180 of 400 | Slow | 180 of 200 | Fast | 0 of 20 shots | 20 of 40 shots: 20 missing (Fast) | Score in 2 of 3 groups',
+    'Match d | 180 of 400 | 20 of 40 shots: 20 missing (Fast) | Score in 2 of 3 groups',
   )
   const many = stage('Slow', 25, { max: undefined, state: 'tooMany' })
   expect(shown([match([many, stage('Fast', 20)], { max: undefined, state: 'tooMany' })])).toBe(
-    'Match d | 405 | Slow | 225 | 25 of 20 shots | Fast | 180 of 200 | 45 of 40 shots: 5 too many (Slow) | Are there sighters among them? Tick them under “Flyer” in the list of shots: they no longer count.',
+    'Match d | 405 | 45 of 40 shots: 5 too many (Slow) | Are there sighters among them? Tick them under “Flyer” in the list of shots: they no longer count.',
   )
 })
 
@@ -71,7 +80,7 @@ it('gives the sum so far while targets wait to count, and calls no saved shot mi
   const slow = stage('Slow', 20, { waiting: 2 })
   const group = { id: 'g', name: '', aim: { x: si<'length'>(0), y: si<'length'>(0) }, shots: [] }
   const half = match([slow, none], { state: 'incomplete', waiting: 2, groups: [group, group] })
-  expect(shown([half], 4)).toBe('Match d | 180 | Slow | 180 | Sum so far from 2 of 4 targets')
+  expect(shown([half], 4)).toBe('Match d | 180 | Sum so far from 2 of 4 targets')
 })
 
 it('says that the best shots count, and before the match is complete that the sum is that of all', () => {
@@ -98,11 +107,11 @@ it('tells two matches of one discipline apart by their target, on one face by th
   )
 })
 
-it('shows groups without a discipline by target face, with no state', () => {
+it('shows groups without a discipline as one sum, with no state', () => {
   const open = { programme: undefined, state: undefined }
   const faces = [stage('', 5, { ...open, max: 50 }), stage('', 5, { ...open, max: 50, faceId: 'g' })]
   expect(shown([match(faces, { ...open, disciplineId: undefined, max: 100, cartridgeOpen: true })])).toBe(
-    'Score | 90 of 100 | Face f | 45 of 50 | Face g | 45 of 50 | The cartridge is not confirmed.',
+    'Score | 90 of 100 | The cartridge is not confirmed.',
   )
 })
 

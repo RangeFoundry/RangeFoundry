@@ -1,8 +1,9 @@
-import { ActionIcon, Box, Button, Group, Paper, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Paper, Stack, Text, TextInput, Title, VisuallyHidden } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
 import { colon, type Display, GroupList, useText, VelocityStats } from '@rangefoundry/range-ui'
 import {
+  disciplineOf,
   distanceOf,
   findSession,
   inGroup,
@@ -19,8 +20,9 @@ import {
   cartridgeOpen,
   groupTotal,
   isOffFace,
-  resultKey,
+  type SessionResults,
   type SessionStats,
+  sectionsOf,
   sessionResults,
   sessionStats,
 } from '@rangefoundry/session-stats'
@@ -29,21 +31,21 @@ import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
-import { useTargetFaces } from '../catalog.ts'
+import { useCatalogueFailed } from '../catalog.ts'
 import { focusTitle } from '../focus-title.ts'
-import { GroupNav } from '../GroupNav.tsx'
 import { OpenValues } from '../OpenValues.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { usePrint } from '../print.tsx'
 import { SessionActions } from '../SessionActions.tsx'
-import { NextSetup, PlaceAndWeather } from '../SessionDetails.tsx'
+import { PlaceAndWeather, SharedSetup } from '../SessionDetails.tsx'
 import { SessionNote } from '../SessionNote.tsx'
 import { SessionScore } from '../SessionScore.tsx'
 import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { useGroupText } from '../setup-text.ts'
+import { useSessionDistance } from '../stages.ts'
 import { useSuggestions } from '../suggestions.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, ButtonLink, PageHead, titleWrap } from '../ui.tsx'
@@ -98,9 +100,12 @@ function NameField(props: {
 /** The name of a session with its date below, or the date alone; a tap opens a field to name it. */
 function SessionTitle({
   session,
+  place,
   onRename,
 }: {
   session: Session
+  /** Stands beside the date where the row that has it is far below. */
+  place: string | undefined
   onRename: (name: string | undefined) => void
 }): ReactElement {
   const t = useText()
@@ -144,28 +149,59 @@ function SessionTitle({
             </svg>
           </ActionIcon>
         </Group>
-        {name !== undefined && <Text c="dimmed">{date}</Text>}
+        {(name !== undefined || place) && (
+          <Text c="dimmed" size="sm" style={{ overflowWrap: 'anywhere' }}>
+            {[name !== undefined && date, place].filter(Boolean).join(' · ')}
+          </Text>
+        )}
       </Box>
     </Box>
   )
 }
 
-/** What the session is shot for, and its score. */
-function Result({ session }: { session: Session }): ReactElement {
-  const t = useText()
-  const { file, update } = useBook()
-  const records = useScoring()
-  const { faces, disciplines } = records
-  const results = faces && disciplines ? sessionResults(file, session, records).results : []
-  // that of a stage has the page of the whole beside it
-  const own = results.flatMap((r) => (r.stageOf === undefined ? (resultKey(r) ?? []) : []))
+/** Whether `is` has been true since the page was opened. */
+function useOnceTrue(is: boolean): boolean {
+  const [was, setWas] = useState(is)
+  if (is && !was) setWas(true)
+  return was || is
+}
+
+/** What `session` is shot for and how far away, as long as that is not set: once it is, it stays here until the page is left. */
+function Unset({ session }: { session: Session }): ReactElement | null {
+  const { update } = useBook()
+  const { faces, disciplines } = useScoring()
+  const inWords = useSessionDistance()(session)
+  const asksDiscipline = useOnceTrue(disciplineOf(session) === undefined)
+  // one with several distances says them once the catalogue is there
+  const asksDistance = useOnceTrue(inWords === undefined && faces !== undefined && disciplines !== undefined)
   const setup: Omit<SetupBarProps, 'group'> = {
     session,
     ...useSuggestions()(session),
     change: (edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done),
   }
   // where the distance is suggested its source needs the whole width
-  const hasRoom = distanceOf(session) !== undefined || setup.suggested.distance === undefined
+  const hasRoom = asksDiscipline && (distanceOf(session) !== undefined || setup.suggested.distance === undefined)
+  if (!asksDiscipline && !asksDistance) return null
+  return (
+    // dense: what the discipline offers goes below both
+    <Box
+      display="grid"
+      style={{
+        gridTemplateColumns: hasRoom && asksDistance ? 'minmax(0, 2fr) minmax(7rem, 1fr)' : 'minmax(0, 1fr)',
+        gridAutoFlow: 'dense',
+        gap: hasRoom ? '0 4px' : 4,
+      }}
+    >
+      {asksDiscipline && <SessionDiscipline {...setup} />}
+      {asksDistance && <SessionDistance {...setup} />}
+    </Box>
+  )
+}
+
+/** The score of the session, and what is still open. */
+function First({ session, results }: { session: Session; results: SessionResults | undefined }): ReactElement {
+  const t = useText()
+  const { update } = useBook()
   const nameOf = (id: string) => session.groups.find((g) => g.id === id)?.name || t('group.unnamed')
   const onMiss = (id: string) => {
     const n = (session.groups.find((g) => g.id === id)?.misses ?? 0) + 1
@@ -180,45 +216,31 @@ function Result({ session }: { session: Session }): ReactElement {
     if (document.activeElement === document.body) focusTitle()
   }
   return (
-    // beside each other on a computer: six groups and the note stay in view
-    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" style={{ alignItems: 'start' }}>
-      <Box>
-        {/* dense: what the discipline offers goes below both */}
-        <Box
-          display="grid"
-          style={{
-            gridTemplateColumns: hasRoom ? 'minmax(0, 2fr) minmax(7rem, 1fr)' : 'minmax(0, 1fr)',
-            gridAutoFlow: 'dense',
-            gap: hasRoom ? '0 4px' : 4,
-          }}
-        >
-          <SessionDiscipline {...setup} />
-          <SessionDistance {...setup} />
-        </Box>
-        {own.length > 0 && (
-          <Text size="sm" className="link-line">
-            <AnchorLink
-              to="/sessions/results/{-$disciplineId}"
-              params={{ disciplineId: own.length > 1 ? undefined : own[0] }}
-            >
-              {t('results.over')}
-            </AnchorLink>
-          </Text>
-        )}
-      </Box>
-      <SessionScore session={session} onMiss={onMiss} groupName={session.groups.length > 1 ? nameOf : undefined} />
-    </SimpleGrid>
+    <Stack className="session-first" gap="sm">
+      {results && results.results.length > 0 && (
+        <SessionScore of={results} onMiss={onMiss} groupName={session.groups.length > 1 ? nameOf : undefined} />
+      )}
+      <Unset session={session} />
+      <OpenValues session={session} />
+    </Stack>
   )
 }
 
-/** The groups, each with what it was shot with as far as that is set. */
-function Groups({ session, stats, d }: { session: Session; stats: SessionStats; d: Display }): ReactElement {
+/** The groups under their stages, each with what it alone was shot with. */
+function Groups(props: {
+  session: Session
+  stats: SessionStats
+  results: SessionResults | undefined
+  d: Display
+}): ReactElement {
+  const { session, stats, results = { results: [] }, d } = props
   const { file } = useBook()
   const scoring = useScoring()
   const textOf = useGroupText()
   return (
     <GroupList
       session={session}
+      sections={sectionsOf(session.groups, results)}
       stats={stats.groups}
       display={d}
       href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
@@ -246,7 +268,7 @@ function AllVelocities(props: { session: Session; stats: SessionStats; d: Displa
   const t = useText()
   if (!props.session.groups.some((g) => g.velocities?.length)) return null
   return (
-    <Paper withBorder p="sm">
+    <Paper withBorder p="sm" className="session-all">
       <Title order={2} size="h4" mb="xs">
         {t('session.allVelocities')}
       </Title>
@@ -285,15 +307,20 @@ function SessionScreen(): ReactElement {
   const book = useBook()
   const { file, update } = book
   const { display } = useSettings()
-  const faces = useTargetFaces()
+  const scoring = useScoring()
+  const { faces } = scoring
   const startPhoto = useStartPhoto(sessionId)
   // Mantine's `sm`, where the bottom bar goes
   const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false })
   const session = findSession(file, sessionId)
   const print = usePrint(session && { session })
+  const missing = useCatalogueFailed()
   if (!session) return <NotFound />
   const edit = (change: (s: Session) => Session) => update((f) => withSession(f, sessionId, change))
   const stats = sessionStats(session, undefined, faces)
+  const { disciplines } = scoring
+  const results = faces && disciplines ? sessionResults(file, session, scoring) : undefined
+  const shared = disciplineOf(session)
   const withoutPhoto = <AddGroup session={session} />
   return (
     <>
@@ -305,6 +332,7 @@ function SessionScreen(): ReactElement {
             <SessionTitle
               key={session.id}
               session={session}
+              place={phone ? session.place : undefined}
               onRename={(name) => edit((s) => withField(s, 'name', name))}
             />
             {phone && <SessionActions session={session} leave print={print.action} />}
@@ -323,21 +351,26 @@ function SessionScreen(): ReactElement {
       />
       <PhotoDrop many onPhotos={startPhoto} />
       <div className="session-grid">
-        <GroupNav session={session} />
+        {/* a key: the offer of a discipline is for this session */}
+        <First key={session.id} session={session} results={results} />
+        <div className="session-shared">
+          <SharedSetup
+            key={session.id}
+            session={session}
+            change={(change, kind) => update((f) => withSession(f, sessionId, change), kind?.done)}
+            leavesOut={results ? results.results.some((r) => r.disciplineId === shared) : !missing}
+          />
+        </div>
         <Stack className="session-groups" gap="sm">
-          {/* a key: the offer of a discipline is for this session */}
-          <Result key={session.id} session={session} />
-          <OpenValues key={`open ${session.id}`} session={session} />
-          <Title order={2} size="h4">
-            {t('session.groups')}
-          </Title>
-          <Groups session={session} stats={stats} d={display} />
+          <VisuallyHidden>
+            <Title order={2}>{t('session.groups')}</Title>
+          </VisuallyHidden>
+          <Groups session={session} stats={stats} results={results} d={display} />
           {phone && withoutPhoto}
         </Stack>
         <Stack className="session-rows" gap="xs">
           <SessionNote session={session} onChange={(text) => edit((s) => withField(s, 'notes', text))} />
           <PlaceAndWeather session={session} edit={edit} />
-          <NextSetup session={session} edit={edit} />
         </Stack>
         <AllVelocities session={session} stats={stats} d={display} />
       </div>

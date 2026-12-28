@@ -1,6 +1,6 @@
 /** The discipline of a session, as all its targets together say. */
 import { expect, type Page, test } from '@playwright/test'
-import { goTo, readQuestion, saveFile } from './app.ts'
+import { closeDetails, goTo, openDetails, readQuestion, saveFile } from './app.ts'
 import { expectAxe, group, openSession } from './one-session.ts'
 
 const cartridgeId = '38-special'
@@ -24,6 +24,48 @@ test('four precision and two rapid fire targets suggest their discipline, which 
   await page.getByRole('button', { name: /^Confirm Discipline/ }).press('Enter')
   await expect(discipline(page)).toHaveText('Discipline Großkaliberpistole .38')
   await expect(page.getByText('30 of 40 shots')).toBeVisible()
+
+  // one Undo for all that is changed in the sheet, from when it closes
+  const shared = page.getByRole('button', { name: /^For all groups / })
+  const before = await shared.textContent()
+  const score = page.getByRole('region', { name: 'Score' })
+  const scoreBefore = await score.textContent()
+  await openDetails(page, 'shared')
+  await page.getByRole('button', { name: /^Distance / }).click()
+  await readQuestion(page)
+  await page.getByRole('dialog', { name: 'Distance' }).getByRole('button', { name: '50 m', exact: true }).click()
+  await page.getByRole('button', { name: /^Cartridge / }).click()
+  await page.getByRole('searchbox', { name: 'Search cartridge' }).fill('45 auto')
+  await page.getByRole('searchbox', { name: 'Search cartridge' }).press('Enter')
+  await expect(page.getByRole('button', { name: /^Cartridge 45 Auto/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
+  await closeDetails(page)
+  await expect(shared).toHaveText(/45\sAuto\s· 50\sm/)
+  await expect(score).not.toHaveText(scoreBefore ?? '')
+  await expect(page.getByText(/Score counted again: \d+ → \d+\.$/)).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(shared).toHaveText(before ?? '')
+  await expect(score).toHaveText(scoreBefore ?? '')
+})
+
+test('a target with its own cartridge keeps it when the one for all is cleared and set again in one visit', async ({
+  page,
+}, info) => {
+  await openSession(page, info, [group(1, 25, { cartridgeId }), group(2, 25, { cartridgeId: '45-auto' })])
+  const shared = page.getByRole('button', { name: /^For all groups / })
+  await expect(shared).toHaveText(/38\sSpecial\s· 25\sm/)
+  await openDetails(page, 'shared')
+  const cartridge = page.getByRole('button', { name: /^Cartridge / })
+  await cartridge.click()
+  await readQuestion(page)
+  await page.getByRole('dialog', { name: 'Cartridge' }).getByRole('button', { name: 'Remove choice' }).click()
+  await expect(cartridge).not.toHaveText(/38\sSpecial/)
+  await cartridge.click()
+  await page.getByRole('searchbox', { name: 'Search cartridge' }).fill('44 rem mag')
+  await page.getByRole('searchbox', { name: 'Search cartridge' }).press('Enter')
+  await expect(cartridge).toHaveText(/44\sRem/)
+  await closeDetails(page)
+  await expect(page.getByRole('region', { name: 'Groups' })).toHaveText(/Group\s2.*45\sAuto/)
 })
 
 test('a target that goes with no discipline of the others is named, and the list starts with those of the others', async ({

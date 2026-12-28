@@ -143,7 +143,8 @@ test('a long list keeps its cards when the paper is narrower than the screen', a
     await page.setViewportSize({ width, height: 900 })
     await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(60)
     // the side rail, which shows from the width on that the cards change at
-    await expect(page.getByRole('button', { name: /^Actions: 14/ })).toHaveCount(width < 768 ? 60 : 0)
+    const compare = page.getByRole('listitem').getByRole('button', { name: 'Compare', exact: true })
+    await expect(compare).toHaveCount(width < 768 ? 0 : 60)
   }
   expect(errors).toEqual([])
 })

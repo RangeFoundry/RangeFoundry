@@ -293,6 +293,48 @@ a.words-wrap {
   container-type: inline-size;
 }
 
+/* as wide as its value at least: below each other where that would not stay in one line */
+.results-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.results-tiles > * {
+  flex: 1 0 max-content;
+  min-width: min(8.5rem, 100%);
+  max-width: 100%;
+}
+
+/* what is around the value takes the room the value has */
+.results-tiles > * > :not(.tile-value) {
+  width: 0;
+  min-width: 100%;
+}
+
+.results-grid {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+}
+
+.results-grid > * {
+  min-width: 0;
+}
+
+/* the sessions beside the chart */
+@media (min-width: 62em) {
+  .results-grid {
+    grid-template: auto 1fr / minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--mantine-spacing-md) var(--mantine-spacing-xl);
+    align-items: start;
+  }
+
+  .results-sessions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
 /* no room beside the name: the values stand under it, and their heads too */
 @container (max-width: 20rem) {
   .results-table tr {
@@ -918,6 +960,37 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   min-width: 0;
 }
 
+.session-first:empty {
+  display: none;
+}
+
+.group-section {
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-gray-light);
+}
+
+.group-row {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: center;
+  padding-block: 0.375rem;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  color: inherit;
+  text-decoration: none;
+}
+
+.group-table :is(th, td):not(:first-child) {
+  text-align: right;
+}
+
+/* seven columns beside the rail of a tablet */
+@media (max-width: 61.99em) {
+  .group-table :is(th, td) {
+    padding-inline: 0.375rem;
+  }
+}
+
 /* the values of a photo that is not saved yet, as a suggestion looks (ValueButton) */
 .stats-strip[data-draft] {
   border: 1px dashed var(--mantine-color-dimmed);
@@ -1274,23 +1347,50 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   }
 }
 
-@media (min-width: 48em) {
+@media (min-width: 48em) and (max-width: 61.99em) {
   .session-rows {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* the score beside what holds for all groups and the note, the groups below */
+@media (min-width: 62em) {
+  .session-grid {
+    grid-template: "first shared" auto "first rows" 1fr "groups groups" auto "all all" auto / minmax(0, 1fr) minmax(
+        0,
+        1fr
+      );
+  }
+
+  .session-grid:has(> .session-first:empty) {
+    grid-template: "shared rows" auto "groups groups" auto "all all" auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .session-first {
+    grid-area: first;
+  }
+
+  .session-shared {
+    grid-area: shared;
+  }
+
+  .session-rows {
+    grid-area: rows;
+    align-content: start;
+  }
+
+  .session-groups {
+    grid-area: groups;
+  }
+
+  .session-all {
+    grid-area: all;
   }
 }
 
 /* room for the groups as a list at the side; the photos stay a strip in the head */
 @media (min-width: 72em) {
-  .session-grid:has(.group-nav) {
-    grid-template-columns: 12.25rem minmax(0, 1fr);
-  }
-
-  .session-grid > .group-nav {
-    grid-row: 1 / span 9;
-  }
-
   /* it scrolls by itself, so the group on the screen is in view also as the last of many */
   .group-nav:not(.batch-nav) {
     position: sticky;

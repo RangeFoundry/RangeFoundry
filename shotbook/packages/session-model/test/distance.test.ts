@@ -1,6 +1,16 @@
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { distanceOf, newGroup, type Session, withDistance, withGroupSetup, withNextSetup } from '../src/index.ts'
+import {
+  distanceOf,
+  followingIn,
+  newGroup,
+  type Session,
+  sharedOf,
+  withDistance,
+  withGroupSetup,
+  withNextSetup,
+  withShared,
+} from '../src/index.ts'
 
 const m = (x: number) => si<'length'>(x)
 /** A session at `own` with a group at each of `distances`. */
@@ -56,4 +66,37 @@ describe('another distance of the last group', () => {
   ])('%s', (_, before, expected) => {
     expect(distanceAfter(before, 10)).toBe(expected)
   })
+})
+
+/** A session with the cartridge `own` and a group with each of `ids`. */
+const loaded = (own: string | undefined, ...ids: (string | undefined)[]): Session => ({
+  ...at(undefined),
+  ...(own && { cartridgeId: own }),
+  groups: ids.map((id, i) => ({ ...newGroup(`g${i}`, ''), ...(id && { cartridgeId: id }) })),
+})
+const idsAfter = (s: Session) => withShared(s, 'cartridgeId', 'new').groups.map((g) => g.cartridgeId)
+
+it('another cartridge of the session goes to the groups that have none of their own', () => {
+  // the session itself has that of its last group
+  const mixed = loaded('b', 'a', 'a', undefined, 'b')
+  expect(sharedOf(mixed, 'cartridgeId')).toBe('a')
+  expect(idsAfter(mixed)).toEqual(['new', 'new', 'new', 'b'])
+  expect(idsAfter(loaded('a', undefined))).toEqual(['new'])
+  // one of two is enough, but one of many speaks for itself alone, also once the others are cleared
+  expect(idsAfter(loaded('a', 'a', undefined))).toEqual(['new', 'new'])
+  const alone = loaded('b', undefined, undefined, 'b')
+  expect(sharedOf(alone, 'cartridgeId')).toBeUndefined()
+  expect(idsAfter(alone)).toEqual(['new', 'new', 'b'])
+  const cleared = withShared(loaded('a', 'a', 'a', 'a', 'b', undefined), 'cartridgeId', undefined)
+  expect(sharedOf(cleared, 'cartridgeId')).toBeUndefined()
+  expect(idsAfter(cleared)).toEqual(['new', 'new', 'new', 'b', 'new'])
+  // of as many with each, those with the other one keep it too, as long as the sheet is open
+  const tied = loaded('a', 'a', 'b')
+  const none = withShared(tied, 'cartridgeId', undefined, tied)
+  expect(sharedOf(followingIn(none, tied, 'cartridgeId'), 'cartridgeId')).toBeUndefined()
+  expect(withShared(none, 'cartridgeId', 'new', tied).groups.map((g) => g.cartridgeId)).toEqual(['new', 'b'])
+  const apart = at(25, 25, 50)
+  const open = withDistance(apart, undefined, undefined, apart)
+  expect(distanceOf(followingIn(open, apart, 'distance'))).toBeUndefined()
+  expect(distancesIn(withDistance(open, m(10), undefined, apart))).toEqual([10, 10, 50])
 })

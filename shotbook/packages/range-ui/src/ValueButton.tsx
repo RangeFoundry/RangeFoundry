@@ -22,6 +22,8 @@ export interface ValueButtonProps {
   /** The user confirms the suggestion. */
   onConfirm?: () => void
   disabled?: boolean
+  /** Says at the right what a tap does, where the value alone does not. */
+  action?: string | undefined
 }
 
 const tick = (
@@ -60,6 +62,20 @@ function ValueText(props: ValueButtonProps & { isLight: boolean }): ReactElement
   )
 }
 
+/** What a tap does, at the right of the button. */
+const ActionWord = ({ children }: { children: string | undefined }): ReactElement | null =>
+  children === undefined ? null : (
+    <Text
+      component="span"
+      size="sm"
+      c="var(--mantine-color-anchor)"
+      px="xs"
+      style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)' }}
+    >
+      {children}
+    </Text>
+  )
+
 /** A value to see at a glance, 44 px high; a tap opens its picker. */
 export function ValueButton(props: ValueButtonProps): ReactElement {
   const { label, value, suggestion, mark, id, onClick, onConfirm, partly = false, disabled = false } = props
@@ -93,6 +109,8 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
         px="xs"
         py={2}
         bdrs="md"
+        // the room of the word at the right
+        {...(props.action && { pr: `calc(${props.action.length}ch + 1.25rem)` })}
       >
         <Text component="span" display="block" size="xs" lh={1.3} c="dimmed">
           {label}
@@ -106,6 +124,7 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
             </Text>
           </>
         )}
+        <ActionWord>{props.action}</ActionWord>
       </UnstyledButton>
       {open && (
         <ActionIcon

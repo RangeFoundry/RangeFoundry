@@ -331,7 +331,7 @@ test('turning a phone leaves the open actions of a session open', async ({ page 
   const duplicate = page.getByRole('dialog').getByRole('button', { name: 'Duplicate' })
   await expect(duplicate).toBeVisible()
   await page.setViewportSize({ width: 844, height: 390 })
-  // the buttons of a wide screen, behind the sheet
-  await expect(page.locator('main').getByLabel('Duplicate').first()).toBeAttached()
+  // the button of a wide screen, behind the sheet
+  await expect(page.locator('main').getByText('Compare', { exact: true }).first()).toBeAttached()
   await expect(duplicate).toBeVisible()
 })

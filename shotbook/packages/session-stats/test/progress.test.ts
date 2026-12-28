@@ -205,3 +205,33 @@ it('pools the groups without a discipline by cartridge and distance', () => {
     { cartridgeId: '38-special', distance: 100, sessions: 1, pooled: { shotCount: 10 } },
   ])
 })
+
+it('has one most for the whole session only where all results that count share it, and three are complete', () => {
+  const three = sums([360, 370, 380])
+  expect(progressOf(three).whole).toMatchObject({ shots: 40, max: 400 })
+  // the best 10 of 13 shots
+  const best = { shots: 13, programme: 13, best: 10, max: 100 }
+  expect(progressOf(sums([90, 91, 92], best)).whole).toMatchObject({ shots: 10, max: 100 })
+  expect(progressOf([...three, ...sums([560], { shots: 60, programme: 60, max: 600 })]).whole).toBeUndefined()
+  // in tenths the most is another
+  expect(progressOf([...three, ...sums([380], { max: 436 })]).whole).toBeUndefined()
+  expect(progressOf(sums([360, 370])).whole).toBeUndefined()
+})
+
+it('leaves an incomplete session out of points of whole sessions, and counts it per shot', () => {
+  // 210 of 20 shots would be 420 of 400
+  const half = sums([210], { shots: 20, state: 'incomplete' })
+  const { perShot, counted, mean, best } = progressOf([...half, ...sums([360, 370, 380])])
+  expect({ perShot, counted, mean, best: best?.score?.rings }).toEqual({
+    perShot: [undefined, 9.5, 9.25, 9],
+    counted: 3,
+    mean: 9.25,
+    best: 380,
+  })
+  // a tenth complete one is needed for a statement
+  const nine = sums([365, 366, 367, 368, 369, 370, 371, 372, 373])
+  expect(progressOf([...half, ...nine]).compared).toBeUndefined()
+  expect(progressOf([...half, ...nine, ...sums([364])]).compared).toMatchObject({ n: 5 })
+  // too few complete ones for points of whole sessions
+  expect(progressOf([...half, ...sums([360, 370])])).toMatchObject({ counted: 3, perShot: [10.5, 9.25, 9] })
+})

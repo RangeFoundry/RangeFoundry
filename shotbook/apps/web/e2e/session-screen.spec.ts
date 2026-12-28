@@ -56,7 +56,7 @@ test('on a phone the groups come first, each a card that is a link, with the act
     await page.setViewportSize({ width, height: 760 })
     await page.evaluate(() => window.scrollTo(0, 0))
     const first = page.getByRole('link', {
-      name: /^Group 1 5\sshots\s· Extreme spread 12\.08\smm\s· 811\sm\/s 308\sWin\.\s· 50m Rifle Target 48 Score/,
+      name: /^Group 1 5\sshots\s· Extreme spread 12\.08\smm\s· 811\sm\/s 48 Score/,
     })
     await expect(first).toBeInViewport({ ratio: 1 })
     expect((await first.boundingBox())?.width).toBeGreaterThan(width - 50)
@@ -68,7 +68,7 @@ test('on a phone the groups come first, each a card that is a link, with the act
     }
     // the end of the page is not behind the bar
     const bar = (await page.locator('.action-bar').boundingBox())?.y ?? 0
-    const last = await page.getByRole('heading', { name: 'All velocities' }).locator('..').boundingBox()
+    const last = await page.locator('.session-all').boundingBox()
     expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(bar)
   }
   await expectAxe(page)
@@ -103,11 +103,11 @@ test('the edge that a phone keeps for itself covers no part of the buttons over 
   }
 })
 
-test('rows sum up place, weather and what the next target is offered, and Back closes the sheet of each', async ({
+test('rows sum up place, weather and what holds for all groups, and Back closes the sheet of each', async ({
   page,
 }) => {
   await openNovember(page)
-  await expect(page.getByRole('button', { name: /^Offered for the next target/ })).toHaveText(/308 Win\.$/)
+  await expect(page.getByRole('button', { name: /^For all groups/ })).toContainText('308 Win.')
   await openDetails(page)
   await page.getByRole('radiogroup', { name: 'Wind', exact: true }).getByText('Strong').click()
   await page.getByRole('radiogroup', { name: 'Wind from' }).getByText('NE', { exact: true }).click()
@@ -126,7 +126,7 @@ test('a new session left with nothing in it goes without a word, and is there ag
   await expect(cards(page)).toHaveCount(2)
   await startAtSession(page)
   // suggestions are only on offer: they are no change
-  await openDetails(page, 'next')
+  await openDetails(page, 'shared')
   await expect(page.getByText(/, not set yet/).last()).toBeVisible()
   await closeDetails(page)
   const title = (await page.getByRole('heading', { level: 1 }).textContent()) ?? ''
@@ -520,7 +520,7 @@ test('on a computer all six groups and the note are in view, and a list beside t
   const table = page.getByRole('region', { name: 'Groups' })
   for (const n of [1, 6]) await expect(table.getByRole('link', { name: `Group ${n}` })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: /^Session note New scope/ })).toBeInViewport({ ratio: 1 })
-  await list.getByRole('link', { name: 'Group 6' }).click()
+  await table.getByRole('link', { name: 'Group 6' }).click()
   const target = page.getByRole('group', { name: /^Target/ })
   await expect(target).toBeInViewport({ ratio: 1 })
   const now = list.getByRole('link', { name: 'Group 6' })
@@ -538,7 +538,7 @@ test('on a phone a strip leads from group to group, with the one on the screen i
   test.skip(!isPhone(page), 'a phone')
   await openLongNotes(page, info)
   const strip = page.getByRole('navigation', { name: 'Groups' })
-  await strip.getByRole('link', { name: 'Group 6' }).click()
+  await page.getByRole('link', { name: /^Group 6/ }).click()
   await expect(page.getByRole('heading', { name: 'Group 6', level: 1 })).toBeFocused()
   await expect(strip.getByRole('link', { name: 'Group 6' })).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('group', { name: /^Target/ })).toBeInViewport({ ratio: 1 })
@@ -568,18 +568,20 @@ test('on a phone a strip leads from group to group, with the one on the screen i
   await expect(strip.getByRole('link', { name: 'Group 2' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('the next target is offered the distance of the session, also after one with its own, and the cartridge shot last', async ({
+test('a new group is offered the distance of the session, also after one with its own, and the cartridge shot last', async ({
   page,
 }) => {
   await openNovember(page)
-  const row = page.getByRole('button', { name: /^Offered for the next target/ })
+  const row = page.getByRole('button', { name: /^For all groups/ })
   const setup = page.getByRole('group', { name: 'Setup' })
   const pick = async (distance: string) => {
     await page.getByRole('button', { name: /^Distance/ }).click()
     await readQuestion(page)
     await page.getByRole('button', { name: distance, exact: true }).click()
   }
+  await openDetails(page, 'shared')
   await pick('300 m')
+  await closeDetails(page)
   await addGroup(page)
   await openSetup(page)
   await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(/300 m.*not set yet/)
@@ -587,9 +589,7 @@ test('the next target is offered the distance of the session, also after one wit
   await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText('Distance 50 m, this target only')
   await closeSetup(page)
   await page.getByRole('navigation', { name: 'Groups' }).getByRole('link', { name: 'All' }).click()
-  await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText('Distance 300 m')
-  // the row names what a new group is then offered, also what the last one has not set
-  await expect(row).toHaveText('Offered for the next target 308 Win. From the target before, not set yet')
+  await expect(row).toHaveText(/^For all groups 308\sWin\.\s· 300\sm/)
   await addGroup(page)
   await openSetup(page)
   await expect(setup.getByRole('button', { name: /^Cartridge/ })).toHaveText(/^Cartridge 308 Win\. /)
