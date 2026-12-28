@@ -50,7 +50,7 @@ export function loupeCorner(finger: Spot, screen: Screen, now: Corner = 'top lef
 }
 
 /** How many times the window enlarges the drawing, on which a hole is `hole` screen px wide: every hole is as large in it, also where the drawing itself is enlarged further. */
-export const loupeZoom = (hole: number, side: number): number => Math.min((holeShare * side) / hole, maxZoom)
+const loupeZoom = (hole: number, side: number): number => Math.min((holeShare * side) / hole, maxZoom)
 
 /** What can be seen of `area`, which is as large as the screen: of a page that is itself enlarged only a part. */
 function seenOf(area: HTMLElement): Screen {
