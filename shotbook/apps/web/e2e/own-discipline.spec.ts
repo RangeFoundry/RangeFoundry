@@ -34,7 +34,7 @@ test('an own discipline is made, chosen and scored, and its sessions follow a ch
   await openFile(page, threeShots(info.outputPath('three.shotbook.json')))
   await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
   await page.goto('./#/library?kind=disciplines')
-  await page.getByRole('link', { name: 'New discipline' }).click()
+  await page.getByRole('link', { name: /^(New discipline|Add your own)$/ }).click()
   await expect(title(page, 'New discipline')).toBeVisible()
   await save(page)
   await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()

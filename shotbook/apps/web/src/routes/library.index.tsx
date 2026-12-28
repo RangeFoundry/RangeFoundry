@@ -1,5 +1,5 @@
-import { Button, Group, Tabs, Text } from '@mantine/core'
-import { disciplinesFor, findById } from '@rangefoundry/range-catalog'
+import { Box, Button, Tabs, Text } from '@mantine/core'
+import { disciplinesFor, findById, ownFederation } from '@rangefoundry/range-catalog'
 import {
   cartridgeList,
   disciplineList,
@@ -14,15 +14,15 @@ import {
   RecordRows,
   useText,
 } from '@rangefoundry/range-ui'
-import { ownWeapons } from '@rangefoundry/session-model'
+import { type Group, newestFirst, ownWeapons, shotsFired } from '@rangefoundry/session-model'
 import { addEnglish, enDiscipline } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useMemo, useState } from 'react'
+import { type ReactElement, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useFederationPlaces } from '../catalog.ts'
 import { FromLink } from '../FromLink.tsx'
-import { addressOf, keepList, kindOf, kinds, stateOf } from '../library-address.ts'
+import { addressOf, keepList, kindOf, kinds, type LibraryKind, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
 import { OwnWeaponSheet } from '../OwnWeaponSheet.tsx'
@@ -58,26 +58,44 @@ function List<T extends Listed>({ of, list }: { of: RecordKind; list: ListKind<T
   )
 }
 
-/** `list` with equal matches of a search in the order of the federations for this user. */
-function useSearched<T extends Listed & { federation: string }>(list: ListKind<T> | undefined) {
+/** `list` with what `shot` names of each group with shots, newest first, as the user's, after those of their own. */
+function useYours<T extends Listed & { federation?: string }>(
+  list: ListKind<T> | undefined,
+  shot: (group: Group) => string | undefined,
+) {
+  const { file } = useBook()
+  return useMemo(() => {
+    const own = list?.records.filter((r) => r.federation === ownFederation).map((r) => r.id) ?? []
+    const groups = newestFirst(file).flatMap((s) => s.groups.filter((g) => shotsFired(g) > 0))
+    const yours = new Set([...own, ...groups.flatMap((g) => shot(g) ?? [])])
+    return list && { ...list, yours: [...yours] }
+  }, [list, file, shot])
+}
+
+/** `list` in the order of the federations for this user. */
+function useNearFirst<T extends Listed & { federation: string }>(list: ListKind<T> | undefined) {
   const { compare, nearOf } = useFederationPlaces()
   return useMemo(
     () =>
       list && {
         ...list,
-        searched: list.records.toSorted((a, b) => compare(a.federation, b.federation)),
+        records: list.records.toSorted((a, b) => compare(a.federation, b.federation)),
         nearOf: (r: T) => nearOf(r.federation),
       },
     [list, compare, nearOf],
   )
 }
 
+const cartridgeOf = (g: Group) => g.cartridgeId
+const faceOf = (g: Group) => g.faceId
+const disciplineOf = (g: Group) => g.disciplineId
+
 function Cartridges(): ReactElement {
   const t = useText()
   const { display } = useSettings()
   const cartridges = useCartridges()
   const list = useMemo(() => cartridges && cartridgeList(cartridges, display, t), [cartridges, display, t])
-  return <List of="cartridges" list={list} />
+  return <List of="cartridges" list={useYours(list, cartridgeOf)} />
 }
 
 function Faces(): ReactElement {
@@ -85,17 +103,34 @@ function Faces(): ReactElement {
   const { display } = useSettings()
   const catalogue = useCatalogue()
   const list = useMemo(() => catalogue && faceList(catalogue, display, t), [catalogue, display, t])
+  return <List of="faces" list={useYours(useNearFirst(list), faceOf)} />
+}
+
+/** The words of a button that adds one of the user's own: on a phone short, as the tab says what. */
+function AddWords({ children }: { children: string }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      <Box component="span" hiddenFrom="sm">
+        {t('library.add')}
+      </Box>
+      <Box component="span" visibleFrom="sm">
+        {children}
+      </Box>
+    </>
+  )
+}
+
+function AddFace(): ReactElement {
+  const t = useText()
   const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
   return (
     <>
-      <Group gap="xs" mb="md">
-        <Button className="words-wrap" variant="default" onClick={() => setAdding(true)}>
-          {t('face.add')}
-        </Button>
-        <FromLink />
-      </Group>
-      <List of="faces" list={useSearched(list)} />
+      <Button className="words-wrap" variant="default" onClick={() => setAdding(true)}>
+        <AddWords>{t('face.add')}</AddWords>
+      </Button>
+      <FromLink />
       <OwnFaceSheet
         opened={adding}
         onClose={() => setAdding(false)}
@@ -105,22 +140,54 @@ function Faces(): ReactElement {
   )
 }
 
+function AddWeapon(): ReactElement {
+  const t = useText()
+  const navigate = useNavigate()
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <Button className="words-wrap" variant="default" onClick={() => setAdding(true)}>
+        {t('weapon.add')}
+      </Button>
+      <OwnWeaponSheet
+        opened={adding}
+        onClose={() => setAdding(false)}
+        onSaved={({ id }) => void navigate({ to: '/library/weapons/$weaponId', params: { weaponId: id } })}
+      />
+    </>
+  )
+}
+
+function AddDiscipline(): ReactElement {
+  const t = useText()
+  return (
+    <>
+      <ButtonLink className="words-wrap" variant="default" to="/library/design">
+        <AddWords>{t('discipline.add')}</AddWords>
+      </ButtonLink>
+      <FromLink />
+    </>
+  )
+}
+
+/** What adds one of the user's own, for the kinds that can have some. */
+const adds: Partial<Record<LibraryKind, () => ReactElement>> = {
+  faces: AddFace,
+  weapons: AddWeapon,
+  disciplines: AddDiscipline,
+}
+
 /** The user's own weapons by name: a few, so without filters. */
 function Weapons(): ReactElement {
   const t = useText()
   const book = useBook()
   const cartridges = useCartridges()
   const address = Route.useSearch()
-  const navigate = useNavigate()
-  const [adding, setAdding] = useState(false)
   useEffect(() => keepList(address), [address])
   const { file } = book
   const weapons = ownWeapons(file).toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true }))
   return (
     <>
-      <Button className="words-wrap" variant="default" mb="md" onClick={() => setAdding(true)}>
-        {t('weapon.add')}
-      </Button>
       {book.ready && weapons.length === 0 && <Text>{t('weapon.none')}</Text>}
       <RecordRows
         label={t('library.weapons')}
@@ -138,11 +205,6 @@ function Weapons(): ReactElement {
             .filter(Boolean)
             .join(' · '),
         }))}
-      />
-      <OwnWeaponSheet
-        opened={adding}
-        onClose={() => setAdding(false)}
-        onSaved={({ id }) => void navigate({ to: '/library/weapons/$weaponId', params: { weaponId: id } })}
       />
       <UndoNotice undo={book} />
     </>
@@ -169,13 +231,7 @@ function Disciplines(): ReactElement {
   const book = useBook()
   return (
     <>
-      <Group gap="xs" mb="md">
-        <ButtonLink className="words-wrap" variant="default" to="/library/design">
-          {t('discipline.add')}
-        </ButtonLink>
-        <FromLink />
-      </Group>
-      <List of="disciplines" list={useSearched(list)} />
+      <List of="disciplines" list={useYours(useNearFirst(list), disciplineOf)} />
       <UndoNotice undo={book} />
     </>
   )
@@ -185,7 +241,9 @@ function Federations(): ReactElement {
   const t = useText()
   const catalogue = useCatalogue()
   const list = useMemo(() => catalogue && federationList(catalogue, t), [catalogue, t])
-  return <List of="federations" list={list} />
+  const { all } = useFederationPlaces()
+  const yours = useMemo(() => all.filter((f) => f.near === 0).map((f) => f.id), [all])
+  return <List of="federations" list={useMemo(() => list && { ...list, yours }, [list, yours])} />
 }
 
 const lists = {
@@ -196,23 +254,38 @@ const lists = {
   federations: Federations,
 }
 
+/** px: the padding of a tab and the start of its word. */
+const beside = 32
+
+/** The line of tabs, scrolled no further than it takes to show that of `kind` and the edge of the one beside it, as a sign that there are more. */
+function useTabInView(kind: LibraryKind): RefObject<HTMLDivElement | null> {
+  const line = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const tab = line.current?.children[kinds.indexOf(kind)]
+    if (!line.current || !(tab instanceof HTMLElement)) return
+    const end = tab.offsetLeft + tab.offsetWidth + beside - line.current.clientWidth
+    line.current.scrollLeft = Math.min(Math.max(line.current.scrollLeft, end), tab.offsetLeft - beside)
+  }, [kind])
+  return line
+}
+
 function Library(): ReactElement {
   const t = useText()
   const kind = kindOf(Route.useSearch())
   const navigate = Route.useNavigate()
+  const tabs = useTabInView(kind)
   const Shown = lists[kind]
+  const Add = adds[kind]
   return (
     <>
-      <PageHead title={t('nav.library')} />
-      <Text c="dimmed" size="sm" mb="md">
-        {t('library.intro')}
-      </Text>
+      <PageHead title={t('nav.library')} actions={Add && <Add />} />
       <Tabs
+        className="library-tabs"
         value={kind}
         onChange={(next) => void navigate({ search: addressOf(kindOf({ kind: next ?? '' })), resetScroll: false })}
         keepMounted={false}
       >
-        <Tabs.List mb="md">
+        <Tabs.List mb="sm" ref={tabs}>
           {kinds.map((k) => (
             <Tabs.Tab key={k} value={k}>
               {t(`library.${k}`)}
