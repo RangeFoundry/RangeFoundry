@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import { loadTranslate } from '@rangefoundry/shotbook-texts'
 import {
-  chooseTool,
+  changeHoles,
   closeSetup,
   doubleText,
   goTo,
@@ -160,7 +160,7 @@ test('a guessed scale says so, and is accepted with the face it goes by', async 
   await expect(scaleRow(page)).not.toContainText(/guess|check/)
   // it is not asked again
   await pressAdd(page)
-  await expect(page.getByText(/^Added \d+ shots from the photo\.$/)).toBeVisible()
+  await expect(page.getByText(/^\d+ shots saved\.$/)).toBeVisible()
   await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/)
 })
 
@@ -304,7 +304,7 @@ for (const engine of ['', ' @webkit'])
 
     await goTo(page, 'Sessions')
     await startSession(page)
-    await chooseTool(page, 'Add')
+    await changeHoles(page)
     await page.evaluate(() => scrollTo(0, 100))
     await page.waitForTimeout(300)
     await near(shots(page), await finger(target(page), 0.3, 0.6))
@@ -392,6 +392,9 @@ for (const language of ['en', 'de'] as const)
     // the question for the face stands above the button, so that one press saves
     await pressAdd(page, button(t('photo.addShots', { n: 6 })))
     await expect(page.locator('.photo-check')).toHaveCount(0)
+    await page.getByRole('button', { name: t('session.actions', { session: '' }).trim() }).click()
+    await readQuestion(page)
+    await expectWhole('menu')
     await button(t('group.newPhoto')).click()
     await readQuestion(page)
     await expectWhole('new')

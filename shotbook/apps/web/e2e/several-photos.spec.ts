@@ -124,7 +124,7 @@ test('a photo just taken is of today, whatever it says, and what is stored of it
   await page.getByRole('button', { name: 'Take photo' }).click()
   await (await chooser).setFiles(file)
   await saveMarked(page)
-  await expect(page.getByText(/^Added \d+ shots from the photo\.$/)).toBeVisible()
+  await expect(page.getByText(/^\d+ shots saved\.$/)).toBeVisible()
   await expect
     .poll(() =>
       page.evaluate(async () => {
@@ -324,7 +324,7 @@ test('who stops, goes back or reloads keeps what was saved, and is told of the p
   await readQuestion(page)
   // the shots of this one are saved, and no further photo opens
   await addMarked(page, leaving(page).getByRole('button', { name: /^Save \d+ shots$/ }))
-  await expect(page.getByText(/^Added \d+ shots from the photo\.$/)).toBeVisible()
+  await expect(page.getByText(/^\d+ shots saved\.$/)).toBeVisible()
   await expect(title(page, '14 November 2026 Group 5')).toBeVisible()
   await expect(page.getByText(/^Photo \d of 3/)).toHaveCount(0)
 

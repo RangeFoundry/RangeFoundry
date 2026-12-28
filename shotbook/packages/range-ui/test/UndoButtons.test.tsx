@@ -14,10 +14,6 @@ it('undoes and redoes by button and by key, but leaves the keys to a text field 
   )
   window.addEventListener('keydown', onKeys(undoKeys(history)))
   const undo = screen.getByRole('button', { name: 'Undo' })
-  const redo = screen.getByRole('button', { name: 'Redo' })
-  expect(redo.getAttribute('aria-disabled')).toBe('true')
-  fireEvent.click(redo)
-  expect(history.redo).not.toHaveBeenCalled()
   fireEvent.click(undo)
   fireEvent.keyDown(undo, { key: 'z', ctrlKey: true })
   expect(history.undo).toHaveBeenCalledTimes(2)
@@ -43,6 +39,18 @@ it('keeps the focus, and with it the keys, when the last step is undone; and say
   expect(screen.getByText('Undone.')).not.toBe(first)
 })
 
+it('shows Redo once there was something to bring again, and from then on', () => {
+  const history = { undo: vi.fn<() => void>(), canUndo: true, redo: vi.fn<() => void>(), canRedo: false }
+  const { rerender } = render(<UndoButtons history={history} />)
+  expect(screen.queryByRole('button', { name: 'Redo' })).toBeNull()
+  rerender(<UndoButtons history={{ ...history, canRedo: true }} />)
+  const redo = screen.getByRole('button', { name: 'Redo' })
+  rerender(<UndoButtons history={history} />)
+  expect(redo.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(redo)
+  expect(history.redo).not.toHaveBeenCalled()
+})
+
 it('says what a step takes back in its description and its tooltip, and keeps its name', async () => {
   const history = { undo: vi.fn<() => void>(), canUndo: true, redo: vi.fn<() => void>(), canRedo: false }
   render(<UndoButtons history={{ ...history, undoes: 'move shot' }} />)
@@ -51,7 +59,6 @@ it('says what a step takes back in its description and its tooltip, and keeps it
   fireEvent.pointerEnter(undo, { pointerType: 'mouse' })
   const tip = screen.getByRole('tooltip')
   expect(tip.textContent).toBe('Undo: move shot (Ctrl+Z)')
-  expect(screen.getByRole('button', { name: 'Redo' }).hasAttribute('aria-description')).toBe(false)
   // the mouse goes onto it, and a key without the focus closes it
   fireEvent.pointerLeave(undo, { relatedTarget: tip })
   expect(screen.queryByRole('tooltip')).not.toBeNull()

@@ -13,6 +13,7 @@ import { enDiscipline } from '../src/text-en-discipline.ts'
 import { enDistance } from '../src/text-en-distance.ts'
 import { enExample } from '../src/text-en-example.ts'
 import { enFace } from '../src/text-en-face.ts'
+import { enHoles } from '../src/text-en-holes.ts'
 import { enImport } from '../src/text-en-import.ts'
 import { enInstall } from '../src/text-en-install.ts'
 import { enLicences } from '../src/text-en-licences.ts'
@@ -39,6 +40,7 @@ const en = {
   ...enTargets,
   ...enExample,
   ...enFace,
+  ...enHoles,
   ...enImport,
   ...enBackup,
   ...enInstall,
@@ -112,10 +114,10 @@ describe('a translation', () => {
   it('fills the placeholders and picks the plural form', async () => {
     const t = await loadTranslate('pl')
     expect([1, 2, 5, 22].map((n) => t('entry.photoAdded', { n }))).toEqual([
-      'Dodano 1 strzał ze zdjęcia.',
-      'Dodano 2 strzały ze zdjęcia.',
-      'Dodano 5 strzałów ze zdjęcia.',
-      'Dodano 22 strzały ze zdjęcia.',
+      'Zapisano 1 strzał.',
+      'Zapisano 2 strzały.',
+      'Zapisano 5 strzałów.',
+      'Zapisano 22 strzały.',
     ])
     expect(english('count.shots', { n: 1 })).toBe('1 shot')
   })

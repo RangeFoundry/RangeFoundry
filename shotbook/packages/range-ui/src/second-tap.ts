@@ -45,6 +45,23 @@ export function dropSecond(first: Tap | undefined): void {
   addEventListener('click', drop, listen)
 }
 
+/**
+ * For a button that puts something else under the pointer, as a drawing that goes by its presses: drops the second tap
+ * of a double tap on it, with its press.
+ */
+export function dropNext(first: Tap | undefined): void {
+  if (!first) return
+  let isAgain = false
+  const drop = (e: globalThis.MouseEvent) => {
+    if (e.type === 'pointerdown') isAgain = isSecond(e, first, soon)
+    // a key or a screen reader clicks without a press
+    if (isAgain && (e.type !== 'click' || e.detail > 0)) dropClick(e)
+  }
+  // the click of a press just in time comes later
+  const listen = { capture: true, signal: AbortSignal.timeout(2 * soon) }
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'click'] as const) addEventListener(type, drop, listen)
+}
+
 /** The place and time of a click; none of one by keyboard or a screen reader, which has no place. */
 export const tapOf = (
   e: Pick<globalThis.MouseEvent, 'detail' | 'clientX' | 'clientY' | 'timeStamp'>,
@@ -124,11 +141,10 @@ export const isDouble = (now: Tap, last: Tap | undefined, px: number = onDrawing
 /**
  * The taps on a drawing, each told to `onTap` once with what `pointed` finds under it: where the pointer lifted, as a
  * browser moves the click of a finger onto the nearest mark. The second one of a double tap or a double click is none.
- * `byPointer`: a screen reader clicks without one.
  */
 export function useTaps<E extends Element, U>(
   pointed: (e: MouseEvent<E>) => U | undefined,
-  onTap: (under: U, byPointer: boolean) => void,
+  onTap: (under: U) => void,
 ): { down: () => void; up: (e: Press<E>) => void; click: (e: MouseEvent<E>) => void } {
   const lifted = useRef<Tap & { under: U | undefined; finger: boolean }>(undefined)
   const counted = useRef<Tap>(undefined)
@@ -149,7 +165,7 @@ export function useTaps<E extends Element, U>(
       const under = up?.under ?? pointed(e)
       if (isAgain || !under) return
       counted.current = up
-      onTap(under, up !== undefined)
+      onTap(under)
     },
   }
 }

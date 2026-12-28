@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { dayText } from '@rangefoundry/locale-format'
 import {
-  chooseTool,
+  changeHoles,
   fillPlace,
   goTo,
   groupAction,
@@ -29,7 +29,7 @@ test('create a session, enter shots by X and Y and by tap, save, reopen and comp
   await typeShots(page, ['3', '2'], ['-4', '1.5'], ['1', '-5'])
   await expect(strip(page).getByText('3', { exact: true })).toBeVisible()
 
-  await chooseTool(page, 'Add')
+  await changeHoles(page)
   const target = page.getByRole('group', { name: 'Target: tap to place a shot' })
   const box = await target.boundingBox()
   if (!box) throw new Error('the target has no box')

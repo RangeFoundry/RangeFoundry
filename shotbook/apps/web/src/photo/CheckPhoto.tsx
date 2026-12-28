@@ -204,7 +204,7 @@ const nextStep = (): HTMLElement | null =>
   )
 
 /** Moves the focus on when the control that had it is gone: from an answer to the next step, else to the photo, as from the sheet the photo came from, so the keyboard goes on from there. */
-function useKeptFocus(
+export function useKeptFocus(
   area: RefObject<HTMLDivElement | null>,
 ): (e: { target: Element; currentTarget: Element }) => void {
   const last = useRef<{ e: Element; isAnswer: boolean }>(undefined)
@@ -214,7 +214,12 @@ function useKeptFocus(
     area.current?.querySelector<SVGElement>('svg[role="group"]')?.focus({ preventScroll: true })
   }, [area])
   useEffect(() => {
-    if (!last.current || last.current.e.isConnected || document.activeElement !== document.body) return
+    if (!last.current || last.current.e.isConnected) return
+    if (document.activeElement !== document.body) {
+      // the user went on in the page, not in a window over it: a press takes the focus from there for a moment, and must not find it moved
+      if (document.activeElement?.closest('main')) last.current = undefined
+      return
+    }
     if (last.current.isAnswer) {
       // not while a new search disables it
       nextStep()?.focus()

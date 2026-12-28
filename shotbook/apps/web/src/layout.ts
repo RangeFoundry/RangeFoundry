@@ -15,9 +15,9 @@ function useNow(query: string): boolean {
   return matchMedia(query).matches
 }
 
-/** `side`: the target stands beside the rest of its group, from where the rail of places shows, or on a phone held sideways. `low`: such a phone, on which every line counts. Large text has no room beside the target. The same two as in app.css, but for that. */
+/** `side`: the target stands beside the rest of its group, from where two columns are not squeezed, or on a phone held sideways. `low`: such a phone, on which every line counts. Large text has no room beside the target. The same two as in app.css, but for that. */
 export function useGroupLayout(): { side: boolean; low: boolean } {
   const low = useNow(`(min-width: 35em) and (min-width: ${rem(35)}) and (max-height: 31.25em)`)
-  const roomy = useNow(`(min-width: ${rem(48)})`)
+  const roomy = useNow(`(min-width: ${rem(60)})`)
   return { side: low || roomy, low }
 }

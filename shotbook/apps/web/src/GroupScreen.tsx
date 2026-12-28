@@ -1,19 +1,23 @@
 /** The one screen of a group: its target with the result, and in the same place a photo whose holes are to check. A group from a photo is on it before it is in a file. */
-import { Alert, Button, Group as Row, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Alert, Button, CloseButton, Group as Row, SimpleGrid, Stack, Text } from '@mantine/core'
 import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import {
-  type EditMode,
+  dropNext,
   shown,
+  tapOf,
+  unbroken,
   useSecondTap,
-  useSteady,
   useTargetZoom,
   useText,
   useUndoKeys,
+  ValueButton,
 } from '@rangefoundry/range-ui'
 import {
   findSession,
+  type Given,
   type Group,
+  givenIn,
   inGroup,
   newId,
   newSession,
@@ -26,13 +30,15 @@ import {
   today,
   withField,
   withGroupSetup,
+  withOthers,
   withPhotoFace,
   withSetupAt,
 } from '@rangefoundry/session-model'
 import { smallSampleShots } from '@rangefoundry/session-stats'
+import { addEnglish, enHoles } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Fragment, type ReactElement, useEffect, useEffectEvent, useState } from 'react'
+import { type MouseEvent, type ReactElement, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { BatchNav } from './BatchNav.tsx'
 import { BatchSetup } from './BatchSetup.tsx'
@@ -53,8 +59,9 @@ import { noFace, useGroupResult } from './group-result.ts'
 import { PhotoEntry } from './LazyPhotoEntry.tsx'
 import { ResultPicture } from './LazyResultPicture.tsx'
 import { useGroupLayout } from './layout.ts'
-import { MorePhotos } from './MorePhotos.tsx'
+import { FirstPhoto, NextSteps } from './MorePhotos.tsx'
 import { useOverlays } from './overlays.ts'
+import { PhotoDrop } from './PhotoDrop.tsx'
 import { dated, useStartPhoto } from './PhotoWays.tsx'
 import type { SavedShots } from './photo/AddShots.tsx'
 import type { MarksNow } from './photo/CheckPhoto.tsx'
@@ -64,16 +71,18 @@ import { usePrint } from './print.tsx'
 import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
-import { DistancePicker, FacePicker, SessionDiscipline, SetupBar, useOffered } from './SetupBar.tsx'
+import { DistancePicker, FacePicker, SessionDiscipline, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
 import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useSettings } from './settings.tsx'
+import { useSetupText } from './setup-text.ts'
 import { ShareSheet } from './share/ShareSheet.tsx'
 import { useMoveText } from './sight.ts'
 import { useNoSingleText, useStages } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
-import { faceOf, LookSwitches, ShowOnTarget, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
+import { faceOf, LookChips, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
+import { wrapping } from './ui.tsx'
 import { type Change, useUndo } from './undo.tsx'
 import {
   batchNow,
@@ -87,6 +96,8 @@ import {
   useBatch,
 } from './unsaved.ts'
 import { Velocities } from './Velocities.tsx'
+
+addEnglish(enHoles)
 
 /** The photo of the group; its removal is a step of Undo. */
 function useKeptPhoto(
@@ -265,11 +276,76 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
   }
 }
 
-/** The tool that is on; an empty group has Add. */
-function useTool(group: Group) {
-  const [tool, setTool] = useState<EditMode>()
-  if (tool === undefined && group.shots.length === 0) setTool('add')
-  return [tool, setTool] as const
+/** Whether the holes are being changed: a group that has nothing starts so, and `isBare` until it has something to come back to. */
+function useEditing({ shots, misses = 0 }: Group, hasPhoto: boolean) {
+  const [isEditing, setEditing] = useState(false)
+  /** What there was as it was last only looked at: once Undo brings that back, it is looked at again. */
+  const [seen, setSeen] = useState<{ shots: typeof shots; misses: number; hasPhoto: boolean }>()
+  const isBare = shots.length === 0 && misses === 0 && !hasPhoto
+  const isSeen = seen?.shots === shots && seen.misses === misses && seen.hasPhoto === hasPhoto
+  if (isBare && !isEditing) setEditing(true)
+  else if (!isBare && isEditing && isSeen) setEditing(false)
+  else if (!isBare && !isEditing && !isSeen) setSeen({ shots, misses, hasPhoto })
+  return {
+    isEditing,
+    isBare,
+    /** With the focus on what comes next: the button that was pressed is gone. */
+    start: (e: MouseEvent) => {
+      dropNext(tapOf(e))
+      setSeen(undefined)
+      setEditing(true)
+    },
+    end: (e?: MouseEvent) => {
+      dropNext(e && tapOf(e))
+      flushSync(() => setEditing(false))
+      document.getElementById('change-holes')?.focus({ preventScroll: true })
+    },
+    /** A photo has given the holes. */
+    stop: () => setEditing(false),
+  }
+}
+
+/** Offers the others of the session what the group on the screen was just given, once. */
+function useOthers(session: Session, group: Group, change: Change<Session>, isOn: boolean) {
+  const [given, setGiven] = useState<Given>()
+  const t = useText()
+  const textOf = useSetupText()
+  const noSingle = useNoSingleText()
+  const several = (g: Group) => noSingle(session, g) !== undefined
+  const n = given && isOn ? withOthers(session, given, several).n : 0
+  const close = () => {
+    focusSetup('cartridgeId', { preventScroll: true })
+    setGiven(undefined)
+  }
+  return {
+    /** Looks at what `edit` gives the group. */
+    note: (edit: (s: Session) => Session) => {
+      const next = givenIn(session, edit(session), group.id)
+      if (next) setGiven(next)
+    },
+    offer: (
+      <div role="status" className="others-offer">
+        {given && n > 0 && (
+          <Row gap={4} wrap="nowrap">
+            <Button
+              {...wrapping}
+              flex={1}
+              variant="default"
+              onClick={() => {
+                close()
+                change((s) => withOthers(s, given, several).session, {
+                  done: { text: t('session.sharedChanged'), action: t('undo'), focus: focusTitle },
+                })
+              }}
+            >
+              {t('setup.others', { n, value: unbroken(textOf(given.values)) })}
+            </Button>
+            <CloseButton aria-label={t('close')} onClick={close} />
+          </Row>
+        )}
+      </div>
+    ),
+  }
 }
 
 interface ScreenProps {
@@ -291,12 +367,12 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
   const { change } = undo
   const edit: Change<Group> = (next, kind) => change((s) => inGroup(s, group.id, next), kind)
   const kept = useKeptPhoto(session, group, undo.changedOutside)
-  const [tool, setTool] = useTool(group)
+  const editing = useEditing(group, kept.photo !== undefined)
   const [onPhoto, setOnPhoto] = useOnPhoto()
   const zoom = useTargetZoom(group.shots, faceOf(shotFaceId(group), useTargetFaces()))
   const suggest = useSuggested(session, group, open.isOpen)
   const next = useNextPhoto()
-  const { changeSetup, question } = useFaceChange({
+  const { changeSetup: setUp, question } = useFaceChange({
     session,
     group,
     change,
@@ -312,6 +388,11 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
       focusTitle()
     },
   })
+  const others = useOthers(session, group, change, !open.isOpen && !own)
+  const changeSetup: Change<Session> = (then, kind) => {
+    others.note(then)
+    setUp(then, kind)
+  }
   useUndoKeys(undo, true)
   const move = (from: Unsaved, picked: Session) => {
     const { to, flip } = open.moveTo(from, picked)
@@ -335,8 +416,8 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
     kept,
     move,
     next,
-    tool,
-    setTool,
+    editing,
+    others,
     suggest,
     set: (values: SetupChange) => changeSetup((s) => withSetupAt(s, group.id, values)),
     look: { zoom, onPhoto, setOnPhoto },
@@ -356,7 +437,7 @@ interface Then {
 
 /** Takes the marks over as the shots of the group. */
 function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
-  const { session, group, own, open, again, undo, change, kept, setTool, look, suggest } = s
+  const { session, group, own, open, again, undo, change, kept, editing, look, suggest } = s
   const t = useText()
   const { file } = useBook()
   const disciplines = useDisciplines()
@@ -388,7 +469,7 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
       })
     s.endAgain()
     open.setStart(undefined)
-    setTool(undefined)
+    editing.stop()
     look.zoom.toShots(added.shots)
     // one opened again stays, unless the user wants another
     const goesOn = !ends && (own || batchNow()?.next !== undefined)
@@ -520,6 +601,21 @@ function Pinned({ s }: { s: ScreenState }): ReactElement {
   )
 }
 
+/** The pinned values, and above them that the browser has not kept the photo. */
+function Values({ s }: { s: ScreenState }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      {s.kept.notKept && (
+        <Alert color="orange" variant="outline" p="xs" role="status">
+          {t('entry.photoNotKept')}
+        </Alert>
+      )}
+      <Pinned s={s} />
+    </>
+  )
+}
+
 /** The session of an unsaved group, and with the first group on a phone its discipline. */
 function SessionRow(props: {
   s: ScreenState
@@ -543,79 +639,92 @@ function SessionRow(props: {
   )
 }
 
-/** What the group was shot with, and its values. */
+/** What the group was shot with, and with a photo open its values. */
 function GroupTop({ s }: { s: ScreenState }): ReactElement {
   const { session, group, own, open, again, changeSetup, kept, suggest } = s
   const { suggested, from, asksFace } = suggest
-  const { side, low } = useGroupLayout()
-  // turning the phone leaves an open list or sheet of the setup where it is
-  // beside an open photo its panel asks
-  const GroupsSetup = useSteady(side && !low && !open.isOpen) ? SetupBar : GroupSetup
   const offeredHere = useOffered()
-  const hasDiscipline = own !== undefined && GroupsSetup === GroupSetup && session.groups.length === 1
-  const t = useText()
+  const hasDiscipline = own !== undefined && session.groups.length === 1
   return (
     <div className="group-top">
       {open.isOpen && !own && <Replaces group={group} hasPhoto={Boolean(kept.photo)} />}
-      {kept.notKept && (
-        <Alert color="orange" variant="outline" p="xs" role="status">
-          {t('entry.photoNotKept')}
-        </Alert>
-      )}
       {own?.isExample ? (
         <ExampleTop group={group} />
       ) : (
         <Stack gap={4}>
           {own && <SessionRow {...{ s, own, hasDiscipline }} offered={offeredHere} />}
-          <GroupsSetup
+          <GroupSetup
             // its sheet closes over the photo to measure again
             key={again ? 'again' : 'now'}
             {...{ session, group, suggested, from, asksFace, hasDiscipline, change: changeSetup }}
             cartridges={open.marks?.cartridges}
             faces={open.marks?.faces}
             offered={offeredHere}
+            isSaved={!open.isOpen}
           />
+          {s.others.offer}
         </Stack>
       )}
-      <Pinned s={s} />
+      {open.isOpen && <Values s={s} />}
     </div>
   )
 }
 
-/** The target, and under it the ways to more photos; the list of the shots goes with it. */
-function useTargetParts(s: ScreenState, notice: ReactElement, hasMore: boolean) {
-  const { session, group, own, open, undo, edit, kept, tool, setTool, look, overlays, result } = s
-  const { side, low } = useGroupLayout()
+/** Starts to change the holes; the focus comes back to it. */
+function ChangeHoles({ onClick }: { onClick: (e: MouseEvent) => void }): ReactElement {
+  const t = useText()
+  return (
+    <Button id="change-holes" variant="default" flex="none" onClick={onClick}>
+      {t('holes.change')}
+    </Button>
+  )
+}
+
+/** The target with the ways to look at it and to change its holes; the list of the shots goes with it. */
+function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType<typeof useStartPhoto> | undefined) {
+  const { session, group, own, open, undo, edit, kept, editing, look, overlays, result } = s
+  const { isEditing, isBare } = editing
+  const { side } = useGroupLayout()
+  const t = useText()
   const picking = usePicked(group.shots)
   const [selected, onSelectShot] = useSelected(group.shots)
-  const startNext = useStartPhoto(session.id)
   const { stats, scores } = result
   const ofShots = { group, edit, photo: kept.photo, scores, countsTenths: result.countsTenths, selected, onSelectShot }
+  const change = isEditing ? undefined : <ChangeHoles onClick={editing.start} />
   return {
     target: (
       <div className="group-left">
-        <TargetPanel {...ofShots} {...{ look, tool, setTool, low, stats, overlays }} onOpenShot={picking.pick} />
-        {notice}
-        {own?.isExample && (side ? <AfterExample onDone={open.close} /> : <Row gap="xs">{switchesOf(s, side)}</Row>)}
-        {side && onTargetOf(s)}
-        {/* those chosen already come first */}
-        {!hasMore && !own?.isExample && (
-          <MorePhotos
-            isEmpty={group.shots.length === 0}
-            replaces={<Replaces group={group} hasPhoto={kept.photo !== undefined} />}
+        <TargetPanel
+          {...ofShots}
+          {...{ look, isEditing, stats, overlays }}
+          onOpenShot={picking.pick}
+          onEndEditing={() => editing.end()}
+        />
+        <LookChips
+          {...{ session, group, stats, overlays, look, isEditing }}
+          scored={scores !== undefined}
+          hasPhoto={kept.photo !== undefined}
+        />
+        <div className="saved-line">
+          {notice}
+          {/* beside the target it stands over the list of the shots */}
+          {!side && change}
+          {side && isEditing && !isBare && <Button onClick={editing.end}>{t('done')}</Button>}
+        </div>
+        {own?.isExample && side && !isEditing && <AfterExample onDone={open.close} />}
+        {isBare && !own?.isExample && (
+          <FirstPhoto
             onNew={(start) => {
-              // what the photo before did is said no longer
               undo.say(undefined)
-              // nor brought again under this one
               undo.movedOn()
               open.setStart(start)
             }}
-            onNext={startNext}
           />
         )}
+        {onNext && <PhotoDrop many onPhotos={onNext} />}
       </div>
     ),
-    list: <ShotList {...ofShots} session={session} picking={picking} />,
+    list: <ShotList {...ofShots} session={session} picking={picking} change={side && change} />,
   }
 }
 
@@ -637,25 +746,6 @@ function useBatchNav({ session, group, own, open, next }: ScreenState): {
   return { photos: <BatchNav {...{ batch, at, onGo }} asks={open.isOpen ? 0 : n} />, n }
 }
 
-/** What of the values shows on the target, once there are shots. */
-function onTargetOf({ session, group, overlays, result: { stats, scores } }: ScreenState): ReactElement | undefined {
-  if (group.shots.length === 0) return undefined
-  return <ShowOnTarget {...{ session, group, stats, overlays }} scored={scores !== undefined} />
-}
-
-/** What to show of the target, once there is something on it; at the `side` of a target the values have a button under it. */
-function switchesOf(s: ScreenState, side: boolean): ReactElement | undefined {
-  const { open, group, kept, look } = s
-  const hasPhoto = kept.photo !== undefined
-  if (open.isOpen || (group.shots.length === 0 && !hasPhoto)) return undefined
-  return (
-    <>
-      <LookSwitches look={look} shots={group.shots} hasPhoto={hasPhoto} />
-      {!side && onTargetOf(s)}
-    </>
-  )
-}
-
 /** The picture of the result, once there are shots and no photo is open. */
 function pictureOf({ session, group, open, kept, look, overlays, result }: ScreenState): ReactElement | undefined {
   if (open.isOpen || group.shots.length === 0) return undefined
@@ -666,31 +756,55 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
 const useGroupPrint = ({ session, group, own, open, kept }: ScreenState) =>
   usePrint(open.isOpen || own?.isExample ? undefined : { session, group, photo: kept.photo })
 
-/** What the user types for the session and the group; nothing for the example. */
+/** What the user types for the session and the group; nothing for the example. While a saved target has none of it, one row leads to the fields. */
 function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactElement | null {
-  const { session, group, own, change, edit, result } = s
+  const { session, group, own, open, change, edit, result } = s
+  const t = useText()
+  const [isOpen, setOpen] = useState(false)
+  const rows = useRef<HTMLDivElement>(null)
+  const { notes, place, conditions } = session
+  const hasAny = [notes, group.velocities?.length, place, conditions].some(Boolean)
+  // what was there once keeps its rows, also when it is taken out again
+  if (hasAny && !isOpen) setOpen(true)
   if (own?.isExample) return null
+  if (!isOpen && !own && !open.isOpen)
+    return (
+      <ValueButton
+        label={[t('session.notes'), t('velocities.title'), t('session.placeAndWeather')].join(', ')}
+        value={undefined}
+        empty={t('details.add')}
+        isFolded
+        onClick={() => {
+          flushSync(() => setOpen(true))
+          rows.current?.querySelector('button')?.focus()
+        }}
+      />
+    )
   return (
-    <>
+    <Stack gap="xs" ref={rows}>
       <SessionNote
         session={session}
         onChange={(text) => change((x) => withField(x, 'notes', text), { field: 'notes' })}
       />
       <Velocities group={group} stats={result.stats} edit={edit} notice={notice} />
       <PlaceAndWeather session={session} edit={change} />
-    </>
+    </Stack>
   )
 }
 
-/** Over the bottom bar of a phone: what to show of the target, or what follows the example, which has the other under the target. */
-function BottomBar({ s, switches }: { s: ScreenState; switches: ReactElement | undefined }): ReactElement | null {
-  if (s.own?.isExample) return s.open.isOpen ? null : <AfterExample inBar onDone={s.open.close} />
-  if (!switches) return null
-  return (
-    <div className="action-bar look-bar" role="presentation" onKeyDown={toolKeys}>
-      {switches}
+/** Over the bottom bar of a phone: what ends the change of the holes, else what comes next. */
+function BottomBar({ s, next }: { s: ScreenState; next: ReactElement | undefined }): ReactElement | null {
+  const { own, open, editing } = s
+  const t = useText()
+  if (open.isOpen) return null
+  const ends = editing.isEditing && !editing.isBare
+  if (own?.isExample && !ends) return <AfterExample inBar onDone={open.close} />
+  const button = ends ? <Button onClick={editing.end}>{t('done')}</Button> : next
+  return button ? (
+    <div className="action-bar next-bar" role="presentation" onKeyDown={toolKeys}>
+      {button}
     </div>
-  )
+  ) : null
 }
 
 /** Which way the hits have to go: not while the face, the distance, the scale of the photo or a mark on it is open, as where the shots lie rests on them. */
@@ -701,6 +815,30 @@ function useMove({ group, open, kept, result, suggest }: ScreenState): string | 
   const isUnread = marks !== undefined && (marks.toCheck || marks.shots.length === 0)
   return useMoveText()(group, result.stats, { isOpen: isOpen || isUnread, onPhoto: open.isOpen || !!kept.photo })
 }
+
+/** A saved target with something on it: what comes next is another one. */
+const isDone = ({ open, own, editing }: ScreenState) => !open.isOpen && !own && !editing.isBare
+
+/** What the head of the page takes for another photo in place of the one there. */
+const newPhotoOf = ({ group, kept, undo, open }: ScreenState) => ({
+  says: <Replaces group={group} hasPhoto={kept.photo !== undefined} />,
+  onNew: (start: Start) => {
+    // what the photo before did is said no longer
+    undo.say(undefined)
+    // nor brought again under this one
+    undo.movedOn()
+    open.setStart(start)
+  },
+})
+
+/** What stands in the column of the target, in the order of the screen: first the photo to check, whose values stand with its setup. */
+const Main = ({ s, place }: { s: ScreenState; place: ReactElement }): ReactElement => (
+  <>
+    {!s.open.isOpen && <Values s={s} />}
+    {place}
+    <GroupTop s={s} />
+  </>
+)
 
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
@@ -714,25 +852,22 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   }, [saved, offer])
   const notice = <UndoNotice inPage undo={{ notice: undo.notice, undo: undo.undoNotice }} />
   const { photos, n: toCheck } = useBatchNav(s)
-  const { target, list } = useTargetParts(s, notice, toCheck > 0)
   const { isOpen } = open
-  const switches = switchesOf(s, side)
+  const startNext = useStartPhoto(session.id)
+  // those chosen already come first
+  const goesOn = toCheck === 0 && isDone(s)
+  const { target, list } = useTargetParts(s, notice, goesOn ? startNext : undefined)
+  const next = goesOn && !s.editing.isEditing ? <NextSteps sessionId={session.id} onNext={startNext} /> : undefined
   const { stats, score, tally, countsTenths: tenths, open: openPoints } = result
   const print = useGroupPrint(s)
   const move = useMove(s)
-  const top = <GroupTop key="top" s={s} />
-  // with keys: turning the phone changes the order, and the open photo stays
-  const place = (
-    <Fragment key="place">
-      {isOpen ? (
-        <>
-          <OpenPhoto s={s} setThen={setThen} />
-          {notice}
-        </>
-      ) : (
-        target
-      )}
-    </Fragment>
+  const place = isOpen ? (
+    <>
+      <OpenPhoto s={s} setThen={setThen} />
+      {notice}
+    </>
+  ) : (
+    target
   )
   return (
     <>
@@ -742,12 +877,12 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         onRemovePhoto={kept.photo && !isOpen ? kept.remove : undefined}
         picture={pictureOf(s)}
         print={print.action}
-        look={side && switches}
+        next={side && next}
+        newPhoto={goesOn ? newPhotoOf(s) : undefined}
       />
       <div className="group-grid" data-side={side || undefined}>
         {side && <GroupNav session={session} groupId={group.id} />}
-        {/* first the photo to check, and the target where Tab goes from column to column */}
-        {side || isOpen ? [place, top] : [top, place]}
+        <Main s={s} place={place} />
         <Stack className="group-rest" gap="xs">
           <Typed s={s} notice={notice} />
           {!isOpen && list}
@@ -760,7 +895,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
           />
         </Stack>
       </div>
-      {!side && <BottomBar s={s} switches={switches} />}
+      {!side && <BottomBar s={s} next={next} />}
       {question}
       {print.sheet}
       {offer && <ShareSheet offer={offer} onClose={() => setThen({ saved })} />}

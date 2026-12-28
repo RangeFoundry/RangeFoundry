@@ -12,6 +12,7 @@ import {
   saveFile,
   setupRow,
   start,
+  whole,
 } from './app.ts'
 import {
   add,
@@ -374,8 +375,9 @@ const savedCount = async (page: Page) =>
   Number(
     await page
       .getByRole('region', { name: 'Pinned statistics' })
-      .textContent()
-      .then((s) => /\d+/.exec(s ?? '')?.[0]),
+      .getByText('Shots', { exact: true })
+      .locator('xpath=following-sibling::p[1]')
+      .textContent(),
   )
 const askFace = (page: Page) => page.getByRole('dialog', { name: 'Change the group’s face?' })
 const sayChange = async (page: Page) => {
@@ -580,7 +582,7 @@ test('a hole on a bull of a moving target lies on the drawn bull, on aim', async
   await deleteMarks(page)
   await tap(page, { x: (600 - 70 * 5) / 1200, y: 0.5 })
   await addMarked(page)
-  await page.getByRole('button', { name: 'Whole target' }).click()
+  await whole(page).click()
   const face = await page.getByRole('group', { name: /^Target:/ }).boundingBox()
   const shot = await page.getByRole('button', { name: /^Shot 1 on bull 1:/ }).boundingBox()
   if (!face || !shot) throw new Error('the target or its shot has no box')
@@ -1138,7 +1140,7 @@ for (const way of ['the close button', 'Back', 'a link'] as const)
     await readQuestion(page)
     await guess.getByRole('button', { name: `Yes, save ${count} shots` }).click()
     await expect(photo(page)).toHaveCount(0)
-    if (way === 'the close button') await expect(page.getByText(`Added ${count} shots from the photo.`)).toBeVisible()
+    if (way === 'the close button') await expect(page.getByText(`${count} shots saved.`)).toBeVisible()
     if (way === 'Back') await expect(page.getByRole('link', { name: 'Group 1' }).first()).toBeVisible()
     if (way === 'a link') await expect(page).toHaveURL(/#\/library/)
     await goTo(page, 'Sessions')
@@ -1163,7 +1165,7 @@ test('a save after a way out that was cancelled stays in the group', async ({ pa
   // the button confirms the face that stands above it
   await pressAdd(page)
   await expect(photo(page)).toHaveCount(0)
-  await expect(page.getByText(`Added ${count} shots from the photo.`)).toBeVisible()
+  await expect(page.getByText(`${count} shots saved.`)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Group 1' })).toBeVisible()
 })
 

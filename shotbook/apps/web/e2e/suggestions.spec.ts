@@ -193,22 +193,19 @@ test('a discipline picked for a group whose photo left the face open asks which 
 
 test('after a value is confirmed in place of the score by keyboard, the focus is on it in the setup', async ({
   page,
-}, info) => {
+}) => {
   const faceId = 'issf-25m-precision-50m-pistol'
   const group = { ...noShots, id: 'a', faceId, cartridgeId: '9-mm-luger', distance: 25 }
   const next = { id: 'b', name: 'Group 2', aim: group.aim, shots: [{ x: 0.03, y: 0 }] }
   await openSession(page, [group, next], [], { cartridgeId: '9-mm-luger', distance: 25 })
   await page.goto('./#/sessions/s/groups/b')
-  const isPhone = info.project.name === 'phone'
-  // a phone has one row for the whole setup
-  const now = (label: string) => (isPhone ? setupRow(page) : setup(page, label))
   await page.getByRole('button', { name: 'Confirm target', exact: true }).press('Enter')
-  await expect(now('Target face')).toBeFocused()
-  await expect(now('Target face')).toHaveAccessibleName(/25m Precision and 50m Pistol Target/)
-  await expect(now('Target face')).toBeInViewport()
+  await expect(setupRow(page)).toBeFocused()
+  await expect(setupRow(page)).toHaveAccessibleName(/25m Precision and 50m Pistol Target/)
+  await expect(setupRow(page)).toBeInViewport()
   await page.getByRole('button', { name: 'Confirm 25 m', exact: true }).press('Enter')
-  await expect(now('Distance')).toBeFocused()
-  await expect(now('Distance')).toHaveAccessibleName(/25 m/)
+  await expect(setupRow(page)).toBeFocused()
+  await expect(setupRow(page)).toHaveAccessibleName(/25 m/)
   await expect(page.getByText(/^Score/).first()).toBeVisible()
 })
 
@@ -379,6 +376,7 @@ test('a second photo of another face keeps the first face, once confirmed, and s
   await expect(suggestedAbove(page)).toContainText('50m Rifle Target')
   await tap(page, { x: 0.5, y: 0.5 })
   await addMarked(page)
+  await expect(page.getByRole('button', { name: 'Change holes', exact: true })).toBeVisible()
   await openSetup(page)
   // the yes to the guess settles it
   await expect(setup(page, 'Target face')).toHaveText(/50m Rifle Target$/)
@@ -545,7 +543,7 @@ test('Undo of a photo brings back what an earlier group suggested before it, and
   await pick(page, await facePhoto())
   await searched(page)
   await addMarked(page)
-  await expect(page.getByText(/^Added \d+ shots? from the photo\.$/)).toBeVisible()
+  await expect(page.getByText(/^\d+ shots? saved\.$/)).toBeVisible()
   await expectSetup(/Choose/, /Choose/)
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expectSetup(/308 Win\..*not set yet/, /50 m.*not set yet/)

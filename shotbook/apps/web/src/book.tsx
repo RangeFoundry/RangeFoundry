@@ -68,6 +68,8 @@ export interface SameSessions {
 
 export interface Book {
   file: ShotbookFile
+  /** The file at the time of the call, also for what goes on after its screen is gone. */
+  fileNow: () => ShotbookFile
   /** Another number for each list of sessions that took the place of the one before, such as an opened file. */
   list: number
   /** The autosaved copy has been read (or there was none). */
@@ -187,7 +189,12 @@ function useWorking(held: boolean) {
     [change, t],
   )
   const update = useCallback<Book['update']>(
-    (edit, done) => change((w) => ({ file: edit(w.file), last: done && { before: w.file, done } })),
+    (edit, done) =>
+      change((w) => {
+        const next = edit(w.file)
+        // nothing changed: the way back of the change before stays
+        return next === w.file ? w : { file: next, last: done && { before: w.file, done } }
+      }),
     [change],
   )
   const offerUndo = useCallback<Book['offerUndo']>(
@@ -203,7 +210,12 @@ function useWorking(held: boolean) {
     last?.done.flip?.()
     change((w) => ({ file: w.last?.before ?? w.file }))
   }, [last, change])
-  return { file, notice: last?.done, setFile, addStored, update, offerUndo, undo, changes: { made, shown } }
+  const latest = useRef(file)
+  useEffect(() => {
+    latest.current = file
+  }, [file])
+  const fileNow = useCallback(() => latest.current, [])
+  return { file, fileNow, notice: last?.done, setFile, addStored, update, offerUndo, undo, changes: { made, shown } }
 }
 
 /** What joins a file that was read with the one here; it is in the part that has read it. */

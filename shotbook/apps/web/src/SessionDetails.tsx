@@ -212,7 +212,6 @@ function SharedFields(props: { session: Session; change: Change<Session> }): Rea
         suggested={offered(suggested, {
           leftOpen: ['distance', 'disciplineId', ...setupKeys.filter((key) => shared[key] !== undefined)],
         })}
-        column
       />
     </>
   )

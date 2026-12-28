@@ -1,7 +1,8 @@
-/** The photo screen, whose code is loaded when it first opens. */
+/** The photo screen, and the holes of a saved target to change with its gestures, whose code is loaded when one first opens. */
 import { Loader } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
-import { lazy, type ReactElement, Suspense } from 'react'
+import { type ComponentType, lazy, type ReactElement, Suspense } from 'react'
+import type { EditHolesProps } from './photo/EditHoles.tsx'
 import type { PhotoEntryProps } from './photo/PhotoEntry.tsx'
 import { NotLoaded } from './ui.tsx'
 
@@ -11,16 +12,20 @@ function PhotoNotLoaded(): ReactElement {
   return <NotLoaded>{t('entry.photoNotLoaded')}</NotLoaded>
 }
 
-const Loaded = lazy(async () => {
-  try {
-    return { default: (await import('./photo/PhotoEntry.tsx')).PhotoEntry }
-  } catch (e) {
-    console.error(e)
-    return { default: PhotoNotLoaded }
-  }
-})
+const loaded = <P extends object>(load: () => Promise<ComponentType<P>>) =>
+  lazy(async () => {
+    try {
+      return { default: await load() }
+    } catch (e) {
+      console.error(e)
+      return { default: PhotoNotLoaded }
+    }
+  })
 
-export function PhotoEntry(props: PhotoEntryProps): ReactElement {
+const LoadedEntry = loaded(async () => (await import('./photo/PhotoEntry.tsx')).PhotoEntry)
+const LoadedHoles = loaded(async () => (await import('./photo/EditHoles.tsx')).EditHoles)
+
+function Late({ children }: { children: ReactElement }): ReactElement {
   const t = useText()
   return (
     <Suspense
@@ -31,7 +36,19 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
         </div>
       }
     >
-      <Loaded {...props} />
+      {children}
     </Suspense>
   )
 }
+
+export const PhotoEntry = (props: PhotoEntryProps): ReactElement => (
+  <Late>
+    <LoadedEntry {...props} />
+  </Late>
+)
+
+export const EditHoles = (props: EditHolesProps): ReactElement => (
+  <Late>
+    <LoadedHoles {...props} />
+  </Late>
+)

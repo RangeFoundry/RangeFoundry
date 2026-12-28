@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import {
+  changeHoles,
   closeDetails,
   closeSetup,
   fixture,
@@ -19,8 +20,8 @@ import {
   saveFile,
   start,
   startSession,
-  tool,
   velocitiesRow,
+  whole,
 } from './app.ts'
 import { leaving } from './photo-screen.ts'
 import { facePhoto } from './photos.ts'
@@ -29,7 +30,6 @@ const setup = (page: Page, label: string) =>
   page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true })
 const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/ })
-const target = (page: Page) => page.getByRole('group', { name: 'Target: tap to place a shot' })
 
 async function openGroup(page: Page): Promise<void> {
   await start(page)
@@ -201,6 +201,8 @@ test('a .22 lr discipline puts .22 lr first and says why; 223 Rem. can still be 
   await page.keyboard.press('Escape')
 
   await setup(page, 'Cartridge').click()
+  // the sheet may lie with it over the button that opened it
+  await readQuestion(page)
   await sheet.getByRole('region').first().getByRole('listitem').getByRole('button').first().click()
   await expect(setup(page, 'Cartridge')).toHaveText(/22 Long Rifle/)
   await expect(page.getByText(/^The rules of this discipline ask/)).toHaveCount(0)
@@ -218,6 +220,7 @@ test('an air rifle discipline puts the pellet first; it can still be picked for 
   const first = sheet.getByRole('region').first()
   await expect(first).toHaveAccessibleName(/^Allowed by the rules of /)
   await expect(first.getByRole('listitem')).toHaveText([/^4,5\smm Diabolo/])
+  await readQuestion(page)
   await first.getByRole('listitem').getByRole('button').first().click()
   await expect(setup(page, 'Cartridge')).toHaveText(/4,5 mm Diabolo/)
 
@@ -424,7 +427,7 @@ test('closing the velocities adds what was typed, and asks before it drops a tex
 
 test('Undo and Redo belong to one group, also after leaving it', async ({ page }) => {
   await openGroup(page)
-  const redo = page.getByRole('button', { name: 'Redo', exact: true })
+  const redo = page.getByRole('button', { name: 'Redo', exact: true, disabled: false })
   const holds = (n: number) => expect(velocitiesRow(page)).toHaveText(new RegExp(`${n} · mean`))
   const goToGroup = async (name: string) => {
     await page.getByRole('navigation', { name: 'Groups' }).getByRole('link', { name }).click()
@@ -453,11 +456,11 @@ test('Undo and Redo belong to one group, also after leaving it', async ({ page }
   await expect(redo).toBeEnabled()
   await goToGroup('Group 1')
   await holds(6)
-  await expect(redo).toBeDisabled()
+  await expect(redo).toHaveCount(0)
   await undo(page).click()
   await holds(4)
   await goToGroup('Group 2')
-  await expect(redo).toBeDisabled()
+  await expect(redo).toHaveCount(0)
   await goToGroup('Group 1')
   await redo.click()
   await holds(6)
@@ -471,7 +474,7 @@ test('Undo and Redo belong to one group, also after leaving it', async ({ page }
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   await holds(4)
   await expect(undo(page)).toBeDisabled()
-  await expect(redo).toBeDisabled()
+  await expect(redo).toHaveCount(0)
 })
 
 /** Pastes three velocities in the Import sheet. */
@@ -508,35 +511,12 @@ test('an import says what it added, with an Undo right there', async ({ page }) 
   const sheet = await openVelocities(page)
   await importThree(page)
   await expect(sheet.getByText('Added 3 velocities from the import.')).toBeInViewport()
+  // high enough for all of the sheet: a row half behind its foot counts as too small
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 1300 })
   await expectAxe(page, 'notice')
   await sheet.getByRole('button', { name: 'Undo import' }).click()
   await expect(sheet.getByRole('button', { name: /^Edit velocity \d+$/ })).toHaveCount(5)
   await expect(sheet.getByRole('button', { name: 'Import' })).toBeFocused()
-})
-
-test('a tap on a mark opens it only where Move is on; in Add it takes the next hole beside it', async ({ page }) => {
-  await openGroup(page)
-  await tool(page, 'Add').click()
-  const mark = page.getByRole('button', { name: /^Shot 3: 2\.00 mm right, 3\.00 mm low/ })
-  const [box, area] = [await mark.boundingBox(), await target(page).boundingBox()]
-  if (!box || !area) throw new Error('no box')
-  const beside = { position: { x: box.x + box.width / 2 - area.x, y: box.y + box.height / 2 + 14 - area.y } }
-  await target(page).click(beside)
-  await expect(rows(page)).toHaveCount(6)
-  await undo(page).click()
-  await expect(rows(page)).toHaveCount(5)
-
-  await tool(page, 'Move').click()
-  await page.getByRole('group', { name: 'Target: drag a shot to move it, tap it to edit' }).click(beside)
-  const editor = page.getByRole('dialog', { name: /^Shot 3/ })
-  await expect(editor).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(editor).toHaveCount(0)
-  // a second tap on the tool ends it
-  await tool(page, 'Move').click()
-  await expect(tool(page, 'Move')).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByRole('group', { name: 'Target: tap a shot to pick it out' })).toBeVisible()
-  await expect(undo(page)).toBeDisabled()
 })
 
 test('closing the editor returns the focus to the shot that opened it', async ({ page }) => {
@@ -571,7 +551,6 @@ test('closing the editor returns the focus to the shot that opened it', async ({
   await remove(row(4))
   await expect(page.getByRole('heading', { name: 'Shots', exact: true })).toBeFocused()
 
-  await tool(page, 'Move').click()
   const mark = page.getByRole('button', { name: /^Shot 2: / })
   await open(mark)
   await page.keyboard.press('Escape')
@@ -580,7 +559,13 @@ test('closing the editor returns the focus to the shot that opened it', async ({
   for (const n of [3, 2, 1]) {
     await remove(row(n))
     await expect(rows(page)).toHaveCount(n - 1)
-    await expect(page.getByRole('heading', { name: 'Shots', exact: true })).toBeFocused()
+    const heading = page.getByRole('heading', { name: 'Shots', exact: true })
+    // an empty target takes a shot at once, and the focus if it is there first
+    await expect(
+      n > 1
+        ? heading
+        : heading.or(page.getByRole('group', { name: 'Target: tap to place a shot' })).and(page.locator(':focus')),
+    ).toBeFocused()
   }
 })
 
@@ -650,9 +635,9 @@ test('an empty group asks for a photo under its target, and for no cartridge of 
   await startSession(page)
   await expect(page.getByRole('button', { name: 'Choose photo' })).toBeInViewport()
   // the setup above has the only one
-  await expect(page.getByRole('button', { name: /^Cartridge/ })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /Cartridge/ })).toHaveCount(1)
   // a tap on the target adds a shot at once
-  await expect(tool(page, 'Add')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', { name: 'Change holes' })).toBeVisible()
   await expectAxe(page, 'empty group')
 })
 
@@ -672,30 +657,30 @@ test('a sheet of many bulls: a tap zooms to a bull first, sighting shots do not 
   await expect(page.getByText('bulls.shotbook.json')).toBeVisible()
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
-  await page.getByRole('button', { name: 'Whole target' }).click()
-  await tool(page, 'Add').click()
+  await whole(page).click()
   await expect(page.getByRole('button', { name: /^Shot 2 on sighting bull 1: .*, sighter$/ })).toBeAttached()
   await openValues(page)
   await expect(page.getByText(/1\ssighter, not counted$/).first()).toBeVisible()
 
   // bull 3, on the whole sheet and then 8 mm beside its middle
+  const sheet = page.getByRole('group', { name: /^Target:/ })
   const at = async (x: number, y: number) => {
-    const [left = 0, top = 0, w = 1, h = 1] = ((await target(page).getAttribute('viewBox')) ?? '')
-      .split(' ')
-      .map(Number)
-    const box = await target(page).boundingBox()
+    const [left = 0, top = 0, w = 1, h = 1] = ((await sheet.getAttribute('viewBox')) ?? '').split(' ').map(Number)
+    const box = await sheet.boundingBox()
     if (!box) throw new Error('no target')
-    await target(page).click({ position: { x: ((x - left) / w) * box.width, y: ((-y - top) / h) * box.height } })
+    await sheet.click({ position: { x: ((x - left) / w) * box.width, y: ((-y - top) / h) * box.height } })
   }
   await at(57.15, 171.45)
-  await expect(page.getByRole('button', { name: 'Whole target' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Shot 3/ })).toHaveCount(0)
-  await at(65.15, 171.45)
+  await expect(whole(page)).toHaveAttribute('aria-pressed', 'false')
+  await changeHoles(page)
+  // the bull fills the target there too, with its middle in the middle
+  const { width = 0, height = 0 } = (await sheet.boundingBox()) ?? {}
+  const across = Number(((await sheet.getAttribute('viewBox')) ?? '').split(' ')[2])
+  expect(across).toBeLessThan(150)
+  await sheet.click({ position: { x: width * (0.5 + 8 / across), y: height / 2 } })
   await expect(page.getByRole('button', { name: /^Shot 3 on bull 3: [78]\.\d mm right/ })).toBeVisible()
   await expect(page.getByText('Bull 3 holds 2 shots, but the rules allow 1. The score counts them all.')).toBeVisible()
   await expectAxe(page, 'one bull of a sheet')
-  await page.getByRole('button', { name: 'Whole target' }).click()
-  await expect(page.getByText('Tap a bull to zoom in.')).toBeVisible()
   await undo(page).click()
   await expect(page.getByRole('button', { name: /^Shot 3/ })).toHaveCount(0)
 })

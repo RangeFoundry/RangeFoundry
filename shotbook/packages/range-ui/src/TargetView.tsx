@@ -26,30 +26,19 @@ import {
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useEffectEvent,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
 import { type Overlay, OverlayCircles, OverlayValues, overlayColours, reachOf } from './CompareOverlay.tsx'
-import { BoxShape, type EditMode } from './EditMode.tsx'
 import { bullName, type Display, ringTexts, scoreTexts, shownPlace } from './format.ts'
 import { GroupLines, GroupTexts, type OverlayKey } from './GroupOverlay.tsx'
 import { isBrowserKey } from './keys.ts'
-import { Loupe, loupeZoom } from './Loupe.tsx'
-import {
-  crossed,
-  type DragBox,
-  inBox,
-  nearest,
-  type PhotoWindow,
-  panned,
-  pinched,
-  showing,
-  windowHeight,
-} from './photo-window.ts'
+import { nearest, type PhotoWindow, panned, pinched, showing, windowHeight } from './photo-window.ts'
 import { useTaps } from './second-tap.ts'
 import { useText } from './text.ts'
-import { type Drag, type Dragging, useDrag } from './use-drag.ts'
 import { type Pinch, usePinch } from './use-pinch.ts'
 
 /** A photo of the target taken square on, and where it lies, m: x right, y up. */
@@ -70,16 +59,10 @@ export interface TargetViewProps {
   photo?: TargetPhoto | undefined
   shots?: readonly Shot[]
   aim?: Point | undefined
-  /** `add`: a tap places a shot, also on one that is there: two bullets go through one hole. `move`: a drag moves the nearest shot, a tap opens it. `delete`: a tap deletes the nearest shot, a dragged box those inside. `aim`: a tap sets the aim point. `look`: a tap picks out a shot, or none, and one more opens it. `view`: nothing. */
+  /** `look`: a tap picks out a shot, or none, and one more opens it. `view`: nothing. */
   mode?: TargetMode
-  onAddShot?: (point: Point) => void
-  /** A shot was chosen, by keyboard or by a tap; in `look` by a tap on the one that is picked out. */
+  /** The shot that is picked out was tapped once more, or Enter pressed on one. */
   onOpenShot?: (index: number) => void
-  /** `byKey`: one press of an arrow, of which a run is one change. */
-  onMoveShot?: (index: number, point: Point, byKey?: boolean) => void
-  onDeleteShots?: (indexes: readonly number[]) => void
-  /** `byKey`: as for a shot; Enter on the point of aim gives it as it is. */
-  onSetAim?: (point: Point, byKey?: boolean) => void
   /** Up to four subjects, each in its own colour and marker shape. */
   overlays?: readonly Overlay[]
   /** No legend below: the marks of the overlays stand beside their names elsewhere on the screen. */
@@ -103,7 +86,7 @@ export interface TargetViewProps {
   zoom?: TargetZoom
 }
 
-export type TargetMode = EditMode | 'look' | 'view'
+export type TargetMode = 'look' | 'view'
 
 const plain: readonly OverlayKey[] = ['numbers', 'aim']
 
@@ -182,8 +165,15 @@ const Photo = (props: {
   onError?: () => void
 }): ReactElement => {
   const { photo, loaded, onLoad, onError } = props
+  const image = useRef<SVGImageElement>(null)
+  // one the browser has already can load before React listens to it, which React makes good for <img> only: asked for again
+  const askAgain = useEffectEvent((src: string) => {
+    if (!loaded) image.current?.setAttribute('href', src)
+  })
+  useLayoutEffect(() => askAgain(photo.src), [photo.src])
   return (
     <image
+      ref={image}
       href={photo.src}
       onLoad={onLoad}
       onError={onError}
@@ -244,27 +234,8 @@ function pointAt(e: MouseEvent<SVGSVGElement>, view: View): Point | undefined {
   return { x: si((view.cx + (fx - 0.5) * view.w) / 1000), y: si((view.cy - (fy - 0.5) * view.h) / 1000) }
 }
 
-const arrows: Readonly<Record<string, [number, number]>> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, 1],
-  ArrowDown: [0, -1],
-}
-
-/** `p` one step further by an arrow: 0.1 mm, with Shift 1 mm, on every face; undefined for another key. */
-function stepped(p: Point, e: KeyboardEvent): Point | undefined {
-  const [dx, dy] = arrows[e.key] ?? []
-  const step = e.shiftKey ? 1e-3 : 1e-4
-  return dx === undefined || dy === undefined ? undefined : { x: si(p.x + dx * step), y: si(p.y + dy * step) }
-}
-
-/** How far from a shot a tap still takes it, px: wide to edit, a 44 px target to delete. None in Add, where every tap is the next shot. */
-const touchReach = { add: 0, move: 44, delete: 22, aim: 0, look: 44, view: 0 } as const
-/** The same for a drag: a swipe beside a shot is none. */
-const dragReach = 22
-
-/** The least radius of the mark of `s` in the loupe, as `ShotShape` takes it: a hole of known size shows as it is, another as large as its mark. */
-const loupeR = (s: Shot, r: number) => (s.holeDiameter === undefined ? r : r / loupeZoom)
+/** How far from a shot a tap still takes it, px. */
+const touchReach = 44
 
 /** A point of the face as the drawing has it: mm, y down. */
 export const drawn = (p: Point): { x: number; y: number } => ({ x: p.x * 1000, y: p.y * -1000 })
@@ -281,15 +252,6 @@ const isIn = (p: Point, view: View) => {
   return seen.x === si(p.x) && seen.y === si(p.y)
 }
 
-/** Where the drag has its shot, or the place of a point, now; undefined while the pointer or the shot is off the target, where it changes nothing. */
-function draggedTo({ shot, from, to }: Drag, view: View): Point | undefined {
-  const p = shot ? { x: si<'length'>(shot.x + to.x - from.x), y: si<'length'>(shot.y + to.y - from.y) } : to
-  return isIn(to, view) && isIn(p, view) ? p : undefined
-}
-
-/** The box of the drag, which ends at the edge: nobody sees the shots beyond. */
-const boxOf = ({ from, to }: Drag, view: View): DragBox => ({ from: drawn(from), to: drawn(inView(to, view)) })
-
 interface ShotMarkProps {
   shot: Shot
   index: number
@@ -298,16 +260,13 @@ interface ShotMarkProps {
   view: View
   display: Display
   interactive: boolean
-  selected: boolean
   /** Picked out. */
   picked: boolean
   /** Its score in words, where it has one. */
   score: string | undefined
   /** How many shots lie on its place, at the first of them. */
   times: number
-  /** A pointer drags, this shot or another. */
-  dragging: boolean
-  /** Whether a tap or a drag gives the focus right now; the browser can take it for a key. */
+  /** Whether a tap gives the focus right now; the browser can take it for a key. */
   byPointer: () => boolean
   /** On a photo the mark is a ring, so that the hole shows. */
   ring: boolean
@@ -317,9 +276,6 @@ interface ShotMarkProps {
   /** The focus goes to another shot. */
   onGo: (index: number) => void
   onOpen: () => void
-  onMove?: ((index: number, point: Point) => void) | undefined
-  /** Without it, as in the result, the keys delete nothing. */
-  onDelete?: (() => void) | undefined
 }
 
 /** The mark on a photo: a ring with a white edge around the hole of radius `r`, which stays free; `line`, mm, is thin where the ring is small. */
@@ -467,48 +423,48 @@ function PickedRing({ x, y, mark, r }: { x: number; y: number; mark: number; r: 
 function goneTo(key: string, i: number): number | undefined {
   if (key === 'Home') return 0
   if (key === 'End') return Number.POSITIVE_INFINITY
-  if (!arrows[key]) return undefined
+  if (!key.startsWith('Arrow')) return undefined
   return key === 'ArrowRight' || key === 'ArrowDown' ? i + 1 : i - 1
 }
 
-/** One shot: a focusable button when the target is interactive, drawn as selected while it has the focus; arrows, Home and End go to another shot, Alt and an arrow moves this one, Delete removes it, Enter opens it; taps are the target's, which picks the nearest shot. */
+/** What to say of a shot at `i`: its place, how many lie there, its score and its flags. */
+export function shotLabel(
+  {
+    shot: s,
+    index: i,
+    bull,
+    display,
+    times,
+    score,
+  }: Pick<ShotMarkProps, 'shot' | 'index' | 'bull' | 'display' | 'times' | 'score'>,
+  t: Translate,
+): string {
+  return [shotName(i, s, bull, { d: display, t }), times > 1 && `×${times}`, score, ...flagsOf(s, bull, t)]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/** One shot: a focusable button when the target is interactive, drawn as selected while it has the focus; arrows, Home and End go to another shot, Enter opens it; taps are the target's, which picks the nearest shot. */
 function ShotMark(props: ShotMarkProps): ReactElement {
-  const { shot: s, index: i, bull, view, display, interactive, selected, dragging, ring } = props
+  const { shot: s, index: i, view, interactive, ring } = props
   const tabIndex = props.tabStop ? 0 : -1
   const t = useText()
   const [focused, setFocused] = useState<Focus>()
-  // the pointer has taken over
-  if (dragging && focused === 'key') setFocused('pointer')
   const keys = (e: KeyboardEvent) => {
     setFocused('key')
-    const moved = e.altKey && !e.ctrlKey && !e.metaKey ? stepped(s, e) : undefined
-    // also keeps Alt+Left from going back a page
-    if (moved) props.onMove?.(i, moved)
-    else if (isBrowserKey(e)) return
-    else {
-      const to = goneTo(e.key, i)
-      if (to !== undefined) props.onGo(to)
-      else if (e.key === 'Enter' || e.key === ' ') {
-        if (!e.repeat) props.onOpen()
-      } else if (props.onDelete && ['Delete', 'Backspace'].includes(e.key)) {
-        // a held key deletes one shot, not the one after it too
-        if (!e.repeat) props.onDelete()
-      } else return
-    }
+    if (isBrowserKey(e)) return
+    const to = goneTo(e.key, i)
+    if (to !== undefined) props.onGo(to)
+    else if (e.key === 'Enter' || e.key === ' ') {
+      if (!e.repeat) props.onOpen()
+    } else return
     e.preventDefault()
   }
   return (
     <g
       role={interactive ? 'button' : 'img'}
       tabIndex={interactive ? tabIndex : undefined}
-      aria-label={[
-        shotName(i, s, bull, { d: display, t }),
-        props.times > 1 && `×${props.times}`,
-        props.score,
-        ...flagsOf(s, bull, t),
-      ]
-        .filter(Boolean)
-        .join(', ')}
+      aria-label={shotLabel(props, t)}
       data-shot={i}
       style={{ outline: 'none' }}
       onKeyDown={(e) => interactive && keys(e)}
@@ -519,7 +475,7 @@ function ShotMark(props: ShotMarkProps): ReactElement {
       }}
       onBlur={() => setFocused(undefined)}
     >
-      <ShotShape shot={s} r={view.r} ring={ring} on={selected || focused !== undefined} />
+      <ShotShape shot={s} r={view.r} ring={ring} on={focused !== undefined} />
       {props.picked && focused !== 'key' && <PickedRing x={mm(s).x} y={-mm(s).y} mark={markOf(s, view.r)} r={view.r} />}
       {focused === 'key' && <FocusRing x={mm(s).x} y={-mm(s).y} mark={markOf(s, view.r)} r={view.r} />}
     </g>
@@ -651,21 +607,10 @@ function Controls(props: {
   )
 }
 
-/** In Move and Delete a drag is the target's, not the page's; a pinch is always the target's. */
 const gestureStyles = {
-  add: { cursor: 'crosshair', touchAction: 'pan-x pan-y' },
-  move: { cursor: 'grab', touchAction: 'none' },
-  delete: { cursor: 'crosshair', touchAction: 'none' },
-  aim: { cursor: 'crosshair', touchAction: 'pan-x pan-y' },
   look: { cursor: 'pointer', touchAction: 'pan-x pan-y' },
   view: { cursor: 'default', touchAction: 'manipulation' },
 } as const
-
-/** What a drag does: a finger that rested looks for the place of a point where a tap would set one. */
-function dragModeOf({ mode = 'view' }: TargetViewProps, tapZooms: boolean): Drag['mode'] | undefined {
-  if (mode === 'move' || mode === 'delete') return mode
-  return mode === 'view' || mode === 'look' || tapZooms ? undefined : 'place'
-}
 
 /** Gives a shot the focus, so that the keys go on with it, and tells whether a pointer does it right now. */
 function useSelect(svg: RefObject<SVGSVGElement | null>) {
@@ -680,120 +625,30 @@ function useSelect(svg: RefObject<SVGSVGElement | null>) {
   return { select, selectByPointer, byPointer: () => pointer.current }
 }
 
-/** The taps, drags and keys that change the shots, and the shots, the box and the loupe as the drag that is going on has them. `tapZooms`: the next tap only shows a bull. */
-function useEditing(props: TargetViewProps, view: View, zoom: { tapZooms: boolean; toBull: (p: Point) => boolean }) {
+/** The taps that pick out and open the shots. */
+function useShotTaps(props: TargetViewProps, view: View, toBull: (p: Point) => boolean) {
   const { shots = [], mode = 'view' } = props
   const svg = useRef<SVGSVGElement>(null)
   const { select, selectByPointer, byPointer } = useSelect(svg)
-  const remove = (indexes: readonly number[]) => {
-    if (indexes.length === 0) return
-    // the marks go by index: a focus left on one would select the next shot, or be lost with the last
-    svg.current?.focus({ preventScroll: true })
-    props.onDeleteShots?.(indexes)
-  }
-  /** By key the focus goes on to the next shot, while there is one. */
-  const removeByKey = (index: number) => (index < shots.length - 1 ? props.onDeleteShots?.([index]) : remove([index]))
-  /** The shot that a pointer takes at `at`, with `k` mm per screen px. */
-  const shotAt = (at: Point, k: number, reach: number = touchReach[mode]) => nearest(shots.map(mm), mm(at), reach * k)
-  /** The point under a pointer. */
+  /** The point under a pointer, with the mm per screen px there. */
   const pointed = (e: MouseEvent<SVGSVGElement>) => {
     const at = pointAt(e, view)
     return at && { at, k: view.w / e.currentTarget.getBoundingClientRect().width }
   }
-  /** Sets the point that the mode asks for. */
-  const place = (at: Point) => (mode === 'aim' ? props.onSetAim : props.onAddShot)?.(at)
-  const open = (index: number) => {
-    selectByPointer(index)
-    props.onOpenShot?.(index)
-  }
-  /** The shot that a screen reader clicks at `at`, which it names, to open it. */
-  const namedAt = (at: Point) =>
-    crossed(
-      shots.map((s) => ({ ...mm(s), r: markOf(s, view.r) })),
-      mm(at),
-    )
-  /** One more tap on the shot that is picked out opens it. */
-  const pickOut = (index: number | undefined) => {
-    if (index !== undefined && index === props.selected) return open(index)
+  const handlers = useTaps(pointed, ({ at, k }) => {
+    if (mode === 'view' || toBull(at)) return
+    const index = nearest(shots.map(mm), mm(at), touchReach * k)
     if (index !== undefined) selectByPointer(index)
-    props.onSelectShot?.(index)
-  }
-  const tapAt = (at: Point, k: number, isPressed: boolean) => {
-    if (zoom.toBull(at)) return
-    const adds = mode === 'add'
-    const index = adds && !isPressed ? namedAt(at) : shotAt(at, k)
-    if (mode === 'aim' || (adds && (isPressed || index === undefined))) return place(at)
-    if (mode === 'look') return pickOut(index)
-    if (mode === 'delete') remove(index === undefined ? [] : [index])
-    else if (index !== undefined) open(index)
-  }
-  const taps = useTaps(pointed, ({ at, k }, isPressed) => mode !== 'view' && tapAt(at, k, isPressed))
-  const { drag, noTap, handlers } = useDrag({
-    svg,
-    mode: dragModeOf(props, zoom.tapZooms),
-    pointed: (e) => {
-      const under = pointed(e)
-      const index = under && shotAt(under.at, under.k, dragReach)
-      return under && { ...under, shot: index === undefined ? undefined : shots[index] }
-    },
-    onEnd: (d) => {
-      if (d.mode === 'delete') return remove(inBox(shots.map(drawn), boxOf(d, view)))
-      const to = draggedTo(d, view)
-      // a finger that left the target changed its mind
-      if (!to) return
-      if (d.mode === 'place') return place(to)
-      // Undo can take the shot away during the drag
-      const index = d.shot ? shots.indexOf(d.shot) : -1
-      if (index >= 0) {
-        props.onMoveShot?.(index, to)
-        selectByPointer(index)
-      }
-    },
+    // one more tap on the shot that is picked out opens it
+    if (index !== undefined && index === props.selected) props.onOpenShot?.(index)
+    else props.onSelectShot?.(index)
   })
-  const box = drag?.mode === 'delete' ? boxOf(drag, view) : undefined
   return {
     svg,
     select,
-    box,
-    boxed: box ? inBox(shots.map(drawn), box) : [],
-    dragging: drag !== undefined,
     byPointer,
-    shown: shots.map((s) => (drag?.shot === s ? { ...s, ...draggedTo(drag, view) } : s)),
-    loupe: loupeOf(drag, view),
-    onOpen: (index: number) => (mode === 'delete' ? removeByKey(index) : props.onOpenShot?.(index)),
-    removeByKey,
-    handlers: tapping(handlers, taps, noTap),
+    handlers: { onPointerDown: handlers.down, onPointerUp: handlers.up, onClick: handlers.click },
   }
-}
-
-/** `drags`, with the taps told to `taps`: the click that follows a drag is none. */
-const tapping = (
-  drags: Dragging['handlers'],
-  taps: ReturnType<typeof useTaps<SVGSVGElement, unknown>>,
-  noTap: Dragging['noTap'],
-): Dragging['handlers'] & { onClick: (e: MouseEvent<SVGSVGElement>) => void } => ({
-  ...drags,
-  onPointerDown: (e) => {
-    taps.down()
-    drags.onPointerDown(e)
-  },
-  onPointerUp: (e) => {
-    taps.up(e)
-    drags.onPointerUp(e)
-  },
-  onClick: (e) => {
-    if (!noTap.current) taps.click(e)
-  },
-})
-
-/** Where the loupe is and what it enlarges, while a finger moves a shot or looks for a place. */
-function loupeOf(drag: Drag | undefined, view: View) {
-  if (!drag?.finger || !(drag.shot || drag.mode === 'place')) return null
-  const { k, above, below } = drag.finger
-  const of = draggedTo(drag, view)
-  // only where the target can be seen: a bar of the page may lie on it
-  const seen = { ...windowOf(view), y: drawn(drag.from).y - above * k, h: (above + below) * k }
-  return of && { finger: drawn(drag.to), of: drawn(of), k, view: seen }
 }
 
 /** The subjects with shots to draw, each with its index, which gives its colour and marker. */
@@ -874,12 +729,16 @@ export function useTargetZoom(points: readonly Point[], face: TargetFace | undef
   }
 }
 
-/** Shows the whole target, and once it does, the shots again; it says which comes next. */
+/** Shows the whole target, and once it does, the shots again. */
 export function WholeTargetButton({ zoom, points }: { zoom: TargetZoom; points: readonly Point[] }): ReactElement {
   const t = useText()
   return (
-    <Button variant="default" onClick={() => (zoom.isWhole ? zoom.toShots(points) : zoom.toWhole())}>
-      {t(zoom.isWhole ? 'target.toShots' : 'target.whole')}
+    <Button
+      variant="default"
+      aria-pressed={zoom.isWhole}
+      onClick={() => (zoom.isWhole ? zoom.toShots(points) : zoom.toWhole())}
+    >
+      {t('look.whole')}
     </Button>
   )
 }
@@ -937,22 +796,28 @@ function useZoom(
   }
 }
 
-/** Tells a screen reader at the target what the keys do, and where a shot is typed. */
-function KeysHint(props: { id: string; mode: TargetMode; hasShots: boolean; isSheet: boolean }): ReactElement {
-  const { id, mode, hasShots, isSheet } = props
+/** The view that a target with these props has now. */
+export const useShownView = (props: TargetViewProps, zoom: TargetZoom): View =>
+  useZoom(props, zoom, (fit, bull) => baseOf(props, bull, fit)).view
+
+/** Tells a screen reader at the target what the keys do. */
+function KeysHint(props: { id: string; hasShots: boolean; isSheet: boolean }): ReactElement {
+  const { id, hasShots, isSheet } = props
   const t = useText()
   return (
     <VisuallyHidden component="div" id={id}>
-      {mode === 'add' && <p>{t('target.byKeyboard')}</p>}
-      {mode === 'aim' && <p>{t('target.aimKeys')}</p>}
       {isSheet && <p>{t('target.bullKeys')}</p>}
-      {mode !== 'aim' && hasShots && <p>{t(mode === 'look' ? 'target.keysLook' : 'target.keys')}</p>}
+      {hasShots && <p>{t('target.keysLook')}</p>}
     </VisuallyHidden>
   )
 }
 
 /** The score of the shot at `index`, for a screen reader. */
-function scoreWords({ scores, countsTenths = false, display }: TargetViewProps, index: number, t: Translate) {
+export function scoreWords(
+  { scores, countsTenths = false, display }: Pick<TargetViewProps, 'scores' | 'countsTenths' | 'display'>,
+  index: number,
+  t: Translate,
+): string | undefined {
   const score = scores?.[index]
   return score && `${t('stat.score')} ${ringTexts(score, countsTenths, display).counted}`
 }
@@ -960,19 +825,18 @@ function scoreWords({ scores, countsTenths = false, display }: TargetViewProps, 
 /** The shots as buttons, one of them in the tab order: the last one that had the focus. */
 function ShotMarks(
   props: TargetViewProps & {
-    editing: ReturnType<typeof useEditing>
+    taps: ReturnType<typeof useShotTaps>
     view: View
     follow: (p: Point) => void
   },
 ): ReactElement {
-  const { face, photo, display, mode = 'view', editing, view, follow } = props
-  const { shown, boxed } = editing
+  const { face, photo, shots = [], display, mode = 'view', taps, view, follow } = props
   const t = useText()
   const [last, setLast] = useState(0)
-  const times = timesAt(shown)
+  const times = timesAt(shots)
   return (
     <>
-      {shown.map((shot, index) => (
+      {shots.map((shot, index) => (
         <ShotMark
           // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
           key={index}
@@ -982,44 +846,25 @@ function ShotMarks(
           view={view}
           display={display}
           interactive={mode !== 'view'}
-          selected={boxed.includes(index)}
           picked={props.selected === index}
           score={scoreWords(props, index, t)}
           times={times[index] ?? 0}
-          dragging={editing.dragging}
-          byPointer={editing.byPointer}
+          byPointer={taps.byPointer}
           ring={photo !== undefined}
-          tabStop={mode !== 'aim' && index === Math.min(last, shown.length - 1)}
+          tabStop={index === Math.min(last, shots.length - 1)}
           onFocus={(by) => {
             setLast(index)
             follow(shot)
             // a pointer selects by its tap, which comes after the focus: it would open the shot at once
             if (mode === 'look' && by === 'key') props.onSelectShot?.(index)
           }}
-          onGo={(to) => editing.select(Math.min(Math.max(to, 0), shown.length - 1))}
-          onOpen={() => editing.onOpen(index)}
-          {...(mode !== 'look' && {
-            onMove: (i, p) => {
-              follow(p)
-              props.onMoveShot?.(i, p, true)
-            },
-            onDelete: () => editing.removeByKey(index),
-          })}
+          onGo={(to) => taps.select(Math.min(Math.max(to, 0), shots.length - 1))}
+          onOpen={() => props.onOpenShot?.(index)}
         />
       ))}
     </>
   )
 }
-
-/** The shots as the loupe has them, in a view with half its side `r`, mm. */
-const LoupeShots = ({ shots, r, ring }: { shots: readonly Shot[]; r: number; ring: boolean }): ReactElement => (
-  <>
-    {shots.map((shot, i) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
-      <ShotShape key={i} shot={shot} r={loupeR(shot, r)} ring={ring} on={false} />
-    ))}
-  </>
-)
 
 /** The least height of the letters of the values and the numbers, px. */
 const leastLetters = 11
@@ -1038,7 +883,7 @@ export const onSheet = (points: readonly Point[]): Point[] =>
   points.filter((p) => Math.max(Math.abs(p.x), Math.abs(p.y)) <= farthestTyped)
 
 /** The view before two fingers enlarge a part of it: the face, or with `fit` and in a comparison all that is drawn. */
-function baseOf(props: TargetViewProps, bull: NamedBull | undefined, fit: Zoomed['fit']): View {
+export function baseOf(props: TargetViewProps, bull: NamedBull | undefined, fit: Zoomed['fit']): View {
   const { shots = [], overlays = [], aim, mode = 'view' } = props
   const points = fit ?? [...shots, ...overlays.flatMap((o) => o.shots), ...reachOf(overlays), ...(aim ? [aim] : [])]
   return viewOf(partOf(props, bull, mode !== 'view'), onSheet(points), fit !== undefined || overlays.length > 0)
@@ -1061,26 +906,27 @@ const valuesOf = ({ scores, countsTenths = false, display }: TargetViewProps) =>
   scores?.map((s) => scoreTexts({ rings: s.value, tenths: s.decimal, countsTenths }, display).counted)
 
 /** What to draw of the group. On a sheet of several bulls it is laid over the `bull` that is shown: there is no place for it on the whole sheet. */
-function groupIn({ show = plain, stats, face, aim, mode }: TargetViewProps, bull: NamedBull | undefined) {
+function groupIn({ show = plain, stats, face, aim }: TargetViewProps, bull: NamedBull | undefined) {
   const isPlaced = !hasBulls(face) || bull !== undefined
   return {
-    shownAim: show.includes('aim') || mode === 'aim' ? aim : undefined,
+    shownAim: show.includes('aim') ? aim : undefined,
     group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show },
   }
 }
 
-/** A target face (or a plain grid) with shots, aim point and compare overlays; tap or drag to add, move or delete shots, by `mode`; two fingers enlarge a part. On a whole sheet of several bulls a tap first zooms to the bull it is on. */
+/** A target face (or a plain grid) with shots, aim point and compare overlays; a tap picks out a shot; two fingers enlarge a part. On a whole sheet of several bulls a tap first zooms to the bull it is on. */
 export function TargetView(props: TargetViewProps): ReactElement {
   const { label, face, photo, shots = [], aim, mode = 'view', overlays = [], angleAt } = props
   const all = [...shots, ...overlays.flatMap((o) => o.shots)]
   const [hint, interactive] = [useId(), mode !== 'view']
   const baseWith = (fit: Zoomed['fit'], bull?: NamedBull) => baseOf(props, bull, fit)
+  const t = useText()
   const own = useTargetZoom([], face)
   const held = props.zoom ?? own
   const zoom = useZoom(props, held, baseWith)
   const { view, follow } = zoom
-  const editing = useEditing(props, view, zoom)
-  const { svg, box, loupe } = editing
+  const taps = useShotTaps(props, view, zoom.toBull)
+  const { svg } = taps
   const [loaded, onLoad] = useState<string>()
   const { ref, leastSize } = useLeastSize(svg, view)
   const { shownAim, group } = groupIn(props, zoom.bull)
@@ -1091,7 +937,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
   })
   return (
     <Box>
-      {/* a tap places a point or takes a shot; Add by X and Y types it, and each shot is a focusable button */}
+      {/* a tap takes a shot, which is a focusable button too */}
       <svg
         ref={ref}
         role="group"
@@ -1111,36 +957,28 @@ export function TargetView(props: TargetViewProps): ReactElement {
           WebkitUserSelect: 'none',
           ...gestureStyles[mode],
         }}
-        {...editing.handlers}
+        {...taps.handlers}
       >
         <Behind {...behind} />
         <Overlays overlays={overlays} r={view.r * 0.025} />
         <OverlayValues {...{ overlays, view, angleAt, leastSize }} display={props.display} letters={Lettering} />
-        <GroupLines {...group} view={view} shots={editing.shown} />
+        <GroupLines {...group} view={view} shots={shots} />
         {face && zoom.isSheet && <Bulls face={face} view={view} shown={zoom.bull} onShow={zoom.showBull} />}
-        {shownAim && <Aim {...props} aim={shownAim} r={view.r} follow={follow} />}
-        <ShotMarks {...props} editing={editing} view={view} follow={follow} />
+        {shownAim && <Cross p={mm(shownAim)} r={view.r} label={t('target.aim')} />}
+        <ShotMarks {...props} taps={taps} view={view} follow={follow} />
         <GroupTexts
           {...group}
           view={view}
           display={props.display}
           leastSize={leastSize}
-          marks={editing.shown.map((shot) => ({ ...drawn(shot), r: markOf(shot, view.r) + view.r * 0.015 }))}
+          marks={shots.map((shot) => ({ ...drawn(shot), r: markOf(shot, view.r) + view.r * 0.015 }))}
           aim={shownAim && { ...drawn(shownAim), r: view.r * 0.05 }}
           values={valuesOf(props)}
           picked={pickedOf(props)}
           letters={Lettering}
         />
-        {box && <BoxShape box={box} />}
-        {loupe && (
-          <Loupe {...loupe}>
-            <Behind {...behind} />
-            {shownAim && <Cross p={mm(shownAim)} r={view.r / loupeZoom} />}
-            <LoupeShots shots={editing.shown} r={view.r} ring={photo !== undefined} />
-          </Loupe>
-        )}
       </svg>
-      {interactive && <KeysHint id={hint} mode={mode} hasShots={shots.length > 0} isSheet={zoom.isSheet} />}
+      {interactive && <KeysHint id={hint} hasShots={shots.length > 0} isSheet={zoom.isSheet} />}
       <Controls
         // the other bulls of a sheet are one tap away, and so is what a pinch left out
         outside={outsideOf(baseWith(held.zoomed.fit), all)}
@@ -1163,7 +1001,7 @@ interface BehindProps extends Pick<TargetViewProps, 'face' | 'photo' | 'display'
 }
 
 /** What lies behind the shots: the photo, the drawn face or a plain grid. These two also stay while the photo loads, and when it cannot be read. */
-function Behind(props: BehindProps): ReactElement {
+export function Behind(props: BehindProps): ReactElement {
   const { face, photo, loaded, onLoad } = props
   const ready = photo !== undefined && loaded === photo.src
   return (
@@ -1197,59 +1035,18 @@ export function TargetThumb({ face, shots }: { face?: TargetFace | undefined; sh
 }
 
 /** The cross of the point of aim. */
-function Cross({ p, r, on = false }: { p: { x: number; y: number }; r: number; on?: boolean }): ReactElement {
+function Cross({ p, r, label }: { p: { x: number; y: number }; r: number; label: string }): ReactElement {
   const a = r * 0.08
   const stroke = {
     stroke: 'var(--mantine-color-red-filled)',
-    strokeWidth: on ? 4 : 2,
+    strokeWidth: 2,
     vectorEffect: 'non-scaling-stroke' as const,
   }
   return (
-    <>
+    <g role="img" aria-label={label}>
       <line x1={p.x - a} y1={-p.y} x2={p.x + a} y2={-p.y} {...stroke} />
       <line x1={p.x} y1={-p.y - a} x2={p.x} y2={-p.y + a} {...stroke} />
       <circle cx={p.x} cy={-p.y} r={a / 2} fill="none" {...stroke} />
-    </>
-  )
-}
-
-/** The point of aim. In its mode it is the tab stop of the target: the arrows move it, Enter leaves it there. */
-function Aim(
-  props: Pick<TargetViewProps, 'display' | 'mode' | 'onSetAim'> & { aim: Point; r: number; follow: (p: Point) => void },
-): ReactElement {
-  const { aim, r, display, mode = 'view', onSetAim, follow } = props
-  const tabStop = mode === 'view' ? undefined : -1
-  const t = useText()
-  const [focused, setFocused] = useState<Focus>()
-  const isOn = mode === 'aim'
-  const keys = (e: KeyboardEvent) => {
-    setFocused('key')
-    if (e.ctrlKey || e.metaKey) return
-    const moved = stepped(aim, e)
-    if (moved) {
-      follow(moved)
-      onSetAim?.(moved, true)
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      if (!e.repeat) onSetAim?.(aim)
-    } else return
-    e.preventDefault()
-  }
-  return (
-    <g
-      role={isOn ? 'button' : 'img'}
-      // it keeps the focus when Enter ends the mode
-      tabIndex={isOn ? 0 : tabStop}
-      aria-label={isOn ? `${t('target.aim')}: ${shownPlace(aim, display, t)}` : t('target.aim')}
-      style={{ outline: 'none' }}
-      onKeyDown={(e) => isOn && keys(e)}
-      onFocus={(e) => {
-        setFocused(focusOf(e))
-        if (isOn) follow(aim)
-      }}
-      onBlur={() => setFocused(undefined)}
-    >
-      <Cross p={mm(aim)} r={r} on={focused !== undefined && isOn} />
-      {focused === 'key' && <FocusRing x={mm(aim).x} y={-mm(aim).y} mark={r * 0.08} r={r} />}
     </g>
   )
 }

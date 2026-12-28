@@ -302,12 +302,17 @@ async function typeShots(walk: Walk, ...xs: string[]): Promise<void> {
 /** Shows the setup of the group: on a phone it is one row that opens it in a sheet. */
 async function openSetup({ page, t }: Walk): Promise<void> {
   const setup = page.getByRole('group', { name: t('setup.label') })
-  const row = page
-    .locator('button[aria-haspopup="dialog"]')
-    .and(page.getByRole('button', { name: new RegExp(`^${escaped(t('setup.cartridge'))}, `) }))
+  const row = page.locator('button[aria-haspopup="dialog"]').and(
+    page.getByRole('button', {
+      name: new RegExp(`^(${escaped(t('setup.label'))}|${escaped(t('setup.cartridge'))}, )`),
+    }),
+  )
   await expect(setup.or(row).first()).toBeVisible()
-  if (!(await setup.isVisible())) await row.click()
+  if (await setup.isVisible()) return
+  await row.click()
   await expect(setup).toBeVisible()
+  // the sheet drops the second tap of a double tap at the place of its row
+  await readQuestion(page)
 }
 
 async function closeSetup({ page, t }: Walk): Promise<void> {
@@ -327,6 +332,11 @@ async function editShots(walk: Walk): Promise<void> {
   expect.soft(new Set(tops).size, `X and Y are on one line: ${tops.join(', ')}`).toBe(1)
   await closeDialog(walk)
   const velocities = page.getByRole('button', { name: new RegExp(`^${escaped(t('velocities.title'))} `) })
+  // one row leads to the fields while there is nothing in them
+  await page
+    .locator('main button[aria-expanded="false"]')
+    .filter({ hasText: t('velocities.title') })
+    .click()
   await velocities.click()
   await check('velocities-empty')
   const field = page
@@ -369,37 +379,36 @@ async function editShots(walk: Walk): Promise<void> {
   await closeDialog(walk)
 }
 
-/** On the narrowest phone each tool shows its word and is wide enough to tap. */
-async function checkNarrow({ page, t }: Walk, name: string): Promise<void> {
-  const size = page.viewportSize()
-  if (!size || size.width >= 600) return
-  await page.setViewportSize({ width: 320, height: size.height })
-  const tools = page.getByRole('group', { name: t('mode.label') }).getByRole('button')
-  const parts = await tools.evaluateAll((all) =>
-    all.map((e) => [e.textContent, e.getBoundingClientRect().width, e.scrollWidth - e.clientWidth] as const),
-  )
-  expect
-    .soft(
-      parts.filter(([, width, cut]) => width < 44 || cut > 0),
-      `${name}: under 44 px or cut off at 320 px`,
-    )
-    .toEqual([])
-  await page.setViewportSize(size)
-}
-
-/** The target with each of its tools. */
+/** The target while its holes are changed, with one picked out: on the narrowest phone each button shows its word. */
 async function showTarget(walk: Walk): Promise<void> {
   const { page, t, check } = walk
-  for (const key of ['mode.move', 'delete', 'target.setAim', 'mode.add'] as const) {
-    const tool = page.getByRole('group', { name: t('mode.label') }).getByRole('button', { name: t(key), exact: true })
-    await tool.click()
-    await expect(tool).toHaveAttribute('aria-pressed', 'true')
-    // no tooltip on the picture
-    await page.mouse.move(0, 0)
-    await check(`target-${key}`)
-    await checkNarrow(walk, key)
+  // a group that was empty is still open for its first holes
+  const holes = page.getByRole('group', { name: t('holes.change') })
+  if (!(await holes.isVisible())) await press(walk, t('holes.change'))
+  await check('target-holes')
+  // the second one lies over the edge of the first
+  await holes.locator('[data-mark="1"]').click()
+  await expect(holes.getByRole('button', { name: t('holes.delete') })).toBeVisible()
+  await check('target-hole')
+  const size = page.viewportSize()
+  if (size && size.width < 600) {
+    await page.setViewportSize({ width: 320, height: size.height })
+    const buttons = await holes.locator('button').evaluateAll((all) =>
+      all.map((e) => {
+        // it cuts its word itself
+        const label = e.querySelector('.mantine-Button-label') ?? e
+        return [e.textContent, e.getBoundingClientRect().width, label.scrollWidth - label.clientWidth] as const
+      }),
+    )
+    expect
+      .soft(
+        buttons.filter(([, width, cut]) => width < 44 || cut > 0),
+        'under 44 px or cut off at 320 px',
+      )
+      .toEqual([])
+    await page.setViewportSize(size)
   }
-  await press(walk, t('mode.add'))
+  await press(walk, t('done'))
 }
 
 /** Narrow phones show each word of the photo's screen, and nothing of it is wider than the screen. */
@@ -418,8 +427,13 @@ async function checkPhotoNarrow({ page, t }: Walk): Promise<void> {
 
 async function enterPhoto(walk: Walk): Promise<void> {
   const { page, t, check } = walk
-  await press(walk, t('group.newPhoto'))
+  await page.getByRole('button', { name: t('session.actions', { session: '' }).trim() }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: t('group.newPhoto') })
+    .click()
   await check('photo-pick')
+  await readQuestion(page)
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: t('photo.choose') }).click()
   await (await chooser).setFiles(await facePhoto())

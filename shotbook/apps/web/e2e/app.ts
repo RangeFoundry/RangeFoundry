@@ -122,14 +122,18 @@ export async function editEntry(page: Page, entry: string, ...buttons: string[])
   await expect(sheet).toBeHidden()
 }
 
-/** Shows the ways to another photo for the group on the screen: a group without shots has them under its target. */
+/** Shows the ways to another photo for the group on the screen: a group without shots has them under its target, any other in its menu. */
 export async function newPhoto(page: Page): Promise<void> {
   // the screen of the session has ways to a photo too, and is there until the one of the group is
   await expect(page.getByRole('heading', { name: / Group /, level: 1 })).toBeVisible()
-  const more = page.getByRole('button', { name: 'New photo', exact: true })
-  await expect(more.or(page.getByRole('button', { name: 'Choose photo' })).first()).toBeVisible()
-  if (!(await more.isVisible())) return
-  await more.click()
+  const choose = page.getByRole('button', { name: 'Choose photo' })
+  await expect(
+    changeButton(page)
+      .or(page.getByRole('group', { name: 'Change holes' }))
+      .first(),
+  ).toBeVisible()
+  if (await choose.isVisible()) return
+  await groupAction(page, 'New photo')
   // the sheet drops a tap while it still comes in
   await readQuestion(page)
 }
@@ -156,8 +160,16 @@ export async function typeShots(page: Page, ...places: (readonly [x: string, y: 
 
 export const velocitiesRow = (page: Page): Locator => page.getByRole('button', { name: /^Velocities / })
 
+/** Shows the rows for the note, the velocities and the place of a group that has none of them: they are one row. */
+async function unfold(page: Page): Promise<void> {
+  const row = page.getByRole('button', { name: /^Session note, Velocities, Place and weather/ })
+  await expect(row.or(page.getByRole('button', { name: /^(Session note|Place and weather) / })).first()).toBeVisible()
+  if (await row.isVisible()) await row.click()
+}
+
 /** Opens the velocities of the group on the screen. */
 export async function openVelocities(page: Page): Promise<Locator> {
+  await unfold(page)
   await velocitiesRow(page).click()
   const sheet = page.getByRole('dialog', { name: 'Velocities', exact: true })
   await readQuestion(page)
@@ -182,9 +194,18 @@ export async function openValues(page: Page): Promise<Locator> {
   return values
 }
 
-/** A tool of the target, or of the open photo. */
-export const tool = (page: Page, name: 'Add' | 'Move' | 'Delete' | 'Set aim'): Locator =>
-  page.getByRole('group', { name: 'Edit mode' }).getByRole('button', { name, exact: true })
+const changeButton = (page: Page) => page.getByRole('button', { name: 'Change holes', exact: true })
+
+/** Starts to change the holes of the target, unless they are being changed, as in a group without shots. */
+export async function changeHoles(page: Page): Promise<void> {
+  const holes = page.getByRole('group', { name: 'Change holes' })
+  await expect(holes.or(changeButton(page)).first()).toBeVisible()
+  if (!(await holes.isVisible())) await changeButton(page).click()
+  await expect(holes).toBeVisible()
+}
+
+/** Whether the whole target shows, or its shots; on the page of a saved target. */
+export const whole = (page: Page): Locator => page.getByRole('button', { name: 'Whole', exact: true })
 
 /** Presses `action` in the menu of the group on the screen. */
 export async function groupAction(
@@ -196,7 +217,9 @@ export async function groupAction(
     | 'Print'
     | 'Rename group'
     | 'Rename session'
+    | 'New photo'
     | 'Add group'
+    | 'Move to another session'
     | 'Remove photo'
     | 'Delete group',
 ): Promise<void> {
@@ -213,15 +236,19 @@ export async function startAtSession(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible()
 }
 
-export const setupRow = (page: Page): Locator => page.getByRole('button', { name: /^Cartridge, Target face, Distance/ })
+export const setupRow = (page: Page): Locator =>
+  page.getByRole('button', { name: /^(Setup|Cartridge, Target face, Distance)/ })
 
 /** Shows the setup of the group on the screen: on a phone it is one row that opens it in a sheet. */
 export async function openSetup(page: Page): Promise<void> {
   const setup = page.getByRole('group', { name: 'Setup' })
   // one of the two is there as soon as the group is
   await expect(setup.or(setupRow(page)).first()).toBeVisible()
-  if (!(await setup.isVisible())) await setupRow(page).click()
+  if (await setup.isVisible()) return
+  await setupRow(page).click()
   await expect(setup).toBeVisible()
+  // the sheet drops the second tap of a double tap at the place of its row
+  await readQuestion(page)
 }
 
 /** Closes that sheet, where there is one. */
@@ -238,6 +265,7 @@ const detailsRows = { place: 'Place and weather', shared: 'For all groups', note
 /** Opens the sheet with date, place and weather of the session on the screen, with what holds for all its groups, or with its note. */
 export async function openDetails(page: Page, part: keyof typeof detailsRows = 'place'): Promise<void> {
   const name = detailsRows[part]
+  if (part !== 'shared') await unfold(page)
   await page.getByRole('button', { name: new RegExp(`^${name} `) }).click()
   // by its name: one that was closed just before still fades out, and may be the only one yet
   await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible()
@@ -259,13 +287,6 @@ export async function fillPlace(page: Page, place: string): Promise<void> {
   await openDetails(page)
   await page.getByRole('textbox', { name: 'Place', exact: true }).fill(place)
   await closeDetails(page)
-}
-
-/** Turns `name` on, unless it is, as Add in a group without shots. */
-export async function chooseTool(page: Page, name: Parameters<typeof tool>[1]): Promise<void> {
-  const button = tool(page, name)
-  if ((await button.getAttribute('aria-pressed')) === 'false') await button.click()
-  await expect(button).toHaveAttribute('aria-pressed', 'true')
 }
 
 /** Adds a group without a photo to the session on the screen. */

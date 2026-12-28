@@ -126,6 +126,8 @@ function Cells<K extends string>({ cells, pins }: { cells: CellData<K>[]; pins: 
       <>
         {cells
           .filter((c) => show.includes(c.key))
+          // the result first, how many shots it is from after it
+          .toSorted((a, b) => Number(a.key === 'shots') - Number(b.key === 'shots'))
           .map((c) => (
             <Cell key={c.key} cell={c} pins={pins} />
           ))}

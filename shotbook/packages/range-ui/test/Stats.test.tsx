@@ -134,7 +134,7 @@ describe('pins', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pin Mean radius to the strip' }))
     expect(onPin).toHaveBeenCalledWith('meanRadius')
     rerender(<GroupStats stats={stats} display={metric} show={['cep', 'shots']} onPin={onPin} />)
-    expect(screen.getAllByText(/^(Shots|CEP|Mean radius)$/).map((e) => e.textContent)).toEqual(['Shots', 'CEP'])
+    expect(screen.getAllByText(/^(Shots|CEP|Mean radius)$/).map((e) => e.textContent)).toEqual(['CEP', 'Shots'])
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByText(/Under 5/)).toBeNull()
     expect(screen.queryByText(/mrad/)).toBeNull()

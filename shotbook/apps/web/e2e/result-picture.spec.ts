@@ -145,11 +145,14 @@ for (const engine of ['', ' @webkit'])
     expect(words).toMatch(/^Shots: 6\. Score: \d+ \([\d.]+ in tenths\)\. Extreme spread: [\d.]+ mm \([^)]+\)\. /)
     expect(words).toContain('14 November 2026')
     expect(words).not.toContain('Club range')
-    await expect(sheet(page).getByRole('radio', { name: 'Your photo' })).toBeChecked()
+    await expect(sheet(page).getByRole('button', { name: 'Photo', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
     const ringsOnPhoto = ringsIn(page)
     const onPhoto = await save(page)
-    await sheet(page).getByText('Drawn target', { exact: true }).click()
+    await sheet(page).getByRole('button', { name: 'Drawn', exact: true }).click()
     await page.waitForTimeout(500)
     const drawn = await save(page)
     for (const file of [onPhoto, drawn]) {

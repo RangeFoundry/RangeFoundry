@@ -59,8 +59,14 @@ export interface PhotoMark extends PhotoPoint {
 export interface PhotoViewProps {
   /** Accessible name of the photo. */
   label: string
-  src: string
+  /** What the keys do, where the marks are called something else. */
+  keys?: string
+  src?: string
+  /** What the marks lie on in place of the photo `src`, drawn in the same px. */
+  picture?: ReactElement
   size: PhotoSize
+  /** How far Alt and an arrow move a mark, px; else by the part in view. */
+  step?: number | undefined
   marks: readonly PhotoMark[]
   selected?: string | undefined
   /** A tap on a free place moves the selected mark there; else it only lets go of it: a hole marked right stays where it is. A finger then takes a mark as a mouse does. */
@@ -560,10 +566,22 @@ function Selected({ r, ring }: { r: number; ring: number }): ReactElement {
   )
 }
 
+/** The ring of the keyboard focus, `r` around a mark: the browser's own would grow with the zoom and hide the marks beside it. */
+function FocusRing({ r }: { r: number }): ReactElement {
+  const ring = { r, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
+  return (
+    <g data-key-focus pointerEvents="none">
+      <circle {...ring} stroke="#fff" strokeWidth={5} />
+      <circle {...ring} stroke="#212529" strokeWidth={2} />
+    </g>
+  )
+}
+
 /** One mark: a focusable button with the keys of a shot on the target: the arrows, Home and End go to another, Alt and an arrow moves it (Shift: ten steps), Delete removes it, Enter selects it. */
 function Mark(props: {
   mark: PhotoMark
   view: PhotoWindow
+  step: number
   selected: boolean
   /** The radius of a ring around the frame of a small selected mark, photo px; 0 for none. */
   ring: number
@@ -579,9 +597,10 @@ function Mark(props: {
   hint: string
 }): ReactElement {
   const { mark: m, view, selected } = props
+  const [byKey, setByKey] = useState(false)
   const r = drawnR(m, view)
   const keys = (e: KeyboardEvent) => {
-    const step = (view.w / 400) * (e.shiftKey ? 10 : 1)
+    const step = props.step * (e.shiftKey ? 10 : 1)
     const arrow = arrows[e.key]
     const by = goneBy(e.key)
     // also keeps Alt+Left from going back a page
@@ -607,13 +626,20 @@ function Mark(props: {
       aria-pressed={selected}
       transform={`translate(${m.x} ${m.y})`}
       onKeyDown={keys}
-      onFocus={props.onFocus}
+      style={{ outline: 'none' }}
+      onFocus={(e) => {
+        setByKey(e.currentTarget.matches(':focus-visible'))
+        props.onFocus()
+      }}
+      onBlur={() => setByKey(false)}
       // a screen reader clicks without a pointer; a pointer's tap is read by the photo
       onClick={(e) => e.detail === 0 && props.onSelect()}
     >
       {selected && <Selected r={r} ring={props.ring} />}
       <circle r={r} fill="transparent" />
       <MarkShape look={m.look} r={r} />
+      {/* clear of the frame of a selected one */}
+      {byKey && <FocusRing r={(selected ? r * 2.5 : r) + view.w * 0.015} />}
     </g>
   )
 }
@@ -801,6 +827,7 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
 
 interface MarksProps extends Pick<GestureProps, 'size' | 'marks' | 'selected' | 'view' | 'setView'> {
   ring: number
+  step: number | undefined
   onSelect: PhotoViewProps['onSelect']
   onMove: PhotoViewProps['onMove']
   onDelete: (ids: readonly string[]) => void
@@ -821,6 +848,7 @@ function Marks(props: MarksProps): ReactElement {
           key={m.id}
           mark={m}
           view={view}
+          step={props.step ?? view.w / 400}
           selected={m.id === selected}
           ring={m.id === selected ? props.ring * view.w : 0}
           onSelect={() => onSelect(m.id === selected ? undefined : m.id)}
@@ -853,20 +881,30 @@ interface FrameProps extends PhotoViewProps, Pick<GestureProps, 'coarse'> {
   ring: number
 }
 
+/** Deletes marks, and takes the focus of one that goes. */
+const useDelete =
+  (svg: RefObject<SVGSVGElement | null>, onDelete: PhotoViewProps['onDelete']) => (ids: readonly string[]) => {
+    if (!onDelete) return
+    svg.current?.focus({ preventScroll: true })
+    onDelete(ids)
+  }
+
+/** The photo, or what is drawn in its place, where it lies in the frame. */
+const pictureOf = ({ frame, src, size, picture }: FrameProps) => (
+  <g transform={`translate(${frame.left} ${frame.top})`}>
+    {picture ?? <image href={src} width={size.width} height={size.height} />}
+  </g>
+)
+
 function InFrame(props: FrameProps): ReactElement {
-  const { label, src, size: photo, frame: size, marks, fills = false, onSelect, onPlace, onMove } = props
+  const { label, size: photo, frame: size, marks, fills = false, onSelect, onPlace, onMove } = props
   // a tap moves the selected mark or lets go of it, so one that is gone must not stay selected
   const selected = marks.find((m) => m.id === props.selected)?.id
   const t = useText()
   const svg = useRef<SVGSVGElement>(null)
   const { view, setView, viewOn } = usePhotoWindow(size, props.fitTo)
   const place = usePlacing(svg, marks, { onPlace, onTaken: props.onTaken })
-  const onDelete = (ids: readonly string[]) => {
-    if (!props.onDelete) return
-    // a mark that had the focus goes
-    svg.current?.focus({ preventScroll: true })
-    props.onDelete(ids)
-  }
+  const onDelete = useDelete(svg, props.onDelete)
   const { left, top } = size
   const { dragged, covered, press, handlers } = useGestures({
     ...props,
@@ -881,7 +919,7 @@ function InFrame(props: FrameProps): ReactElement {
   const hint = useId()
   const isWhole = view.w >= size.width
   const shown = marks.map((m) => (dragged?.id === m.id ? dragged : m))
-  const picture = <image href={src} x={left} y={top} width={photo.width} height={photo.height} />
+  const picture = pictureOf(props)
   return (
     <Box
       style={fills ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined}
@@ -911,13 +949,14 @@ function InFrame(props: FrameProps): ReactElement {
           // not as it comes down: the photo may take the room of the button, and another size drops the gesture
           onPointerUpCapture={() => setByKey(false)}
         >
+          {picture}
           <g transform={`translate(${left} ${top})`}>
-            <image href={src} width={photo.width} height={photo.height} />
             <Drawings outlines={props.outlines} regions={props.regions} unit={view.w / 26} />
           </g>
           <Marks
             {...{ size, marks: shown, selected, view, setView, onSelect, onMove, onDelete, hint }}
             ring={props.ring}
+            step={props.step}
             onGo={(id) => focusMark(svg.current, id)}
           />
           <Times marks={shown} view={view} size={size} />
@@ -925,7 +964,7 @@ function InFrame(props: FrameProps): ReactElement {
         </svg>
         {props.over}
       </Box>
-      <VisuallyHidden id={hint}>{t('photo.keys')}</VisuallyHidden>
+      <VisuallyHidden id={hint}>{props.keys ?? t('photo.keys')}</VisuallyHidden>
       <Tools
         zoom={(by) => setView((v) => zoomed(v, size, by, marks.find((m) => m.id === selected) ?? middleOf(v, size)))}
         isWhole={isWhole}
