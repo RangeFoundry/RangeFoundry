@@ -1,87 +1,95 @@
-/** Another photo for the group on the screen, or one of the next target. */
+/** The ways to go on from a saved target: a photo of the next one or the session, another photo for this one, and the first photo of an empty group. */
 import { Button, Group, Stack } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import type { TextKey } from '@rangefoundry/shotbook-texts'
 import { type ComponentProps, type ReactElement, type ReactNode, useState } from 'react'
 import { PhotoDrop } from './PhotoDrop.tsx'
 import { PhotoField, PhotoWays } from './PhotoWays.tsx'
-import { Icon, wrapping } from './ui.tsx'
+import { ButtonLink, wrapping } from './ui.tsx'
 import type { Start } from './unsaved.ts'
 
 type OnStart = ComponentProps<typeof PhotoWays>['onStart']
 
-/** A button that opens the ways to a photo. */
-function PhotoButton(props: {
+/** The one photo a group takes. */
+const oneOf =
+  (onNew: (start: Start) => void): OnStart =>
+  (start) => {
+    const [one] = [start].flat()
+    if (one) onNew(one)
+  }
+
+/** The ways to a photo, in a sheet. */
+function PhotoSheet(props: {
   label: Extract<TextKey, 'group.newPhoto' | 'group.nextTarget'>
-  variant: 'filled' | 'default'
   many?: boolean
   /** What the photo takes the place of. */
   says?: ReactNode
   onStart: OnStart
+  opened: boolean
+  onClose: () => void
 }): ReactElement {
-  const { label, variant, many = false, says, onStart } = props
+  const { label, many = false, says, onStart, opened, onClose } = props
   const t = useText()
-  const [open, setOpen] = useState(false)
   const start: OnStart = (photo) => {
-    setOpen(false)
+    onClose()
     onStart(photo)
   }
   return (
+    <Sheet title={t(label)} opened={opened} onClose={onClose}>
+      <PhotoDrop many={many} onPhotos={start} />
+      <Stack gap="sm">
+        {says}
+        <PhotoField many={many} onStart={start} />
+      </Stack>
+    </Sheet>
+  )
+}
+
+/** Another photo for the group, which has one. */
+export const NewPhoto = ({
+  onNew,
+  ...sheet
+}: {
+  says: ReactNode
+  onNew: (start: Start) => void
+  opened: boolean
+  onClose: () => void
+}): ReactElement => <PhotoSheet {...sheet} label="group.newPhoto" onStart={oneOf(onNew)} />
+
+/** An empty group has the ways to its photo under the target. */
+export function FirstPhoto({ onNew }: { onNew: (start: Start) => void }): ReactElement {
+  const onStart = oneOf(onNew)
+  return (
     <>
-      <Button
-        {...wrapping}
-        flex={1}
-        miw="min-content"
-        px="xs"
-        variant={variant}
-        aria-haspopup="dialog"
-        leftSection={
-          <Icon
-            size={20}
-            d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 9a4 4 0 1 0 0 8a4 4 0 0 0 0-8"
-          />
-        }
-        onClick={() => setOpen(true)}
-      >
-        {t(label)}
-      </Button>
-      <Sheet title={t(label)} opened={open} onClose={() => setOpen(false)}>
-        <PhotoDrop many={many} onPhotos={start} />
-        <Stack gap="sm">
-          {says}
-          <PhotoField many={many} onStart={start} />
-        </Stack>
-      </Sheet>
+      <PhotoDrop onPhotos={onStart} />
+      <Group gap="xs">
+        <PhotoWays flex={1} onStart={onStart} />
+      </Group>
     </>
   )
 }
 
-/** Under the target: an empty group has the ways to its photo there. A photo dropped on the page is of the next target, or of the empty group. A group has one photo. */
-export function MorePhotos(props: {
-  isEmpty: boolean
-  /** What a new photo takes the place of. */
-  replaces: ReactNode
-  onNew: (start: Start) => void
-  onNext: OnStart
-}): ReactElement {
-  const { isEmpty, onNext } = props
-  const onNew: OnStart = (start) => {
-    const [one] = [start].flat()
-    if (one) props.onNew(one)
-  }
+/** The way to the session, and the next target. */
+export function NextSteps({ sessionId, onNext }: { sessionId: string; onNext: OnStart }): ReactElement {
+  const t = useText()
+  const [open, setOpen] = useState(false)
   return (
     <>
-      <PhotoDrop many={!isEmpty} onPhotos={isEmpty ? onNew : onNext} />
-      <Group gap="xs">
-        {isEmpty ? (
-          <PhotoWays flex={1} onStart={onNew} />
-        ) : (
-          <>
-            <PhotoButton label="group.newPhoto" variant="default" says={props.replaces} onStart={onNew} />
-            <PhotoButton label="group.nextTarget" variant="filled" many onStart={onNext} />
-          </>
-        )}
-      </Group>
+      <ButtonLink
+        {...wrapping}
+        variant="default"
+        px="sm"
+        to="/sessions/$sessionId"
+        params={{ sessionId }}
+        // the page of a group is not that of its session
+        activeOptions={{ exact: true }}
+      >
+        {t('group.toSession')}
+      </ButtonLink>
+      <Button {...wrapping} px="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {t('group.nextTarget')}
+      </Button>
+      <PhotoSheet label="group.nextTarget" many onStart={onNext} opened={open} onClose={() => setOpen(false)} />
     </>
   )
 }

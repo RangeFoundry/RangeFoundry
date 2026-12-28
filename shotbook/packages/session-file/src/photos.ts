@@ -52,8 +52,13 @@ export interface PhotoStore {
   follow(photo: GroupPhoto, shots: readonly Point[]): Promise<void>
   /** Deletes the photos of these groups. */
   take(sessionId: string, groups: readonly Group[]): Promise<PhotoStep>
-  /** Copies the photos of these groups for the same groups of the session `to`; `newId` gives each its id. */
-  copy(sessionId: string, groups: readonly Group[], to: string, newId: () => string): Promise<PhotoStep>
+  /** Copies the photos of these groups for the same groups of another session, or for its group `groupId`; `newId` gives each its id. */
+  copy(
+    sessionId: string,
+    groups: readonly Group[],
+    to: { sessionId: string; groupId?: string },
+    newId: () => string,
+  ): Promise<PhotoStep>
   /** Writes the changes that waited, if the sessions are stored now; when the browser refuses them they go on waiting. */
   settle(): Promise<void>
   unwritten(): Unwritten
@@ -222,7 +227,7 @@ export function indexedDbPhotos(stored: () => Promise<boolean>, name = 'shotbook
     take: async (sessionId, groups) => exchange({ out: await photosOf(sessionId, groups) }),
     copy: async (sessionId, groups, to, newId) => {
       const photos = await photosOf(sessionId, groups)
-      return exchange({ put: photos.map((photo) => ({ ...photo, id: newId(), sessionId: to })) })
+      return exchange({ put: photos.map((photo) => ({ ...photo, ...to, id: newId() })) })
     },
     settle,
     unwritten: () => ({

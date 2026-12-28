@@ -1,7 +1,7 @@
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import type { Shot } from '@rangefoundry/session-model'
 import { groupStats } from '@rangefoundry/session-stats'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { overlayLines } from '../src/GroupOverlay.tsx'
@@ -181,23 +181,6 @@ describe('the values in the result', () => {
     ])
     const pale = [...container.querySelectorAll('[data-elsewhere] circle:last-child')].map((c) => drawn(c, 'cx', 'cy'))
     expect(pale).toEqual([[expect.closeTo(110), expect.closeTo(0)]])
-  })
-
-  it('stay as they are by key in the result', async () => {
-    const change = vi.fn<() => void>()
-    render(
-      <TargetView
-        label="Target"
-        display={metric}
-        shots={shots}
-        mode="look"
-        onDeleteShots={change}
-        onMoveShot={change}
-      />,
-    )
-    act(() => screen.getByRole('button', { name: /^Shot 1:/ }).focus())
-    await userEvent.keyboard('{Backspace}{Delete}{Alt>}{ArrowLeft}{/Alt}')
-    expect(change).not.toHaveBeenCalled()
   })
 
   it('are none when all are off, for no shot, and on a whole sheet of several bulls', () => {

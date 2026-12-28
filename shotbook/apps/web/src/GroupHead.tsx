@@ -5,7 +5,7 @@ import { UndoButtons, useText } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shownName } from '@rangefoundry/session-model'
 import type { ReactElement, ReactNode } from 'react'
 import type { Action } from './ActionMenu.tsx'
-import { GroupMenu } from './GroupMenu.tsx'
+import { GroupMenu, type GroupMenuProps } from './GroupMenu.tsx'
 import { GroupNav } from './GroupNav.tsx'
 import { useGroupLayout } from './layout.ts'
 import { useSettings } from './settings.tsx'
@@ -94,8 +94,9 @@ interface HeadProps {
   photos: ReactElement | undefined
   /** Some of them are still to check. */
   hasMore: boolean
-  /** What the target shows, where that fits beside the title. */
-  look: ReactNode
+  /** What comes next, where that fits beside the title. */
+  next: ReactNode
+  newPhoto: GroupMenuProps['newPhoto']
 }
 
 /** What leads to the other photos chosen, or on a phone to the other groups: it stands beside the buttons, so the target loses no room to it. An open photo waits to be saved before another group is shown. */
@@ -110,7 +111,7 @@ const Steps = ({ undo, isOpen }: Pick<HeadProps, 'undo' | 'isOpen'>): ReactEleme
   (!isOpen || undo.canUndo || undo.canRedo) && <UndoButtons history={undo} />
 
 export function GroupHead(props: HeadProps): ReactElement {
-  const { session, group, change, edit, undo, onRemovePhoto, picture, print, own, isOpen, look } = props
+  const { session, group, change, edit, undo, onRemovePhoto, picture, print, own, isOpen, next } = props
   const t = useText()
   const { display } = useSettings()
   const { side, low } = useGroupLayout()
@@ -143,7 +144,7 @@ export function GroupHead(props: HeadProps): ReactElement {
           </Group>
           {strip}
           <Group gap="xs" wrap="nowrap" onKeyDown={toolKeys}>
-            {look}
+            {next}
             <Group gap={4} wrap="nowrap">
               <Steps undo={undo} isOpen={isOpen} />
               {!own?.isExample && (
@@ -152,6 +153,8 @@ export function GroupHead(props: HeadProps): ReactElement {
                   onRemovePhoto={onRemovePhoto}
                   picture={picture}
                   print={print}
+                  newPhoto={props.newPhoto}
+                  canMove={!isUnsaved}
                   stays={own !== undefined || props.hasMore}
                 />
               )}

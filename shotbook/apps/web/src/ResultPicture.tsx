@@ -27,7 +27,7 @@ import type { PhotoOfGroup } from './photos.ts'
 import { type ResultWords, resultPicture } from './result-picture.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
-import { faceOf, LookSwitches, type TargetLook } from './TargetPanel.tsx'
+import { Background, faceOf, type TargetLook } from './TargetPanel.tsx'
 import { wrapping } from './ui.tsx'
 
 addEnglish(enResult)
@@ -296,11 +296,7 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
   const { onClickCapture } = useOncePressed()
   return (
     <Stack gap="sm" className="result-sheet" onClickCapture={onClickCapture}>
-      {photo && (
-        <Group gap="xs" grow>
-          <LookSwitches look={{ zoom, onPhoto, setOnPhoto }} shots={[]} hasPhoto />
-        </Group>
-      )}
+      {photo && <Background look={{ onPhoto, setOnPhoto }} />}
       {failed && (
         <Alert color="red" variant="outline" p="xs" role="alert">
           {t('result.failed')}

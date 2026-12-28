@@ -1,26 +1,22 @@
-/** The target of a group with its result: a tap picks out a shot, or with a tool adds, moves or deletes shots, or sets the aim point. */
-import { Box, Button, Group, Popover, SegmentedControl, Stack, Text } from '@mantine/core'
+/** The target of a group with its result: a tap picks out a shot; while its holes are changed, their editor stands in its place. */
+import { Button, Group, Popover, Text } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import {
-  type EditMode,
   hasBulls,
-  ModeSwitch,
-  modeKeys,
-  onKeys,
   Sheet,
   TargetOptions,
   TargetView,
-  type TargetViewProps,
   type TargetZoom,
   useText,
   useWindow,
   WholeTargetButton,
 } from '@rangefoundry/range-ui'
-import { type Session, type Shot, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
+import { type Session, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
 import { type GroupStats, type RingScore, resultKey, sessionResults } from '@rangefoundry/session-stats'
-import { type KeyboardEvent, type ReactElement, type RefObject, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useState } from 'react'
 import { useBook } from './book.tsx'
 import { useTargetFaces } from './catalog.ts'
+import { EditHoles } from './LazyPhotoEntry.tsx'
 import { useGroupLayout } from './layout.ts'
 import type { Overlays } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
@@ -56,26 +52,34 @@ export function useOnPhoto(): [boolean, (onPhoto: boolean) => void] {
   ]
 }
 
-/** The whole target or the shots, and what lies behind them. */
-export function LookSwitches(props: { look: TargetLook; shots: readonly Shot[]; hasPhoto: boolean }): ReactElement {
-  const { look, shots, hasPhoto } = props
+/** What lies behind the shots, the photo or the drawing. */
+export function Background({ look }: { look: Pick<TargetLook, 'onPhoto' | 'setOnPhoto'> }): ReactElement {
   const t = useText()
   return (
-    <>
-      {shots.length > 0 && <WholeTargetButton zoom={look.zoom} points={shots} />}
-      {hasPhoto && (
-        <SegmentedControl
-          className="target-background"
-          aria-label={t('target.background')}
-          value={look.onPhoto ? 'photo' : 'drawn'}
-          onChange={(v) => look.setOnPhoto(v === 'photo')}
-          data={[
-            { value: 'photo', label: t('target.yourPhoto') },
-            { value: 'drawn', label: t('target.drawn') },
-          ]}
-        />
-      )}
-    </>
+    <Group className="look-chips" role="group" aria-label={t('target.background')}>
+      <Button variant="default" aria-pressed={look.onPhoto} onClick={() => look.setOnPhoto(true)}>
+        {t('look.photo')}
+      </Button>
+      <Button variant="default" aria-pressed={!look.onPhoto} onClick={() => look.setOnPhoto(false)}>
+        {t('look.drawn')}
+      </Button>
+    </Group>
+  )
+}
+
+/** Under the target: what lies behind the shots, and unless their holes are changed the whole target or the shots, and what of the values shows. */
+export function LookChips(
+  props: Omit<OnTargetProps, 'children'> & { look: TargetLook; hasPhoto: boolean; isEditing: boolean },
+): ReactElement | null {
+  const { look, hasPhoto, isEditing, ...ofTarget } = props
+  const { shots } = ofTarget.group
+  const background = hasPhoto && <Background look={look} />
+  if (isEditing || shots.length === 0) return background || null
+  return (
+    <ShowOnTarget {...ofTarget}>
+      {background}
+      <WholeTargetButton zoom={look.zoom} points={shots} />
+    </ShowOnTarget>
   )
 }
 
@@ -87,11 +91,9 @@ export interface TargetPanelProps {
   /** The photo of the group kept on this device. */
   photo: PhotoOfGroup['photo']
   look: TargetLook
-  /** The tool that is on; without one a tap picks out a shot and changes nothing. */
-  tool: EditMode | undefined
-  setTool: (tool: EditMode | undefined) => void
-  /** The tools stand beside the target. */
-  low: boolean
+  /** The holes are being changed. */
+  isEditing: boolean
+  onEndEditing: () => void
   stats: GroupStats
   /** What is drawn of the values. */
   overlays: Overlays
@@ -104,14 +106,6 @@ export interface TargetPanelProps {
   onSelectShot: (index: number | undefined) => void
 }
 
-const targetLabels = {
-  add: 'target.label.place',
-  move: 'target.label.move',
-  delete: 'target.label.delete',
-  aim: 'target.label.aim',
-  look: 'target.label.look',
-} as const
-
 interface ShownOnTarget {
   session: Session
   group: ShotGroup
@@ -121,11 +115,16 @@ interface ShownOnTarget {
   scored: boolean
 }
 
+interface OnTargetProps extends ShownOnTarget {
+  /** The other ways to look at the target, before this one. */
+  children: ReactNode
+}
+
 /** Chooses what the target shows: on a phone in a sheet, else in a box beside the target, both of which leave the target in view. */
-export const ShowOnTarget = (props: ShownOnTarget): ReactElement =>
+const ShowOnTarget = (props: OnTargetProps): ReactElement =>
   useGroupLayout().side ? <InBox {...props} /> : <InSheet {...props} />
 
-function InBox(props: ShownOnTarget): ReactElement {
+function InBox({ children, ...props }: OnTargetProps): ReactElement {
   const t = useText()
   const [opened, setOpened] = useState(false)
   useWindow(opened, () => setOpened(false))
@@ -141,6 +140,8 @@ function InBox(props: ShownOnTarget): ReactElement {
     <Popover
       opened={opened}
       onChange={setOpened}
+      // the button says it, not the row
+      withRoles={false}
       position="right-end"
       shadow="xl"
       trapFocus
@@ -149,10 +150,14 @@ function InBox(props: ShownOnTarget): ReactElement {
       withOverlay
       overlayProps={{ backgroundOpacity: 0 }}
     >
+      {/* all of the row, so that the box stands beside the target and not on it */}
       <Popover.Target>
-        <Button fullWidth mb="xs" variant="default" onClick={() => setOpened(!opened)}>
-          {t('overlay.title')}
-        </Button>
+        <Group className="look-chips">
+          {children}
+          <Button variant="default" aria-haspopup="dialog" aria-expanded={opened} onClick={() => setOpened(!opened)}>
+            {t('look.values')}
+          </Button>
+        </Group>
       </Popover.Target>
       <Popover.Dropdown className="on-target" p="xs" aria-label={t('overlay.title')}>
         <Overlaid {...props} />
@@ -161,12 +166,13 @@ function InBox(props: ShownOnTarget): ReactElement {
   )
 }
 
-function InSheet(props: ShownOnTarget): ReactElement {
+function InSheet({ children, ...props }: OnTargetProps): ReactElement {
   const t = useText()
   const [from, setFrom] = useState<number>()
   const [below, setBelow] = useState(0)
   return (
-    <>
+    <Group className="look-chips">
+      {children}
       <Button
         variant="default"
         aria-haspopup="dialog"
@@ -178,7 +184,7 @@ function InSheet(props: ShownOnTarget): ReactElement {
           setBelow(target?.querySelector('svg[role="group"]')?.getBoundingClientRect().bottom ?? 0)
         }}
       >
-        {t('overlay.title')}
+        {t('look.values')}
       </Button>
       <Sheet
         title={t('overlay.title')}
@@ -194,7 +200,7 @@ function InSheet(props: ShownOnTarget): ReactElement {
       >
         <Overlaid {...props} />
       </Sheet>
-    </>
+    </Group>
   )
 }
 
@@ -230,89 +236,47 @@ function Overlaid({ session, group, stats, overlays, scored }: ShownOnTarget): R
   )
 }
 
-/** Escape ends the tool also from a control of the target, or of the open photo, that stands elsewhere. */
+/** Escape lets go of the mark, or ends the change of the holes, also from a control of the target, or of the open photo, that stands elsewhere. */
 export function toolKeys(e: KeyboardEvent<HTMLElement>): void {
   const { key, currentTarget, target } = e
   // an open menu is in here for React only
   if (key !== 'Escape' || !(target instanceof Node && currentTarget.contains(target))) return
   document
-    .querySelector('.photo-check-area, .group-target')
+    .querySelector('.photo-check-area')
     ?.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }))
 }
 
-/** What the taps, drags and keys on the target change. */
-function useShotEdits(props: TargetPanelProps, area: RefObject<HTMLDivElement | null>) {
-  const { edit, group, setTool, onOpenShot } = props
-  const t = useText()
-  return {
-    onAddShot: (p) => edit((g) => ({ ...g, shots: [...g.shots, p] })),
-    onOpenShot: (index) => {
-      const focused = document.activeElement
-      onOpenShot(index, focused instanceof SVGElement ? focused : undefined)
-    },
-    onMoveShot: (i, { x, y }, byKey) => {
-      const shots = (all: Shot[]) => all.map((s, j) => (j === i ? { ...s, x, y } : s))
-      edit((g) => ({ ...g, shots: shots(g.shots) }), byKey ? { field: `shot ${i}` } : {})
-    },
-    onDeleteShots: (gone) => {
-      const [first = 0, ...more] = gone
-      const text = more.length === 0 ? t('shot.deleted', { n: first + 1 }) : t('shots.deleted', { n: gone.length })
-      edit((g) => ({ ...g, shots: g.shots.filter((_, i) => !gone.includes(i)) }), {
-        done: { text, action: t('undo.delete'), focus: () => area.current?.focus({ preventScroll: true }) },
-      })
-    },
-    onSetAim: (p, byKey) => {
-      if (p !== group.aim) edit((g) => ({ ...g, aim: p }), byKey ? { field: 'aim' } : {})
-      if (!byKey) setTool(undefined)
-    },
-  } satisfies Partial<TargetViewProps>
-}
-
-/** The target and its tools, whose keys work while the target has the focus. */
 export function TargetPanel(props: TargetPanelProps): ReactElement {
-  const { group, photo, look, tool, setTool, low, stats, overlays, scores, countsTenths } = props
+  const { group, photo, look, isEditing, stats, overlays, scores, countsTenths, onOpenShot } = props
   const t = useText()
   const { display } = useSettings()
   const faces = useTargetFaces()
-  const area = useRef<HTMLDivElement>(null)
-  const edits = useShotEdits(props, area)
-  const label = t(targetLabels[tool ?? 'look'])
   return (
-    <Stack
-      ref={area}
-      className="group-target"
-      gap="xs"
-      tabIndex={-1}
-      onKeyDown={onKeys(modeKeys(setTool, () => setTool(undefined)))}
-      // a click beside a control keeps the keys here, without a frame around it all
-      style={{ outline: 'none' }}
-    >
-      <Group className="target-tools" gap="xs" wrap="nowrap" align="start">
-        <ModeSwitch value={tool} onChange={(next) => setTool(next === tool ? undefined : next)} aim vertical={low} />
-        <Box flex={1} miw={0}>
-          <TargetView
-            {...edits}
-            label={label}
-            mode={tool ?? 'look'}
-            display={display}
-            face={faceOf(shotFaceId(group), faces)}
-            photo={look.onPhoto ? photo : undefined}
-            shots={group.shots}
-            aim={group.aim}
-            stats={stats}
-            show={overlays.show}
-            zoom={look.zoom}
-            scores={scores}
-            countsTenths={countsTenths}
-            selected={tool ? undefined : props.selected}
-            onSelectShot={props.onSelectShot}
-          />
-        </Box>
-      </Group>
-      {/* what a tap does now; without a tool it changes nothing */}
-      <Text role="status" size="sm">
-        {tool && label}
-      </Text>
-    </Stack>
+    <div className="group-target">
+      {isEditing ? (
+        <EditHoles {...props} onEnd={props.onEndEditing} />
+      ) : (
+        <TargetView
+          label={t('target.label.look')}
+          mode="look"
+          display={display}
+          face={faceOf(shotFaceId(group), faces)}
+          photo={look.onPhoto ? photo : undefined}
+          shots={group.shots}
+          aim={group.aim}
+          stats={stats}
+          show={overlays.show}
+          zoom={look.zoom}
+          scores={scores}
+          countsTenths={countsTenths}
+          selected={props.selected}
+          onSelectShot={props.onSelectShot}
+          onOpenShot={(index) => {
+            const focused = document.activeElement
+            onOpenShot(index, focused instanceof SVGElement ? focused : undefined)
+          }}
+        />
+      )}
+    </div>
   )
 }

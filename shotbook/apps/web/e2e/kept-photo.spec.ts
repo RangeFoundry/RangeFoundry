@@ -3,11 +3,11 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enHoles, isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
 import sharp from 'sharp'
 import {
   acceptLosses,
-  chooseTool,
+  changeHoles,
   closeSetup,
   editEntry,
   fileAction,
@@ -30,23 +30,25 @@ import {
   start,
   startSession,
   velocitiesRow,
+  whole,
 } from './app.ts'
 import { addMarked, answerAll, openScale, searching, tap } from './photo-screen.ts'
 import { coinPhoto, facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, pistolPhoto, tiltedPhoto } from './photos.ts'
 
-const label = (page: Page, name: string) =>
-  page.locator('label').filter({ hasText: new RegExp(`^${name}$`), visible: true })
+// as the page of a target does
+addEnglish(enHoles)
+
 const target = (page: Page) => page.getByRole('group', { name: /^Target:/ })
-const behind = (page: Page) => page.getByRole('radiogroup', { name: 'Behind the shots' })
+const behind = (page: Page) => page.getByRole('group', { name: 'Behind the shots' })
 const picture = (page: Page) => target(page).locator('image')
 const shots = (page: Page) => target(page).getByRole('button', { name: /^Shot \d+:/ })
-const added = (page: Page) => page.getByText(/^Added \d+ shots? from the photo\./)
+const added = (page: Page) => page.getByText(/^\d+ shots? saved\./)
 const velocities = (page: Page) => velocitiesRow(page)
 const settled = (page: Page) => page.waitForTimeout(300)
 
 /** Shows the shots on the photo or on the drawing. */
 async function lookAt(page: Page, way: string): Promise<void> {
-  await label(page, way).click()
+  await behind(page).getByRole('button', { name: way, exact: true }).click()
 }
 
 const removePhoto = (page: Page): Promise<void> => groupAction(page, 'Remove photo')
@@ -131,7 +133,7 @@ const refuse = (page: Page, on: boolean) => page.evaluate((value) => Reflect.set
 
 /** Rests a finger on the target, looks at the loupe, and slides off the target, which places nothing. */
 async function throughLoupe(page: Page, look: (loupe: Locator) => Promise<void>): Promise<void> {
-  await chooseTool(page, 'Add')
+  await changeHoles(page)
   const client = await page.context().newCDPSession(page)
   // clear of the bar at the bottom
   await target(page).evaluate((e) => e.scrollIntoView({ block: 'center' }))
@@ -195,23 +197,21 @@ test('every shot lies on its hole on a photo taken at an angle; the way of looki
   await page.screenshot({ path: info.outputPath('photo.png') })
 
   // a tap places a shot in the same mm
-  await page.getByRole('button', { name: 'Whole target' }).click()
-  await chooseTool(page, 'Add')
+  await whole(page).click()
+  await changeHoles(page)
   const box = await target(page).boundingBox()
   if (!box) throw new Error('the target has no box')
   await target(page).click({ position: { x: box.width / 2, y: box.height / 2 } })
   await expect(shots(page)).toHaveCount(7)
-  // a click lands on a whole pixel, which is under 0.5 mm here
-  await expect(shots(page).last()).toHaveAccessibleName(
-    /^Shot 7: 0\.[0-4] mm (?:right|left), 0\.[0-4] mm (?:high|low),/,
-  )
+  // a click lands on a whole pixel, which is under 1 mm here, with all of the photo in view
+  await expect(shots(page).last()).toHaveAccessibleName(/^Shot 7: 0\.\d mm (?:right|left), 0\.\d mm (?:high|low),/)
 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await settled(page)
   await context.setOffline(true)
   await page.reload()
   await expect(picture(page)).toBeVisible()
-  await lookAt(page, 'Drawn target')
+  await lookAt(page, 'Drawn')
   await expect(picture(page)).toHaveCount(0)
   await page.reload()
   await expect(behind(page)).toBeVisible()
@@ -223,7 +223,7 @@ test('a group opens on its photo, and on the drawing in the same size while the 
 }, info) => {
   const phone = info.project.name === 'phone'
   await shootPhoto(page)
-  await expect(behind(page).getByRole('radio', { name: 'Your photo' })).toBeChecked()
+  await expect(behind(page).getByRole('button', { name: 'Photo' })).toHaveAttribute('aria-pressed', 'true')
   await expect(picture(page)).toBeVisible()
   await settled(page)
   await page.reload()
@@ -271,7 +271,7 @@ test('a group opens on its photo, and on the drawing in the same size while the 
       await page.screenshot({ path: info.outputPath('loupe-unread.png') })
     })
   await expect(shots(page)).toHaveCount(6)
-  await chooseTool(page, 'Add')
+  await changeHoles(page)
   await target(page).click({ position: { x: 20, y: 20 } })
   await expect(shots(page)).toHaveCount(7)
   await removePhoto(page)
@@ -317,7 +317,7 @@ test('each shot of the list shows its own place on the photo, also once it moved
   await page.screenshot({ path: info.outputPath('cuts.png') })
 
   await shots(page).first().focus()
-  await chooseTool(page, 'Move')
+  await changeHoles(page)
   // 10 mm to the side, off its hole
   for (let n = 0; n < 10; n++) await shots(page).first().press('Alt+Shift+ArrowRight')
   const [moved, ...others] = await middles()
@@ -342,14 +342,14 @@ test('the drawing chosen last opens each group, until the photo is chosen again'
   await shootPhoto(page)
   await expect(picture(page)).toBeVisible()
   for (const [way, n] of [
-    ['Drawn target', 0],
-    ['Your photo', 1],
+    ['Drawn', 0],
+    ['Photo', 1],
   ] as const) {
     await lookAt(page, way)
     await expect(picture(page)).toHaveCount(n)
     await goTo(page, 'Sessions')
     await openGroup(page)
-    await expect(behind(page).getByRole('radio', { name: way })).toBeChecked()
+    await expect(behind(page).getByRole('button', { name: way })).toHaveAttribute('aria-pressed', 'true')
     await settled(page)
     await expect(picture(page)).toHaveCount(n)
   }
@@ -408,6 +408,52 @@ test('deleting the group or the session deletes the photo, and Undo brings both 
   await expectKept(page, noPhoto)
 })
 
+test('a group moves to another session with its photo; without room for the copy it stays, and the way back is there', async ({
+  page,
+}) => {
+  // it waits until the time of Undo is over
+  test.slow()
+  await refuseChanges(page, 'put')
+  await shootPhoto(page)
+  const sheet = page.getByRole('dialog', { name: 'Move “Group 1” to' })
+  const move = async () => {
+    await groupAction(page, 'Move to another session')
+    await expect(sheet).toBeVisible()
+    await readQuestion(page)
+    await sheet.getByRole('button', { name: 'New session' }).click()
+  }
+  await refuse(page, true)
+  await move()
+  await expect(sheet.getByRole('alert')).toHaveText(/^The photo could not be copied/)
+  await refuse(page, false)
+  await sheet.getByRole('button', { name: 'New session' }).click()
+  await expect(page.getByText('Moved to New session.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'Group 1' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Move back' }).click()
+  await goToGroup(page)
+  await expect(shots(page)).toHaveCount(6)
+  await expect(picture(page)).toBeVisible()
+
+  await move()
+  await expect(page.getByText('Moved to New session.')).toBeVisible()
+  await goTo(page, 'Sessions')
+  await expect(card(page)).toHaveCount(2)
+  // past the time of Undo, when the photo leaves its old place
+  await expect(async () => {
+    // Settings counts them as it opens
+    await goTo(page, 'Sessions')
+    await goTo(page, 'Settings')
+    await expect(page.getByText(onePhoto)).toBeVisible({ timeout: 500 })
+  }).toPass({ timeout: 25_000 })
+  await goTo(page, 'Sessions')
+  await card(page).filter({ hasNotText: 'Club range' }).click()
+  await goToGroup(page)
+  await expect(shots(page)).toHaveCount(6)
+  await expect(picture(page)).toBeVisible()
+})
+
 test('Back to a session left blank keeps the way back of a deleted one, with its shots and photo', async ({ page }) => {
   await shootPhoto(page)
   await goTo(page, 'Sessions')
@@ -452,7 +498,7 @@ test('a duplicate has the photo too, and its Undo deletes only the copy', async 
 
 test('Redo brings a photo and its removal again, for good', async ({ page }) => {
   await shootPhoto(page)
-  await lookAt(page, 'Your photo')
+  await lookAt(page, 'Photo')
   await expect(picture(page)).toBeVisible()
   await step(page, 'Undo').click()
   await expect(shots(page)).toHaveCount(5)
@@ -485,7 +531,7 @@ test('Undo of the photo takes it back; a second photo is the one kept, and Undo 
   page,
 }) => {
   await shootPhoto(page)
-  await lookAt(page, 'Your photo')
+  await lookAt(page, 'Photo')
   const width = () => picture(page).getAttribute('width')
   const first = await width()
 
@@ -556,7 +602,7 @@ test('the photo goes with shots that all moved, and Settings deletes every photo
 
 test('Undo does not bring back a photo after all photos were deleted', async ({ page }) => {
   await shootPhoto(page)
-  await lookAt(page, 'Your photo')
+  await lookAt(page, 'Photo')
   await removePhoto(page)
   await expect(picture(page)).toHaveCount(0)
   await choosePhoto(page, await facePhoto())
@@ -580,11 +626,12 @@ test('Undo does not bring back a photo after all photos were deleted', async ({ 
 
 test('a photo without shots is not replaced without a word either', async ({ page }) => {
   await shootPhoto(page)
-  await chooseTool(page, 'Delete')
+  await changeHoles(page)
   for (let left = 5; left >= 0; left--) {
-    await shots(page).first().press('Enter')
+    await shots(page).first().press('Delete')
     await expect(shots(page)).toHaveCount(left)
   }
+  await page.getByRole('button', { name: 'Done' }).click()
   const first = await picture(page).getAttribute('width')
   await choosePhoto(page, await coinPhoto())
   await expect(page.getByText('Replaces the photo of Group 1.')).toBeVisible()
@@ -596,7 +643,7 @@ test('a photo without shots is not replaced without a word either', async ({ pag
 test('a browser that takes no photo still takes the shots, and says only that', async ({ page }) => {
   await refuseChanges(page, 'put')
   await shootPhoto(page)
-  await lookAt(page, 'Your photo')
+  await lookAt(page, 'Photo')
   const first = await picture(page).getAttribute('width')
   await refuse(page, true)
   await shootCoin(page)
@@ -662,7 +709,7 @@ for (const [why, prepare] of [
   test(`with the sessions not stored, ${why}, no photo is deleted or replaced for good`, async ({ page }) => {
     test.setTimeout(120_000)
     const stopStoring = await prepare(page)
-    await lookAt(page, 'Your photo')
+    await lookAt(page, 'Photo')
     await expect(picture(page)).toBeVisible()
     await settled(page)
     const width = () => picture(page).getAttribute('width')
@@ -738,7 +785,7 @@ test('a photo removed while another tab had changed the sessions goes once that 
   page,
 }) => {
   await shootPhoto(page)
-  await lookAt(page, 'Your photo')
+  await lookAt(page, 'Photo')
   await settled(page)
   const other = await page.context().newPage()
   await start(other)
@@ -795,7 +842,7 @@ test('leaving right after Replace waits for the shots and their photo, then goes
   await expect(page.getByText(onePhoto)).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
-  await chooseTool(page, 'Add')
+  await changeHoles(page)
   await expect(shots(page)).toHaveCount(6)
   await expect(picture(page)).toBeVisible()
 })
@@ -924,7 +971,7 @@ test('after Remove photo the button of its menu has the focus, and a new group n
   await tap(page, onPhoto({ x: 0, y: 65 }))
   await addMarked(page)
   await expect(added(page)).toBeVisible()
-  await lookAt(page, 'Your photo')
+  await lookAt(page, 'Photo')
   await removePhoto(page)
   await expect(page.getByRole('button', { name: 'Actions: Group 1' })).toBeFocused()
   await goTo(page, 'Sessions')
@@ -937,7 +984,7 @@ test('after Remove photo the button of its menu has the focus, and a new group n
 test('a photo the browser does not delete is announced, and stays in Settings', async ({ page }) => {
   await refuseChanges(page, 'delete', 'clear')
   await shootPhoto(page)
-  await lookAt(page, 'Your photo')
+  await lookAt(page, 'Photo')
   await refuse(page, true)
   const notDeleted = page.getByRole('alert').filter({ hasText: 'The browser did not delete the photos.' })
   await removePhoto(page)
@@ -973,7 +1020,7 @@ for (const [what, reopen] of [
     await expect(shots(page)).toHaveCount(0)
     await settled(page)
     await page.reload()
-    await chooseTool(page, 'Add')
+    await changeHoles(page)
     await expect(picture(page)).toBeVisible()
 
     if (what === 'session') {
@@ -1040,7 +1087,7 @@ test('the question of Start fresh says how many photos stay, and leads to Settin
   await expect(page.getByText(onePhoto)).toBeVisible()
 })
 
-test('the switches and tools of the target are not cut off in any language, on the narrowest phone or on a computer', async ({
+test('the buttons of the target are not cut off in any language, on the narrowest phone or on a computer', async ({
   page,
 }, info) => {
   if (info.project.name === 'phone') await page.setViewportSize({ width: 320, height: 640 })
@@ -1050,29 +1097,25 @@ test('the switches and tools of the target are not cut off in any language, on t
     await page.evaluate((l) => localStorage.setItem('shotbook.language', l), language)
     await page.reload()
     const t = await loadTranslate(language)
-    const choice = page.getByRole('radiogroup', { name: t('target.background') })
-    await expect(choice.locator('label')).toHaveText([t('target.yourPhoto'), t('target.drawn')])
-    // each word too: a switch hides what does not fit
-    expect(
-      await choice.evaluate((e) => [e, ...e.querySelectorAll('label')].map((x) => x.scrollWidth - x.clientWidth)),
-      language,
-    ).toEqual([0, 0, 0])
-    const parts = page.getByRole('group', { name: t('mode.label') }).or(page.locator('.look-bar'))
+    const choice = page.getByRole('group', { name: t('target.background') })
+    await expect(choice.getByRole('button')).toHaveText([t('look.photo'), t('look.drawn')])
+    const parts = page.locator('.look-chips button, .saved-line button, .next-bar > *, .group-title-row button')
     for (const part of await parts.all())
       expect(await part.evaluate((e) => e.scrollWidth - e.clientWidth), language).toBeLessThanOrEqual(0)
     expect(await sideways(page), language).toBeLessThanOrEqual(0)
   }
 })
 
-test('the switch between photo and drawing and the target are seen at once, with and without a tool', async ({
+test('the switch between photo and drawing and the target are seen at once, and the target while its holes are changed', async ({
   page,
 }) => {
   await shootPhoto(page)
   await expect(picture(page)).toBeVisible()
   for (const way of ['result', 'edit'] as const) {
-    if (way === 'edit') await chooseTool(page, 'Add')
-    await page.evaluate(() => scrollTo(0, 0))
-    await expect(behind(page)).toBeInViewport({ ratio: 1 })
+    // from the button, which may stand below a target that is out of view
+    if (way === 'edit') await changeHoles(page)
+    else await page.evaluate(() => scrollTo(0, 0))
+    if (way === 'result') await expect(behind(page).getByRole('button', { name: 'Photo' })).toBeInViewport({ ratio: 1 })
     await expect(target(page)).toBeInViewport({ ratio: 1 })
   }
 })
@@ -1098,7 +1141,7 @@ test('Undo brings the photo back for good after a restart @webkit', async ({ pla
   const second = await open()
   await start(second.page)
   await openGroup(second.page)
-  await lookAt(second.page, 'Your photo')
+  await lookAt(second.page, 'Photo')
   await removePhoto(second.page)
   await expect(picture(second.page)).toHaveCount(0)
   await second.page.getByRole('button', { name: 'Undo delete' }).click()
@@ -1129,9 +1172,9 @@ test('a shot outside the view is announced, and one tap shows them all, on both 
   await openGroup(page)
   const outside = page.getByText('1 shot lies outside the view.')
   await expect(picture(page)).toBeVisible()
-  for (const way of ['Your photo', 'Drawn target']) {
+  for (const way of ['Photo', 'Drawn']) {
     await lookAt(page, way)
-    await page.getByRole('button', { name: 'Whole target' }).click()
+    await whole(page).click()
     await expect(outside).toBeVisible()
     await page.getByRole('button', { name: 'Show all shots' }).click()
     await expect(outside).toHaveCount(0)
@@ -1155,7 +1198,9 @@ test.describe('in German', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Weiter', exact: true }).click()
     await page.getByRole('link', { name: /14\. November 2026/ }).click()
     await goToGroup(page)
-    await page.getByRole('button', { name: 'Neues Foto', exact: true }).click()
+    await page.getByRole('button', { name: /^Aktionen: / }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Neues Foto' }).click()
+    await readQuestion(page)
     chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Foto auswählen' }).click()
     await (await chooser).setFiles(await tiltedPhoto())
@@ -1163,10 +1208,10 @@ test.describe('in German', () => {
     await expect(replace).toBeEnabled({ timeout: 30_000 })
     await replace.click()
     for (const [name, way] of [
-      ['photo', 'Dein Foto'],
-      ['drawn', 'Gezeichnete Scheibe'],
+      ['photo', 'Foto'],
+      ['drawn', 'Gezeichnet'],
     ] as const) {
-      await label(page, way).click()
+      await page.getByRole('button', { name: way, exact: true }).click()
       await expect(page.locator('.group-target svg image')).toHaveCount(name === 'photo' ? 1 : 0)
       await settled(page)
       await page.screenshot({ path: info.outputPath(`${name}-de.png`) })

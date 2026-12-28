@@ -8,8 +8,10 @@ import { useSetupMarks } from './setup-marks.tsx'
 import { useSetupText } from './setup-text.ts'
 import { useDistanceText, useFollows } from './stages.ts'
 
-export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, 'group'>>): ReactElement {
-  const { session, group, suggested, from, change, hasDiscipline } = props
+export function GroupSetup(
+  props: SetupBarProps & Required<Pick<SetupBarProps, 'group'>> & { isSaved?: boolean },
+): ReactElement {
+  const { session, group, suggested, from, change, hasDiscipline, isSaved } = props
   const { disciplineId, ...others } = group
   const t = useText()
   const textOf = useSetupText()
@@ -32,15 +34,16 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
   const value = line(hasDiscipline ? others : group, ownDistance)
   return (
     <DetailsRow
-      label={shows.join(', ')}
+      label={isSaved ? t('setup.label') : shows.join(', ')}
       title={t('setup.label')}
       value={value}
       // the missing face is said once
       suggestion={value ? textOf(suggested) : line(suggested)}
       mark={useSetupMarks()({ suggested, from }, !value)}
       id="setup-row"
+      {...(isSaved && { empty: shows.join(', '), action: t('edit') })}
       // what is to be confirmed is shown in full
-      twoLines={textOf(suggested) !== '' || !follows}
+      twoLines={isSaved || textOf(suggested) !== '' || !follows}
       onConfirm={() => change((s) => withSetupAt(s, group.id, suggested))}
     >
       <SetupBar {...props} column />

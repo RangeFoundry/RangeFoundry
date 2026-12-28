@@ -422,10 +422,7 @@ export const de: Texts = {
   'entry.photoNotKept':
     'Das Foto wurde nicht aufbewahrt: Der Browser hat keinen Platz dafür oder erlaubt kein Speichern. Die Schüsse bleiben.',
   'entry.photoReplaced': 'Schüsse durch {n} aus dem Foto ersetzt.',
-  'entry.photoAdded': {
-    one: '{n} Schuss aus dem Foto hinzugefügt.',
-    other: '{n} Schüsse aus dem Foto hinzugefügt.',
-  },
+  'entry.photoAdded': { one: '{n} Schuss gespeichert.', other: '{n} Schüsse gespeichert.' },
   'entry.discard.title': 'Unlesbaren Wert verwerfen?',
   'entry.discard':
     'Ein Feld ist leer oder enthält keine gültige Zahl. Es bekommt seinen alten Wert zurück; deine anderen Änderungen bleiben.',
@@ -434,23 +431,12 @@ export const de: Texts = {
   'entry.discardShot': 'X oder Y fehlt oder ist keine gültige Zahl.',
   'entry.discardShot.action': 'Schuss verwerfen',
 
-  'mode.label': 'Bearbeitungsmodus',
-  'mode.add': 'Setzen',
-  'mode.move': 'Ziehen',
-  'mode.key': '{mode} ({key} auf der Scheibe)',
-  'target.setAim': 'Haltepunkt',
   'target.label.place': 'Scheibe: Tippe, um einen Schuss zu setzen',
   'target.label.look': 'Scheibe: Tippe auf einen Schuss, um ihn hervorzuheben',
-  'target.label.move': 'Scheibe: Ziehe einen Schuss, oder tippe ihn an, um ihn zu ändern',
-  'target.label.delete': 'Scheibe: Tippe auf einen Schuss, um ihn zu löschen, oder umrahme mehrere',
   'target.label.aim': 'Scheibe: Tippe auf deinen Haltepunkt',
-  'target.byKeyboard': 'Mit der Tastatur trägst du einen Schuss unter „Mit X und Y“ ein.',
-  'target.keys':
-    'Die Pfeiltasten gehen von Schuss zu Schuss. Alt und ein Pfeil verschieben einen Schuss um 0,1 mm, mit Umschalt um 1 mm.',
   'target.keysLook': 'Die Pfeiltasten gehen von Schuss zu Schuss.',
   'target.bullKeys':
     'Die Pfeiltasten gehen von Spiegel zu Spiegel. Eingabe zeigt einen groß, noch einmal die ganze Scheibe.',
-  'target.aimKeys': 'Die Pfeiltasten verschieben den Haltepunkt um 0,1 mm, mit Umschalt um 1 mm. Eingabe beendet es.',
   'target.background': 'Hinter den Schüssen',
   'target.drawn': 'Gezeichnete Scheibe',
   'target.yourPhoto': 'Dein Foto',
@@ -463,7 +449,6 @@ export const de: Texts = {
   'target.photoRemoved': 'Foto entfernt. Die Schüsse bleiben.',
   'target.tapBull': 'Tippe auf einen Spiegel, um ihn zu vergrößern.',
   'target.whole': 'Ganze Scheibe',
-  'target.toShots': 'Auf die Schüsse zoomen',
   'bull.sighting': 'Probespiegel {n}',
   'bull.scoring': 'Spiegel {n}',
   'target.aim': 'Haltepunkt',
@@ -511,7 +496,6 @@ export const de: Texts = {
   'shot.delete': 'Schuss {n} löschen',
   'shot.show': 'Schuss {n} auf der Scheibe zeigen',
   'shot.deleted': 'Schuss {n} gelöscht.',
-  'shots.deleted': { one: '{n} Schuss gelöscht.', other: '{n} Schüsse gelöscht.' },
   'shot.at': 'Schuss {n}: {place}',
   'shot.onBull': 'Schuss {n} auf {bull}: {place}',
   'velocities.title': 'Geschwindigkeiten',
@@ -1515,4 +1499,20 @@ export const de: Texts = {
   'session.openSet': { one: 'Für {n} Scheibe übernommen.', other: 'Für {n} Scheiben übernommen.' },
   'session.openNone': 'Für keine Scheibe übernommen: Die Löcher passen nicht zu dieser Patrone.',
   'session.openNot': 'Nicht dabei',
+  'look.photo': 'Foto',
+  'look.drawn': 'Gezeichnet',
+  'look.whole': 'Ganz',
+  'look.values': 'Ansicht',
+  'holes.change': 'Löcher ändern',
+  'holes.hint':
+    'Tippe auf die Scheibe, um ein Loch zu setzen. Tippe auf ein Loch, um es zu verschieben oder zu löschen.',
+  'group.toSession': 'Zur Sitzung',
+  'details.add': 'Hinzufügen',
+  'setup.others': { one: 'Auch für {n} andere Gruppe: {value}', other: 'Auch für {n} andere Gruppen: {value}' },
+  'group.move': 'In andere Sitzung verschieben',
+  'group.move.title': '„{group}“ verschieben nach',
+  'group.moved': 'Verschoben nach {session}.',
+  'group.notMoved':
+    'Das Foto ließ sich nicht in die andere Sitzung kopieren. Die Gruppe bleibt hier, mit allem, was zu ihr gehört.',
+  'undo.move': 'Zurück verschieben',
 }

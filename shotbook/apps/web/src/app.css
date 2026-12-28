@@ -648,7 +648,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 
 /* the target as high as the screen leaves it: all else on the first screen is about so high */
 .group-grid {
-  --target-height: max(13rem, calc(100dvh - 36.25rem));
+  --target-height: max(13rem, calc(100dvh - 33rem));
   /* on a phone the photo comes first: the title stands over it, and what is asked under it is in view too */
   --over-photo: 28.5rem;
 }
@@ -710,7 +710,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 }
 
 .group-top > *,
-.group-grid > .group-nav,
+.group-grid > :is(.group-nav, .stats-strip, .mantine-Alert-root),
 .photo-check > :not(:empty, .action-bar),
 .group-left,
 .group-target {
@@ -1001,56 +1001,70 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   scroll-margin-top: max(-5.25rem, -15dvh);
 }
 
-/* the tools: a grey bar, in which the one that is on stands out */
-.mode-switch {
-  padding: 2px;
-  border-radius: var(--mantine-radius-md);
-  background: var(--mantine-color-default-hover);
+/* the ways to look at the target, under it: they cover no hole */
+.look-chips {
+  gap: 0.375rem;
 }
 
-.mode-switch button {
-  min-height: 48px;
-  padding: 2px 4px;
-  border: 1px solid transparent;
-  border-radius: var(--mantine-radius-sm);
-  font-size: min(var(--mantine-font-size-sm), 3.6vw);
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
+.look-chips .look-chips {
+  display: contents;
 }
 
-.mode-switch button[aria-pressed="true"] {
-  border-color: var(--mantine-color-dimmed);
-  background: var(--mantine-color-body);
+.look-chips .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+  padding-inline: 0.625rem;
 }
 
-.mode-switch button[data-mode="delete"][aria-pressed="true"] {
-  border-color: var(--mantine-color-red-filled);
-  color: var(--mantine-color-error);
+.look-chips [aria-pressed="true"],
+.photo-check-panel [aria-pressed="true"] {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-light);
 }
 
-@media (hover: hover) {
-  .mode-switch button:hover {
-    background: var(--mantine-color-body);
-  }
+.group-left > :is(.look-chips, .saved-line) {
+  margin-bottom: 0.5rem;
 }
 
-/* above the target where that is not wide */
-.target-tools:not(:has(> .mode-switch[style*="column"])) {
-  flex-direction: column;
-  align-items: stretch;
+/* what was just done, and the way to change it */
+.saved-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--mantine-spacing-xs);
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.target-tools > * {
-  width: 100%;
+.saved-line > .undo-line {
+  flex: 1 1 10rem;
+  min-width: 0;
 }
 
-.target-tools > .mode-switch {
+/* without an Undo the words and the X have one line */
+.undo-line .notice {
+  padding-inline: 0;
+}
+
+.saved-line .notice {
+  padding: 0;
+}
+
+.saved-line .mantine-Group-root:not(:has(.mantine-Button-root)) {
+  flex-wrap: nowrap;
+}
+
+.undo-line .notice .mantine-Text-root {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.undo-line .notice .mantine-Text-root svg {
   flex: none;
 }
 
-.target-tools:has(> .mode-switch[style*="column"]) > .mode-switch {
-  width: 5.5rem;
+.others-offer:empty {
+  display: none;
 }
 
 /* the switches and the buttons under it stay in view */
@@ -1086,15 +1100,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   }
 }
 
-.group-target > [role="status"]:empty {
-  position: absolute;
-}
-
 /* what was just done, in the page: it covers no button */
-.undo-line:not(:empty) {
-  margin-bottom: 0.5rem;
-}
-
 .undo-line .mantine-Group-root {
   flex-wrap: wrap;
 }
@@ -1108,11 +1114,30 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   margin-inline-start: calc(-44px - var(--mantine-spacing-xs));
 }
 
-.look-bar,
+.next-bar,
 .photo-check-bar {
   display: flex;
   gap: var(--mantine-spacing-xs);
   align-items: center;
+}
+
+.next-bar > * {
+  flex: 1 1 0;
+}
+
+/* two lines of large text have room in the bar */
+.next-bar .mantine-Button-root {
+  /* a link does not centre its words by itself */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-block: 2px !important;
+}
+
+.next-bar .mantine-Button-label {
+  font-size: min(var(--mantine-font-size-md), 5vw);
+  line-height: 1.15;
 }
 
 .photo-check-bar {
@@ -1131,29 +1156,6 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 .photo-needs .mantine-Text-root {
   font-size: min(var(--mantine-font-size-sm), 3.6vw, 5vmin);
   line-height: 1.2;
-}
-
-/* the words take more lines rather than widen the bar: each part has at least the room of its longest word */
-.look-bar > * {
-  flex: 1 0 min-content;
-  min-width: 0;
-}
-
-.look-bar .mantine-SegmentedControl-control {
-  flex: 1 1 auto;
-}
-
-.look-bar .mantine-Button-root {
-  height: auto;
-  min-height: 48px;
-  padding-inline: 0.25rem;
-}
-
-.look-bar :is(.mantine-SegmentedControl-label, .mantine-Button-label) {
-  padding-inline: 4px;
-  font-size: min(var(--mantine-font-size-sm), 3.6vw, 5vmin);
-  line-height: 1.15;
-  white-space: normal;
 }
 
 /* over what stands beside the target */
@@ -1474,6 +1476,14 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
     column-gap: 0.75rem;
   }
 
+  /* with the ways to look at it in view */
+  .group-grid[data-side]:has(.look-chips) {
+    --target-height: max(
+      9rem,
+      calc(100dvh - var(--app-shell-header-height) - var(--app-shell-footer-height, 0px) - 7.75rem)
+    );
+  }
+
   .page-head-tight {
     margin-bottom: 0.25rem;
   }
@@ -1550,39 +1560,6 @@ footer .nav-link {
   footer .nav-link svg {
     display: none;
   }
-
-  .mode-switch {
-    flex-wrap: wrap;
-  }
-
-  .mode-switch button {
-    flex: 1 1 40%;
-    max-width: none;
-    font-size: min(var(--mantine-font-size-sm), 7.2vw);
-  }
-
-  .look-bar {
-    flex-wrap: wrap;
-    gap: 4px;
-    align-content: center;
-    padding-inline: 8px;
-  }
-
-  .look-bar > * {
-    flex: 1 1 100%;
-  }
-
-  .look-bar :is(.mantine-SegmentedControl-label, .mantine-Button-label) {
-    font-size: min(var(--mantine-font-size-sm), 7.2vw);
-  }
-
-  :root:has(.look-bar > :nth-child(2)) {
-    --action-bar: 120px;
-  }
-
-  :root:has(.look-bar > :nth-child(3)) {
-    --action-bar: 172px;
-  }
 }
 
 .narrow-only {
@@ -1655,9 +1632,23 @@ header:has(nav) .mantine-Button-label {
   }
 }
 
-/* on a phone two beside each other */
+/* on a phone two beside each other, unless all have room in one row */
 @container (max-width: 21em) {
   .stats-strip-cells {
+    column-gap: 0.5rem;
+  }
+}
+
+@container (max-width: 18.99em) {
+  .stats-strip-cells {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0;
+  }
+}
+
+@container (max-width: 21em) {
+  .stats-strip-cells:has(> :nth-child(5), .mantine-Button-root) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 0;
@@ -2304,6 +2295,41 @@ g:focus:not(:focus-visible) {
   content: "";
 }
 
+/* the holes of a saved target: a hole can lie anywhere, so the buttons stand below it */
+.group-target .photo-check-view > div > .mantine-Group-root {
+  position: static !important;
+  margin: 0.5rem 0 0;
+}
+
+.group-target .photo-check-panel {
+  min-height: 8rem;
+  margin-top: 0.5rem;
+}
+
+/* what else the tap on a hole offers fills the last row */
+.group-target .photo-check-panel:has(.photo-check-mark) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+}
+
+.group-target .photo-check-mark {
+  display: contents;
+}
+
+.group-target .photo-check-panel:has(.photo-check-mark) > [role="status"] {
+  grid-column: 1 / -1;
+}
+
+.group-grid[data-side]:has(.group-target .photo-check-area) {
+  --target-height: max(18rem, calc(100dvh - 25.5rem));
+}
+
+/* with its tools it is higher than some windows */
+.group-grid[data-side] > .group-left:has(.photo-check-area) {
+  position: static;
+}
+
 /* so much comes here with the end of the first search */
 .photo-check-side[data-waits] {
   min-height: 10rem;
@@ -2361,7 +2387,7 @@ g:focus:not(:focus-visible) {
   .nav-link[data-status="active"],
   .group-nav [aria-current],
   .group-nav [aria-current] .mantine-Text-root,
-  .mode-switch button[aria-pressed="true"],
+  .look-chips [aria-pressed="true"],
   .mantine-SegmentedControl-label[data-active],
   .target-option[data-on],
   .target-option[data-on] .mantine-Text-root {
@@ -2701,7 +2727,7 @@ g:focus:not(:focus-visible) {
   /* nothing is to tap on paper, but for the pictures of the guides */
   .mantine-Button-root:not(.guide-picture *),
   .mantine-ActionIcon-root:not(.guide-picture *),
-  :is(.mode-switch, .photo-check-count, [data-empty], .on-screen):not(.guide-picture *),
+  :is(.look-chips, .photo-check-count, [data-empty], .on-screen):not(.guide-picture *),
   .fold-head[aria-expanded="false"]:not(:has(> :nth-child(2):not(svg)), .guide-picture *),
   .mantine-Input-section:not(.guide-picture *),
   .group-nav li:not(.page-head-tight :has([aria-current])) {

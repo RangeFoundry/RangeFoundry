@@ -8,6 +8,7 @@ import type { enDiscipline } from './text-en-discipline.ts'
 import type { enDistance } from './text-en-distance.ts'
 import type { enExample } from './text-en-example.ts'
 import type { enFace } from './text-en-face.ts'
+import type { enHoles } from './text-en-holes.ts'
 import type { enImport } from './text-en-import.ts'
 import type { enInstall } from './text-en-install.ts'
 import type { enLicences } from './text-en-licences.ts'
@@ -51,6 +52,7 @@ type English = typeof en &
   typeof enTargets &
   typeof enExample &
   typeof enFace &
+  typeof enHoles &
   typeof enImport &
   typeof enInstall &
   typeof enLicences &

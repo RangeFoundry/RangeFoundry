@@ -103,7 +103,7 @@ async function addShots(page: Page, share: boolean, open = () => openOldFile(pag
     await page.getByRole('checkbox', { name: offer }).check()
   }
   await pressAdd(page)
-  await expect(page.getByText(/^(Added \d+ shots|Shots replaced with \d+) from the photo\.$/)).toBeVisible()
+  await expect(page.getByText(/^(\d+ shots saved|Shots replaced with \d+ from the photo)\.$/)).toBeVisible()
 }
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Share this photo?' })
@@ -566,7 +566,7 @@ test('a build without an upload address offers no sharing and sends nothing', as
   await expect(photo(page)).toBeVisible()
   await expect(page.getByText(/share/i)).toHaveCount(0)
   await pressAdd(page)
-  await expect(page.getByText(/^(Added \d+ shots|Shots replaced with \d+) from the photo\.$/)).toBeVisible()
+  await expect(page.getByText(/^(\d+ shots saved|Shots replaced with \d+ from the photo)\.$/)).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await goTo(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'Theme' })).toBeVisible()

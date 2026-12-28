@@ -17,7 +17,7 @@ import {
   VelocityStats,
 } from '@rangefoundry/range-ui'
 import type { PictureName } from '@rangefoundry/shotbook-guides'
-import { addEnglish, enCompare } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enCompare, enHoles } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
 import { useTargetFaces } from './catalog.ts'
 import { type DrawingName, Drawn, Finger } from './guide-pictures.tsx'
@@ -28,6 +28,7 @@ import { useSettings } from './settings.tsx'
 import { Icon, MenuButton, wrapping } from './ui.tsx'
 
 addEnglish(enCompare)
+addEnglish(enHoles)
 
 /** Nothing: what the buttons in a picture do. */
 const still = () => {}

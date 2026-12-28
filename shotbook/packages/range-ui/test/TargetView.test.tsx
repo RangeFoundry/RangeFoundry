@@ -1,10 +1,9 @@
 import { findById, loadTargetFaces, type TargetFace } from '@rangefoundry/range-catalog'
-import type { Point, Shot } from '@rangefoundry/session-model'
-import { bullOf, groupScore } from '@rangefoundry/session-stats'
-import { act, fireEvent, screen } from '@testing-library/react'
+import type { Shot } from '@rangefoundry/session-model'
+import { fireEvent, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type TargetMode, TargetView, type TargetViewProps } from '../src/index.ts'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { TargetView, type TargetViewProps } from '../src/index.ts'
 import { textBox } from '../src/label-places.ts'
 import { TargetThumb } from '../src/TargetView.tsx'
 import { metric, mm, render, TargetScreen, us } from './render.tsx'
@@ -98,24 +97,6 @@ describe('TargetView', () => {
     expect(layOut().getAttribute('viewBox')).toBe(before)
   })
 
-  it('places a shot where the face is tapped, and the aim in aim mode', () => {
-    const onAddShot = vi.fn<(p: Point) => void>()
-    const onSetAim = vi.fn<(p: Point) => void>()
-    const { rerender } = render(
-      <TargetView label="Target" display={metric} face={face} mode="add" onAddShot={onAddShot} onSetAim={onSetAim} />,
-    )
-    // 200 px across 108 mm (the outer ring and 8 % margin): the centre is (100, 100) px
-    fireEvent.click(layOut(), { clientX: 150, clientY: 100 })
-    expect(onAddShot.mock.calls[0]?.[0].x).toBeCloseTo(0.027, 12)
-    expect(onAddShot.mock.calls[0]?.[0].y).toBeCloseTo(0, 12)
-    rerender(
-      <TargetView label="Target" display={metric} face={face} mode="aim" onAddShot={onAddShot} onSetAim={onSetAim} />,
-    )
-    fireEvent.click(layOut(), { clientX: 100, clientY: 50 })
-    expect(onSetAim.mock.calls[0]?.[0].y).toBeCloseTo(0.027, 12)
-    expect(onAddShot).toHaveBeenCalledOnce()
-  })
-
   it('draws overlays on a grid with a legend', () => {
     render(
       <TargetView
@@ -137,11 +118,11 @@ describe('TargetView', () => {
     const more = [...shots, { x: mm(5), y: mm(6) }]
     rerender(screenOf(more))
     expect(viewBox()).toEqual(near)
-    await userEvent.click(screen.getByRole('button', { name: 'Whole target' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Whole' }))
     expect(viewBox()[2]).toBeGreaterThan(100)
     // now with the new one
-    await userEvent.click(screen.getByRole('button', { name: 'Zoom to shots' }))
-    expect(screen.getByRole('button', { name: 'Whole target' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Whole', pressed: true }))
+    expect(screen.getByRole('button', { name: 'Whole', pressed: false })).toBeTruthy()
     expect(viewBox()[2]).toBeLessThan(60)
     expect(viewBox()).not.toEqual(near)
   })
@@ -236,68 +217,6 @@ describe('a comparison on the TargetView', () => {
     expect(screen.queryByText('C: none')).toBeNull()
     expect(screen.queryByRole('img', { name: /0 shots/ })).toBeNull()
     expect(screen.getByRole('img', { name: 'B: two: 1 shot' })).toBeTruthy()
-  })
-})
-
-describe('a shot on the TargetView', () => {
-  it('opens the shot that a screen reader clicks, places one beside it, and in Move opens the nearest', () => {
-    const onOpenShot = vi.fn<(i: number) => void>()
-    const onAddShot = vi.fn<(p: Point) => void>()
-    const view = (mode: 'add' | 'move') => (
-      <TargetView
-        label="Target"
-        display={metric}
-        face={face}
-        shots={shots}
-        mode={mode}
-        onOpenShot={onOpenShot}
-        onAddShot={onAddShot}
-      />
-    )
-    const { rerender } = render(view('add'))
-    expect(screen.getAllByRole('button', { name: /^Shot/ }).map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Shot 1: 5.00 mm right, 3.00 mm low',
-      'Shot 2: 2.00 mm left, 4.00 mm high, excluded, cold bore',
-    ])
-    // the marks are at (109.3, 105.6) and (96.3, 92.6) px, 2.5 px in radius
-    tap(111, 106)
-    expect(onOpenShot.mock.lastCall?.[0]).toBe(0)
-    tap(97, 94)
-    expect(onOpenShot.mock.lastCall?.[0]).toBe(1)
-    // a hole that touches the first one
-    tap(114.5, 105.6)
-    expect(onAddShot).toHaveBeenCalledOnce()
-
-    rerender(view('move'))
-    tap(150, 106)
-    expect(onOpenShot.mock.lastCall?.[0]).toBe(0)
-    expect(onOpenShot).toHaveBeenCalledTimes(3)
-    tap(160, 106)
-    expect(onOpenShot).toHaveBeenCalledTimes(3)
-    expect(onAddShot).toHaveBeenCalledOnce()
-    fireEvent.keyDown(screen.getByRole('button', { name: /^Shot 1/ }), { key: 'Enter' })
-    expect(onOpenShot).toHaveBeenLastCalledWith(0)
-  })
-
-  it('moves a shot by arrows, and deletes it', () => {
-    const onMoveShot = vi.fn<(i: number, p: Point) => void>()
-    const onDeleteShots = vi.fn<(i: readonly number[]) => void>()
-    render(
-      <TargetView
-        label="Target"
-        display={metric}
-        face={face}
-        shots={shots}
-        mode="add"
-        onMoveShot={onMoveShot}
-        onDeleteShots={onDeleteShots}
-      />,
-    )
-    const first = screen.getByRole('button', { name: /^Shot 1/ })
-    fireEvent.keyDown(first, { key: 'ArrowUp', altKey: true })
-    expect(onMoveShot.mock.calls[0]?.[1].y).toBeCloseTo(-0.0029, 12)
-    fireEvent.keyDown(first, { key: 'Delete' })
-    expect(onDeleteShots).toHaveBeenCalledWith([0])
   })
 })
 
@@ -408,28 +327,18 @@ describe('TargetView numbers its shots', () => {
 })
 
 const spies = {
-  onAddShot: vi.fn<(p: Point) => void>(),
   onOpenShot: vi.fn<(i: number) => void>(),
-  onMoveShot: vi.fn<(i: number, p: Point, byKey?: boolean) => void>(),
-  onDeleteShots: vi.fn<(i: readonly number[]) => void>(),
   onSelectShot: vi.fn<(i: number | undefined) => void>(),
 }
 beforeEach(() => vi.clearAllMocks())
-const view = (mode: TargetMode) => (
-  <TargetView label="Target" display={metric} face={face} shots={shots} mode={mode} {...spies} />
-)
-
-const placeOfFirst = () => screen.getByRole('button', { name: /^Shot 1/ }).getAttribute('aria-label')
-
-it('picks a shot out by a tap in Look, or none beside all, and changes nothing', () => {
-  render(view('look'))
+it('picks a shot out by a tap, or none beside all, and opens nothing by a drag', () => {
+  render(<TargetView label="Target" display={metric} face={face} shots={shots} mode="look" {...spies} />)
   tap(110, 105)
   expect(spies.onSelectShot).toHaveBeenLastCalledWith(0)
   tap(190, 10)
   expect(spies.onSelectShot).toHaveBeenLastCalledWith(undefined)
   drag([110, 105], [150, 150])
-  for (const change of [spies.onAddShot, spies.onOpenShot, spies.onMoveShot, spies.onDeleteShots])
-    expect(change).not.toHaveBeenCalled()
+  expect(spies.onOpenShot).not.toHaveBeenCalled()
 })
 
 const ring = (value: number, innerTen: boolean) => ({ value: Math.floor(value), decimal: value, innerTen })
@@ -474,126 +383,16 @@ describe('the shot that is picked out', () => {
   })
 })
 
-describe('the modes of the TargetView', () => {
-  // the marks are at (109.3, 105.6) and (96.3, 92.6) px
-  it('deletes the shot under a tap, those in a box dragged any way, and none beside', () => {
-    const { container } = render(view('delete'))
-    tap(125, 106)
-    expect(spies.onDeleteShots).toHaveBeenLastCalledWith([0])
-    tap(150, 150)
-    drag([10, 10], [60, 60])
-    expect(spies.onDeleteShots).toHaveBeenCalledTimes(1)
-    drag([130, 130], [80, 80], () => expect(container.querySelector('[data-delete-box]')).toBeTruthy())
-    expect(spies.onDeleteShots).toHaveBeenLastCalledWith([0, 1])
-    expect(container.querySelector('[data-delete-box]')).toBeNull()
-    drag([80, 80], [100, 100])
-    expect(spies.onDeleteShots).toHaveBeenLastCalledWith([1])
-    expect(spies.onDeleteShots).toHaveBeenCalledTimes(3)
-    expect(document.activeElement).toBe(layOut())
-  })
-
-  it('deletes nothing when a second finger comes or the mode changes during the drag', () => {
-    const { rerender } = render(view('delete'))
-    drag([130, 130], [80, 80], () => fireEvent.pointerDown(layOut(), { pointerId: 2, isPrimary: false }))
-    drag([130, 130], [80, 80], () => rerender(view('move')))
-    expect(spies.onDeleteShots).not.toHaveBeenCalled()
-    expect(spies.onMoveShot).not.toHaveBeenCalled()
-  })
-
-  it('moves the shot a drag starts on by as much, and leaves it where it was when it goes off the target', () => {
-    render(view('move'))
-    drag([112, 106], [132, 106])
-    expect(spies.onMoveShot.mock.lastCall?.[0]).toBe(0)
-    expect(spies.onMoveShot.mock.lastCall?.[1].x).toBeCloseTo(0.005 + 0.0108, 12)
-    expect(spies.onMoveShot.mock.lastCall?.[1].y).toBeCloseTo(-0.003, 12)
-    expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Shot 1/)
-    const was = placeOfFirst()
-    drag([112, 106], [900, 106], () => expect(placeOfFirst()).toBe(was))
-    // the pointer is on the target still, the shot no more
-    drag([100, 106], [195, 106])
-    drag([10, 10], [60, 60])
-    expect(spies.onMoveShot).toHaveBeenCalledOnce()
-    expect(spies.onOpenShot).not.toHaveBeenCalled()
-  })
-})
-
-describe('accidents on the TargetView', () => {
-  it('takes a shot by a drag only within 22 px, and a mouse drag beside it opens nothing', () => {
-    render(view('move'))
-    drag([135, 106], [145, 106])
-    expect(spies.onMoveShot).not.toHaveBeenCalled()
-    expect(spies.onOpenShot).not.toHaveBeenCalled()
-    drag([135, 106], [135, 106])
-    expect(spies.onOpenShot.mock.lastCall?.[0]).toBe(0)
-  })
-
-  it('goes by the width and the height of a sheet that is no square', () => {
-    const tall = { ...face, paper: { width: { value: 50 }, height: { value: 100 } } }
-    const { unmount } = render(
-      <TargetView label="Target" display={metric} face={tall} shots={shots} mode="move" {...spies} />,
-    )
-    // 200 x 400 px at 4 px per mm: the first shot is at (120, 212)
-    drag([150, 212], [160, 212])
-    expect(spies.onMoveShot).not.toHaveBeenCalled()
-    drag([120, 212], [120, 404])
-    expect(spies.onMoveShot).not.toHaveBeenCalled()
-    drag([120, 212], [120, 396])
-    expect(spies.onMoveShot.mock.lastCall?.[1].y).toBeCloseTo(-0.049, 12)
-    unmount()
-    const wide = { ...face, paper: { width: { value: 100 }, height: { value: 50 } } }
-    render(<TargetView label="Target" display={metric} face={wide} shots={shots} mode="move" {...spies} />)
-    // 200 x 100 px at 2 px per mm: the first shot is at (110, 56)
-    drag([110, 56], [110, 104])
-    drag([110, 56], [190, 96])
-    expect(spies.onMoveShot).toHaveBeenCalledTimes(2)
-    expect(spies.onMoveShot.mock.lastCall?.[1].x).toBeCloseTo(0.045, 12)
-    expect(spies.onMoveShot.mock.lastCall?.[1].y).toBeCloseTo(-0.023, 12)
-  })
-
-  it('ends a box at the edge of the target, before the shots beyond', () => {
-    const far = [...shots, { x: mm(95), y: mm(0) }]
-    render(<TargetView label="Target" display={metric} face={face} shots={far} mode="delete" {...spies} />)
-    drag([10, 10], [900, 190])
-    expect(spies.onDeleteShots).toHaveBeenCalledExactlyOnceWith([0, 1])
-  })
-
-  it('deletes nothing by a held key, and leaves the shortcuts of the browser alone', () => {
-    render(view('delete'))
-    const first = screen.getByRole('button', { name: /^Shot 1/ })
-    for (const key of ['Delete', 'Backspace', 'Enter']) fireEvent.keyDown(first, { key, repeat: true })
-    fireEvent.keyDown(first, { key: 'Backspace', metaKey: true })
-    fireEvent.keyDown(first, { key: 'Delete', ctrlKey: true })
-    expect(fireEvent.keyDown(first, { key: 'ArrowLeft', ctrlKey: true })).toBe(true)
-    fireEvent.keyDown(first, { key: 'ArrowLeft', altKey: true, metaKey: true })
-    expect(spies.onDeleteShots).not.toHaveBeenCalled()
-    expect(spies.onMoveShot).not.toHaveBeenCalled()
-    // Alt+Left would go back a page
-    expect(fireEvent.keyDown(first, { key: 'ArrowLeft', altKey: true, repeat: true })).toBe(false)
-    expect(spies.onMoveShot.mock.lastCall?.[2]).toBe(true)
-  })
-})
-
-describe('a tap and Enter on the TargetView', () => {
-  it('adds with a tap in Add; Enter on a shot deletes it in Delete', () => {
-    const { rerender } = render(view('add'))
-    tap(150, 150)
-    expect(spies.onAddShot).toHaveBeenCalledTimes(1)
-    rerender(view('delete'))
-    fireEvent.keyDown(screen.getByRole('button', { name: /^Shot 2/ }), { key: 'Enter' })
-    expect(spies.onDeleteShots).toHaveBeenLastCalledWith([1])
-  })
-})
-
 const nameOf = (e: Element | null) => e?.getAttribute('aria-label')?.slice(0, 6)
-const radius = (e: Element | null | undefined) => Number(e?.getAttribute('r'))
 const press = (key: string, more = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ...more })
+
+const target = (held: readonly Shot[]) => (
+  <TargetView label="Target" display={metric} face={face} shots={held} mode="look" {...spies} />
+)
 
 describe('the keys of the TargetView', () => {
   it('has one tab stop: the arrows, Home and End go from shot to shot, and Tab comes back to the last one', () => {
     const three = [...shots, { x: mm(20), y: mm(20) }]
-    const target = (held: readonly Shot[]) => (
-      <TargetView label="Target" display={metric} face={face} shots={held} mode="move" {...spies} />
-    )
     const { container, rerender } = render(target(three))
     const stops = () => [...container.querySelectorAll('svg [tabindex="0"]')].map(nameOf)
     expect(stops()).toEqual(['Shot 1'])
@@ -604,62 +403,8 @@ describe('the keys of the TargetView', () => {
     })
     expect(gone).toEqual(['Shot 2', 'Shot 3', 'Shot 3', 'Shot 2', 'Shot 1', 'Shot 1', 'Shot 3'])
     expect(stops()).toEqual(['Shot 3'])
-    expect(spies.onMoveShot).not.toHaveBeenCalled()
     rerender(target(shots))
     expect(stops()).toEqual(['Shot 2'])
-  })
-
-  it('rings the shot that a key takes the focus to, clear of its mark, and no shot while a pointer drags or after it', () => {
-    const { container } = render(
-      <TargetView label="Target" display={metric} face={face} shots={shots} mode="move" {...spies} />,
-    )
-    const focusRing = () => container.querySelector('[data-key-focus]')
-    container.querySelector<SVGElement>('[data-shot="0"]')?.focus()
-    press('ArrowRight')
-    expect(focusRing()?.parentElement?.getAttribute('data-shot')).toBe('1')
-    expect(radius(focusRing()?.querySelector('circle'))).toBeGreaterThan(
-      1.5 * radius(container.querySelector('[data-shot="1"] > circle')),
-    )
-    const { x, y } = { x: 100 + 2 * 5 * (100 / 110), y: 100 + 2 * 3 * (100 / 110) }
-    drag([x, y], [x + 20, y + 20], () => expect(focusRing()).toBeNull())
-    expect(spies.onMoveShot).toHaveBeenCalledOnce()
-    expect(nameOf(document.activeElement)).toBe('Shot 1')
-    expect(focusRing()).toBeNull()
-    press('ArrowRight')
-    expect(focusRing()).not.toBeNull()
-  })
-
-  it.each([
-    ['a small face', 1],
-    ['one ten times as large', 10],
-  ])('moves a shot by the same step on %s', (_, times) => {
-    const rings = face.rings.map((r) => ({ ...r, diameter: { value: r.diameter.value * times } }))
-    render(
-      <TargetView label="Target" display={metric} face={{ ...face, rings }} shots={shots} mode="move" {...spies} />,
-    )
-    screen.getByRole('button', { name: /^Shot 1/ }).focus()
-    press('ArrowRight', { altKey: true })
-    expect(spies.onMoveShot.mock.lastCall?.[1].x).toBeCloseTo(0.0051, 12)
-    press('ArrowDown', { altKey: true, shiftKey: true })
-    expect(spies.onMoveShot.mock.lastCall?.[1].y).toBeCloseTo(-0.004, 12)
-  })
-
-  it('moves the point of aim by the arrows, and ends with Enter', () => {
-    const onSetAim = vi.fn<(p: Point, byKey?: boolean) => void>()
-    const aim = { x: mm(2), y: mm(0) }
-    const { container } = render(
-      <TargetView label="Target" display={metric} face={face} shots={shots} aim={aim} mode="aim" onSetAim={onSetAim} />,
-    )
-    expect(container.querySelectorAll('svg [tabindex="0"]')).toHaveLength(1)
-    screen.getByRole('button', { name: 'Point of aim: 2.00 mm right, 0.00 mm high' }).focus()
-    press('ArrowLeft')
-    expect(onSetAim.mock.lastCall?.[0].x).toBeCloseTo(0.0019, 12)
-    press('ArrowUp', { shiftKey: true })
-    expect(onSetAim.mock.lastCall?.[0].y).toBeCloseTo(0.001, 12)
-    expect(onSetAim.mock.lastCall?.[1]).toBe(true)
-    press('Enter')
-    expect(onSetAim.mock.lastCall).toEqual([aim])
-    expect(onSetAim.mock.lastCall?.[0]).toBe(aim)
   })
 })
 
@@ -670,311 +415,6 @@ const finger = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', [x, y]: [numb
   const init = { clientX: x, clientY: y, pointerId: id, isPrimary: id === 1, pointerType: 'touch', button: 0 }
   fireEvent[type](svg, init)
 }
-const loupe = () => document.querySelector('[data-loupe]')
-
-/** Until the loupe comes. */
-const rest = () => {
-  act(() => {
-    vi.advanceTimersByTime(300)
-  })
-}
-
-describe('a tap on the TargetView', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('that rests in Add gets the loupe and places a shot where it lifts, once', () => {
-    render(view('add'))
-    finger('pointerDown', [50, 50])
-    expect(loupe()).toBeNull()
-    rest()
-    expect(loupe()).toBeTruthy()
-    finger('pointerMove', [150, 100])
-    finger('pointerUp', [150, 100])
-    tap(150, 100)
-    expect(loupe()).toBeNull()
-    expect(spies.onAddShot).toHaveBeenCalledOnce()
-    expect(spies.onAddShot.mock.lastCall?.[0].x).toBeCloseTo(0.027, 12)
-  })
-
-  it('that rested and leaves the target places nothing', () => {
-    render(view('add'))
-    finger('pointerDown', [50, 50])
-    rest()
-    finger('pointerMove', [50, 230])
-    expect(loupe()).toBeNull()
-    finger('pointerUp', [50, 230])
-    tap(50, 230)
-    expect(spies.onAddShot).not.toHaveBeenCalled()
-  })
-
-  it.each([false, true])(
-    'on a shot sets a second one there, as two bullets go through one hole; rested: %s',
-    (rests) => {
-      render(view('add'))
-      finger('pointerDown', [110, 106])
-      if (rests) rest()
-      finger('pointerUp', [110, 106])
-      tap(110, 106)
-      expect(spies.onAddShot).toHaveBeenCalledOnce()
-      expect(spies.onOpenShot).not.toHaveBeenCalled()
-    },
-  )
-
-  it('that moves at once scrolls the page: no loupe and no shot', () => {
-    render(view('add'))
-    finger('pointerDown', [50, 50])
-    finger('pointerMove', [50, 80])
-    rest()
-    expect(loupe()).toBeNull()
-    finger('pointerUp', [50, 120])
-    expect(spies.onAddShot).not.toHaveBeenCalled()
-  })
-
-  it('that drags a shot sees it enlarged, on the drawn target and on a photo; a mouse does not', () => {
-    const photo = { src: 'photo.jpg', left: -0.06, top: 0.08, width: 0.16, height: 0.12 }
-    const { rerender } = render(view('move'))
-    finger('pointerDown', [109, 106])
-    finger('pointerMove', [129, 106])
-    expect(loupe()?.querySelectorAll('ellipse')).toHaveLength(5)
-    // the shot, 5 mm right and 3 mm down, 20 px of 0.54 mm further
-    const [, x, y] = /scale\(4\) translate\((\S+) (\S+)\)/.exec(loupe()?.innerHTML ?? '') ?? []
-    expect([Number(x), Number(y)].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([-15.8, -3])
-    finger('pointerUp', [129, 106])
-    expect(spies.onMoveShot).toHaveBeenCalledOnce()
-    rerender(<TargetView label="Target" display={metric} photo={photo} shots={shots} mode="move" {...spies} />)
-    fireEvent.load(document.querySelector('image') ?? document.body)
-    drag([79, 104], [90, 110], () => expect(loupe()).toBeNull())
-    finger('pointerDown', [81, 104])
-    finger('pointerMove', [100, 104])
-    expect(loupe()?.querySelector('image')?.getAttribute('href')).toBe('photo.jpg')
-    expect(loupe()?.querySelector('image')?.getAttribute('visibility')).toBeNull()
-  })
-})
-
-/** The point in the middle of the loupe, mm, y up. */
-const crossed = () => {
-  const [, x = '', y = ''] = /scale\(4\) translate\((\S+) (\S+)\)/.exec(loupe()?.innerHTML ?? '') ?? []
-  return [-Number(x), Number(y)]
-}
-
-const onSetAim = vi.fn<(p: Point) => void>()
-const inMode = (mode: TargetMode) => (
-  <TargetScreen
-    {...{ label: 'Target', display: metric, face, shots, mode, whole: true, ...spies }}
-    onSetAim={onSetAim}
-  />
-)
-const nothingDone = () => {
-  for (const spy of [...Object.values(spies), onSetAim]) expect(spy).not.toHaveBeenCalled()
-}
-
-/** Taps at `x` after `ms`, the way a browser sends it: `detail` is its own count of the clicks. */
-const tapAt = (pointerType: string, x: number, ms: number, detail = 1) => {
-  const init = { clientX: x, clientY: 40, bubbles: true, pointerId: 1, isPrimary: true, pointerType, button: 0 }
-  const svg = layOut()
-  svg.setPointerCapture = () => undefined
-  for (const type of ['pointerdown', 'pointerup', 'click']) {
-    const event = type === 'click' ? new MouseEvent(type, { ...init, detail }) : new PointerEvent(type, init)
-    Object.defineProperty(event, 'timeStamp', { value: 1000 + ms })
-    fireEvent(svg, event)
-  }
-}
-
-describe('one tap and two on the TargetView', () => {
-  it('that taps sets the shot where it lifts, not where the browser moves its click', () => {
-    render(<TargetView label="Target" display={metric} face={face} shots={shots} mode="add" {...spies} />)
-    finger('pointerDown', [118, 105.6])
-    finger('pointerUp', [118.3, 105.6])
-    tap(109.3, 105.6)
-    expect(spies.onOpenShot).not.toHaveBeenCalled()
-    expect(spies.onAddShot.mock.lastCall?.[0].x).toBeCloseTo((118.3 - 100) * 0.54e-3, 9)
-    // a click without a pointer, as of a screen reader, still counts by its own place
-    tap(109.3, 105.6)
-    expect(spies.onOpenShot).toHaveBeenCalledOnce()
-  })
-
-  it.each([
-    // a double tap, and after it five in a row, of which none waits for one that did not count
-    [60, 15, 2, 1],
-    [200, 15, 2, 1],
-    [250, 14, 5, 5],
-    [150, 14, 5, 3],
-    // further away it is the next hole
-    [60, 16, 2, 2],
-  ])('of a finger every %s ms, %s px apart, %s times set %s', (ms, px, times, sets) => {
-    render(<TargetView label="Target" display={metric} face={face} mode="add" {...spies} />)
-    for (let n = 0; n < times; n++) tapAt('touch', 40 + n * px, n * ms)
-    expect(spies.onAddShot).toHaveBeenCalledTimes(sets)
-  })
-
-  it('of a mouse go by the count of the browser alone', () => {
-    render(<TargetView label="Target" display={metric} face={face} mode="add" {...spies} />)
-    tapAt('mouse', 40, 0)
-    tapAt('mouse', 53, 150)
-    expect(spies.onAddShot).toHaveBeenCalledTimes(2)
-    tapAt('mouse', 53, 300, 2)
-    expect(spies.onAddShot).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe('a finger held on the TargetView', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.restoreAllMocks()
-  })
-
-  it.each(['add', 'aim'] as const)('that drifts 4 px in %s sets the point at the cross', (mode) => {
-    render(inMode(mode))
-    finger('pointerDown', [50, 50])
-    finger('pointerMove', [51, 50])
-    rest()
-    expect(crossed()[0]).toBeCloseTo(-49 * 0.54, 9)
-    finger('pointerMove', [54, 52])
-    const [x = 0, y = 0] = crossed()
-    expect(x).toBeCloseTo(-46 * 0.54, 9)
-    finger('pointerUp', [54, 52])
-    tap(54, 52)
-    const { calls } = (mode === 'aim' ? onSetAim : spies.onAddShot).mock
-    expect(calls).toHaveLength(1)
-    expect(calls[0]?.[0].x).toBeCloseTo(x / 1000, 12)
-    expect(calls[0]?.[0].y).toBeCloseTo(y / 1000, 12)
-  })
-
-  it.each([undefined, mm(7.82)])('that rests beside a shot sets one more, with a hole of %s m', (holeDiameter) => {
-    const holes = shots.map((s) => ({ ...s, ...(holeDiameter && { holeDiameter }) }))
-    render(<TargetView label="Target" display={metric} face={face} shots={holes} mode="add" {...spies} />)
-    // the shot is at 109.3, 105.6 and its hole 7.2 px in radius
-    finger('pointerDown', [118.3, 105.6])
-    rest()
-    finger('pointerUp', [118.3, 105.6])
-    expect(spies.onOpenShot).not.toHaveBeenCalled()
-    expect(spies.onAddShot).toHaveBeenCalledOnce()
-    // the cross slides onto the shot: a hole may overlap it
-    finger('pointerDown', [50, 50])
-    rest()
-    finger('pointerMove', [110, 106])
-    finger('pointerUp', [110, 106])
-    expect(spies.onOpenShot).not.toHaveBeenCalled()
-    expect(spies.onAddShot).toHaveBeenCalledTimes(2)
-  })
-
-  it('has the loupe in the part of the target that no bar covers', () => {
-    render(inMode('add'))
-    // a bar down to 60 px, another from 160 px on
-    vi.spyOn(document, 'elementFromPoint').mockImplementation((_, y) => (y > 60 && y < 160 ? layOut() : document.body))
-    finger('pointerDown', [150, 70])
-    rest()
-    const glass = loupe()?.querySelector('circle')
-    const [cy, r] = ['cy', 'r'].map((name) => Number(glass?.getAttribute(name)) / 0.54)
-    expect(r).toBeGreaterThan(25)
-    expect(100 + (cy ?? 0) - (r ?? 0)).toBeGreaterThanOrEqual(60)
-    expect(100 + (cy ?? 0) + (r ?? 0)).toBeLessThanOrEqual(160)
-  })
-})
-
-describe('a finger held or dragging on the TargetView', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.unstubAllGlobals()
-  })
-
-  it.each([
-    ['add', false],
-    ['add', true],
-    ['aim', true],
-    ['move', true],
-    ['delete', true],
-  ] as const)('is dropped when the target changes its size, in %s, moved: %s', (mode, slides) => {
-    let resized: (() => void) | undefined
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(told: () => void) {
-          resized = told
-        }
-        observe = () => undefined
-        disconnect = () => undefined
-      },
-    )
-    render(inMode(mode))
-    finger('pointerDown', [109, 106])
-    rest()
-    if (slides) finger('pointerMove', [80, 80])
-    act(() => {
-      resized?.()
-    })
-    expect(loupe()).toBeNull()
-    finger('pointerMove', [82, 80])
-    finger('pointerUp', [82, 80])
-    tap(82, 80)
-    nothingDone()
-  })
-
-  it.each(['add', 'aim', 'move', 'delete'] as const)(
-    'is dropped in %s by a second finger beside the target, and by a cancelled touch',
-    (mode) => {
-      render(inMode(mode))
-      const ends = [
-        () => fireEvent.pointerDown(document.body, { pointerId: 2, isPrimary: false, pointerType: 'touch' }),
-        () => fireEvent.pointerCancel(layOut(), { pointerId: 1, isPrimary: true, pointerType: 'touch' }),
-      ]
-      for (const end of ends) {
-        finger('pointerDown', [109, 106])
-        rest()
-        finger('pointerMove', [80, 80])
-        end()
-        expect(loupe()).toBeNull()
-        finger('pointerMove', [70, 70])
-        finger('pointerUp', [70, 70])
-      }
-      nothingDone()
-    },
-  )
-})
-
-/** Whether the loupe shows the drawn face, and whether it hides the photo. */
-const seen = () => {
-  const glass = loupe()
-  const hidden = glass?.querySelector('image')?.getAttribute('visibility') === 'hidden'
-  return [(glass?.querySelectorAll('ellipse').length ?? 0) > 0, hidden]
-}
-
-describe('the loupe on a photo', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('sees what is behind the shots: the face while the photo loads or cannot be read, then the photo', () => {
-    const photo = { src: 'photo.jpg', left: -0.06, top: 0.08, width: 0.16, height: 0.12 }
-    render(<TargetView label="Target" display={metric} face={face} photo={photo} mode="add" {...spies} />)
-    const image = document.querySelector('image')
-    finger('pointerDown', [50, 50])
-    rest()
-    expect(seen()).toEqual([true, true])
-    if (image) fireEvent.error(image)
-    finger('pointerMove', [80, 80])
-    expect(seen()).toEqual([true, true])
-    // it loads while the finger is down
-    if (image) fireEvent.load(image)
-    expect(seen()).toEqual([false, false])
-    finger('pointerUp', [80, 80])
-    expect(spies.onAddShot).toHaveBeenCalledOnce()
-  })
-})
 
 /** Two fingers spread to twice their distance around the middle of the target. */
 const spread = () => {
@@ -991,91 +431,35 @@ const lift = () => {
   tap(100, 20)
 }
 
-describe('two fingers on the TargetView', () => {
-  it.each(['add', 'move', 'delete', 'aim'] as const)('enlarge a part in %s and change nothing', async (mode) => {
-    render(inMode(mode))
-    const whole = viewBox()
-    expect(screen.getByRole('button', { name: 'Zoom to shots' })).toBeTruthy()
-    spread()
-    expect(loupe()).toBeNull()
-    lift()
-    expect(viewBox().map((v) => Math.round(v * 1e6) / 1e6)).toEqual([-27, -27, 54, 54])
-    nothingDone()
-    await userEvent.click(screen.getByRole('button', { name: 'Whole target' }))
-    expect(viewBox()).toEqual(whole)
-  })
-
-  it('leave the taps of the enlarged part right, and the keys bring a shot outside it into view', () => {
-    const far = [...shots, { x: mm(45), y: mm(0) }]
-    render(<TargetView label="Target" display={metric} face={face} shots={far} mode="add" {...spies} />)
-    spread()
-    lift()
-    finger('pointerDown', [150, 100])
-    finger('pointerUp', [150, 100])
-    tap(150, 100)
-    expect(spies.onAddShot.mock.lastCall?.[0].x).toBeCloseTo(0.0135, 12)
-    fireEvent.focus(screen.getByRole('button', { name: /^Shot 3/ }))
-    const [left = 0, , width = 0] = viewBox()
-    expect(left).toBeLessThan(45)
-    expect(left + width).toBeGreaterThanOrEqual(45)
-    expect(width).toBeCloseTo(54, 9)
-  })
-})
-
-describe('the hint of the TargetView for a screen reader', () => {
-  const add = 'By keyboard, add a shot with “Add by X and Y”.'
-  const keys = 'The arrows go from shot to shot. Alt and an arrow move a shot by 0.1 mm, with Shift by 1 mm.'
-  const aim = 'The arrows move the point of aim by 0.1 mm, with Shift by 1 mm. Enter ends it.'
-  it.each([
-    ['add', [add, keys]],
-    ['move', [keys]],
-    ['delete', [keys]],
-    ['aim', [aim]],
-  ] as const)('names the keys of %s', (mode, texts) => {
-    render(view(mode))
-    const hint = document.getElementById(layOut().getAttribute('aria-describedby') ?? '')
-    expect([...(hint?.children ?? [])].map((p) => p.textContent)).toEqual(texts)
-  })
+it('enlarges a part of the target by two fingers, and shows the whole again', async () => {
+  render(<TargetScreen {...{ label: 'Target', display: metric, face, shots, mode: 'look', whole: true, ...spies }} />)
+  const whole = viewBox()
+  const button = screen.getByRole('button', { name: 'Whole' })
+  expect(button.getAttribute('aria-pressed')).toBe('true')
+  spread()
+  lift()
+  expect(viewBox().map((v) => Math.round(v * 1e6) / 1e6)).toEqual([-27, -27, 54, 54])
+  await userEvent.click(button)
+  expect(viewBox()).toEqual(whole)
 })
 
 const faces = await loadTargetFaces()
 const sheets = faces.filter((f) => (f.bulls?.length ?? 0) > 1)
 
 describe('TargetView on a sheet of several bulls', () => {
-  it.each(sheets)(
-    'draws every bull of $id in the view, and after a tap on it the next in its middle scores the highest ring it has',
-    (sheet) => {
-      const onAddShot = vi.fn<(p: Point) => void>()
-      const { container } = render(
-        <TargetScreen label="Target" display={metric} face={sheet} mode="add" onAddShot={onAddShot} />,
-      )
-      const [left = 0, top = 0, width = 0, height = 0] = numbers(layOut().getAttribute('viewBox'))
-      const outer = (sheet.rings[0]?.diameter.value ?? 0) / 2
-      const bulls = sheet.bulls ?? []
-      for (const { x, y } of bulls) {
-        const [cx, cy] = [x.value, -y.value]
-        expect(container.querySelector(`g[transform="translate(${cx} ${cy})"]`)).toBeTruthy()
-        expect(Math.min(cx - outer - left, cy - outer - top)).toBeGreaterThan(0)
-        expect(cx + outer - left).toBeLessThan(width)
-        expect(cy + outer - top).toBeLessThan(height)
-      }
-      for (const { x, y } of bulls) {
-        tap(((x.value - left) / width) * 200, ((-y.value - top) / width) * 200)
-        tap(100, 100)
-        fireEvent.click(screen.getByRole('button', { name: 'Whole target' }))
-      }
-      const taps = onAddShot.mock.calls.map(([p]) => p)
-      const highest = sheet.rings.at(-1)?.value
-      const score = groupScore({ id: 'g', name: 'g', aim: { x: mm(0), y: mm(0) }, shots: taps }, sheet, {
-        bullet: mm(5),
-      })
-      expect('issue' in score ? score.issue.code : score.score.shots.map((s) => s.value)).toEqual(
-        highest === undefined ? 'no-rings' : bulls.map(() => highest),
-      )
-      const middles = taps.map((p) => bullOf(sheet, p)?.centre)
-      expect(middles).toEqual(bulls.map(({ x, y }) => ({ x: x.value * 1e-3, y: y.value * 1e-3 })))
-    },
-  )
+  it.each(sheets)('draws every bull of $id in the view', (sheet) => {
+    const { container } = render(<TargetScreen label="Target" display={metric} face={sheet} />)
+    const [left = 0, top = 0, width = 0, height = 0] = numbers(layOut().getAttribute('viewBox'))
+    const outer = (sheet.rings[0]?.diameter.value ?? 0) / 2
+    const bulls = sheet.bulls ?? []
+    for (const { x, y } of bulls) {
+      const [cx, cy] = [x.value, -y.value]
+      expect(container.querySelector(`g[transform="translate(${cx} ${cy})"]`)).toBeTruthy()
+      expect(Math.min(cx - outer - left, cy - outer - top)).toBeGreaterThan(0)
+      expect(cx + outer - left).toBeLessThan(width)
+      expect(cy + outer - top).toBeLessThan(height)
+    }
+  })
 })
 
 const z18 = findById(faces, 'bds-z18-pg')
@@ -1100,7 +484,7 @@ describe('the bulls of the TargetView', () => {
     const photo = { src: 'photo.jpg', left: -0.3, top: 0.3, width: 0.6, height: 0.6 }
     const far = { x: mm(900), y: mm(0) }
     const sheet = (held: readonly Shot[]) => (
-      <TargetView label="Target" display={metric} face={z18} photo={photo} shots={held} mode="move" {...spies} />
+      <TargetView label="Target" display={metric} face={z18} photo={photo} shots={held} mode="look" {...spies} />
     )
     const { rerender } = render(sheet(three))
     const [left = 0, top = 0, width = 1] = viewBox()
@@ -1113,7 +497,7 @@ describe('the bulls of the TargetView', () => {
 
   it('shows a bull by key, the next one by an arrow, and once more the whole sheet; Tab stops at one', () => {
     const { container } = render(
-      <TargetView label="Target" display={metric} face={z18} shots={[]} mode="add" {...spies} />,
+      <TargetView label="Target" display={metric} face={z18} shots={[]} mode="look" {...spies} />,
     )
     const whole = viewBox()
     expect(container.querySelectorAll('svg [tabindex="0"]')).toHaveLength(1)
@@ -1130,36 +514,19 @@ describe('the bulls of the TargetView', () => {
     expect(viewBox()).not.toEqual(first)
     press(' ')
     expect(viewBox()).toEqual(whole)
-    expect(spies.onAddShot).not.toHaveBeenCalled()
+    expect(spies.onSelectShot).not.toHaveBeenCalled()
   })
 
-  it('deletes by a tap only on one bull, by a box on the whole sheet too', () => {
-    render(<TargetView label="Target" display={metric} face={z18} shots={three} mode="delete" {...spies} />)
-    const [left = 0, top = 0, width = 1] = viewBox()
-    const px = (x: number, y: number): [number, number] => [((x - left) / width) * 200, ((-y - top) / width) * 200]
-    drag(px(30, 200), px(90, 140))
-    expect(spies.onDeleteShots).toHaveBeenCalledExactlyOnceWith([0])
-    expect(viewBox()[2]).toBe(width)
-    drag(px(57.15, 171.45), px(57.15, 171.45))
-    expect(spies.onDeleteShots).toHaveBeenCalledOnce()
-    // the shot, 2 mm right of the middle and 3 mm below it
-    tap(100 + (2 / 57.15) * 200, 100 + (3 / 57.15) * 200)
-    expect(spies.onDeleteShots).toHaveBeenCalledTimes(2)
-  })
-
-  it('keeps the view while a shot in it has the focus, and follows the keys out of it', () => {
+  it('keeps the view while a shot in it has the focus', () => {
     // in the view of bull 3 but nearer to the bull below it, less than a step from the edge
     const beside = { x: mm(57.15), y: mm(171.45 - 28.57) }
-    render(<TargetView label="Target" display={metric} face={z18} shots={[beside]} mode="move" {...spies} />)
+    render(<TargetView label="Target" display={metric} face={z18} shots={[beside]} mode="look" {...spies} />)
     const [left = 0, top = 0, width = 1] = viewBox()
     tap(((57.15 - left) / width) * 200, ((-171.45 - top) / width) * 200)
     const near = viewBox()
     const shot = screen.getByRole('button', { name: /^Shot 1/ })
     fireEvent.focus(shot)
     expect(viewBox()).toEqual(near)
-    fireEvent.keyDown(shot, { key: 'ArrowDown', altKey: true })
-    expect(spies.onMoveShot).toHaveBeenCalledOnce()
-    expect(viewBox()[1]).toBeGreaterThan(near[1] ?? 0)
   })
 })
 
@@ -1184,29 +551,12 @@ describe('the view of a bull', () => {
     expect(stop()).not.toBeNull()
   })
 
-  it('shows the bull under a tap whole, also after two fingers enlarged the sheet', () => {
-    render(<TargetView label="Target" display={metric} face={z18} shots={three} mode="add" {...spies} />)
-    for (let i = 0; i < 4; i++) {
-      spread()
-      lift()
-    }
-    expect(viewBox()[2]).toBeLessThan(57)
-    finger('pointerDown', [100, 100])
-    finger('pointerUp', [100, 100])
-    tap(100, 100)
-    expect(viewBox()[2]).toBeCloseTo(57.15, 9)
-    expect(spies.onAddShot).not.toHaveBeenCalled()
-  })
-
   it('shows a bull large enough for a finger, and follows the focus to another', async () => {
-    const onAddShot = vi.fn<(p: Point) => void>()
-    render(
-      <TargetScreen label="Target" display={metric} face={z18} shots={three} mode="add" onAddShot={onAddShot} whole />,
-    )
+    render(<TargetScreen label="Target" display={metric} face={z18} shots={three} mode="look" {...spies} whole />)
     const whole = viewBox()
     const [left = 0, top = 0, width = 1] = whole
     tap(((57.15 - left) / width) * 200, ((-171.45 - top) / width) * 200)
-    expect(onAddShot).not.toHaveBeenCalled()
+    expect(spies.onSelectShot).not.toHaveBeenCalled()
     const [x = 0, y = 0, w = 0, h = 0] = viewBox()
     expect([x + w / 2, y + h / 2].map((v) => Math.round(v * 100) / 100)).toEqual([57.15, -171.45])
     // the bull and the paper halfway to the next one
@@ -1214,10 +564,8 @@ describe('the view of a bull', () => {
     fireEvent.focus(screen.getByRole('button', { name: /^Shot 3/ }))
     expect(viewBox()[0]).toBeCloseTo(-57.15 / 2, 9)
     // the view of all shots takes a tap too
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Whole target' }))
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Whole' }))
     expect(viewBox()[2]).toBeGreaterThan(200)
-    tap(10, 100)
-    expect(onAddShot).toHaveBeenCalledOnce()
   })
 })
 

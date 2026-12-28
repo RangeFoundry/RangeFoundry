@@ -1,6 +1,9 @@
-import { english, isLanguage, loadTranslate, type Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, english, enHoles, isLanguage, loadTranslate, type Translate } from '@rangefoundry/shotbook-texts'
 import { describe, expect, it } from 'vitest'
 import { type Guide, guideIds, guides, isGuideId, textParts } from '../src/index.ts'
+
+// as the page of the guides does
+addEnglish(enHoles)
 
 const textsOf = (g: Guide): string[] => [
   g.result,

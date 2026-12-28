@@ -38,7 +38,7 @@ test('one session has its results over time in the list, and a link to them on i
   await expect(row(page)).toBeVisible()
   // a session with one group opens on that
   await page.getByRole('main').getByRole('listitem').getByRole('link').first().click()
-  await page.getByRole('button', { name: 'Show on the target' }).click()
+  await page.getByRole('button', { name: 'View', exact: true }).click()
   await page.getByRole('link', { name: 'Results over time' }).click()
   await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
 })

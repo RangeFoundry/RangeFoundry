@@ -9,11 +9,13 @@ import {
   withSession,
 } from '@rangefoundry/session-model'
 import { useNavigate } from '@tanstack/react-router'
-import { type ReactElement, useRef, useState } from 'react'
+import { type ComponentProps, type ReactElement, useRef, useState } from 'react'
 import { type Action, ActionMenu } from './ActionMenu.tsx'
 import { useAddGroup } from './add-group.ts'
 import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
+import { MoveGroup } from './LazyMoveGroup.tsx'
+import { NewPhoto } from './MorePhotos.tsx'
 import { takePhotos } from './photos.ts'
 import { SavedAsTyped } from './SessionDetails.tsx'
 import { Confirm, Icon } from './ui.tsx'
@@ -47,7 +49,7 @@ function RenameSheet(props: {
   )
 }
 
-interface GroupMenuProps {
+export interface GroupMenuProps {
   session: Session
   group: ShotGroup
   change: Change<Session>
@@ -58,15 +60,22 @@ interface GroupMenuProps {
   picture: ReactElement | undefined
   /** None while a photo is open, or where nothing prints. */
   print: Action | undefined
+  /** Another photo for the group; none where it has nothing yet. */
+  newPhoto: Pick<ComponentProps<typeof NewPhoto>, 'says' | 'onNew'> | undefined
+  /** It is in the file, and no photo is open. */
+  canMove: boolean
   /** It is in no file yet, and there is nothing to delete; or photos chosen with it are still to check, and the way out would lose them. */
   stays: boolean
 }
 
 /** What the menu opens. */
-type Asked = 'picture' | 'rename' | 'session' | 'delete'
+type Asked = 'picture' | 'photo' | 'rename' | 'session' | 'move' | 'delete'
+
+const camera =
+  'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 9a4 4 0 1 0 0 8a4 4 0 0 0 0-8'
 
 function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Action[] {
-  const { session, group, onRemovePhoto, picture, print, stays } = props
+  const { session, group, onRemovePhoto, picture, print, newPhoto, canMove, stays } = props
   const t = useText()
   const addGroup = useAddGroup(session)
   const navigate = useNavigate()
@@ -105,6 +114,15 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
       icon: <Icon d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" size={20} />,
       run: () => setOpen('session'),
     },
+    ...(newPhoto
+      ? [
+          {
+            label: t('group.newPhoto'),
+            icon: <Icon d={camera} size={20} />,
+            run: () => setOpen('photo'),
+          },
+        ]
+      : []),
     ...(onRemovePhoto
       ? [
           {
@@ -118,6 +136,15 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
       ? []
       : [
           { label: t('session.addGroup'), icon: <Icon d="M12 5v14M5 12h14" size={20} />, run: addGroup },
+          ...(canMove
+            ? [
+                {
+                  label: t('group.move'),
+                  icon: <Icon d="M4 5h9v14H4zM10 12h11M17 8l4 4l-4 4" size={20} />,
+                  run: () => setOpen('move'),
+                },
+              ]
+            : []),
           {
             label: t('group.delete'),
             icon: <Icon d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" size={20} />,
@@ -159,6 +186,19 @@ export function GroupMenu(props: GroupMenuProps): ReactElement {
       <Sheet title={t('result.picture')} opened={open === 'picture'} onClose={close}>
         {picture}
       </Sheet>
+      {props.newPhoto && (
+        <NewPhoto
+          says={props.newPhoto.says}
+          onNew={(start) => {
+            // the photo takes the focus once it is there
+            more.current?.blur()
+            props.newPhoto?.onNew(start)
+          }}
+          opened={open === 'photo'}
+          onClose={close}
+        />
+      )}
+      {open === 'move' && <MoveGroup {...{ session, group }} opened onClose={close} />}
       <RenameSheet
         title={t('group.rename')}
         label={t('group.name')}

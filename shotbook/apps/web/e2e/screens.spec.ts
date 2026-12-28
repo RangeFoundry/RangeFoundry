@@ -3,7 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import type { Session } from '@rangefoundry/session-model'
 import {
-  chooseTool,
+  changeHoles,
   fixture,
   goTo,
   groupAction,
@@ -28,7 +28,7 @@ const screens: [string, (page: Page) => Promise<void>][] = [
   ['sessions', async () => {}],
   ['session', async (page) => page.getByRole('link', { name: /14 November 2026/ }).click()],
   ['enter-shots', async (page) => page.getByRole('link', { name: 'Group 1' }).first().click()],
-  ['target', async (page) => chooseTool(page, 'Add')],
+  ['target', async (page) => changeHoles(page)],
   [
     'photo',
     async (page) => {

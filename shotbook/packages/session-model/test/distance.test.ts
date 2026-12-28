@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest'
 import {
   distanceOf,
   followingIn,
+  givenIn,
   newGroup,
   type Session,
   sharedOf,
   withDistance,
   withGroupSetup,
   withNextSetup,
+  withOthers,
   withShared,
 } from '../src/index.ts'
 
@@ -99,4 +101,34 @@ it('another cartridge of the session goes to the groups that have none of their 
   const open = withDistance(apart, undefined, undefined, apart)
   expect(distanceOf(followingIn(open, apart, 'distance'))).toBeUndefined()
   expect(distancesIn(withDistance(open, m(10), undefined, apart))).toEqual([10, 10, 50])
+})
+
+const change = (before: Session, values: Parameters<typeof withGroupSetup>[1]) => {
+  const groups = before.groups.map((g, i) => (i === 0 ? withGroupSetup(g, values) : g))
+  const after = { ...before, groups }
+  return { after, given: givenIn(before, after, 'g0') }
+}
+
+describe('what one group is given, for the others too', () => {
+  it('goes to those without it and those that had the same, and not to those with their own', () => {
+    const { after, given } = change(loaded('a', 'a', 'a', undefined, 'own'), { cartridgeId: 'b' })
+    if (!given) throw new Error('nothing given')
+    const { session, n } = withOthers(after, given)
+    expect(session.groups.map((g) => g.cartridgeId)).toEqual(['b', 'b', 'b', 'own'])
+    expect(n).toBe(2)
+    expect(withOthers(session, given).n).toBe(0)
+  })
+
+  it('takes the session to the distance none of its groups is at any more, and leaves one shot at several alone', () => {
+    const { after, given } = change(at(25, 25, 25, undefined), { distance: m(50) })
+    if (!given) throw new Error('nothing given')
+    expect(distancesIn(withOthers(after, given, (g) => g.id === 'g2').session)).toEqual([50, 50, 50, undefined])
+  })
+
+  it('is no offer for a value taken away, nor once the group has another again', () => {
+    const before = loaded('a', 'a', 'a')
+    expect(change(before, { cartridgeId: undefined }).given).toBeUndefined()
+    const { given } = change(before, { cartridgeId: 'b' })
+    expect(given && withOthers(before, given).n).toBe(0)
+  })
 })

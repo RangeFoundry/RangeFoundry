@@ -99,12 +99,16 @@ it('copies the photos of a session for its duplicate, and takes the copies back 
   const store = photos('copies')
   await store.swap(undefined, photoOf(a))
   await store.swap(undefined, photoOf(stranger, 'theirs'))
-  const copied = await store.copy('s', [a, b], 'duplicate', () => 'copy')
+  const copied = await store.copy('s', [a, b], { sessionId: 'duplicate' }, () => 'copy')
   expect((await store.find('duplicate', a))?.id).toBe('copy')
   await expect(store.find('duplicate', b)).resolves.toBeUndefined()
   await copied.back()
   await expect(store.find('duplicate', a)).resolves.toBeUndefined()
   expect((await store.find('s', a))?.id).toBe(photoOf(a).id)
+  // under another id, where the session has a group with this one
+  await store.copy('s', [a], { sessionId: 'duplicate', groupId: 'new' }, () => 'moved')
+  expect((await store.find('duplicate', { ...a, id: 'new' }))?.id).toBe('moved')
+  await expect(store.find('duplicate', a)).resolves.toBeUndefined()
 })
 
 it('brings no photo again by Redo after all were deleted', async () => {

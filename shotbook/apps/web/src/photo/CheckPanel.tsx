@@ -205,7 +205,12 @@ function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Ans
 }
 
 /** What to do with the selected mark, beside a drag: the button in the bar lets go of it. */
-function MarkTools({ p, photo, group, editing }: PanelProps): ReactElement | null {
+export function MarkTools({
+  p,
+  photo,
+  group,
+  editing,
+}: Pick<PanelProps, 'p' | 'photo' | 'group' | 'editing'>): ReactElement | null {
   const { selected, beside, keepSelected, tap, setTap } = editing
   const t = useText()
   const i = p.marking.marks.findIndex((m) => m.id === selected)

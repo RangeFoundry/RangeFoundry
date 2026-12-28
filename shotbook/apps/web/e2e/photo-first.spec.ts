@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import type { Session } from '@rangefoundry/session-model'
 import {
-  chooseTool,
+  changeHoles,
   closeSetup,
   cutOff,
   fixture,
@@ -42,7 +42,7 @@ import { facePhoto, lightCentrePhoto, movingPhoto, type PhotoFile, pistolPhoto, 
 
 const isPhone = (info: TestInfo) => info.project.name === 'phone'
 const choosePhoto = (page: Page) => page.getByRole('button', { name: 'Choose photo' })
-const added = (page: Page) => page.getByText(/^Added \d+ shots? from the photo\.$/)
+const added = (page: Page) => page.getByText(/^\d+ shots? saved\.$/)
 const setup = (page: Page, label: string) =>
   page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
 const distance = (page: Page) => setup(page, 'Distance')
@@ -149,11 +149,12 @@ async function expectUndoKeepsGroup(page: Page): Promise<void> {
   await undo(page).click({ force: true })
   await page.keyboard.press('Control+z')
   await expect(title).toHaveText(name)
-  await chooseTool(page, 'Add')
+  await changeHoles(page)
   const target = page.getByRole('group', { name: /^Target:/ })
   const shots = target.getByRole('button', { name: /^Shot \d+:/ })
   if ((await shots.count()) === 0) {
-    await target.click({ position: { x: 60, y: 60 } })
+    const { width = 0, height = 0 } = (await target.boundingBox()) ?? {}
+    await target.click({ position: { x: width / 2 + 40, y: height / 2 + 40 } })
     await expect(undo(page)).toHaveAccessibleDescription('add shot')
   }
   const first = await shots.first().getAttribute('aria-label')
@@ -598,6 +599,7 @@ test('in a group there already the face is asked for once a photo without one is
 
   await photograph(page, await lightCentrePhoto('issf-25m-precision-50m-pistol'))
   await addMarked(page)
+  await expect(page.getByRole('button', { name: 'Change holes', exact: true })).toBeVisible()
   await openSetup(page)
   // the app has asked whether it is this face
   await expect(setup(page, 'Target face')).toHaveText(/25m Precision and 50m Pistol Target$/)

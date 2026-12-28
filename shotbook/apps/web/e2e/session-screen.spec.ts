@@ -11,6 +11,7 @@ import {
   fillPlace,
   fixture,
   goTo,
+  goToGroup,
   groupAction,
   openDetails,
   openFile,
@@ -19,6 +20,7 @@ import {
   readQuestion,
   saveFile,
   sessionAction,
+  setupRow,
   sideways,
   start,
   startAtSession,
@@ -595,6 +597,19 @@ test('a new group is offered the distance of the session, also after one with it
   await expect(setup.getByRole('button', { name: /^Cartridge/ })).toHaveText(/^Cartridge 308 Win\. /)
   await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText(/^Distance 300 m .*not set yet/)
   await expect(setup.getByRole('button', { name: /^Discipline/ })).toHaveText(/Choose/)
+
+  // what this target is given is offered once to the others, but not to the one with a distance of its own
+  await pick('300 m')
+  await readQuestion(page)
+  await expect(page.getByRole('button', { name: /^Also for/ })).toHaveCount(0)
+  await pick('100 m')
+  await closeSetup(page)
+  await page.getByRole('button', { name: /^Also for 3 other groups: 100\sm$/ }).click()
+  await expect(page.getByRole('button', { name: /^Also for/ })).toHaveCount(0)
+  await goToGroup(page, 'Group 1')
+  await expect(setupRow(page)).toHaveText(/100\sm/)
+  await goToGroup(page, 'Group 4')
+  await expect(setupRow(page)).toHaveText(/50\sm/)
 })
 
 test('turning a tablet while a note is typed leaves its sheet open, and the next letters go into it', async ({

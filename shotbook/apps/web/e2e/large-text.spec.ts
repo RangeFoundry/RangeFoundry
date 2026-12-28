@@ -128,7 +128,7 @@ for (const language of ['English', 'Deutsch', 'Polski'])
       if (size.width > 400) continue
       // the bars grow with the text, nearly twice the 12 and 14 px at 100 %
       expect(await places.first().evaluate(fontSize), at).toBeGreaterThan(22)
-      expect(await page.locator('.mode-switch button').first().evaluate(fontSize), at).toBeGreaterThan(25)
+      expect(await page.locator('.look-chips button').first().evaluate(fontSize), at).toBeGreaterThan(25)
     }
   })
 

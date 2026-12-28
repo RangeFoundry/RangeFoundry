@@ -204,7 +204,7 @@ const nextStep = (): HTMLElement | null =>
   )
 
 /** Moves the focus on when the control that had it is gone: from an answer to the next step, else to the photo, as from the sheet the photo came from, so the keyboard goes on from there. */
-function useKeptFocus(
+export function useKeptFocus(
   area: RefObject<HTMLDivElement | null>,
 ): (e: { target: Element; currentTarget: Element }) => void {
   const last = useRef<{ e: Element; isAnswer: boolean }>(undefined)

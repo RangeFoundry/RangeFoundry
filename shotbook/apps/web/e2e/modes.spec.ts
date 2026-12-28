@@ -1,7 +1,7 @@
-/** Add, Move and Delete on the target and on the marks of a photo: by tap, by drag, by key, with Undo and Redo. */
+/** The holes of a saved target and the marks of a photo: set, moved and deleted by tap, by drag and by key, with Undo and Redo. */
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { chooseTool, fixture, newPhoto, openOldFile, openShotForm, start, tool } from './app.ts'
+import { changeHoles, fixture, newPhoto, openOldFile, start, whole } from './app.ts'
 import { onScreen, placesOf, searching } from './photo-screen.ts'
 import { coinPhoto, drawnHoles, facePhoto, onPhoto } from './photos.ts'
 
@@ -17,13 +17,13 @@ async function openGroup(page: Page): Promise<void> {
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   await expect(rows(page)).toHaveCount(5)
+  await expect(whole(page)).toBeVisible()
 }
 
 async function openTarget(page: Page): Promise<void> {
   await openGroup(page)
-  await chooseTool(page, 'Add')
+  await changeHoles(page)
   // the face loads on its own and changes the scale
-  await expect(page.getByRole('button', { name: 'Whole target' })).toBeVisible()
   await target(page).scrollIntoViewIfNeeded()
   // the group was opened by a tap where a shot is now: a tap at once would be the second of a double tap
   await page.waitForTimeout(400)
@@ -100,108 +100,64 @@ async function expectAxe(page: Page, name: string): Promise<void> {
   )
 }
 
+const picked = (page: Page) => target(page).locator('.photo-mark[aria-pressed="true"]')
+
 for (const colorScheme of ['light', 'dark'] as const)
-  test(`the target deletes by tap and by box, each one step for Undo and Redo (${colorScheme})`, async ({
+  test(`a hole of a saved target is set, moved and deleted, each one step for Undo, until Done (${colorScheme})`, async ({
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme })
     await openTarget(page)
-    await chooseTool(page, 'Delete')
-    await expect(target(page)).toHaveAccessibleName(/^Target: tap a shot to delete it/)
-    const third = page.getByRole('button', { name: /^Shot 3: 2\.00 mm right, 3\.00 mm low/ })
+    const third = page.getByRole('button', { name: /^Shot 3: / })
+    const before = (await third.getAttribute('aria-label')) ?? ''
+    await expectAxe(page, 'change holes')
     await tap(page, await middle(third))
+    await expect(picked(page)).toHaveCount(1)
+    await expectAxe(page, 'a hole picked out')
+    await page.screenshot({ path: info.outputPath('hole.png') })
+    const from = await middle(third)
+    const to = { x: from.x - 40, y: from.y - 50 }
+    await drag(page, from, to)
+    await expect(third).not.toHaveAccessibleName(before)
+    const now = await middle(third)
+    expect(Math.hypot(now.x - to.x, now.y - to.y)).toBeLessThan(2)
+    await press(page, 'Delete mark')
     await expect(rows(page)).toHaveCount(4)
-    await expect(third).toHaveCount(0)
-    await expect(page.getByText('Shot 3 deleted.')).toBeInViewport()
-    await press(page, 'Undo')
-    await expect(third).toBeVisible()
-
-    const top = await page.evaluate(() => scrollY)
-    await drag(
-      page,
-      await within(target(page), { x: 0.05, y: 0.05 }),
-      await within(target(page), { x: 0.95, y: 0.95 }),
-      async () => {
-        await expect(page.locator('[data-delete-box]')).toBeVisible()
-        await page.screenshot({ path: info.outputPath('box.png') })
-      },
-    )
-    await expect(rows(page)).toHaveCount(0)
-    expect(await page.evaluate(() => scrollY)).toBe(top)
-    await expect(page.getByText('5 shots deleted.')).toBeVisible()
-    await expectAxe(page, 'delete')
+    await expect(page.getByText('Shot 3 deleted.')).toBeVisible()
     await press(page, 'Undo')
     await expect(rows(page)).toHaveCount(5)
-    await press(page, 'Redo')
-    await expect(rows(page)).toHaveCount(0)
     await press(page, 'Undo')
+    await expect(third).toHaveAccessibleName(before)
+    for (const n of [4, 5]) {
+      await press(page, n === 4 ? 'Redo' : 'Undo')
+      await expect(third).toHaveAccessibleName(n === 4 ? /^Shot 3: / : before)
+    }
+
+    await page.waitForTimeout(600)
+    await tap(page, await within(target(page), { x: 0.2, y: 0.2 }))
+    await expect(rows(page)).toHaveCount(6)
+    await press(page, 'Undo')
+    await expect(rows(page)).toHaveCount(5)
+    await press(page, 'Done')
+    await expect(page.getByRole('button', { name: 'Change holes', exact: true })).toBeFocused()
+    await tap(page, await within(target(page), { x: 0.2, y: 0.2 }))
     await expect(rows(page)).toHaveCount(5)
   })
 
-test('a drag hides no part of the shot under a focus ring, and a key shows which shot is selected', async ({
-  page,
-}) => {
+test('the point of aim is set on a saved target, and the sheet of a shot opens from its hole', async ({ page }) => {
   await openTarget(page)
-  await chooseTool(page, 'Move')
-  const shot = page.locator('[data-shot="1"]')
-  const outline = () => shot.evaluate((e) => getComputedStyle(e).outlineStyle)
-  const ring = page.locator('[data-key-focus]')
-  // the second drag begins with the focus on the shot
-  for (const by of [30, -30]) {
-    const from = await middle(shot)
-    await drag(page, from, { x: from.x + by, y: from.y + by }, async () => {
-      expect(await outline()).toBe('none')
-      await expect(ring).toHaveCount(0)
-    })
-    await expect(shot).toBeFocused()
-    expect(await outline()).toBe('none')
-    await expect(ring).toHaveCount(0)
-  }
-  await page.keyboard.press('ArrowRight')
-  await expect(page.locator('[data-shot="2"] [data-key-focus]')).toBeVisible()
-  const from = await middle(shot)
-  await drag(page, from, { x: from.x + 30, y: from.y + 30 }, () => expect(ring).toHaveCount(0))
-  await expect(shot).toBeFocused()
-  await expect(ring).toHaveCount(0)
-})
-
-test('the target moves a shot by drag and adds one by tap', async ({ page }, info) => {
-  await openTarget(page)
-  await chooseTool(page, 'Move')
-  const third = page.getByRole('button', { name: /^Shot 3: / })
-  const before = await third.getAttribute('aria-label')
-  // clear of the bar at the bottom, also where the drag ends
-  await target(page).evaluate((e) => {
-    e.scrollIntoView({ block: 'center' })
-  })
-  const from = await middle(third)
-  const to = { x: from.x - 60, y: from.y - 80 }
-  const top = await page.evaluate(() => scrollY)
-  await drag(page, from, to)
-  await expect(third).not.toHaveAttribute('aria-label', before ?? '')
-  await expect(third).toBeFocused()
-  await page.screenshot({ path: info.outputPath('move.png') })
-  const now = await middle(third)
-  expect(Math.hypot(now.x - to.x, now.y - to.y)).toBeLessThan(2)
-  expect(await page.evaluate(() => scrollY)).toBe(top)
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await press(page, 'Set aim point')
+  const aim = target(page).getByRole('button', { name: /^Point of aim: / })
+  const before = await aim.getAttribute('aria-label')
+  await tap(page, await within(target(page), { x: 0.3, y: 0.3 }))
+  await expect(aim).not.toHaveAccessibleName(before ?? '')
+  await expect(page.getByRole('button', { name: 'Set aim point' })).toHaveAttribute('aria-pressed', 'false')
   await expect(rows(page)).toHaveCount(5)
   await press(page, 'Undo')
-  await expect(third).toHaveAttribute('aria-label', before ?? '')
-
-  await chooseTool(page, 'Add')
-  // Chromium drops a tap that comes sooner after a quick drag, as if it stopped a scroll
-  await page.waitForTimeout(600)
-  await tap(page, await within(target(page), { x: 0.2, y: 0.2 }))
-  await expect(rows(page)).toHaveCount(6)
-  await press(page, 'Undo')
-  await expect(rows(page)).toHaveCount(5)
-})
-
-test('a shot deleted in its sheet comes back with Undo and goes again with Redo', async ({ page }) => {
-  await openTarget(page)
-  await chooseTool(page, 'Move')
+  await expect(aim).toHaveAccessibleName(before ?? '')
+  await page.waitForTimeout(400)
   await tap(page, await middle(page.getByRole('button', { name: /^Shot 3: / })))
+  await page.getByRole('group', { name: 'Change holes' }).getByRole('button', { name: 'Edit shot 3' }).click()
   await page.getByRole('dialog', { name: 'Shot 3' }).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(rows(page)).toHaveCount(4)
   await press(page, 'Undo')
@@ -251,48 +207,24 @@ test('marks of a photo are selected, dragged, deleted and added without a mode, 
   }
 })
 
-test('keys switch the mode on the target, delete the selected shot and undo; the tooltips name them', async ({
-  page,
-}) => {
+test('keys delete a hole of a saved target, undo it, let go of it and end the change', async ({ page }) => {
   test.skip(isPhone(page), 'a phone has no keyboard')
   await openTarget(page)
-  await tool(page, 'Delete').hover()
-  await expect(page.getByRole('tooltip')).toHaveText('Delete (D on the target)')
-  await tool(page, 'Set aim').hover()
-  await expect(page.getByRole('tooltip')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Undo', exact: true }).hover()
-  await expect(page.getByRole('tooltip')).toHaveText('Undo (Ctrl+Z)')
-  const on = page.locator('.mode-switch [aria-pressed="true"]')
-  const whole = page.getByRole('button', { name: 'Whole target' })
-  // elsewhere a letter may be a spoken word
-  await whole.focus()
-  await page.keyboard.press('d')
   await page.getByRole('button', { name: /^Shot 1: / }).focus()
-  await expect(on).toHaveAccessibleName('Add')
-  await page.keyboard.press('d')
-  await expect(tool(page, 'Delete')).toHaveAttribute('aria-pressed', 'true')
-  await whole.focus()
-  await page.keyboard.press('Escape')
-  await expect(on).toHaveCount(0)
-  await page.getByRole('button', { name: /^Shot 1: / }).focus()
-  await page.keyboard.press('m')
-  const third = page.getByRole('button', { name: /^Shot 3: / })
-  const from = await middle(third)
-  await drag(page, from, { x: from.x + 40, y: from.y + 40 })
+  await page.keyboard.press('Enter')
+  await expect(picked(page)).toHaveCount(1)
   await page.keyboard.press('Delete')
   await expect(rows(page)).toHaveCount(4)
   await page.keyboard.press('ControlOrMeta+z')
   await expect(rows(page)).toHaveCount(5)
   await page.keyboard.press('ControlOrMeta+Shift+z')
   await expect(rows(page)).toHaveCount(4)
-  await page.keyboard.press('a')
-  await expect(tool(page, 'Add')).toHaveAttribute('aria-pressed', 'true')
-  // typed text is no shortcut
-  const sheet = await openShotForm(page)
-  await page.keyboard.press('d')
-  await sheet.getByRole('textbox', { name: 'X (mm)' }).clear()
+  await page.getByRole('button', { name: /^Shot 2: / }).focus()
+  await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
-  await expect(tool(page, 'Add')).toHaveAttribute('aria-pressed', 'true')
+  await expect(picked(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Change holes', exact: true })).toBeFocused()
 })
 
 test('keys delete the selected mark of a photo, let go of it and undo', async ({ page }) => {

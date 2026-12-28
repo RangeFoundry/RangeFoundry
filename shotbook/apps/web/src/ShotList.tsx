@@ -2,11 +2,11 @@
 import { ActionIcon, Button, Group, Text } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import { LineIcon, ringTexts, Sheet, ShotForm, ShotTable, useText } from '@rangefoundry/range-ui'
-import { type Session, type Shot, shotFaceId, withMisses } from '@rangefoundry/session-model'
+import { type Session, type Shot, type Group as ShotGroup, shotFaceId, withMisses } from '@rangefoundry/session-model'
 import { canScore, scoreOf, sessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { useBlocker } from '@tanstack/react-router'
-import { type ReactElement, useRef, useState } from 'react'
+import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
 import { EntryList, type usePicked } from './EntryList.tsx'
 import { focusTitle } from './focus-title.ts'
@@ -121,6 +121,17 @@ interface ShotListProps
   session: Session
   /** The shot whose sheet is open; the target opens one too. */
   picking: ReturnType<typeof usePicked<Shot>>
+  /** The way to change the holes, where it stands here. */
+  change: ReactNode
+}
+
+/** The diameter of the holes of `group` that do not say their own, m; undefined where nobody knows. */
+export function useHole(group: ShotGroup): number | undefined {
+  const scoring = useScoring()
+  const scored = scoreOf(group, scoring)
+  const bullet = findById(scoring.cartridges ?? [], group.cartridgeId ?? '')?.bulletDiameter
+  // 0 where the middle of the hole counts
+  return (scored && !('issue' in scored) && scored.hole) || (bullet && bullet.value / 1000)
 }
 
 /** A row lights its shot up on the target. */
@@ -128,15 +139,19 @@ export function ShotList(props: ShotListProps): ReactElement {
   const { group, photo, scores, countsTenths, edit, picking, selected, onSelectShot } = props
   const t = useText()
   const { display } = useSettings()
-  const scoring = useScoring()
-  const { faces, cartridges = [] } = scoring
-  const scored = scoreOf(group, scoring)
+  const { faces } = useScoring()
   const misses = useMisses(props)
-  const bullet = findById(cartridges, group.cartridgeId ?? '')?.bulletDiameter
+  const hole = useHole(group)
   return (
     <EntryList
       title={t('shots.title')}
-      action={<AddShot onAdd={(shot) => edit((g) => ({ ...g, shots: [...g.shots, shot] }))} />}
+      action={
+        <Group gap={4}>
+          {/* it goes once pressed: a second click must not hit the button beside it */}
+          {props.change}
+          <AddShot onAdd={(shot) => edit((g) => ({ ...g, shots: [...g.shots, shot] }))} />
+        </Group>
+      }
       kind="shot"
       sayMore={(index) => {
         const score = scores?.[index]
@@ -154,8 +169,7 @@ export function ShotList(props: ShotListProps): ReactElement {
           scores={scores}
           countsTenths={countsTenths}
           photo={photo}
-          // 0 where the middle of the hole counts
-          hole={(scored && !('issue' in scored) && scored.hole) || (bullet && bullet.value / 1000)}
+          hole={hole}
           onEdit={(index) => picking.pick(index)}
           onFlyer={(index, flyer) =>
             edit((g) => ({ ...g, shots: g.shots.map((s, i) => (i === index ? withFlyer(s, flyer) : s)) }))

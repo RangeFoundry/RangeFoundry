@@ -23,7 +23,7 @@ export const numbers: Guide = {
       pictures: [{ name: 'cep' }],
     },
     {
-      text: 'To see a value on the target, tap it under {overlay.title}.',
+      text: 'To see a value on the target, tap it under {look.values}.',
       pictures: [{ name: 'onTarget' }],
     },
     {

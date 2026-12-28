@@ -1,8 +1,8 @@
 import { ActionIcon, Group, VisuallyHidden } from '@mantine/core'
 import { type HotkeyItem, useWindowEvent } from '@mantine/hooks'
-import type { ReactElement } from 'react'
-import { LineIcon } from './EditMode.tsx'
+import { type ReactElement, useState } from 'react'
 import { onKeys } from './keys.ts'
+import { LineIcon } from './LineIcon.tsx'
 import { NameTip } from './NameTip.tsx'
 import { useText } from './text.ts'
 
@@ -22,6 +22,9 @@ export interface History {
 /** Undo and Redo as two icons, each with what it takes back or brings again and its keys in the tooltip; a screen reader hears each step, by key too. */
 export function UndoButtons({ history: h }: { history: History }): ReactElement {
   const t = useText()
+  const [hasRedo, setHasRedo] = useState(h.canRedo)
+  // once there it stays: what a key or a finger is on does not go
+  if (h.canRedo && !hasRedo) setHasRedo(true)
   const buttons = [
     {
       name: t('undo'),
@@ -44,7 +47,7 @@ export function UndoButtons({ history: h }: { history: History }): ReactElement 
   ]
   return (
     <Group gap={4} wrap="nowrap">
-      {buttons.map(({ name, keys, aria, icon, on, what, run }) => (
+      {(hasRedo ? buttons : buttons.slice(0, 1)).map(({ name, keys, aria, icon, on, what, run }) => (
         <NameTip key={name} label={`${what === undefined ? name : t('undo.what', { way: name, what })} (${keys})`}>
           {/* not `disabled`, which drops the focus and with it the keys of the screen */}
           <ActionIcon

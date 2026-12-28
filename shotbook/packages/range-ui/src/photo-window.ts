@@ -102,23 +102,6 @@ export function crossed(items: readonly (PhotoPoint & { r: number })[], p: Photo
 /** A pointer that moves less, screen px, taps. */
 export const still = 6
 
-/** A box dragged from one corner to the other. */
-export interface DragBox {
-  from: PhotoPoint
-  to: PhotoPoint
-}
-
-/** The indexes of the items inside `box`, whichever way it was dragged. */
-export const inBox = (items: readonly PhotoPoint[], { from, to }: DragBox): number[] =>
-  items.flatMap((p, i) => {
-    const inside =
-      p.x >= Math.min(from.x, to.x) &&
-      p.x <= Math.max(from.x, to.x) &&
-      p.y >= Math.min(from.y, to.y) &&
-      p.y <= Math.max(from.y, to.y)
-    return inside ? [i] : []
-  })
-
 /** The photo with room beside it, so that it has the shape of the area it is shown in; `left` and `top`: where the photo lies. */
 export interface PhotoFrame extends PhotoSize {
   left: number

@@ -231,7 +231,7 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
   await page.keyboard.press('Shift')
 
   await page.goto('./#/sessions/photo/groups/long')
-  await expect(page.getByRole('radiogroup', { name: 'Behind the shots' })).toBeAttached()
+  await expect(page.getByRole('group', { name: 'Behind the shots' })).toBeAttached()
   expect(await pagesOf(page)).toBe(1)
   await expect(page.locator('.print-sheet img')).toHaveCount(1)
   await toPaper(page)

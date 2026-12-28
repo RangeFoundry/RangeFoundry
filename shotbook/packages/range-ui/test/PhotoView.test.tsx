@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 import { type ReactElement, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type PhotoMark, PhotoView, type PhotoViewProps } from '../src/index.ts'
-import { around, framed, inBox, nearest, panned, showing, wholePhoto, zoomed } from '../src/photo-window.ts'
+import { around, framed, nearest, panned, showing, wholePhoto, zoomed } from '../src/photo-window.ts'
 import { render } from './render.tsx'
 
 const size = { width: 400, height: 200 }
@@ -697,17 +697,6 @@ describe('the part of the photo in view', () => {
     // 80 px high needs 160 px of width
     expect(around(square(160), bare)).toEqual({ x: 112, y: 56, w: 176 })
     expect(around(square(0), bare)).toEqual({ x: 0, y: 56, w: 176 })
-  })
-
-  it('takes the items in a box, whichever way it was dragged, with those on its edge', () => {
-    const [from, to] = [
-      { x: 310, y: 90 },
-      { x: 100, y: 100 },
-    ]
-    expect(inBox(marks, { from, to })).toEqual([0, 1])
-    expect(inBox(marks, { from: to, to: from })).toEqual([0, 1])
-    expect(inBox(marks, { from, to: { x: 101, y: 100 } })).toEqual([1])
-    expect(inBox(marks, { from, to: from })).toEqual([])
   })
 
   it('takes the nearest item within reach', () => {

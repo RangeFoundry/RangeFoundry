@@ -22,6 +22,8 @@ export interface ValueButtonProps {
   /** The user confirms the suggestion. */
   onConfirm?: () => void
   disabled?: boolean
+  /** It opens more rows in the page, not a window. */
+  isFolded?: boolean
   /** Says at the right what a tap does, where the value alone does not. */
   action?: string | undefined
 }
@@ -76,6 +78,9 @@ const ActionWord = ({ children }: { children: string | undefined }): ReactElemen
     </Text>
   )
 
+/** The room of that word. */
+const roomFor = (action: string | undefined) => action && { pr: `calc(${action.length}ch + 1.25rem)` }
+
 /** A value to see at a glance, 44 px high; a tap opens its picker. */
 export function ValueButton(props: ValueButtonProps): ReactElement {
   const { label, value, suggestion, mark, id, onClick, onConfirm, partly = false, disabled = false } = props
@@ -100,7 +105,7 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
         id={id}
         onClick={onClick}
         disabled={disabled}
-        aria-haspopup="dialog"
+        {...(props.isFolded ? { 'aria-expanded': false } : { 'aria-haspopup': 'dialog' })}
         flex={1}
         // words for a screen reader stay in it
         pos="relative"
@@ -109,8 +114,7 @@ export function ValueButton(props: ValueButtonProps): ReactElement {
         px="xs"
         py={2}
         bdrs="md"
-        // the room of the word at the right
-        {...(props.action && { pr: `calc(${props.action.length}ch + 1.25rem)` })}
+        {...roomFor(props.action)}
       >
         <Text component="span" display="block" size="xs" lh={1.3} c="dimmed">
           {label}
