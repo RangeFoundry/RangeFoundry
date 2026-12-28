@@ -1,6 +1,7 @@
 import { ActionIcon, Box, Button, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
+import { loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
 import { CompareGrid, colon, forCompared, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
 import {
   type CompareItem,
@@ -188,8 +189,11 @@ const noPicks: string[] = []
 /** The kind and the picks, kept in the address, so Back and a reload have them; a change replaces it: Back leaves the screen instead of undoing ticks one by one. */
 function usePicks() {
   const { file } = useBook()
-  const { disciplines } = useScoring()
-  const failed = useCatalogueFailed()
+  const { disciplines, faces } = useScoring()
+  const noDisciplines = useCatalogueFailed(loadDisciplines)
+  const noFaces = useCatalogueFailed(loadTargetFaces)
+  // not while they load: they may take a pair away
+  const settled = (disciplines || noDisciplines) && (faces || noFaces)
   const { kind = 'groups' as const, pick = noPicks } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const items = useMemo(() => itemsOf(file, kind), [file, kind])
@@ -212,8 +216,7 @@ function usePicks() {
     chosen,
     /** There is nothing to pick, nor to take out. */
     isEmpty: chosen.length === 0 && !file.sessions.some(isComparable),
-    // not before the disciplines, which may take one away
-    pairs: useMemo(() => (disciplines || failed ? pairsOf(items, disciplines) : []), [items, disciplines, failed]),
+    pairs: useMemo(() => (settled ? pairsOf(items, disciplines, faces) : []), [items, disciplines, faces, settled]),
     onPick,
     /** Some pick is not in the file. */
     gone: found < pick.length,

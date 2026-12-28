@@ -1,7 +1,7 @@
 /** Pairs worth a comparison, to offer before anything is picked. */
-import { type Discipline, disciplinesOn } from '@rangefoundry/range-catalog'
+import { type Discipline, disciplinesOn, type TargetFace } from '@rangefoundry/range-catalog'
 import type { Group } from '@rangefoundry/session-model'
-import { sameDistance } from '@rangefoundry/session-stats'
+import { sameDistance, stageDistances } from '@rangefoundry/session-stats'
 import type { CompareItem } from './items.ts'
 
 /** Why two items make a pair, the most useful first. */
@@ -30,19 +30,26 @@ const onlyOf = <T>(all: readonly T[]): T | undefined => (new Set(all).size === 1
 type FirearmOf = (group: Group) => Discipline['firearm']
 
 /** What a group was shot with: as its discipline says, or those of the other groups of `items` with its weapon. Only without a discipline as its face says, where at its distance all the disciplines on it name the same. */
-function firearms(items: readonly CompareItem[], disciplines: readonly Discipline[]): FirearmOf {
+function firearms(
+  items: readonly CompareItem[],
+  disciplines: readonly Discipline[],
+  faces: readonly TargetFace[],
+): FirearmOf {
   const byId = new Map(disciplines.map((d) => [d.id, d.firearm]))
   const named = ({ disciplineId }: Group) => (disciplineId === undefined ? undefined : byId.get(disciplineId))
-  const byWeapon = Map.groupBy(
+  const groups = Map.groupBy(
     items.flatMap((i) => i.groups),
     (g) => g.weaponId,
   )
+  const byWeapon = new Map([...groups].map(([id, its]) => [id, onlyOf(its.flatMap((g) => named(g) ?? []))]))
   return (group) => {
     const { weaponId, disciplineId, faceId, distance } = group
-    const ofWeapon = weaponId === undefined ? [] : (byWeapon.get(weaponId) ?? [])
-    const known = named(group) ?? onlyOf(ofWeapon.flatMap((g) => named(g) ?? []))
+    const known = named(group) ?? (weaponId === undefined ? undefined : byWeapon.get(weaponId))
     if (known || disciplineId !== undefined || faceId === undefined || distance === undefined) return known
-    const here = disciplinesOn(faceId, disciplines).filter((d) => sameDistance(d.distance.value / 1000, distance))
+    const face = faces.filter((f) => f.id === faceId)
+    const here = disciplinesOn(faceId, disciplines).filter((d) =>
+      stageDistances(d, face, faceId).some((m) => sameDistance(m, distance)),
+    )
     return onlyOf(here.map((d) => d.firearm))
   }
 }
@@ -87,9 +94,13 @@ const fits: Readonly<Record<Pair['reason'], (a: Setup, b: Setup) => boolean>> = 
   otherDistance: (a, b) => isSameCartridge(a, b) && !sameDistance(a.distance, b.distance),
 }
 
-/** For each reason the newest of `items` that has a partner, with the newest one before it; `items` as `itemsOf` gives them. None of a rifle and a pistol, as far as `disciplines` tell. */
-export function pairsOf(items: readonly CompareItem[], disciplines: readonly Discipline[] = []): Pair[] {
-  const firearmOf = firearms(items, disciplines)
+/** For each reason the newest of `items` that has a partner, with the newest one before it; `items` as `itemsOf` gives them. None of a rifle and a pistol, as far as `disciplines` and the distances of `faces` tell. */
+export function pairsOf(
+  items: readonly CompareItem[],
+  disciplines: readonly Discipline[] = [],
+  faces: readonly TargetFace[] = [],
+): Pair[] {
+  const firearmOf = firearms(items, disciplines, faces)
   // of one session the last group is the newest: it is added at the end
   const newestFirst = [
     ...Map.groupBy(

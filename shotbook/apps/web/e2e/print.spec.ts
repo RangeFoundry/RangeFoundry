@@ -296,6 +296,12 @@ test('a weapon and a face have a page with a foot, which waits only for what it 
   await page.route('**/assets/cartridges-*.js', (route) => route.abort())
   const path = info.outputPath('weapon.shotbook.json')
   const air = 'issf-10m-air-rifle'
+  const combined = {
+    weaponId: 'v',
+    cartridgeId: '9-mm-luger',
+    faceId: 'bds-z9-25m-kurzwaffe',
+    disciplineId: 'bds-1101',
+  }
   const group = { id: 'g', name: '', aim: { x: 0, y: 0 }, shots: shotsOf(5), weaponId: 'w', distance: 10 }
   const file = {
     format: 'shotbook',
@@ -306,6 +312,7 @@ test('a weapon and a face have a page with a foot, which waits only for what it 
     ],
     sessions: [
       { id: 's', date: '2026-11-14', place: 'Club range', groups: [{ ...group, faceId: air, disciplineId: air }] },
+      { id: 'k', date: '2026-11-15', groups: [{ ...group, ...combined }] },
     ],
   }
   writeFileSync(path, JSON.stringify(file))
@@ -330,6 +337,12 @@ test('a weapon and a face have a page with a foot, which waits only for what it 
   // of the many disciplines the one that was shot
   await expect(sheet.getByRole('row', { name: /^ISSF/ })).toHaveText(/10m Air Rifle$/)
   await expect(sheet.getByText(/still loading|could not be loaded/)).toHaveCount(0)
+  await page.emulateMedia({ media: null })
+  await page.keyboard.press('Shift')
+
+  // without the hole of its cartridge nothing tells that a stage counts for a second discipline
+  await print('faces/bds-z9-25m-kurzwaffe')
+  expect(await onPaper(sheet.getByText('The catalogue could not be loaded.'))).toHaveLength(1)
   await page.emulateMedia({ media: null })
   await page.keyboard.press('Shift')
 

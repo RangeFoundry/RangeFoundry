@@ -1,4 +1,4 @@
-import { loadDisciplines } from '@rangefoundry/range-catalog'
+import { loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
@@ -72,10 +72,12 @@ describe('the pairs to offer', () => {
 
 describe('the pairs of a rifle and a pistol', () => {
   it('are not offered, as far as that is known', async () => {
-    const disciplines = await loadDisciplines()
+    const [disciplines, faces] = await Promise.all([loadDisciplines(), loadTargetFaces()])
     const reasons = (a: Partial<Group>, b: Partial<Group>) => {
       const sessions = [session('s', '2026-01-01', group('a', a)), session('t', '2026-02-01', group('a', b))]
-      return pairsOf(itemsOf({ format: 'shotbook', version: 7, sessions }, 'groups'), disciplines).map((p) => p.reason)
+      return pairsOf(itemsOf({ format: 'shotbook', version: 7, sessions }, 'groups'), disciplines, faces).map(
+        (p) => p.reason,
+      )
     }
     const pistol: Partial<Group> = {
       faceId: 'issf-25m-rapid-fire-pistol',
@@ -88,6 +90,9 @@ describe('the pairs of a rifle and a pistol', () => {
     expect(reasons(pistol, { faceId: 'no such face', distance: si(50) })).toEqual(['otherDistance'])
     // here some disciplines name no kind
     expect(reasons(pistol, { faceId: 'issf-50m-rifle', distance: si(50) })).toEqual(['otherDistance'])
+    // nor does one that has this distance as a later stage
+    const later: Partial<Group> = { faceId: 'bdmp-pp1', distance: si(15) }
+    expect(reasons({ disciplineId: 'issf-50m-rifle-prone', distance: si(50) }, later)).toEqual(['otherDistance'])
     // its weapon, on a target that does not tell, is the rifle of another group
     const ownFace = group('own', { faceId: 'no such face', distance: si(50), weaponId: 'w' })
     const known = session(
@@ -100,7 +105,7 @@ describe('the pairs of a rifle and a pistol', () => {
       { format: 'shotbook', version: 7, sessions: [known, session('p', '2026-02-01', group('p', pistol))] },
       'groups',
     )
-    expect(pairsOf(items, disciplines).map((p) => p.reason)).toEqual(['oneSession'])
+    expect(pairsOf(items, disciplines, faces).map((p) => p.reason)).toEqual(['oneSession'])
     // a known pistol stays one on the target of a rifle
     const other = { ...pistol, cartridgeId: 'other', weaponId: 'w' }
     const sessions = [
@@ -109,7 +114,7 @@ describe('the pairs of a rifle and a pistol', () => {
       session('r', '2026-03-01', group('r', { ...rifle, weaponId: 'w' })),
     ]
     const onRifles = itemsOf({ format: 'shotbook', version: 7, sessions }, 'groups')
-    expect(pairsOf(onRifles, disciplines).map((p) => p.reason)).toEqual(['otherDistance'])
+    expect(pairsOf(onRifles, disciplines, faces).map((p) => p.reason)).toEqual(['otherDistance'])
     // one weapon is of one kind, whatever the target is for
     expect(reasons({ ...pistol, weaponId: 'w' }, { ...rifle, weaponId: 'w' })).toEqual(['otherDistance'])
   })

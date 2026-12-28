@@ -37,7 +37,7 @@ import {
   TargetView,
   useText,
 } from '@rangefoundry/range-ui'
-import { newestFirst, type OwnWeapon, shownName } from '@rangefoundry/session-model'
+import { type Group, newestFirst, type OwnWeapon, shownName } from '@rangefoundry/session-model'
 import { resultsByDiscipline } from '@rangefoundry/session-stats'
 import type { ReactElement, ReactNode } from 'react'
 import { useBook } from './book.tsx'
@@ -436,16 +436,28 @@ function Printable(props: { title: string; page: ReactElement | undefined; whole
   )
 }
 
+/** Whether a stage that `groups` shot on `face` may count for a second discipline, which only their score tells, and that needs the hole of their cartridge. */
+const needsHole = (face: TargetFace, groups: readonly Group[], disciplines: readonly Discipline[]) =>
+  groups.some(
+    (g) =>
+      g.cartridgeId !== undefined &&
+      disciplines.some(
+        (d) => d.id === g.disciplineId && d.targets.some((x) => x.faceId === face.id && x.alsoScoredAs !== undefined),
+      ),
+  )
+
 function OfCatalogue({ of }: { of: CatalogueRecord }): ReactElement {
+  const { sessions } = useBook().file
   const catalogue = useCatalogue()
   // 66 kB, gzip, that the other pages have no use for
   const needs = 'cartridge' in of || 'discipline' in of
-  // a face does not wait for them, but they give the results that tell what was shot on it
   const cartridges = useCartridges(needs || 'face' in of)
   const rules = useCartridgeRules(needs)
   const isThere = !needs || (cartridges && rules)
   const from = catalogue && isThere && { catalogue, cartridges: cartridges ?? [], rules: rules ?? [] }
-  return <Printable title={titleOf(of)} page={from ? <Page of={of} from={from} /> : undefined} />
+  const groups = sessions.flatMap((s) => s.groups)
+  const whole = !(from && 'face' in of && !cartridges && needsHole(of.face, groups, from.catalogue.disciplines))
+  return <Printable title={titleOf(of)} page={from ? <Page of={of} from={from} /> : undefined} whole={whole} />
 }
 
 export const PrintRecord = ({ of }: { of: PrintableRecord }): ReactElement =>
