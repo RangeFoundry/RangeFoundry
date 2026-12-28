@@ -27,6 +27,7 @@
 }
 
 .mantine-Checkbox-input,
+.mantine-Radio-radio:not(:checked),
 .mantine-CheckboxIndicator-indicator {
   border-color: var(--field-edge);
 }
@@ -113,6 +114,30 @@ a.words-wrap {
 .picker-groups .mantine-Chip-root {
   --chip-padding-md: 12px;
   --chip-checked-padding-md: 10px;
+}
+
+/* one line, whatever the language: it scrolls to the side, and the line under it stays */
+.library-tabs [role="tablist"] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  box-shadow: inset 0 -2px var(--tab-border-color);
+
+  &::before {
+    content: none;
+  }
+
+  /* inside, where the list does not cut it off */
+  & [role="tab"] {
+    flex: none;
+    outline-offset: -2px;
+  }
+}
+
+/* as high without a button: the tabs stay where they are from one to the next */
+:has(+ .library-tabs) > .mantine-Group-root {
+  min-height: var(--finger);
 }
 
 /* a tap anywhere on the row of a record opens it */

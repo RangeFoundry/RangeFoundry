@@ -696,8 +696,9 @@ export const de: Texts = {
   'library.case': 'Hülse',
   'library.overall': 'Gesamt',
   'library.federation': 'Verband',
-  'library.intro':
-    'Patronen, Scheiben, Disziplinen und Verbände. Eigene Scheiben, Waffen und Disziplinen kannst du anlegen.',
+  'library.yours': 'Deine',
+  'library.all': 'Alle {n}',
+  'library.add': 'Eigene anlegen',
   'library.federations': 'Verbände',
   'library.filters': 'Filter',
   'library.filtersSet': 'Filter ({n})',

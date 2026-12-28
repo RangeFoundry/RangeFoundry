@@ -61,7 +61,12 @@ test('a discipline of one device is opened, added once, taken back and pasted on
 
   // pasted as a messenger may give it
   await other.goto('./#/library?kind=disciplines')
-  await other.getByRole('link', { name: 'Add from a link' }).click()
+  const paste = other.getByRole('link', { name: 'Add from a link' })
+  if (await paste.isVisible()) await paste.click()
+  else {
+    await other.getByRole('button', { name: 'Actions: Library' }).click()
+    await other.getByRole('dialog').getByRole('button', { name: 'Add from a link' }).click()
+  }
   const field = other.getByRole('textbox', { name: 'Link' })
   await field.fill(`${url.slice(0, -8)}`)
   await other.getByRole('button', { name: 'Show', exact: true }).click()

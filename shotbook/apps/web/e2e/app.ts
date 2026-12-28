@@ -20,8 +20,8 @@ export async function doubleTap(button: Locator): Promise<void> {
   if (!box) throw new Error('nothing to tap')
   const at = [box.x + box.width / 2, box.y + box.height / 2] as const
   if ((page.viewportSize()?.width ?? 0) >= 600) return page.mouse.dblclick(...at, { delay: 50 })
-  await page.touchscreen.tap(...at)
-  await page.waitForTimeout(200)
+  // counted from the start of the first: a slow computer takes long to handle it, and the second would come too late for a double tap
+  await Promise.all([page.touchscreen.tap(...at), page.waitForTimeout(200)])
   await page.touchscreen.tap(...at)
 }
 

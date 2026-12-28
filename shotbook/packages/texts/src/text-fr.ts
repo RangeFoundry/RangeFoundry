@@ -690,8 +690,9 @@ export const fr: Texts = {
   'library.case': 'Étui',
   'library.overall': 'Totale',
   'library.federation': 'Fédération',
-  'library.intro':
-    'Cartouches, cibles, disciplines et fédérations. Vous pouvez ajouter vos propres cibles, armes et disciplines.',
+  'library.yours': 'Les vôtres',
+  'library.all': 'Toutes : {n}',
+  'library.add': 'Ajouter la vôtre',
   'library.federations': 'Fédérations',
   'library.filters': 'Filtres',
   'library.filtersSet': 'Filtres ({n})',

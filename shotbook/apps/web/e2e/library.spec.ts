@@ -1,5 +1,7 @@
+import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { doubleTap, goTo, openDetails, start, startAtSession } from './app.ts'
+import { loadDisciplines } from '@rangefoundry/range-catalog'
+import { doubleTap, goTo, openDetails, openFile, start, startAtSession } from './app.ts'
 
 /** The filters: beside the list on the desktop, in a sheet on the phone. */
 async function openFilters(page: Page) {
@@ -13,7 +15,7 @@ test('from a filtered list to a discipline, its face and back, with the filters 
   await start(page)
   await goTo(page, 'Library')
   await page.getByRole('tab', { name: 'Disciplines' }).click()
-  await expect(page.getByText('1 to 50 of 1886')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
 
   const filters = await openFilters(page)
   await filters.locator('summary', { hasText: 'Federation' }).click()
@@ -57,7 +59,7 @@ test('the plain list of disciplines loads no cartridges, one opened from a cartr
   page.on('request', (r) => asked.push(r.url()))
   const cartridgeFiles = () => asked.filter((url) => /\/assets\/cartridge(s|-rules)-[^/]*\.js$/.test(url))
   await page.goto('./#/library?kind=disciplines')
-  await expect(page.getByText('1 to 50 of 1886')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
   expect(cartridgeFiles()).toEqual([])
   await page.goto('./#/library?kind=disciplines&cartridge=9-mm-luger')
   await expect(page.getByText('1 to 50 of 305')).toBeVisible()
@@ -66,7 +68,7 @@ test('the plain list of disciplines loads no cartridges, one opened from a cartr
 
 test('the last item of an unfiltered list can be reached', async ({ page }) => {
   await page.goto('./#/library?kind=disciplines')
-  await expect(page.getByText('1 to 50 of 1886')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
   const pages = page.getByRole('navigation', { name: 'Pages' })
   await pages.getByRole('button', { name: 'Next page' }).click()
   await expect(page.getByText('51 to 100 of 1886')).toBeVisible()
@@ -78,8 +80,38 @@ test('the last item of an unfiltered list can be reached', async ({ page }) => {
   await expect(page.getByText('51 to 100 of 1886')).toBeVisible()
 })
 
+test('every federation shot by is among those of the user, and one without a shot is not', async ({ page }, info) => {
+  const byFederation = Map.groupBy(await loadDisciplines(), (d) => d.federation)
+  const [unshot, ...shot] = ['cism', 'issf', 'dsb', 'bds', 'bdmp', 'assra', 'ntparc']
+  const group = (federation = '', shots = [{ x: 0, y: 0 }]) => ({
+    id: federation,
+    name: federation,
+    aim: { x: 0, y: 0 },
+    disciplineId: byFederation.get(federation)?.[0]?.id,
+    shots,
+  })
+  const groups = [group(unshot, []), ...shot.map((f) => group(f))]
+  const path = info.outputPath('federations.shotbook.json')
+  const sessions = [{ id: 's', date: '2026-11-14', groups }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 4, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
+  await page.goto('./#/library?kind=federations')
+  const yours = page.getByRole('list', { name: 'Yours' })
+  await expect(yours.getByRole('listitem')).toHaveCount(shot.length)
+  await expect(yours).not.toContainText('CISM')
+})
+
 test('a federation has its site, its rules and the lists of what it has', async ({ page }) => {
   await page.goto('./#/library?kind=federations')
+  // the chosen tab is in view, whatever way led to it
+  const federations = page.getByRole('tab', { name: 'Federations', selected: true })
+  await expect(federations).toBeInViewport({ ratio: 1 })
+  await goTo(page, 'Library')
+  await expect(page.getByRole('tab', { name: 'Cartridges', selected: true })).toBeInViewport({ ratio: 1 })
+  await page.goBack()
+  await expect(federations).toBeInViewport({ ratio: 1 })
   await page.getByRole('textbox', { name: 'Search federations' }).fill('issf')
   await page.getByRole('list', { name: 'Found federations' }).getByRole('link').first().click()
   const links = page.getByRole('link', { name: /opens in a new tab/ })
@@ -121,7 +153,7 @@ test('a search that finds nothing is cleared with its filters by one button', as
   await expect(page.getByRole('button', { name: 'Print' })).toHaveCount(0)
   // the second tap opens none of the records that come up under it
   await doubleTap(page.getByRole('button', { name: 'Clear search and filters' }))
-  await expect(page.getByText('1 to 50 of 1886')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Search disciplines' })).toHaveValue('')
 })
 

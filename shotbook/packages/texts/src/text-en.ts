@@ -539,8 +539,9 @@ export const en = {
   'library.case': 'Case',
   'library.overall': 'Overall',
   'library.federation': 'Federation',
-  'library.intro':
-    'Cartridges, target faces, disciplines and federations. You can add targets, weapons and disciplines of your own.',
+  'library.yours': 'Yours',
+  'library.all': 'All {n}',
+  'library.add': 'Add your own',
   'library.federations': 'Federations',
   'library.filters': 'Filters',
   'library.filtersSet': 'Filters ({n})',

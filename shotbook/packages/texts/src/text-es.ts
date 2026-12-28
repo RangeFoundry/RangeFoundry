@@ -684,8 +684,9 @@ export const es: Texts = {
   'library.case': 'Vaina',
   'library.overall': 'Total',
   'library.federation': 'Federación',
-  'library.intro':
-    'Cartuchos, blancos, disciplinas y federaciones. Puedes añadir blancos, armas y disciplinas propios.',
+  'library.yours': 'Tu lista',
+  'library.all': 'En total: {n}',
+  'library.add': 'Añadir',
   'library.federations': 'Federaciones',
   'library.filters': 'Filtros',
   'library.filtersSet': 'Filtros ({n})',
