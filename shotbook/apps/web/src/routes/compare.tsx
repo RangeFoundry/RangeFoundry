@@ -27,9 +27,17 @@ import {
 import { compareSearch } from '@rangefoundry/session-compare/address'
 import { shownName } from '@rangefoundry/session-model'
 import { type PastResult, resultsByDiscipline } from '@rangefoundry/session-stats'
-import type { Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react'
+import {
+  type MouseEvent,
+  type MouseEventHandler,
+  type ReactElement,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useBook } from '../book.tsx'
 import { isComparable, itemDay, itemText, joined, missing, PickSheet, useItemSetup } from '../ComparePicker.tsx'
 import { useCatalogueFailed } from '../catalog.ts'
@@ -38,6 +46,9 @@ import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { ButtonLink, PageHead, wrapping } from '../ui.tsx'
+
+// how the results call a session that is not complete
+addEnglish(enProgress)
 
 export const Route = createFileRoute('/compare')({ component: Compare, validateSearch: compareSearch })
 
@@ -52,7 +63,7 @@ function Picks({
   onRemove,
 }: {
   chosen: readonly CompareItem[]
-  /** What a pick on its own scored. */
+  /** What a pick on its own scored, and whether that is not of a whole programme. */
   score?: string | undefined
   onRemove: (id: string) => void
 }): ReactElement {
@@ -73,7 +84,7 @@ function Picks({
         const label = isCompared ? `${letters[i]}${colon(t)}${name}` : name
         const { differs, same } = setupOf(item, chosen)
         // what is the same for all stands once under the values
-        const alone = score ? joined(shortWhere(item, t), score.replaceAll(' ', '\u00a0')) : joined(same, where)
+        const alone = score ? joined(shortWhere(item, t), score) : joined(same, where)
         const more = isCompared ? joined(differs, where) : alone
         return (
           <Paper key={item.id} component="li" withBorder radius="md" pl="sm" className="compare-pick">
@@ -166,10 +177,12 @@ function useOffers(one: CompareItem | undefined, items: readonly CompareItem[], 
       ]
     : []
   const [only, ...others] = own
+  const sum = only && others.length === 0 ? outOf(only, display, t)?.replaceAll(' ', '\u00a0') : undefined
+  const state = only?.state === 'complete' ? undefined : only?.state
   return {
     title: hasEarlier ? t('compare.earlier') : t('compare.pairs'),
     offers: ofDiscipline.length > 0 ? ofDiscipline : same,
-    score: only && others.length === 0 ? outOf(only, display, t) : undefined,
+    score: sum && joined(sum, state && t(`results.${state}`)),
   }
 }
 
@@ -370,7 +383,7 @@ function Next(props: {
   offers: readonly Offer[]
   missing: string
   choose: string
-  onChoose: () => void
+  onChoose: MouseEventHandler<HTMLButtonElement>
   onPick: (id: string) => void
 }): ReactElement {
   const { title, offers, onPick } = props
@@ -398,20 +411,36 @@ function Nothing(): ReactElement {
   )
 }
 
+/** The sheet gives the focus back to the button that opened it; `toMain` takes it where the picks took that button away. */
+function usePickSheet(toMain: () => void) {
+  const [opened, setOpened] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  return {
+    choose: (e: MouseEvent<HTMLButtonElement>) => {
+      opener.current = e.currentTarget
+      setOpened(true)
+    },
+    opened,
+    onClose: () => setOpened(false),
+    onExitTransitionEnd: () => {
+      if (!opener.current?.isConnected) toMain()
+    },
+  }
+}
+
 function Compare(): ReactElement {
   const t = useText()
   const { faces, cartridges } = useScoring()
   const { chosen, isSettled, isEmpty, pairs, onPick, gone, tooMany, list: picks } = usePicks()
-  const [isPicking, setPicking] = useState(false)
   const main = useRef<HTMLDivElement>(null)
   // room for the values beside the picture
   const wide = useMediaQuery('(min-width: 62em)', false, { getInitialValueInEffect: false })
   const isCompared = chosen.length >= 2
   const { title, offers, score } = useOffers(isCompared ? undefined : chosen[0], picks.items, isSettled)
-  if (isEmpty) return <Nothing />
   // what was pressed goes, so the focus moves to what takes its place
   const toMain = () => main.current?.focus()
-  const choose = () => setPicking(true)
+  const { choose, ...sheet } = usePickSheet(toMain)
+  if (isEmpty) return <Nothing />
   return (
     <>
       <PageHead
@@ -474,7 +503,7 @@ function Compare(): ReactElement {
           </>
         )}
       </Stack>
-      <PickSheet {...picks} {...{ faces, cartridges }} opened={isPicking} onClose={() => setPicking(false)} />
+      <PickSheet {...picks} {...sheet} {...{ faces, cartridges }} />
     </>
   )
 }

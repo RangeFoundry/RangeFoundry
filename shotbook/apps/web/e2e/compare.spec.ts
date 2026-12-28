@@ -509,8 +509,10 @@ test('a session is compared with an earlier one of its discipline in one tap, th
   await start(page)
   await openFile(page, path)
   await expect(page.getByRole('link', { name: /6 December 2026/ })).toBeVisible()
+  // a part of the programme says so, and is not offered
+  await page.goto('./#/compare?kind=sessions&pick=["part"]')
+  await expect(page.getByText(/of\s654\.0 · incomplete$/)).toBeVisible()
   await page.goto('./#/compare?kind=sessions&pick=["new"]')
-  // a part of the programme is not offered
   const offers = page.getByRole('region', { name: 'Compare with an earlier session' }).getByRole('button')
   await expect(offers).toHaveCount(1)
   await expect(offers).toContainText(/22 November 2026.*594\.0 of 654\.0/)
@@ -562,6 +564,14 @@ test('Back closes the sheet and keeps the picks', async ({ page }, info) => {
   await page.goBack()
   await expect(sheet).toBeHidden()
   await expect(removeA(page)).toBeVisible()
+  // the button that opened it is gone, so the focus is on what took its place: Tab goes on to the picks
+  await expect(page.locator('div:focus').getByRole('button', { name: /^Remove A/ })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(removeA(page)).toBeFocused()
+  // a button that stays has it back
+  await pickList(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Change selection' })).toBeFocused()
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
 })

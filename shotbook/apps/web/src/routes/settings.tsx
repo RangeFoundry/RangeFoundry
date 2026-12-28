@@ -138,7 +138,7 @@ function Units(): ReactElement {
               value={shownIn(q)}
               data={optionsOf(q)}
               onChange={(id) => {
-                if (id && id !== shownIn(q)) changeUnits((now) => withQuantity(now, q, id))
+                if (id && id !== shownIn(q)) changeUnits((now) => withQuantity(withOwnUnits(now), q, id))
               }}
             />
           ))}

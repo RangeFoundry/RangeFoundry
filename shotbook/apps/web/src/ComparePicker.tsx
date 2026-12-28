@@ -262,10 +262,14 @@ function PickList(props: PickerProps): ReactElement {
 }
 
 /** The sheet to pick 2 to 4 groups or sessions in; each tick counts at once, so closing it in any way keeps them. */
-export function PickSheet({ opened, ...props }: PickerProps & { opened: boolean }): ReactElement {
+export function PickSheet({
+  opened,
+  onExitTransitionEnd,
+  ...props
+}: PickerProps & { opened: boolean; onExitTransitionEnd: () => void }): ReactElement {
   const t = useText()
   return (
-    <Sheet title={t('compare.add')} opened={opened} onClose={props.onClose} size="85dvh">
+    <Sheet title={t('compare.add')} {...{ opened, onExitTransitionEnd }} onClose={props.onClose} size="85dvh">
       <PickList {...props} />
     </Sheet>
   )

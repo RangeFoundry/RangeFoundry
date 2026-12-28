@@ -453,7 +453,7 @@ describe('CompareGrid verdict by value', () => {
     show(wide, tight)
     expect(lines()).toEqual([
       'B is tighter, slower and more even than A.',
-      'CEP 0.10 mrad instead of 0.90 mrad: half of the shots lie in this circle.',
+      'CEP 0.10 mrad instead of 0.90 mrad: about half of the shots lie in this circle.',
       'Velocity mean 800 m/s instead of 850 m/s.',
       'Velocity SD 3.0 m/s instead of 12.0 m/s.',
     ])
@@ -461,7 +461,7 @@ describe('CompareGrid verdict by value', () => {
     show(tight, wide)
     expect(lines()).toEqual([
       'B is wider, faster and less even than A.',
-      'CEP 0.90 mrad instead of 0.10 mrad: half of the shots lie in this circle.',
+      'CEP 0.90 mrad instead of 0.10 mrad: about half of the shots lie in this circle.',
       'Velocity mean 850 m/s instead of 800 m/s.',
       'Velocity SD 12.0 m/s instead of 3.0 m/s.',
     ])
@@ -543,7 +543,7 @@ describe('CompareGrid stray shots', () => {
     render(<CompareGrid subjects={two} display={metric} strays={[{ ...hole, subject: 1, of: 1 }]} />)
     expect(lines()).toEqual([
       'B is wider than A.',
-      'CEP 0.90 mrad instead of 0.10 mrad: half of the shots lie in this circle.',
+      'CEP 0.90 mrad instead of 0.10 mrad: about half of the shots lie in this circle.',
       `CEP: shot 4 of Group 2 (B) ${hint}`,
     ])
     cleanup()

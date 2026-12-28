@@ -1780,9 +1780,10 @@ g:focus:not(:focus-visible) {
 /* what goes with the only pick, one below the other */
 .compare-offer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--mantine-spacing-sm);
+  gap: 0 var(--mantine-spacing-sm);
   width: 100%;
   min-height: 48px;
   padding-block: var(--mantine-spacing-xs);
@@ -1791,7 +1792,9 @@ g:focus:not(:focus-visible) {
   hyphens: auto;
 }
 
+/* with large text the score goes below the name, before it leaves that too little room */
 .compare-offer > :first-child {
+  flex: 1 1 8em;
   min-width: 0;
 }
 
