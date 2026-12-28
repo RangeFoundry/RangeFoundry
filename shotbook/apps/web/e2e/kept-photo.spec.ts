@@ -422,6 +422,9 @@ test('a group moves to another session with its photo; without room for the copy
     await readQuestion(page)
     await sheet.getByRole('button', { name: 'New session' }).click()
   }
+  // written by now: it is the copy that is refused
+  await expectKept(page, onePhoto)
+  await openGroup(page)
   await refuse(page, true)
   await move()
   await expect(sheet.getByRole('alert')).toHaveText(/^The photo could not be copied/)
