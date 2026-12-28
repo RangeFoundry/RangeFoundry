@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Below the photo, say which pictures show a hole.',
-      note: 'Shotbook is not sure about these marks, so they do not count yet. For one picture, tap {photo.isHole} or {photo.noneHoles 1}. With several, first tap each that shows no hole, then the button with the answer. Marks off the rings are seldom holes. No pictures? Then there is nothing to check.',
+      note: 'Shotbook is not sure about these marks, so they do not count yet. For one picture, tap {photo.isHole} or {photo.noneHoles 1}. With several, first tap each that shows no hole, then the button with the answer. Marks off the rings are crossed out already: tap one only if it is a hole. No pictures? Then there is nothing to check.',
       pictures: [{ name: 'unsure' }],
     },
     {

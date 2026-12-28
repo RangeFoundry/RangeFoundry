@@ -21,7 +21,7 @@ export const first: Guide = {
     },
     {
       text: 'Sous la photo, dites quelles images montrent un impact.',
-      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Pour une seule image, touchez {photo.isHole} ou {photo.noneHoles 1}. S’il y en a plusieurs, touchez d’abord chacune qui ne montre pas d’impact, puis le bouton avec la réponse. Les repères hors des zones sont rarement des impacts. Pas d’images ? Alors il n’y a rien à vérifier.',
+      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Pour une seule image, touchez {photo.isHole} ou {photo.noneHoles 1}. S’il y en a plusieurs, touchez d’abord chacune qui ne montre pas d’impact, puis le bouton avec la réponse. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
       pictures: [{ name: 'unsure' }],
     },
     {

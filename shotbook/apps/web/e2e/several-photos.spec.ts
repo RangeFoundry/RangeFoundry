@@ -390,9 +390,22 @@ test('a double tap on Save leaves the next photo to check, though it is searched
   const save = await page.locator('.photo-check-save').boundingBox()
   if (!save) throw new Error('Save is not drawn')
   const [x, y] = [save.x + save.width / 2, save.y + save.height / 2]
-  await Promise.all([page.touchscreen.tap(x, y), page.waitForTimeout(250)])
+  // 250 ms apart by the clock of the page, however long this machine takes to show the next photo
+  await page.evaluate(() => {
+    let first: number | undefined
+    const time = (e: MouseEvent) => {
+      if (first !== undefined) Object.defineProperty(e, 'timeStamp', { value: first + 250 })
+      first ??= e.timeStamp
+      const isSave = e.target instanceof Element && e.target.closest('.photo-check-save') !== null
+      document.body.dataset.taps = `${document.body.dataset.taps ?? ''}${isSave ? document.querySelector('h1')?.textContent?.match(/Photo \d/)?.[0] : 'beside'};`
+    }
+    addEventListener('click', time, true)
+  })
   await page.touchscreen.tap(x, y)
   await expect(at(page, 2, 3)).toBeVisible()
+  await expect(page.locator('.photo-check-save')).toBeEnabled()
+  await page.touchscreen.tap(x, y)
+  await expect(page.locator('body')).toHaveAttribute('data-taps', 'Photo 1;Photo 2;')
   // the third would have come by now
   await page.waitForTimeout(1500)
   await expect(at(page, 2, 3)).toBeVisible()

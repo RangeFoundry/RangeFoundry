@@ -30,7 +30,7 @@ export const photo: Guide = {
     },
     {
       text: 'Pod zdjęciem wskaż, na których obrazkach jest przestrzelina.',
-      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Przy jednym obrazku stuknij {photo.isHole} lub {photo.noneHoles 1}. Gdy jest ich kilka, stuknij najpierw każdy, na którym nie ma przestrzeliny, a potem przycisk z odpowiedzią. Znaki poza pierścieniami rzadko są przestrzelinami. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
+      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Przy jednym obrazku stuknij {photo.isHole} lub {photo.noneHoles 1}. Gdy jest ich kilka, stuknij najpierw każdy, na którym nie ma przestrzeliny, a potem przycisk z odpowiedzią. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
       pictures: [{ name: 'unsure' }],
     },
     {

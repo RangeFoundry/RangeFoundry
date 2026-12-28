@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Pod fotkou řekněte, na kterých obrázcích je zásah.',
-      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. U jednoho obrázku klepněte na {photo.isHole} nebo {photo.noneHoles 1}. Když je jich víc, klepněte nejdřív na každý, na kterém není zásah, a pak na tlačítko s odpovědí. Značky mimo kruhy jsou málokdy zásahy. Žádné obrázky? Pak není co kontrolovat.',
+      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. U jednoho obrázku klepněte na {photo.isHole} nebo {photo.noneHoles 1}. Když je jich víc, klepněte nejdřív na každý, na kterém není zásah, a pak na tlačítko s odpovědí. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
       pictures: [{ name: 'unsure' }],
     },
     {

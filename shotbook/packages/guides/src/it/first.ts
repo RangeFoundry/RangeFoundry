@@ -20,7 +20,7 @@ export const first: Guide = {
     },
     {
       text: 'Sotto la foto, indica quali immagini mostrano un foro.',
-      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Con una sola immagine, tocca {photo.isHole} o {photo.noneHoles 1}. Con più immagini, tocca prima ognuna che non mostra un foro, poi il pulsante con la risposta. I segni fuori dagli anelli sono raramente fori. Nessuna immagine? Allora non c’è niente da controllare.',
+      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Con una sola immagine, tocca {photo.isHole} o {photo.noneHoles 1}. Con più immagini, tocca prima ognuna che non mostra un foro, poi il pulsante con la risposta. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
       pictures: [{ name: 'unsure' }],
     },
     {
