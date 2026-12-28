@@ -123,7 +123,7 @@ function useValues({ ammunition, name, listed, likely, onTyped }: FormProps) {
   const [tried, setTried] = useState(false)
   const { kind } = draft
   const shown = [weight, ...(kind === 'pellet' ? [head] : []), ...(kind === 'load' ? [charge, length] : [])]
-  const { copy, question } = useCopying<Copied>(
+  const { copy, typed, question } = useCopying<Copied>(
     { ...draft, bulletWeight: heldIn<'mass'>(weight), headSize: heldIn<'length'>(head) },
     listed && !ammunition ? copiedOf(listed) : { kind: first.kind },
     (values) => {
@@ -142,6 +142,7 @@ function useValues({ ammunition, name, listed, likely, onTyped }: FormProps) {
     listedFor: draft.cartridgeId ?? likely,
     change: (next: Partial<Values>) => {
       setDraft((d) => ({ ...d, ...next }))
+      for (const key of ['name', 'kind', 'cartridgeId', 'bullet'] as const) if (key in next) typed(key)
       onTyped()
     },
     lengthKey,
@@ -153,6 +154,14 @@ function useValues({ ammunition, name, listed, likely, onTyped }: FormProps) {
     /** What is wrong is said from now on. */
     tryIt: () => setTried(true),
     ofAmount: { isTried: tried, onTyped },
+    /** For an amount that a list may say. */
+    ofListed: (key: 'bulletWeight' | 'headSize') => ({
+      isTried: tried,
+      onTyped: () => {
+        typed(key)
+        onTyped()
+      },
+    }),
     wrong: shown.find((a) => a.error),
     kept: () =>
       keptOf({
@@ -323,8 +332,10 @@ function AmmunitionForm(props: FormProps & { onSave: (ammunition: Omit<OwnAmmuni
         />
         {hasLotOpen && <TextField of={form} name="lot" />}
         {kind !== 'pellet' && <Bullet of={form} />}
-        <AmountField of={amounts.weight} label={t(weightLabel(kind))} {...ofAmount} />
-        {kind === 'pellet' && <AmountField of={amounts.head} label={t('ammunition.headSize')} {...ofAmount} />}
+        <AmountField of={amounts.weight} label={t(weightLabel(kind))} {...form.ofListed('bulletWeight')} />
+        {kind === 'pellet' && (
+          <AmountField of={amounts.head} label={t('ammunition.headSize')} {...form.ofListed('headSize')} />
+        )}
         {kind === 'load' && <LoadFields of={form} />}
         <More of={form} hasLot={!hasLotOpen} />
         <Text size="sm" c="dimmed">

@@ -216,7 +216,7 @@ test('factory ammunition of the list is copied, that of the cartridge first, and
   await question.getByRole('button', { name: 'Keep mine' }).click()
   await expect(weight).toHaveValue('124')
   await expect(name).toHaveValue('My club')
-  // pellets only for their kind
+  // for the kind pellets only those
   const lookFor = async (kind: string, query: string) => {
     await readQuestion(page)
     await form.getByRole('button', { name: 'Choose from the list' }).click()
@@ -225,8 +225,6 @@ test('factory ammunition of the list is copied, that of the cartridge first, and
     return offered
   }
   const kind = form.getByRole('combobox', { name: 'Kind' })
-  await expect((await lookFor('Factory ammunition', 'rws r10 match')).getByRole('status')).toHaveText('Nothing found')
-  await page.keyboard.press('Escape')
   await kind.selectOption('Air gun pellets')
   const pellets = await lookFor('Air gun pellets', 'geco hexagon')
   await expect(pellets.getByRole('status')).toHaveText('Nothing found')
@@ -247,6 +245,20 @@ test('factory ammunition of the list is copied, that of the cartridge first, and
       bulletWeight: expect.closeTo(124 * 6.479891e-5, 12),
     },
   ])
+})
+
+test('a new entry finds pellets before a kind is chosen, and takes the kind of the pick', async ({ page }) => {
+  await start(page)
+  await page.goto('./#/library?kind=ammunition')
+  await page.getByRole('button', { name: 'New ammunition' }).click()
+  const form = page.getByRole('dialog', { name: 'New ammunition' })
+  await readQuestion(page)
+  await form.getByRole('button', { name: 'Choose from the list' }).click()
+  await page.getByRole('searchbox').fill('rws r10 match')
+  await expect(page.getByRole('dialog').last().getByRole('listitem').first()).toContainText('RWS R10 Match')
+  await page.getByRole('searchbox').press('Enter')
+  await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveValue('pellet')
+  await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue('RWS R10 Match')
 })
 
 test('an own load suggests bullets and powders while typing, and takes any other name', async ({ page }) => {
@@ -273,6 +285,20 @@ test('an own load suggests bullets and powders while typing, and takes any other
   await bullet.pressSequentially(' II')
   await expect(bullet).toHaveValue('Sierra Tipped Boat Tail MatchKing (TMK) II')
   await expect(weight).toHaveValue('')
+  await weight.fill('168')
+  await bullet.fill('My own bullet')
+  await expect(weight).toHaveValue('168')
+  // also one the list says too, picked after it or before
+  await bullet.fill('matchking 168')
+  await suggested.click()
+  await bullet.pressSequentially(' II')
+  await expect(weight).toHaveValue('168')
+  await weight.fill('')
+  await bullet.fill('matchking 168')
+  await suggested.click()
+  await expect(weight).toHaveValue('168')
+  // the same text again would be no typing
+  await weight.fill('16')
   await weight.fill('168')
   await bullet.fill('My own bullet')
   await expect(weight).toHaveValue('168')

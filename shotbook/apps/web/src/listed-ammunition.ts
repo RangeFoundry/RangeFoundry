@@ -12,7 +12,7 @@ addEnglish(enWeapon)
 
 const useListed = askedRecordsHook(loadListedAmmunition)
 
-/** The list as a picker takes it, with what fits `cartridgeId`; it loads once the picker opens. For the `kind` pellet it has only pellets, for another one none. */
+/** The list as a picker takes it, with what fits `cartridgeId`; it loads once the picker opens. For the `kind` pellet it has only pellets. */
 export function useAmmunitionList(
   cartridgeId: string | undefined,
   kind?: OwnAmmunition['kind'],
@@ -28,7 +28,7 @@ export function useAmmunitionList(
   const t = useText()
   const { records, ask } = useListed()
   const listed = useMemo(
-    () => (kind ? records?.filter((a) => (a.kind === 'pellet') === (kind === 'pellet')) : records),
+    () => (kind === 'pellet' ? records?.filter((a) => a.kind === 'pellet') : records),
     [records, kind],
   )
   const isFailed = useCatalogueFailed(loadListedAmmunition)
