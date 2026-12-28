@@ -38,10 +38,11 @@ async function hasPhotoFiles(needed: readonly string[]): Promise<boolean> {
   return !(await Promise.all(needed.map((url) => cache.match(url)))).includes(undefined)
 }
 
-/** Whether a photo can be searched without a connection: the hole model, its engine and the app itself are on the device; the search does without the model for the centre. */
+/** Whether a photo can be searched without a connection: the app itself, the engine and one of the two models are on the device, as either searches alone. */
 export async function searchesOffline(): Promise<boolean> {
   if (!('caches' in window) || !('serviceWorker' in navigator)) return false
-  return (await navigator.serviceWorker.getRegistration())?.active != null && (await hasPhotoFiles([modelUrl, wasmUrl]))
+  if (!(await navigator.serviceWorker.getRegistration())?.active) return false
+  return (await hasPhotoFiles([modelUrl, wasmUrl])) || hasPhotoFiles([centreUrl, wasmUrl])
 }
 
 /** Resolves when the browser has nothing else to do; Safari does not tell, and gets 2 s. */
