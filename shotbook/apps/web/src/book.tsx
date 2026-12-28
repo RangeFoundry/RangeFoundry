@@ -23,6 +23,7 @@ import {
   type Session,
   type ShotbookFile,
   withSession,
+  withSetupOf,
 } from '@rangefoundry/session-model'
 import { message, type Translate } from '@rangefoundry/shotbook-texts'
 import {
@@ -112,8 +113,8 @@ export interface Book {
   fileName?: string | undefined
   /** Changes the file; `done` offers to undo that until the next change, for a few seconds. */
   update: (edit: (file: ShotbookFile) => ShotbookFile, done?: Done) => void
-  /** Offers to go back to the file as it was `before` some changes that are made already; `doneOf` gets the file with them, and may offer nothing. */
-  offerUndo: (before: ShotbookFile, doneOf: (now: ShotbookFile) => Done | undefined) => void
+  /** Offers to take back what changed in the setup of a session since it `was` so, and nothing else in the file as it is now; `doneOf` gets the file without and with these changes, and may offer nothing. */
+  offerUndo: (was: Session, doneOf: (before: ShotbookFile, now: ShotbookFile) => Done | undefined) => void
   /** Takes back the last change; its notice is there while that can be undone. */
   undo: () => void
   notice: Done | undefined
@@ -190,9 +191,10 @@ function useWorking(held: boolean) {
     [change],
   )
   const offerUndo = useCallback<Book['offerUndo']>(
-    (before, doneOf) =>
+    (was, doneOf) =>
       change((w) => {
-        const done = doneOf(w.file)
+        const before = withSession(w.file, was.id, (s) => withSetupOf(s, was))
+        const done = doneOf(before, w.file)
         return done ? { file: w.file, last: { before, done } } : w
       }),
     [change],

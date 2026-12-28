@@ -21,6 +21,7 @@ import {
   withOwnFace,
   withoutOwnFace,
   withSession,
+  withShared,
 } from '@rangefoundry/session-model'
 import { message } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
@@ -1008,6 +1009,22 @@ describe('BookProvider with a download', () => {
 })
 
 describe('BookProvider undoes', () => {
+  it('keeps the stored sessions that came in during a visit of the setup, and what else changed, when that is undone', async () => {
+    const store = storeWith({ ...emptyShotbookFile(), sessions: [newSession('a')] })
+    store.load.mockRejectedValueOnce(new FileReaderError('offline'))
+    const result = await bookOn(store)
+    const opened = { ...newSession('n'), groups: [{ ...newGroup('g1', ''), cartridgeId: 'one' }] }
+    // the visit has begun: this change reads the stored copy again
+    act(() =>
+      result.current.update((f) => ({ ...f, sessions: [...f.sessions, withShared(opened, 'cartridgeId', 'two')] })),
+    )
+    await waitFor(() => expect(result.current.file.sessions.map((s) => s.id)).toEqual(['a', 'n']))
+    act(() => result.current.update((f) => withSession(f, 'n', (s) => ({ ...s, place: 'Club range' }))))
+    act(() => result.current.offerUndo(opened, () => ({ text: 'Changed', action: 'Undo', focus: () => {} })))
+    act(() => result.current.undo())
+    expect(result.current.file.sessions).toEqual([newSession('a'), { ...opened, place: 'Club range' }])
+  })
+
   it('only the last change, for a few seconds', async () => {
     const done = { text: 'Done.', action: 'Undo', focus: () => {} }
     const book = await bookOn(storeWith(undefined))

@@ -31,6 +31,7 @@ import { type ReactElement, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
+import { useCatalogueFailed } from '../catalog.ts'
 import { focusTitle } from '../focus-title.ts'
 import { OpenValues } from '../OpenValues.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
@@ -313,6 +314,7 @@ function SessionScreen(): ReactElement {
   const phone = useMediaQuery('(max-width: 47.99em)', false, { getInitialValueInEffect: false })
   const session = findSession(file, sessionId)
   const print = usePrint(session && { session })
+  const missing = useCatalogueFailed()
   if (!session) return <NotFound />
   const edit = (change: (s: Session) => Session) => update((f) => withSession(f, sessionId, change))
   const stats = sessionStats(session, undefined, faces)
@@ -356,7 +358,7 @@ function SessionScreen(): ReactElement {
             key={session.id}
             session={session}
             change={(change, kind) => update((f) => withSession(f, sessionId, change), kind?.done)}
-            leavesOut={!results || results.results.some((r) => r.disciplineId === shared)}
+            leavesOut={results ? results.results.some((r) => r.disciplineId === shared) : !missing}
           />
         </div>
         <Stack className="session-groups" gap="sm">

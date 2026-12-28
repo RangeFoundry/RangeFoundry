@@ -201,6 +201,25 @@ export function offered(suggested: Setup, group?: Pick<Group, 'leftOpen'>): Setu
 
 export type SetupChange = { [K in SetupKey]?: Setup[K] | undefined }
 
+/** What a session says for its groups; the face is that of each group alone. */
+const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId }: Setup): SetupChange => ({
+  cartridgeId,
+  distance,
+  disciplineId,
+  weaponId,
+})
+
+/** `session` with what it and its groups were shot with in `was`; all else stays as it is now, and so do groups made since. */
+export const withSetupOf = (session: Session, was: Session): Session => ({
+  ...withSetup(session, saidForAll(was)),
+  groups: session.groups.map((group) => {
+    const before = was.groups.find((g) => g.id === group.id)
+    if (!before) return group
+    const { leftOpen: _, ...rest } = group
+    return { ...withSetup(rest, saidForAll(before)), ...(before.leftOpen && { leftOpen: before.leftOpen }) }
+  }),
+})
+
 /** `item` with each of `values` set, or taken away where it is undefined. */
 export function withSetup<T extends Setup>(item: T, values: SetupChange): T {
   const next = { ...item, ...values }

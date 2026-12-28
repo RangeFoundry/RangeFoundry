@@ -413,15 +413,23 @@ function ResultRows(props: Results & { of: readonly PastResult[]; progress: Prog
 }
 
 /** The chart, and what the results say together. */
-function InTime(props: { of: readonly PastResult[]; progress: Progress; onPaper?: boolean }): ReactElement {
-  const { of, progress, onPaper } = props
+function InTime(props: {
+  of: readonly PastResult[]
+  /** So many points at most, those of the last sessions that count. */
+  limit?: number | undefined
+  progress: Progress
+  onPaper?: boolean
+}): ReactElement {
+  const { of, limit, progress, onPaper } = props
   const t = useText()
   const { display } = useSettings()
   const { counted, perShot, whole } = progress
-  const points = of.flatMap((result, i) => {
-    const value = perShot[i]
-    return value === undefined ? [] : [{ result, perShot: value }]
-  })
+  const points = of
+    .flatMap((result, i) => {
+      const value = perShot[i]
+      return value === undefined ? [] : [{ result, perShot: value }]
+    })
+    .slice(0, limit)
   const leftOut = perShot.length - counted
   const whyLeftOut = whole ? t('results.onlyComplete') : t('results.leftOut', { n: leftOut })
   // of the best 10 of 13 there is no fair value with 12 shots or 14
@@ -439,7 +447,7 @@ function InTime(props: { of: readonly PastResult[]; progress: Progress; onPaper?
         </Text>
       ) : (
         <>
-          {points.length > 0 && <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />}
+          <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />
           <Statement progress={progress} display={display} />
         </>
       )}
@@ -643,7 +651,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
               <Tiles of={own} progress={progress} />
               {!wide && weapon.select}
               {weapon.note}
-              <InTime of={some} progress={progress} />
+              <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />
             </Stack>
             <Stack gap="sm" className="results-sessions">
               <ResultRows {...results} of={some} progress={progress} />

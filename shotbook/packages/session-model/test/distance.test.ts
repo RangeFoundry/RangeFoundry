@@ -2,6 +2,7 @@ import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
 import {
   distanceOf,
+  followingIn,
   newGroup,
   type Session,
   sharedOf,
@@ -89,4 +90,13 @@ it('another cartridge of the session goes to the groups that have none of their 
   const cleared = withShared(loaded('a', 'a', 'a', 'a', 'b', undefined), 'cartridgeId', undefined)
   expect(sharedOf(cleared, 'cartridgeId')).toBeUndefined()
   expect(idsAfter(cleared)).toEqual(['new', 'new', 'new', 'b', 'new'])
+  // of as many with each, those with the other one keep it too, as long as the sheet is open
+  const tied = loaded('a', 'a', 'b')
+  const none = withShared(tied, 'cartridgeId', undefined, tied)
+  expect(sharedOf(followingIn(none, tied, 'cartridgeId'), 'cartridgeId')).toBeUndefined()
+  expect(withShared(none, 'cartridgeId', 'new', tied).groups.map((g) => g.cartridgeId)).toEqual(['new', 'b'])
+  const apart = at(25, 25, 50)
+  const open = withDistance(apart, undefined, undefined, apart)
+  expect(distanceOf(followingIn(open, apart, 'distance'))).toBeUndefined()
+  expect(distancesIn(withDistance(open, m(10), undefined, apart))).toEqual([10, 10, 50])
 })

@@ -7,10 +7,8 @@ import {
   findSession,
   offered,
   type Session,
-  type Setup,
   type ShotbookFile,
   setupKeys,
-  sharedOf,
   withField,
   withSetup,
 } from '@rangefoundry/session-model'
@@ -20,7 +18,7 @@ import { type Done, useBook } from './book.tsx'
 import { DateField } from './DateField.tsx'
 import { type Draft, useDraft } from './draft.tsx'
 import { focusTitle } from './focus-title.ts'
-import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
+import { SessionDiscipline, SessionDistance, SetupBar, sharedIn } from './SetupBar.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
@@ -170,17 +168,19 @@ export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
   )
 }
 
-/** Is there while a sheet is open: once that closes, by whatever way, one Undo takes back all that was changed in it, and says how that changed the score. */
-function UndoVisit({ id }: { id: string }): null {
+/** The fields of the sheet for all groups. Once that closes, by whatever way, one Undo takes back all that was changed in it, and says how that changed the score. */
+function SharedFields(props: { session: Session; change: Change<Session> }): ReactElement {
+  const { session } = props
   const t = useText()
-  const { file, offerUndo } = useBook()
+  const { offerUndo } = useBook()
   const { display } = useSettings()
   const { faces, disciplines, cartridges } = useScoring()
-  const [before] = useState(file)
+  const { from, suggested } = useSuggestions()(session)
+  const [opened] = useState(session)
   /** The scores, those of a stage that counts twice left out; undefined until the catalogue is there. */
-  const scoresIn = (of: ShotbookFile, session: Session): string | undefined => {
+  const scoresIn = (file: ShotbookFile, of: Session): string | undefined => {
     if (!faces || !disciplines) return undefined
-    const { results } = sessionResults(of, session, { faces, disciplines, cartridges })
+    const { results } = sessionResults(file, of, { faces, disciplines, cartridges })
     const scores = results.flatMap((r) =>
       r.stageOf === undefined ? (outOf({ ...r, max: undefined }, display, t) ?? []) : [],
     )
@@ -188,42 +188,22 @@ function UndoVisit({ id }: { id: string }): null {
   }
   // what is typed and not set yet is set as the sheet closes, so only the book has the file with it
   const onClosed = useEffectEvent(() =>
-    offerUndo(before, (now): Done | undefined => {
-      const [was, is] = [findSession(before, id), findSession(now, id)]
+    offerUndo(opened, (before, now): Done | undefined => {
+      const [was, is] = [findSession(before, opened.id), findSession(now, opened.id)]
       if (!was || !is || is.groups.length === 0 || sameSession(was, is)) return undefined
-      const [from, to] = [scoresIn(before, was), scoresIn(now, is)]
-      const score = from !== undefined && to !== undefined && from !== to && t('session.rescored', { from, to })
-      const text = [t('session.sharedChanged'), score].filter(Boolean).join(' ')
-      return { text, action: t('undo'), focus: focusTitle }
+      const [old, score] = [scoresIn(before, was), scoresIn(now, is)]
+      const rescored = old !== undefined && score !== undefined && old !== score
+      const text = [t('session.sharedChanged'), rescored && t('session.rescored', { from: old, to: score })]
+      return { text: text.filter(Boolean).join(' '), action: t('undo'), focus: focusTitle }
     }),
   )
   useEffect(() => () => onClosed(), [])
-  return null
-}
-
-/** What holds for all groups of the session, which its user changes here for all that have no value of their own. `leavesOut`: the discipline is said beside it. */
-export function SharedSetup(props: { session: Session; change: Change<Session>; leavesOut: boolean }): ReactElement {
-  const { session, leavesOut } = props
-  const t = useText()
-  const textOf = useSetupText()
-  const inWords = useSessionDistance()(session)
-  const { from, suggested } = useSuggestions()(session)
-  const [cartridgeId, weaponId] = [sharedOf(session, 'cartridgeId'), sharedOf(session, 'weaponId')]
-  const shared: Setup = withSetup({}, { cartridgeId, weaponId })
-  // the notice would lie behind the sheet: `UndoVisit` offers one for all once it is closed
+  const shared = sharedIn(session, opened)
+  // the notice would lie behind the sheet
   const change: Change<Session> = (edit) => props.change(edit)
-  const parts = { session, from, change }
+  const parts = { session, from, change, opened }
   return (
-    <DetailsRow
-      label={t('session.shared')}
-      value={unbroken(
-        textOf(withSetup(shared, { disciplineId: leavesOut ? undefined : disciplineOf(session) }), undefined, inWords),
-      )}
-      empty={[t('setup.cartridge'), t('setup.distance'), t('setup.weapon')].join(', ')}
-      twoLines
-      action={t('edit')}
-    >
-      <UndoVisit id={session.id} />
+    <>
       <SessionDiscipline {...parts} suggested={suggested} />
       {session.groups.length > 1 && <Text size="sm">{t('session.sharedOwn')}</Text>}
       <SessionDistance {...parts} suggested={suggested} />
@@ -234,6 +214,27 @@ export function SharedSetup(props: { session: Session; change: Change<Session>; 
         })}
         column
       />
+    </>
+  )
+}
+
+/** What holds for all groups of the session, which its user changes here for all that have no value of their own. `leavesOut`: the discipline is said beside it. */
+export function SharedSetup(props: { session: Session; change: Change<Session>; leavesOut: boolean }): ReactElement {
+  const { session, leavesOut, change } = props
+  const t = useText()
+  const textOf = useSetupText()
+  const inWords = useSessionDistance()(session)
+  const { cartridgeId, weaponId } = sharedIn(session)
+  const disciplineId = leavesOut ? undefined : disciplineOf(session)
+  return (
+    <DetailsRow
+      label={t('session.shared')}
+      value={unbroken(textOf(withSetup({}, { cartridgeId, weaponId, disciplineId }), undefined, inWords))}
+      empty={[t('setup.cartridge'), t('setup.distance'), t('setup.weapon')].join(', ')}
+      twoLines
+      action={t('edit')}
+    >
+      <SharedFields session={session} change={change} />
     </DetailsRow>
   )
 }
