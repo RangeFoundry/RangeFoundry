@@ -82,7 +82,7 @@ export const withFreeIds = (
   freeId: () => string,
 ): ShotbookFile => withFreeDisciplineIds(withFreeFaceIds(next, file, freeId), file, freeId)
 
-/** `file` with the faces, the weapons, the ammunition and the disciplines of `other` it does not have, and without offering one that is retired there; the same file when that changes nothing. Of weapons, ammunition and disciplines, one that both have stays as it is in `file`. */
+/** `file` with the faces, the weapons, the ammunition and the disciplines of `other` it does not have, and without offering one that is retired there; the same file when that changes nothing. Of weapons and disciplines, one that both have stays as it is in `file`; ammunition gets the values it lacks. */
 export function withOwn(
   file: ShotbookFile,
   other: Pick<ShotbookFile, 'faces' | 'weapons' | 'ammunition' | 'disciplines'>,

@@ -129,6 +129,9 @@ it('offers no pair of two weapons as one setup, and one weapon with other ammuni
   expect(two({ weaponId: 'w' }, { weaponId: 'w', ammunitionId: 'n' })).toEqual(['sameSetup'])
   expect(two({ weaponId: 'w', ammunitionId: 'm' }, { weaponId: 'w', ammunitionId: 'n' })).toEqual(['otherAmmunition'])
   expect(two({ weaponId: 'v', ammunitionId: 'm' }, { weaponId: 'w', ammunitionId: 'n' })).toEqual([])
+  // one load, with another charge
+  const loaded = { weaponId: 'w', ammunitionId: 'm' }
+  expect(two(loaded, { ...loaded, loadChange: { charge: si(0.0027) } })).toEqual(['otherAmmunition'])
 })
 
 it('partners of one group are those of the first reason that has any, the newest first', () => {

@@ -130,6 +130,7 @@ export const en = {
   'file.same.differ': 'The same number of groups and shots, but other details.',
   'file.same.both': 'Keep both',
   'file.same.replace': 'Replace',
+  'file.otherAmmunition': 'Your ammunition has other values here than in the file: {names}. Yours stay.',
   'file.added': 'Session added from the file.',
   'file.replaced': 'Session replaced with the one from the file.',
   'file.notOpened': 'The file was not opened: {problems}',

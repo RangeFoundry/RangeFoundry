@@ -32,6 +32,7 @@ import {
 import { addEnglish, enAmmunition, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { AllShots } from './AllShots.tsx'
+import { useAmmunitionText } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
 import { chartText, ProgressChart } from './ProgressChart.tsx'
@@ -498,12 +499,19 @@ function useOnly(of: readonly PastResult[], key: OwnKey) {
   const t = useText()
   const wide = useWide()
   const { file } = useBook()
+  const textOf = useAmmunitionText()
   const [picked, setPicked] = useState('')
   const used = [...new Set(of.flatMap((r) => usedIn(r, key)))].filter((id) => id !== undefined)
   const shotWith = (id: string) => of.filter((r) => usedIn(r, key).every((x) => x === id))
   const choices = used.length > 1 ? used.filter((id) => shotWith(id).length > 0) : []
   const nameOfOwn = (id: string) =>
     (key === 'weaponId' ? weaponOf(file, { weaponId: id }) : ammunitionOf(file, { ammunitionId: id }))?.name ?? id
+  /** With what tells it from another of its name. */
+  const labelOf = (id: string) => {
+    const name = nameOfOwn(id)
+    const own = choices.some((c) => c !== id && nameOfOwn(c) === name) && ammunitionOf(file, { ammunitionId: id })
+    return own ? `${name} (${textOf(own)})` : name
+  }
   const id = choices.find((c) => c === picked)
   const own = id === undefined ? of : shotWith(id)
   const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && usedIn(r, key).includes(id))
@@ -523,7 +531,7 @@ function useOnly(of: readonly PastResult[], key: OwnKey) {
         label={t(ownTexts[key].label)}
         value={id ?? ''}
         onChange={(e) => setPicked(e.currentTarget.value)}
-        data={[{ value: '', label: t(ownTexts[key].all) }, ...choices.map((c) => ({ value: c, label: nameOfOwn(c) }))]}
+        data={[{ value: '', label: t(ownTexts[key].all) }, ...choices.map((c) => ({ value: c, label: labelOf(c) }))]}
       />
     ),
   }

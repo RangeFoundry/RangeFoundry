@@ -37,9 +37,14 @@ function unitOf(si: number, units: readonly AmountUnit[]): AmountUnit | undefine
   return units.find(isShort) ?? units[0]
 }
 
-/** `si` in the first of `units` in which it is short. */
-export function typedAmount(si: number | undefined, units: readonly AmountUnit[], language: string): TypedAmount {
-  const unit = si === undefined ? units[0] : unitOf(si, units)
+/** `si` in the first of `units` in which it is short, or in the one called `name`. */
+export function typedAmount(
+  si: number | undefined,
+  units: readonly AmountUnit[],
+  language: string,
+  name?: string,
+): TypedAmount {
+  const unit = units.find((u) => u.name === name) ?? (si === undefined ? units[0] : unitOf(si, units))
   const text = si === undefined || !unit ? '' : plainNumber(rounded(si / unit.factor, 4), language)
   return { text, unit: unit?.name ?? '' }
 }

@@ -40,15 +40,18 @@ const sameSize = (a: number | undefined, b: number | undefined) =>
   a === b || (a !== undefined && b !== undefined && Math.abs(a - b) <= 1e-6 * a)
 const plain = (text: string | undefined) => text?.trim().toLowerCase()
 
-/** Whether two that differ in one value alone are known to differ in no other: names that differ may say what no field does, but for a load whose bullet and powder are given. */
+/** Whether two that differ in one value alone are known to differ in no other: notes that differ may say what no field does, and names too, but for a load whose bullet and powder are given. */
 const isTold = (first: Loaded, other: Loaded) =>
-  plain(first.name) === plain(other.name) ||
-  (first.kind === 'load' && first.bullet !== undefined && first.powder !== undefined)
+  plain(first.notes) === plain(other.notes) &&
+  (plain(first.name) === plain(other.name) ||
+    (first.kind === 'load' && first.bullet !== undefined && first.powder !== undefined))
 
 const isAlike = (first: Loaded, other: Loaded) => first.kind === other.kind && first.cartridgeId === other.cartridgeId
 
 const setupKeys = ['cartridgeId', 'faceId', 'distance', 'weaponId'] as const
-const isSameSetup = (a: Group, b: Group) => setupKeys.every((key) => a[key] === b[key])
+/** Whether two groups are known to be shot alike: a value that both lack may have been another. */
+const isSameSetup = (a: Group, b: Group) =>
+  a.disciplineId === b.disciplineId && setupKeys.every((key) => a[key] !== undefined && a[key] === b[key])
 
 /** The one ammunition that all groups of an item were shot with; undefined where they differ or one does not say. */
 function loadOf({ groups }: CompareItem, file: Pick<ShotbookFile, 'ammunition'>): Loaded | undefined {
@@ -61,7 +64,7 @@ function loadOf({ groups }: CompareItem, file: Pick<ShotbookFile, 'ammunition'>)
   return isOne && loads.length === groups.length ? first : undefined
 }
 
-/** The one value in which the ammunition of `items` differs, where all of them are shot with the same otherwise; undefined where it is not known: a value that one of them lacks is never the same. */
+/** The one value entered in which the ammunition of `items` differs, where all of them are shot with the same otherwise; undefined where it is not known: a value that one of them lacks is never the same. One that all of them lack may differ too, so this is about what was entered alone. */
 export function loadDifference(
   items: readonly CompareItem[],
   file: Pick<ShotbookFile, 'ammunition'>,

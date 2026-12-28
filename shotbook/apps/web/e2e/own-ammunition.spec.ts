@@ -46,11 +46,13 @@ test('a load that was shot asks what its change is, is compared by it, and stays
 }, info) => {
   const load = { powder: 'Fast', charge: 42 * 6.479891e-5 }
   const own = { id: 'm', name: 'Test load', kind: 'load', cartridgeId: '308-win', bullet: 'Round nose', load, lot: '7' }
-  const group = { id: 'g', name: 'First', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], ammunitionId: 'm' }
+  const setup = { weaponId: 'w', cartridgeId: '308-win', faceId: 'issf-300m-rifle', distance: 300, ammunitionId: 'm' }
+  const group = { id: 'g', name: 'First', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], ...setup }
   const other = { ...group, id: 'h', name: 'Second' }
   const file = {
     format: 'shotbook',
     version: 8,
+    weapons: [{ id: 'w', name: 'Match rifle' }],
     ammunition: [own],
     sessions: [{ id: 's', date: '2026-11-14', place: 'Range', groups: [group, other] }],
   }
@@ -64,7 +66,16 @@ test('a load that was shot asks what its change is, is compared by it, and stays
   await page.getByRole('button', { name: 'Edit ammunition' }).click()
   const charge = page.getByRole('textbox', { name: 'Powder charge' })
   await expect(charge).toHaveValue('42')
+  // the stored charge is shown in the other unit, a number just typed is one of that unit
+  const unit = page.getByRole('combobox', { name: /Powder charge/ })
+  await unit.selectOption('g')
+  await expect(charge).toHaveValue('2.7216')
+  await unit.selectOption('gr')
+  await expect(charge).toHaveValue('42')
+  await unit.selectOption('g')
   await charge.fill('42.3')
+  await unit.selectOption('gr')
+  await expect(charge).toHaveValue('42.3')
   await page.getByRole('button', { name: 'Save ammunition' }).click()
   const question = page.getByRole('dialog', { name: 'Typo or new ammunition?' })
   await readQuestion(page)
@@ -82,7 +93,9 @@ test('a load that was shot asks what its change is, is compared by it, and stays
   await page.getByRole('listitem').filter({ hasText: '42.3 gr' }).getByRole('button').click()
   await closeSetup(page)
   await page.goto(`./#/compare?pick=${encodeURIComponent('["s/g","s/h"]')}`)
-  await expect(page.getByRole('main')).toContainText('Only the powder charge differs: 42.0 / 42.3 gr')
+  await expect(page.getByRole('main')).toContainText(
+    'Of what you entered, only the powder charge differs: 42.0 / 42.3 gr',
+  )
 
   await page.goto('./#/sessions/s')
   const save = async (ticks: boolean) => {
@@ -98,6 +111,52 @@ test('a load that was shot asks what its change is, is compared by it, and stays
   expect(without).toContain('Test load')
   expect(without).not.toMatch(/Fast|charge|"lot"/)
   expect(await save(true)).toContain('Fast')
+})
+
+test('a changed charge outlives a look at the length, and stays off paper', async ({ page }, info) => {
+  const charge = 42.3 * 6.479891e-5
+  const own = { id: 'm', name: 'Test load', kind: 'load' }
+  const group = { id: 'g', name: 'First', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], ammunitionId: 'm' }
+  const groups = [{ ...group, loadChange: { charge } }]
+  const file = {
+    format: 'shotbook',
+    version: 8,
+    ammunition: [own],
+    sessions: [{ id: 's', date: '2026-11-14', groups }],
+  }
+  const path = info.outputPath('change.shotbook.json')
+  writeFileSync(path, JSON.stringify(file))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('Test load')
+  await goToGroupOf(page, 'g')
+  await openSetup(page)
+  const row = page.getByRole('button', { name: /^Load in this group/ })
+  const sheet = page.getByRole('dialog', { name: 'Load in this group' })
+  const length = sheet.getByRole('textbox', { name: 'Overall length' })
+  const what = sheet.getByRole('combobox', { name: 'What was different' })
+  for (const close of ['Close', 'Set']) {
+    await row.click()
+    await what.selectOption('Overall length')
+    await expect(length).toHaveValue('')
+    await readQuestion(page)
+    await sheet.getByRole('button', { name: close }).click()
+    await expect(sheet).toHaveCount(0)
+    await expect(row).toContainText('42.3 gr')
+  }
+  await closeSetup(page)
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await expect(page.locator('.print-sheet')).toContainText('Test load')
+  await expect(page.locator('.print-sheet')).not.toContainText('42.3')
+  await page.evaluate(() => dispatchEvent(new Event('afterprint')))
+
+  await openSetup(page)
+  await row.click()
+  await sheet.getByRole('textbox', { name: 'Powder charge' }).fill('')
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Set' }).click()
+  await expect(row).toContainText('As in the ammunition')
+  await expect.poll(() => storedText(page)).not.toContain('loadChange')
 })
 
 async function goToGroupOf(page: Page, id: string): Promise<void> {

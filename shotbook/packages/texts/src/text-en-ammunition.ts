@@ -43,6 +43,7 @@ export const enAmmunition = {
   'ammunition.alone': 'Only sessions shot with this ammunition alone count here.',
   'ammunition.passOn': 'The file leaves out how your ammunition is loaded, its lot and its note.',
   'ammunition.passOn.with': 'Include load, lot and note',
-  'compare.onlyCharge': 'Only the powder charge differs: {values}',
-  'compare.onlyOther': 'Only one thing differs. {what}: {values}',
+  'file.same.load': 'Replacing removes the load noted here for a group: {what}',
+  'compare.onlyCharge': 'Of what you entered, only the powder charge differs',
+  'compare.onlyOther': 'Of what you entered, only one thing differs: {what}',
 } as const

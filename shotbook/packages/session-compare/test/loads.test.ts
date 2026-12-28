@@ -16,6 +16,10 @@ function between(...of: (Partial<OwnAmmunition> & { group?: Partial<Group> })[])
     aim: { x: si<'length'>(0), y: si<'length'>(0) },
     shots: [],
     ammunitionId: String(i),
+    weaponId: 'w',
+    faceId: 'f',
+    cartridgeId: 'c',
+    distance: si<'length'>(100),
     ...group,
   }))
   const sessions = [{ id: 's', date: '2026-01-01', groups }]
@@ -46,6 +50,11 @@ it('names none where two differ, one lacks a value, the names may say more or th
   expect(between(load({ overallLength: si(0.07) }), load({ baseToOgive: si(0.055) }))).toBeUndefined()
   expect(between(a, { ...b, name: 'Other' })?.key).toBe('charge')
   expect(between({ load: charge(42) }, { load: charge(42.3), name: 'Other' })).toBeUndefined()
-  expect(between(a, { ...b, group: { weaponId: 'w' } })).toBeUndefined()
+  expect(between(a, { ...b, group: { weaponId: 'v' } })).toBeUndefined()
+  expect(between(a, { ...b, group: { disciplineId: 'd' } })).toBeUndefined()
+  expect(between(a, { ...b, notes: 'Annealed' })).toBeUndefined()
+  // not known of both
+  for (const key of ['weaponId', 'faceId', 'cartridgeId', 'distance'])
+    expect(between(...two.map((of) => ({ ...of, group: { [key]: undefined } })))).toBeUndefined()
   expect(between(a, a)).toBeUndefined()
 })

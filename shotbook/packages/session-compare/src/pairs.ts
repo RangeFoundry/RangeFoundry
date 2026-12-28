@@ -26,6 +26,10 @@ interface Setup {
   firearm: Discipline['firearm']
 }
 
+/** What a group was loaded with: its ammunition, with what it changed of the load. */
+const loadOf = ({ ammunitionId, loadChange }: Group): string | undefined =>
+  ammunitionId && JSON.stringify([ammunitionId, loadChange])
+
 /** The only one of `all`, where they agree. */
 const onlyOf = <T>(all: readonly T[]): T | undefined => (new Set(all).size === 1 ? all[0] : undefined)
 
@@ -70,7 +74,7 @@ function setupOf(item: CompareItem, firearmOf: FirearmOf): Setup[] {
   )
   const all = [first, ...more]
   const weapons = new Set(all.map((g) => g.weaponId))
-  const ammunition = new Set(all.map((g) => g.ammunitionId))
+  const ammunition = new Set(all.map(loadOf))
   const firearm = onlyOf(all.map((g) => firearmOf(g)))
   return isOne ? [{ item, cartridgeId, faceId, distance, weapons, ammunition, firearm }] : []
 }

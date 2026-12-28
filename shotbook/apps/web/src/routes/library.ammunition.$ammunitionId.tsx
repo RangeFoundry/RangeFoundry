@@ -2,7 +2,6 @@ import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
 import { newestFirst, type OwnAmmunition, ownAmmunition } from '@rangefoundry/session-model'
-import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { weightLabel } from '../ammunition-text.ts'
@@ -15,8 +14,6 @@ import { SessionRows } from '../SessionRows.tsx'
 import { useSettings } from '../settings.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { shotsWith } from '../weapon-use.ts'
-
-addEnglish(enAmmunition)
 
 export const Route = createFileRoute('/library/ammunition/$ammunitionId')({ component: AmmunitionScreen })
 

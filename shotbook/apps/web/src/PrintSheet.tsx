@@ -26,7 +26,7 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   const { display } = useSettings()
   const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
   const valuesOf = useGroupValues()
-  const difference = useLoadDifferenceText()(chosen)
+  const difference = useLoadDifferenceText(true)(chosen)
   /** What the groups of a pick were shot with, each value once. */
   const setupOf = ({ session, groups }: CompareItem) => {
     const all = groups.map((g) => valuesOf(session, g))

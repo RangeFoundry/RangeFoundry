@@ -87,7 +87,10 @@ function useValues(ammunition: OwnAmmunition | undefined, name: string, onTyped:
   const weight = useAmount(first.bulletWeight, units.bulletWeight)
   const head = useAmount(first.headSize, units.headSize)
   const charge = useAmount(first.charge, units.charge)
-  const length = useAmount(first.overallLength ?? first.baseToOgive, units[lengthKey])
+  // each keeps its number while the other is shown
+  const overall = useAmount(first.overallLength, units.overallLength)
+  const ogive = useAmount(first.baseToOgive, units.baseToOgive)
+  const length = lengthKey === 'baseToOgive' ? ogive : overall
   const [tried, setTried] = useState(false)
   const { kind } = draft
   const shown = [weight, ...(kind === 'pellet' ? [head] : []), ...(kind === 'load' ? [charge, length] : [])]
@@ -153,7 +156,7 @@ function LoadFields({ of }: { of: Form }): ReactElement {
         value={lengthKey}
         onChange={(e) => setLengthKey(e.currentTarget.value === 'baseToOgive' ? 'baseToOgive' : 'overallLength')}
       />
-      <AmountField of={amounts.length} label={t(`ammunition.${lengthKey}`)} {...ofAmount} />
+      <AmountField key={lengthKey} of={amounts.length} label={t(`ammunition.${lengthKey}`)} {...ofAmount} />
     </>
   )
 }

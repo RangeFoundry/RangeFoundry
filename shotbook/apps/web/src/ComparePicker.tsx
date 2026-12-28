@@ -100,8 +100,8 @@ function amountsText(sizes: readonly number[], units: readonly AmountUnit[], lan
   return `${all.join(' / ')} ${unit.name}`
 }
 
-/** Gives in what alone the ammunition of compared items differs, once all else is known to be the same: "Only the powder charge differs: 42.0 / 42.3 gr". */
-export function useLoadDifferenceText(): (items: readonly CompareItem[]) => string {
+/** Gives in what alone the ammunition of compared items differs, of what was entered: "Of what you entered, only the powder charge differs: 42.0 / 42.3 gr"; on paper without the values, which stay with the user. */
+export function useLoadDifferenceText(onPaper = false): (items: readonly CompareItem[]) => string {
   const t = useText()
   const { file } = useBook()
   const { language } = useSettings().display
@@ -109,11 +109,12 @@ export function useLoadDifferenceText(): (items: readonly CompareItem[]) => stri
   return (items) => {
     const found = loadDifference(items, file)
     if (!found) return ''
+    const isCharge = found.key === 'charge'
+    const text = isCharge ? t('compare.onlyCharge') : t('compare.onlyOther', { what: t(`ammunition.${found.key}`) })
+    if (onPaper) return text
     const values =
       'sizes' in found ? unbroken(amountsText(found.sizes, units[found.key], language)) : found.texts.join(' / ')
-    return found.key === 'charge'
-      ? t('compare.onlyCharge', { values })
-      : t('compare.onlyOther', { what: t(`ammunition.${found.key}`), values })
+    return isCharge ? `${text}${colon(t)}${values}` : `${text} (${values})`
   }
 }
 

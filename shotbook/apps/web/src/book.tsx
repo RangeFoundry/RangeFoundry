@@ -221,7 +221,7 @@ function useWorking(held: boolean) {
 /** What joins a file that was read with the one here; it is in the part that has read it. */
 function joining(): Pick<
   Awaited<ReturnType<typeof loadFileReader>>,
-  'sessionsIn' | 'withOwn' | 'withFreeFaceIds' | 'withFreeIds'
+  'differingAmmunition' | 'sessionsIn' | 'withOwn' | 'withFreeFaceIds' | 'withFreeIds'
 > {
   const part = fileReader()
   if (!part) throw new Error('No file has been read.')
@@ -257,6 +257,14 @@ function withOpened(file: ShotbookFile, next: ShotbookFile, opened: Session, how
   const [added = opened] = theirs.sessions
   const joined = joining().withOwn(here, theirs)
   return how === 'replace' ? withSession(joined, opened.id, () => added) : withAdded(joined, added, newId(), how.copy)
+}
+
+/** Says which ammunition has other values in `next` than in `file`, where they stay. */
+function ammunitionKept(file: ShotbookFile, next: ShotbookFile, t: Translate): string[] {
+  const names = joining()
+    .differingAmmunition(file, next)
+    .map((a) => a.name)
+  return names.length > 0 ? [t('file.otherAmmunition', { names: names.join(', ') })] : []
 }
 
 type Failure = { what: 'file.notOpened' | 'file.notSaved'; error: unknown } | undefined
@@ -300,8 +308,9 @@ function useOpening(p: {
       return replaceAll(next)
     }
     const replaces = here && answer === 'replace'
+    const text = [t(replaces ? 'file.replaced' : 'file.added'), ...ammunitionKept(file, next.file, t)].join(' ')
     update((f) => withOpened(f, next.file, opened, replaces ? 'replace' : { copy: t('session.copy') }), {
-      text: t(replaces ? 'file.replaced' : 'file.added'),
+      text,
       action: t('undo'),
       focus: focusTitle,
     })

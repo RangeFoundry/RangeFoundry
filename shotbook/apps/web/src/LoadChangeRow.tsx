@@ -12,7 +12,7 @@ import {
 import { addEnglish, enAmmunition, enWeapon } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { type FormEvent, type ReactElement, useState } from 'react'
-import { AmountField, useAmount } from './AmountField.tsx'
+import { type Amount, AmountField, useAmount } from './AmountField.tsx'
 import { useBook } from './book.tsx'
 import { type Draft, useDraft } from './draft.tsx'
 import { useAmmunitionUnits, useLoadChangeText } from './load-text.ts'
@@ -25,6 +25,8 @@ addEnglish(enWeapon)
 
 const keys = ['charge', 'overallLength', 'baseToOgive'] as const satisfies readonly (keyof LoadChange)[]
 
+type Read = Pick<Partial<Amount>, 'size' | 'error'>
+
 function ChangeForm(props: {
   value: LoadChange | undefined
   /** Hears of what is typed and not set yet. */
@@ -34,21 +36,36 @@ function ChangeForm(props: {
   const { value = {}, onDraft, onSave } = props
   const t = useText()
   const units = useAmmunitionUnits()
-  const [key, setKey] = useState<keyof LoadChange>(keys.find((k) => value[k] !== undefined) ?? 'charge')
-  const charge = useAmount(value.charge, units.charge)
-  const length = useAmount(value.overallLength ?? value.baseToOgive, units.overallLength)
+  const held = keys.find((k) => value[k] !== undefined) ?? 'charge'
+  const [key, setKey] = useState<keyof LoadChange>(held)
+  /** The one typed in last. */
+  const [typed, setTyped] = useState(held)
+  const amounts = {
+    charge: useAmount(value.charge, units.charge),
+    overallLength: useAmount(value.overallLength, units.overallLength),
+    baseToOgive: useAmount(value.baseToOgive, units.baseToOgive),
+  }
   const [tried, setTried] = useState(false)
-  const amount = key === 'charge' ? charge : length
   const { language } = useSettings().display
-  const set = (of: keyof LoadChange, size: number | undefined) =>
-    onSave(size === undefined ? undefined : { [of]: si(size) })
-  const note = (of: keyof LoadChange, { size, error }: { size?: number | undefined; error?: string | undefined }) =>
-    onDraft(error ? {} : { save: () => set(of, size) })
+  /** The value that counts of `all`: an empty field that is only looked at takes nothing away. */
+  const chosenOf = (all: Record<keyof LoadChange, Read>, last: keyof LoadChange) =>
+    [key, last, held].find((k) => all[k].error !== undefined || all[k].size !== undefined)
+  const set = (of: keyof LoadChange | undefined, size: number | undefined) =>
+    onSave(of === undefined || size === undefined ? undefined : { [of]: si(size) })
+  const note = (next: Read) => {
+    const all = { ...amounts, [key]: next }
+    const of = chosenOf(all, key)
+    setTyped(key)
+    onDraft(of && all[of].error ? {} : { save: () => set(of, of && all[of].size) })
+  }
   const save = (e: FormEvent) => {
     e.preventDefault()
-    if (!amount.error) return set(key, amount.size)
+    const of = chosenOf(amounts, typed)
+    if (!of || !amounts[of].error) return set(of, of && amounts[of].size)
+    setKey(of)
     setTried(true)
-    amount.field.current?.focus()
+    // it is there with the next picture
+    setTimeout(() => amounts[of].field.current?.focus())
   }
   return (
     <form noValidate onSubmit={save}>
@@ -57,18 +74,14 @@ function ChangeForm(props: {
           label={t('ammunition.inGroup.what')}
           data={keys.map((k) => ({ value: k, label: t(`ammunition.${k}`) }))}
           value={key}
-          onChange={(e) => {
-            const next = keys[e.currentTarget.selectedIndex] ?? key
-            setKey(next)
-            note(next, next === 'charge' ? charge : length)
-          }}
+          onChange={(e) => setKey(keys[e.currentTarget.selectedIndex] ?? key)}
         />
         <AmountField
           key={key}
-          of={amount}
+          of={amounts[key]}
           label={t(`ammunition.${key}`)}
           isTried={tried}
-          onTyped={(next) => note(key, readAmount(next, units[key], language, t))}
+          onTyped={(next) => note(readAmount(next, units[key], language, t))}
         />
         <Group className="sheet-foot" grow>
           <Button type="submit">{t('setup.set')}</Button>
@@ -78,7 +91,7 @@ function ChangeForm(props: {
   )
 }
 
-/** One row where `group` was shot with a load of the user's own, else none. */
+/** One row where `group` was shot with a load of the user's own, or still has a changed one to clear, else none. */
 export function LoadChangeRow(props: { group: ShotGroup; change: Change<Session> }): ReactElement | null {
   const { group, change } = props
   const t = useText()
@@ -86,8 +99,8 @@ export function LoadChangeRow(props: { group: ShotGroup; change: Change<Session>
   const changeText = useLoadChangeText()
   const [opened, setOpened] = useState(false)
   const { setDraft, finish, question } = useDraft()
-  if (ammunitionOf(file, group)?.kind !== 'load') return null
   const { loadChange } = group
+  if (ammunitionOf(file, group)?.kind !== 'load' && !loadChange) return null
   return (
     <>
       <ValueButton

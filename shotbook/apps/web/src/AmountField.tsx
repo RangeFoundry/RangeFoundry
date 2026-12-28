@@ -10,21 +10,34 @@ export interface Amount {
   field: RefObject<HTMLInputElement | null>
   units: readonly AmountUnit[]
   value: TypedAmount
-  setValue: (value: TypedAmount) => void
+  setText: (text: string) => TypedAmount
+  /** Gives what is typed in the other unit now, nothing where the size stays the stored one. */
+  setUnit: (unit: string) => TypedAmount | undefined
   /** In SI; undefined while it is empty or wrong. */
   size: number | undefined
   error: string | undefined
 }
 
-/** A size to type, first as `stored`: one nobody touched stays as it is, however it is shown. */
+/** A size to type, first as `stored`: one nobody touched stays as it is, in whatever unit it is shown. A number just typed keeps its digits in another unit. */
 export function useAmount(stored: number | undefined, units: readonly AmountUnit[]): Amount {
   const t = useText()
   const { language } = useSettings().display
   const field = useRef<HTMLInputElement>(null)
-  const [first] = useState(() => typedAmount(stored, units, language))
-  const [value, setValue] = useState(first)
-  const { size, error } = value === first ? { size: stored, error: undefined } : readAmount(value, units, language, t)
-  return { field, units, value, setValue, size, error }
+  const [value, setValue] = useState(() => typedAmount(stored, units, language))
+  const [isTyped, setTyped] = useState(false)
+  const { size, error } = isTyped ? readAmount(value, units, language, t) : { size: stored, error: undefined }
+  const setText = (text: string) => {
+    const next = { ...value, text }
+    setValue(next)
+    setTyped(true)
+    return next
+  }
+  const setUnit = (unit: string) => {
+    const next = isTyped ? { ...value, unit } : typedAmount(stored, units, language, unit)
+    setValue(next)
+    return isTyped ? next : undefined
+  }
+  return { field, units, value, setText, setUnit, size, error }
 }
 
 export function AmountField(props: {
@@ -39,10 +52,6 @@ export function AmountField(props: {
   const { units, value } = of
   const t = useText()
   const { unitLabel = t('weapon.unitOf', { what: label }) } = props
-  const change = (next: TypedAmount) => {
-    of.setValue(next)
-    onTyped(next)
-  }
   const [only, ...others] = units
   return (
     // level with the field, whose label may take two lines, and which has its error below it
@@ -56,7 +65,7 @@ export function AmountField(props: {
         autoComplete="off"
         value={value.text}
         error={isTried && of.error}
-        onChange={(e) => change({ ...value, text: e.currentTarget.value })}
+        onChange={(e) => onTyped(of.setText(e.currentTarget.value))}
       />
       {others.length > 0 && (
         <NativeSelect
@@ -66,7 +75,10 @@ export function AmountField(props: {
           aria-label={unitLabel}
           data={units.map((u) => u.name)}
           value={value.unit}
-          onChange={(e) => change({ ...value, unit: units[e.currentTarget.selectedIndex]?.name ?? value.unit })}
+          onChange={(e) => {
+            const next = of.setUnit(units[e.currentTarget.selectedIndex]?.name ?? value.unit)
+            if (next) onTyped(next)
+          }}
         />
       )}
     </Group>

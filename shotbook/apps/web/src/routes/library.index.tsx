@@ -15,7 +15,7 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import { type Group, newestFirst, ownAmmunition, ownWeapons, shotsFired } from '@rangefoundry/session-model'
-import { addEnglish, enAmmunition, enDiscipline } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enDiscipline } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { type ReactElement, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAmmunitionText } from '../ammunition-text.ts'
@@ -34,7 +34,6 @@ import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, ButtonLink, PageHead, PrintButton } from '../ui.tsx'
 import { shotsWith } from '../weapon-use.ts'
 
-addEnglish(enAmmunition)
 addEnglish(enDiscipline)
 
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
