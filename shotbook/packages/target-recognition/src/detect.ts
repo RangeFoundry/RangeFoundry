@@ -22,7 +22,7 @@ import type { ModelManifest } from './model-manifest.ts'
 import { rectangle } from './raster-ops.ts'
 import { findReferenceObject } from './reference-objects.ts'
 import type { ReferenceCartridge, ReferenceObjectFit } from './reference-types.ts'
-import { withSecondLook } from './second-look.ts'
+import { brightnessRound, withSecondLook } from './second-look.ts'
 import {
   bullCentres,
   type FaceFit,
@@ -592,27 +592,45 @@ const isSure = (p: HoleProposal) => p.confidence >= MAYBE_BELOW
 /** Holes and their size, with those that are to check whatever their confidence. */
 type FoundHoles<F extends PrintedFace> = { found: Proposals; size: HoleSize<F>; toCheck?: ReadonlySet<HoleProposal> }
 
-/** The holes of `first` with those only `second` has, `all` or the sure ones; the rest of these are places of likely missed holes. */
+/** A place is dark when its middle is this much darker, of 255, than what is round it. */
+const DARKER = 40
+/** Hole sizes this many times apart are not of the same holes. */
+const OTHER_SIZE = 1.5
+
+/** Whether `p`, found at the hole size `holePx`, is a dark place: the first model sees dark holes itself, so what only the second marks there is mostly print. */
+function isDark(image: RgbaImage, p: HoleProposal, holePx: number): boolean {
+  const at = p.centre ?? p
+  return brightnessRound(image, at, holePx, [0.7, 1.1]) - brightnessRound(image, at, holePx, [0, 0.3]) > DARKER
+}
+
+/**
+ * The holes of `first` with those only `second` has: `all`, or the sure ones that are not dark. More of them than `first`
+ * has holes, at quite another size than the clear one of these, are print: then `first` stands. The unsure rest are places of likely missed holes.
+ */
 function joined<F extends PrintedFace>(
   first: FoundHoles<F>,
   second: FoundHoles<F>,
-  { all, pxPerM }: { all: boolean; pxPerM: number },
+  { all, pxPerM, image }: { all: boolean; pxPerM: number; image: RgbaImage },
 ): FoundHoles<F> {
   const { proposals: known, weak = [] } = first.found
   const holePx = first.size.diameter * pxPerM
   const isNew = (p: HoleProposal) => known.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= holePx)
   const news = second.found.proposals.filter(isNew)
-  const added = news.filter((p) => all || isSure(p))
+  const sure = news.filter((p) => all || isSure(p))
+  const sizes = second.size.diameter / first.size.diameter
+  const isOther = Math.max(sizes, 1 / sizes) > OTHER_SIZE
+  if (!all && first.size.clear && isOther && sure.length > known.length) return first
+  const added = all ? sure : sure.filter((p) => !isDark(image, p, second.size.diameter * pxPerM))
   const { found, size } = known.length > 0 || added.length === 0 ? first : second
   const proposals = [...known, ...added].toSorted((a, b) => b.confidence - a.confidence)
-  const rest = [...news.filter((p) => !added.includes(p)), ...(second.found.weak ?? []).filter(isNew)]
+  const rest = [...news.filter((p) => !sure.includes(p)), ...(second.found.weak ?? []).filter(isNew)]
   return { found: { ...found, proposals, weak: [...weak, ...rest] }, size, toCheck: new Set(added) }
 }
 
 /**
  * `sizedHoles`, with those only the second model finds on the whole photo, all to check: where the first is sure of no hole or
  * cannot see holes of the size at all, and on a sheet of several bulls, of whose many centres it misses some. Without a
- * fitted face the photo may show such a sheet too: then those the second is sure of.
+ * fitted face the photo may show such a sheet too: then those the second is sure of, without dark ones.
  */
 async function foundBy<F extends PrintedFace>(
   model: HoleModel,
@@ -627,7 +645,8 @@ async function foundBy<F extends PrintedFace>(
   const second = await sizedHoles(model.atCentre, target, requestFor, options).catch(() => undefined)
   if (!second) return first
   if (!first) return { ...second, toCheck: new Set(second.found.proposals) }
-  return joined(first, second, { all, pxPerM: target.pxPerM })
+  const { image } = requestFor(fallbackHole)
+  return joined(first, second, { all, pxPerM: target.pxPerM, image })
 }
 
 /** A mark, or with `found` false a likely missed hole; `toCheck` where it is not sure in the end. */

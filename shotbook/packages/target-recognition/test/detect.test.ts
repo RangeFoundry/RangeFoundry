@@ -212,6 +212,21 @@ it('asks the second model without a face too where the first is sure of one hole
   expect(marks.length + missed.length).toBeGreaterThan(15)
 })
 
+it('takes no print for shots beside the three found where no face is, from the second model', async () => {
+  const sheet = faceById('tsnz-indoor-25-yd')
+  const camera = { width: 1500, height: 1011, pxPerMm: 4.565, depth: 5, at: { x: 750, y: 506 } }
+  const holes = defined(sheet.bulls)
+    .slice(0, 3)
+    .map((b) => ({ x: b.x.value + 18.8, y: b.y.value + 9.4, diameter: 5.6 }))
+  const look = { line: 0.2, noise: 2, holeGrey: 205, torn: true }
+  const { image: shot } = render({ face: sheet, bulls: true, camera, ...look, holes })
+  const target = await detectTarget(shot, { faces: [sheet] })
+  expect(target.fit).toBeUndefined()
+  const { marks } = await detectHoles(shot, target, { model: await bothModels() })
+  expect(marks).toHaveLength(3)
+  expect(marks.every((m) => m.sure)).toBe(true)
+})
+
 const z18 = defined((await loadTargetFaces()).find((f) => f.id === 'bds-z18-pg'))
 const z18Look = { line: 0.3, noise: 2, holeGrey: 100, torn: true }
 

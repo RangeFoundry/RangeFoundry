@@ -53,15 +53,20 @@ function darkBox(image: RgbaImage, holePx: number, within: (p: Point) => boolean
   return { x, y, width: Math.min(width, right + across) - x, height: Math.min(height, bottom + across) - y }
 }
 
-/** The median brightness of the paper 1 to 2 hole diameters round `p`. */
-function brightnessRound(image: RgbaImage, p: Point, holePx: number): number {
-  const reach = 2 * holePx
+/** The median brightness round `p`, `from` to `to` hole diameters away. */
+export function brightnessRound(
+  image: RgbaImage,
+  p: Point,
+  holePx: number,
+  [from, to]: readonly [number, number] = [1, 2],
+): number {
+  const reach = to * holePx
   const step = Math.max(1, Math.floor(holePx / 12))
   const seen: number[] = []
   for (let y = Math.max(0, Math.round(p.y - reach)); y <= Math.min(image.height - 1, p.y + reach); y += step)
     for (let x = Math.max(0, Math.round(p.x - reach)); x <= Math.min(image.width - 1, p.x + reach); x += step) {
       const r = Math.hypot(x - p.x, y - p.y)
-      if (r >= holePx && r <= reach) seen.push(lumaAt(image, x, y))
+      if (r >= from * holePx && r <= reach) seen.push(lumaAt(image, x, y))
     }
   return seen.length ? upperMedian(seen) : 255
 }
