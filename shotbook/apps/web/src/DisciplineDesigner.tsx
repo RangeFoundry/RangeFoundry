@@ -294,10 +294,11 @@ export function Preview({ draft, faces }: { draft: DisciplineDraft; faces: reado
   )
 }
 
-/** The name of a copy, no longer than a name may be. */
+/** The name of a copy, no longer than a name may be; a character of several parts, such as an emoji, stays whole. */
 function copyName(name: string, t: ReturnType<typeof useText>): string {
-  const added = t('discipline.copyName', { name: '' }).length
-  return t('discipline.copyName', { name: name.slice(0, maxNameLength - added).trimEnd() })
+  const room = maxNameLength - t('discipline.copyName', { name: '' }).length
+  const cut = new Intl.Segmenter().segment(name).containing(room)?.index
+  return t('discipline.copyName', { name: name.slice(0, cut).trimEnd() })
 }
 
 /** Makes a discipline, from `start` or from nothing, or changes the one with `id`. */

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { goTo, openDetails, start, startAtSession } from './app.ts'
+import { doubleTap, goTo, openDetails, start, startAtSession } from './app.ts'
 
 /** The filters: beside the list on the desktop, in a sheet on the phone. */
 async function openFilters(page: Page) {
@@ -119,7 +119,8 @@ test('a search that finds nothing is cleared with its filters by one button', as
   await page.goto('./#/library?kind=disciplines&federation=issf&q=zzz')
   await expect(page.getByText('Nothing matches the search and the filters.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Clear search and filters' }).click()
+  // the second tap opens none of the records that come up under it
+  await doubleTap(page.getByRole('button', { name: 'Clear search and filters' }))
   await expect(page.getByText('1 to 50 of 1886')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Search disciplines' })).toHaveValue('')
 })

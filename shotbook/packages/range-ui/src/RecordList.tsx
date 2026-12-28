@@ -12,6 +12,7 @@ import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { RecordRows } from './RecordParts.tsx'
 import { Sheet } from './Sheet.tsx'
+import { dropSecond, tapOf } from './second-tap.ts'
 import { useText } from './text.ts'
 
 export type Listed = Searchable & { id: string }
@@ -225,6 +226,7 @@ function Nothing({ onReset }: { onReset: () => void }): ReactElement {
         onClick={(e) => {
           // this button goes with the filters: the focus goes to the count above it
           e.currentTarget.parentElement?.querySelector<HTMLElement>('[aria-live]')?.focus()
+          dropSecond(tapOf(e))
           onReset()
         }}
       >

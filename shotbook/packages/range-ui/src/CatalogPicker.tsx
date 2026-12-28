@@ -24,8 +24,10 @@ import {
   useRef,
   useState,
 } from 'react'
+import { unbroken, unbrokenName } from './format.ts'
 import { useMoreRows } from './more-rows.tsx'
 import { Sheet } from './Sheet.tsx'
+import { dropSecond, tapOf } from './second-tap.ts'
 import { useText } from './text.ts'
 import { ValueButton, type ValueButtonProps } from './ValueButton.tsx'
 
@@ -158,13 +160,13 @@ function ChoiceRow(props: {
         style={{ ...clearOfSearch, overflowWrap: 'anywhere' }}
       >
         <Text component="span" display="block" fw={current ? 700 : 500} lh={1.3}>
-          {choice.name}
+          {unbrokenName(choice.name)}
         </Text>{' '}
         {[choice.detail, ...reasons].filter(Boolean).map((line, i) => (
           <Fragment key={line}>
             {i > 0 && ' '}
             <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
-              {line}
+              {unbroken(line ?? '')}
             </Text>
           </Fragment>
         ))}
@@ -225,12 +227,17 @@ function AddButton(props: {
   )
 }
 
-function SectionHead({ title, note }: { title: string; note: string | undefined }): ReactElement {
+function SectionHead(props: { title: string; note: string | undefined; action: ReactNode }): ReactElement {
+  const { title, note, action } = props
   return (
     <>
-      <Text size="sm" fw={700} c="dimmed" px="xs">
-        {title}
-      </Text>
+      <Group justify="space-between" gap={0}>
+        {/* a long title takes a second line beside the action; with large text the action goes below */}
+        <Text size="sm" fw={700} c="dimmed" px="xs" flex="1 1 7rem">
+          {unbrokenName(title)}
+        </Text>
+        {action}
+      </Group>
       {note && (
         <Text size="sm" c="dimmed" px="xs">
           {note}
@@ -347,6 +354,12 @@ function Choices(props: ChoicesProps): ReactElement {
     props.onChange(id)
     props.onDone()
   }
+  // in the row of the first title, to leave the room to the list
+  const remove = (value !== undefined || props.clears) && (
+    <Button className="words-wrap" variant="subtle" size="sm" px="xs" onClick={() => pick(undefined)}>
+      {t('picker.remove')}
+    </Button>
+  )
   return (
     <Stack gap="xs" pb="md">
       <SearchField
@@ -363,15 +376,11 @@ function Choices(props: ChoicesProps): ReactElement {
       </VisuallyHidden>
       {groups && <GroupRow {...groups} />}
       {note && <Text size="sm">{note}</Text>}
-      {(value !== undefined || props.clears) && (
-        <Button className="words-wrap" variant="default" onClick={() => pick(undefined)}>
-          {t('picker.remove')}
-        </Button>
-      )}
       {add && <AddButton add={add} onDone={props.onAdd} />}
-      {sections.map(({ title, note: below, choices }) => (
+      {sections.length === 0 && remove}
+      {sections.map(({ title, note: below, choices }, i) => (
         <Box key={title} component="section" aria-label={title}>
-          <SectionHead title={title} note={below} />
+          <SectionHead title={title} note={below} action={i === 0 && remove} />
           {/* a new search starts at the top of its list */}
           <Rows
             key={query}
@@ -393,7 +402,8 @@ function Choices(props: ChoicesProps): ReactElement {
       {found?.length === 0 && (
         <Button
           className="words-wrap"
-          onClick={() => {
+          onClick={(e) => {
+            dropSecond(tapOf(e))
             setQuery('')
             field.current?.focus()
           }}

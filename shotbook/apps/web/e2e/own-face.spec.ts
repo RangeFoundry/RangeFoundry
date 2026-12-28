@@ -310,7 +310,9 @@ for (const engine of ['', ' @webkit'])
     const drawing = page.locator('.own-face-drawing')
     const expectNoneCovered = async () => {
       const covered: number[] = []
-      for (const input of (await form(page).getByRole('textbox').all()).toReversed()) {
+      for (const input of (
+        await form(page).getByRole('textbox').or(form(page).locator('summary')).all()
+      ).toReversed()) {
         await input.focus()
         const top = await input.evaluate((e) => e.getBoundingClientRect().top)
         const edge = await drawing.evaluate((e) => e.getBoundingClientRect().bottom)

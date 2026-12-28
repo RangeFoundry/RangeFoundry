@@ -2111,7 +2111,7 @@ g:focus:not(:focus-visible) {
   }
 
   /* what gets the focus stays clear of the drawing above it */
-  .own-face-form :is(input, button) {
+  .own-face-form :is(input, button, summary) {
     scroll-margin-top: 12rem;
   }
 }
@@ -2124,7 +2124,7 @@ g:focus:not(:focus-visible) {
     align-items: start;
   }
 
-  .own-face-form :is(input, button) {
+  .own-face-form :is(input, button, summary) {
     scroll-margin-top: 0;
   }
 

@@ -632,7 +632,7 @@ const open = () => userEvent.click(screen.getByRole('button', { name: /^Cartridg
 const names = (section: string) =>
   within(screen.getByRole('region', { name: section }))
     .getAllByRole('listitem')
-    .map((li) => within(li).getAllByRole('button')[0]?.textContent?.trim())
+    .map((li) => within(li).getAllByRole('button')[0]?.textContent?.replaceAll('\u00a0', ' ').trim())
 
 const records = [
   { id: 'a', name: '6.5 Creedmoor' },

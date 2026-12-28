@@ -30,6 +30,27 @@ export function dropClick(e: Pick<Event, 'preventDefault' | 'stopPropagation'>):
   e.stopPropagation()
 }
 
+/** Drops the second tap of the double tap whose `first` one took away what it was on: it would land on what comes up there. */
+export function dropSecond(first: Tap | undefined): void {
+  // a mouse counts its clicks, a finger not in every browser; WebKit calls the click of a finger one of a mouse
+  let finger = true
+  const press = (e: PointerEvent) => {
+    finger = e.pointerType !== 'mouse'
+  }
+  const drop = (e: globalThis.MouseEvent) => {
+    if (e.detail > 1 ? isSecond(e, first, soon) : e.detail > 0 && finger && isSecond(e, first, doubleTap)) dropClick(e)
+  }
+  const listen = { capture: true, signal: AbortSignal.timeout(soon) }
+  addEventListener('pointerdown', press, listen)
+  addEventListener('click', drop, listen)
+}
+
+/** The place and time of a click; none of one by keyboard or a screen reader, which has no place. */
+export const tapOf = (
+  e: Pick<globalThis.MouseEvent, 'detail' | 'clientX' | 'clientY' | 'timeStamp'>,
+): Tap | undefined =>
+  e.detail > 0 && (e.clientX !== 0 || e.clientY !== 0) ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : undefined
+
 /**
  * For `onClickCapture` of a window: drops a click that follows the click before the window opened at the same place, as
  * nobody has read it by then, and any click while a window that `slides` still comes in. A press by keyboard counts.
@@ -40,9 +61,7 @@ export function useSecondTap(opened: boolean, slides = false): (e: MouseEvent) =
   const opener = useRef<Tap>(undefined)
   useEffect(() => {
     const note = (e: globalThis.MouseEvent) => {
-      // a click by keyboard or a screen reader has no place
-      const placed = e.detail > 0 && (e.clientX !== 0 || e.clientY !== 0)
-      last.current = placed ? { x: e.clientX, y: e.clientY, time: e.timeStamp } : undefined
+      last.current = tapOf(e)
     }
     addEventListener('click', note, true)
     return () => removeEventListener('click', note, true)
@@ -52,19 +71,7 @@ export function useSecondTap(opened: boolean, slides = false): (e: MouseEvent) =
     return () => {
       if (!opened) return
       // closed by a key or by Back, the last click is the one that opened it
-      const closer = last.current === opener.current ? undefined : last.current
-      // a mouse counts its clicks, a finger not in every browser; WebKit calls the click of a finger one of a mouse
-      let finger = true
-      const press = (e: PointerEvent) => {
-        finger = e.pointerType !== 'mouse'
-      }
-      const drop = (e: globalThis.MouseEvent) => {
-        if (e.detail > 1 ? isSecond(e, closer, soon) : e.detail > 0 && finger && isSecond(e, closer, doubleTap))
-          dropClick(e)
-      }
-      const listen = { capture: true, signal: AbortSignal.timeout(soon) }
-      addEventListener('pointerdown', press, listen)
-      addEventListener('click', drop, listen)
+      dropSecond(last.current === opener.current ? undefined : last.current)
     }
   }, [opened])
   return (e) => {

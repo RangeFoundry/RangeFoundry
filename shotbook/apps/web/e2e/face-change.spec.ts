@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import {
   closeSetup,
+  doubleTap,
   fixture,
   goTo,
   goToGroup,
@@ -197,6 +198,10 @@ test('a face cleared before another is picked is asked about too, also after a r
   await goToGroup(page)
   const before = await saved(page)
   const list = await openFaces(page)
+  await list.getByRole('searchbox').fill('zzz')
+  await doubleTap(list.getByRole('button', { name: 'Clear search' }))
+  // the second tap picks none of the rows that come up under it
+  await expect(list.getByRole('searchbox')).toHaveValue('')
   await list.getByRole('button', { name: 'Remove choice' }).click()
   await expect(list).toHaveCount(0)
   // it is neither shown nor suggested
