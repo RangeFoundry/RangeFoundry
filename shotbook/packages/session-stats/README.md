@@ -25,6 +25,8 @@ onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 | `sessionResults`                    | The results of a session by discipline: stages, shots and maximum of the programme       |
 | `resultsByDiscipline`, `progressOf` | The results of a discipline over all sessions, points per shot, and whether they changed |
 | `sizesByCartridge`                  | The groups without a discipline pooled by cartridge and distance                         |
+| `placedGroups`, `placedResults`     | The groups on a target face, by face and distance or by the face of a discipline         |
+| `hitPosition`                       | Where the shots of several sessions lie, their centres in time, and whether these moved  |
 | `strayShots`                        | The far-off shot a difference rests on, or that makes a value much larger                |
 | `comparePicture`                    | The compared shots, CEP and stray shots on one scale: angles where the distances differ  |
 | `shotPlace`, `spread`               | Where a shot is on its bull; all shots about their group's centre                        |
@@ -54,6 +56,10 @@ It tests three values: the CEP and the velocity SD with Levene's test, the veloc
 ## How progress decides
 
 A session is one value, its points per shot, as the shots of one day share the form of that day. Each stage has the weight it has in the programme; a session with less than half the shots of a stage does not count. An unfinished match, or one with too many shots, has its points per shot and never its sum, and cannot be the best result. Where only the best shots of a match count, as 10 of 13, the value is that of those shots, and only of a match with all 13 and no more: the mean of all shots would be lower. Each choice that the rules of a discipline leave, as another distance, has results of its own. From 10 sessions on, the last ones, 10 at most, are set against as many before them with Welch's t test, and a change is shown below a chance of 0.01. The test is repeated after every session: of simulated shooters who never change, up to 11 of 100 were told of a change at least once in 30 sessions, and up to 38 of 100 in 100 sessions; near the maximum, where many results are equal, it is no more. Where all results of each side are equal there is no spread to test against, and any difference is shown: 5 equal results against 5 others come in this order by chance in 1 of 126 cases. The price: a change as large as the usual spread between sessions is found in 3 of 10 cases with 10 against 10, one twice as large in 9 of 10.
+
+## How the hits are judged
+
+The centre of a session is one value, for the same reason. `hitPosition` tells the centre of all shots from the middle only on an axis where the sessions agree on it. From 10 sessions on, the newer half is set against the older one with the same t test, each axis below a chance of 0.005: of simulated shooters whose centre never moves, 9 of 100 were told that it did at least once in 30 sessions, and 18 of 100 in 100. The trail has a centre for each session, and with more than 13 of them one for each month, quarter or year.
 
 It does not format or word anything.
 

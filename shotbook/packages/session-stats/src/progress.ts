@@ -46,6 +46,14 @@ export const chartFrom = 3
 /** Without a programme, so many shots give a value. */
 const enoughShots = 10
 
+/** The mean of the last `n` values against that of the `n` before. */
+export interface SetAgainst {
+  n: number
+  last: number
+  before: number
+  change: 'higher' | 'lower' | 'none'
+}
+
 export interface Progress {
   /** Whether the points per shot are in tenths: only where every result counts them. */
   inTenths: boolean
@@ -54,7 +62,7 @@ export interface Progress {
   /** How many results have points per shot. */
   counted: number
   /** The last `n` of those against the `n` before, from `changeFrom` on. */
-  compared?: { n: number; last: number; before: number; change: 'higher' | 'lower' | 'none' }
+  compared?: SetAgainst
   /** The mean of all of them, while they are too few to compare. */
   mean?: number
   /** The highest of the complete results, of equal ones the first shot. */
@@ -92,16 +100,19 @@ function perShotOf(result: DisciplineResult, inTenths: boolean): number | undefi
   return stages.reduce((a, s) => a + ((s.programme ?? 0) * pointsOf(s, inTenths)) / s.shots, 0) / programme
 }
 
-/** The last results against as many before them; `values` are the newest first. */
-function comparedOf(values: readonly number[]): Progress['compared'] {
+/** The last ones of `values`, the newest first, against as many before them, `most` at most: a difference with a chance below `limit` is shown. Undefined with fewer than `changeFrom`. */
+export function setAgainst(
+  values: readonly number[],
+  { most = Number.POSITIVE_INFINITY, limit }: { most?: number; limit: number },
+): SetAgainst | undefined {
   if (values.length < changeFrom) return undefined
-  const n = Math.min(mostCompared, Math.floor(values.length / 2))
+  const n = Math.min(most, Math.floor(values.length / 2))
   const [now, then] = [values.slice(0, n), values.slice(n, 2 * n)]
   const [last, before] = [mean(now), mean(then)]
   const [a, b] = [testedOf(now), testedOf(then)]
   // equal results on both sides have no spread for a t: 5 against 5 others come in this order by chance in 1 of 126 cases
   const isFlat = Math.max(a.variance, b.variance) < 1e-18
-  const isShown = isFlat ? Math.abs(last - before) > 1e-9 : meanChance(a, b, last - before) < changeLimit
+  const isShown = isFlat ? Math.abs(last - before) > 1e-9 : meanChance(a, b, last - before) < limit
   const change = last > before ? 'higher' : 'lower'
   return { n, last, before, change: isShown ? change : 'none' }
 }
@@ -135,7 +146,7 @@ export function progressOf(results: readonly PastResult[]): Progress {
   const isWhole = programme !== undefined && results.filter((r) => r.state === 'complete').length >= chartFrom
   const perShot = isWhole ? all.map((x, i) => (results[i]?.state === 'complete' ? x : undefined)) : all
   const values = perShot.filter((x) => x !== undefined)
-  const compared = comparedOf(values)
+  const compared = setAgainst(values, { most: mostCompared, limit: changeLimit })
   const counted = results.filter((_, i) => perShot[i] !== undefined)
   const n = compared?.n ?? counted.length
   const isAbout = (of: readonly PastResult[]) => inTenths && of.some((r) => r.estimated)

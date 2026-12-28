@@ -123,6 +123,20 @@ const Cards = memo(function Cards(props: {
   return <SessionList sessions={sessions} found={found} months={months} {...late} />
 })
 
+/** Whether the results say something of `sessions`: of a discipline, of the size of 5 shots with one cartridge, or of hits on one target in two sessions. */
+function hasResults(sessions: readonly Session[]): boolean {
+  const groups = sessions.flatMap((s) => s.groups.map((g) => ({ ...g, session: s })))
+  if (groups.some((g) => g.disciplineId)) return true
+  const sized = groups.filter((g) => g.cartridgeId && g.distance && g.shots.length > 1)
+  const shots = Map.groupBy(sized, (g) => `${g.cartridgeId} ${g.distance}`)
+  if ([...shots.values()].some((of) => of.reduce((n, g) => n + g.shots.length, 0) >= 5)) return true
+  const targets = Map.groupBy(
+    groups.filter((g) => g.faceId && g.shots.length > 0),
+    (g) => `${g.faceId} ${g.distance}`,
+  )
+  return [...targets.values()].some((of) => of.some((g) => g.session !== of[0]?.session))
+}
+
 /** The way to the results over time. */
 function ResultsCard(): ReactElement {
   const t = useText()
@@ -179,7 +193,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     <>
       <PrintButton of={{ sessions: found, query: counted ? query : '' }} />
       <ListCards parts={parts} />
-      {sessions.some((s) => s.groups.some((g) => g.disciplineId)) && <ResultsCard />}
+      {hasResults(sessions) && <ResultsCard />}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
         <>
