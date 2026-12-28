@@ -1168,6 +1168,7 @@ export const de: Texts = {
   'photo.addMark': 'Mitte markieren',
   'photo.region': { one: 'etwa {n} Loch hier', other: 'etwa {n} Löcher hier' },
   'photo.noHoles': 'Keine Löcher gefunden. Tippe auf dem Foto auf jedes Loch.',
+  'photo.allMissed': 'Alle Schüsse daneben?',
   'photo.whichBullet': 'Welches Geschoss war es?',
   'photo.searchAgain': 'Neu suchen',
   'photo.sizeRange': 'Gib {least} bis {most} ein.',

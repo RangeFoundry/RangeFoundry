@@ -603,6 +603,8 @@ test('a group face of another ring pattern stays a guess', async ({ page }, info
   await sheet.getByRole('button', { name: 'Set scale by hand' }).click()
   await expect(page.getByRole('button', { name: 'Back to the marks' })).toBeVisible()
   await page.getByRole('button', { name: 'Back to the marks' }).click()
+  // a press at once would be the second of a double tap
+  await page.waitForTimeout(600)
   await pressAdd(page)
   await sheet.getByRole('button', { name: /^Yes, / }).click()
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
@@ -1303,6 +1305,36 @@ test.describe('with no hole on the photo', () => {
     await tap(page, { x: 0.5, y: 0.5 })
     await expect(add(page)).toHaveText('Save 1 shot')
     await expect(asks).toHaveCount(0)
+  })
+
+  test('a target that every shot missed is saved from its photo, also with a face that only the photo shows', async ({
+    page,
+    context,
+  }, info) => {
+    await context.route('**/*.wasm', (route) => route.fulfill({ status: 404 }))
+    await searchOn(
+      page,
+      info.outputPath('missed.shotbook.json'),
+      { cartridgeId: undefined, faceId: undefined },
+      await blankPhoto(),
+    )
+    const say = (n: string) =>
+      page.getByRole('dialog', { name: 'How many shots?' }).getByRole('button', { name: n, exact: true })
+    await page.getByRole('button', { name: 'Did every shot miss?' }).click()
+    await readQuestion(page)
+    await say('10').click()
+    await expect(screen(page).getByRole('status').first()).toHaveText('0 of 10 marked. 10 misses, score 0.')
+    // another number is one of misses too
+    await page.getByRole('button', { name: '0 of 10 marked.' }).click()
+    await readQuestion(page)
+    await say('5').click()
+    await expect(add(page)).toHaveText('Right, save 5 shots')
+    await expectAxe(page, 'all missed')
+    await addMarked(page)
+    await expect(photo(page)).toHaveCount(0)
+    await goTo(page, 'Sessions')
+    const [group] = JSON.parse(await saveFile(page)).sessions[0].groups
+    expect(group).toMatchObject({ faceId: 'issf-50m-rifle', shots: [], misses: 5 })
   })
 })
 

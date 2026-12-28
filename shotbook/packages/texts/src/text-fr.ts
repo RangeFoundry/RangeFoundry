@@ -1157,6 +1157,7 @@ export const fr: Texts = {
   'photo.addMark': 'Marquer le centre',
   'photo.region': { one: 'environ {n} impact ici', other: 'environ {n} impacts ici' },
   'photo.noHoles': 'Aucun impact trouvé. Touchez chaque impact sur la photo.',
+  'photo.allMissed': 'Tous les coups hors cible ?',
   'photo.whichBullet': 'Quel projectile était-ce ?',
   'photo.searchAgain': 'Relancer',
   'photo.sizeRange': 'Saisissez une valeur de {least} à {most}.',

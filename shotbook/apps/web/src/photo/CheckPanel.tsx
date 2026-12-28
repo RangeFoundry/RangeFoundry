@@ -241,6 +241,9 @@ function MarkTools({ p, photo, group, editing }: PanelProps): ReactElement | nul
 /** Whether the user gave the number of shots. */
 const isGiven = ({ shots, marking }: PhotoState) => shots !== undefined && !marking.ofShots
 
+/** Whether the user said that no shot hit the target. */
+const allMissed = (p: PhotoState) => foundNone(p) && p.marking.misses > 0
+
 /** How many holes are marked, of how many shots once the user gave that. */
 function CountText({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement {
   const t = useText()
@@ -261,7 +264,9 @@ function CountText({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement 
     misses > 0 ? t('photo.overMisses', { marked: n, n: misses, ...all }) : t('photo.overCount', { n, ...all })
   return (
     <>
-      <ShotCount p={p}>{over > 0 ? tooMany : t('photo.markedOf', { n, all: shots })}</ShotCount>
+      <ShotCount p={p} missedBy={allMissed(p) ? group : undefined}>
+        {over > 0 ? tooMany : t('photo.markedOf', { n, all: shots })}
+      </ShotCount>
       {over <= 0 && missed}
     </>
   )
@@ -361,7 +366,7 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
   const none = foundNone(p)
   return (
     <Text role="status" size="sm" flex="1 1 7rem">
-      {none && (
+      {none && !allMissed(p) && (
         <>
           <b>{t('photo.noHoles')}</b>{' '}
         </>
@@ -369,6 +374,21 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
       {(marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
       {missing > 0 && !none && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
       {estimated > 0 && t('stat.estimated', { n: estimated })} {asksShots(p) && t('photo.moreShots')}
+    </Text>
+  )
+}
+
+/** With no hole found: the way to give the number of shots that all missed, where a face scores them: that of the group, or the one on the photo, which saving confirms. */
+function AllMissed({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | null {
+  const t = useText()
+  const faceId = group.faceId ?? p.scale?.face?.id
+  const scores = canScore({ ...group, ...(faceId !== undefined && { faceId }) }, useScoring())
+  if (!foundNone(p) || allMissed(p) || !scores) return null
+  return (
+    <Text className="photo-check-missed" size="sm">
+      <ShotCount p={p} missedBy={group}>
+        {t('photo.allMissed')}
+      </ShotCount>
     </Text>
   )
 }
@@ -383,6 +403,7 @@ function Ready({ p, group, editing, saving, torn, isExample }: PanelProps & { is
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
         <Said {...{ p, group, torn }} />
+        <AllMissed p={p} group={group} />
         {asksShots(p) && <ShotCount p={p} than={counted(marks).length + missesOf(p, group)} />}
         <Miss p={p} group={group} />
         {/* with the rings of a face the positions count from its centre */}

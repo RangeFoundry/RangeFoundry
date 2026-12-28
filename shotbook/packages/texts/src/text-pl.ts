@@ -1245,6 +1245,7 @@ export const pl: Texts = {
     other: 'około {n} przestrzeliny tutaj',
   },
   'photo.noHoles': 'Nie znaleziono przestrzelin. Stuknij na zdjęciu każdą przestrzelinę.',
+  'photo.allMissed': 'Wszystkie strzały chybione?',
   'photo.whichBullet': 'Jaki to był pocisk?',
   'photo.searchAgain': 'Szukaj ponownie',
   'photo.sizeRange': 'Wpisz od {least} do {most}.',

@@ -79,7 +79,7 @@ export function SaveShots(props: {
   return (
     <Group className="action-bar photo-check-bar" gap="xs">
       {props.needs}
-      {/* one button for all steps: the second tap of a double tap on an answer must not save */}
+      {/* one button for all steps: the second tap of a double tap on an answer must not save, nor one on the way back from the scale leave the photo */}
       <Button
         data-once
         className="photo-check-save"
@@ -91,16 +91,16 @@ export function SaveShots(props: {
         {words}
       </Button>
       {props.onSkip && (
-        <Button className="photo-skip" flex={2} variant="default" onClick={props.onSkip}>
+        <Button data-once className="photo-skip" flex={2} variant="default" onClick={props.onSkip}>
           {t('photo.batch.skip')}
         </Button>
       )}
       {warning ? (
-        <Button flex={2} variant="default" onClick={props.onKeep}>
+        <Button data-once flex={2} variant="default" onClick={props.onKeep}>
           {t(props.hasOld ? 'photo.keepOld' : 'photo.keepOldShots')}
         </Button>
       ) : (
-        <ActionIcon variant="default" aria-label={t('cancel')} onClick={props.onLeave}>
+        <ActionIcon data-once variant="default" aria-label={t('cancel')} onClick={props.onLeave}>
           <LineIcon path="M5 5l14 14M19 5L5 19" size={22} />
         </ActionIcon>
       )}
@@ -218,7 +218,7 @@ export type SavedSoFar = 'photo.nothingSaved' | 'photo.onlyFaceSaved' | 'photo.n
 export interface Saving {
   /** The shots to save. */
   n: number
-  /** There are some, and nothing is under way. */
+  /** There are some, nothing is under way, and their scale is not being set by hand. */
   ready: boolean
   /** They are on their way to the group. */
   adding: boolean
@@ -358,7 +358,7 @@ export function useSaving(props: {
     why,
     warning: replaced(group, props.hasOld, t),
     adding,
-    ready: now !== undefined && n > 0 && p.busy === undefined && !adding,
+    ready: now !== undefined && n > 0 && !p.byHand && p.busy === undefined && !adding,
     ask: (plain = false) => {
       const confirmed = plain ? {} : confirms
       if (differs || (p.isGuess && (plain || !isSaid(scale, confirms, targetBefore(session, group)))))

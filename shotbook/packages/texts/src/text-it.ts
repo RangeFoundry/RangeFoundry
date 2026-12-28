@@ -1145,6 +1145,7 @@ export const it: Texts = {
   'photo.addMark': 'Segna il centro',
   'photo.region': { one: 'circa {n} foro qui', other: 'circa {n} fori qui' },
   'photo.noHoles': 'Nessun foro trovato. Tocca ogni foro nella foto.',
+  'photo.allMissed': 'Tutti i colpi mancati?',
   'photo.whichBullet': 'Quale palla era?',
   'photo.searchAgain': 'Cerca di nuovo',
   'photo.sizeRange': 'Inserisci un valore da {least} a {most}.',

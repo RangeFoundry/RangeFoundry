@@ -2055,6 +2055,13 @@ g:focus:not(:focus-visible) {
   text-align: start;
 }
 
+/* a line of its own, as high as a tap needs */
+.photo-check-missed {
+  position: relative;
+  width: 100%;
+  line-height: 44px;
+}
+
 /* a tap on the text beside it counts too */
 .photo-check-count::after {
   position: absolute;
@@ -2093,6 +2100,11 @@ g:focus:not(:focus-visible) {
 
 .photo-check-save {
   font-size: var(--mantine-font-size-lg);
+}
+
+/* two long ones side by side */
+.photo-check-hand ~ .photo-check-bar .photo-check-save {
+  font-size: var(--mantine-font-size-sm);
 }
 
 /* large text: the words of both buttons stay in the bar, and those of the zoom on the photo */

@@ -1225,6 +1225,7 @@ export const cs: Texts = {
     other: 'asi {n} zásahů zde',
   },
   'photo.noHoles': 'Žádné zásahy se nenašly. Klepněte na fotce na každý zásah.',
+  'photo.allMissed': 'Všechny rány mimo?',
   'photo.whichBullet': 'Jaká to byla střela?',
   'photo.searchAgain': 'Hledat znovu',
   'photo.sizeRange': 'Zadejte {least} až {most}.',

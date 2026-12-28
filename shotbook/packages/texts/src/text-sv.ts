@@ -1122,6 +1122,7 @@ export const sv: Texts = {
   'photo.addMark': 'Markera mitten',
   'photo.region': { one: 'omkring {n} träff här', other: 'omkring {n} träffar här' },
   'photo.noHoles': 'Inga träffar hittades. Tryck på varje träff på fotot.',
+  'photo.allMissed': 'Bom med alla skott?',
   'photo.whichBullet': 'Vilken kula var det?',
   'photo.searchAgain': 'Sök igen',
   'photo.sizeRange': 'Skriv {least} till {most}.',

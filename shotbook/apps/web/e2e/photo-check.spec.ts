@@ -263,6 +263,19 @@ test('while the scale is set by hand its button stands in place of Save, which t
   await setScaleByHand(page)
   await expect(add(page)).toHaveCount(0)
   const bar = page.locator('.photo-check-bar')
+  // the marks lie by the scale to be replaced: the way out does not save them either
+  await page.goBack()
+  await readQuestion(page)
+  const ask = page.getByRole('dialog', { name: 'Discard this photo?' })
+  await expect(ask.getByRole('button')).toHaveText(['', 'Keep editing', 'Discard'])
+  await ask.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(ask).toHaveCount(0)
+  // the buttons that save and that leave come where the way back was: the second tap of a double tap is on neither
+  await bar.getByRole('button', { name: 'Back to the marks' }).dblclick()
+  await expect(add(page)).toBeVisible()
+  await page.waitForTimeout(600)
+  await expect(photo(page)).toBeVisible()
+  await setScaleByHand(page)
   await expect(bar.getByRole('button')).toHaveText(['Use this scale', 'Back to the marks'])
   // the photo stays for a scale by the face
   const by = page.getByRole('radiogroup', { name: 'Set the scale by' })

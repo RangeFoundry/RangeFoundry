@@ -70,8 +70,8 @@ export type MarkEdit =
   | { do: 'delete'; ids: readonly string[] }
   /** The user says these are holes, and those `gone` are none. */
   | { do: 'keep'; ids: readonly string[]; gone?: readonly string[] }
-  /** One more shot missed the paper, or one less. */
-  | { do: 'miss'; by: 1 | -1 }
+  /** That many more shots missed the paper, or fewer. */
+  | { do: 'miss'; by: number }
   /**
    * A new search: its marks replace those of the last one; the user's own stay, and found ones they deleted or moved do
    * not come back. While there are fewer marks than `shots`, the likeliest of `missed` join them, then those beside the

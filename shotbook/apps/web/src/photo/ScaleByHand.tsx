@@ -177,7 +177,7 @@ export function ScaleByHand(props: {
         <Button data-once className="photo-check-save" flex={1} disabled={!use || p.busy === 'scaling'} onClick={use}>
           {t(isByFace ? 'scale.fitFace' : 'scale.use')}
         </Button>
-        <Button flex={1} variant="default" onClick={() => p.setByHand(false)}>
+        <Button data-once flex={1} variant="default" onClick={() => p.setByHand(false)}>
           {t('scale.back')}
         </Button>
       </Group>

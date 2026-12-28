@@ -115,6 +115,8 @@ export const leaving = (page: Page) =>
 
 /** Leaves the photo without its shots; for a group that has shots nothing is asked while no mark was corrected. */
 export async function discard(page: Page): Promise<void> {
+  // a press at once after another would be the second of a double tap
+  await page.waitForTimeout(600)
   await screen(page)
     .getByRole('button', { name: /^(Cancel|Keep old (shots|photo))$/ })
     .click()

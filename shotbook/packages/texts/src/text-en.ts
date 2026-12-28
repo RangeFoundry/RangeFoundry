@@ -751,6 +751,7 @@ export const en = {
   'photo.addMark': 'Mark the middle',
   'photo.region': { one: 'about {n} hole here', other: 'about {n} holes here' },
   'photo.noHoles': 'No holes found. Tap each hole on the photo.',
+  'photo.allMissed': 'Did every shot miss?',
   'photo.whichBullet': 'Which bullet was it?',
   'photo.searchAgain': 'Search again',
   'photo.sizeRange': 'Enter {least} to {most}.',
