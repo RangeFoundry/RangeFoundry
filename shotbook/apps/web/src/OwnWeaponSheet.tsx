@@ -13,7 +13,7 @@ import {
 import { addEnglish, enFace, enWeapon } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { useNavigate } from '@tanstack/react-router'
-import { type FormEvent, type ReactElement, useRef, useState } from 'react'
+import { type FormEvent, type ReactElement, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { type Amount, AmountField, heldIn, useAmount } from './AmountField.tsx'
 import { lengthUnits } from './amounts.ts'
@@ -101,17 +101,20 @@ interface FormProps {
   name: string
   listed: ListedGun | undefined
   onTyped: () => void
+  /** The gun picked in the form whose barrel or cartridge the user still has to say. */
+  picked: ListedGun | undefined
+  onPicked: (gun: ListedGun | undefined) => void
 }
 
 /** The form's values, first those of `weapon`, or of a new one like `listed` or called `name`. */
 function useValues({ weapon, name, listed, onTyped }: FormProps) {
-  const [settled] = useState(() => (weapon || !listed ? {} : settledGun(listed)))
+  const { display } = useSettings()
+  const [settled] = useState(() => (weapon || !listed ? {} : settledGun(listed, display)))
   const [first] = useState(() => weapon ?? withCopied({ name }, settled ?? {}))
   const [draft, setDraft] = useState(first)
-  /** The gun of the list whose barrel or cartridge the user still has to say. */
-  const [asked, setAsked] = useState(settled ? undefined : listed)
+  /** `listed` until its barrel and cartridge are said. */
+  const [open, setOpen] = useState(settled ? undefined : listed)
   const [hasMore, setHasMore] = useState((first.barrelLength ?? first.variant) !== undefined)
-  const { display } = useSettings()
   const click = useAmount(first.click, clickUnits(display))
   const barrel = useAmount(first.barrelLength, lengthUnits(display, 'barrelLength'))
   const change = (next: typeof draft) => {
@@ -138,7 +141,7 @@ function useValues({ weapon, name, listed, onTyped }: FormProps) {
     typed(key)
     onTyped()
   }
-  return { draft, change, typed, ofListed, asked, setAsked, hasMore, click, barrel, copy, question }
+  return { draft, change, typed, ofListed, open, setOpen, hasMore, click, barrel, copy, question }
 }
 
 /** All below the name. */
@@ -189,12 +192,16 @@ function Fields(props: { of: ReturnType<typeof useValues>; isTried: boolean; has
 function WeaponForm(
   props: FormProps & { hasNote: boolean; onSave: (weapon: Omit<OwnWeapon, 'id'>) => void },
 ): ReactElement {
-  const { weapon, hasNote, onSave } = props
+  const { weapon, hasNote, picked, onPicked, onSave } = props
   const t = useText()
+  const { display } = useSettings()
   const form = useValues(props)
-  const { draft, change, typed, asked, setAsked, click, barrel, copy, question } = form
+  const { draft, change, typed, open, setOpen, click, barrel, copy, question } = form
   const [tried, setTried] = useState(false)
   const field = useRef<HTMLInputElement>(null)
+  const asked = picked ?? open
+  // the form is there again once this runs, after the answers and after going back
+  useEffect(() => (asked ? () => field.current?.focus() : undefined), [asked])
   const name = draft.name.trim()
   const save = (e: FormEvent) => {
     e.preventDefault()
@@ -214,9 +221,11 @@ function WeaponForm(
           key={asked.id}
           gun={asked}
           onDone={(values) => {
-            // the form has to be there to take the focus
-            flushSync(() => setAsked(undefined))
-            field.current?.focus()
+            // the form has the focus before it may ask what to replace
+            flushSync(() => {
+              setOpen(undefined)
+              onPicked(undefined)
+            })
             copy(values)
           }}
         />
@@ -227,9 +236,9 @@ function WeaponForm(
           {!weapon && (
             <FromList
               onPick={(gun) => {
-                const settled = settledGun(gun)
+                const settled = settledGun(gun, display)
                 if (settled) copy(settled)
-                else setAsked(gun)
+                else onPicked(gun)
               }}
             />
           )}
@@ -276,6 +285,7 @@ export function OwnWeaponSheet(props: {
   const { update } = useBook()
   const [typed, setTyped] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [picked, setPicked] = useState<ListedGun>()
   const close = () => {
     setTyped(false)
     onClose()
@@ -285,7 +295,11 @@ export function OwnWeaponSheet(props: {
       <Sheet
         title={t(weapon ? 'weapon.edit' : 'weapon.add')}
         opened={opened}
-        onClose={() => (typed ? setAsking(true) : close())}
+        onClose={() => {
+          if (picked) setPicked(undefined)
+          else if (typed) setAsking(true)
+          else close()
+        }}
         closeOnEscape={!asking}
         // one tap beside it is soon done, and no wish to stop
         closeOnClickOutside={false}
@@ -296,6 +310,8 @@ export function OwnWeaponSheet(props: {
           listed={listed}
           hasNote={hasNote}
           onTyped={() => setTyped(true)}
+          picked={picked}
+          onPicked={setPicked}
           onSave={(next) => {
             const saved = { ...next, id: weapon?.id ?? newId() }
             update((f) => withOwnWeapon(f, saved))

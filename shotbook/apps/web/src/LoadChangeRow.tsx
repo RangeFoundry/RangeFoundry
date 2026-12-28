@@ -26,11 +26,11 @@ addEnglish(enWeapon)
 
 const keys = ['charge', 'overallLength', 'baseToOgive'] as const satisfies readonly (keyof LoadChange)[]
 
-/** Without a value that the ammunition has too, but for what the units lose: as it was loaded is no change. */
+/** Without a value that the ammunition has too, but for the digits another unit loses: as it was loaded is no change. */
 const changeFrom = (load: Load | undefined, change: LoadChange | undefined) =>
   keys.some((k) => {
     const [a, b] = [load?.[k], change?.[k]]
-    return a !== undefined && b !== undefined && Math.abs(a - b) <= 1e-6 * a
+    return a !== undefined && b !== undefined && Math.abs(a - b) <= 1e-4 * a
   })
     ? undefined
     : change

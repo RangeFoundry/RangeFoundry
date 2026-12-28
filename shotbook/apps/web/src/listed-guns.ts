@@ -101,9 +101,12 @@ export const anyVariant = ({ variants }: ListedGun): GunVariant => ({
 
 export const hasSeveral = ({ cartridgeIds = [] }: GunVariant): boolean => cartridgeIds.length > 1
 
-/** What `gun` is as `variant`, in the cartridge chosen or in its only one. */
-export function copiedGun(gun: ListedGun, variant: GunVariant, chosen?: string): CopiedGun {
-  const { cartridgeIds = [], barrelLength, click } = variant
+/** What `gun` is as `variant`, in the cartridge chosen or in its only one. In inches its barrel is as long as `barrelText` says. */
+export function copiedGun(gun: ListedGun, variant: GunVariant, { units }: Display, chosen?: string): CopiedGun {
+  const { cartridgeIds = [], click } = variant
+  const length = variant.barrelLength
+  const inInches = length !== undefined && units.barrelLength.symbol === 'in'
+  const barrelLength = inInches ? inchesOf(length) * conversions.in.factor : length
   return {
     name: gun.name,
     cartridgeId: chosen ?? (hasSeveral(variant) ? undefined : cartridgeIds[0]),
@@ -113,9 +116,9 @@ export function copiedGun(gun: ListedGun, variant: GunVariant, chosen?: string):
 }
 
 /** What `gun` is where there is nothing to ask of it. */
-export function settledGun(gun: ListedGun): CopiedGun | undefined {
+export function settledGun(gun: ListedGun, display: Display): CopiedGun | undefined {
   const only = onlyVariant(gun)
-  return only && !hasSeveral(only) ? copiedGun(gun, only) : undefined
+  return only && !hasSeveral(only) ? copiedGun(gun, only, display) : undefined
 }
 
 /** Inches as shooters name them: to a quarter where that is what is meant, else to a tenth. */

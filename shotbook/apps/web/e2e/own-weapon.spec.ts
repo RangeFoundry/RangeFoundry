@@ -93,3 +93,49 @@ test('a gun of the list asks for its barrel and cartridge, is copied, and replac
       { id: expect.any(String), name: 'My revolver', cartridgeId: '22-long-rifle', barrelLength: 0.108, click: 0.0002 },
     ])
 })
+
+test('a gun is asked for a cartridge its barrel leaves open, fills in inches, and can be taken back', async ({
+  page,
+}) => {
+  await start(page)
+  await page.goto('./#/settings')
+  await page.getByRole('radio', { name: 'US', exact: true }).press('Space')
+  await expect(page.getByRole('radio', { name: 'US', exact: true })).toBeChecked()
+  await page.goto('./#/library?kind=weapons')
+  await page.getByRole('button', { name: 'New weapon' }).click()
+  const form = page.getByRole('dialog', { name: 'New weapon' })
+  const name = form.getByRole('textbox', { name: 'Name' })
+  const barrel = form.getByRole('textbox', { name: 'Barrel length' })
+  const pick = async (query: string) => {
+    await readQuestion(page)
+    await form.getByRole('button', { name: 'Choose from the list' }).click()
+    const list = page.getByRole('dialog', { name: 'Weapon', exact: true })
+    await list.getByRole('searchbox').fill(query)
+    await expect(list.getByRole('listitem').first()).toBeVisible()
+    await list.getByRole('searchbox').press('Enter')
+    await expect(list).toHaveCount(0)
+  }
+  await name.fill('Mine')
+  await pick('colt king cobra')
+  await expect(form.getByRole('group', { name: /Which barrel length/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(name).toBeFocused()
+  await expect(name).toHaveValue('Mine')
+  await name.fill('')
+
+  await pick('mauser 18 pure')
+  const answers = form.getByRole('group', { name: /Which barrel length/ }).getByRole('button')
+  // nothing without a length
+  await expect(answers).toHaveText(['20.1″ · 510 mm', '24.4″ · 620 mm', 'Not in the list'])
+  await answers.first().press('Enter')
+  await form
+    .getByRole('group', { name: /Which cartridge/ })
+    .getByRole('button', { name: '308 Win.' })
+    .press('Enter')
+  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('308 Win.')
+  await expect(barrel).toHaveValue('20.1')
+  await pick('colt king cobra')
+  await form.getByRole('button', { name: /^4″ · 102 mm/ }).press('Enter')
+  await expect(name).toHaveValue('Colt King Cobra')
+  await expect(barrel).toHaveValue('4')
+})

@@ -71,21 +71,25 @@ export function GunQuestions({ gun, onDone }: { gun: ListedGun; onDone: (values:
   const [variant, setVariant] = useState(() => onlyVariant(gun))
   const nameOf = (id: string) => findById(cartridges ?? [], id)?.name ?? id
   const take = (next: GunVariant) => {
-    if (hasSeveral(next)) setVariant(next)
-    else onDone(copiedGun(gun, next))
+    // one whose cartridge is not known may be any of the gun
+    const known = { ...anyVariant(gun), ...next }
+    if (hasSeveral(known)) setVariant(known)
+    else onDone(copiedGun(gun, known, display))
   }
   if (!variant) {
-    const barrels = gun.variants.map((v, i): Answer => {
-      const names = v.cartridgeIds?.map(nameOf).join(', ')
-      const length = v.barrelLength === undefined ? undefined : barrelText(v.barrelLength, display)
-      return { key: String(i), text: length ?? names, detail: length && names, onPick: () => take(v) }
+    const barrels = gun.variants.flatMap((v): Answer[] => {
+      if (v.barrelLength === undefined) return []
+      const text = barrelText(v.barrelLength, display)
+      return [
+        { key: String(v.barrelLength), text, detail: v.cartridgeIds?.map(nameOf).join(', '), onPick: () => take(v) },
+      ]
     })
     const other = { key: 'other', text: t('gun.notListed'), onPick: () => take(anyVariant(gun)) }
     return <Step key="barrel" gun={gun} question={t('gun.whichBarrel')} answers={[...barrels, other]} />
   }
   const inEach = (variant.cartridgeIds ?? []).map(
-    (id): Answer => ({ key: id, text: nameOf(id), onPick: () => onDone(copiedGun(gun, variant, id)) }),
+    (id): Answer => ({ key: id, text: nameOf(id), onPick: () => onDone(copiedGun(gun, variant, display, id)) }),
   )
-  const other = { key: 'other', text: t('gun.notListed'), onPick: () => onDone(copiedGun(gun, variant)) }
+  const other = { key: 'other', text: t('gun.notListed'), onPick: () => onDone(copiedGun(gun, variant, display)) }
   return <Step key="cartridge" gun={gun} question={t('gun.whichCartridge')} answers={[...inEach, other]} />
 }
