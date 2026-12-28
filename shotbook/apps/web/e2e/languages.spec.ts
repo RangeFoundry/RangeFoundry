@@ -190,8 +190,9 @@ const cutOff = (page: Page, language: Language, within = 'body'): Promise<string
           // the label of a field reaches into the one beside it
           if (e.matches('.mantine-InputWrapper-root') && e.scrollWidth > e.clientWidth + 1) return true
           const clips = getComputedStyle(e).overflowX !== 'visible' && getComputedStyle(e).overflowX !== 'auto'
-          // this row scrolls to the side
-          const isPast = !e.closest('.picker-groups') && e.getBoundingClientRect().right > innerWidth + 1
+          // these rows scroll to the side
+          const isPast =
+            !e.closest('.picker-groups, [role="tablist"]') && e.getBoundingClientRect().right > innerWidth + 1
           return (clips && e.scrollWidth > e.clientWidth + 1) || isPast
         })
         .map((e) => `${e.className}, ${e.scrollWidth} in ${e.clientWidth} px: ${e.textContent?.slice(0, 60)}`),
