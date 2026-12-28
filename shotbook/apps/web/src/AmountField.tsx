@@ -1,6 +1,7 @@
 /** A size typed in one of several units, in the forms for a weapon and for ammunition. */
 import { Group, NativeSelect, TextInput } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
+import { si } from '@rangefoundry/units'
 import { type ReactElement, type RefObject, useRef, useState } from 'react'
 import { type AmountUnit, type TypedAmount, typedAmount } from './amounts.ts'
 import { readAmount } from './read-amount.ts'
@@ -47,6 +48,13 @@ export function useAmount(first: number | undefined, units: readonly AmountUnit[
   }
   return { field, units, value, setText, setSize, setUnit, size, error }
 }
+
+export const quantity = <K extends 'mass' | 'length' | 'angle'>(size: number | undefined) =>
+  size === undefined ? undefined : si<K>(size)
+
+/** What `amount` holds; a text that cannot be read is no number, and still the user's. */
+export const heldIn = <K extends 'mass' | 'length' | 'angle'>(amount: Amount) =>
+  quantity<K>(amount.error ? Number.NaN : amount.size)
 
 export function AmountField(props: {
   of: Amount

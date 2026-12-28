@@ -13,13 +13,14 @@ interface Product {
   id: string
   makerId: string
   name: string
+  aliases?: string[]
 }
 
-/** A product under its own name and those of its maker. */
+/** A product under its own names and those of its maker. */
 export interface Listed {
   id: string
   name: string
-  /** The name with each other name of the maker. */
+  /** Each name with each one of the maker, but for `name`. */
   aliases: string[]
 }
 
@@ -39,14 +40,13 @@ const makersById = async (): Promise<ReadonlyMap<string, Maker>> => {
   return new Map(makers.map((m) => [m.id, m]))
 }
 
-function listedOf({ id, makerId, name }: Product, makers: ReadonlyMap<string, Maker>): Listed {
+export function listedOf({ id, makerId, name, aliases = [] }: Product, makers: ReadonlyMap<string, Maker>): Listed {
   const maker = makers.get(makerId)
-  return {
-    id,
-    // Blazer by Blazer
-    name: maker && maker.name !== name ? `${maker.name} ${name}` : name,
-    aliases: (maker?.aliases ?? []).map((alias) => `${alias} ${name}`),
-  }
+  const by = maker ? [maker.name, ...(maker.aliases ?? [])] : []
+  const [first = name, ...others] = by.flatMap((m) => [name, ...aliases].map((n) => `${m} ${n}`))
+  // Blazer by Blazer, GSG-9 by GSG
+  const isDouble = maker && (maker.name === name || name.startsWith(`${maker.name}-`))
+  return { id, name: isDouble ? name : first, aliases: others }
 }
 
 const grain = conversions.gr.factor
@@ -59,7 +59,7 @@ function weightOf(kg: number): Si<'mass'> {
   return si(!isGrams && Math.abs(kg / grain - grains) < 2e-3 ? grains * grain : kg)
 }
 
-const byName = (a: Listed, b: Listed) => a.name.localeCompare(b.name, 'en', { numeric: true })
+export const byName = (a: Listed, b: Listed) => a.name.localeCompare(b.name, 'en', { numeric: true })
 
 interface AmmunitionTables {
   ammunition: (Product & { type: string })[]
