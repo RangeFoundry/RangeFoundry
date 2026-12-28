@@ -803,7 +803,8 @@ export const es: Texts = {
   'list.choose': 'Elegir de la lista',
   'list.failed': 'No se ha podido cargar la lista. Puedes escribirlo todo tú.',
   'list.clash.title': '¿Sustituir lo que has escrito?',
-  'list.clash': 'La lista dice algo distinto de lo tuyo. «{keep}» rellena solo lo que está vacío.',
+  'list.clash':
+    'La lista dice algo distinto de lo tuyo. «{keep}» conserva lo que has introducido y toma el resto de la lista.',
   'sight.move': 'Mover los impactos: {way}',
   'sight.upright': '{move} (si la foto está derecha)',
   'sight.chance': 'Todavía puede ser casualidad.',

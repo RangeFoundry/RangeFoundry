@@ -4,6 +4,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 import {
   closeSetup,
   goToGroup,
+  openDetails,
   openFile,
   openSetup,
   readQuestion,
@@ -115,7 +116,7 @@ test('a load that was shot asks what its change is, is compared by it, and stays
 
 test('a changed charge outlives a look at the length, and stays off paper', async ({ page }, info) => {
   const charge = 42.3 * 6.479891e-5
-  const own = { id: 'm', name: 'Test load', kind: 'load' }
+  const own = { id: 'm', name: 'Test load', kind: 'load', load: { charge: 43 * 6.479891e-5 } }
   const group = { id: 'g', name: 'First', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], ammunitionId: 'm' }
   const groups = [{ ...group, loadChange: { charge } }]
   const file = {
@@ -163,6 +164,13 @@ test('a changed charge outlives a look at the length, and stays off paper', asyn
   await sheet.getByRole('textbox', { name: 'Powder charge' }).fill('')
   await readQuestion(page)
   await sheet.getByRole('button', { name: 'Set' }).click()
+  await expect(row).toContainText('As in the ammunition')
+  // nor is what the ammunition has too
+  await row.click()
+  await sheet.getByRole('textbox', { name: 'Powder charge' }).fill('43')
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Set' }).click()
+  await expect(sheet).toHaveCount(0)
   await expect(row).toContainText('As in the ammunition')
   await expect.poll(() => storedText(page)).not.toContain('loadChange')
 })
@@ -247,6 +255,29 @@ test('factory ammunition of the list is copied, that of the cartridge first, and
   ])
 })
 
+test('for all groups the list starts with what fits the cartridge shown', async ({ page }, info) => {
+  const groups = ['9-mm-luger', '9-mm-luger', '308-win'].map((cartridgeId, i) => ({
+    id: String(i),
+    name: String(i),
+    aim: { x: 0, y: 0 },
+    shots: [],
+    cartridgeId,
+  }))
+  // the next group would get the cartridge of the last one
+  const sessions = [{ id: 's', date: '2026-11-14', cartridgeId: '308-win', groups }]
+  const path = info.outputPath('shared.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 8, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('2026-11-14')
+  await page.goto('./#/sessions/s')
+  await openDetails(page, 'shared')
+  await expect(page.getByRole('group', { name: 'Setup' })).toContainText('9 mm Luger')
+  await field(page).click()
+  const list = page.getByRole('dialog', { name: 'Ammunition', exact: true })
+  await expect(list.getByRole('region', { name: /^Fits/ })).toHaveAccessibleName('Fits 9 mm Luger')
+})
+
 test('a new entry finds pellets before a kind is chosen, and takes the kind of the pick', async ({ page }) => {
   await start(page)
   await page.goto('./#/library?kind=ammunition')
@@ -315,7 +346,7 @@ test.describe('before the lists are on the device', () => {
   // its worker would load them past the page
   test.use({ serviceWorkers: 'block' })
   test('without the list ammunition is still typed by hand', async ({ page }) => {
-    const lists = /assets\/ammunition-\w+-[\w-]+\.js/
+    const lists = /assets\/(ammunition-\w+|bullets)-[\w-]+\.js/
     await page.route(lists, (route) =>
       route.request().url().includes('ammunition-text') ? route.continue() : route.abort(),
     )
@@ -327,7 +358,11 @@ test.describe('before the lists are on the device', () => {
     await expect(page.getByText('The list could not be loaded.')).toBeVisible()
     await page.getByRole('searchbox').fill('Club match')
     await page.getByRole('button', { name: 'New ammunition' }).click()
-    await page.getByRole('button', { name: 'Save ammunition' }).click()
+    const form = page.getByRole('dialog', { name: 'New ammunition' })
+    await form.getByRole('combobox', { name: 'Kind' }).selectOption('Own load')
+    await form.getByRole('combobox', { name: 'Bullet', exact: true }).fill('My own bullet')
+    await expect(form.getByRole('status').filter({ hasText: 'The list could not be loaded.' })).toBeVisible()
+    await form.getByRole('button', { name: 'Save ammunition' }).click()
     await expect(field(page)).toContainText('Club match')
     // the next look tries again
     await page.unroute(lists)

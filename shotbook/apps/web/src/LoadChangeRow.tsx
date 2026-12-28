@@ -4,6 +4,7 @@ import { Sheet, useText, ValueButton } from '@rangefoundry/range-ui'
 import {
   ammunitionOf,
   inGroup,
+  type Load,
   type LoadChange,
   type Session,
   type Group as ShotGroup,
@@ -24,6 +25,15 @@ addEnglish(enAmmunition)
 addEnglish(enWeapon)
 
 const keys = ['charge', 'overallLength', 'baseToOgive'] as const satisfies readonly (keyof LoadChange)[]
+
+/** Without a value that the ammunition has too, but for what the units lose: as it was loaded is no change. */
+const changeFrom = (load: Load | undefined, change: LoadChange | undefined) =>
+  keys.some((k) => {
+    const [a, b] = [load?.[k], change?.[k]]
+    return a !== undefined && b !== undefined && Math.abs(a - b) <= 1e-6 * a
+  })
+    ? undefined
+    : change
 
 type Read = Pick<Partial<Amount>, 'size' | 'error'>
 
@@ -106,7 +116,8 @@ export function LoadChangeRow(props: { group: ShotGroup; change: Change<Session>
   const [opened, setOpened] = useState(false)
   const { setDraft, finish, question } = useDraft()
   const { loadChange } = group
-  if (ammunitionOf(file, group)?.kind !== 'load' && !loadChange) return null
+  const ammunition = ammunitionOf(file, group)
+  if (ammunition?.kind !== 'load' && !loadChange) return null
   return (
     <>
       <ValueButton
@@ -121,7 +132,7 @@ export function LoadChangeRow(props: { group: ShotGroup; change: Change<Session>
           onDraft={setDraft}
           onSave={(value) => {
             setDraft(undefined)
-            change((s) => inGroup(s, group.id, (g) => withField(g, 'loadChange', value)))
+            change((s) => inGroup(s, group.id, (g) => withField(g, 'loadChange', changeFrom(ammunition?.load, value))))
             setOpened(false)
           }}
         />

@@ -15,7 +15,8 @@ export const enWeapon = {
   'list.choose': 'Choose from the list',
   'list.failed': 'The list could not be loaded. You can enter everything yourself.',
   'list.clash.title': 'Replace what you entered?',
-  'list.clash': 'The list says something else than you. “{keep}” fills in only what is empty.',
+  'list.clash':
+    'The list says something else than you. “{keep}” leaves what you entered as it is and takes the rest from the list.',
   'sight.move': 'Move the hits: {way}',
   'sight.upright': '{move} (if the photo is upright)',
   'sight.clicks': { one: '{n} click', other: '{n} clicks' },

@@ -8,13 +8,13 @@ import { useBook } from './book.tsx'
 import { useAmmunitionList } from './listed-ammunition.ts'
 import { OwnAmmunitionSheet } from './OwnAmmunitionSheet.tsx'
 import type { ListedAmmunition } from './product-lists.ts'
-import { type OwnPickerProps, useOwnChoice } from './use-own-choice.ts'
+import { type OwnPickerProps, sharedIn, useOwnChoice } from './use-own-choice.ts'
 
 addEnglish(enAmmunition)
 
 /** The user's own ammunition, that used last first, then the list to copy from, and at the end the way to enter some; while none is set it says that none is needed. */
 export function AmmunitionPicker(props: OwnPickerProps): ReactElement {
-  const { place, change: _, opened: __, ...button } = props
+  const { place, change: _, opened, ...button } = props
   const t = useText()
   const { file } = useBook()
   const textOf = useAmmunitionText()
@@ -23,7 +23,7 @@ export function AmmunitionPicker(props: OwnPickerProps): ReactElement {
   const [searched, setSearched] = useState('')
   const [listed, setListed] = useState<ListedAmmunition>()
   const { value, used, pick } = useOwnChoice('ammunitionId', props)
-  const shotWith = place.group ?? place.session
+  const shotWith = place.group ?? sharedIn(place.session, opened)
   const cartridgeId = shotWith.cartridgeId ?? weaponOf(file, shotWith)?.cartridgeId
   const list = useAmmunitionList(cartridgeId)
   const offered = new Set(ownAmmunition(file))

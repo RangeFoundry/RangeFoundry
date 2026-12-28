@@ -844,7 +844,7 @@ export const cs: Texts = {
   'list.choose': 'Vybrat ze seznamu',
   'list.failed': 'Seznam se nepodařilo načíst. Vše můžete zadat sami.',
   'list.clash.title': 'Nahradit, co jste zadali?',
-  'list.clash': 'V seznamu je něco jiného než u vás. „{keep}“ doplní jen to, co je prázdné.',
+  'list.clash': 'V seznamu je něco jiného než u vás. „{keep}“ ponechá, co jste zadali, a zbytek vezme ze seznamu.',
   'sight.move': 'Posunout zásahy: {way}',
   'sight.upright': '{move} (pokud fotka není otočená)',
   'sight.chance': 'Ještě to může být náhoda.',
