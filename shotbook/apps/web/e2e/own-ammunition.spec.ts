@@ -283,7 +283,9 @@ async function chooseCartridge(within: Locator, query: string): Promise<void> {
   await within.getByRole('button', { name: /^Cartridge/ }).click()
   const list = within.page().getByRole('dialog', { name: 'Cartridge' })
   await list.getByRole('searchbox').fill(query)
-  await list.getByRole('listitem').first().getByRole('button').first().click()
+  // the sheet drops a tap while it still comes in
+  await list.getByRole('searchbox').press('Enter')
+  await expect(list).toHaveCount(0)
 }
 
 async function goToGroupOf(page: Page, id: string): Promise<void> {
