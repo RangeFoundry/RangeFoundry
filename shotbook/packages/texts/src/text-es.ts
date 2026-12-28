@@ -189,7 +189,7 @@ export const es: Texts = {
   'results.title': 'Resultados',
   'results.row': 'Puntuación y posición de los impactos a lo largo del tiempo',
   'results.none':
-    'Aún no hay resultados. Una sesión aparece aquí cuando tiene una disciplina y disparos con puntuación.',
+    'Aún no hay resultados. Aquí aparecen las sesiones con una disciplina y disparos con puntuación. Sin disciplina hacen falta dos sesiones con el mismo blanco y la misma distancia.',
   'results.byDiscipline': 'Por disciplina',
   'results.sessions': { one: '{n} sesión', other: '{n} sesiones' },
   'results.last': 'Último: {date}',
@@ -234,7 +234,13 @@ export const es: Texts = {
   'position.tooFew': 'Si el centro se ha desplazado se puede decir a partir de {n} sesiones.',
   'position.same': 'Últimas {n} sesiones frente a las {n} anteriores: el centro no se ha desplazado con claridad.',
   'position.moved': 'Últimas {n} sesiones frente a las {n} anteriores: el centro se ha desplazado, {place}.',
-  'position.sight': 'Un ajuste de la mira también desplaza el centro.',
+  'position.sight': 'Un ajuste de la mira, otra arma u otra munición también desplazan el centro.',
+  'position.rare':
+    'Incluso sin un desplazamiento real, cerca de 1 de cada 10 tiradores ve esto por blanco y período en 30 sesiones, y más con el tiempo.',
+  'position.weapons': 'Varias armas: elige una para ver si el centro se ha desplazado.',
+  'position.cartridges': 'Varios cartuchos: así no se puede decir si el centro se ha desplazado.',
+  'position.open': 'Fuera hasta que se fije su distancia o su blanco: {groups}.',
+  'position.aim': 'Alrededor del punto de mira',
   'period.week': 'Semana',
   'period.month': 'Mes',
   'period.months3': '3 meses',

@@ -2,16 +2,16 @@
 import { NativeSelect } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { weaponOf } from '@rangefoundry/session-model'
-import type { PlacedGroup } from '@rangefoundry/session-stats'
+import type { ShotGroup } from '@rangefoundry/session-stats'
 import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
 import { type ReactNode, useState } from 'react'
 import { useBook } from './book.tsx'
 
 addEnglish(enWeapon)
 
-/** Those of `placed` shot with the weapon `id`, also in a session with several; all without one. */
-export const shotWith = (placed: readonly PlacedGroup[], id: string | undefined): readonly PlacedGroup[] =>
-  id === undefined ? placed : placed.filter((p) => p.group.weaponId === id)
+/** Those of `groups` shot with the weapon `id`, also in a session with several; all without one. */
+export const shotWith = <T extends ShotGroup>(groups: readonly T[], id: string | undefined): readonly T[] =>
+  id === undefined ? groups : groups.filter((p) => p.group.weaponId === id)
 
 /** The weapon chosen among the `used` ones, undefined among them for a group that does not say; only one that `shows` something is offered. `inHead`: beside the title of the page. */
 export function useWeaponFilter(

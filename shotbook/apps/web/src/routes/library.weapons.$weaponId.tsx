@@ -27,13 +27,13 @@ function Hits({ id }: { id: string }): ReactElement | null {
     () => faces && disciplines && cartridges && { faces, disciplines, cartridges },
     [faces, disciplines, cartridges],
   )
-  const of = useMemo(
-    () => (records ? placedGroups(sessions, records, (g) => g.weaponId === id) : []),
+  const hits = useMemo(
+    () => records && placedGroups(sessions, records, (g) => g.weaponId === id),
     [sessions, records, id],
   )
-  return records ? (
+  return records && hits ? (
     <Box mt="lg">
-      <AllShots of={of} records={records} faces={records.faces} byDistance />
+      <AllShots of={hits.placed} open={hits.open} records={records} faces={records.faces} byDistance />
     </Box>
   ) : null
 }

@@ -193,7 +193,7 @@ export const fr: Texts = {
   'results.title': 'Résultats',
   'results.row': 'Scores et position des impacts au fil du temps',
   'results.none':
-    'Pas encore de résultat. Une séance apparaît ici dès qu’elle a une discipline et des coups avec un score.',
+    'Pas encore de résultat. Ici apparaissent les séances avec une discipline et des coups avec un score. Sans discipline, il faut deux séances sur la même cible à la même distance.',
   'results.byDiscipline': 'Par discipline',
   'results.sessions': { one: '{n} séance', other: '{n} séances' },
   'results.last': 'Dernier : {date}',
@@ -238,7 +238,13 @@ export const fr: Texts = {
   'position.tooFew': 'On peut dire si le centre s’est déplacé à partir de {n} séances.',
   'position.same': '{n} dernières séances contre les {n} d’avant : le centre ne s’est pas nettement déplacé.',
   'position.moved': '{n} dernières séances contre les {n} d’avant : le centre s’est déplacé, {place}.',
-  'position.sight': 'Un réglage de la visée déplace aussi le centre.',
+  'position.sight': 'Un réglage de la visée, une autre arme ou d’autres munitions déplacent aussi le centre.',
+  'position.rare':
+    'Même sans vrai déplacement, environ 1 tireur sur 10 voit cela par cible et par période en 30 séances, et davantage ensuite.',
+  'position.weapons': 'Plusieurs armes : choisissez-en une pour voir si le centre s’est déplacé.',
+  'position.cartridges': 'Plusieurs cartouches : on ne peut pas dire ainsi si le centre s’est déplacé.',
+  'position.open': 'Laissés de côté tant que leur distance ou leur cible n’est pas fixée : {groups}.',
+  'position.aim': 'Autour du point visé',
   'period.week': 'Semaine',
   'period.month': 'Mois',
   'period.months3': '3 mois',

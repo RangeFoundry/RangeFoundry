@@ -24,6 +24,7 @@ import {
   hitPosition,
   type PlacedGroup,
   type ScoringRecords,
+  type ShotGroup,
   shotScores,
   spotsOf,
   statsOf,
@@ -44,11 +45,11 @@ const oneBull = ({ bulls: _, paper: __, ...face }: TargetFace): TargetFace => fa
 /** Whether the centre moved from the older sessions to the newer ones, or from how many on that shows. */
 function Moved({ of, d }: { of: HitPosition; d: Display }): ReactElement {
   const t = useText()
-  const { moved, stats } = of
+  const { moved, several, stats } = of
   if (!moved)
     return (
-      <Text size="sm" c="dimmed">
-        {t('position.tooFew', { n: changeFrom })}
+      <Text size="sm" {...(!several && { c: 'dimmed' })}>
+        {several ? t(`position.${several}`) : t('position.tooFew', { n: changeFrom })}
       </Text>
     )
   const place = shownOffset('length', d, moved, t)
@@ -60,14 +61,14 @@ function Moved({ of, d }: { of: HitPosition; d: Display }): ReactElement {
       </Text>
       {!isSame && (
         <Text size="sm" c="dimmed">
-          {t('results.rare')}
+          {t('position.rare')}
         </Text>
       )}
     </>
   )
 }
 
-/** The shots of `placed`, which are of one spot, on `face` with their density, their centre and those of the sessions. */
+/** The shots of `placed`, which are of one spot, on `face`, or on a grid around the point of aim, with their density, their centre and those of the sessions. */
 function OnFace(props: {
   placed: readonly PlacedGroup[]
   records: ScoringRecords
@@ -125,10 +126,15 @@ function OnFace(props: {
   )
 }
 
-/** What the shots scored; nothing where some of them have no score. */
-function Scores(props: { of: readonly PlacedGroup[]; records: ScoringRecords; inTenths: boolean }): ReactElement {
+/** What the shots scored; nothing where some of them have no score, or lie around their point of aim, where there are no rings. */
+function Scores(props: {
+  of: readonly PlacedGroup[]
+  records: ScoringRecords
+  inTenths: boolean
+}): ReactElement | null {
   const { of, records, inTenths } = props
   const { display } = useSettings()
+  if (of.some((p) => p.faceId === undefined)) return null
   const groups = of.map((p) => p.group)
   // every shot, as in the picture, also where only the best of a match count
   const scores = shotScores({ groups }, records)
@@ -165,9 +171,49 @@ function storedPeriod(): Period {
   return isPeriod(stored) ? stored : 'year'
 }
 
-/** The hits of the groups `of`, newest first, by their target. Nothing without two sessions on one: a single one has its shots on its own page. */
+function PeriodSelect(props: {
+  of: Period
+  offered: readonly Period[]
+  onPick: (period: Period) => void
+}): ReactElement {
+  const t = useText()
+  return (
+    <NativeSelect
+      label={t('results.span')}
+      value={props.of}
+      onChange={(e) => {
+        const { value } = e.currentTarget
+        if (isPeriod(value)) props.onPick(value)
+      }}
+      data={props.offered.map((p) => ({ value: p, label: t(`period.${p}`) }))}
+    />
+  )
+}
+
+/** How many groups are `left` out, and how the pictures are read, unless there `isNone`. */
+function Notes({ left, isNone }: { left: number; isNone: boolean }): ReactElement {
+  const t = useText()
+  return (
+    <>
+      {left > 0 && (
+        <Text size="sm" c="dimmed">
+          {t('position.open', { groups: t('count.groups', { n: left }) })}
+        </Text>
+      )}
+      {!isNone && (
+        <Text size="sm" c="dimmed">
+          {`${t('position.sight')} ${t('overlay.densityMeaning')}`}
+        </Text>
+      )}
+    </>
+  )
+}
+
+/** The hits of the groups `of`, newest first, by their target. Nothing without two sessions on one: a single one has its shots on its own page. Two sessions of `open` groups alone say what they wait for. */
 export function AllShots(props: {
   of: readonly PlacedGroup[]
+  /** Those left out until their distance or their face is known. */
+  open?: readonly ShotGroup[]
   title?: string
   records: ScoringRecords
   /** Those of `records`, to draw. */
@@ -178,11 +224,11 @@ export function AllShots(props: {
   /** What else narrows `of`, beside the period. */
   filters?: ReactNode
 }): ReactElement | null {
-  const { of, records, faces, byDistance = false, inTenths = false, filters } = props
+  const { of, open = [], records, faces, byDistance = false, inTenths = false, filters } = props
   const t = useText()
   const { display } = useSettings()
   const nameOf = ({ faceId, distance }: PlacedGroup) => {
-    const name = findById(faces, faceId)?.name ?? faceId
+    const name = faceId === undefined ? t('position.aim') : (findById(faces, faceId)?.name ?? faceId)
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
   const [picked, setPicked] = useState('')
@@ -193,7 +239,9 @@ export function AllShots(props: {
     [of, picked, wanted, day],
   )
   const all = useMemo(() => drawn.flatMap((d) => d.placed), [drawn])
-  if (drawn.length === 0) return null
+  const isNone = drawn.length === 0
+  if (isNone && !open.some((o) => o.session !== open[0]?.session)) return null
+  const left = isNone ? open.length : inPeriod(open, period, day).length
   return (
     <Stack component="section" gap="xs" maw={drawn.length > 1 ? 960 : 480}>
       <Title order={2} size="h4">
@@ -202,16 +250,13 @@ export function AllShots(props: {
       {(offered.length > 1 || choices.length > 0 || filters) && (
         <Group gap="sm" align="end">
           {offered.length > 1 && (
-            <NativeSelect
-              label={t('results.span')}
-              value={period}
-              onChange={(e) => {
-                const { value } = e.currentTarget
-                if (!isPeriod(value)) return
-                setWanted(value)
-                writeStored(periodKey, value)
+            <PeriodSelect
+              of={period}
+              offered={offered}
+              onPick={(p) => {
+                setWanted(p)
+                writeStored(periodKey, p)
               }}
-              data={offered.map((p) => ({ value: p, label: t(`period.${p}`) }))}
             />
           )}
           {choices.length > 0 && (
@@ -227,14 +272,18 @@ export function AllShots(props: {
         </Group>
       )}
       <Scores of={all} records={records} inTenths={inTenths} />
-      <SimpleGrid cols={{ base: 1, sm: drawn.length }}>
+      <SimpleGrid cols={{ base: 1, sm: Math.max(drawn.length, 1) }}>
         {drawn.map(({ p, placed }) => (
-          <OnFace key={p.spot} placed={placed} records={records} face={findById(faces, p.faceId)} name={nameOf(p)} />
+          <OnFace
+            key={p.spot}
+            placed={placed}
+            records={records}
+            face={p.faceId === undefined ? undefined : findById(faces, p.faceId)}
+            name={nameOf(p)}
+          />
         ))}
       </SimpleGrid>
-      <Text size="sm" c="dimmed">
-        {`${t('position.sight')} ${t('overlay.densityMeaning')}`}
-      </Text>
+      <Notes left={left} isNone={isNone} />
     </Stack>
   )
 }

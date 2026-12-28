@@ -192,7 +192,7 @@ export const de: Texts = {
   'results.title': 'Ergebnisse',
   'results.row': 'Ringe und Trefferlage im Verlauf',
   'results.none':
-    'Noch keine Ergebnisse. Eine Sitzung steht hier, sobald sie eine Disziplin und gewertete Schüsse hat.',
+    'Noch keine Ergebnisse. Hier stehen Sitzungen mit einer Disziplin und gewerteten Schüssen. Ohne Disziplin braucht es zwei Sitzungen auf dieselbe Scheibe und Entfernung.',
   'results.byDiscipline': 'Nach Disziplin',
   'results.sessions': { one: '{n} Sitzung', other: '{n} Sitzungen' },
   'results.last': 'Zuletzt {date}',
@@ -237,7 +237,13 @@ export const de: Texts = {
   'position.tooFew': 'Ob sich die Mitte verschoben hat, lässt sich ab {n} Sitzungen sagen.',
   'position.same': 'Letzte {n} Sitzungen gegen die {n} davor: Die Mitte hat sich nicht klar verschoben.',
   'position.moved': 'Letzte {n} Sitzungen gegen die {n} davor: Die Mitte hat sich verschoben, {place}.',
-  'position.sight': 'Auch ein verstelltes Visier verschiebt die Mitte.',
+  'position.sight': 'Auch ein verstelltes Visier, eine andere Waffe oder andere Munition verschiebt die Mitte.',
+  'position.rare':
+    'Auch ohne echte Verschiebung sehen das je Scheibe und Zeitraum innerhalb von 30 Sitzungen etwa 1 von 10 Schützen, später mehr.',
+  'position.weapons': 'Mehrere Waffen: Wähle eine, um zu sehen, ob sich die Mitte verschoben hat.',
+  'position.cartridges': 'Mehrere Patronen: Ob sich die Mitte verschoben hat, lässt sich so nicht sagen.',
+  'position.open': 'Nicht dabei, bis Entfernung oder Scheibe feststeht: {groups}.',
+  'position.aim': 'Um den Haltepunkt',
   'period.week': 'Woche',
   'period.month': 'Monat',
   'period.months3': '3 Monate',

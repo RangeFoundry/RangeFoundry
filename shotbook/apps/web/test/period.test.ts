@@ -21,10 +21,10 @@ it.each<[Period, string, string, string]>([
   ['year', '2028-02-29', '2027-02-28', '2027-03-01'],
   ['years5', '2026-12-28', '2021-12-28', '2021-12-29'],
   ['decade', '2026-12-28', '2016-12-28', '2016-12-29'],
-])('%s up to %s leaves out %s and begins on %s', (period, day, out, first) => {
-  const dates = [day, first, out].map((d) => shotOn(d))
+])('%s up to %s leaves out %s and what is dated later, and begins on %s', (period, day, out, first) => {
+  const dates = [day, first, out, '2029-01-01'].map((d) => shotOn(d))
   expect(inPeriod(dates, period, day).map((p) => p.session.date)).toEqual([day, first])
-  expect(inPeriod(dates, 'all', day)).toHaveLength(3)
+  expect(inPeriod(dates, 'all', day)).toHaveLength(4)
 })
 
 it('offers only periods that show more than the next shorter one, and none before two sessions on one target', () => {

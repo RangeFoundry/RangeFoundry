@@ -23,8 +23,8 @@ import {
   type CartridgeSize,
   changeFrom,
   chartFrom,
+  hasFreeResults,
   type PastResult,
-  type PlacedGroup,
   type Progress,
   placedGroups,
   placedResults,
@@ -244,8 +244,12 @@ function Paged({ title, children }: { title: string; children: ReactNode }): Rea
 }
 
 /** Where the hits of the groups without a discipline lie. */
-function FreeHits({ of, records }: { of: readonly PlacedGroup[]; records: Results['records'] }): ReactElement | null {
+function FreeHits({ file, records }: Results): ReactElement | null {
   const t = useText()
+  const { placed: of, open } = useMemo(
+    () => placedGroups(file.sessions, records, (g) => g.disciplineId === undefined),
+    [file, records],
+  )
   const weapon = useWeaponFilter(
     of.map((p) => p.group.weaponId),
     (id) => spotsOf(shotWith(of, id)).length > 0,
@@ -254,6 +258,7 @@ function FreeHits({ of, records }: { of: readonly PlacedGroup[]; records: Result
   return (
     <AllShots
       of={own}
+      open={shotWith(open, weapon.id)}
       title={`${t('session.noDiscipline')}: ${t('position.title')}`}
       records={records}
       faces={records.faces}
@@ -268,11 +273,7 @@ export function ResultsPage(): ReactElement {
   const t = useText()
   const results = useResults()
   const title = t('results.title')
-  const free = useMemo(
-    () => (results ? placedGroups(results.file.sessions, results.records, (g) => g.disciplineId === undefined) : []),
-    [results],
-  )
-  const isEmpty = results?.by.size === 0 && results.sizes.length === 0 && spotsOf(free).length === 0
+  const isEmpty = results?.by.size === 0 && !hasFreeResults(results.file.sessions)
   const parts = results && (
     <>
       {isEmpty && <Text>{t('results.none')}</Text>}
@@ -292,7 +293,7 @@ export function ResultsPage(): ReactElement {
       {results ? (
         <Stack gap="xl">
           {parts}
-          <FreeHits of={free} records={results.records} />
+          <FreeHits {...results} />
         </Stack>
       ) : (
         <CatalogueLoading />

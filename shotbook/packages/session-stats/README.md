@@ -25,7 +25,7 @@ onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 | `sessionResults`                    | The results of a session by discipline: stages, shots and maximum of the programme       |
 | `resultsByDiscipline`, `progressOf` | The results of a discipline over all sessions, points per shot, and whether they changed |
 | `sizesByCartridge`                  | The groups without a discipline pooled by cartridge and distance                         |
-| `placedGroups`, `placedResults`     | The groups on a target face, by face and distance or by the face of a discipline         |
+| `placedGroups`, `placedResults`     | The groups by face and distance or around their aim, or by the face of a discipline      |
 | `hitPosition`                       | Where the shots of several sessions lie, their centres in time, and whether these moved  |
 | `strayShots`                        | The far-off shot a difference rests on, or that makes a value much larger                |
 | `comparePicture`                    | The compared shots, CEP and stray shots on one scale: angles where the distances differ  |
@@ -59,7 +59,7 @@ A session is one value, its points per shot, as the shots of one day share the f
 
 ## How the hits are judged
 
-The centre of a session is one value, for the same reason. `hitPosition` tells the centre of all shots from the middle only on an axis where the sessions agree on it. From 10 sessions on, the newer half is set against the older one with the same t test, each axis below a chance of 0.005: of simulated shooters whose centre never moves, 9 of 100 were told that it did at least once in 30 sessions, and 18 of 100 in 100. The trail has a centre for each session, and with more than 13 of them one for each month, quarter or year.
+The centre of a session is one value, for the same reason. `hitPosition` tells the centre of all shots from the middle only on an axis where the sessions agree on it. From 10 sessions on, the newer half is set against the older one with the same t test, each axis below a chance of 0.005: of simulated shooters whose centre never moves, 9 of 100 were told that it did at least once in 30 sessions, and 18 of 100 in 100. That is for one target and one period; who looks at more sees it more often. With several weapons or cartridges among the sessions it says nothing of a move. Without a discipline, groups on plain paper or with an aim beside the middle lie around their point of aim. The trail has a centre for each session, and with more than 13 of them one for each month, quarter or year.
 
 It does not format or word anything.
 

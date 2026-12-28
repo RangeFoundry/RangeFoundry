@@ -76,7 +76,8 @@ test('the way to the results shows from the first session with a discipline, abo
 
 test('on a phone the other actions are in a menu, and the first session is near the top', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', 'there they are buttons in one row')
-  await openSessions(page, 2)
+  // two would have results, with the way to them above the list
+  await openSessions(page, 1)
   // Back closes a sheet only where the app has a screen before it
   await goTo(page, 'Settings')
   await goTo(page, 'Sessions')

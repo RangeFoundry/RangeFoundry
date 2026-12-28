@@ -3,6 +3,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import { SessionList, useText } from '@rangefoundry/range-ui'
 import { isEmptyFile, type Session, today } from '@rangefoundry/session-model'
+import { hasFreeResults } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   type ComponentProps,
@@ -123,20 +124,6 @@ const Cards = memo(function Cards(props: {
   return <SessionList sessions={sessions} found={found} months={months} {...late} />
 })
 
-/** Whether the results say something of `sessions`: of a discipline, of the size of 5 shots with one cartridge, or of hits on one target in two sessions. */
-function hasResults(sessions: readonly Session[]): boolean {
-  const groups = sessions.flatMap((s) => s.groups.map((g) => ({ ...g, session: s })))
-  if (groups.some((g) => g.disciplineId)) return true
-  const sized = groups.filter((g) => g.cartridgeId && g.distance && g.shots.length > 1)
-  const shots = Map.groupBy(sized, (g) => `${g.cartridgeId} ${g.distance}`)
-  if ([...shots.values()].some((of) => of.reduce((n, g) => n + g.shots.length, 0) >= 5)) return true
-  const targets = Map.groupBy(
-    groups.filter((g) => g.faceId && g.shots.length > 0),
-    (g) => `${g.faceId} ${g.distance}`,
-  )
-  return [...targets.values()].some((of) => of.some((g) => g.session !== of[0]?.session))
-}
-
 /** The way to the results over time. */
 function ResultsCard(): ReactElement {
   const t = useText()
@@ -182,6 +169,10 @@ function List({ parts }: { parts: ListActions }): ReactElement {
   const t = useText()
   const { sessions } = useBook().file
   const { isLong, failed, query, setQuery, found, counted } = useSessionSearch(sessions)
+  const hasResults = useMemo(
+    () => sessions.some((s) => s.groups.some((g) => g.disciplineId)) || hasFreeResults(sessions),
+    [sessions],
+  )
   const field = useRef<HTMLInputElement>(null)
   // the search may come after the user went on to a card: hidden with it, the focus would be lost
   useLayoutEffect(() => {
@@ -193,7 +184,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     <>
       <PrintButton of={{ sessions: found, query: counted ? query : '' }} />
       <ListCards parts={parts} />
-      {hasResults(sessions) && <ResultsCard />}
+      {hasResults && <ResultsCard />}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
         <>

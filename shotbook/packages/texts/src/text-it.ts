@@ -188,7 +188,7 @@ export const it: Texts = {
   'results.title': 'Risultati',
   'results.row': 'Punteggi e posizione dei colpi nel tempo',
   'results.none':
-    'Ancora nessun risultato. Una sessione compare qui quando ha una disciplina e colpi con un punteggio.',
+    'Ancora nessun risultato. Qui compaiono le sessioni con una disciplina e colpi con un punteggio. Senza disciplina servono due sessioni sullo stesso bersaglio alla stessa distanza.',
   'results.byDiscipline': 'Per disciplina',
   'results.sessions': { one: '{n} sessione', other: '{n} sessioni' },
   'results.last': 'Ultimo: {date}',
@@ -232,7 +232,13 @@ export const it: Texts = {
   'position.tooFew': 'Se il centro si è spostato si può dire da {n} sessioni in poi.',
   'position.same': 'Ultime {n} sessioni contro le {n} precedenti: il centro non si è spostato in modo chiaro.',
   'position.moved': 'Ultime {n} sessioni contro le {n} precedenti: il centro si è spostato, {place}.',
-  'position.sight': 'Anche una regolazione della mira sposta il centro.',
+  'position.sight': 'Anche una regolazione della mira, un’altra arma o altre munizioni spostano il centro.',
+  'position.rare':
+    'Anche senza uno spostamento vero, circa 1 tiratore su 10 lo vede per ogni bersaglio e periodo entro 30 sessioni, e di più in seguito.',
+  'position.weapons': 'Più armi: scegline una per vedere se il centro si è spostato.',
+  'position.cartridges': 'Più cartucce: così non si può dire se il centro si è spostato.',
+  'position.open': 'Escluse finché non sono fissati distanza o bersaglio: {groups}.',
+  'position.aim': 'Attorno al punto di mira',
   'period.week': 'Settimana',
   'period.month': 'Mese',
   'period.months3': '3 mesi',

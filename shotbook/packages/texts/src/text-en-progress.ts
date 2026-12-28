@@ -1,6 +1,7 @@
 /** The English texts of the results over time, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enProgress = {
-  'results.none': 'No results yet. A session shows here once it has a discipline and shots with a score.',
+  'results.none':
+    'No results yet. Sessions with a discipline and scored shots show here. Without a discipline it takes two sessions on the same target at the same distance.',
   'results.byDiscipline': 'By discipline',
   'results.sessions': { one: '{n} session', other: '{n} sessions' },
   'results.last': 'Last {date}',
@@ -43,7 +44,13 @@ export const enProgress = {
   'position.tooFew': 'Whether the centre has moved shows from {n} sessions on.',
   'position.same': 'Last {n} sessions against the {n} before: the centre has not clearly moved.',
   'position.moved': 'Last {n} sessions against the {n} before: the centre has moved, {place}.',
-  'position.sight': 'A changed sight moves the centre too.',
+  'position.sight': 'A changed sight, another weapon or other ammunition moves the centre too.',
+  'position.rare':
+    'Even without a real shift, about 1 in 10 shooters see this for each target and period within 30 sessions, and more of them later.',
+  'position.weapons': 'Several weapons: choose one to see whether the centre has moved.',
+  'position.cartridges': 'Several cartridges: this cannot show whether the centre has moved.',
+  'position.open': 'Left out until their distance or target face is set: {groups}.',
+  'position.aim': 'Around the point of aim',
   'period.week': 'Week',
   'period.month': 'Month',
   'period.months3': '3 months',
