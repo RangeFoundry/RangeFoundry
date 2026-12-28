@@ -16,8 +16,8 @@ import {
 } from '@rangefoundry/range-ui'
 import { type Group, newestFirst, ownWeapons, shotsFired } from '@rangefoundry/session-model'
 import { addEnglish, enDiscipline } from '@rangefoundry/shotbook-texts'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { type ReactElement, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { type ReactElement, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useFederationPlaces } from '../catalog.ts'
@@ -61,13 +61,13 @@ function List<T extends Listed>({ of, list }: { of: RecordKind; list: ListKind<T
 /** `list` with what `shot` names of each group with shots, newest first, as the user's, after those of their own. */
 function useYours<T extends Listed & { federation?: string }>(
   list: ListKind<T> | undefined,
-  shot: (group: Group) => string | undefined,
+  shot: (group: Group) => readonly (string | undefined)[],
 ) {
   const { file } = useBook()
   return useMemo(() => {
     const own = list?.records.filter((r) => r.federation === ownFederation).map((r) => r.id) ?? []
     const groups = newestFirst(file).flatMap((s) => s.groups.filter((g) => shotsFired(g) > 0))
-    const yours = new Set([...own, ...groups.flatMap((g) => shot(g) ?? [])])
+    const yours = new Set([...own, ...groups.flatMap(shot).filter((id) => id !== undefined)])
     return list && { ...list, yours: [...yours] }
   }, [list, file, shot])
 }
@@ -86,9 +86,9 @@ function useNearFirst<T extends Listed & { federation: string }>(list: ListKind<
   )
 }
 
-const cartridgeOf = (g: Group) => g.cartridgeId
-const faceOf = (g: Group) => g.faceId
-const disciplineOf = (g: Group) => g.disciplineId
+const cartridgeOf = (g: Group) => [g.cartridgeId]
+const faceOf = (g: Group) => [g.faceId]
+const disciplineOf = (g: Group) => [g.disciplineId]
 
 function Cartridges(): ReactElement {
   const t = useText()
@@ -241,9 +241,15 @@ function Federations(): ReactElement {
   const t = useText()
   const catalogue = useCatalogue()
   const list = useMemo(() => catalogue && federationList(catalogue, t), [catalogue, t])
-  const { all } = useFederationPlaces()
-  const yours = useMemo(() => all.filter((f) => f.near === 0).map((f) => f.id), [all])
-  return <List of="federations" list={useMemo(() => list && { ...list, yours }, [list, yours])} />
+  const federationOf = useMemo(
+    () => new Map([...(catalogue?.disciplines ?? []), ...(catalogue?.faces ?? [])].map((r) => [r.id, r.federation])),
+    [catalogue],
+  )
+  const shot = useCallback(
+    (g: Group) => [g.disciplineId, g.faceId].map((id) => id && federationOf.get(id)),
+    [federationOf],
+  )
+  return <List of="federations" list={useYours(list, shot)} />
 }
 
 const lists = {
@@ -260,12 +266,18 @@ const beside = 32
 /** The line of tabs, scrolled no further than it takes to show that of `kind` and the edge of the one beside it, as a sign that there are more. */
 function useTabInView(kind: LibraryKind): RefObject<HTMLDivElement | null> {
   const line = useRef<HTMLDivElement>(null)
+  const router = useRouter()
   useEffect(() => {
-    const tab = line.current?.children[kinds.indexOf(kind)]
-    if (!line.current || !(tab instanceof HTMLElement)) return
-    const end = tab.offsetLeft + tab.offsetWidth + beside - line.current.clientWidth
-    line.current.scrollLeft = Math.min(Math.max(line.current.scrollLeft, end), tab.offsetLeft - beside)
-  }, [kind])
+    const show = () => {
+      const tab = line.current?.children[kinds.indexOf(kind)]
+      if (!line.current || !(tab instanceof HTMLElement)) return
+      const end = tab.offsetLeft + tab.offsetWidth + beside - line.current.clientWidth
+      line.current.scrollLeft = Math.min(Math.max(line.current.scrollLeft, end), tab.offsetLeft - beside)
+    }
+    show()
+    // the router sets the line back to where it was when this address was left
+    return router.subscribe('onRendered', show)
+  }, [kind, router])
   return line
 }
 

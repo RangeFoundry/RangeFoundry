@@ -84,8 +84,11 @@ describe('RecordList', () => {
 
   it('sorts', async () => {
     render(<Owner spy={vi.fn<Change>()} />)
+    expect(screen.queryByText('Order: Last first')).toBeNull()
     await userEvent.click(screen.getByRole('radio', { name: 'Last first', hidden: true }))
     expect(names()[0]).toBe('Item 120')
+    // a phone has the radio in a sheet
+    expect(screen.getByText('Order: Last first')).toBeTruthy()
   })
 
   it('has those of the user first, once, until the list is searched, filtered or sorted', async () => {

@@ -11,6 +11,7 @@ import {
 } from '@rangefoundry/range-catalog'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { colon } from './format.ts'
 import { RecordRows } from './RecordParts.tsx'
 import { Sheet } from './Sheet.tsx'
 import { dropSecond, tapOf } from './second-tap.ts'
@@ -85,7 +86,7 @@ export interface FoundRows {
 
 export function foundRows<T extends Listed>(kind: ListKind<T>, state: ListState, t: Translate): FoundRows {
   const { query, sort, chosen } = state
-  const { rows } = rowsOf(kind, foundIn(kind, query), state)
+  const { rows, mine } = rowsOf(kind, foundIn(kind, query), state)
   const order = kind.sorts.find((s) => s.value === sort)
   const words = kind.facets.map(({ key, label, text }) => {
     const on = chosen[key] ?? []
@@ -101,6 +102,7 @@ export function foundRows<T extends Listed>(kind: ListKind<T>, state: ListState,
     words: [
       query.trim() !== '' && `${t('picker.searchIn', { what: kind.label })}: ${query.trim()}`,
       ...words,
+      mine > 0 && `${t('library.yours')}${colon(t)}${mine}`,
       order !== undefined && `${t('library.sort')}: ${order.text}`,
     ].filter((line) => line !== false),
   }
@@ -247,6 +249,19 @@ function Filters<T>(props: {
 /** The chosen values of the filters there are: an address may name others. */
 const countChosen = (facets: readonly { key: string }[], chosen: FacetSelection) =>
   facets.reduce((n, { key }) => n + (chosen[key]?.length ?? 0), 0)
+
+/** The order chosen, where it is not in view: on a phone, whose filters are in a sheet. */
+function ChosenOrder({ sorts, sort }: { sorts: ListKind<never>['sorts']; sort: string }): ReactElement | undefined {
+  const t = useText()
+  const chosen = sorts.find((s) => s.value === sort)
+  return (
+    chosen && (
+      <Text hiddenFrom="md" size="sm" c="dimmed">
+        {`${t('library.sort')}${colon(t)}${chosen.text}`}
+      </Text>
+    )
+  )
+}
 
 /** How many there are, or of a search and on a later page which of them. */
 function countText(t: Translate, of: { from: number; to: number; n: number; isStart: boolean }): string {
@@ -424,6 +439,7 @@ export function RecordList<T extends Listed>(props: {
         <Title order={2} size="h4" mb={4} ref={count} tabIndex={-1} aria-live="polite">
           {countText(t, { from, to: from + shown.length, n: rows.length, isStart })}
         </Title>
+        <ChosenOrder sorts={kind.sorts} sort={state.sort} />
         {rows.length === 0 && <Nothing onReset={() => set({ query: '', chosen: {} })} />}
         <RecordRows label={t('library.foundIn', { what: kind.label })} rows={shown.slice(yours.length)} />
         <Pages page={page} pages={pages} onChange={(p) => set({ page: p })} />
