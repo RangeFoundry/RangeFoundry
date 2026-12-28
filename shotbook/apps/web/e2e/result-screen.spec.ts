@@ -21,11 +21,11 @@ import {
   addMarked,
   discard,
   expectAxe,
+  expectScale,
   leaving,
   marks,
   photo,
   pick,
-  press,
   pressAdd,
   scaleRow,
   searched,
@@ -127,12 +127,12 @@ test('without a scale, or with a guessed one, the row under the photo says so an
   await expect(page.getByRole('button', { name: 'Set scale by hand' })).toBeVisible()
 })
 
-test('with a guessed scale the row stands open and says that it is a guess', async ({ page }) => {
+test('a guessed scale says so, and is accepted with the face it goes by', async ({ page }) => {
   await start(page)
   await pick(page, await lightCentrePhoto())
   await searched(page)
-  await expect(scaleRow(page)).toContainText('check')
-  await expect(page.getByText(/^Scale: a guess\./)).toBeVisible()
+  await expect(scaleRow(page)).toContainText('on a guessed scale')
+  await expectScale(page, /^Scale: a guess\./)
 
   // how many holes there are is known, and no size before the user has accepted the scale
   const strip = page.getByRole('region', { name: 'Pinned statistics' })
@@ -141,9 +141,9 @@ test('with a guessed scale the row stands open and says that it is a guess', asy
   await page.getByRole('button', { name: 'All values' }).click()
   await expect(page.getByText('The scale is not confirmed.')).toBeVisible()
   await strip.getByRole('button', { name: 'Check scale' }).click()
-  const right = page.getByRole('button', { name: 'The scale is right' })
+  const right = page.getByRole('group', { name: 'Which target face?' }).getByRole('button').first()
   await expect(right).toBeInViewport({ ratio: 1 })
-  await expect(page.locator('.scale-and-holes')).toBeFocused()
+  await expect(right).toBeFocused()
   await expectAxe(page, 'a guessed scale')
   await right.click()
   await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/)
@@ -251,7 +251,8 @@ test('a new step on the photo or of the group clears Redo for both', async ({ pa
   await start(page)
   await pick(page, await facePhoto())
   await searched(page)
-  await expect(undo(page)).toBeDisabled()
+  // an open photo has its room until there is a step
+  await expect(undo(page)).toHaveCount(0)
 
   // the photo first, then the group
   await tap(page, onPhoto({ x: 0, y: 65 }))
@@ -388,16 +389,9 @@ for (const language of ['en', 'de'] as const)
     await expectWhole('first')
     await choose(await facePhoto())
     await expectWhole('save')
-    // the face stands in no setup yet: it asks whether it is the right one
-    const right = button(t('photo.right', { n: 6 }))
-    const yes = button(t('photo.yesAdd', { n: 6 }))
-    await pressAdd(page, right)
-    // what saving confirms never fits beside this text: the first press only shows it
-    await page.waitForTimeout(600)
-    if (!(await yes.isVisible())) await press(page, right)
-    await readQuestion(page)
-    await expectWhole('ask')
-    await yes.click()
+    // the question for the face stands above the button, so that one press saves
+    await pressAdd(page, button(t('photo.addShots', { n: 6 })))
+    await expect(page.locator('.photo-check')).toHaveCount(0)
     await button(t('group.newPhoto')).click()
     await readQuestion(page)
     await expectWhole('new')
@@ -418,7 +412,7 @@ test.describe('in German', () => {
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Foto auswählen' }).click()
     await (await chooser).setFiles(await facePhoto())
-    await expect(page.getByRole('button', { name: /^Stimmt, \d+ Schüsse speichern$/ })).toBeEnabled({ timeout: 30_000 })
+    await expect(page.getByRole('button', { name: /^\d+ Schüsse speichern$/ })).toBeEnabled({ timeout: 30_000 })
     await expect(page.getByText('Maßstab und Löcher')).toBeVisible()
     await expect(page.locator('.fold-head').filter({ hasText: 'Von der Scheibe' })).toBeVisible()
     expect(await sideways(page)).toBeLessThanOrEqual(0)

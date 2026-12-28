@@ -10,9 +10,12 @@ export function CheckScale({ className }: { className?: string }): ReactElement 
       className={className}
       variant="default"
       onClick={() => {
-        const row = document.querySelector<HTMLElement>('.scale-and-holes')
-        row?.scrollIntoView()
-        row?.focus({ preventScroll: true })
+        // a guess by a face is accepted with the face
+        const place =
+          document.querySelector<HTMLElement>('#photo-check-face > button') ??
+          document.querySelector<HTMLElement>('.scale-and-holes')
+        place?.scrollIntoView()
+        place?.focus({ preventScroll: true })
       }}
     >
       {t('photo.checkScale')}

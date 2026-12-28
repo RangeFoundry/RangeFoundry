@@ -28,7 +28,7 @@ async function check(page: Page, info: TestInfo, file: PhotoFile): Promise<numbe
   await pick(page, file)
   await searched(page)
   await answerAll(page)
-  const isRight = page.getByRole('button', { name: 'Scale is right' })
+  const isRight = screen(page).getByRole('group', { name: 'Which target face?' }).getByRole('button').first()
   if (await isRight.isVisible()) await isRight.click()
   return 10 - (await marks(page).count())
 }

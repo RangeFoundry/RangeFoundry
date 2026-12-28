@@ -94,7 +94,7 @@ test('a photo in place of the first one takes the group to its own day', async (
   await pick(page, await takenPhoto('old.jpg', '2025:08:03 10:00:00'))
   await expect(title(page, /^3 August 2025 Group 1/)).toBeVisible()
   await searched(page)
-  await page.getByRole('button', { name: 'Change photo' }).click()
+  await page.getByRole('button', { name: 'New photo' }).click()
   await readQuestion(page)
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('dialog').getByRole('button', { name: 'Choose photo' }).click()
@@ -104,7 +104,7 @@ test('a photo in place of the first one takes the group to its own day', async (
   await expect(title(page, /^4 August 2025 Group 1/)).toBeVisible()
   await searched(page)
   // the app moved it, not the user
-  await expect(page.getByRole('button', { name: /^Undo/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0)
   await page.keyboard.press('ControlOrMeta+z')
   await expect(title(page, /^4 August 2025 Group 1/)).toBeVisible()
   await saveMarked(page)
@@ -369,17 +369,46 @@ test('who leaves while the shots are saved is not brought to the next photo', as
   await choose(page, [await facePhoto(), await facePhoto()])
   await searched(page)
   await pressAdd(page)
-  await readQuestion(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^Yes, / })
-    .click()
   await page.goBack()
   await expect(title(page, 'Sessions')).toBeVisible()
   // the next photo would have come by now
   await page.waitForTimeout(500)
   await expect(title(page, 'Sessions')).toBeVisible()
   expect((await saved(page)).map((s) => s.groups.length)).toEqual([1])
+})
+
+test('a double tap on Save leaves the next photo to check, though it is searched already', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a finger')
+  test.slow()
+  let ended = 0
+  // each photo to come is searched by a worker of its own
+  page.on('worker', (worker) => worker.on('close', () => (ended += 1)))
+  await start(page)
+  await choose(page, [await facePhoto(), await facePhoto(), await facePhoto()])
+  await searched(page)
+  await expect.poll(() => ended, { timeout: 60_000 }).toBeGreaterThanOrEqual(2)
+  const save = await page.locator('.photo-check-save').boundingBox()
+  if (!save) throw new Error('Save is not drawn')
+  const [x, y] = [save.x + save.width / 2, save.y + save.height / 2]
+  // 250 ms apart by the clock of the page, however long this machine takes to show the next photo
+  await page.evaluate(() => {
+    let first: number | undefined
+    const time = (e: MouseEvent) => {
+      if (first !== undefined) Object.defineProperty(e, 'timeStamp', { value: first + 250 })
+      first ??= e.timeStamp
+      const isSave = e.target instanceof Element && e.target.closest('.photo-check-save') !== null
+      document.body.dataset.taps = `${document.body.dataset.taps ?? ''}${isSave ? document.querySelector('h1')?.textContent?.match(/Photo \d/)?.[0] : 'beside'};`
+    }
+    addEventListener('click', time, true)
+  })
+  await page.touchscreen.tap(x, y)
+  await expect(at(page, 2, 3)).toBeVisible()
+  await expect(page.locator('.photo-check-save')).toBeEnabled()
+  await page.touchscreen.tap(x, y)
+  await expect(page.locator('body')).toHaveAttribute('data-taps', 'Photo 1;Photo 2;')
+  // the third would have come by now
+  await page.waitForTimeout(1500)
+  await expect(at(page, 2, 3)).toBeVisible()
 })
 
 test('several photos can be dropped or pasted at the start, and one alone for a group', async ({ page }) => {

@@ -83,33 +83,33 @@ function Unsure(): ReactElement {
     <Stack gap="xs">
       <Drawn name="unsure" />
       <Text size="sm">{t('photo.areHoles', { n: 1 })}</Text>
-      <Button {...wrapping}>{t('photo.isHole')}</Button>
+      <Group gap="xs" grow>
+        <Button {...wrapping}>{t('photo.isHole')}</Button>
+        <Button {...wrapping} variant="default">
+          {t('photo.noneHoles', { n: 1 })}
+        </Button>
+      </Group>
     </Stack>
   )
 }
 
+/** The answer that stands below an open photo. */
 function Face(): ReactElement {
   const t = useText()
-  const faceName = useFaceName()
-  const row = useSetupRow()
   return (
-    <ValueButton
-      label={row ?? t('setup.face')}
-      value={undefined}
-      suggestion={faceName}
-      mark={t('setup.notSet', { source: t('setup.from.photo') })}
-      onClick={still}
-    />
+    <div className="photo-check-answer" data-suggested>
+      <b>{useFaceName()}</b> <small>{t('setup.from.photo')}</small>
+    </div>
   )
 }
 
+/** The one row that holds the setup of a group with an open photo. */
 function Cartridge(): ReactElement {
   const t = useText()
-  const faceName = useFaceName()
-  const row = useSetupRow()
+  const label = [t('setup.cartridge'), t('setup.face'), t('setup.distance')].join(', ')
   return (
     <Tap>
-      <ValueButton label={row ?? t('setup.cartridge')} value={row && faceName} onClick={still} />
+      <ValueButton label={label} value={useFaceName()} onClick={still} />
     </Tap>
   )
 }
@@ -119,7 +119,7 @@ function Save(): ReactElement {
   return (
     <Tap>
       <Button {...wrapping} fullWidth>
-        {t('photo.right', { n: holes.length })}
+        {t('photo.addShots', { n: holes.length })}
       </Button>
     </Tap>
   )

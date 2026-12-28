@@ -447,6 +447,8 @@ async function enterPhoto(walk: Walk): Promise<void> {
   await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
   await expect(page.getByText(t('photo.onlyFaceSaved'))).toBeVisible()
   await check('photo-face-changed')
+  await page.locator('.scale-and-holes > [aria-expanded="false"]').click()
+  await check('photo-scale-row')
   await press(walk, t('photo.setScale'))
   await check('photo-scale')
   await press(walk, t('scale.back'))
@@ -466,23 +468,25 @@ async function enterPhoto(walk: Walk): Promise<void> {
 async function sharePhoto({ page, t, check }: Walk): Promise<void> {
   await page.getByRole('checkbox', { name: t('share.offer') }).check()
   const forms = [1, 2, 5].map((n) => escaped(t('photo.replaceWith', { n })).replace(String(n), String.raw`\d+`))
-  const save = page.getByRole('button', { name: new RegExp(`^(${forms.join('|')})$`) })
-  await pressAdd(page, save)
-  // the face changed above is a guess
+  const save = new RegExp(`^(${forms.join('|')})$`)
+  // the values to confirm are out of view on the way out: it asks about the scale of the face changed above, a guess
+  await page.goBack()
+  await readQuestion(page)
+  await page.getByRole('dialog').getByRole('button', { name: save }).click()
   await expect(page.getByRole('dialog').getByText(t('photo.ask.size'))).toBeVisible()
   await check('photo-ask', '[role="dialog"]')
-  // another face, with shots in the group, asks first
   await readQuestion(page)
-  await page.getByRole('dialog').getByRole('listitem').getByRole('button').first().click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // another face, with shots in the group, asks first
+  await page.locator('#photo-check-face > [aria-pressed="false"]').first().click()
   const other = page.getByRole('dialog', { name: t('photo.changeFace.title') })
   await expect(other).toBeVisible()
   await check('photo-change-face', '[role="dialog"]')
   await readQuestion(page)
   await other.getByRole('button', { name: t('cancel'), exact: true }).click()
   await expect(other).toHaveCount(0)
-  await pressAdd(page, save)
-  const yes = [1, 2, 5].map((n) => escaped(t('photo.yesReplace', { n })).replace(String(n), String.raw`\d+`))
-  await page.getByRole('button', { name: new RegExp(`^(${yes.join('|')})$`) }).click()
+  await pressAdd(page, page.getByRole('button', { name: save }))
   const sheet = page.getByRole('dialog', { name: t('share.title') })
   await expect(sheet.getByRole('img', { name: t('share.preview') })).toBeVisible()
   // a pinned label behind the sheet can be wider than its value

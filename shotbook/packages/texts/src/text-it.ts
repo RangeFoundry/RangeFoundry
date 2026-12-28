@@ -1145,15 +1145,15 @@ export const it: Texts = {
   'photo.dragMark': 'Segno {n}: trascinalo per spostarlo.',
   'photo.keys':
     'Le frecce passano da un segno all’altro. Alt e una freccia spostano un segno, con Maiusc dieci volte tanto.',
-  'photo.isHole': 'È un foro',
+  'photo.isHole': 'Sì, è un foro',
   'photo.hole': 'Foro',
   'photo.notHole': 'Non è un foro',
   'photo.areHoles': {
-    one: 'È un foro? Se non lo è, toccalo.',
+    one: 'È un foro?',
     other: 'Sono fori? Tocca quelli che non lo sono.',
   },
   'photo.areHolesBeside': {
-    one: 'Fuori dagli anelli, quindi raramente un foro. Toccalo se lo è.',
+    one: 'Fuori dagli anelli, quindi di rado un foro. Lo è?',
     other: 'Fuori dagli anelli, quindi raramente fori. Tocca quelli che lo sono.',
   },
   'photo.someHoles': {
@@ -1161,7 +1161,7 @@ export const it: Texts = {
     other: '{n} sono fori, {none} no',
   },
   'photo.noneHoles': {
-    one: 'Non è un foro',
+    one: 'No, non è un foro',
     other: 'Nessuno è un foro',
   },
   'photo.move': 'Sposta',
@@ -1196,10 +1196,6 @@ export const it: Texts = {
   },
   'photo.showLeftOut': 'Mostra',
   'photo.allHoles': 'Tutti e {n} sono fori',
-  'photo.getsFace':
-    'Le posizioni partono dal centro del bersaglio {face} nella foto, che viene suggerito per la rosata.',
-  'photo.asksFace':
-    'Le posizioni partono dal centro del bersaglio {face} nella foto. Quando salvi i colpi, l’app chiede se è questo bersaglio.',
   'photo.looksFace': 'Sembra il bersaglio {face}.',
   'photo.useFace': 'Usa {face}',
   'photo.keepFace': 'Mantieni {face}',
@@ -1210,12 +1206,15 @@ export const it: Texts = {
   'photo.severalBulls':
     'Il bersaglio {face} ha più visuali e la foto non dice quale sia questa. I punteggi possono essere sbagliati: un 10 può valere 0. Usa una foto che mostri tutte le visuali.',
   'photo.addShots': { one: 'Salva {n} colpo', other: 'Salva {n} colpi' },
-  'photo.right': {
-    one: 'Giusto, salva {n} colpo',
-    other: 'Giusto, salva {n} colpi',
-  },
   'photo.confirms': 'Salvando confermi anche:',
   'photo.changeValues': 'Modifica',
+  'photo.notYet': 'Non è ancora salvato nulla: controlla ciò che si vede ora, poi salva.',
+  'photo.whichFace': 'Quale bersaglio?',
+  'photo.whichDistance': 'Quale distanza?',
+  'photo.looksSame': 'Sembra uguale',
+  'photo.anotherFace': 'Altro',
+  'photo.anotherDistance': 'Altra',
+  'photo.give': 'Imposta',
   'photo.save': 'Salva {n}',
   'photo.unchecked': { one: '{n} non controllato', other: '{n} non controllati' },
   'photo.addNone': 'Salva colpi',

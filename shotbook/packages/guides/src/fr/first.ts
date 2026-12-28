@@ -20,8 +20,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Sous la photo, touchez chaque image qui ne montre pas d’impact.',
-      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Touchez ensuite le bouton avec la réponse, par exemple {photo.isHole}, jusqu’à ce qu’il ne reste plus d’images. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
+      text: 'Sous la photo, dites quelles images montrent un impact.',
+      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Pour une seule image, touchez {photo.isHole} ou {photo.noneHoles 1}. S’il y en a plusieurs, touchez d’abord chacune qui ne montre pas d’impact, puis le bouton avec la réponse. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -31,13 +31,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Vérifiez ce qu’indique {setup.face} en haut.',
-      note: 'Ce n’est pas celle sur laquelle vous avez tiré ? Touchez-la et choisissez la vôtre. La taille de votre groupement en dépend.',
+      text: 'Sous la photo, vérifiez quelle cible est choisie.',
+      note: 'Ce n’est pas celle sur laquelle vous avez tiré ? Touchez la vôtre. La taille de votre groupement en dépend.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Touchez {photo.right 5} ou {photo.addShots 5}.',
-      note: 'Votre bouton affiche votre nombre de coups. Si Shotbook pose une question sur la cible ou l’échelle, vérifiez et dites oui. Au-dessus se trouve ce qui est confirmé avec les coups. Quelque chose est faux ? Touchez {photo.changeValues}.',
+      text: 'Touchez {photo.addShots 5}.',
+      note: 'Votre bouton affiche votre nombre de coups. Au-dessus, touchez la distance de tir. Enregistrer confirme la cible et les autres valeurs qui s’y trouvent. Quelque chose est faux ? Touchez {photo.changeValues}.',
       see: 'votre groupement, avec un numéro à côté de chaque coup.',
       pictures: [{ name: 'save' }],
     },

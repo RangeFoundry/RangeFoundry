@@ -34,17 +34,11 @@ function useUnknownFace(scale: PhotoScale | undefined, group: ShotGroup): boolea
   return scale?.face !== undefined && faceId !== undefined && faces !== undefined && !findById(faces, faceId)
 }
 
-/** Says that the positions count from the face on the photo, while the group has none of its own or one the catalogue does not know. */
+/** Says that the positions count from the face on the photo, while the group has one the catalogue does not know. */
 export function FaceNote({ p, group }: { p: PhotoState; group: ShotGroup }): ReactElement | null {
   const t = useText()
-  const { scale } = p
-  const unknown = useUnknownFace(scale, group)
-  if (!scale?.face) return null
   // of another face the catalogue knows, OtherFace tells
-  if (group.faceId) return unknown ? <Text size="sm">{t('photo.otherFace')}</Text> : null
-  // Save shots asks about a guess, and the yes makes it the group's
-  if (p.isGuess) return <Text size="sm">{t('photo.asksFace', { face: scale.face.name })}</Text>
-  return <Text size="sm">{t('photo.getsFace', { face: scale.face.name })}</Text>
+  return useUnknownFace(p.scale, group) ? <Text size="sm">{t('photo.otherFace')}</Text> : null
 }
 
 /** Makes a face the group's, and the photo is searched again for it; `asks` first where the shots of the group would go with it. */

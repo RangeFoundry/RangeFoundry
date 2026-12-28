@@ -178,7 +178,7 @@ test('the first photo on a fresh install makes a session of today with the group
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
   await expect(added(page)).toBeVisible()
   await expect(page.getByRole('group', { name: /^Target:/ })).toBeVisible()
-  expect(await taps(page)).toBe(isPhone(info) ? 5 : 3)
+  expect(await taps(page)).toBe(isPhone(info) ? 4 : 2)
   await expect(page.getByText(/^Score/).first()).toBeVisible()
   await page.screenshot({ path: info.outputPath('group.png') })
   // the notice only says it: an Undo of the photo would take the group with it
@@ -269,8 +269,8 @@ test('on a day with a session the photo goes into it as a new, scored group, whi
   })
   await pressAdd(page)
   await expect(added(page)).toBeVisible()
-  // on a phone the setup is opened and closed twice
-  expect(await taps(page)).toBe(isPhone(info) ? 8 : 3)
+  // the setup is opened and closed twice
+  expect(await taps(page)).toBe(isPhone(info) ? 8 : 7)
   await expect(page.getByText(/^Score/).first()).toBeVisible()
   await expect(strip(page)).toBeVisible()
   await page.screenshot({ path: info.outputPath('scored.png') })
@@ -634,11 +634,11 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   await expect(setup(page, 'Discipline')).toHaveText(/Dienstpistole 1$/)
   await closeSetup(page)
   const written = page.locator('.photo-check-values')
-  await expect(written).toContainText('9 mm Luger · 25 m')
+  await expect(written).toContainText('Suggestion: 25 m · 9 mm Luger')
   await page.screenshot({ path: info.outputPath('own.png') })
   // while the scale is set by hand they are not on the screen, and nothing can be saved
-  await expect(add(page)).toHaveText(/^Right, save /)
-  await expect(add(page)).toHaveAccessibleDescription(/9 mm Luger · 25 m/)
+  await expect(add(page)).toHaveText(/^Save /)
+  await expect(add(page)).toHaveAccessibleDescription(/9 mm Luger · .* · 25 m/)
   await setScaleByHand(page)
   await expect(written).toHaveCount(0)
   await expect(add(page)).toHaveCount(0)
@@ -677,19 +677,13 @@ for (const isGiven of [true, false])
     await photoIn(page, info, { cartridgeId: isGiven ? '9-mm-luger' : '4-6-x-30', distance: 25 }, photo)
     await answerAll(page)
     await expect(page.getByRole('button', { name: / outside the rings left out · Show$/ })).toHaveCount(isGiven ? 0 : 1)
-    await expect(add(page)).toHaveText(/^Right, save \d+ shots$/)
+    await expect(add(page)).toHaveText(/^Save \d+ shots$/)
     if (isGiven) await giveShots(page, Number((await add(page).textContent())?.match(/\d+/)?.[0]))
-    await expect(add(page)).toHaveText(/^Right, save \d+ shots$/)
+    await expect(add(page)).toHaveText(/^Save \d+ shots$/)
     await page.locator('.photo-check-values').scrollIntoViewIfNeeded()
     // a press at once would be the second of a double tap
     await page.waitForTimeout(600)
     await press(page, add(page))
-    // of a guessed scale it asks first
-    if (isGiven)
-      await page
-        .getByRole('dialog', { name: /^Is this the / })
-        .getByRole('button', { name: /^Yes, / })
-        .click()
     await expect(added(page)).toBeVisible()
   })
 
@@ -709,18 +703,18 @@ test('saving confirms the target and the distance written above the button, but 
     await readQuestion(page)
     await openInGroup(page, photo)
     await searched(page)
-    // on a phone the photo comes before the setup, also for a screen reader
+    // the photo comes before the setup, also for a screen reader
     const isFirst = await page.evaluate(() => {
       const [view, values] = [document.querySelector('.photo-check-view'), document.querySelector('.stats-strip')]
       return view && values && Boolean(view.compareDocumentPosition(values) & Node.DOCUMENT_POSITION_FOLLOWING)
     })
-    expect(isFirst).toBe(isPhone(info))
+    expect(isFirst).toBe(true)
   }
   const written = page.locator('.photo-check-values')
   await next(await facePhoto())
-  await expect(written).toContainText('Saving also confirms:50m Rifle Target · 50 m')
+  await expect(written).toContainText('Suggestion: 50m Rifle Target · 50 m')
   await expect(written).toContainText('Still open: Cartridge')
-  await expect(add(page)).toHaveText(/^Right, save /)
+  await expect(add(page)).toHaveText(/^Save /)
   await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await expect(strip(page).getByText(/^Score/)).toBeVisible()
@@ -730,7 +724,10 @@ test('saving confirms the target and the distance written above the button, but 
   await next(await pistolPhoto())
   await answerAll(page)
   await expect(written).toContainText('10m Air Pistol Target')
-  await expect(written).not.toContainText('50 m')
+  // the distance is asked for, and none is chosen
+  const answers = written.getByRole('group', { name: 'Which distance?' })
+  await expect(answers.getByRole('button', { name: '50 m', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await expect(answers.locator('[aria-pressed="true"], [data-suggested]')).toHaveCount(0)
 })
 
 test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({

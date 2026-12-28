@@ -19,8 +19,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Pod zdjęciem stuknij każdy obrazek, na którym nie ma przestrzeliny.',
-      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Potem stuknij przycisk z odpowiedzią, na przykład {photo.isHole}, aż nie będzie już obrazków. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
+      text: 'Pod zdjęciem wskaż, na których obrazkach jest przestrzelina.',
+      note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Przy jednym obrazku stuknij {photo.isHole} lub {photo.noneHoles 1}. Gdy jest ich kilka, stuknij najpierw każdy, na którym nie ma przestrzeliny, a potem przycisk z odpowiedzią. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -30,13 +30,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Sprawdź na górze, co widać przy {setup.face}.',
-      note: 'To nie ta, do której strzelasz? Stuknij ją i wybierz swoją. Zależy od tego wielkość grupy.',
+      text: 'Pod zdjęciem sprawdź, która tarcza jest wybrana.',
+      note: 'To nie ta, do której strzelasz? Stuknij swoją. Zależy od tego wielkość grupy.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Stuknij {photo.right 5} lub {photo.addShots 5}.',
-      note: 'Na przycisku zobaczysz swoją liczbę strzałów. Jeśli Shotbook zapyta o tarczę lub skalę, sprawdź je i potwierdź. Nad nim widać, co zostanie potwierdzone razem ze strzałami. Coś się nie zgadza? Stuknij {photo.changeValues}.',
+      text: 'Stuknij {photo.addShots 5}.',
+      note: 'Na przycisku zobaczysz swoją liczbę strzałów. Nad nim stuknij odległość, z której strzelasz. Zapis potwierdza tarczę i inne wartości, które tam widać. Coś się nie zgadza? Stuknij {photo.changeValues}.',
       see: 'swoją grupę z numerem przy każdym strzale.',
       pictures: [{ name: 'save' }],
     },

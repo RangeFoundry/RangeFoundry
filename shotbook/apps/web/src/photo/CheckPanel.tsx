@@ -1,20 +1,19 @@
 /** The panel under the photo, with one thing at a time: the mark selected, then the marks to check, then the shots without one and what is saved with them. */
-import { Box, Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
+import { Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
 import { counted, foundNothing, type HoleMark, isOffRings, leftOutOf, placer } from '@rangefoundry/photo-marks'
-import { colon, ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
-import { type Group as ShotGroup, setupKeys } from '@rangefoundry/session-model'
+import type { TargetFace } from '@rangefoundry/range-catalog'
+import { ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
+import type { Session, Group as ShotGroup } from '@rangefoundry/session-model'
 import { canScore, timesAt } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
 import { type ReactElement, useState } from 'react'
 import { CheckScale } from '../CheckScale.tsx'
-import { openSetup } from '../focus-title.ts'
 import { useGroupLayout } from '../layout.ts'
-import { useReason } from '../OpenValues.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { useSetupValues } from '../setup-text.ts'
 import type { MainStep, Saving } from './AddShots.tsx'
+import { type Asked, Values } from './Asked.tsx'
 import { needsScale } from './CheckRows.tsx'
 import { foundNone } from './HoleSize.tsx'
 import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
@@ -61,6 +60,15 @@ interface PanelProps {
   torn: Torn | undefined
 }
 
+/** What the questions above the button that saves need. */
+interface ReadyProps extends PanelProps {
+  session: Session
+  asked: Asked
+  isExample: boolean
+  onPickFace: (face: TargetFace) => void
+  onDistance: (m: number | undefined) => void
+}
+
 /** Names the mark `m`, the one at `i`, with its place. */
 export function useMarkLabel(p: PhotoState, group: ShotGroup): (m: HoleMark, i: number) => string {
   const t = useText()
@@ -100,6 +108,9 @@ export function useAnswer(p: PhotoState) {
   const isHole = (m: HoleMark) => said.get(keyOf(m)) ?? !areOff
   const holes = marks.filter(isHole)
   const none = marks.length - holes.length
+  const one = marks.length === 1 ? marks[0] : undefined
+  const keep = (m: HoleMark, isOne: boolean) => () =>
+    p.edit({ do: 'keep', ids: isOne ? [m.id] : [], gone: isOne ? [] : [m.id] })
   const words = () => {
     if (holes.length === 0) return t('photo.noneHoles', { n: none })
     if (none > 0) return t('photo.someHoles', { n: holes.length, none })
@@ -121,6 +132,11 @@ export function useAnswer(p: PhotoState) {
           gone: marks.filter((m) => !isHole(m)).map((m) => m.id),
         }),
     } satisfies MainStep,
+    /** Of one mark: yes, and no, of which the likelier is `isMain`. */
+    ofOne: one && {
+      yes: { words: t('photo.isHole'), isMain: !areOff, onClick: keep(one, true) } satisfies MainStep,
+      no: { words: t('photo.noneHoles', { n: 1 }), isMain: areOff, onClick: keep(one, false) } satisfies MainStep,
+    },
   }
 }
 type Answer = ReturnType<typeof useAnswer>
@@ -148,7 +164,7 @@ function LeftOut({ p }: Pick<PanelProps, 'p'>): ReactElement | null {
   )
 }
 
-/** The marks to check, enlarged: a tap crosses one out, or takes it back. */
+/** The marks to check, enlarged: a tap crosses one out, or takes it back; one alone has its two answers in the bar. */
 function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Answer }): ReactElement {
   const t = useText()
   const labelOf = useMarkLabel(p, group)
@@ -162,13 +178,18 @@ function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Ans
       </Text>
       <LeftOut p={p} />
       <Group gap={6} align="center">
-        {marks.map((m) => (
+        {answer.ofOne && marks[0] && (
+          <span className="photo-check-hole">
+            <ShotCut photo={picture} shot={{ x: mm(marks[0].x), y: mm(-marks[0].y) }} hole={mm(marks[0].d)} />
+          </span>
+        )}
+        {(answer.ofOne ? [] : marks).map((m) => (
           <UnstyledButton
             key={m.id}
             className="photo-check-hole"
             role="switch"
             aria-checked={isHole(m)}
-            aria-label={`${t('photo.isHole')}: ${labelOf(m, p.marking.marks.indexOf(m))}`}
+            aria-label={`${t('photo.hole')}: ${labelOf(m, p.marking.marks.indexOf(m))}`}
             onClick={() => flip(m)}
           >
             <ShotCut photo={picture} shot={{ x: mm(m.x), y: mm(-m.y), excluded: !isHole(m) }} hole={mm(m.d)} />
@@ -285,45 +306,6 @@ function Miss({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | nul
   )
 }
 
-/** What the button that saves confirms, and with it what is set already: the face, the cartridge and the distance, each missing one by its name, and the weapon of the target before. */
-function WhatIsSaved({ group, saving }: Pick<PanelProps, 'group' | 'saving'>): ReactElement {
-  const t = useText()
-  const { confirms, why } = saving
-  const reason = useReason()
-  const values = useSetupValues()({ ...group, ...confirms })
-  const names = { faceId: 'setup.face', cartridgeId: 'setup.cartridge', distance: 'setup.distance' } as const
-  const keys = ['faceId', 'cartridgeId', 'distance'] as const
-  const missing = keys.filter((key) => values[key] === undefined)
-  const weapon = confirms.weaponId === undefined ? undefined : values.weaponId
-  const isNew = setupKeys.some((key) => confirms[key] !== undefined)
-  return (
-    <Group className="photo-check-values" gap="xs" justify="space-between">
-      {/* read with the button that saves */}
-      <Box id="photo-check-confirms" flex="1 1 9rem" miw={0}>
-        <Text size="sm" c="dimmed" lh={1.3}>
-          {isNew ? t('photo.confirms') : t('setup.label')}
-        </Text>
-        <Text size="sm" fw={700} lh={1.3}>
-          {[...keys.map((key) => values[key]), weapon].filter(Boolean).join(' · ')}
-        </Text>
-        {why && (
-          <Text size="sm" lh={1.3}>
-            {reason(why)}
-          </Text>
-        )}
-        {missing.length > 0 && (
-          <Text size="sm" c="dimmed" lh={1.3}>
-            {`${t('session.open')}${colon(t)}${missing.map((key) => t(names[key])).join(', ')}`}
-          </Text>
-        )}
-      </Box>
-      <Button variant="subtle" px={6} flex="none" onClick={openSetup}>
-        {t('photo.changeValues')}
-      </Button>
-    </Group>
-  )
-}
-
 /** Beside what the shots in a torn hole score: the totals to choose from, and saving without them, where the button in the bar adds them. */
 function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving }): ReactElement {
   const t = useText()
@@ -396,7 +378,8 @@ function AllMissed({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement 
 }
 
 /** With nothing left to check: the shots that lack a mark, or the question whether there were more, and what is saved. */
-function Ready({ p, group, editing, saving, torn, isExample }: PanelProps & { isExample: boolean }): ReactElement {
+function Ready(props: ReadyProps): ReactElement {
+  const { p, group, editing, saving, torn } = props
   const t = useText()
   const { side } = useGroupLayout()
   const { marks } = p.marking
@@ -419,12 +402,13 @@ function Ready({ p, group, editing, saving, torn, isExample }: PanelProps & { is
       </Group>
       {torn && <InTorn torn={torn} saving={saving} />}
       <LeftOut p={p} />
-      {!isExample && !torn?.add && saving.n > 0 && <WhatIsSaved group={group} saving={saving} />}
+      {/* what the shots in a torn hole score is known once the scale is no guess */}
+      {!props.isExample && (p.isGuess || !torn?.add) && saving.n > 0 && <Values {...props} />}
     </>
   )
 }
 
-export function CheckPanel(props: PanelProps & { answer: Answer; isExample: boolean }): ReactElement {
+export function CheckPanel(props: ReadyProps & { answer: Answer }): ReactElement {
   const { p, editing, answer } = props
   const t = useText()
   if (editing.tap === 'aim')

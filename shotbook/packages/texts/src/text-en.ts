@@ -729,15 +729,15 @@ export const en = {
   'photo.moveMark': 'Mark {n}: tap the photo to move it.',
   'photo.dragMark': 'Mark {n}: drag it to move it.',
   'photo.keys': 'The arrows go from mark to mark. Alt and an arrow move a mark, with Shift ten times as far.',
-  'photo.isHole': 'It is a hole',
+  'photo.isHole': 'Yes, a hole',
   'photo.hole': 'Hole',
   'photo.notHole': 'No hole',
   'photo.areHoles': {
-    one: 'Is this a hole? Tap it if not.',
+    one: 'Is this a hole?',
     other: 'Are these holes? Tap any that is none.',
   },
   'photo.areHolesBeside': {
-    one: 'Off the rings, so seldom a hole. Tap it if it is one.',
+    one: 'Off the rings, so seldom a hole. Is this one?',
     other: 'Off the rings, so seldom holes. Tap any that is one.',
   },
   'photo.someHoles': {
@@ -745,7 +745,7 @@ export const en = {
     other: '{n} are holes, {none} not',
   },
   'photo.noneHoles': {
-    one: 'It is no hole',
+    one: 'No, not a hole',
     other: 'None is a hole',
   },
   'photo.move': 'Move',
@@ -780,10 +780,6 @@ export const en = {
   },
   'photo.showLeftOut': 'Show',
   'photo.allHoles': 'All {n} are holes',
-  'photo.getsFace':
-    'Positions count from the centre of the {face} on the photo, which is suggested as the group’s face.',
-  'photo.asksFace':
-    'Positions count from the centre of the {face} on the photo. When you save the shots, the app asks whether it is this face.',
   'photo.looksFace': 'This looks like the {face}.',
   'photo.useFace': 'Use {face}',
   'photo.keepFace': 'Keep {face}',
@@ -794,10 +790,6 @@ export const en = {
   'photo.severalBulls':
     'The {face} has several bulls, and the photo does not tell which one this is. Scores can be wrong: a 10 can count as 0. Use a photo that shows all bulls.',
   'photo.addShots': { one: 'Save {n} shot', other: 'Save {n} shots' },
-  'photo.right': {
-    one: 'Right, save {n} shot',
-    other: 'Right, save {n} shots',
-  },
   'photo.confirms': 'Saving also confirms:',
   'photo.changeValues': 'Change',
   'photo.save': 'Save {n}',

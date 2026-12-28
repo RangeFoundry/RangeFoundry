@@ -450,6 +450,7 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
         )
       }
       onSameFace={(faceId) => set({ faceId })}
+      onDistance={(m) => set({ distance: m === undefined ? undefined : si(m) })}
       // the photo has asked, where the group has shots
       onFace={(face) =>
         (again ? editSetup : edit)(
@@ -548,7 +549,8 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
   const { suggested, from, asksFace } = suggest
   const { side, low } = useGroupLayout()
   // turning the phone leaves an open list or sheet of the setup where it is
-  const GroupsSetup = useSteady(side && !low) ? SetupBar : GroupSetup
+  // beside an open photo its panel asks
+  const GroupsSetup = useSteady(side && !low && !open.isOpen) ? SetupBar : GroupSetup
   const offeredHere = useOffered()
   const hasDiscipline = own !== undefined && GroupsSetup === GroupSetup && session.groups.length === 1
   const t = useText()
@@ -744,8 +746,8 @@ export function GroupScreen(props: ScreenProps): ReactElement {
       />
       <div className="group-grid" data-side={side || undefined}>
         {side && <GroupNav session={session} groupId={group.id} />}
-        {/* first the photo to check on a phone, and the target where Tab goes from column to column */}
-        {side === isOpen ? [top, place] : [place, top]}
+        {/* first the photo to check, and the target where Tab goes from column to column */}
+        {side || isOpen ? [place, top] : [top, place]}
         <Stack className="group-rest" gap="xs">
           <Typed s={s} notice={notice} />
           {!isOpen && list}

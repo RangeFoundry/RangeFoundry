@@ -1148,15 +1148,15 @@ export const es: Texts = {
   'photo.moveMark': 'Marca {n}: toca la foto para moverla.',
   'photo.dragMark': 'Marca {n}: arrástrala para moverla.',
   'photo.keys': 'Las flechas van de una marca a otra. Alt y una flecha mueven una marca, con Mayús diez veces más.',
-  'photo.isHole': 'Es un impacto',
+  'photo.isHole': 'Sí, es un impacto',
   'photo.hole': 'Impacto',
   'photo.notHole': 'No es impacto',
   'photo.areHoles': {
-    one: '¿Es un impacto? Si no lo es, tócalo.',
+    one: '¿Es un impacto?',
     other: '¿Son impactos? Toca los que no lo sean.',
   },
   'photo.areHolesBeside': {
-    one: 'Fuera de las zonas, así que rara vez es un impacto. Tócalo si lo es.',
+    one: 'Fuera de las zonas, así que rara vez es un impacto. ¿Lo es?',
     other: 'Fuera de las zonas, así que rara vez son impactos. Toca los que lo sean.',
   },
   'photo.someHoles': {
@@ -1164,7 +1164,7 @@ export const es: Texts = {
     other: '{n} son impactos, {none} no',
   },
   'photo.noneHoles': {
-    one: 'No es un impacto',
+    one: 'No, no es un impacto',
     other: 'Ninguno es un impacto',
   },
   'photo.move': 'Mover',
@@ -1199,10 +1199,6 @@ export const es: Texts = {
   },
   'photo.showLeftOut': 'Mostrar',
   'photo.allHoles': 'Las {n} son impactos',
-  'photo.getsFace':
-    'Las posiciones se cuentan desde el centro del blanco {face} de la foto, que se sugiere para la agrupación.',
-  'photo.asksFace':
-    'Las posiciones se cuentan desde el centro del blanco {face} de la foto. Al guardar los disparos, la app pregunta si es este blanco.',
   'photo.looksFace': 'Parece el blanco {face}.',
   'photo.useFace': 'Usar {face}',
   'photo.keepFace': 'Mantener {face}',
@@ -1213,12 +1209,15 @@ export const es: Texts = {
   'photo.severalBulls':
     'El blanco {face} tiene varias zonas negras y la foto no dice cuál es esta. La puntuación puede estar mal: un 10 puede contar como 0. Usa una foto que las muestre todas.',
   'photo.addShots': { one: 'Guardar {n} disparo', other: 'Guardar {n} disparos' },
-  'photo.right': {
-    one: 'Correcto, guardar {n} disparo',
-    other: 'Correcto, guardar {n} disparos',
-  },
   'photo.confirms': 'Al guardar también confirmas:',
   'photo.changeValues': 'Cambiar',
+  'photo.notYet': 'Aún no se ha guardado nada: revisa lo que se ve ahora y luego guarda.',
+  'photo.whichFace': '¿Qué blanco?',
+  'photo.whichDistance': '¿Qué distancia?',
+  'photo.looksSame': 'Parece igual',
+  'photo.anotherFace': 'Otro',
+  'photo.anotherDistance': 'Otra',
+  'photo.give': 'Indicar',
   'photo.save': 'Guardar {n}',
   'photo.unchecked': { one: '{n} sin revisar', other: '{n} sin revisar' },
   'photo.addNone': 'Guardar disparos',

@@ -63,14 +63,14 @@ function useSize({ p, cartridge }: CheckRowsProps): string | undefined {
 export const needsScale = ({ scale, busy, isGuess }: PhotoState): boolean =>
   scale ? foundNothing(scale) || isGuess : busy === undefined
 
-/** The scale and the holes. Without a scale, or with a guess, no value is right: the row then stands open and says so. */
+/** The scale and the holes. Without a scale, or with a guess that no question above the button that saves is about, no value is right: the row then stands open and says so. */
 export function ScaleAndHoles(props: CheckRowsProps): ReactElement {
   const { p, session, group, cartridge, onOtherCartridge } = props
   const { scale } = p
   const t = useText()
   const value = [useSource(scale), useSize(props)].filter(Boolean).join(' · ')
   const isSearching = !scale && p.busy !== undefined
-  const isOpen = needsScale(p)
+  const isOpen = needsScale(p) && !scale?.face
   return (
     <Fold
       className="scale-and-holes"

@@ -31,7 +31,7 @@ import {
   startSession,
   velocitiesRow,
 } from './app.ts'
-import { addMarked, answerAll, pressAdd, searching, tap } from './photo-screen.ts'
+import { addMarked, answerAll, openScale, searching, tap } from './photo-screen.ts'
 import { coinPhoto, facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, pistolPhoto, tiltedPhoto } from './photos.ts'
 
 const label = (page: Page, name: string) =>
@@ -330,7 +330,7 @@ test('each shot of the list shows its own place on the photo, also once it moved
   await goToGroup(page, 'Group 2')
   await choosePhoto(page, await lightCentrePhoto())
   await answerAll(page)
-  await page.getByRole('button', { name: 'The scale is right' }).click()
+  await (await openScale(page)).getByRole('button', { name: 'The scale is right' }).click()
   await page.getByRole('button', { name: /^Replace with 9 shots$/ }).click()
   await page.getByRole('button', { name: 'Show all 9' }).click()
   await expect(cuts).toHaveCount(9)
@@ -810,8 +810,7 @@ test('leaving right after Add on the photo screen keeps the new group and its ph
   await expect(view).toBeVisible({ timeout: 30_000 })
   await expect(searching(page)).toBeHidden({ timeout: 90_000 })
   await tap(page, onPhoto({ x: 0, y: 65 }))
-  await pressAdd(page)
-  await leaveAtOnce(page, /^Yes, save \d+ shots?$/, 1)
+  await leaveAtOnce(page, /^Save \d+ shots?$/, 1)
   await expect(page.getByText(onePhoto)).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()

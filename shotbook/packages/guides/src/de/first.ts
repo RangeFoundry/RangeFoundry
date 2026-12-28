@@ -19,8 +19,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Tippe unter dem Foto auf jedes Bild, das kein Schussloch zeigt.',
-      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Tippe dann auf den Knopf mit der Antwort, zum Beispiel {photo.isHole}, bis keine Bilder mehr da sind. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
+      text: 'Sag unter dem Foto, welche Bilder ein Schussloch zeigen.',
+      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Bei einem Bild tippe auf {photo.isHole} oder {photo.noneHoles 1}. Bei mehreren tippe zuerst jedes an, das kein Schussloch zeigt, dann den Knopf mit der Antwort. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -30,13 +30,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Sieh nach, was oben bei {setup.face} steht.',
-      note: 'Hast du auf eine andere geschossen? Tippe darauf und wähle die richtige. Davon hängt die Größe deiner Gruppe ab.',
+      text: 'Sieh unter dem Foto nach, welche Scheibe gewählt ist.',
+      note: 'Hast du auf eine andere geschossen? Tippe auf die richtige. Davon hängt die Größe deiner Gruppe ab.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tippe auf {photo.right 5} oder {photo.addShots 5}.',
-      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Fragt Shotbook nach der Scheibe oder dem Maßstab, prüfe die Angabe und bestätige sie, wenn sie stimmt. Darüber steht, was mit den Schüssen bestätigt wird. Stimmt dort etwas nicht? Tippe auf {photo.changeValues}.',
+      text: 'Tippe auf {photo.addShots 5}.',
+      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Tippe darüber auf die Entfernung, aus der du geschossen hast. Speichern bestätigt die Scheibe und die anderen Werte, die dort stehen. Stimmt etwas nicht? Tippe auf {photo.changeValues}.',
       see: 'deine Gruppe, mit einer Nummer an jedem Schuss.',
       pictures: [{ name: 'save' }],
     },

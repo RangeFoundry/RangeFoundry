@@ -68,7 +68,7 @@ function GroupTitle(props: {
           {which || (
             <>
               {name}
-              {isUnsaved && !own?.isExample && <span className="not-saved"> · {t('group.notSaved')}</span>}
+              {isUnsaved && !own?.isExample && <span> · {t('group.notSaved')}</span>}
             </>
           )}
         </span>
@@ -104,6 +104,10 @@ function stripOf({ session, group, photos, own, isOpen }: HeadProps, side: boole
   if (side || isOpen || own || session.groups.length < 2) return undefined
   return <GroupNav session={session} groupId={group.id} />
 }
+
+/** Undo and Redo; an open photo gets their room until there is a step. */
+const Steps = ({ undo, isOpen }: Pick<HeadProps, 'undo' | 'isOpen'>): ReactElement | false =>
+  (!isOpen || undo.canUndo || undo.canRedo) && <UndoButtons history={undo} />
 
 export function GroupHead(props: HeadProps): ReactElement {
   const { session, group, change, edit, undo, onRemovePhoto, picture, print, own, isOpen, look } = props
@@ -141,7 +145,7 @@ export function GroupHead(props: HeadProps): ReactElement {
           <Group gap="xs" wrap="nowrap" onKeyDown={toolKeys}>
             {look}
             <Group gap={4} wrap="nowrap">
-              <UndoButtons history={undo} />
+              <Steps undo={undo} isOpen={isOpen} />
               {!own?.isExample && (
                 <GroupMenu
                   {...{ session, group, change, edit }}

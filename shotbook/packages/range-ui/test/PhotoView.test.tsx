@@ -685,24 +685,11 @@ describe('the part of the photo in view', () => {
     expect(showing(view, size, { x: 200, y: 100 })).toEqual({ x: 150, y: 75, w: 100 })
   })
 
-  it('shows a photo whole in an area of another shape, in the middle, with the room for the buttons below it', () => {
-    expect(framed(size, { width: 400, height: 400 })).toEqual({
-      width: 400,
-      height: 400,
-      left: 0,
-      top: 0,
-      covered: 0.15,
-    })
-    // 60 px of the 160 are below the photo, so that a hole at its edge can be moved clear of the buttons
-    expect(framed(size, { width: 400, height: 160 })).toEqual({
-      width: 800,
-      height: 320,
-      left: 200,
-      top: 0,
-      covered: 0.375,
-    })
+  it('shows a photo whole in the middle of an area of another shape', () => {
+    expect(framed(size, { width: 400, height: 400 })).toEqual({ width: 400, height: 400, left: 0, top: 100 })
+    expect(framed(size, { width: 400, height: 160 })).toEqual({ width: 500, height: 200, left: 50, top: 0 })
     // not laid out yet
-    expect(framed(size, { width: 0, height: 0 })).toEqual({ ...size, left: 0, top: 0, covered: 0 })
+    expect(framed(size, { width: 0, height: 0 })).toEqual({ ...size, left: 0, top: 0 })
   })
 
   it('fits points with a twentieth of room on each side, and stays on the photo', () => {
@@ -710,16 +697,6 @@ describe('the part of the photo in view', () => {
     // 80 px high needs 160 px of width
     expect(around(square(160), bare)).toEqual({ x: 112, y: 56, w: 176 })
     expect(around(square(0), bare)).toEqual({ x: 0, y: 56, w: 176 })
-    // buttons over the lower half: the points come into the upper one
-    expect(
-      around(
-        [
-          { x: 180, y: 60 },
-          { x: 220, y: 80 },
-        ],
-        { ...bare, covered: 0.5 },
-      ),
-    ).toEqual({ x: 156, y: 59, w: 88 })
   })
 
   it('takes the items in a box, whichever way it was dragged, with those on its edge', () => {

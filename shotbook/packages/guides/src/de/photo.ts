@@ -24,13 +24,13 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Wähle oben deine {setup.cartridge}.',
+      text: 'Wähle deine {setup.cartridge}.',
       note: 'Jetzt weiß Shotbook, wie groß die Löcher sind, und sucht noch einmal, wenn das hilft. Schlägt es eine Größe vor, bestätige sie nur, wenn es die deines Geschosses ist.',
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Tippe unter dem Foto auf jedes Bild, das kein Schussloch zeigt.',
-      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Tippe dann auf den Knopf mit der Antwort, zum Beispiel {photo.isHole}, bis keine Bilder mehr da sind. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
+      text: 'Sag unter dem Foto, welche Bilder ein Schussloch zeigen.',
+      note: 'Bei diesen Markierungen ist sich Shotbook nicht sicher, deshalb zählen sie noch nicht. Bei einem Bild tippe auf {photo.isHole} oder {photo.noneHoles 1}. Bei mehreren tippe zuerst jedes an, das kein Schussloch zeigt, dann den Knopf mit der Antwort. Markierungen neben den Ringen sind schon durchgestrichen: Tippe sie nur an, wenn dort ein Schussloch ist. Keine Bilder? Dann gibt es nichts zu prüfen.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Zähl noch einmal nach und tippe dann auf {photo.right 5} oder {photo.addShots 5}.',
+      text: 'Zähl noch einmal nach und tippe dann auf {photo.addShots 5}.',
       see: 'deine Schüsse auf deinem Foto.',
     },
   ],

@@ -19,8 +19,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Sotto la foto, tocca ogni immagine che non mostra un foro.',
-      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Poi tocca il pulsante con la risposta, per esempio {photo.isHole}, finché non restano più immagini. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
+      text: 'Sotto la foto, indica quali immagini mostrano un foro.',
+      note: 'Shotbook non è sicuro di questi segni, quindi non contano ancora. Con una sola immagine, tocca {photo.isHole} o {photo.noneHoles 1}. Con più immagini, tocca prima ognuna che non mostra un foro, poi il pulsante con la risposta. I segni fuori dagli anelli sono già barrati: toccali solo se lì c’è un foro. Nessuna immagine? Allora non c’è niente da controllare.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -30,13 +30,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Controlla il {setup.face} in alto.',
-      note: 'Non è quello su cui hai sparato? Toccalo e scegli il tuo. La dimensione della rosata dipende da questo.',
+      text: 'Sotto la foto, controlla quale bersaglio è scelto.',
+      note: 'Non è quello su cui hai sparato? Tocca il tuo. La dimensione della rosata dipende da questo.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Tocca {photo.right 5} o {photo.addShots 5}.',
-      note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Se Shotbook chiede del bersaglio o della scala, controlla e rispondi di sì. Sopra trovi che cosa viene confermato insieme ai colpi. Qualcosa non va? Tocca {photo.changeValues}.',
+      text: 'Tocca {photo.addShots 5}.',
+      note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Sopra, tocca la distanza da cui hai sparato. Salvando confermi il bersaglio e gli altri valori che trovi lì. Qualcosa non va? Tocca {photo.changeValues}.',
       see: 'la tua rosata, con un numero accanto a ogni colpo.',
       pictures: [{ name: 'save' }],
     },

@@ -45,7 +45,7 @@ const searched = (page: Page) => expect(searching(page)).toBeHidden({ timeout: 9
 
 /** Opens the file picker of Change photo. */
 async function choose(page: Page) {
-  if (!(await sheet(page).isVisible())) await page.getByRole('button', { name: 'Change photo' }).click()
+  if (!(await sheet(page).isVisible())) await page.getByRole('button', { name: 'New photo' }).click()
   const chooser = page.waitForEvent('filechooser')
   await sheet(page).getByRole('button', { name: 'Choose photo' }).click()
   return chooser
@@ -72,7 +72,7 @@ test('another photo starts anew at once when nothing was corrected; a closed pic
   await searched(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
   const found = await marks(page).count()
-  const button = await page.getByRole('button', { name: 'Change photo' }).boundingBox()
+  const button = await page.getByRole('button', { name: 'New photo' }).boundingBox()
   expect(button?.height).toBeGreaterThanOrEqual(44)
   await page.screenshot({ path: info.outputPath('change.png'), fullPage: true })
 
@@ -135,7 +135,7 @@ test('a photo dropped on the open one, or into Change photo, changes it and clos
   await dropPhoto(page, await coinPhoto())
   await expect(coinScale(page)).toBeVisible({ timeout: 30_000 })
   await searched(page)
-  await page.getByRole('button', { name: 'Change photo' }).click()
+  await page.getByRole('button', { name: 'New photo' }).click()
   await expect(sheet(page)).toBeVisible()
   await dropPhoto(page, await facePhoto())
   await expect(sheet(page)).toHaveCount(0)

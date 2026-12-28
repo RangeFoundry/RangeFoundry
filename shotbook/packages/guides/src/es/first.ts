@@ -19,8 +19,8 @@ export const first: Guide = {
       ],
     },
     {
-      text: 'Debajo de la foto, toca cada imagen en la que no haya un impacto.',
-      note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. Después toca el botón con la respuesta, por ejemplo {photo.isHole}, hasta que no queden imágenes. Las marcas fuera de las zonas ya están tachadas: tócalas solo si allí hay un impacto. ¿No hay imágenes? Entonces no hay nada que revisar.',
+      text: 'Debajo de la foto, di en qué imágenes hay un impacto.',
+      note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. Con una sola imagen, toca {photo.isHole} o {photo.noneHoles 1}. Con varias, toca primero cada una en la que no haya un impacto y después el botón con la respuesta. Las marcas fuera de las zonas ya están tachadas: tócalas solo si allí hay un impacto. ¿No hay imágenes? Entonces no hay nada que revisar.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -30,13 +30,13 @@ export const first: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Comprueba qué pone arriba en {setup.face}.',
-      note: '¿No es el blanco al que has tirado? Tócalo y elige el tuyo. El tamaño de tu agrupación depende de eso.',
+      text: 'Debajo de la foto, comprueba qué blanco está elegido.',
+      note: '¿No es el blanco al que has tirado? Toca el tuyo. El tamaño de tu agrupación depende de eso.',
       pictures: [{ name: 'face' }],
     },
     {
-      text: 'Toca {photo.right 5} o {photo.addShots 5}.',
-      note: 'En tu botón aparece tu propio número. Si Shotbook pregunta por el blanco o la escala, compruébalo y di que sí. Encima pone lo que se confirma con los disparos. ¿Hay algo mal? Toca {photo.changeValues}.',
+      text: 'Toca {photo.addShots 5}.',
+      note: 'En tu botón aparece tu propio número. Encima, toca la distancia desde la que has tirado. Al guardar confirmas el blanco y los demás valores que aparecen ahí. ¿Hay algo mal? Toca {photo.changeValues}.',
       see: 'tu agrupación, con un número junto a cada disparo.',
       pictures: [{ name: 'save' }],
     },

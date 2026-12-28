@@ -24,13 +24,13 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'En haut, choisissez votre {setup.cartridge}.',
+      text: 'Choisissez votre {setup.cartridge}.',
       note: 'Shotbook connaît alors la taille des impacts, et relance la recherche si c’est utile. S’il suggère une taille, ne la confirmez que si c’est celle de votre projectile.',
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Sous la photo, touchez chaque image qui ne montre pas d’impact.',
-      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Touchez ensuite le bouton avec la réponse, par exemple {photo.isHole}, jusqu’à ce qu’il ne reste plus d’images. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
+      text: 'Sous la photo, dites quelles images montrent un impact.',
+      note: 'Shotbook n’est pas sûr de ces repères, donc ils ne comptent pas encore. Pour une seule image, touchez {photo.isHole} ou {photo.noneHoles 1}. S’il y en a plusieurs, touchez d’abord chacune qui ne montre pas d’impact, puis le bouton avec la réponse. Les repères hors des zones sont déjà barrés : ne les touchez que s’il y a là un impact. Pas d’images ? Alors il n’y a rien à vérifier.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Comptez encore une fois, puis touchez {photo.right 5} ou {photo.addShots 5}.',
+      text: 'Comptez encore une fois, puis touchez {photo.addShots 5}.',
       see: 'vos coups sur votre photo.',
     },
   ],

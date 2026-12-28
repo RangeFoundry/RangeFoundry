@@ -1157,15 +1157,15 @@ export const fr: Texts = {
   'photo.dragMark': 'Repère {n} : faites-le glisser pour le déplacer.',
   'photo.keys':
     'Les flèches vont d’un repère à l’autre. Alt et une flèche déplacent un repère, avec Maj dix fois plus loin.',
-  'photo.isHole': 'C’est un impact',
+  'photo.isHole': 'Oui, un impact',
   'photo.hole': 'Impact',
   'photo.notHole': 'Pas d’impact',
   'photo.areHoles': {
-    one: 'Est-ce un impact ? Sinon, touchez-le.',
+    one: 'Est-ce un impact ?',
     other: 'Est-ce que ce sont des impacts ? Touchez ceux qui n’en sont pas.',
   },
   'photo.areHolesBeside': {
-    one: 'Hors des zones, donc rarement un impact. Touchez-le si c’en est un.',
+    one: 'Hors des zones, donc rarement un impact. En est-ce un ?',
     other: 'Hors des zones, donc rarement des impacts. Touchez ceux qui en sont.',
   },
   'photo.someHoles': {
@@ -1173,7 +1173,7 @@ export const fr: Texts = {
     other: '{n} sont des impacts, {none} non',
   },
   'photo.noneHoles': {
-    one: 'Ce n’est pas un impact',
+    one: 'Non, pas d’impact',
     other: 'Aucun n’est un impact',
   },
   'photo.move': 'Déplacer',
@@ -1208,9 +1208,6 @@ export const fr: Texts = {
   },
   'photo.showLeftOut': 'Afficher',
   'photo.allHoles': 'Les {n} sont des impacts',
-  'photo.getsFace': 'Les positions partent du centre de la cible {face} sur la photo, suggérée pour le groupement.',
-  'photo.asksFace':
-    'Les positions partent du centre de la cible {face} sur la photo. Quand vous enregistrez les coups, l’app demande si c’est bien cette cible.',
   'photo.looksFace': 'Cela ressemble à la cible {face}.',
   'photo.useFace': 'Prendre {face}',
   'photo.keepFace': 'Garder {face}',
@@ -1221,12 +1218,15 @@ export const fr: Texts = {
   'photo.severalBulls':
     'La cible {face} a plusieurs visuels, et la photo ne dit pas lequel est celui-ci. Les scores peuvent être faux : un 10 peut compter 0. Utilisez une photo qui montre tous les visuels.',
   'photo.addShots': { one: 'Enregistrer {n} coup', other: 'Enregistrer {n} coups' },
-  'photo.right': {
-    one: 'C’est juste, enregistrer {n} coup',
-    other: 'C’est juste, enregistrer {n} coups',
-  },
   'photo.confirms': 'Enregistrer confirme aussi :',
   'photo.changeValues': 'Modifier',
+  'photo.notYet': 'Rien n’est encore enregistré : vérifiez ce qui s’affiche maintenant, puis enregistrez.',
+  'photo.whichFace': 'Quelle cible ?',
+  'photo.whichDistance': 'Quelle distance ?',
+  'photo.looksSame': 'Même aspect',
+  'photo.anotherFace': 'Autre',
+  'photo.anotherDistance': 'Autre',
+  'photo.give': 'Indiquer',
   'photo.save': 'Enregistrer {n}',
   'photo.unchecked': { one: '{n} non vérifié', other: '{n} non vérifiés' },
   'photo.addNone': 'Enregistrer les coups',

@@ -24,13 +24,13 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Nahoře vyberte svůj {setup.cartridge}.',
+      text: 'Vyberte svůj {setup.cartridge}.',
       note: 'Teď Shotbook ví, jak velké zásahy jsou, a hledá znovu, pokud to pomůže. Když navrhne velikost, potvrďte ji, jen pokud odpovídá vaší střele.',
       pictures: [{ name: 'cartridge' }],
     },
     {
-      text: 'Pod fotkou klepněte na každý obrázek, na kterém není zásah.',
-      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. Pak klepněte na tlačítko s odpovědí, například {photo.isHole}, dokud nějaké obrázky zbývají. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
+      text: 'Pod fotkou řekněte, na kterých obrázcích je zásah.',
+      note: 'U těchto značek si Shotbook není jistý, proto se zatím nepočítají. U jednoho obrázku klepněte na {photo.isHole} nebo {photo.noneHoles 1}. Když je jich víc, klepněte nejdřív na každý, na kterém není zásah, a pak na tlačítko s odpovědí. Značky mimo kruhy už jsou přeškrtnuté: klepněte na ně, jen když je tam zásah. Žádné obrázky? Pak není co kontrolovat.',
       pictures: [{ name: 'unsure' }],
     },
     {
@@ -39,7 +39,7 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
-      text: 'Ještě jednou spočítejte značky a pak klepněte na {photo.right 5} nebo {photo.addShots 5}.',
+      text: 'Ještě jednou spočítejte značky a pak klepněte na {photo.addShots 5}.',
       see: 'své rány na své fotce.',
     },
   ],

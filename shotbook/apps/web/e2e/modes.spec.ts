@@ -219,7 +219,8 @@ test('marks of a photo are selected, dragged, deleted and added without a mode, 
   const place = () => onScreen(page, onPhoto(drawnHoles[0]))
   // a drag from a mark that is not selected moves the photo, or the page
   await drag(page, await place(), away(await place()))
-  await expect(undo).toBeDisabled()
+  // it comes with the first step on a photo
+  await expect(undo).toHaveCount(0)
   // a tap at once would be the second of a double tap
   await page.waitForTimeout(400)
   await tap(page, await place())
