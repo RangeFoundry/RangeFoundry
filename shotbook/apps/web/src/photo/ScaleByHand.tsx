@@ -10,6 +10,7 @@ import { type CSSProperties, type ReactElement, type ReactNode, type RefObject, 
 import { useTargetFaces } from '../catalog.ts'
 import { FacePicker } from '../SetupBar.tsx'
 import { UnitField } from '../ui.tsx'
+import { newHole } from './CheckPanel.tsx'
 import { Status } from './ChoosePhoto.tsx'
 import type { OpenedPhoto } from './protocol.ts'
 import type { PhotoState } from './use-photo.ts'
@@ -24,6 +25,8 @@ const steps = [
   { id: 'aim', name: 'target.aim', ask: 'scale.askAim' },
 ] as const
 type PointId = (typeof steps)[number]['id']
+
+const lookOf = (id: PointId | undefined): PhotoMark['look'] => (id === 'aim' ? 'aim' : 'point')
 
 /** The three points on the photo, and the distance between the first two. */
 function useThreePoints(p: PhotoState, photo: OpenedPhoto) {
@@ -42,10 +45,11 @@ function useThreePoints(p: PhotoState, photo: OpenedPhoto) {
   return {
     marks: steps.flatMap((s): PhotoMark[] => {
       const at = points[s.id]
-      const look = s.id === 'aim' ? 'aim' : 'point'
+      const look = lookOf(s.id)
       return at ? [{ id: s.id, ...at, r: photo.width / 60, look, label: t(s.name) }] : []
     }),
     put,
+    places: lookOf(next?.id),
     place: (at: Point) => next && put(next.id, at),
     onTaken: () => setIsTaken(next !== undefined),
     says: t(isTaken ? 'scale.taken' : (next?.ask ?? 'scale.movePoint')),
@@ -145,6 +149,8 @@ export function ScaleByHand(props: {
             marks={isByFace ? [] : points.marks}
             selected={selected}
             tapMoves
+            hole={newHole(p, photo)}
+            places={points.places}
             onSelect={setSelected}
             onPlace={(at) => !isByFace && points.place(at)}
             onMove={points.put}

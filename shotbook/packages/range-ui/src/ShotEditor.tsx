@@ -102,7 +102,16 @@ export interface ShotEditorProps
   extends Target,
     Pick<
       PhotoViewProps,
-      'label' | 'selected' | 'tapMoves' | 'onSelect' | 'onPlace' | 'onMove' | 'onDelete' | 'placeLabel' | 'children'
+      | 'label'
+      | 'selected'
+      | 'tapMoves'
+      | 'places'
+      | 'onSelect'
+      | 'onPlace'
+      | 'onMove'
+      | 'onDelete'
+      | 'placeLabel'
+      | 'children'
     > {
   /** The part that shows at first. */
   zoom: TargetZoom
@@ -148,6 +157,8 @@ export function ShotEditor(props: ShotEditorProps): ReactElement {
       }
       size={{ width, height }}
       step={step}
+      hole={props.hole * 1000}
+      places={props.places}
       fills
       fitTo={(start ? start.map(inside) : whole).map((p) => ({
         x: Math.min(Math.max(p.x, 0), width),

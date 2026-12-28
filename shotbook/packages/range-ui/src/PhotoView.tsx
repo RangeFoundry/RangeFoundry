@@ -16,7 +16,7 @@ import {
   useState,
 } from 'react'
 import { isBrowserKey } from './keys.ts'
-import { Loupe, loupeZoom } from './Loupe.tsx'
+import { Loupe } from './Loupe.tsx'
 import {
   around,
   centred,
@@ -38,7 +38,7 @@ import {
 } from './photo-window.ts'
 import { isDouble, type Tap } from './second-tap.ts'
 import { useText } from './text.ts'
-import { type Finger, fingerAt, type Held, holdTime, useDropped, useHeldPage, useNoClick } from './use-drag.ts'
+import { type Held, holdTime, useDropped, useHeldPage, useNoClick } from './use-drag.ts'
 
 /** How a mark looks: a hole found for sure, one to check, one placed by hand, an end of a known distance, the point of aim. */
 export type PhotoMarkLook = 'sure' | 'unsure' | 'hand' | 'point' | 'aim'
@@ -82,6 +82,10 @@ export interface PhotoViewProps {
   onTaken?: (() => void) | undefined
   /** Name of the button that places a mark in the middle of the view; seen only while keys are used. None where nothing is to place. */
   placeLabel: string | undefined
+  /** The diameter of a hole, px: what a finger covers is shown as large as that needs. */
+  hole: number
+  /** What a tap on a free place sets; else a hole. */
+  places?: PhotoMarkLook | undefined
   /** Closed lines on the photo, such as the rings of the face found. */
   outlines?: readonly (readonly PhotoPoint[])[] | undefined
   /** Dashed areas, with a text or without. */
@@ -112,8 +116,8 @@ const colours: Readonly<Record<PhotoMarkLook, string>> = {
   aim: 'var(--mantine-color-red-7)',
 }
 
-/** A mark's drawing about 0, 0: each look has its own shape, on a white edge that shows on any photo. */
-function MarkShape({ look, r }: { look: PhotoMarkLook; r: number }): ReactElement {
+/** A mark's drawing about 0, 0: each look has its own shape, on a white edge that shows on any photo. A `thin` one leaves the edge of the hole to be seen. */
+function MarkShape({ look, r, thin = false }: { look: PhotoMarkLook; r: number; thin?: boolean }): ReactElement {
   const line = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
   const cross = `M${-r} 0H${r}M0 ${-r}V${r}`
   const shape = (stroke: string, strokeWidth: number, dash?: string) => (
@@ -125,8 +129,8 @@ function MarkShape({ look, r }: { look: PhotoMarkLook; r: number }): ReactElemen
   )
   return (
     <>
-      {shape('#fff', 5)}
-      {shape(colours[look], 2.5, look === 'unsure' ? '4 3' : undefined)}
+      {shape('#fff', thin ? 3 : 5)}
+      {shape(colours[look], thin ? 1.5 : 2.5, look === 'unsure' ? '4 3' : undefined)}
     </>
   )
 }
@@ -161,6 +165,8 @@ interface Pointer {
 interface Gesture extends Held {
   pointers: Map<number, Pointer>
   start: Pointer
+  /** Photo px per screen px. */
+  k: number
   /** The points under the finger as it came down and now. */
   from: PhotoPoint
   to: PhotoPoint
@@ -225,10 +231,12 @@ function tapped(props: GestureProps, mark: PhotoMark | undefined, p: PhotoPoint,
   } else props.onPlace(p)
 }
 
-/** What a finger covers: where it is, and the point it sets or the mark it moves; undefined while a lift would change nothing. */
-interface Covered extends Pick<Gesture, 'from' | 'to'> {
-  finger: Finger
+/** What a finger covers: where it is, and the point it sets or the mark it moves; `of` is undefined while a lift would change nothing. */
+interface Covered extends Pick<Gesture, 'k'> {
+  finger: Pointer
   of: PhotoPoint | undefined
+  /** The mark it moves; undefined for a new one. */
+  id: string | undefined
 }
 
 /** A pen counts as a finger on a screen made for fingers. */
@@ -248,19 +256,26 @@ function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
   return {
     pointers: new Map([[e.pointerId, start]]),
     start,
+    k,
     from: point,
     to: point,
     grab: onOwn && (!on || on.id === selected) ? own : undefined,
     // a second finger of the page, the first beside the photo
     moved: !e.isPrimary,
     held: false,
-    finger: isFinger(e, props) ? fingerAt(e, k) : undefined,
+    isFinger: isFinger(e, props),
   }
 }
 
-/** Whether a finger may only have slipped as it tapped, however slowly: the mark it is on stays where it is. A finer move goes out and back. */
-const slips = ({ finger, start }: Gesture, now: Pointer) =>
-  finger !== undefined && Math.hypot(now.x - start.x, now.y - start.y) < addReach
+/** Whether a finger may only have slipped as it tapped, however slowly: the mark it is on stays where it is. */
+const slips = ({ isFinger: isTouch, start }: Gesture, now: Pointer) =>
+  isTouch && Math.hypot(now.x - start.x, now.y - start.y) < addReach
+
+/** The point `by` px from `from` on the way to `to`. */
+const towards = (from: Pointer, to: Pointer, by: number): Pointer => {
+  const part = by / Math.hypot(to.x - from.x, to.y - from.y)
+  return { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part }
+}
 
 /** The view after the fingers went from `before` to `after`; `k` and `point` are those of the middle before. */
 function followed(
@@ -297,8 +312,10 @@ function useGesture(svg: GestureProps['svg']) {
   useHeldPage(svg, gesture)
   useNoClick(svg, noTap)
   useDropped(svg, gesture, drop)
-  const cover = ({ finger, from, to }: Gesture, of: PhotoPoint | undefined) =>
-    finger && setCovered({ finger, from, to, of })
+  const cover = ({ isFinger: isTouch, pointers, grab, k }: Gesture, of: PhotoPoint | undefined) => {
+    const [finger] = pointers.values()
+    if (isTouch && finger) setCovered({ finger, k, of, id: grab?.id })
+  }
   /** Calls `then` once the finger has rested. */
   const rest = (then: () => void) => {
     timer.current = setTimeout(then, holdTime)
@@ -377,7 +394,7 @@ function useGestures(props: GestureProps) {
     }
     const g = begin(e, props)
     end(g)
-    if (!g.finger || g.moved) return
+    if (!g.isFinger || g.moved) return
     if (g.grab) return cover(g, g.grab)
     begun.rest(() => {
       g.held = true
@@ -397,8 +414,12 @@ function useGestures(props: GestureProps) {
     if (!g.moved) return
     begun.stir()
     if (g.grab) {
-      g.follows ||= !slips(g, now)
-      if (!g.follows) return
+      if (!g.follows) {
+        if (slips(g, now)) return
+        g.follows = true
+        // what it may have slipped does not count: the mark starts from where it is, and does not jump
+        if (g.isFinger) g.start = towards(g.start, now, addReach)
+      }
       const to = onPhoto(moved(g.grab, (now.x - g.start.x) * k, (now.y - g.start.y) * k))
       begun.setDragged({ ...g.grab, ...to })
       return cover(g, to)
@@ -542,9 +563,6 @@ const markSize = (view: PhotoWindow) => view.w * 0.012
 const drawnR = (m: PhotoMark, view: PhotoWindow) => Math.max(m.r, markSize(view))
 /** The radius of the ring around a small selected mark on a screen for fingers, which may have come down beside it: holes that touch it stay in view, screen px. */
 const ringR = 22
-/** The radius of a mark in the loupe: nearly always that of its hole. */
-const loupeR = (m: PhotoMark, view: PhotoWindow) => Math.max(m.r, markSize(view) / loupeZoom)
-
 /** What shows a mark of radius `r` as selected: its frame, and a ring around that where it is small. */
 function Selected({ r, ring }: { r: number; ring: number }): ReactElement {
   const half = r * 1.7
@@ -754,25 +772,35 @@ function usePhotoWindow(frame: PhotoFrame, fitTo: readonly PhotoPoint[] | undefi
   return { view: viewOf(own), setView, viewOn }
 }
 
-/** The photo and its marks around the point that a finger covers, only where they can be seen: a bar of the page may lie on the photo. */
+/** The photo and its marks around the point that a finger covers, with a small cross there. */
 function PhotoLoupe(props: {
   covered: Covered
   photo: ReactElement
   marks: readonly PhotoMark[]
-  view: PhotoWindow
+  hole: number
+  /** What a finger that moves no mark sets. */
+  places: PhotoMarkLook | undefined
 }): ReactElement | null {
-  const { covered, photo, marks, view } = props
-  const { finger, from, to, of } = covered
+  const { covered, photo, marks, hole, places = 'hand' } = props
+  const { finger, k, of, id } = covered
   if (!of) return null
-  const { k, above, below } = finger
+  const shown = id === undefined ? [...marks, { id: 'new', ...of, r: hole / 2, look: places }] : marks
   return (
-    <Loupe finger={to} of={of} k={k} view={{ x: view.x, w: view.w, y: from.y - above * k, h: (above + below) * k }}>
-      {photo}
-      {marks.map((m) => (
-        <g key={m.id} transform={`translate(${m.x} ${m.y})`}>
-          <MarkShape look={m.look} r={loupeR(m, view)} />
-        </g>
-      ))}
+    <Loupe {...{ finger, of, k, hole }}>
+      {(unit) => (
+        <>
+          {photo}
+          {shown.map((m) => (
+            <g key={m.id} transform={`translate(${m.x} ${m.y})`}>
+              <MarkShape look={m.look} r={Math.max(m.r, 3 * unit)} thin />
+            </g>
+          ))}
+          <g transform={`translate(${of.x} ${of.y}) scale(${unit})`} fill="none">
+            <path d="M-5 0H5M0 -5V5" stroke="#fff" strokeWidth={3} />
+            <path d="M-5 0H5M0 -5V5" stroke="var(--mantine-color-red-7)" strokeWidth={1.5} />
+          </g>
+        </>
+      )}
     </Loupe>
   )
 }
@@ -960,8 +988,10 @@ function InFrame(props: FrameProps): ReactElement {
             onGo={(id) => focusMark(svg.current, id)}
           />
           <Times marks={shown} view={view} size={size} />
-          {covered && <PhotoLoupe covered={covered} photo={picture} marks={shown} view={view} />}
         </svg>
+        {covered && (
+          <PhotoLoupe {...{ covered, photo: picture, marks: shown, hole: props.hole, places: props.places }} />
+        )}
         {props.over}
       </Box>
       <VisuallyHidden id={hint}>{props.keys ?? t('photo.keys')}</VisuallyHidden>

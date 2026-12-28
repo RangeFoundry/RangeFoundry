@@ -141,7 +141,7 @@ async function throughLoupe(page: Page, look: (loupe: Locator) => Promise<void>)
   if (!box) throw new Error('no target')
   const at = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.6 }
   await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
-  const loupe = target(page).locator('[data-loupe]')
+  const loupe = page.locator('[data-loupe]')
   await expect(loupe).toBeVisible()
   await look(loupe)
   await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x, y: box.y - 20 }] })

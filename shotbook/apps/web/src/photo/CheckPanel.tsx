@@ -82,9 +82,13 @@ export function useMarkLabel(p: PhotoState, group: ShotGroup): (m: HoleMark, i: 
 const markUnder = ({ marking }: PhotoState, at: Point): string | undefined =>
   marking.marks.find((m) => Math.hypot(m.x - at.x, m.y - at.y) < m.d / 2)?.id
 
+/** The diameter of a new mark, px. */
+export const newHole = (p: PhotoState, photo: PanelProps['photo']): number =>
+  holePx(p.scale, p.found?.holeSize ?? p.hole, photo)
+
 /** A new mark where the user points. */
 export const placeAt = (p: PhotoState, at: Point, photo: PanelProps['photo']) =>
-  p.edit({ do: 'place', at, d: holePx(p.scale, p.found?.holeSize ?? p.hole, photo), on: markUnder(p, at) })
+  p.edit({ do: 'place', at, d: newHole(p, photo), on: markUnder(p, at) })
 
 /** So many marks are asked about at a time: more are not looked at one by one. */
 const atOnce = 4

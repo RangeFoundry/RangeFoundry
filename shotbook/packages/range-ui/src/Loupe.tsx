@@ -1,66 +1,127 @@
-import { type ReactElement, type ReactNode, useId } from 'react'
+import { Portal } from '@mantine/core'
+import { type ReactElement, type ReactNode, useCallback, useState } from 'react'
 
-/** A point of the drawing, y down. */
+/** A point, y down. */
 interface Spot {
   x: number
   y: number
 }
 
-/** The part of the drawing that can be seen: its top left corner and its size. */
-export interface LoupeView extends Spot {
-  w: number
-  h: number
+/** The part of the screen that can be seen, client px. */
+interface Screen extends Spot {
+  width: number
+  height: number
 }
 
-export const loupeZoom = 4
+/** The window keeps this far from the edges of the screen, px. */
+const margin = 8
+/** So much around a finger's place it covers itself, px. */
+const covers = 36
+/** The share of the window's width that a hole takes: its edge shows well, and those around it are in view. */
+const holeShare = 0.22
+/** A hole on a photo from afar gets no larger than this allows: else each px of the finger would move it by its own width. */
+const maxZoom = 8
 
-const between = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
+const corners = ['top left', 'top right', 'bottom left', 'bottom right'] as const
+type Corner = (typeof corners)[number]
 
-/** The middle and the radius of the loupe for a finger at `finger`, in the units of the drawing, `k` to a screen px: up and left of the finger, on its other side at the left edge, and all of it in the view, so beside or below the finger where there is no room above. */
-export function loupePlace(finger: Spot, view: LoupeView, k: number): Spot & { r: number } {
-  const r = Math.min(60 * k, view.w / 3, view.h / 3)
-  const off = 1.4 * r
-  const left = finger.x - off - r >= view.x
-  const x = between(finger.x + (left ? -off : off), view.x + r, view.x + view.w - r)
-  const above = between(finger.y - off, view.y + r, view.y + view.h - r)
-  // in a narrow view the top edge can push it under the finger: then it goes below
-  const covered = Math.hypot(x - finger.x, above - finger.y) < 1.1 * r
-  return { x, y: covered ? between(finger.y + off, view.y + r, view.y + view.h - r) : above, r }
+/** How wide and high the window is: as wide as mostly leaves it room above the hand on a phone. */
+export const loupeSide = ({ width, height }: Screen): number => Math.min(240, width * 0.55, height - 2 * margin)
+
+/** Where the window stands in a corner of the screen: its left and top edge. */
+export const loupePlace = (corner: Corner, screen: Screen): Spot => {
+  const side = loupeSide(screen)
+  return {
+    x: screen.x + (corner.endsWith('left') ? margin : screen.width - margin - side),
+    y: screen.y + (corner.startsWith('top') ? margin : screen.height - margin - side),
+  }
 }
 
-/** A magnifier beside a finger, which covers what it points at: `children`, the drawing again, enlarged around `of`, with a cross there. */
+/** The corner for a finger at `finger`: the one it is in while the finger stays clear of it, else the first that is free, those above the hand before the others. */
+export function loupeCorner(finger: Spot, screen: Screen, now: Corner = 'top left'): Corner {
+  const side = loupeSide(screen)
+  const isFree = (corner: Corner) => {
+    const { x, y } = loupePlace(corner, screen)
+    const dx = Math.max(x - finger.x, finger.x - x - side, 0)
+    const dy = Math.max(y - finger.y, finger.y - y - side, 0)
+    return Math.hypot(dx, dy) >= covers
+  }
+  return [now, ...corners].find(isFree) ?? now
+}
+
+/** How many times the window enlarges the drawing, on which a hole is `hole` screen px wide: every hole is as large in it, also where the drawing itself is enlarged further. */
+export const loupeZoom = (hole: number, side: number): number => Math.min((holeShare * side) / hole, maxZoom)
+
+/** What can be seen of `area`, which is as large as the screen: of a page that is itself enlarged only a part. */
+function seenOf(area: HTMLElement): Screen {
+  const { left, top, right, bottom } = area.getBoundingClientRect()
+  const view = area.ownerDocument.defaultView?.visualViewport
+  const [x, y] = [Math.max(left, view?.offsetLeft ?? left), Math.max(top, view?.offsetTop ?? top)]
+  return {
+    x,
+    y,
+    width: Math.min(right, view ? view.offsetLeft + view.width : right) - x,
+    height: Math.min(bottom, view ? view.offsetTop + view.height : bottom) - y,
+  }
+}
+
+/** A window in a corner of the screen with what a finger covers: the drawing again, enlarged around `of`. */
 export function Loupe(props: {
-  /** Where the finger is. */
+  /** Where the finger is, client px. */
   finger: Spot
-  /** The point in the middle of the loupe. */
+  /** The point in the middle of the window. */
   of: Spot
-  view: LoupeView
   /** Units of the drawing per screen px. */
   k: number
-  children: ReactNode
+  /** The diameter of a hole, in units of the drawing. */
+  hole: number
+  /** `unit`: units of the drawing per px of the window. */
+  children: (unit: number) => ReactNode
 }): ReactElement {
-  const { finger, of, view, k, children } = props
-  const id = useId()
-  const { x, y, r } = loupePlace(finger, view, k)
-  const line = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
+  const { finger, of, k, hole, children } = props
+  const [screen, setScreen] = useState<Screen>()
+  const [last, setLast] = useState<Corner>()
+  const measure = useCallback((e: HTMLDivElement | null) => {
+    if (e) setScreen(seenOf(e))
+  }, [])
+  const corner = screen && loupeCorner(finger, screen, last)
+  if (corner !== last) setLast(corner)
+  const side = screen ? loupeSide(screen) : 0
+  const unit = k / loupeZoom(hole / k, side)
+  const seen = side * unit
+  const place = screen && corner && loupePlace(corner, screen)
   return (
-    <g data-loupe aria-hidden="true" pointerEvents="none">
-      <clipPath id={id}>
-        <circle cx={x} cy={y} r={r} />
-      </clipPath>
-      <g clipPath={`url(#${id})`}>
-        <rect x={x - r} y={y - r} width={2 * r} height={2 * r} fill="var(--mantine-color-body)" />
-        <g transform={`translate(${x} ${y}) scale(${loupeZoom}) translate(${-of.x} ${-of.y})`}>{children}</g>
-      </g>
-      <circle cx={x} cy={y} r={r} stroke="#fff" strokeWidth={4} {...line} />
-      <circle cx={x} cy={y} r={r} stroke="#000" strokeWidth={1.5} {...line} />
-      <path d={`M${x - r} ${y}h${2 * r}M${x} ${y - r}v${2 * r}`} stroke="#fff" strokeWidth={3} {...line} />
-      <path
-        d={`M${x - r} ${y}h${2 * r}M${x} ${y - r}v${2 * r}`}
-        stroke="var(--mantine-color-red-7)"
-        strokeWidth={1}
-        {...line}
-      />
-    </g>
+    <Portal>
+      <div
+        ref={measure}
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset:
+            'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)',
+          zIndex: 1000,
+          pointerEvents: 'none',
+        }}
+      >
+        {place && (
+          <svg
+            data-loupe
+            width={side}
+            height={side}
+            viewBox={`${of.x - seen / 2} ${of.y - seen / 2} ${seen} ${seen}`}
+            style={{
+              position: 'fixed',
+              left: place.x,
+              top: place.y,
+              borderRadius: 12,
+              background: 'var(--mantine-color-body)',
+              boxShadow: '0 0 0 2px #fff, 0 0 0 3.5px #212529, 0 4px 16px rgb(0 0 0 / 40%)',
+            }}
+          >
+            {children(unit)}
+          </svg>
+        )}
+      </div>
+    </Portal>
   )
 }

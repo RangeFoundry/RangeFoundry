@@ -157,6 +157,7 @@ export function EditHoles(props: EditHolesProps): ReactElement {
               isLetThrough={tap !== undefined}
               selected={selected}
               tapMoves={tap === 'move'}
+              places={isAim ? 'aim' : undefined}
               onSelect={setSelected}
               onPlace={(at) => change(isAim ? { do: 'aim', to: at } : { do: 'place', at, d: 0 })}
               onMove={(id, to, byKey) => {
