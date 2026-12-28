@@ -12,6 +12,19 @@ export const withoutPickers = (page: Page): Promise<unknown> =>
     Object.defineProperty(window, 'showSaveFilePicker', { value: undefined })
   })
 
+/** Two quick taps at the place of `button`, whatever comes up there after the first; two clicks where there is no touch. */
+export async function doubleTap(button: Locator): Promise<void> {
+  const page = button.page()
+  await button.scrollIntoViewIfNeeded()
+  const box = await button.boundingBox()
+  if (!box) throw new Error('nothing to tap')
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const
+  if ((page.viewportSize()?.width ?? 0) >= 600) return page.mouse.dblclick(...at, { delay: 50 })
+  await page.touchscreen.tap(...at)
+  await page.waitForTimeout(200)
+  await page.touchscreen.tap(...at)
+}
+
 /** Makes Chromium's offer to install the app at each load, which its private windows never do; `window.asked` counts the dialogs. */
 export const offerInstall = (page: Page): Promise<unknown> =>
   page.addInitScript(() =>

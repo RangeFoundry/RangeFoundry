@@ -245,8 +245,8 @@
   }
 }
 
-/* beside the words where there is room */
-@media (min-width: 48em) {
+/* beside the words where there is room for both */
+@media (min-width: 62em) {
   .guide-steps {
     gap: 2.5rem;
   }

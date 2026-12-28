@@ -217,7 +217,7 @@ test('an air rifle discipline puts the pellet first; it can still be picked for 
   const sheet = page.getByRole('dialog', { name: /^(Cartridge|Distance)$/ })
   const first = sheet.getByRole('region').first()
   await expect(first).toHaveAccessibleName(/^Allowed by the rules of /)
-  await expect(first.getByRole('listitem')).toHaveText([/^4,5 mm Diabolo/])
+  await expect(first.getByRole('listitem')).toHaveText([/^4,5\smm Diabolo/])
   await first.getByRole('listitem').getByRole('button').first().click()
   await expect(setup(page, 'Cartridge')).toHaveText(/4,5 mm Diabolo/)
 

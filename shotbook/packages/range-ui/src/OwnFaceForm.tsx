@@ -1,5 +1,5 @@
 /** The form for a target face of the user's own: its rings, its black and its sheet, drawn as they are typed. */
-import { ActionIcon, Box, Button, Checkbox, Fieldset, Group, Stack, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Box, Button, Checkbox, Group, Stack, Text, TextInput } from '@mantine/core'
 import { formatNumber, plainNumber } from '@rangefoundry/locale-format'
 import { equalRings, ownTargetFace } from '@rangefoundry/range-catalog'
 import { type FaceSizes, maxFaceSize, maxNameLength, type OwnFace, type OwnRing } from '@rangefoundry/session-model'
@@ -155,15 +155,19 @@ function check(draft: Draft, display: Display, t: Translate): Checked {
   return { errors, sizes: Object.keys(errors).length === 0 ? sizesOf(draft, display.language) : undefined }
 }
 
-/** Rings in equal steps, from the diameter of the ten, what each further ring adds to it, and the lowest ring. */
+/** Rings in equal steps, folded at first unless `open`: from the diameter of the ten, what each further ring adds to it, and the lowest ring. */
 function EqualSteps(props: {
   display: Display
+  /** As the form opens. */
+  open: boolean
   onTyped: () => void
   onFill: (rings: [value: string, size: Size][]) => void
 }) {
-  const { display, onTyped, onFill } = props
+  const { display, open, onTyped, onFill } = props
   const t = useText()
   const { language, units } = display
+  // the rings it fills in do not fold it
+  const [opened] = useState(open)
   const [typed, setTyped] = useState({ ten: '', step: '', lowest: '1' })
   const [ten, step, lowest] = [typed.ten, typed.step, typed.lowest].map((text) => readNumber(text, language))
   const isRing = lowest !== undefined && Number.isInteger(lowest) && lowest >= 1 && lowest <= 10
@@ -198,8 +202,11 @@ function EqualSteps(props: {
   )
   const { symbol } = units.length
   return (
-    <Fieldset legend={t('face.equalSteps')} p="sm">
-      <Stack gap="xs">
+    <Box component="details" open={opened} px="sm" bd="1px solid var(--mantine-color-default-border)" bdrs="md">
+      <Text component="summary" fw={500} py={10} style={{ cursor: 'pointer' }}>
+        {t('face.equalSteps')}
+      </Text>
+      <Stack gap="xs" pb="sm">
         {field('ten', `${t('face.ten')} (${symbol})`, numberError(typed.ten, language, t))}
         {field('step', `${t('face.step')} (${symbol})`, numberError(typed.step, language, t))}
         {field('lowest', t('face.lowest'), isRing ? undefined : t('field.range', { min: 1, max: 10 }))}
@@ -212,7 +219,7 @@ function EqualSteps(props: {
           {t('face.fill')}
         </Button>
       </Stack>
-    </Fieldset>
+    </Box>
   )
 }
 
@@ -378,7 +385,6 @@ export function OwnFaceForm(props: {
   const t = useText()
   const { draft, change, sizes, drawn, errorOf, setTried } = useDraft(face, display, onTyped)
   const { name, rows, black } = draft
-  const unit = display.units.length.symbol
   const fill = (rings: [string, Size][]) => {
     const first = freeKey(rows)
     const isWhite = (value: string) => rows.some((r) => r.value === value && r.white)
@@ -395,7 +401,7 @@ export function OwnFaceForm(props: {
   const hints = hintsOf(draft, t)
   const sizeField = (key: SizeField, label: string) => (
     <TextInput
-      label={`${label} (${unit})`}
+      label={`${label} (${display.units.length.symbol})`}
       inputWrapperOrder={['label', 'input', 'description', 'error']}
       description={!errorOf(key, draft[key].text) && hints[key]}
       inputMode="decimal"
@@ -406,43 +412,47 @@ export function OwnFaceForm(props: {
     />
   )
   return (
-    <form noValidate className="own-face-form" ref={keepFocusClear} onSubmit={save}>
-      <div className="own-face-drawing">
-        <TargetView
-          label={t('library.faceNamed', { name })}
-          display={display}
-          mode="view"
-          face={drawn && ownTargetFace({ id: '', name, ...drawn })}
-        />
+    <form noValidate ref={keepFocusClear} onSubmit={save}>
+      <div className="own-face-form">
+        <div className="own-face-drawing">
+          <TargetView
+            label={t('library.faceNamed', { name })}
+            display={display}
+            mode="view"
+            face={drawn && ownTargetFace({ id: '', name, ...drawn })}
+          />
+        </div>
+        <Stack gap="sm">
+          {face && <Text size="sm">{t('face.edit.note')}</Text>}
+          <TextInput
+            label={t('session.name')}
+            value={name}
+            maxLength={maxNameLength}
+            autoComplete="off"
+            error={errorOf('name', name)}
+            onChange={(e) => change({ name: e.currentTarget.value })}
+          />
+          <EqualSteps display={display} open={rows.length === 0} onTyped={onTyped} onFill={fill} />
+          {sizeField('black', t('face.blackSize'))}
+          <Rings
+            rows={rows}
+            black={black}
+            display={display}
+            errorOf={errorOf}
+            onChange={(next) => change({ rows: next })}
+          />
+          {sizeField('innerTen', t('face.innerTenSize'))}
+          <Group gap="xs" align="flex-start">
+            <Box flex="1 1 8rem">{sizeField('width', t('face.sheetWidth'))}</Box>
+            <Box flex="1 1 8rem">{sizeField('height', t('face.sheetHeight'))}</Box>
+          </Group>
+        </Stack>
       </div>
-      <Stack gap="sm">
-        {face && <Text size="sm">{t('face.edit.note')}</Text>}
-        <TextInput
-          label={t('session.name')}
-          value={name}
-          maxLength={maxNameLength}
-          autoComplete="off"
-          error={errorOf('name', name)}
-          onChange={(e) => change({ name: e.currentTarget.value })}
-        />
-        <EqualSteps display={display} onTyped={onTyped} onFill={fill} />
-        {sizeField('black', t('face.blackSize'))}
-        <Rings
-          rows={rows}
-          black={black}
-          display={display}
-          errorOf={errorOf}
-          onChange={(next) => change({ rows: next })}
-        />
-        {sizeField('innerTen', t('face.innerTenSize'))}
-        <Group gap="xs" align="flex-start">
-          <Box flex="1 1 8rem">{sizeField('width', t('face.sheetWidth'))}</Box>
-          <Box flex="1 1 8rem">{sizeField('height', t('face.sheetHeight'))}</Box>
-        </Group>
+      <Group className="sheet-foot" mt="sm" grow>
         <Button className="words-wrap" type="submit">
           {t('face.save')}
         </Button>
-      </Stack>
+      </Group>
     </form>
   )
 }

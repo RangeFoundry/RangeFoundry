@@ -566,7 +566,7 @@ test('a cleared value stays cleared, and is not suggested again', async ({ page 
   await expect(page.getByRole('searchbox')).toBeVisible()
   // the sheet drops a click while it still slides in
   await readQuestion(page)
-  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove choice' }).click()
   await expect(page.getByRole('searchbox')).toHaveCount(0)
   await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)
   // a reload cuts off a save under way, and the header says so only after 0.1 s
@@ -628,7 +628,7 @@ test('a discipline that is no longer offered stays with its group, and is not fo
   await expect(picker.getByRole('listitem')).toHaveCount(1)
   // the sheet drops a click while it still slides in
   await readQuestion(page)
-  await picker.getByRole('button', { name: 'Clear', exact: true }).click()
+  await picker.getByRole('button', { name: 'Remove choice' }).click()
   await expect(picker).toHaveCount(0)
   await setup(page, 'Discipline').click()
   await picker.getByRole('searchbox').fill('10xx')

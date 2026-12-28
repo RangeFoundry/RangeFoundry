@@ -369,6 +369,8 @@ export const cs: Texts = {
   'picker.favourites': 'Oblíbené',
   'picker.favourite': 'Oblíbené: {name}',
   'picker.search': 'Hledat',
+  'picker.clearSearch': 'Zrušit hledání',
+  'picker.remove': 'Zrušit výběr',
   'picker.searchIn': 'Hledat: {what}',
   'picker.more': 'Další položky: {n}. Najdete je hledáním.',
 
@@ -724,6 +726,8 @@ export const cs: Texts = {
   'library.filtersSet': 'Filtry ({n})',
   'library.clear': 'Zrušit filtry',
   'library.none': 'Hledání a filtrům nic neodpovídá.',
+  'library.show': 'Zobrazit {n}',
+  'library.reset': 'Zrušit hledání a filtry',
   'library.notStated': 'Neuvedeno',
   'library.sort': 'Pořadí',
   'library.sort.usual': 'Obvyklé pořadí',
@@ -852,6 +856,7 @@ export const cs: Texts = {
   'discipline.template': 'Použít jako předlohu',
   'discipline.fromTemplate': 'Vybrat předlohu',
   'discipline.copied': 'Kopie: {name}. Originál zůstává beze změny.',
+  'discipline.copyName': '{name} (kopie)',
   'discipline.stageN': 'Část {n}',
   'discipline.addStage': 'Přidat část',
   'discipline.removeStage': 'Odebrat část {n}',
@@ -913,6 +918,7 @@ export const cs: Texts = {
 
   // the page of a cartridge
   'cartridge.otherNames': 'Také: {names}',
+  'cartridge.moreNames': 'Další názvy ({n})',
   'cartridge.sideView': 'Boční pohled na {name}',
   'cartridge.cip': 'Rozměry z listu C.I.P., tabulka {table}.',
   'cartridge.saami': 'Rozměry podle SAAMI, americké normy pro náboje.',

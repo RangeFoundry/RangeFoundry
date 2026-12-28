@@ -30,7 +30,7 @@ function Disciplines({ face, catalogue }: { face: TargetFace; catalogue: Catalog
       </Title>
       {on.length + events.length === 0 && <Text>{t('face.noDisciplines')}</Text>}
       {on.length > pageSize && (
-        <Text py={10}>
+        <Text className="link-line">
           {filteredLink('disciplines', { face: face.id }, `${t('library.disciplines')} (${on.length})`)}
         </Text>
       )}
@@ -66,17 +66,14 @@ function FaceScreen(): ReactElement {
       {(face) =>
         catalogue && (
           <>
+            {isOwnFace(face) && <OwnFaceActions id={face.id} name={face.name} />}
             <FaceRecord
               face={face}
               federation={findById(catalogue.federations, face.federation)}
               display={display}
               link={recordLink}
             />
-            {isOwnFace(face) ? (
-              <OwnFaceActions id={face.id} name={face.name} />
-            ) : (
-              <Disciplines face={face} catalogue={catalogue} />
-            )}
+            {!isOwnFace(face) && <Disciplines face={face} catalogue={catalogue} />}
           </>
         )
       }

@@ -128,7 +128,7 @@ test('a cartridge without dimensions or an unknown one says so', async ({ page }
   await page.goto('./#/library/cartridges/50-gi')
   await expect(page.getByText('No drawing: the catalogue has no dimensions for this cartridge.')).toBeVisible()
   await page.goto('./#/library/cartridges/4-5-mm-diabolo')
-  await expect(page.getByText(/an air gun pellet has no case\..* 4\.50 mm\.$/)).toBeVisible()
+  await expect(page.getByText(/an air gun pellet has no case\..* 4\.50\smm\.$/)).toBeVisible()
   await expect(page.getByRole('main').getByRole('img')).toHaveCount(0)
   // the rules link a pellet to its disciplines, both ways
   await expect(page.getByRole('heading', { name: 'Disciplines', exact: true })).toBeVisible()
@@ -163,7 +163,7 @@ async function firstOf(page: Page, group: string): Promise<string[]> {
   const rows = page.getByRole('region', { name: group }).getByRole('listitem')
   await expect(rows).toHaveCount(5)
   const facts = await rows.locator('p:last-child').allTextContents()
-  return facts.map((text) => text.split(' · ')[0] ?? '')
+  return facts.map((text) => text.split(/\s· /)[0] ?? '')
 }
 
 // how many of the five first rows of each group are of the country

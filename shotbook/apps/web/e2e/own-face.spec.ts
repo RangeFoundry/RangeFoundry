@@ -204,6 +204,7 @@ test('a form with something typed asks before it closes, and a target without a 
   const question = page.getByRole('dialog', { name: 'Discard your changes?' })
   await add.click()
   await expect(form(page)).toBeVisible()
+  await expect(form(page).getByRole('button', { name: 'Save target' })).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('Escape')
   await expect(form(page)).toHaveCount(0)
 
@@ -309,7 +310,9 @@ for (const engine of ['', ' @webkit'])
     const drawing = page.locator('.own-face-drawing')
     const expectNoneCovered = async () => {
       const covered: number[] = []
-      for (const input of (await form(page).getByRole('textbox').all()).toReversed()) {
+      for (const input of (
+        await form(page).getByRole('textbox').or(form(page).locator('summary')).all()
+      ).toReversed()) {
         await input.focus()
         const top = await input.evaluate((e) => e.getBoundingClientRect().top)
         const edge = await drawing.evaluate((e) => e.getBoundingClientRect().bottom)

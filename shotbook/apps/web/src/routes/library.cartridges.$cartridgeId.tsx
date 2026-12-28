@@ -7,7 +7,15 @@ import {
   disciplinesFor,
   findById,
 } from '@rangefoundry/range-catalog'
-import { CartridgeRecord, type Catalogue, openConditions, ownerText, RecordRows, useText } from '@rangefoundry/range-ui'
+import {
+  CartridgeRecord,
+  type Catalogue,
+  OtherNames,
+  openConditions,
+  ownerText,
+  RecordRows,
+  useText,
+} from '@rangefoundry/range-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import { Fragment, type ReactElement, useMemo } from 'react'
 import { useBook } from '../book.tsx'
@@ -148,11 +156,7 @@ function CartridgeScreen(): ReactElement {
     >
       {(cartridge) => (
         <>
-          {cartridge.aliases && (
-            <Text c="dimmed" mb="md">
-              {t('cartridge.otherNames', { names: cartridge.aliases.join(', ') })}
-            </Text>
-          )}
+          {cartridge.aliases && <OtherNames names={cartridge.aliases} />}
           <CartridgeRecord cartridge={cartridge} display={display} />
           <Disciplines cartridge={cartridge} />
         </>

@@ -235,7 +235,9 @@ export async function expectAxe(page: Page, name: string): Promise<void> {
   await page.waitForTimeout(300)
   // a row half under the bar would count as too small
   await page.evaluate(() => scrollTo(0, 0))
-  const still = await page.addStyleTag({ content: '.photo-check-bar { position: static !important; }' })
+  const still = await page.addStyleTag({
+    content: ':is(.photo-check-bar, .sheet-foot) { position: static !important; }',
+  })
   const scan = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()

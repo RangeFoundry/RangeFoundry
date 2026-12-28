@@ -63,7 +63,7 @@ export function OwnFaceSheet(props: {
   )
 }
 
-/** Below the record of the user's own face: where it is kept, and the buttons to change it. */
+/** Under the name of the user's own face: where it is kept, and the buttons to change it. */
 export function OwnFaceActions({ id, name }: { id: string; name: string }): ReactElement {
   const t = useText()
   const book = useBook()
@@ -76,7 +76,7 @@ export function OwnFaceActions({ id, name }: { id: string; name: string }): Reac
   return (
     <>
       <Text mb="md">{t('face.kept')}</Text>
-      <Group gap="xs">
+      <Group gap="xs" mb="lg">
         {share.button}
         <Button className="words-wrap" variant="default" onClick={() => setEditing(true)}>
           {t('face.edit')}

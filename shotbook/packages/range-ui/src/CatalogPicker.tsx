@@ -13,9 +13,21 @@ import {
 import { useMediaQuery } from '@mantine/hooks'
 import { type Searchable, search } from '@rangefoundry/range-catalog'
 import type { Translate } from '@rangefoundry/shotbook-texts'
-import { Fragment, type MouseEvent, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import {
+  Fragment,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import { unbroken, unbrokenName } from './format.ts'
 import { useMoreRows } from './more-rows.tsx'
 import { Sheet } from './Sheet.tsx'
+import { dropSecond, tapOf } from './second-tap.ts'
 import { useText } from './text.ts'
 import { ValueButton, type ValueButtonProps } from './ValueButton.tsx'
 
@@ -70,10 +82,10 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   action?: string | undefined
 }
 
-/** The height of the head of a sheet, under which the search field stays in view, in px. */
-const sheetHead = 52
+/** The height of the head of a sheet, which grows with large text, and under which the search field stays in view. */
+const sheetHead = 'calc(max(44px, var(--mantine-font-size-md) * var(--mantine-line-height)) + 8px)'
 /** Keeps a row that gets the focus clear of both. */
-const clearOfSearch = { scrollMarginTop: sheetHead + 60 }
+const clearOfSearch = { scrollMarginTop: `calc(${sheetHead} + 60px)` }
 
 const star = (filled: boolean) => (
   <svg
@@ -148,13 +160,13 @@ function ChoiceRow(props: {
         style={{ ...clearOfSearch, overflowWrap: 'anywhere' }}
       >
         <Text component="span" display="block" fw={current ? 700 : 500} lh={1.3}>
-          {choice.name}
+          {unbrokenName(choice.name)}
         </Text>{' '}
         {[choice.detail, ...reasons].filter(Boolean).map((line, i) => (
           <Fragment key={line}>
             {i > 0 && ' '}
             <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
-              {line}
+              {unbroken(line ?? '')}
             </Text>
           </Fragment>
         ))}
@@ -215,12 +227,17 @@ function AddButton(props: {
   )
 }
 
-function SectionHead({ title, note }: { title: string; note: string | undefined }): ReactElement {
+function SectionHead(props: { title: string; note: string | undefined; action: ReactNode }): ReactElement {
+  const { title, note, action } = props
   return (
     <>
-      <Text size="sm" fw={700} c="dimmed" px="xs">
-        {title}
-      </Text>
+      <Group justify="space-between" gap={0}>
+        {/* a long title takes a second line beside the action; with large text the action goes below */}
+        <Text size="sm" fw={700} c="dimmed" px="xs" flex="1 1 7rem">
+          {unbrokenName(title)}
+        </Text>
+        {action}
+      </Group>
       {note && (
         <Text size="sm" c="dimmed" px="xs">
           {note}
@@ -291,15 +308,42 @@ interface ChoicesProps extends ListedProps {
   onAdd: () => void
 }
 
+/** The search field, which stays in view under the head of the sheet. */
+function SearchField(props: {
+  ref: Ref<HTMLInputElement>
+  label: string
+  query: string
+  onChange: (query: string) => void
+  onEnter: () => void
+}): ReactElement {
+  const t = useText()
+  // on a phone the keyboard would cover the recent choices
+  const touch = useMediaQuery('(pointer: coarse)', false, { getInitialValueInEffect: false })
+  return (
+    <Box pos="sticky" top={sheetHead} pb="xs" bg="var(--mantine-color-body)" style={{ zIndex: 1 }}>
+      <TextInput
+        ref={props.ref}
+        type="search"
+        aria-label={t('picker.searchIn', { what: props.label })}
+        placeholder={t('picker.search')}
+        autoComplete="off"
+        value={props.query}
+        data-autofocus={!touch || undefined}
+        onChange={(e) => props.onChange(e.currentTarget.value)}
+        onKeyDown={(e) => e.key === 'Enter' && props.onEnter()}
+      />
+    </Box>
+  )
+}
+
 /** The search field and the list in the sheet. */
 function Choices(props: ChoicesProps): ReactElement {
   const { label, value, favourites = [], onToggleFavourite, top, first = [], note, add } = props
   const t = useText()
   const [query, setQuery] = useState('')
+  const field = useRef<HTMLInputElement>(null)
   // the order at opening: a tapped star moves no row under the finger
   const [starred] = useState(favourites)
-  // on a phone the keyboard would cover the recent choices
-  const touch = useMediaQuery('(pointer: coarse)', false, { getInitialValueInEffect: false })
   const { groups, found, answer, sections } = listedIn(props, starred, query, t)
   // its row names the other section it belongs to
   const reasonsOf = (id: string, listedUnder: string) =>
@@ -310,34 +354,21 @@ function Choices(props: ChoicesProps): ReactElement {
     props.onChange(id)
     props.onDone()
   }
+  // in the row of the first title, to leave the room to the list
+  const remove = (value !== undefined || props.clears) && (
+    <Button className="words-wrap" variant="subtle" size="sm" px="xs" onClick={() => pick(undefined)}>
+      {t('picker.remove')}
+    </Button>
+  )
   return (
     <Stack gap="xs" pb="md">
-      <Group
-        gap="xs"
-        wrap="nowrap"
-        pos="sticky"
-        top={sheetHead}
-        pb="xs"
-        bg="var(--mantine-color-body)"
-        style={{ zIndex: 1 }}
-      >
-        <TextInput
-          type="search"
-          flex={1}
-          aria-label={t('picker.searchIn', { what: label })}
-          placeholder={t('picker.search')}
-          autoComplete="off"
-          value={query}
-          data-autofocus={!touch || undefined}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          onKeyDown={(e) => e.key === 'Enter' && found?.[0] && pick(found[0].id)}
-        />
-        {(value !== undefined || props.clears) && (
-          <Button variant="default" onClick={() => pick(undefined)}>
-            {t('clear')}
-          </Button>
-        )}
-      </Group>
+      <SearchField
+        ref={field}
+        label={label}
+        query={query}
+        onChange={setQuery}
+        onEnter={() => found?.[0] && pick(found[0].id)}
+      />
       {/* there before its text, else a screen reader does not say it */}
       <VisuallyHidden role="status">
         {/* a new one for each search: the same text again would not be said */}
@@ -346,9 +377,10 @@ function Choices(props: ChoicesProps): ReactElement {
       {groups && <GroupRow {...groups} />}
       {note && <Text size="sm">{note}</Text>}
       {add && <AddButton add={add} onDone={props.onAdd} />}
-      {sections.map(({ title, note: below, choices }) => (
+      {sections.length === 0 && remove}
+      {sections.map(({ title, note: below, choices }, i) => (
         <Box key={title} component="section" aria-label={title}>
-          <SectionHead title={title} note={below} />
+          <SectionHead title={title} note={below} action={i === 0 && remove} />
           {/* a new search starts at the top of its list */}
           <Rows
             key={query}
@@ -367,6 +399,18 @@ function Choices(props: ChoicesProps): ReactElement {
           />
         </Box>
       ))}
+      {found?.length === 0 && (
+        <Button
+          className="words-wrap"
+          onClick={(e) => {
+            dropSecond(tapOf(e))
+            setQuery('')
+            field.current?.focus()
+          }}
+        >
+          {t('picker.clearSearch')}
+        </Button>
+      )}
     </Stack>
   )
 }

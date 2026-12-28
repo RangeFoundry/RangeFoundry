@@ -48,4 +48,5 @@ export const enCartridge = {
   'cartridge.shoulderTip': 'Head to the tip of the shoulder cone',
   'cartridge.shoulderRadius': 'Radius at the shoulder',
   'cartridge.neckRadius': 'Radius at the neck',
+  'cartridge.moreNames': 'More names ({n})',
 } as const

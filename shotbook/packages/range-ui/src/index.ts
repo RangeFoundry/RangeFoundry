@@ -1,4 +1,4 @@
-export { CartridgeRecord, CartridgeSheets } from './CartridgeRecord.tsx'
+export { CartridgeRecord, CartridgeSheets, OtherNames } from './CartridgeRecord.tsx'
 export * from './CatalogPicker.tsx'
 export * from './CompareGrid.tsx'
 export type { Overlay } from './CompareOverlay.tsx'

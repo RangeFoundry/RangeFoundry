@@ -58,6 +58,10 @@ export const aboutText = (text: string, estimated: number | boolean | undefined)
 /** `text` with each unit beside its number and each dot beside what it follows, where the line breaks. */
 export const unbroken = (text: string): string => text.replaceAll(/(?<=\d) (?=\p{L})| (?=·)/gu, '\u00a0')
 
+/** `name` with a length in it beside its unit; its other words may break, as names are long. */
+export const unbrokenName = (name: string): string =>
+  name.replaceAll(/(?<=\d) (?=(?:mm?|cm|yd|ft)(?!\p{L}))/gu, '\u00a0')
+
 /** What parts a name from what is said of it: in French with a space before it. */
 export const colon = ({ language }: Pick<Translate, 'language'>): string => (language === 'fr' ? '\u00a0: ' : ': ')
 

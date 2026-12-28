@@ -6,6 +6,7 @@ export const enDiscipline = {
   'discipline.template': 'Use as a template',
   'discipline.fromTemplate': 'Start from a template',
   'discipline.copied': 'Copied from {name}. The original stays as it is.',
+  'discipline.copyName': '{name} (copy)',
   'discipline.stageN': 'Stage {n}',
   'discipline.addStage': 'Add a stage',
   'discipline.removeStage': 'Remove stage {n}',

@@ -1,7 +1,13 @@
-import { findById, loadDisciplines, loadFederations, loadTargetFaces } from '@rangefoundry/range-catalog'
+import {
+  findById,
+  loadCartridges,
+  loadDisciplines,
+  loadFederations,
+  loadTargetFaces,
+} from '@rangefoundry/range-catalog'
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { DisciplineRecord, FaceRecord, FederationRecord, type RecordLink } from '../src/index.ts'
+import { DisciplineRecord, FaceRecord, FederationRecord, OtherNames, type RecordLink } from '../src/index.ts'
 import { metric, render } from './render.tsx'
 
 const [faces, disciplines, federations] = await Promise.all([loadTargetFaces(), loadDisciplines(), loadFederations()])
@@ -87,6 +93,15 @@ it.each([
     />,
   )
   expect(screen.getAllByRole('row', { name }).length).toBeGreaterThan(0)
+})
+
+it('names a pellet in the language of the user, and folds its names in others', async () => {
+  const { aliases = [] } = need(findById(await loadCartridges(), '4-5-mm-diabolo'))
+  render(<OtherNames names={aliases} />)
+  expect(screen.getByText('Also called cal. .177, air rifle, air pistol, pellets, air gun')).toBeTruthy()
+  const folded = screen.getByText(`More names (${aliases.length - 5})`).closest('details')
+  expect(folded?.open).toBe(false)
+  expect(folded?.textContent).toContain('śrut')
 })
 
 describe('FederationRecord', () => {

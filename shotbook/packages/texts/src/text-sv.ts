@@ -354,6 +354,8 @@ export const sv: Texts = {
   'picker.favourites': 'Favoriter',
   'picker.favourite': 'Favorit: {name}',
   'picker.search': 'Sök',
+  'picker.clearSearch': 'Rensa sökning',
+  'picker.remove': 'Ta bort valet',
   'picker.searchIn': 'Sök: {what}',
   'picker.more': '{n} till: sök för att hitta dem.',
 
@@ -664,6 +666,8 @@ export const sv: Texts = {
   'library.filtersSet': 'Filter ({n})',
   'library.clear': 'Rensa filter',
   'library.none': 'Inget matchar sökningen och filtren.',
+  'library.show': 'Visa {n}',
+  'library.reset': 'Rensa sökning och filter',
   'library.notStated': 'Inte angivet',
   'library.sort': 'Ordning',
   'library.sort.usual': 'Vanlig ordning',
@@ -792,6 +796,7 @@ export const sv: Texts = {
   'discipline.template': 'Använd som mall',
   'discipline.fromTemplate': 'Välj en mall',
   'discipline.copied': 'Kopia av {name}. Originalet förblir som det är.',
+  'discipline.copyName': '{name} (kopia)',
   'discipline.stageN': 'Moment {n}',
   'discipline.addStage': 'Lägg till moment',
   'discipline.removeStage': 'Ta bort moment {n}',
@@ -847,6 +852,7 @@ export const sv: Texts = {
 
   // the page of a cartridge
   'cartridge.otherNames': 'Även: {names}',
+  'cartridge.moreNames': 'Fler namn ({n})',
   'cartridge.sideView': 'Sidovy av {name}',
   'cartridge.cip': 'Mått från C.I.P.-bladet, tabell {table}.',
   'cartridge.saami': 'Mått från SAAMI, den amerikanska standarden för patroner.',
