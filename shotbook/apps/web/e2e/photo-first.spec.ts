@@ -47,7 +47,9 @@ const setup = (page: Page, label: string) =>
   page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
 const distance = (page: Page) => setup(page, 'Distance')
 const useAll = (page: Page) => page.getByRole('button', { name: 'Use all suggestions' })
-const suggestions = (page: Page) => page.getByRole('group', { name: 'Setup' }).getByText(/, not set yet/)
+/** The suggested values, without the heading over them. */
+const suggestions = (page: Page) =>
+  page.getByRole('group', { name: 'Setup' }).getByText(/^(?!Suggestions).*, not set yet/)
 /** Confirms the face on the photo, the one value it tells; the photo is searched again with it. */
 async function confirmFace(page: Page): Promise<void> {
   await searched(page)

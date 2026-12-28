@@ -30,7 +30,7 @@ test('a target that goes with no discipline of the others is named, and the list
   page,
 }, info) => {
   await openSession(page, info, [...precision, group(5, 25, { faceId: 'issf-50m-rifle', cartridgeId })])
-  await expect(discipline(page)).toHaveText(/Go with most targets: \d+ Not with: Group 5$/)
+  await expect(discipline(page)).toHaveText(/Choose · \d+ fits? Not with: Group 5$/)
   await discipline(page).press('Enter')
   await readQuestion(page)
   const sheet = page.getByRole('dialog', { name: 'Discipline' })

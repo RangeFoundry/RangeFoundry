@@ -36,7 +36,7 @@ import { type ReactElement, type ReactNode, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom'
 import { pickWithInput } from './file-io.ts'
 import { useSettings } from './settings.tsx'
-import { Confirm } from './ui.tsx'
+import { Confirm, wrapping } from './ui.tsx'
 
 addEnglish(enImport)
 
@@ -55,6 +55,9 @@ function AlreadyThere({ group }: { group: Group }): ReactElement | null {
     </Alert>
   )
 }
+
+/** The words of a choice are as high as a finger needs. */
+const tall = { body: { alignItems: 'center' }, label: { paddingBlock: 10 } }
 
 /** Two or more choices side by side; none is chosen while `value` is undefined. */
 function Choice<T extends string>(props: {
@@ -76,7 +79,7 @@ function Choice<T extends string>(props: {
     >
       <MantineGroup gap="lg">
         {props.options.map(([value, label]) => (
-          <Radio key={value} value={value} label={label} size="md" py={10} />
+          <Radio key={value} value={value} label={label} size="md" styles={tall} />
         ))}
       </MantineGroup>
     </Radio.Group>
@@ -114,6 +117,17 @@ function Doubled({ there, lines }: { there: number; lines: number }): ReactEleme
   return (
     <Text size="sm" fw={700} mb="xs" role="status">
       {there === lines ? t('import.allThere') : t('import.someThere', { n: there, added: lines })}
+    </Text>
+  )
+}
+
+/** Says why nothing would be added where that is up to the ticks. */
+function TickFirst({ lines, isOn }: { lines: readonly Line[]; isOn: (line: Line) => boolean }): ReactElement | null {
+  const t = useText()
+  if (lines.every((l) => l.held) || lines.some(isOn)) return null
+  return (
+    <Text size="sm" role="status">
+      {t('import.tickFirst')}
     </Text>
   )
 }
@@ -176,15 +190,22 @@ function Lines(props: {
   )
 }
 
-/** What the text does not tell and the user has not chosen yet. */
-function Missing({ column, mark, unit }: Record<'column' | 'mark' | 'unit', unknown>): ReactElement | null {
+/** What the text does not tell and the user has not chosen yet, else that nothing is ticked. */
+function Missing({
+  column,
+  mark,
+  unit,
+  ...ticks
+}: Record<'column' | 'mark' | 'unit', unknown> & Parameters<typeof TickFirst>[0]): ReactElement | null {
   const t = useText()
   const missing = [
     ...(column ? [] : [t('import.missing.column')]),
     ...(mark ? [] : [t('import.missing.mark')]),
     ...(unit ? [] : [t('import.missing.unit')]),
   ]
-  return missing.length === 0 ? null : (
+  return missing.length === 0 ? (
+    <TickFirst {...ticks} />
+  ) : (
     <Text size="sm" role="status">
       {t('import.missing', { what: t.list(missing) })}
     </Text>
@@ -360,10 +381,10 @@ function Preview({ string, leftOut, group, onAdd, footer }: PreviewProps): React
                 {t('import.unitMixed')}
               </Text>
             ) : (
-              <Missing column={c.column} mark={c.mark} unit={c.unit} />
+              <Missing column={c.column} mark={c.mark} unit={c.unit} lines={c.lines} isOn={c.isOn} />
             )}
             <Doubled there={c.lines.filter((l) => l.held).length} lines={c.lines.length} />
-            <Button h={52} fz="lg" fullWidth disabled={!ready} onClick={() => onAdd(c.added)}>
+            <Button {...wrapping} mih={52} fz="lg" fullWidth disabled={!ready} onClick={() => onAdd(c.added)}>
               {t('import.add', { n: c.added.length })}
             </Button>
           </>,

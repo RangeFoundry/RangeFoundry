@@ -143,3 +143,47 @@ it('offers the distance of the next stage on the face it offers', () => {
   const { suggested } = suggest({ ...newSession('s'), ...match, ...at(22.86), groups: [first, group('b', match)] })
   expect(suggested).toMatchObject({ faceId: 'nra-b-8', ...at(22.86) })
 })
+
+it('offers no weapon of another kind or calibre than the discipline, or without one than the cartridge', () => {
+  const weapons = [
+    { id: 'pistol', name: 'Pistol', cartridgeId: '9-mm-luger' },
+    { id: 'rimfire', name: 'Rifle', cartridgeId: '22-long-rifle' },
+    { id: 'revolver', name: 'Revolver', cartridgeId: '357-magnum' },
+    { id: 'plain', name: 'No cartridge' },
+  ]
+  const own = {
+    id: 'own',
+    name: 'Own',
+    federation: 'own',
+    distance: { value: 10_000, unit: 'm' as const },
+    targets: [],
+  }
+  const disciplines = [...catalog.disciplines, own]
+  const offer = (weaponId: string, set: Partial<Group>, now: Partial<Session> = {}, shot: Partial<Group> = {}) => {
+    const older = { ...newSession('o'), date: '2020-01-01', groups: [group('a', { weaponId, ...shot })] }
+    const session = { ...newSession('s'), ...now, groups: [group('b', set)] }
+    const file = { format: 'shotbook' as const, version: 7 as const, sessions: [older, session], weapons }
+    return suggestionsIn(file, session, session.groups[0], { disciplines, catalog: { ...catalog, disciplines } })
+      .suggested.weaponId
+  }
+  const air = { disciplineId: 'issf-10m-air-rifle' }
+  expect(offer('pistol', air)).toBeUndefined()
+  expect(offer('pistol', prone)).toBeUndefined()
+  expect(offer('rimfire', prone)).toBe('rimfire')
+  // nothing says what it fires
+  expect(offer('plain', air)).toBe('plain')
+  expect(offer('pistol', { cartridgeId: '22-long-rifle' })).toBeUndefined()
+  expect(offer('revolver', { cartridgeId: '38-special' })).toBe('revolver')
+  // set by the user for the next target
+  expect(offer('rimfire', air, { weaponId: 'pistol' })).toBe('pistol')
+  // shot so before: a conversion kit, and a lever action for a handgun cartridge
+  const [kit, lever] = [{ cartridgeId: '22-long-rifle' }, { disciplineId: 'bdmp-lar-1' }]
+  expect(offer('pistol', kit, {}, kit)).toBe('pistol')
+  expect(offer('revolver', lever, {}, lever)).toBe('revolver')
+  expect(offer('pistol', air, {}, kit)).toBeUndefined()
+  // the catalogue has no size for it
+  expect(offer('revolver', { cartridgeId: '357-magnum-carb' })).toBe('revolver')
+  // a discipline of the user's own says nothing of the weapon, the cartridge does
+  expect(offer('pistol', { disciplineId: 'own', cartridgeId: '4-5-mm-diabolo' })).toBeUndefined()
+  expect(offer('pistol', { disciplineId: 'own' })).toBe('pistol')
+})

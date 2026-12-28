@@ -14,7 +14,7 @@ export const enCompare = {
   'compare.oneMore': 'Pick 1 more to compare.',
   'compare.oneSession': 'Only one session so far. Switch to Groups to compare its groups.',
   'compare.oneGroup': 'Only one group so far. Add another one to a session to compare them.',
-  'compare.nothing': 'Nothing to compare yet.',
+  'compare.nothing': 'Nothing to compare yet. It takes two groups with shots.',
   'compare.values': 'Values',
   'compare.within':
     'Sizes and the velocity SD of a session are within its groups, each about its own centre or mean. Its extreme spread and mean radius are the mean of those of its groups.',

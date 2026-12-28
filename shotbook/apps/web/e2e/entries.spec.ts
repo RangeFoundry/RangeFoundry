@@ -30,7 +30,7 @@ async function newGroup(page: Page, place: string): Promise<void> {
 async function addVelocities(page: Page, text: string): Promise<void> {
   const sheet = await openVelocities(page)
   await sheet.getByRole('textbox', { name: 'Velocities (m/s)' }).fill(text)
-  await sheet.getByRole('button', { name: /^Add \d+ velocit/ }).click()
+  await sheet.getByRole('button', { name: /^Add \d+$/ }).click()
   await closeDetails(page)
 }
 

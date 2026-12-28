@@ -58,6 +58,7 @@ import { useScoring } from './scoring.ts'
 import { useSaidByTargets } from './session-discipline.ts'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
+import { useMarksBelow, useNotSet } from './setup-marks.tsx'
 import { useDistanceText, useNoSingleText, useSessionDistance, useStages } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
 import { wrapping } from './ui.tsx'
@@ -375,7 +376,7 @@ export function DistancePicker(
 export function SessionDistance({ session, suggested, from, change }: Omit<SetupBarProps, 'group'>): ReactElement {
   const t = useText()
   const inWords = useSessionDistance()(session)
-  const noSingle = useNoSingleText()
+  const [noSingle, notSet] = [useNoSingleText(), useNotSet()]
   if (useStages()(session))
     return (
       <Box px="xs" style={{ alignSelf: 'center' }}>
@@ -392,7 +393,7 @@ export function SessionDistance({ session, suggested, from, change }: Omit<Setup
       place={{ session }}
       value={distanceOf(session)}
       suggestion={suggested.distance}
-      mark={from.distance && t(`setup.from.${from.distance}`)}
+      mark={from.distance && notSet(from.distance)}
       onChange={(m) =>
         change(
           (s) => withDistance(s, m === undefined ? undefined : si(m), (g) => noSingle(s, g) !== undefined),
@@ -520,15 +521,6 @@ function LiveNotes(props: {
   )
 }
 
-/** Gives what the button of a value needs besides the value: its id, and where its suggestion comes from, if it has one. */
-function useOfValue({ suggested, from }: Suggested) {
-  const t = useText()
-  return (key: SetupKey) => ({
-    id: `setup-${key}`,
-    mark: suggested[key] !== undefined && from[key] ? t(`setup.from.${from[key]}`) : undefined,
-  })
-}
-
 /** The offer of the discipline just picked, until it is answered. */
 export const useOffered = () => useState<{ disciplineId: string; offer: Offer }>()
 
@@ -607,9 +599,10 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
 export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFace' | 'cartridges' | 'faces'>) {
   const { session, group, suggested, from, change } = props
   const t = useText()
+  const notSet = useNotSet()
   const { offer, endOffer, pick } = useDisciplinePick(props)
   const differs = !group && disciplinesIn(session).length > 1
-  const mark = differs ? undefined : from.disciplineId && t(`setup.from.${from.disciplineId}`)
+  const mark = differs ? undefined : from.disciplineId && notSet(from.disciplineId)
   // an earlier session says nothing where the targets do
   const byTargets = useSaidByTargets(session)
   return (
@@ -649,7 +642,12 @@ export function SetupBar(props: SetupBarProps): ReactElement {
   const place = { session, group }
   const { offer, endOffer, pick } = useDisciplinePick(props)
   const set = (values: SetupChange) => change((s) => setAt(s, group, values))
-  const ofValue = useOfValue(props)
+  const { heading, markOf } = useMarksBelow(props)
+  /** What the button of a value needs besides the value. */
+  const ofValue = (key: SetupKey) => ({
+    id: `setup-${key}`,
+    ...(props.suggested[key] !== undefined && { mark: markOf(key) }),
+  })
   /** For a button that goes with what it sets. */
   const setFromBar = (values: SetupChange) => {
     bar.current?.focus({ preventScroll: true })
@@ -657,7 +655,8 @@ export function SetupBar(props: SetupBarProps): ReactElement {
   }
   return (
     <Box role="group" aria-label={t('setup.label')} ref={bar} tabIndex={-1}>
-      <SimpleGrid cols={column ? 1 : 2} spacing={4}>
+      {heading}
+      <SimpleGrid {...(column ? { cols: 1 } : { minColWidth: '11rem' })} spacing={4}>
         <CartridgePicker
           place={place}
           value={now.cartridgeId}

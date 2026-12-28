@@ -83,6 +83,10 @@ function contentText(item: CompareItem, faces: Faces | undefined, t: Translate, 
     .join(' · ')
 }
 
+/** Whether there is something to compare of `item`: a shot or a velocity. */
+export const isComparable = ({ groups }: Pick<CompareItem, 'groups'>): boolean =>
+  groups.some((g) => shotsFired(g) > 0 || (g.velocities ?? []).length > 0)
+
 interface PickerProps {
   kind: CompareKind
   onKind: (kind: CompareKind) => void
@@ -130,7 +134,7 @@ const Row = memo(function Row({ item, faces, letter, disabled, onToggle }: RowPr
             <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
               {contentText(item, faces, t, display)}
             </Text>{' '}
-            <Text component="span" display="block" size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
+            <Text component="span" display="block" size="sm" c="dimmed" lh={1.3} className="compare-setup">
               {setup}
             </Text>
           </div>
@@ -209,25 +213,27 @@ export function PickList(props: PickerProps): ReactElement {
   })
   return (
     <div className="compare-picker">
-      <SegmentedControl
-        aria-label={t('nav.compare')}
-        value={kind}
-        onChange={(v) => props.onKind(v === 'sessions' ? v : 'groups')}
-        data={[
-          { value: 'groups', label: t('session.groups') },
-          { value: 'sessions', label: t('nav.sessions') },
-        ]}
-      />
-      <TextInput
-        type="search"
-        aria-label={t('compare.search')}
-        placeholder={t('compare.search')}
-        autoComplete="off"
-        value={query}
-        onChange={(e) => setQuery(e.currentTarget.value)}
-      />
+      <div className="compare-find">
+        <SegmentedControl
+          aria-label={t('nav.compare')}
+          value={kind}
+          onChange={(v) => props.onKind(v === 'sessions' ? v : 'groups')}
+          data={[
+            { value: 'groups', label: t('session.groups') },
+            { value: 'sessions', label: t('nav.sessions') },
+          ]}
+        />
+        <TextInput
+          type="search"
+          aria-label={t('compare.search')}
+          placeholder={t('compare.search')}
+          autoComplete="off"
+          value={query}
+          onChange={(e) => setQuery(e.currentTarget.value)}
+        />
+      </div>
       {onClose && (
-        <Text size="sm" c="dimmed">
+        <Text size="sm" c="dimmed" className="compare-more">
           {t.message(missing(items, picked.length))}
         </Text>
       )}
@@ -235,21 +241,21 @@ export function PickList(props: PickerProps): ReactElement {
       <Found key={`${kind} ${typed}`} {...{ found, picked, faces }} onToggle={props.onToggle} />
       <Box className="compare-bar">
         {names.map((name) => (
-          <Text key={name} size="sm" lh={1.3} truncate>
+          <Text key={name} size="sm" lh={1.3} truncate className="compare-more">
             {name}
           </Text>
         ))}
-        <Group justify="space-between" wrap="nowrap" gap="xs">
+        <Group justify="space-between" gap="xs">
           <Text fw={700} role="status">
             {t('compare.picked', { n: picked.length })}
           </Text>
-          <Group gap="xs" wrap="nowrap">
-            <Button variant="subtle" disabled={picked.length === 0} onClick={props.onClear}>
+          <Group gap="xs" wrap="nowrap" ml="auto">
+            <Button variant="subtle" px="xs" disabled={picked.length === 0} onClick={props.onClear}>
               {t('clear')}
             </Button>
             {onClose && (
               <Button disabled={picked.length < 2} onClick={onClose}>
-                {t('nav.compare')}
+                {t('compare.this')}
               </Button>
             )}
           </Group>

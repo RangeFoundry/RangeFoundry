@@ -378,6 +378,8 @@ export const Lettering = (props: {
   size: number
   /** Of the letters; ink without one. */
   colour?: string | undefined
+  /** Around the letters; white, as paper is, without one. */
+  edge?: string | undefined
   /** Where `x` is in the text. */
   anchor?: 'start' | 'middle'
   children: ReactNode
@@ -390,7 +392,7 @@ export const Lettering = (props: {
     style={sized(props.size)}
     fontWeight={700}
     fill={props.colour ?? ink}
-    stroke="#fff"
+    stroke={props.edge ?? '#fff'}
     strokeWidth={props.size / 4}
     paintOrder="stroke"
     aria-hidden="true"
@@ -1303,6 +1305,9 @@ export function Grid(props: Pick<BehindProps, 'view' | 'display' | 'angleAt' | '
         x={view.cx - view.w / 2 + view.r * 0.04}
         y={-view.cy + view.h / 2 - view.r * 0.05}
         size={Math.max(view.r * 0.08, leastSize)}
+        // it lies on the page itself, dark in the dark theme
+        colour="var(--mantine-color-text)"
+        edge="var(--mantine-color-body)"
       >
         □ = {formatNumber(step / unit, step < unit * 0.99 ? Math.round(Math.log10(unit / step)) : 0, display.language)}{' '}
         {symbol}

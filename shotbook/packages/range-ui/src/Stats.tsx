@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Group, SimpleGrid, Text } from '@mantine/core'
+import { ActionIcon, Box, Group, Text } from '@mantine/core'
 import { formatNumber } from '@rangefoundry/locale-format'
 import type { Setup } from '@rangefoundry/session-model'
 import {
@@ -44,10 +44,10 @@ interface CellData<K extends string> {
   key: K
   label: string
   value: ReactNode
-  /** Small and in brackets beside the value, also in the strip. */
-  beside?: string | undefined
+  /** Small on a line below the value, also in the strip. */
+  below?: string | undefined
   sub?: ReactNode
-  /** Its text takes two columns of the grid. */
+  /** Its text takes a whole row of the grid, and may wrap. */
   wide?: boolean
 }
 
@@ -71,7 +71,7 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
       wrap="nowrap"
       align="start"
       {...(!pins.show && { miw: 0 })}
-      {...(cell.wide && { style: { gridColumn: 'span 2' } })}
+      {...(cell.wide && { style: { gridColumn: '1 / -1' } })}
     >
       {pins.onPin && !pins.show && (
         <ActionIcon
@@ -95,16 +95,19 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
           lh={1.2}
           style={{
             fontVariantNumeric: 'tabular-nums',
-            ...(pins.show ? { whiteSpace: 'nowrap' } : { overflowWrap: 'anywhere' }),
+            ...(!cell.wide && { whiteSpace: 'nowrap' }),
           }}
         >
           {lined(cell.value)}
-          {cell.beside && (
-            <Text span size="xs" fw={400} c="dimmed" display="inline-block">
-              {`\u00a0(${cell.beside})`}
-            </Text>
-          )}
         </Text>
+        {cell.below && (
+          <>
+            {' '}
+            <Text size="xs" c="dimmed" lh={1.25}>
+              {cell.below}
+            </Text>
+          </>
+        )}
         {!pins.show && cell.sub && (
           <Text data-stat-value size="xs" c="dimmed" style={{ overflowWrap: 'anywhere', hyphens: 'auto' }}>
             {lined(cell.sub)}
@@ -129,11 +132,18 @@ function Cells<K extends string>({ cells, pins }: { cells: CellData<K>[]; pins: 
       </>
     )
   return (
-    <SimpleGrid cols={{ base: 2, xs: 3, md: 4 }} spacing="xs" verticalSpacing={4}>
+    <Box
+      display="grid"
+      style={{
+        // as many columns as the place has room for; a pin takes some of it
+        gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${pins.onPin ? 12.5 : 9.5}rem), 1fr))`,
+        gap: '4px var(--mantine-spacing-xs)',
+      }}
+    >
       {cells.map((c) => (
         <Cell key={c.key} cell={c} pins={pins} />
       ))}
-    </SimpleGrid>
+    </Box>
   )
 }
 
@@ -228,7 +238,7 @@ function scoreCell(r: GroupScoreResult, props: GroupStatsProps, t: Translate): C
     key: 'score',
     label: t('stat.score'),
     value: counted,
-    beside: tenths,
+    below: tenths,
     sub: inWords(notes),
   }
 }

@@ -40,6 +40,7 @@ export const enImport = {
   'import.missing.unit': 'the unit',
   'import.compare': 'Compare these with the chronograph:',
   'import.there': 'This group already has {velocities}. The ticked ones are added to them.',
+  'import.tickFirst': 'Tick what to add first.',
   'import.allThere': 'All of these are already in the group. Tick only those that are other shots.',
   'import.someThere': {
     one: '{n} of these {added} is already in the group. Tick it only if it is another shot.',

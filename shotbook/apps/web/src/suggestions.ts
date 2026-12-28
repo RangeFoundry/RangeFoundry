@@ -1,5 +1,13 @@
 /** Which suggestions go together: each value may come from another group, the session or the photo. */
-import { type Cartridge, type Discipline, excludes, type FitCatalog, findById, fits } from '@rangefoundry/range-catalog'
+import {
+  type Cartridge,
+  type Discipline,
+  disciplinesFor,
+  excludes,
+  type FitCatalog,
+  findById,
+  fits,
+} from '@rangefoundry/range-catalog'
 import {
   disciplinesIn,
   type Group,
@@ -13,6 +21,7 @@ import {
   setupKeys,
   suggestionSources,
   suggestionsFor,
+  weaponOf,
   withSetup,
 } from '@rangefoundry/session-model'
 import { sameRings, stageDistances } from '@rangefoundry/session-stats'
@@ -70,6 +79,51 @@ const ruledOut = perCartridge((cartridge, { rules }) => {
 function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
   const cartridge = findById(catalog.cartridges, cartridgeId)
   return cartridge !== undefined && ruledOut(cartridge, catalog).has(disciplineId)
+}
+
+/** The disciplines whose limits hold a cartridge, or that name it: some rifles fire pistol cartridges. */
+const holding = perCartridge(
+  (cartridge, catalog) => new Set(disciplinesFor(cartridge, catalog).map(({ discipline }) => discipline.id)),
+)
+
+const usualFirearm: Partial<Record<NonNullable<Cartridge['kind']>, Discipline['firearm']>> = {
+  rifle: 'rifle',
+  handgun: 'pistol',
+}
+
+/** `discipline` is shot with another kind of firearm, or its rules ask for another cartridge than `fires`. */
+function isWeaponOfOther(fires: Cartridge, { id, firearm }: Discipline, catalog: FitCatalog): boolean {
+  const usual = fires.kind && usualFirearm[fires.kind]
+  const isOtherKind = usual !== undefined && firearm !== undefined && firearm !== usual
+  return ruledOut(fires, catalog).has(id) || (isOtherKind && !holding(fires, catalog).has(id))
+}
+
+/** Cartridges of another kind or bullet: 38 Special and 357 Mag. are of one calibre. Without the size of both nothing says so. */
+const isOtherCalibre = ({ kind, bulletDiameter: size }: Cartridge, other: Cartridge): boolean =>
+  size !== undefined &&
+  other.bulletDiameter !== undefined &&
+  (kind !== other.kind || Math.abs(size.value - other.bulletDiameter.value) > 0.05)
+
+/** `found` without a weapon that does not go with the discipline, or with the cartridge where no discipline says what it is shot with. One the user has set for the next target stays, and one that was shot so before: a conversion kit fires another cartridge. */
+function withFittingWeapon(found: Suggested, file: ShotbookFile, item: Setup, catalog: FitCatalog): Suggested {
+  const { suggested, from } = found
+  const fires = findById(catalog.cartridges, weaponOf(file, suggested)?.cartridgeId ?? '')
+  if (!fires || from.weaponId === 'session') return found
+  const now: Setup = { ...suggested, ...item }
+  const discipline = findById(catalog.disciplines, now.disciplineId ?? '')
+  const cartridge = findById(catalog.cartridges, now.cartridgeId ?? '')
+  // one of the user's own may name neither
+  const isSaid =
+    discipline?.firearm !== undefined || catalog.rules.some((r) => r.disciplines.includes(discipline?.id ?? ''))
+  const isOther =
+    discipline && isSaid
+      ? isWeaponOfOther(fires, discipline, catalog)
+      : cartridge !== undefined && isOtherCalibre(cartridge, fires)
+  const keys = isSaid ? (['disciplineId'] as const) : (['disciplineId', 'cartridgeId'] as const)
+  const wasShot = (g: Group) =>
+    g.weaponId === suggested.weaponId && keys.some((key) => g[key] !== undefined && g[key] === now[key])
+  if (!isOther || file.sessions.some((s) => s.groups.some(wasShot))) return found
+  return { from, suggested: withSetup(suggested, { weaponId: undefined }) }
 }
 
 /** The discipline is shot on other faces. */
@@ -242,7 +296,9 @@ export function suggestionsIn(
   lists: Parameters<typeof suggestedIn>[3],
 ): Suggested {
   const found = suggestedIn(file, session, group, lists)
-  return lists.catalog ? withOnlyDistance(found, group ?? session, lists.catalog) : found
+  const { catalog } = lists
+  const item = group ?? session
+  return catalog ? withFittingWeapon(withOnlyDistance(found, item, catalog), file, item, catalog) : found
 }
 
 /** {@link suggestionsIn} without the distances that nobody said. */

@@ -37,13 +37,14 @@ export function Velocities(props: {
   const { display } = useSettings()
   const { velocities = [] } = group
   const picking = usePicked(velocities)
-  const { field, finish } = useVelocityEntry(display, (added) => edit(adding(added)))
+  const { field, finish, isWaiting } = useVelocityEntry(display, (added) => edit(adding(added)))
   return (
     <DetailsRow
       label={t('velocities.title')}
       value={useLine(velocities, stats)}
       empty={t('velocities.add')}
       onClosing={finish}
+      note={isWaiting ? t('velocities.doneAdds') : ''}
     >
       <VelocityImport
         group={group}

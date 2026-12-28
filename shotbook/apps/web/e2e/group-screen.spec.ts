@@ -522,3 +522,20 @@ test('on a small phone the texts can be read, and the switches leave the group i
   await expect(sheet.getByText(/39/).first()).toBeAttached()
   await expect.poll(async () => (await boxOf(sheet)).y).toBeGreaterThanOrEqual((await boxOf(target(page))).bottom - 1)
 })
+
+test('no value in All values is broken, in the narrow column of a wide screen too', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'sets its own sizes')
+  await openGroup(page, info, '1')
+  for (const width of [1280, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    const values = await openValues(page)
+    const broken = await values.locator('[data-stat]:not([data-stat="offset"])').evaluateAll((cells) =>
+      cells
+        .map((cell) => cell.querySelector<HTMLElement>('[data-stat-value]'))
+        .filter((e) => e && (e.clientHeight > 30 || e.scrollWidth > e.clientWidth + 1))
+        .map((e) => e?.textContent),
+    )
+    expect(broken, `${width} px`).toEqual([])
+    expect(await values.locator('[data-stat]').count()).toBeGreaterThan(5)
+  }
+})

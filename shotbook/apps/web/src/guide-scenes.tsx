@@ -97,7 +97,7 @@ function Face(): ReactElement {
       label={row ?? t('setup.face')}
       value={undefined}
       suggestion={faceName}
-      mark={t('setup.from.photo')}
+      mark={t('setup.notSet', { source: t('setup.from.photo') })}
       onClick={still}
     />
   )

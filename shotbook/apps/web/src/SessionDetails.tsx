@@ -7,7 +7,8 @@ import { DateField } from './DateField.tsx'
 import { type Draft, useDraft } from './draft.tsx'
 import { SetupBar } from './SetupBar.tsx'
 import { useSettings } from './settings.tsx'
-import { useSetupMarks, useSetupText } from './setup-text.ts'
+import { useSetupMarks } from './setup-marks.tsx'
+import { useSetupText } from './setup-text.ts'
 import { useSuggestions } from './suggestions.ts'
 import type { Change } from './undo.tsx'
 import { useUnsaved } from './unsaved.ts'
@@ -81,8 +82,8 @@ export function DetailsRow(props: {
   title?: string
   value: string
   suggestion?: string
-  /** Where the suggestion comes from. */
-  mark?: string
+  /** Where the suggestion comes from, or all that is suggested. */
+  mark?: ReactNode
   id?: string
   onConfirm?: () => void
   /** What the row says while it is empty. */
@@ -90,10 +91,12 @@ export function DetailsRow(props: {
   twoLines?: boolean
   /** Closes the sheet with `close` once nothing in it is left to save. */
   onClosing?: (close: () => void) => void
+  /** Stands beside Done, in place of what says that all is saved as it is typed. */
+  note?: string
   children: ReactNode
 }): ReactElement {
   const { label, title = label, value, suggestion, mark, id, onConfirm, empty, twoLines, children } = props
-  const { onClosing = (go) => go() } = props
+  const { onClosing = (go) => go(), note } = props
   const t = useText()
   const [open, setOpen] = useState(false)
   const close = () => onClosing(() => setOpen(false))
@@ -115,7 +118,13 @@ export function DetailsRow(props: {
         <Stack gap="sm">
           {children}
           <Group className="sheet-foot" justify="space-between" gap="sm">
-            <SavedAsTyped />
+            {note === undefined ? (
+              <SavedAsTyped />
+            ) : (
+              <Text size="sm" c="dimmed" flex="1 1 10rem">
+                {note}
+              </Text>
+            )}
             <Button onClick={close}>{t('done')}</Button>
           </Group>
         </Stack>

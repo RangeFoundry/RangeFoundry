@@ -41,7 +41,7 @@ test('a CSV file: preview, a reading left out, confirm, undo', async ({ page }) 
   await expect(sheet.getByText('2 velocities', { exact: true })).toBeVisible()
   await sheet.getByText('Left out: 3 lines that are no shot').click()
   await expect(sheet.locator('details').getByText('AVERAGE,"754,1",')).toBeVisible()
-  await sheet.getByRole('button', { name: 'Add 2 velocities' }).click()
+  await sheet.getByRole('button', { name: 'Add 2', exact: true }).click()
   await expect(sheet).toBeHidden()
   await expect(velocities(page)).toHaveText(['810', '812'])
   await closeVelocities(page)
@@ -105,11 +105,11 @@ test('one string of several, and a warning when the group has these velocities',
   await expect(first).toHaveAccessibleDescription(/^already in the group/)
   await expect(sheet.getByRole('checkbox', { name: /^3: 851/ })).toBeChecked()
   await first.check()
-  await expect(sheet.getByRole('button', { name: 'Add 2 velocities' })).toBeEnabled()
+  await expect(sheet.getByRole('button', { name: 'Add 2', exact: true })).toBeEnabled()
   await box.fill(strings)
   await sheet.getByRole('combobox', { name: 'The text has 2 strings. Add one at a time.' }).selectOption('1')
   await expect(sheet.getByText(/already in the group/)).toHaveCount(0)
-  await expect(sheet.getByRole('button', { name: 'Add 2 velocities' })).toBeEnabled()
+  await expect(sheet.getByRole('button', { name: 'Add 2', exact: true })).toBeEnabled()
 })
 
 test('an ft/s string is stored in m/s, with a missed reading named', async ({ page }) => {
@@ -121,7 +121,7 @@ test('an ft/s string is stored in m/s, with a missed reading named', async ({ pa
   await expect(sheet.getByRole('radio', { name: 'ft/s' })).toBeChecked()
   await expect(sheet.getByText('Shot 2: no velocity in this column, so nothing is added.')).toBeVisible()
   await expect(sheet.getByText('2809.8 ft/s')).toBeVisible()
-  await sheet.getByRole('button', { name: 'Add 2 velocities' }).click()
+  await sheet.getByRole('button', { name: 'Add 2', exact: true }).click()
   await expect(sheet).toBeHidden()
   await closeVelocities(page)
   await goTo(page, 'Sessions')
@@ -174,9 +174,9 @@ test('a line that may be a summary is not ticked, and says why', async ({ page }
   const summary = sheet.getByRole('checkbox', { name: /^3: 2805 ft\/s/ })
   await expect(summary).not.toBeChecked()
   await expect(summary).toHaveAccessibleDescription('may be a summary, not a shot. Line: Moyenne,3,2805')
-  await expect(sheet.getByRole('button', { name: 'Add 2 velocities' })).toBeEnabled()
+  await expect(sheet.getByRole('button', { name: 'Add 2', exact: true })).toBeEnabled()
   await summary.check()
-  await expect(sheet.getByRole('button', { name: 'Add 3 velocities' })).toBeEnabled()
+  await expect(sheet.getByRole('button', { name: 'Add 3', exact: true })).toBeEnabled()
 })
 
 test('a velocity the group holds and a possible summary both start unticked', async ({ page }) => {
@@ -197,7 +197,7 @@ test('a velocity the group holds and a possible summary both start unticked', as
   await expect(held).toHaveAccessibleDescription(/^already in the group/)
   await expect(sheet.getByRole('checkbox', { name: /^1: 851/ })).toBeChecked()
   await expect(sheet.getByText(/1 of these 5 is already in the group/)).toBeVisible()
-  await expect(sheet.getByRole('button', { name: 'Add 3 velocities' })).toBeEnabled()
+  await expect(sheet.getByRole('button', { name: 'Add 3', exact: true })).toBeEnabled()
 })
 
 test('a cold bore mark of the text is only a suggestion until it is ticked', async ({ page }) => {
@@ -217,7 +217,7 @@ test('a cold bore mark of the text is only a suggestion until it is ticked', asy
   await first.uncheck()
   await expect(mark).toHaveCount(0)
   await first.check()
-  await sheet.getByRole('button', { name: 'Add 4 velocities' }).click()
+  await sheet.getByRole('button', { name: 'Add 4', exact: true }).click()
   await expect(sheet).toBeHidden()
   await closeVelocities(page)
   await goTo(page, 'Sessions')
@@ -238,7 +238,7 @@ test('without a tick the marked shot is added like the others, and one velocity 
   await expect(sheet.getByText('812.0 m/s')).toBeVisible()
   await expect(sheet.getByText(/smaller SD/)).toHaveCount(0)
   await box.fill('Shot,Speed (m/s),Cold bore\n1,790,Yes\n2,812,')
-  await sheet.getByRole('button', { name: 'Add 2 velocities' }).click()
+  await sheet.getByRole('button', { name: 'Add 2', exact: true }).click()
   await expect(sheet).toBeHidden()
   await closeVelocities(page)
   await goTo(page, 'Sessions')
@@ -269,7 +269,7 @@ test('two units in one column cannot be added, and too long a text says so in th
 test('the add button stays in view over a long string', async ({ page }) => {
   const sheet = await openImport(page)
   await sheet.getByRole('textbox', { name: 'Or paste here' }).fill(`Velocity (m/s)\n${'812\n'.repeat(100)}`)
-  await expect(sheet.getByRole('button', { name: 'Add 100 velocities' })).toBeInViewport({ ratio: 1 })
+  await expect(sheet.getByRole('button', { name: 'Add 100', exact: true })).toBeInViewport({ ratio: 1 })
 })
 
 test('a long line without spaces wraps on a phone', async ({ page }) => {

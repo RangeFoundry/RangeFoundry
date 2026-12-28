@@ -74,7 +74,7 @@ describe('ring score', () => {
     const score = groupScore(group, face, event)
     if ('issue' in score) throw new Error(score.issue.code)
     render(<GroupStats stats={stats} display={metric} score={score} show={['score']} />)
-    expect(screen.getByText('19').textContent).toBe('19\u00a0(20.7 in tenths)')
+    expect(screen.getByText('20.7 in tenths').parentElement?.textContent).toBe('Score19 20.7 in tenths')
     render(<ShotTable shots={group.shots} display={metric} scores={score.score.shots} {...picks} />)
     const cells = screen.getAllByRole('row').map((r) => [...(r.children[1]?.childNodes ?? [])])
     expect(cells.map((c) => c.map((n) => n.textContent))).toEqual([

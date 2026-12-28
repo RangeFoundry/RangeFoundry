@@ -72,7 +72,7 @@ test('the guide to velocities leads from a pasted column to mean and SD', async 
     .getByRole('radio', { name: 'm/s', exact: true })
     .check()
   await expect(sheet.getByText('813.0 m/s')).toBeVisible()
-  await sheet.getByRole('button', { name: named('Add 5 velocities') }).click()
+  await sheet.getByRole('button', { name: named('Add 5'), exact: true }).click()
   await expect(sheet).toBeHidden()
   await closeDetails(page)
   named('All values')

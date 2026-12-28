@@ -157,7 +157,7 @@ test('buttons and fields are at least 44 px high on the shot entry screen', asyn
   expect(heights.filter(([, h]) => h < 44)).toEqual([])
 })
 
-test('on a phone, six pins stand in two rows above the target; no value is clipped', async ({ page }, info) => {
+test('on a phone, six pins stand two by two above the target; no value is clipped', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the phone layout')
   const six = ['shots', 'score', 'extremeSpread', 'meanRadius', 'velocityMean', 'velocitySd']
   // the six pins on the first visit only: the clip check below pins every value
@@ -170,12 +170,13 @@ test('on a phone, six pins stand in two rows above the target; no value is clipp
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   const strip = page.getByRole('region', { name: 'Pinned statistics' })
   await expect(strip).toBeInViewport()
-  // four of six values are seen at once: the strip scrolls sideways
+  // all are seen at once, and the strip scrolls away with the page
   const tops = await strip
     .locator('.stats-strip-cells > *')
     .evaluateAll((cells) => cells.map((c) => Math.round(c.getBoundingClientRect().top)))
   expect(tops).toHaveLength(6)
-  expect(new Set(tops).size).toBe(2)
+  expect(new Set(tops).size).toBe(3)
+  await expect(strip).toHaveCSS('position', 'static')
 
   // every value pinned, in metric and US units, at 390 and 320 px: no value or second line cut, in the card or the strip
   const every = [...six, 'cep', 'size', 'offset', 'velocityEs']

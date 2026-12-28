@@ -762,3 +762,39 @@ test('points per shot in whole rings for all, and in tenths where every target o
   await expect(tenths).toHaveAccessibleName('Points per shot (in tenths) 10.90 9.90 −1.00')
   await expect(whole).toHaveCount(0)
 })
+
+const groupOf = (n: number, own: object = {}) => ({
+  id: `g${n}`,
+  name: `Group ${n}`,
+  aim: { x: 0, y: 0 },
+  shots: shots(0.005, n),
+  ...own,
+})
+
+test('held sideways a phone shows rows to pick and the button; a group without a shot is not offered', async ({
+  page,
+}, info) => {
+  await start(page)
+  const session = { id: 's', date: day(0), groups: [groupOf(1), groupOf(2), groupOf(3, { shots: [] })] }
+  const path = info.outputPath('low.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 2, sessions: [session] }))
+  await openFile(page, path)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('./#/compare')
+  await page.getByRole('button', { name: 'Add to compare' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Add to compare' })
+  await expect(sheet.getByRole('checkbox')).toHaveCount(2)
+  // the sheet has come to rest
+  await sheet.getByRole('checkbox').first().click({ trial: true })
+  // a tap would scroll to a row that the bar covers
+  for (const row of await sheet.getByRole('checkbox').all()) {
+    await expect(row).toBeInViewport({ ratio: 1 })
+    const before = await sheet.getByRole('searchbox').boundingBox()
+    await row.check()
+    expect(await sheet.getByRole('searchbox').boundingBox()).toEqual(before)
+  }
+  const compare = sheet.getByRole('button', { name: 'Compare', exact: true })
+  await expect(compare).toBeInViewport({ ratio: 1 })
+  await compare.click()
+  await expect(page.getByRole('row', { name: /^Extreme spread/ })).toBeVisible()
+})

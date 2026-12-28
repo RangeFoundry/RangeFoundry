@@ -184,8 +184,7 @@ export function useSaidByTargets(
   return {
     suggestion: isClear ? ids[0] : undefined,
     mark: markOf(names, isClear, t),
-    // the names have the line below, which is not cut off
-    empty: names ? t('setup.goWithMost', { n }) : title,
+    empty: t('setup.chooseFitting', { n }),
     top: { title, ids },
   }
 }
