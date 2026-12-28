@@ -9,6 +9,7 @@ import {
   fits,
 } from '@rangefoundry/range-catalog'
 import {
+  ammunitionOf,
   disciplinesIn,
   type Group,
   offered,
@@ -126,6 +127,16 @@ function withFittingWeapon(found: Suggested, file: ShotbookFile, item: Setup, ca
   return { from, suggested: withSetup(suggested, { weaponId: undefined }) }
 }
 
+/** `found` without ammunition for another cartridge than the one that goes with it; where only an older session says that cartridge, it is that which goes. */
+function withFittingAmmunition(found: Suggested, file: ShotbookFile, item: Setup): Suggested {
+  const { suggested, from } = found
+  const cartridgeId = item.cartridgeId ?? suggested.cartridgeId
+  const loaded = ammunitionOf(file, suggested)?.cartridgeId
+  if (loaded === undefined || cartridgeId === undefined || loaded === cartridgeId) return found
+  const isOlder = item.cartridgeId === undefined && from.cartridgeId === 'earlier' && from.ammunitionId !== 'earlier'
+  return { from, suggested: withSetup(suggested, { [isOlder ? 'cartridgeId' : 'ammunitionId']: undefined }) }
+}
+
 /** The discipline is shot on other faces. */
 function isOtherFace(setup: Setup, catalog: FitCatalog): boolean {
   const { targets } = shotAs(setup, catalog)
@@ -232,7 +243,14 @@ function clashes(key: SetupKey, setup: Setup, catalog: FitCatalog, known: Known)
 }
 
 /** The likeliest to be right first: what comes later has to fit it. */
-const order = ['faceId', 'cartridgeId', 'distance', 'disciplineId', 'weaponId'] as const satisfies readonly SetupKey[]
+const order = [
+  'faceId',
+  'cartridgeId',
+  'distance',
+  'disciplineId',
+  'weaponId',
+  'ammunitionId',
+] as const satisfies readonly SetupKey[]
 
 /** The part of `suggested` that goes with what is `set` and with each other: the face a photo shows comes first, then what the user has chosen, and values taken over give way to both. No discipline while the catalogue, which says what it is shot with, is not loaded. */
 export function fitting(suggested: Setup, set: Setup, catalog: FitCatalog | undefined, known: Known): Setup {
@@ -298,7 +316,8 @@ export function suggestionsIn(
   const found = suggestedIn(file, session, group, lists)
   const { catalog } = lists
   const item = group ?? session
-  return catalog ? withFittingWeapon(withOnlyDistance(found, item, catalog), file, item, catalog) : found
+  const fit = withFittingAmmunition(found, file, item)
+  return catalog ? withFittingWeapon(withOnlyDistance(fit, item, catalog), file, item, catalog) : fit
 }
 
 /** {@link suggestionsIn} without the distances that nobody said. */
@@ -315,7 +334,7 @@ function suggestedIn(
   const read = (g: Group | undefined) => {
     const from = suggestionSources(file, session, g, disciplines)
     const all = offered(suggestionsFor(file, session, g, disciplines), g)
-    const chosen = setupKeys.filter((key) => from[key] === 'session' || from[key] === 'weapon')
+    const chosen = setupKeys.filter((key) => ['session', 'weapon', 'ammunition'].includes(from[key] ?? ''))
     const known = { faceId: g?.suggestedFaceId, sessions: file.sessions, chosen }
     return { from, all, suggested: fitting(all, g ?? session, catalog, known) }
   }

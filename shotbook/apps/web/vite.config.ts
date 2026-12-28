@@ -163,6 +163,8 @@ export default defineConfig(({ mode }) => {
               // without the entry and the routes: they name the files of the later screens, and a change of one of those
               // screens would load this file and all that import it again
               { name: 'app', tags: ['$initial'], test: /\/src\/(?!main\.|route).*\.tsx?$|\/packages\/.*\.js$/ },
+              // the addresses of all screens, without the screens: one small file each would be 9 kB more
+              { name: 'routes', tags: ['$initial'], test: /\/apps\/web\/src\/route/ },
             ],
           },
         },

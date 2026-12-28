@@ -1,4 +1,4 @@
-/** The setup of a session and a group at a glance: cartridge, target face, distance, discipline and weapon, each one tap from its picker. */
+/** The setup of a session and a group at a glance: cartridge, target face, distance, discipline, weapon and ammunition, each one tap from its picker. */
 import { Box, Button, CloseButton, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import { plainNumber, type Unit, unitsOf } from '@rangefoundry/locale-format'
@@ -41,6 +41,7 @@ import {
 import { isOffFace } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
 import { type FormEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
+import { AmmunitionPicker } from './AmmunitionPicker.tsx'
 import { useBook } from './book.tsx'
 import { CartridgePicker, type PickerProps, sectionsFirst, useFavourites } from './CartridgePicker.tsx'
 import {
@@ -56,6 +57,7 @@ import {
 import { useDraft } from './draft.tsx'
 import { type Place, useFits } from './fits.ts'
 import { focusTitle } from './focus-title.ts'
+import { LoadChangeRow } from './LoadChangeRow.tsx'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useScoring } from './scoring.ts'
 import { useSaidByTargets } from './session-discipline.ts'
@@ -531,7 +533,7 @@ export const useOffered = () => useState<{ disciplineId: string; offer: Offer }>
 
 export interface SetupBarProps extends Suggested {
   session: Session
-  /** The group on the screen, whose setup is shown; else the cartridge and the weapon of the session, for all its groups. */
+  /** The group on the screen, whose setup is shown; else the cartridge, the weapon and the ammunition of the session, for all its groups. */
   group?: ShotGroup
   change: Change<Session>
   /** The session when its sheet opened: which groups go with it holds until that closes. */
@@ -553,7 +555,7 @@ const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChan
   if (group) return withSetupAt(session, group.id, values)
   const { distance, ...rest } = values
   const at = distance === undefined ? session : withDistance(session, distance, undefined, opened)
-  return (['cartridgeId', 'weaponId'] as const).reduce(
+  return (['cartridgeId', 'weaponId', 'ammunitionId'] as const).reduce(
     (s, key) => (key in values ? withShared(s, key, values[key], opened) : s),
     withSetup(at, rest),
   )
@@ -643,12 +645,28 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'asksFace' | 'cartr
   )
 }
 
-/** The cartridge and the weapon of `session`, by the groups that went with it when it was `opened`. */
+/** The cartridge, the weapon and the ammunition of `session`, by the groups that went with it when it was `opened`. */
 export const sharedIn = (session: Session, opened = session): Setup =>
   withSetup(session, {
     cartridgeId: sharedOf(followingIn(session, opened, 'cartridgeId'), 'cartridgeId'),
     weaponId: sharedOf(followingIn(session, opened, 'weaponId'), 'weaponId'),
+    ammunitionId: sharedOf(followingIn(session, opened, 'ammunitionId'), 'ammunitionId'),
   })
+
+/** The weapon and the ammunition, and what the group changed of its load. */
+function OwnPickers(
+  props: SetupBarProps & { ofValue: (key: SetupKey) => Pick<ValueButtonProps, 'id' | 'mark'> },
+): ReactElement {
+  const { session, group, suggested, change, opened, ofValue } = props
+  const parts = { place: { session, group }, change, opened }
+  return (
+    <>
+      <WeaponPicker {...parts} suggestion={suggested.weaponId} {...ofValue('weaponId')} />
+      <AmmunitionPicker {...parts} suggestion={suggested.ammunitionId} {...ofValue('ammunitionId')} />
+      {group && <LoadChangeRow group={group} change={change} />}
+    </>
+  )
+}
 
 export function SetupBar(props: SetupBarProps): ReactElement {
   const { session, group, suggested, change, opened, asksFace = true } = props
@@ -711,7 +729,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
             onConfirm={(id) => set({ disciplineId: id })}
           />
         )}
-        <WeaponPicker {...{ place, change, opened }} suggestion={suggested.weaponId} {...ofValue('weaponId')} />
+        <OwnPickers {...props} ofValue={ofValue} />
       </SimpleGrid>
       {Object.keys(suggested).length > 1 && (
         <Button variant="default" fullWidth mt={4} onClick={() => setFromBar(suggested)}>

@@ -5,6 +5,7 @@ import type { Plural, Texts } from '../src/text.ts'
 import { cs } from '../src/text-cs.ts'
 import { de } from '../src/text-de.ts'
 import { en as enFirst } from '../src/text-en.ts'
+import { enAmmunition } from '../src/text-en-ammunition.ts'
 import { enBackup } from '../src/text-en-backup.ts'
 import { enBatch } from '../src/text-en-batch.ts'
 import { enCartridge } from '../src/text-en-cartridge.ts'
@@ -42,6 +43,7 @@ const en = {
   ...enFace,
   ...enHoles,
   ...enImport,
+  ...enAmmunition,
   ...enBackup,
   ...enInstall,
   ...enLicences,

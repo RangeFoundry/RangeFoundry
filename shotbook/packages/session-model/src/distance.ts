@@ -14,8 +14,11 @@ function mostUsed<K extends keyof Setup>(groups: readonly Group[], key: K): NonN
 /** How far away `session` is shot, m: what it says, else what most of its groups have. */
 export const distanceOf = ({ distance, groups }: Session): Setup['distance'] => distance ?? mostUsed(groups, 'distance')
 
-/** The cartridge or the weapon of `session`: what most of its groups have, none where more of them have none; without a group what it offers the first one. What it says itself is that of the last group. */
-export function sharedOf(session: Session, key: 'cartridgeId' | 'weaponId'): string | undefined {
+/** What a session shares with its groups by an id. */
+type SharedId = 'cartridgeId' | 'weaponId' | 'ammunitionId'
+
+/** The cartridge, the weapon or the ammunition of `session`: what most of its groups have, none where more of them have none; without a group what it offers the first one. What it says itself is that of the last group. */
+export function sharedOf(session: Session, key: SharedId): string | undefined {
   const { groups } = session
   if (groups.length === 0) return session[key]
   const most = mostUsed(groups, key)
@@ -23,7 +26,7 @@ export function sharedOf(session: Session, key: 'cartridgeId' | 'weaponId'): str
   return countOf(undefined) > countOf(most) ? undefined : most
 }
 
-type SharedKey = 'cartridgeId' | 'weaponId' | 'distance'
+type SharedKey = SharedId | 'distance'
 
 /** Whether a group goes with the session in `key`: in `opened` it has the value of that, or none. */
 function follows(opened: Session, key: SharedKey): (group: Group) => boolean {
@@ -40,10 +43,10 @@ export const followingIn = (session: Session, opened: Session, key: SharedKey): 
   groups: session.groups.filter(follows(opened, key)),
 })
 
-/** `session` with this cartridge or weapon, and all its groups but those that have one of their own, or had when it was `opened`. */
+/** `session` with this cartridge, weapon or ammunition, and all its groups but those that have one of their own, or had when it was `opened`. */
 export function withShared(
   session: Session,
-  key: 'cartridgeId' | 'weaponId',
+  key: SharedId,
   value: string | undefined,
   opened: Session = session,
 ): Session {
@@ -78,7 +81,7 @@ function distanceAfter(before: Session, after: Session): Setup['distance'] {
 }
 
 /** The values the next target of a session is offered as its last one has them; the face is the one its photo shows. */
-const nextKeys = ['cartridgeId', 'disciplineId', 'weaponId'] as const
+const nextKeys = ['cartridgeId', 'disciplineId', 'weaponId', 'ammunitionId'] as const
 
 /** `after`, where its last group was just given another setup than in `before`, with that as its own setup: it is offered to the next group. A value the group does not have stays on offer, unless it is that of a group before it; one taken away there stays too. Its distance is that of the session, as {@link withDistance} says. */
 export function withNextSetup(before: Session, after: Session): Session {
@@ -98,9 +101,9 @@ export interface Given {
   values: Pick<Setup, SharedKey>
 }
 
-const givenKeys = ['cartridgeId', 'weaponId', 'distance'] as const
+const givenKeys = ['cartridgeId', 'weaponId', 'ammunitionId', 'distance'] as const
 
-/** The cartridge, the weapon and the distance that the group `groupId` got from `before` to `after`; undefined without a new one. */
+/** The cartridge, the weapon, the ammunition and the distance that the group `groupId` got from `before` to `after`; undefined without a new one. */
 export function givenIn(before: Session, after: Session, groupId: string): Given | undefined {
   const [was, now] = [before, after].map((s) => s.groups.find((g) => g.id === groupId))
   if (!was || !now) return undefined

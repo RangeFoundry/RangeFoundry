@@ -37,7 +37,7 @@ import {
   TargetView,
   useText,
 } from '@rangefoundry/range-ui'
-import { type Group, newestFirst, type OwnWeapon, shownName } from '@rangefoundry/session-model'
+import { type Group, newestFirst, shownName } from '@rangefoundry/session-model'
 import { resultsByDiscipline } from '@rangefoundry/session-stats'
 import type { ReactElement, ReactNode } from 'react'
 import { useBook } from './book.tsx'
@@ -47,15 +47,17 @@ import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { shotsWith } from './weapon-use.ts'
 
-/** A weapon of the user's own, with its facts. */
-interface PrintableWeapon {
-  weapon: OwnWeapon
+/** A weapon or ammunition of the user's own, with its facts. */
+interface PrintableOwn {
+  own: { id: string; name: string }
+  /** How a group names it. */
+  usedAs: 'weaponId' | 'ammunitionId'
   facts: ReactElement
   /** Whether all of them are loaded. */
   whole: boolean
 }
 
-export type PrintableRecord = CatalogueRecord | PrintableWeapon
+export type PrintableRecord = CatalogueRecord | PrintableOwn
 
 type CatalogueRecord =
   | { cartridge: Cartridge }
@@ -358,23 +360,23 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
   )
 }
 
-/** A weapon: its facts, and each session with it. */
-function WeaponPage({ weapon, facts }: Omit<PrintableWeapon, 'whole'>): ReactElement {
+/** A weapon or ammunition: its facts, and each session with it. */
+function OwnPage({ own, usedAs, facts }: Omit<PrintableOwn, 'whole'>): ReactElement {
   const t = useText()
   const { language } = useSettings().display
-  const sessions = newestFirst(useBook().file).filter((s) => s.groups.some((g) => g.weaponId === weapon.id))
+  const sessions = newestFirst(useBook().file).filter((s) => s.groups.some((g) => g[usedAs] === own.id))
   return (
     <>
       <Box className="print-record">{facts}</Box>
       {sessions.length === 0 && <Text>{t('weapon.noSessions')}</Text>}
       <Rows
-        title={{ text: t('nav.sessions'), n: sessions.length, of: weapon.name }}
+        title={{ text: t('nav.sessions'), n: sessions.length, of: own.name }}
         heads={[t('session.date'), t('setup.session'), t('stat.shots')]}
         numbers={[2]}
         rows={sessions.map((s) => [
           dayText(s.date, language),
           [shownName(s), s.place].filter(Boolean).join(' · '),
-          formatNumber(shotsWith([s], weapon.id), 0, language),
+          formatNumber(shotsWith([s], own.id, usedAs), 0, language),
         ])}
       />
     </>
@@ -461,8 +463,4 @@ function OfCatalogue({ of }: { of: CatalogueRecord }): ReactElement {
 }
 
 export const PrintRecord = ({ of }: { of: PrintableRecord }): ReactElement =>
-  'weapon' in of ? (
-    <Printable title={of.weapon.name} page={<WeaponPage {...of} />} whole={of.whole} />
-  ) : (
-    <OfCatalogue of={of} />
-  )
+  'own' in of ? <Printable title={of.own.name} page={<OwnPage {...of} />} whole={of.whole} /> : <OfCatalogue of={of} />

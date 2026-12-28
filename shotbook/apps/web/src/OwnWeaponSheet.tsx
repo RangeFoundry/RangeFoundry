@@ -1,5 +1,5 @@
 /** Entering, changing and deleting a weapon of the user's own. */
-import { Button, Group, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import {
   maxNameLength,
@@ -11,13 +11,17 @@ import {
   withoutOwnWeapon,
 } from '@rangefoundry/session-model'
 import { addEnglish, enFace, enWeapon } from '@rangefoundry/shotbook-texts'
+import { si } from '@rangefoundry/units'
 import { useNavigate } from '@tanstack/react-router'
-import { type FormEvent, type ReactElement, type Ref, useRef, useState } from 'react'
+import { type FormEvent, type ReactElement, useRef, useState } from 'react'
+import { type Amount, AmountField, useAmount } from './AmountField.tsx'
+import { lengthUnits } from './amounts.ts'
 import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
+import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useSettings } from './settings.tsx'
-import { clickUnitNames, readClick, type TypedClick, typedClick } from './sight.ts'
+import { clickUnits } from './sight.ts'
 import { Confirm } from './ui.tsx'
 
 addEnglish(enFace)
@@ -26,38 +30,39 @@ addEnglish(enWeapon)
 /** Its cartridge goes with nothing else set. */
 const nowhere = { session: newSession('') }
 
-/** What one click of the sight moves the hits by, in the unit its maker names. */
-function ClickField(props: {
-  ref: Ref<HTMLInputElement>
-  value: TypedClick
-  error: string | undefined
-  onChange: (value: TypedClick) => void
+/** `draft` as it is kept, with its sizes in SI. */
+function keptOf(draft: Omit<OwnWeapon, 'id'>, click: number | undefined, barrel: number | undefined) {
+  const said = withField({ ...draft, name: draft.name.trim() }, 'notes', draft.notes?.trim())
+  const sized = withField(said, 'click', click === undefined ? undefined : si(click))
+  const long = withField(sized, 'barrelLength', barrel === undefined ? undefined : si(barrel))
+  return withField(long, 'variant', draft.variant?.trim())
+}
+
+/** The length of its barrel and its variant, folded away until `weapon` has one of them. */
+function More(props: {
+  weapon: OwnWeapon | undefined
+  barrel: Amount
+  isTried: boolean
+  onTyped: () => void
+  variant: string | undefined
+  onVariant: (variant: string) => void
 }): ReactElement {
-  const { ref, value, error, onChange } = props
+  const { weapon, barrel, isTried, onTyped, variant, onVariant } = props
   const t = useText()
+  const [isSet] = useState((weapon?.barrelLength ?? weapon?.variant) !== undefined)
   return (
-    <Group gap="xs" align="flex-start">
-      <TextInput
-        ref={ref}
-        // the unit goes below it with large text
-        flex="1 1 7rem"
-        label={t('weapon.click')}
-        placeholder={t('weapon.optional')}
-        autoComplete="off"
-        value={value.text}
-        error={error}
-        onChange={(e) => onChange({ ...value, text: e.currentTarget.value })}
-      />
-      <NativeSelect
-        w="8.5rem"
-        // stands beside the field, whose label is above both
-        label={'\u00a0'}
-        aria-label={t('weapon.clickUnit')}
-        data={[...clickUnitNames]}
-        value={value.unit}
-        onChange={(e) => onChange({ ...value, unit: clickUnitNames[e.currentTarget.selectedIndex] ?? value.unit })}
-      />
-    </Group>
+    <Fold head={t('weapon.more')} open={isSet || (isTried && barrel.error !== undefined)}>
+      <Stack gap="sm">
+        <AmountField of={barrel} label={t('weapon.barrelLength')} isTried={isTried} onTyped={onTyped} />
+        <TextInput
+          label={t('weapon.variant')}
+          placeholder={t('weapon.optional')}
+          autoComplete="off"
+          value={variant ?? ''}
+          onChange={(e) => onVariant(e.currentTarget.value)}
+        />
+      </Stack>
+    </Fold>
   )
 }
 
@@ -73,23 +78,23 @@ function WeaponForm(props: {
   const [tried, setTried] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const { display } = useSettings()
-  const [first] = useState(() => typedClick(weapon?.click, display))
-  const [click, setClick] = useState(first)
-  const clickField = useRef<HTMLInputElement>(null)
+  const click = useAmount(weapon?.click, clickUnits(display))
+  const barrel = useAmount(weapon?.barrelLength, lengthUnits(display, 'barrelLength'))
   const change = (next: typeof draft) => {
     setDraft(next)
     onTyped()
   }
   const name = draft.name.trim()
-  // one nobody touched stays as it is, however it is shown
-  const read = click === first ? { click: weapon?.click, error: undefined } : readClick(click, display.language, t)
   const save = (e: FormEvent) => {
     e.preventDefault()
-    if (name && !read.error)
-      return onSave(withField(withField({ ...draft, name }, 'notes', draft.notes?.trim()), 'click', read.click))
-    setTried(true)
-    const wrong = name ? clickField : field
-    wrong.current?.focus()
+    const wrong = name ? [click, barrel].find((a) => a.error)?.field : field
+    if (wrong) {
+      setTried(true)
+      // one that was folded away is there with the next picture
+      setTimeout(() => wrong.current?.focus())
+      return
+    }
+    onSave(keptOf(draft, click.size, barrel.size))
   }
   return (
     <form noValidate onSubmit={save}>
@@ -110,14 +115,12 @@ function WeaponForm(props: {
           empty={t('weapon.optional')}
           onChange={(id) => change(withField(draft, 'cartridgeId', id))}
         />
-        <ClickField
-          ref={clickField}
-          value={click}
-          error={tried ? read.error : undefined}
-          onChange={(next) => {
-            setClick(next)
-            onTyped()
-          }}
+        <AmountField
+          of={click}
+          label={t('weapon.click')}
+          unitLabel={t('weapon.clickUnit')}
+          isTried={tried}
+          onTyped={onTyped}
         />
         {hasNote && (
           <Textarea
@@ -129,6 +132,12 @@ function WeaponForm(props: {
             onChange={(e) => change(withField(draft, 'notes', e.currentTarget.value))}
           />
         )}
+        <More
+          {...{ weapon, barrel, onTyped }}
+          isTried={tried}
+          variant={draft.variant}
+          onVariant={(variant) => change(withField(draft, 'variant', variant))}
+        />
         <Group className="sheet-foot" grow>
           <Button className="words-wrap" type="submit">
             {t('weapon.save')}

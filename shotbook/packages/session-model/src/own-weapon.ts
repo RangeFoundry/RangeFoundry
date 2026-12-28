@@ -12,6 +12,8 @@ export const weaponOf = (
   { weaponId }: { weaponId?: string | undefined },
 ): OwnWeapon | undefined => weapons.find((w) => w.id === weaponId)
 
-/** The ids of the weapons set on a session or a group. */
-export const weaponsUsed = ({ sessions }: Pick<ShotbookFile, 'sessions'>): ReadonlySet<string | undefined> =>
-  new Set(sessions.flatMap((s) => [s.weaponId, ...s.groups.map((g) => g.weaponId)]))
+/** The ids of the weapons, or of the ammunition, set on a session or a group. */
+export const idsUsed = (
+  { sessions }: Pick<ShotbookFile, 'sessions'>,
+  key: 'weaponId' | 'ammunitionId',
+): ReadonlySet<string> => new Set(sessions.flatMap((s) => [s, ...s.groups]).flatMap((x) => x[key] ?? []))

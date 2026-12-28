@@ -26,6 +26,7 @@ export function GroupSetup(
     ...(hasDiscipline || disciplineId === undefined ? [] : [t('setup.discipline')]),
     // nothing is missing without one
     ...((group.weaponId ?? suggested.weaponId) === undefined ? [] : [t('setup.weapon')]),
+    ...((group.ammunitionId ?? suggested.ammunitionId) === undefined ? [] : [t('setup.ammunition')]),
   ]
   /** `setup` in a line, which says when the face is neither set nor suggested; nothing for an empty one. */
   const line = (setup: Setup, distance?: string) =>

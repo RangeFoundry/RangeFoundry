@@ -32,20 +32,20 @@ import {
   sizesByCartridge,
   spotsOf,
 } from '@rangefoundry/session-stats'
-import { addEnglish, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
+import { type OwnKey, shotWith, useOwnFilter } from './OwnFilter.tsx'
+import { FilteredHits } from './OwnHits.tsx'
 import { chartText, ProgressChart } from './ProgressChart.tsx'
 import { PrintButton } from './print.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { AnchorLink, ButtonLink, PageHead } from './ui.tsx'
-import { shotWith, useWeaponFilter } from './WeaponFilter.tsx'
 
 addEnglish(enProgress)
-addEnglish(enWeapon)
 
 /** So many results the chart and the list start with. */
 const firstShown = 40
@@ -242,28 +242,6 @@ function Paged({ title, children }: { title: string; children: ReactNode }): Rea
   )
 }
 
-/** Where the hits of the groups without a discipline lie. */
-function FreeHits(props: ReturnType<typeof placedGroups> & Pick<Results, 'records'>): ReactElement | null {
-  const { placed: of, open, records } = props
-  const t = useText()
-  const weapon = useWeaponFilter(
-    of.map((p) => p.group.weaponId),
-    (id) => spotsOf(shotWith(of, id)).length > 0,
-  )
-  const own = useMemo(() => shotWith(of, weapon.id), [of, weapon.id])
-  return (
-    <AllShots
-      of={own}
-      open={shotWith(open, weapon.id)}
-      title={`${t('session.noDiscipline')}: ${t('position.title')}`}
-      records={records}
-      faces={records.faces}
-      byDistance
-      filters={weapon.select}
-    />
-  )
-}
-
 /** All disciplines, how much was shot, and the sizes and the hits of the groups without a discipline. */
 export function ResultsPage(): ReactElement {
   const t = useText()
@@ -293,7 +271,15 @@ export function ResultsPage(): ReactElement {
       {results ? (
         <Stack gap="xl">
           {parts}
-          {free && <FreeHits {...free} records={results.records} />}
+          {free && (
+            <FilteredHits
+              {...free}
+              records={results.records}
+              faces={results.records.faces}
+              byDistance
+              title={`${t('session.noDiscipline')}: ${t('position.title')}`}
+            />
+          )}
         </Stack>
       ) : (
         <CatalogueLoading />
@@ -522,25 +508,27 @@ function Stages({ progress, records }: { progress: Progress } & Pick<Results, 'r
   )
 }
 
-/** The weapons the shots of a result were fired with, each once; undefined among them for a group that does not say. */
-const weaponsOf = ({ groups }: PastResult): (string | undefined)[] => [...new Set(groups.map((g) => g.weaponId))]
+/** The results `of` a discipline shot with the weapon or the ammunition `id` alone: the score of a session with two is that of neither. */
+const shotAlone = (of: readonly PastResult[], key: OwnKey, id: string) =>
+  of.filter((r) => usedIn(r, key).every((x) => x === id))
 
-/** The results `of` a discipline shot with the weapon `id` alone: the score of a session with two weapons is that of neither. */
-const shotAlone = (of: readonly PastResult[], id: string) => of.filter((r) => weaponsOf(r).every((w) => w === id))
+/** The weapons or the ammunition the shots of a result were fired with, each once; undefined among them for a group that does not say. */
+const usedIn = ({ groups }: PastResult, key: OwnKey): (string | undefined)[] => [...new Set(groups.map((g) => g[key]))]
 
-/** Narrows the results `of` a discipline to one weapon, where they have several. */
-function useWeapon(of: readonly PastResult[]) {
+/** Narrows the results `of` a discipline to one weapon or one ammunition alone, where the `groups` have several. */
+function useOnly(of: readonly PastResult[], key: OwnKey, groups: PastResult['groups']) {
   const t = useText()
-  const { id, name, select } = useWeaponFilter(of.flatMap(weaponsOf), undefined, useWide())
-  const own = id === undefined ? of : shotAlone(of, id)
-  const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && weaponsOf(r).includes(id))
+  const used = groups.map((g) => g[key])
+  const { id, name, select } = useOwnFilter(key, used, undefined, useWide())
+  const own = id === undefined ? of : shotAlone(of, key, id)
+  const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && usedIn(r, key).includes(id))
   return {
     id,
     own,
     name,
     note: isLeftOut && (
       <Text size="sm" c="dimmed">
-        {t('weapon.alone')}
+        {t(key === 'weaponId' ? 'weapon.alone' : 'ammunition.alone')}
       </Text>
     ),
     select,
@@ -634,24 +622,49 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
 
 const none: readonly PastResult[] = []
 
+/** The results of a discipline, and where their hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
+function useNarrowed(results: Results | undefined | null, disciplineId: string) {
+  const every = results?.by.get(disciplineId) ?? none
+  const groups = every.flatMap((r) => r.groups)
+  const weapon = useOnly(every, 'weaponId', groups)
+  const ofWeapon = weapon.id === undefined ? groups : groups.filter((g) => g.weaponId === weapon.id)
+  const ammunition = useOnly(weapon.own, 'ammunitionId', ofWeapon)
+  const placed = useMemo(() => {
+    const all = results ? placedResults(every, results.records) : []
+    return shotWith(shotWith(all, 'weaponId', weapon.id), 'ammunitionId', ammunition.id)
+  }, [results, every, weapon.id, ammunition.id])
+  return {
+    every,
+    own: ammunition.own,
+    placed,
+    name: [weapon.name, ammunition.name],
+    selects: (
+      <>
+        {weapon.select}
+        {ammunition.select}
+      </>
+    ),
+    notes: (
+      <>
+        {weapon.note}
+        {ammunition.note}
+      </>
+    ),
+  }
+}
+
 /** One discipline: its last result and the mean, its chart, whether the last results differ from those before, and all sessions by name. */
 export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }): ReactElement {
   const t = useText()
   const results = useResults()
   const [all, setAll] = useState(false)
-  const every = results?.by.get(disciplineId) ?? none
-  const weapon = useWeapon(every)
+  const { every, own, placed, name: narrowedTo, selects, notes } = useNarrowed(results, disciplineId)
   const wide = useWide()
-  const { id: weaponId, own } = weapon
-  const placed = useMemo(
-    () => (results ? shotWith(placedResults(every, results.records), weaponId) : []),
-    [results, every, weaponId],
-  )
   if (!results) return <CatalogueLoading />
   const progress = progressOf(own)
   const some = all ? own : own.slice(0, firstShown)
   const name = nameOf(disciplineId, results)
-  const titleOnPaper = [name, weapon.name].filter(Boolean).join(', ')
+  const titleOnPaper = [name, ...narrowedTo].filter(Boolean).join(', ')
   const pages = <OnPaper {...results} all={own} progress={progress} name={titleOnPaper} />
   return (
     <>
@@ -659,7 +672,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
         title={unbrokenName(name)}
         actions={
           <>
-            {wide && weapon.select}
+            {wide && selects}
             {own.length > 0 && <PrintButton of={{ title: titleOnPaper, pages }} />}
           </>
         }
@@ -679,8 +692,8 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
           <div className="results-grid">
             <Stack gap="sm">
               <Tiles of={own} progress={progress} />
-              {!wide && weapon.select}
-              {weapon.note}
+              {!wide && selects}
+              {notes}
               {own.length > 0 && <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />}
             </Stack>
             <Stack gap="sm" className="results-sessions">

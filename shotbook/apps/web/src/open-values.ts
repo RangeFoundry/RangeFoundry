@@ -39,8 +39,8 @@ export interface OpenValues {
   leftOut: { group: Group; why: Reason }[]
 }
 
-/** The weapon says nothing of the score, and has its own place. */
-const keys = setupKeys.filter((key) => key !== 'weaponId')
+/** The weapon and the ammunition say nothing of the score, and have their own place. */
+const keys = setupKeys.filter((key) => key !== 'weaponId' && key !== 'ammunitionId')
 
 /** What may be confirmed: nothing of an earlier session, which says nothing of this one. */
 function ofThisSession({ suggested, from }: Suggested, without?: SetupKey): Suggested {

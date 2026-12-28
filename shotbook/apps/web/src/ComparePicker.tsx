@@ -1,7 +1,18 @@
 import { Box, Button, Checkbox, Group, Paper, SegmentedControl, Text, TextInput } from '@mantine/core'
-import { dayText, dayWords } from '@rangefoundry/locale-format'
+import { dayText, dayWords, formatNumber } from '@rangefoundry/locale-format'
 import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
-import { colon, type Display, forSizes, Sheet, shown, TargetThumb, useMoreRows, useText } from '@rangefoundry/range-ui'
+import {
+  colon,
+  type Display,
+  forSizes,
+  rounded,
+  Sheet,
+  shown,
+  TargetThumb,
+  unbroken,
+  useMoreRows,
+  useText,
+} from '@rangefoundry/range-ui'
 import {
   type CompareItem,
   type CompareKind,
@@ -10,14 +21,20 @@ import {
   groupStatsOf,
   type ItemText,
   letters,
+  loadDifference,
   sectionsOf,
 } from '@rangefoundry/session-compare'
 import { shotsFired, shownName } from '@rangefoundry/session-model'
 import { countedShots, type Faces, spread } from '@rangefoundry/session-stats'
-import { type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enAmmunition, type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 'react'
+import type { AmountUnit } from './amounts.ts'
+import { useBook } from './book.tsx'
+import { useAmmunitionUnits } from './load-text.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
+
+addEnglish(enAmmunition)
 
 export const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
 
@@ -43,7 +60,7 @@ const says = (name: string, text: string): boolean =>
     return after !== undefined && !/[\p{L}\p{N}][.,]?$/u.test(before) && !/^[\p{L}\p{N}]/u.test(after)
   })
 
-/** Gives what an item was shot with, each value once: cartridge, distance, weapon and target face, without those its name says; `differs` where `among` do not have it alike, and `same`. */
+/** Gives what an item was shot with, each value once: cartridge, distance, weapon, ammunition and target face, without those its name says; `differs` where `among` do not have it alike, and `same`. */
 export function useItemSetup(): (
   item: CompareItem,
   among?: readonly CompareItem[],
@@ -52,9 +69,17 @@ export function useItemSetup(): (
   const textOf = useSetupText()
   return (item, among = []) => {
     const { name } = itemText(item, t)
-    const values = (['cartridgeId', 'distance', 'weaponId', 'faceId'] as const).map((key) => {
+    const values = (['cartridgeId', 'distance', 'weaponId', 'ammunitionId', 'faceId'] as const).map((key) => {
       const of = ({ groups }: CompareItem) =>
-        [...new Set(groups.map((g) => textOf({ [key]: g[key] })))].filter(Boolean).join(', ')
+        [
+          ...new Set(
+            groups.map((g) =>
+              textOf({ [key]: g[key], ...(key === 'ammunitionId' && g.loadChange && { loadChange: g.loadChange }) }),
+            ),
+          ),
+        ]
+          .filter(Boolean)
+          .join(', ')
       const text = of(item)
       return { text: says(name, text) ? undefined : text, differs: new Set(among.map(of)).size > 1 }
     })
@@ -62,6 +87,34 @@ export function useItemSetup(): (
       joined(...values.filter((v) => v.differs === x).map((v) => v.text)),
     )
     return { differs: differs ?? '', same: same ?? '' }
+  }
+}
+
+/** `sizes` in one unit, which stands once at the end, with the same decimals: "42.0 / 42.3 gr". */
+function amountsText(sizes: readonly number[], units: readonly AmountUnit[], language: string): string {
+  const texts = (unit: AmountUnit) => sizes.map((si) => String(rounded(si / unit.factor, 4)))
+  const decimals = (unit: AmountUnit) => Math.max(...texts(unit).map((x) => x.split('.')[1]?.length ?? 0))
+  const [unit] = units.toSorted((a, b) => decimals(a) - decimals(b))
+  if (!unit) return ''
+  const all = sizes.map((si) => formatNumber(si / unit.factor, decimals(unit), language))
+  return `${all.join(' / ')} ${unit.name}`
+}
+
+/** Gives in what alone the ammunition of compared items differs, of what was entered: "Of what you entered, only the powder charge differs: 42.0 / 42.3 gr"; on paper without the values, which stay with the user. */
+export function useLoadDifferenceText(onPaper = false): (items: readonly CompareItem[]) => string {
+  const t = useText()
+  const { file } = useBook()
+  const { language } = useSettings().display
+  const units = useAmmunitionUnits()
+  return (items) => {
+    const found = loadDifference(items, file)
+    if (!found) return ''
+    const isCharge = found.key === 'charge'
+    const text = isCharge ? t('compare.onlyCharge') : t('compare.onlyOther', { what: t(`ammunition.${found.key}`) })
+    if (onPaper) return text
+    const values =
+      'sizes' in found ? unbroken(amountsText(found.sizes, units[found.key], language)) : found.texts.join(' / ')
+    return isCharge ? `${text}${colon(t)}${values}` : `${text} (${values})`
   }
 }
 

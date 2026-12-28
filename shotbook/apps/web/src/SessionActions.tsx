@@ -1,8 +1,9 @@
 /** What can be done with one session: save it to a file of its own, its shots to a table, compare it, duplicate it, delete it. */
-import { Button, Group } from '@mantine/core'
+import { Button, Checkbox, Group, Text } from '@mantine/core'
 import { sessionLabel, useText, useWide } from '@rangefoundry/range-ui'
-import { sessionFileName, withAdded } from '@rangefoundry/session-file'
+import { hidesLoads, sessionFileName, withAdded } from '@rangefoundry/session-file'
 import { newId, type Session } from '@rangefoundry/session-model'
+import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useRef, useState } from 'react'
 import { type Action, ActionMenu } from './ActionMenu.tsx'
@@ -11,7 +12,9 @@ import { focusTitle } from './focus-title.ts'
 import { copyPhotos, takePhotos } from './photos.ts'
 import { useSettings } from './settings.tsx'
 import { useShotsCsv } from './shots-csv.ts'
-import { Confirm, Icon } from './ui.tsx'
+import { Confirm, Icon, Question, wrapping } from './ui.tsx'
+
+addEnglish(enAmmunition)
 
 const icons = {
   save: <Icon d="M12 4v11M7 11l5 5l5-5M4 20h16" size={20} />,
@@ -32,16 +35,67 @@ const InWords = ({ of, isQuiet }: { of: Action; isQuiet: boolean }): ReactElemen
   </Button>
 )
 
+/** `save` saves `session` to a file of its own. Where that leaves out how its ammunition was loaded, `question` says so first, and lets the user tick it. */
+function useSave(session: Session, onClosed: () => void): { save: () => void; question: ReactElement } {
+  const t = useText()
+  const { file, saveSession } = useBook()
+  const [asking, setAsking] = useState(false)
+  const [withLoads, setWithLoads] = useState(false)
+  const close = () => {
+    setAsking(false)
+    setWithLoads(false)
+    onClosed()
+  }
+  const save = () => {
+    if (hidesLoads(session, file)) setAsking(true)
+    else void saveSession(session)
+  }
+  const question = (
+    <Question
+      opened={asking}
+      onClose={close}
+      title={t('session.saveFile')}
+      closeButtonProps={{ 'aria-label': t('close') }}
+      text={
+        <>
+          <Text>{t('ammunition.passOn')}</Text>
+          <Checkbox
+            label={t('ammunition.passOn.with')}
+            checked={withLoads}
+            onChange={(e) => setWithLoads(e.currentTarget.checked)}
+          />
+        </>
+      }
+    >
+      <Button variant="default" onClick={close}>
+        {t('cancel')}
+      </Button>
+      <Button
+        {...wrapping}
+        onClick={() => {
+          void saveSession(session, withLoads)
+          close()
+        }}
+      >
+        {t('session.saveFile')}
+      </Button>
+    </Question>
+  )
+  return { save, question }
+}
+
 /** Compare and Print as words where there is room, and a menu with the others; on a phone the menu has them all. `leave` goes to the list after a change: it shows the result and the Undo. */
 export function SessionActions(props: { session: Session; leave?: boolean; print?: Action | undefined }): ReactElement {
   const { session, leave = false, print } = props
   const t = useText()
-  const { update, saveSession } = useBook()
+  const { update } = useBook()
   const saveCsv = useShotsCsv()
   const { display } = useSettings()
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
+  // the button that asked is in the sheet of the menu, which is gone then
+  const { save, question } = useSave(session, () => more.current?.focus())
   const wide = useWide()
   const toList = async () => {
     if (leave) await navigate({ to: '/sessions' })
@@ -77,7 +131,7 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
   ]
   const actions: Action[] = [
     ...(wide ? [] : first),
-    { label: t('session.saveFile'), icon: icons.save, run: () => void saveSession(session) },
+    { label: t('session.saveFile'), icon: icons.save, run: save },
     {
       label: t('file.csv'),
       icon: icons.table,
@@ -94,6 +148,7 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
         {wide && first.map((a) => <InWords key={a.label} of={a} isQuiet={!leave} />)}
         <ActionMenu ref={more} label={t('session.actions', of)} title={of.session} actions={actions} />
       </Group>
+      {question}
       <Confirm
         opened={confirmDelete}
         title={t('session.delete.title')}

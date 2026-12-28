@@ -3,10 +3,10 @@
 import { dayWords } from '@rangefoundry/locale-format'
 import { type Cartridge, type Discipline, findById } from '@rangefoundry/range-catalog'
 import { finder, itemsOf } from '@rangefoundry/session-compare'
-import { type Session, type ShotbookFile, weaponOf } from '@rangefoundry/session-model'
+import { ammunitionOf, type Session, type ShotbookFile, weaponOf } from '@rangefoundry/session-model'
 import type { Language } from '@rangefoundry/shotbook-texts'
 
-/** Finds the sessions of `file` by name, date, place, cartridge, weapon, discipline and note; all for an empty query. */
+/** Finds the sessions of `file` by name, date, place, cartridge, weapon, ammunition, discipline and note; all for an empty query. */
 export function sessionFinder(
   file: ShotbookFile,
   language: Language,
@@ -15,7 +15,8 @@ export function sessionFinder(
 ): (query: string) => Session[] {
   const shotFor = ({ groups }: Session) =>
     [...new Set(groups.map((g) => g.disciplineId))].map((id = '') => findById(disciplines, id)?.name)
-  const shotWith = ({ groups }: Session) => groups.map((g) => weaponOf(file, g)?.name)
+  const shotWith = ({ groups }: Session) =>
+    groups.flatMap((g) => [weaponOf(file, g)?.name, ammunitionOf(file, g)?.name])
   const find = finder(
     itemsOf(file, 'sessions'),
     ({ session: s }) => ({

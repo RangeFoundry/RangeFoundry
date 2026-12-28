@@ -3,6 +3,7 @@ export const enCompare = {
   'compare.pick': 'Pick 2 to 4. The oldest is the baseline A.',
   'compare.pairs': 'Compare right away',
   'compare.pair.sameSetup': 'Same cartridge, target face and distance',
+  'compare.pair.otherAmmunition': 'Same weapon, other ammunition',
   'compare.pair.oneSession': 'Groups of the same session',
   'compare.pair.otherDistance': 'Same cartridge at another distance',
   'compare.remove': 'Remove {name}',

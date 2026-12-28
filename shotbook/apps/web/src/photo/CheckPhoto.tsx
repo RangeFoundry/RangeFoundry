@@ -2,7 +2,15 @@
 import { Alert, Button, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { counted, foundNothing, shotsOf, startOn, tornHoles } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
-import { type ChoiceSection, onKeys, type PhotoMark, PhotoView, useOncePressed, useText } from '@rangefoundry/range-ui'
+import {
+  type ChoiceSection,
+  isWindowOpen,
+  onKeys,
+  type PhotoMark,
+  PhotoView,
+  useOncePressed,
+  useText,
+} from '@rangefoundry/range-ui'
 import type { Shot, Group as ShotGroup } from '@rangefoundry/session-model'
 import { type Point, timesAt } from '@rangefoundry/shot-groups'
 import type { Message, Translate } from '@rangefoundry/shotbook-texts'
@@ -209,8 +217,8 @@ export function useKeptFocus(
 ): (e: { target: Element; currentTarget: Element }) => void {
   const last = useRef<{ e: Element; isAnswer: boolean }>(undefined)
   useEffect(() => {
-    // nor from the question for several photos, which opened by itself
-    if (document.activeElement?.closest('main') || batchNow()?.isAsked === false) return
+    // nor from a window, or from the question for several photos, which opens by itself
+    if (document.activeElement?.closest('main') || isWindowOpen() || batchNow()?.isAsked === false) return
     area.current?.querySelector<SVGElement>('svg[role="group"]')?.focus({ preventScroll: true })
   }, [area])
   useEffect(() => {
