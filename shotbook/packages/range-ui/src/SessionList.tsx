@@ -45,7 +45,7 @@ export interface SessionListProps {
   faces?: Faces | undefined
   /** A heading over the sessions of each month. */
   months?: boolean
-  /** The actions of a session, on its card but not in its link: up to five 44 px buttons, one on a phone. */
+  /** The actions of a session, on its card but not in its link: a word and a menu, on a phone the menu alone. */
   actions?: (session: Session) => ReactNode
 }
 
@@ -225,7 +225,7 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
       href={props.href(s)}
       py="sm"
       pl="sm"
-      // room for the actions, which lie on the card: one 44 px button on a phone, five from sm
+      // room for the actions, which lie on the card: a menu, and from sm a word beside it
       pr={props.actions ? { base: 56, sm: 236 } : 'sm'}
       display="block"
       mih={56}

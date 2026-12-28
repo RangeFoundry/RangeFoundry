@@ -147,7 +147,7 @@ test('a cartridge without dimensions or an unknown one says so', async ({ page }
 test('the cartridge picker links to the page of the chosen cartridge', async ({ page }) => {
   await start(page)
   await startAtSession(page)
-  await openDetails(page, 'next')
+  await openDetails(page, 'shared')
   await page.getByRole('button', { name: /^Cartridge/ }).click()
   await page.getByRole('searchbox', { name: 'Search cartridge' }).fill('308 win')
   await page.getByRole('searchbox', { name: 'Search cartridge' }).press('Enter')

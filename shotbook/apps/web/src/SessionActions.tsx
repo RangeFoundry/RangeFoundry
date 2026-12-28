@@ -1,6 +1,6 @@
 /** What can be done with one session: save it to a file of its own, its shots to a table, compare it, duplicate it, delete it. */
-import { ActionIcon, Group } from '@mantine/core'
-import { NameTip, sessionLabel, useText, useWide } from '@rangefoundry/range-ui'
+import { Button, Group } from '@mantine/core'
+import { sessionLabel, useText, useWide } from '@rangefoundry/range-ui'
 import { sessionFileName, withAdded } from '@rangefoundry/session-file'
 import { newId, type Session } from '@rangefoundry/session-model'
 import { useNavigate } from '@tanstack/react-router'
@@ -21,18 +21,18 @@ const icons = {
   delete: <Icon d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" size={20} />,
 }
 
-/** The look of the buttons beside the title of a session, which stays the first thing seen. */
-const quiet = { variant: 'subtle', color: 'gray', c: 'dimmed' } as const
-
-const iconOf = (a: Action) => (
-  <NameTip key={a.label} label={a.label}>
-    <ActionIcon {...quiet} aria-label={a.label} onClick={a.run} disabled={a.disabled ?? false}>
-      {a.icon}
-    </ActionIcon>
-  </NameTip>
+/** On a card its name stays the first thing seen. */
+const InWords = ({ of, isQuiet }: { of: Action; isQuiet: boolean }): ReactElement => (
+  <Button
+    {...(isQuiet ? { variant: 'subtle', color: 'gray', c: 'dimmed' } : { variant: 'default' })}
+    disabled={of.disabled ?? false}
+    onClick={of.run}
+  >
+    {of.label}
+  </Button>
 )
 
-/** Buttons where there is room; on a phone one button that opens them in a sheet. `leave` goes to the list after a change: it shows the result and the Undo. */
+/** Compare and Print as words where there is room, and a menu with the others; on a phone the menu has them all. `leave` goes to the list after a change: it shows the result and the Undo. */
 export function SessionActions(props: { session: Session; leave?: boolean; print?: Action | undefined }): ReactElement {
   const { session, leave = false, print } = props
   const t = useText()
@@ -42,11 +42,7 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
   const navigate = useNavigate()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
-  // only the ones shown: each card of a long list has them
-  const phone = !useWide()
-  // once there the menu stays, hidden on a wide screen: a turned phone leaves its sheet open
-  const [menu, setMenu] = useState(phone)
-  if (phone && !menu) setMenu(true)
+  const wide = useWide()
   const toList = async () => {
     if (leave) await navigate({ to: '/sessions' })
   }
@@ -70,14 +66,7 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
     // the button that had the focus goes with the session
     void toList().then(focusTitle)
   }
-  const actions: Action[] = [
-    { label: t('session.saveFile'), icon: icons.save, run: () => void saveSession(session) },
-    {
-      label: t('file.csv'),
-      icon: icons.table,
-      run: () => saveCsv?.([session], sessionFileName(session, '.csv')),
-      disabled: !saveCsv,
-    },
+  const first: Action[] = [
     {
       label: t('compare.this'),
       icon: icons.compare,
@@ -85,20 +74,26 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
       disabled: session.groups.length === 0,
     },
     ...(print ? [print] : []),
+  ]
+  const actions: Action[] = [
+    ...(wide ? [] : first),
+    { label: t('session.saveFile'), icon: icons.save, run: () => void saveSession(session) },
+    {
+      label: t('file.csv'),
+      icon: icons.table,
+      run: () => saveCsv?.([session], sessionFileName(session, '.csv')),
+      disabled: !saveCsv,
+    },
     { label: t('session.duplicate'), icon: icons.duplicate, run: duplicate },
     { label: t('delete'), icon: icons.delete, run: () => setConfirmDelete(true) },
   ]
   const of = { session: sessionLabel(session, display.language) }
   return (
     <>
-      {!phone && (
-        <Group gap={0} wrap="nowrap" role="group" aria-label={t('session.actions', of)}>
-          {actions.map(iconOf)}
-        </Group>
-      )}
-      {menu && (
-        <ActionMenu ref={more} label={t('session.actions', of)} title={of.session} actions={actions} hiddenFrom="sm" />
-      )}
+      <Group gap="xs" wrap="nowrap" role="group" aria-label={t('session.actions', of)}>
+        {wide && first.map((a) => <InWords key={a.label} of={a} isQuiet={!leave} />)}
+        <ActionMenu ref={more} label={t('session.actions', of)} title={of.session} actions={actions} />
+      </Group>
       <Confirm
         opened={confirmDelete}
         title={t('session.delete.title')}
@@ -108,7 +103,7 @@ export function SessionActions(props: { session: Session; leave?: boolean; print
         onConfirm={remove}
         onClose={() => {
           setConfirmDelete(false)
-          // on a phone the question was asked from the sheet, which is gone; elsewhere this button is hidden and takes no focus
+          // the question was asked from the sheet, which is gone
           more.current?.focus()
         }}
       />

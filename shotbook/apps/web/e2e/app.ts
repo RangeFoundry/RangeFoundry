@@ -233,9 +233,9 @@ export async function closeSetup(page: Page): Promise<void> {
 }
 
 /** The name of each row, and of its sheet. */
-const detailsRows = { place: 'Place and weather', next: 'Offered for the next target', note: 'Session note' }
+const detailsRows = { place: 'Place and weather', shared: 'For all groups', note: 'Session note' }
 
-/** Opens the sheet with date, place and weather of the session on the screen, with what its next target is offered, or with its note. */
+/** Opens the sheet with date, place and weather of the session on the screen, with what holds for all its groups, or with its note. */
 export async function openDetails(page: Page, part: keyof typeof detailsRows = 'place'): Promise<void> {
   const name = detailsRows[part]
   await page.getByRole('button', { name: new RegExp(`^${name} `) }).click()
@@ -309,14 +309,14 @@ export async function goTo(page: Page, place: 'Sessions' | 'Compare' | 'Library'
   await expect(page.getByRole('heading', { name: place, level: 1 })).toBeVisible()
 }
 
-/** Presses `action` of the session `label`: a button on the card or screen, in a sheet on a phone. */
+/** Presses `action` of the session `label`: Compare is a button where there is room, the others are in the menu. */
 export async function sessionAction(
   page: Page,
   label: string,
   action: 'Save as file' | 'Save shots as CSV' | 'Compare' | 'Duplicate' | 'Delete',
 ): Promise<void> {
   const name = `Actions: ${label}`
-  if ((page.viewportSize()?.width ?? 0) >= 768)
+  if (action === 'Compare' && (page.viewportSize()?.width ?? 0) >= 768)
     return page.getByRole('group', { name }).first().getByRole('button', { name: action }).click()
   await page.getByRole('button', { name }).first().click()
   const sheet = page.getByRole('dialog', { name: label })

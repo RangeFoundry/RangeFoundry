@@ -193,7 +193,7 @@ test('says that the catalogue did not load, and loads it on a second try', async
   await goTo(page, 'Sessions')
   await startAtSession(page)
   await expect(notice).toContainText('Your sessions are still on this device.')
-  await openDetails(page, 'next')
+  await openDetails(page, 'shared')
   await expect(page.getByRole('button', { name: /^Cartridge.*Not loaded/ })).toBeDisabled()
 
   await page.goto('./#/library/cartridges/308-win')

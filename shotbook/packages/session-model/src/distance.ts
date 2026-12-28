@@ -2,14 +2,31 @@
 import type { Group, Session } from './model.ts'
 import { type Setup, withGroupSetup, withSetup } from './setup.ts'
 
-/** How far away `session` is shot, m: what it says, else what most of its groups have. */
-export function distanceOf({ distance, groups }: Session): Setup['distance'] {
-  if (distance !== undefined) return distance
+/** The value of `key` that most of `groups` have. */
+function mostUsed<K extends keyof Setup>(groups: readonly Group[], key: K): NonNullable<Setup[K]> | undefined {
   const by = Map.groupBy(
-    groups.flatMap((g) => g.distance ?? []),
-    (m) => m,
+    groups.flatMap((g: Setup) => g[key] ?? []),
+    (value) => value,
   )
   return [...by.values()].toSorted((a, b) => b.length - a.length)[0]?.[0]
+}
+
+/** How far away `session` is shot, m: what it says, else what most of its groups have. */
+export const distanceOf = ({ distance, groups }: Session): Setup['distance'] => distance ?? mostUsed(groups, 'distance')
+
+/** The cartridge or the weapon of `session`: what most of its groups have, else what it offers the first one. What it says itself is that of the last group. */
+export const sharedOf = (session: Session, key: 'cartridgeId' | 'weaponId'): string | undefined =>
+  mostUsed(session.groups, key) ?? session[key]
+
+/** `session` with this cartridge or weapon, and all its groups but those that have one of their own. */
+export function withShared(session: Session, key: 'cartridgeId' | 'weaponId', value: string | undefined): Session {
+  const was = sharedOf(session, key)
+  return {
+    ...withSetup(session, { [key]: value }),
+    groups: session.groups.map((g) =>
+      g[key] === undefined || g[key] === was ? withGroupSetup(g, { [key]: value }) : g,
+    ),
+  }
 }
 
 /** `session` at the `distance`, with all its groups but those that have one of their own or were shot at `several`. */

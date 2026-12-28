@@ -1,13 +1,15 @@
-/** The points per shot of sessions, one mark for each. */
+/** The points of sessions, one mark for each: of the whole programme where all share one, else per shot. */
 import { Box, Group, Text } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
-import { type Display, outOf, soFar, stateText, useText } from '@rangefoundry/range-ui'
+import { type Display, outOf, scoreText, soFar, stateText, useText, useWide } from '@rangefoundry/range-ui'
 import type { PastResult, Progress } from '@rangefoundry/session-stats'
 import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react'
 import { AnchorLink } from './ui.tsx'
 
 const height = 200
-const area = { left: 40, top: 10, bottom: height - 24 }
+const area = { left: 40, top: 22, bottom: height - 24 }
+/** Up to so many points have their value beside them: more would run into each other. */
+const mostNamed = 8
 
 type Mark = 'complete' | 'incomplete' | 'tooMany'
 
@@ -28,16 +30,22 @@ function MarkShape({ mark = 'complete', x, y, r }: { mark: Mark | undefined; x: 
   )
 }
 
-/** The values the scale names, lowest first: at least 1 point from end to end, so that chance looks small, and none above `most`. */
-function scaleOf(values: readonly number[], most = Number.POSITIVE_INFINITY): number[] {
+/** The values the scale names, lowest first: at least 1 point per shot from end to end, `least`, so that chance looks small, and none above `most`. */
+function scaleOf(values: readonly number[], most: number, least: number): number[] {
   const [low, high] = [Math.min(...values), Math.max(...values)]
-  const span = Math.max(high - low, 1)
-  const step = [0.25, 0.5, 1].find((s) => span / s <= 5) ?? 2
+  const span = Math.max(high - low, least)
+  const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => span / s <= 5) ?? 200
   const middle = (low + high) / 2
   const top = Math.min(Math.ceil((middle + span / 2) / step), Math.ceil(most / step))
   const bottom = Math.max(Math.min(Math.floor((middle - span / 2) / step), Math.floor(top - span / step)), 0)
   return Array.from({ length: top - bottom + 1 }, (_, i) => (bottom + i) * step)
 }
+
+/** Gives a value per shot as the chart has it: the points of a whole session, or as it is. */
+export const chartText =
+  ({ whole, inTenths }: Progress, d: Display) =>
+  (perShot: number): string =>
+    whole ? scoreText(perShot * whole.shots, d, inTenths) : formatNumber(perShot, 2, d.language)
 
 /** A sample of what the chart draws, and its words. */
 function Key({ sample, children }: { sample: ReactNode; children: ReactNode }): ReactElement {
@@ -78,9 +86,11 @@ function Legend(props: {
   const { compared, mean } = props.progress
   const t = useText()
   const marks = (['complete', 'incomplete', 'tooMany'] as const).filter((m) => points.some((p) => p.result.state === m))
+  // one kind of mark alone needs no word
+  const isPlain = marks.length === 1 && marks[0] === 'complete'
   return (
     <Group gap="md">
-      {marks.map((mark) => (
+      {(isPlain ? [] : marks).map((mark) => (
         <Key key={mark} sample={<MarkShape mark={mark} x={10} y={6} r={4} />}>
           {t(`results.${mark}`)}
         </Key>
@@ -201,64 +211,125 @@ function Axes(props: {
   )
 }
 
-/** The chart, with the means that the statement over it names as lines; a tap or the arrows pick a point. */
-export function ProgressChart(props: ProgressChartProps): ReactElement {
-  const { points, progress, display, onPaper = false } = props
-  const [at, pick] = usePicked(points)
-  const picked = onPaper ? undefined : points[at]
-  const width = onPaper ? 720 : 360
-  const right = width - 8
-  const t = useText()
-  const { language } = display
-  const { compared, mean } = progress
+/** Its words stay as large as the others. */
+const widths = { paper: 720, wide: 560, phone: 360 }
+
+/** The lines of the scale for `points`, each worth `unit` of its points per shot, up to the most one of them can have. */
+function scaleFor(points: readonly Point[], unit: number): readonly number[] {
   const most = Math.max(
     ...points.map(({ result: r }) => (r.max ?? Number.POSITIVE_INFINITY) / (r.best ?? r.programme ?? 1)),
   )
-  const scale = scaleOf(
-    points.map((p) => p.perShot),
-    most,
+  return scaleOf(
+    points.map((p) => p.perShot * unit),
+    most * unit,
+    unit,
   )
-  const [low = 0, high = 1] = [scale[0], scale.at(-1)]
-  const step = (right - area.left) / points.length
-  const x = (i: number) => area.left + step * (i + 0.5)
-  const y = (value: number) => area.bottom - ((value - low) / (high - low)) * (area.bottom - area.top)
-  const r = Math.min(4, Math.max(step / 2, 1.5))
-  const shown = (value: number) => formatNumber(value, 2, language)
-  /** A mean, over the `n` points before the last `after`. */
+}
+
+/** The means as lines: of the last sessions and of those before, or of all `count`. */
+function Means(props: {
+  progress: Progress
+  count: number
+  step: number
+  x: (i: number) => number
+  y: (value: number) => number
+}): ReactElement {
+  const { progress, count, step, x, y } = props
+  const { compared, mean } = progress
+  /** Over the `n` points before the last `after`. */
   const level = (value: number, n: number, after: number, dash?: string) => {
-    const from = Math.max(points.length - after - n, 0)
+    const from = Math.max(count - after - n, 0)
     return (
       <path
-        d={`M${x(from) - step / 2} ${y(value)}H${x(points.length - after - 1) + step / 2}`}
+        d={`M${x(from) - step / 2} ${y(value)}H${x(count - after - 1) + step / 2}`}
         {...line}
         strokeDasharray={dash}
       />
     )
   }
+  return (
+    <>
+      {compared && count > compared.n && level(compared.before, compared.n, compared.n, dashes)}
+      {compared && level(compared.last, compared.n, 0)}
+      {mean !== undefined && level(mean, count, 0)}
+    </>
+  )
+}
+
+/** The value of each complete session at its point, while there is room for them; an incomplete one did not score what its place says. */
+function Values(props: {
+  points: readonly Point[]
+  mean: number | undefined
+  x: (i: number) => number
+  y: (value: number) => number
+  shown: (value: number) => string
+}): ReactElement | null {
+  const { points, mean = 0, x, y, shown } = props
+  if (points.length > mostNamed) return null
+  return (
+    <g fontSize="11" fontWeight="700" fill="currentColor" textAnchor="middle">
+      {points.map(({ result, perShot }, i) => {
+        // away from the line of the mean, but clear of the days
+        const isBelow = perShot < mean && y(perShot) < area.bottom - 24
+        return (
+          result.state === 'complete' && (
+            <text key={result.session.id} x={x(i)} y={y(perShot) + (isBelow ? 21 : -12)}>
+              {shown(perShot)}
+            </text>
+          )
+        )
+      })}
+    </g>
+  )
+}
+
+/** The chart, with the means that the statement over it names as lines; a tap or the arrows pick a point. */
+export function ProgressChart(props: ProgressChartProps): ReactElement {
+  const { points, progress, display, onPaper = false } = props
+  const [at, pick] = usePicked(points)
+  const picked = onPaper ? undefined : points[at]
+  const screen = useWide() ? widths.wide : widths.phone
+  const width = onPaper ? widths.paper : screen
+  const right = width - 8
+  const t = useText()
+  const { language } = display
+  const { mean, whole } = progress
+  // from points per shot to those of the chart
+  const unit = whole?.shots ?? 1
+  const scale = scaleFor(points, unit)
+  const [low = 0, high = 1] = [scale[0], scale.at(-1)]
+  const step = (right - area.left) / points.length
+  const x = (i: number) => area.left + step * (i + 0.5)
+  const y = (value: number) => area.bottom - ((value * unit - low) / (high - low)) * (area.bottom - area.top)
+  const r = Math.min(4, Math.max(step / 2, 1.5))
+  const shown = chartText(progress, display)
   const chart = (
     <svg
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       role="img"
-      aria-label={t('results.chart', { n: points.length })}
+      aria-label={t(whole ? 'results.chartRings' : 'results.chart', { n: points.length })}
       style={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}
     >
-      <Axes {...{ points, scale, right, y, shown, language }} />
-      {compared && points.length > compared.n && level(compared.before, compared.n, compared.n, dashes)}
-      {compared && level(compared.last, compared.n, 0)}
-      {mean !== undefined && level(mean, points.length, 0)}
+      <Axes
+        {...{ points, scale, right, language }}
+        y={(value) => y(value / unit)}
+        shown={(value) => formatNumber(value, whole ? 0 : 2, language)}
+      />
+      <Means {...{ progress, step, x, y }} count={points.length} />
       {picked && (
         <circle cx={x(at)} cy={y(picked.perShot)} r={r + 4} fill="none" stroke="currentColor" strokeWidth={2} />
       )}
       {points.map(({ result, perShot }, i) => (
         <MarkShape key={result.session.id} mark={result.state} x={x(i)} y={y(perShot)} r={r} />
       ))}
+      {whole && <Values {...{ points, mean, x, y, shown }} />}
     </svg>
   )
   return (
-    <Box maw={onPaper ? undefined : 480}>
+    <Box>
       <Text size="sm" c="dimmed">
-        {t('stat.pointsPerShot')}
+        {t(whole ? 'stat.score' : 'stat.pointsPerShot')}
       </Text>
       {picked ? (
         <Picker {...{ points, at, display }} onPick={pick} from={area.left / width} to={right / width}>

@@ -44,6 +44,7 @@ export function PrintButton({ of }: { of: Printed }): ReactElement {
     <>
       {action && (
         <Button
+          className="print-now"
           variant="default"
           px="sm"
           leftSection={action.icon}

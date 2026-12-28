@@ -1,6 +1,15 @@
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { distanceOf, newGroup, type Session, withDistance, withGroupSetup, withNextSetup } from '../src/index.ts'
+import {
+  distanceOf,
+  newGroup,
+  type Session,
+  sharedOf,
+  withDistance,
+  withGroupSetup,
+  withNextSetup,
+  withShared,
+} from '../src/index.ts'
 
 const m = (x: number) => si<'length'>(x)
 /** A session at `own` with a group at each of `distances`. */
@@ -56,4 +65,20 @@ describe('another distance of the last group', () => {
   ])('%s', (_, before, expected) => {
     expect(distanceAfter(before, 10)).toBe(expected)
   })
+})
+
+/** A session with the cartridge `own` and a group with each of `ids`. */
+const loaded = (own: string | undefined, ...ids: (string | undefined)[]): Session => ({
+  ...at(undefined),
+  ...(own && { cartridgeId: own }),
+  groups: ids.map((id, i) => ({ ...newGroup(`g${i}`, ''), ...(id && { cartridgeId: id }) })),
+})
+const idsAfter = (s: Session) => withShared(s, 'cartridgeId', 'new').groups.map((g) => g.cartridgeId)
+
+it('another cartridge of the session goes to the groups that have none of their own', () => {
+  // the session itself has that of its last group
+  const mixed = loaded('b', 'a', 'a', undefined, 'b')
+  expect(sharedOf(mixed, 'cartridgeId')).toBe('a')
+  expect(idsAfter(mixed)).toEqual(['new', 'new', 'new', 'b'])
+  expect(idsAfter(loaded('a', undefined))).toEqual(['new'])
 })

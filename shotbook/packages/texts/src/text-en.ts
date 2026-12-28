@@ -210,7 +210,6 @@ export const en = {
   'date.nextYear': 'Next year',
   'session.groups': 'Groups',
   'session.all': 'All',
-  'session.next': 'Offered for the next target',
   'session.disciplineChanged': 'Discipline changed for all targets of the session.',
   'session.disciplineChangedAt': {
     one: 'Discipline changed for {n} target.',
@@ -493,6 +492,7 @@ export const en = {
     'Are there sighters among them? Tick them under “{flyer}” in the list of shots: they no longer count.',
   'score.best': 'The best {n} shots count.',
   'score.bestLater': 'This is the sum of all shots. With {all} shots, the best {n} count.',
+  'score.countsAlso': 'Also counts as: {name}',
   'score.alsoOwn': 'This part also counts as its own discipline.',
   // behind why there is no angle or score
   'stat.orConfirm': 'You can also confirm the suggestion.',

@@ -56,6 +56,8 @@ export interface Progress {
   mean?: number
   /** The highest of the complete results, of equal ones the first shot. */
   best?: PastResult
+  /** The shots of the programme that count and the most they score, where all results with points per shot share both: these are then points of a whole session as well. */
+  whole?: { shots: number; max: number }
   /** The mean points per shot of each stage in the last `n` results that count, or in all while they are too few to compare; none with a single stage. */
   stages: { names: string[]; faceId: string; perShot: number }[]
 }
@@ -101,6 +103,14 @@ function comparedOf(values: readonly number[]): Progress['compared'] {
   return { n, last, before, change: isShown ? change : 'none' }
 }
 
+/** What the results that count have in common of their programme. */
+function wholeOf(counted: readonly PastResult[]): Progress['whole'] {
+  const [programme, ...others] = counted.map(({ best, programme: all, max }) => ({ shots: best ?? all, max }))
+  const { shots, max } = programme ?? {}
+  if (shots === undefined || max === undefined) return undefined
+  return others.every((o) => o.shots === shots && o.max === max) ? { shots, max } : undefined
+}
+
 const keyOf = ({ faceId, names }: StageResult) => [faceId, ...names].join('\n')
 
 /** The means of the stages in `results`, as the newest complete one has them: an incomplete one may have two of them as one. */
@@ -121,6 +131,7 @@ export function progressOf(results: readonly PastResult[]): Progress {
   const values = perShot.filter((x) => x !== undefined)
   const compared = comparedOf(values)
   const counted = results.filter((_, i) => perShot[i] !== undefined)
+  const whole = wholeOf(counted)
   const best = results
     .filter((r) => r.state === 'complete' && r.max !== undefined)
     .toReversed()
@@ -131,6 +142,7 @@ export function progressOf(results: readonly PastResult[]): Progress {
     counted: values.length,
     ...(compared ? { compared } : values.length > 0 && { mean: mean(values) }),
     ...(best && { best }),
+    ...(whole && { whole }),
     stages: stageMeans(compared ? counted.slice(0, compared.n) : counted, inTenths),
   }
 }

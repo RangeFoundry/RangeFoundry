@@ -2,7 +2,7 @@ import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { isFinal, nextDistance, sessionResults } from '../src/index.ts'
+import { isFinal, nextDistance, sectionsOf, sessionResults } from '../src/index.ts'
 
 const mm = (x: number) => si<'length'>(x / 1000)
 const [faces, disciplines, cartridges] = await Promise.all([loadTargetFaces(), loadDisciplines(), loadCartridges()])
@@ -459,4 +459,19 @@ describe('the maximum', () => {
   it('is missing without a result: a session without a score has none', () => {
     expect(resultsOf(on(precision, []))).toEqual({ results: [], scored: 0, groups: 1, waiting: 0 })
   })
+})
+
+it('puts each group once under its stage, and one without a score with the others on its face', () => {
+  const [slow, quick, empty, other] = [
+    on(precision, five.at, dsb),
+    on(rapid, fast.at, dsb),
+    on(precision, [], dsb),
+    on(air, []),
+  ]
+  const groups = [quick, empty, slow, other]
+  expect(sectionsOf(groups, resultsOf(...groups)).map((s) => [s.stage?.faceId, s.faceId, s.groups])).toEqual([
+    [precision, precision, [empty, slow]],
+    [rapid, rapid, [quick]],
+    [undefined, air, [other]],
+  ])
 })

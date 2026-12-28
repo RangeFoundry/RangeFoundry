@@ -291,7 +291,12 @@ test('a session is named at its title: saved as typed, Escape brings the earlier
   await expect(title).toHaveText('Club final')
   await expect(rename).toBeFocused()
   await expect(page).toHaveTitle('Club final, Shotbook by RangeFoundry')
-  await expect(page.getByRole('main').getByText('14 November 2026', { exact: true }).first()).toBeVisible()
+  await expect(
+    page
+      .getByRole('main')
+      .getByText(/^14 November 2026/)
+      .first(),
+  ).toBeVisible()
 
   await title.click()
   await field.fill('Wrong')
@@ -302,7 +307,7 @@ test('a session is named at its title: saved as typed, Escape brings the earlier
   // a tap that leaves the field must find its button where it was pressed
   const add = page.getByRole('button', { name: 'Add group' })
   const before = await add.boundingBox()
-  await page.getByRole('heading', { name: 'Groups' }).click()
+  await page.getByText('50m Rifle Target').first().click()
   await expect(title).toHaveText('County final')
   expect((await add.boundingBox())?.y).toBe(before?.y)
   await rename.click()

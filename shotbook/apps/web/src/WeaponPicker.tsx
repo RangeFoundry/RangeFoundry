@@ -1,4 +1,4 @@
-/** The weapon of a group, or the one a session offers its next target: one of the user's own, or none. */
+/** The weapon of a group, or of all groups of a session: one of the user's own, or none. */
 import { findById } from '@rangefoundry/range-catalog'
 import { CatalogPicker, useText, type ValueButtonProps } from '@rangefoundry/range-ui'
 import {
@@ -7,10 +7,11 @@ import {
   ownWeapons,
   recent,
   type Session,
+  sharedOf,
   weaponOf,
   withAsked,
-  withSetup,
   withSetupAt,
+  withShared,
 } from '@rangefoundry/session-model'
 import { type ReactElement, useState } from 'react'
 import { useBook } from './book.tsx'
@@ -34,7 +35,7 @@ export function WeaponPicker(
   const { file } = useBook()
   const cartridges = useCartridges()
   const [adding, setAdding] = useState(false)
-  const { weaponId: value } = group ?? session
+  const value = group ? group.weaponId : sharedOf(session, 'weaponId')
   const offered = new Set(ownWeapons(file))
   const records = (file.weapons ?? [])
     // a deleted one stays where it is set
@@ -44,7 +45,7 @@ export function WeaponPicker(
   const pick = (weaponId: string | undefined, made?: OwnWeapon) =>
     change(
       (s) => {
-        if (!group) return withSetup(s, { weaponId })
+        if (!group) return withShared(s, 'weaponId', weaponId)
         const next = withSetupAt(s, group.id, { weaponId })
         if ((made ?? weaponOf(file, { weaponId }))?.cartridgeId === undefined) return next
         // one left open is offered again, now that the weapon says it

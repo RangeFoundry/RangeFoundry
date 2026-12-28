@@ -205,3 +205,15 @@ it('pools the groups without a discipline by cartridge and distance', () => {
     { cartridgeId: '38-special', distance: 100, sessions: 1, pooled: { shotCount: 10 } },
   ])
 })
+
+it('has one most for the whole session only where all results that count share it', () => {
+  expect(progressOf(sums([360, 370])).whole).toEqual({ shots: 40, max: 400 })
+  // the best 10 of 13 shots
+  expect(progressOf(sums([90], { shots: 13, programme: 13, best: 10, max: 100 })).whole).toEqual({
+    shots: 10,
+    max: 100,
+  })
+  expect(progressOf([...sums([360]), ...sums([560], { shots: 60, programme: 60, max: 600 })]).whole).toBeUndefined()
+  // in tenths the most is another
+  expect(progressOf([...sums([360]), ...sums([380], { max: 436 })]).whole).toBeUndefined()
+})

@@ -506,13 +506,13 @@ async function suggestions(walk: Walk): Promise<void> {
   await page.getByRole('button', { name: t('session.actions', { session: '' }).trim() }).click()
   await press(walk, t('session.show'))
   await check('session-suggestions')
-  const row = (name: 'session.placeAndWeather' | 'session.next') =>
+  const row = (name: 'session.placeAndWeather' | 'session.shared') =>
     page.getByRole('main').getByRole('button', { name: `${t(name)} ` })
   await row('session.placeAndWeather').click()
   await check('session-place')
   await closeDialog(walk)
-  await row('session.next').click()
-  await check('session-next')
+  await row('session.shared').click()
+  await check('session-shared')
   await closeDialog(walk)
   // the last group has only a face: a second suggestion for "Use all"
   await page
@@ -743,8 +743,6 @@ async function open(page: Page, language: keyof typeof languages, setupOnly = fa
 async function oneSessionFile({ page, t, check }: Walk, path: string): Promise<void> {
   const item = async (key: 'session.saveFile' | 'session.duplicate' | 'delete') => {
     const name = t('session.actions', { session: '' }).trim()
-    const onCard = page.getByRole('group', { name }).first()
-    if (await onCard.isVisible()) return onCard.getByRole('button', { name: t(key), exact: true }).click()
     // not the menu of the list itself
     await page.getByRole('listitem').getByRole('button', { name }).first().click()
     const sheet = page.getByRole('dialog')

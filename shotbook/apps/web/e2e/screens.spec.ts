@@ -285,7 +285,7 @@ test('only the page itself is the current one, not the links to the pages above 
 test('the search of a picker stays in view over a long list', async ({ page }) => {
   await start(page)
   await startAtSession(page)
-  await openDetails(page, 'next')
+  await openDetails(page, 'shared')
   await page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: 'Cartridge' }).click()
   const sheet = page.getByRole('dialog', { name: 'Cartridge' })
   await sheet.getByRole('listitem').nth(40).scrollIntoViewIfNeeded()

@@ -29,11 +29,13 @@ import {
   type SetupChange,
   type SetupKey,
   type Group as ShotGroup,
+  sharedOf,
   withAsked,
   withDiscipline,
   withDistance,
   withSetup,
   withSetupAt,
+  withShared,
 } from '@rangefoundry/session-model'
 import { isOffFace } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
@@ -526,7 +528,7 @@ export const useOffered = () => useState<{ disciplineId: string; offer: Offer }>
 
 export interface SetupBarProps extends Suggested {
   session: Session
-  /** The group on the screen, whose setup is shown; else that of the session for its next group, without the discipline. */
+  /** The group on the screen, whose setup is shown; else the cartridge and the weapon of the session, for all its groups. */
   group?: ShotGroup
   change: Change<Session>
   /** One value under the other, as in a sheet or a narrow column; else two beside each other. */
@@ -543,11 +545,15 @@ export interface SetupBarProps extends Suggested {
   offered?: ReturnType<typeof useOffered>
 }
 
-/** `values` set on `group`, or without one on `session`, whose distance is that of its targets too. */
+/** `values` set on `group`, or without one on `session` and those of its targets that have none of their own. */
 const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChange): Session => {
   if (group) return withSetupAt(session, group.id, values)
   const { distance, ...rest } = values
-  return withSetup(distance === undefined ? session : withDistance(session, distance), rest)
+  const at = distance === undefined ? session : withDistance(session, distance)
+  return (['cartridgeId', 'weaponId'] as const).reduce(
+    (s, key) => (key in values ? withShared(s, key, values[key]) : s),
+    withSetup(at, rest),
+  )
 }
 
 /** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */
@@ -634,11 +640,14 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFac
   )
 }
 
+const sharedIn = (session: Session): Setup =>
+  withSetup(session, { cartridgeId: sharedOf(session, 'cartridgeId'), weaponId: sharedOf(session, 'weaponId') })
+
 export function SetupBar(props: SetupBarProps): ReactElement {
   const { session, group, suggested, change, asksFace = true, column = false } = props
   const t = useText()
   const bar = useRef<HTMLDivElement>(null)
-  const now: Setup = group ?? session
+  const now: Setup = group ?? sharedIn(session)
   const place = { session, group }
   const { offer, endOffer, pick } = useDisciplinePick(props)
   const set = (values: SetupChange) => change((s) => setAt(s, group, values))

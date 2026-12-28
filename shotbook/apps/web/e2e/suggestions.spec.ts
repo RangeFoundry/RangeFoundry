@@ -246,16 +246,14 @@ test('Use all confirms them together; two groups keep different cartridges, save
   await link(page, 'All').click()
   const groups = page.getByRole('region', { name: 'Groups' })
   if ((page.viewportSize()?.width ?? 0) >= 768)
-    await expect(groups.getByRole('rowheader')).toHaveText([/^Group 1.*223 Rem\.$/, /^Group 2.*308 Win\.$/])
+    await expect(groups.getByRole('rowheader')).toHaveText([/^Group 1$/, /^Group 2.*308 Win\.$/])
   else
     await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'shots' })).toHaveText([
-      /223 Rem\./,
+      /^Group 1 0\sshots\s*$/,
       /308 Win\./,
     ])
-  // said once for both
-  await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText('Distance 25 m')
-  // the next target is offered what was said last
-  await expect(page.getByRole('button', { name: /^Offered for the next target / })).toContainText('308 Win.')
+  // what the second does not have stands above them
+  await expect(page.getByRole('button', { name: /^For all groups/ })).toContainText('223 Rem. · 25 m')
   await goTo(page, 'Sessions')
   await expect(link(page, /14 November 2026/)).toContainText('223 Rem., 308 Win. · 25 m')
   const text = await saveFile(page)
@@ -274,7 +272,7 @@ test('a new session gets the last one as suggestions, saves none of them, and it
   await openOldFile(page, fixture)
   await startAtSession(page)
   await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText(/100 m.*not set yet/)
-  await openDetails(page, 'next')
+  await openDetails(page, 'shared')
   await expect(setup(page, 'Cartridge')).toHaveText(/308 Win\..*not set yet/)
   await expectAxe(page)
   await closeDetails(page)
@@ -498,7 +496,7 @@ test('after an empty session the values come from the next older one', async ({ 
   await openSession(page)
   await goTo(page, 'Sessions')
   await startAtSession(page)
-  await openDetails(page, 'next')
+  await openDetails(page, 'shared')
   await expect(suggested(page)).toHaveCount(1)
   await closeDetails(page)
   await openDetails(page)
@@ -507,7 +505,7 @@ test('after an empty session the values come from the next older one', async ({ 
   await goTo(page, 'Sessions')
   await startAtSession(page)
   await expect(page.getByRole('button', { name: /^Distance/ })).toHaveText(/25 m.*not set yet/)
-  await openDetails(page, 'next')
+  await openDetails(page, 'shared')
   await expect(setup(page, 'Cartridge')).toHaveText(/223 Rem\..*not set yet/)
 })
 

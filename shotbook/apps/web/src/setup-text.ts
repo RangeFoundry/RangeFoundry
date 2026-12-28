@@ -1,6 +1,14 @@
 /** A setup in words. */
 import { shown } from '@rangefoundry/range-ui'
-import { type Group, type Session, type Setup, type SetupKey, withSetup } from '@rangefoundry/session-model'
+import {
+  disciplineOf,
+  type Group,
+  type Session,
+  type Setup,
+  type SetupKey,
+  sharedOf,
+  withSetup,
+} from '@rangefoundry/session-model'
 import { useBook } from './book.tsx'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
 import { useSettings } from './settings.tsx'
@@ -34,12 +42,20 @@ export function useSetupText(): (setup: Setup, noFace?: string, distance?: strin
   }
 }
 
-/** Gives what a group was shot with, below the distance of its session: that is not said again, unless a group has none: it would look as if it had that one too. */
+/** Gives what a group was shot with besides what is said above it: its face, and what holds for all groups. That is not said above where a group has none: it would look as if it had that one too. */
 export function useGroupText(): (session: Session, group: Group) => string {
   const textOf = useSetupText()
   const [noSingle, follows] = [useNoSingleText(), useFollows()]
   return (session, group) => {
-    const isSaidAbove = follows(session, group) && session.groups.every((g) => g.distance !== undefined)
-    return textOf(isSaidAbove ? withSetup(group, { distance: undefined }) : group, undefined, noSingle(session, group))
+    const isSaid = (key: SetupKey, shared: string | undefined) =>
+      group[key] === shared && session.groups.every((g) => g[key] !== undefined)
+    const own = {
+      ...(isSaid('cartridgeId', sharedOf(session, 'cartridgeId')) && { cartridgeId: undefined }),
+      ...(isSaid('weaponId', sharedOf(session, 'weaponId')) && { weaponId: undefined }),
+      ...(group.disciplineId === disciplineOf(session) && { disciplineId: undefined }),
+      ...(follows(session, group) && session.groups.every((g) => g.distance !== undefined) && { distance: undefined }),
+      faceId: undefined,
+    }
+    return textOf(withSetup(group, own), undefined, noSingle(session, group))
   }
 }

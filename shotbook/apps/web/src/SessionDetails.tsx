@@ -1,14 +1,24 @@
-/** Date, place, weather and the next setup of a session, saved as they are typed: rows that each open a sheet. */
+/** Date, place, weather and the setup of a session, saved as they are typed: rows that each open a sheet. */
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
-import { ConditionField, Sheet, TemperatureField, useText, ValueButton } from '@rangefoundry/range-ui'
-import { offered, type Session, type SetupKey, withField, withSetup } from '@rangefoundry/session-model'
+import { ConditionField, Sheet, TemperatureField, unbroken, useText, ValueButton } from '@rangefoundry/range-ui'
+import {
+  disciplineOf,
+  offered,
+  type Session,
+  type Setup,
+  setupKeys,
+  sharedOf,
+  withField,
+  withSetup,
+} from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { DateField } from './DateField.tsx'
 import { type Draft, useDraft } from './draft.tsx'
-import { SetupBar } from './SetupBar.tsx'
+import { focusTitle } from './focus-title.ts'
+import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
 import { useSettings } from './settings.tsx'
-import { useSetupMarks } from './setup-marks.tsx'
 import { useSetupText } from './setup-text.ts'
+import { useSessionDistance } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import type { Change } from './undo.tsx'
 import { useUnsaved } from './unsaved.ts'
@@ -89,13 +99,15 @@ export function DetailsRow(props: {
   /** What the row says while it is empty. */
   empty?: string
   twoLines?: boolean
+  /** What a tap does, at the right. */
+  action?: string
   /** Closes the sheet with `close` once nothing in it is left to save. */
   onClosing?: (close: () => void) => void
   /** Stands beside Done, in place of what says that all is saved as it is typed. */
   note?: string
   children: ReactNode
 }): ReactElement {
-  const { label, title = label, value, suggestion, mark, id, onConfirm, empty, twoLines, children } = props
+  const { label, title = label, value, suggestion, mark, id, onConfirm, empty, twoLines, action, children } = props
   const { onClosing = (go) => go(), note } = props
   const t = useText()
   const [open, setOpen] = useState(false)
@@ -111,6 +123,7 @@ export function DetailsRow(props: {
         partly
         empty={empty}
         twoLines={twoLines}
+        action={action}
         onClick={() => setOpen(true)}
         {...(onConfirm && { onConfirm })}
       />
@@ -151,26 +164,43 @@ export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
   )
 }
 
-/** What the next target of the session is offered, which its user changes here or on the last group. */
-export function NextSetup({ session, edit }: DetailsProps): ReactElement {
+/** What holds for all groups of the session, which its user changes here for all that have no value of their own. `leavesOut`: the discipline is said beside it. */
+export function SharedSetup(props: { session: Session; change: Change<Session>; leavesOut: boolean }): ReactElement {
+  const { session, leavesOut } = props
   const t = useText()
   const textOf = useSetupText()
-  const { from, suggested: all } = useSuggestions()(session)
-  // these are of all targets, and set above them
-  const besides = { leftOpen: ['distance', 'disciplineId'] as SetupKey[] }
-  const suggestions = { from, suggested: offered(all, besides) }
-  const { suggested } = suggestions
-  const value = textOf(offered(session, besides))
+  const inWords = useSessionDistance()(session)
+  const { from, suggested } = useSuggestions()(session)
+  const [cartridgeId, weaponId] = [sharedOf(session, 'cartridgeId'), sharedOf(session, 'weaponId')]
+  const shared: Setup = withSetup({}, { cartridgeId, weaponId })
+  const change: Change<Session> = (edit, kind) =>
+    props.change(edit, {
+      ...(session.groups.length > 0 && {
+        done: { text: t('session.sharedChanged'), action: t('undo'), focus: focusTitle },
+      }),
+      ...kind,
+    })
+  const parts = { session, from, change }
   return (
     <DetailsRow
-      label={t('session.next')}
-      value={value}
-      suggestion={textOf(suggested)}
-      mark={useSetupMarks()(suggestions, !value)}
-      twoLines={textOf(suggested) !== ''}
-      onConfirm={() => edit((s) => withSetup(s, suggested))}
+      label={t('session.shared')}
+      value={unbroken(
+        textOf(withSetup(shared, { disciplineId: leavesOut ? undefined : disciplineOf(session) }), undefined, inWords),
+      )}
+      empty={[t('setup.cartridge'), t('setup.distance'), t('setup.weapon')].join(', ')}
+      twoLines
+      action={t('edit')}
     >
-      <SetupBar session={session} {...suggestions} change={edit} column />
+      <SessionDiscipline {...parts} suggested={suggested} />
+      {session.groups.length > 1 && <Text size="sm">{t('session.sharedOwn')}</Text>}
+      <SessionDistance {...parts} suggested={suggested} />
+      <SetupBar
+        {...parts}
+        suggested={offered(suggested, {
+          leftOpen: ['distance', 'disciplineId', ...setupKeys.filter((key) => shared[key] !== undefined)],
+        })}
+        column
+      />
     </DetailsRow>
   )
 }
