@@ -322,7 +322,7 @@ function Picks(): ReactElement {
       ))}
       <Tap>
         <Button {...wrapping} fullWidth>
-          {t('nav.compare')}
+          {t('compare.this')}
         </Button>
       </Tap>
     </Stack>
@@ -334,7 +334,7 @@ function Compared(): ReactElement {
   return (
     <>
       <Text fw={700} mb="xs">
-        {t('compare.differs', { n: 1, name: 'B', values: `${t('stat.cep')} (${t('compare.cep.more')})` })}
+        {t('compare.is', { n: 1, name: 'B', how: t('compare.cep.more') })}
       </Text>
       <Drawn name="compared" />
       {(['blue-6', 'orange-9'] as const).map((colour, i) => (

@@ -2,7 +2,7 @@ import { emptyShotbookFile, type Group, type Session } from '@rangefoundry/sessi
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
 import { compareSearch } from '../src/address.ts'
-import { chosenOf, itemsOf, summaryOf } from '../src/index.ts'
+import { chosenOf, itemsOf, summaryOf, withPick } from '../src/index.ts'
 
 const group = (id: string, over: Partial<Group> = {}): Group => ({
   id,
@@ -97,4 +97,13 @@ describe('the picks', () => {
       expect(summary?.extremeSpread?.onTarget?.length).toBeCloseTo(0.002, 12)
     }
   })
+})
+
+it('puts a new pick before the first that is newer, and leaves the order of the others', () => {
+  const items = itemsOf(file, 'groups')
+  expect(withPick(items, ['new/a'], 'old/a')).toEqual(['old/a', 'new/a'])
+  expect(withPick(items, ['new/b'], 'new/a')).toEqual(['new/a', 'new/b'])
+  expect(withPick(items, ['new/a'], 'new/b')).toEqual(['new/a', 'new/b'])
+  // a stored link with the newer one first
+  expect(withPick(items, ['new/a', 'old/a'], 'new/b')).toEqual(['new/a', 'old/a', 'new/b'])
 })

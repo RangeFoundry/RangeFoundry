@@ -116,3 +116,20 @@ export function pairsOf(
     return []
   })
 }
+
+/** What goes with one of `items`, for the first reason that gives any, in the order of `items`, and as {@link pairsOf} none of another kind. */
+export function partnersOf(
+  id: string,
+  items: readonly CompareItem[],
+  disciplines: readonly Discipline[] = [],
+  faces: readonly TargetFace[] = [],
+): { reason: Pair['reason']; items: CompareItem[] } | undefined {
+  const firearmOf = firearms(items, disciplines, faces)
+  const setups = items.flatMap((item) => setupOf(item, firearmOf))
+  const own = setups.find((s) => s.item.id === id)
+  if (!own) return undefined
+  const others = setups.filter((s) => s !== own && !isOtherKind(own, s))
+  return reasons
+    .map((reason) => ({ reason, items: others.filter((s) => fits[reason](own, s)).map((s) => s.item) }))
+    .find((of) => of.items.length > 0)
+}

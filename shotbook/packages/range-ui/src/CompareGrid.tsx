@@ -1,8 +1,9 @@
-import { Stack, Switch, Table, Text, VisuallyHidden } from '@mantine/core'
+import { Paper, SimpleGrid, Stack, Switch, Table, Text, VisuallyHidden } from '@mantine/core'
 import { formatNumber, formatQuantity } from '@rangefoundry/locale-format'
 import {
   type Cell,
   compare,
+  type DisciplineResult,
   type Metric,
   onlyDifferences,
   type Row,
@@ -11,9 +12,9 @@ import {
   type Summary,
 } from '@rangefoundry/session-stats'
 import { addEnglish, enCompare, type TextKey, type Translate } from '@rangefoundry/shotbook-texts'
-import { type ReactElement, type ReactNode, useState } from 'react'
+import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
 import { fixedColumn } from './fixed-column.ts'
-import { aboutText, colon, type Display, forSizes, shownTo, signed } from './format.ts'
+import { aboutText, colon, type Display, forSizes, scoreText, scoreTexts, shownTo, signed } from './format.ts'
 import { useText } from './text.ts'
 
 addEnglish(enCompare)
@@ -22,6 +23,8 @@ addEnglish(enCompare)
 export interface Subject {
   label: string
   summary: Summary
+  /** Its complete result, where all of them have one in the same discipline. */
+  result?: Pick<DisciplineResult, 'score' | 'max'> | undefined
   /** Its score is from the hole of an event while a cartridge waits to be confirmed. */
   cartridgeOpen?: boolean
   /** Each distance its groups lack is suggested, and only has to be confirmed. */
@@ -38,8 +41,9 @@ export interface CompareGridProps {
   strays?: readonly StrayShot[] | undefined
   /** One more line of how the values are worked out. */
   note?: string | undefined
-  /** Stands between what the shots can tell and the values. */
+  /** Stands between what the shots can tell and the values, or to their right. */
   picture?: ReactNode
+  isBeside?: boolean
   /** On paper: how it is worked out is open, and there is no switch. */
   onPaper?: boolean
 }
@@ -133,6 +137,17 @@ function rowsOf(subjects: readonly Subject[]): { all: Row[]; inTenths: boolean }
   return { all, inTenths }
 }
 
+/** The size of the names of the rows, smaller beside four: sizes of 100 mm and more fit a phone 360 px wide. */
+const nameSize = (subjects: readonly Subject[]) =>
+  subjects.length > 3 ? 'clamp(0.75rem, 3.3vw, 0.8125rem)' : 'clamp(0.75rem, 3.75vw, 0.875rem)'
+
+/** The difference to A under a value, of more than two. */
+const DeltaBelow = ({ children }: { children: ReactNode }): ReactElement => (
+  <Text fz="clamp(0.75rem, 3.5vw, 0.875rem)" c="dimmed" component="span" display="block">
+    {children}
+  </Text>
+)
+
 /** The values of a metric: the unit beside its name, so the columns fit a phone 320 px wide; the difference of two subjects in a column of its own, of more under each value. */
 function MetricRow(props: { row: Row; subjects: readonly Subject[]; d: Display; inTenths: boolean }): ReactElement {
   const { row, subjects, d, inTenths } = props
@@ -143,13 +158,7 @@ function MetricRow(props: { row: Row; subjects: readonly Subject[]; d: Display; 
   const unit = unitOf(row, d, t)
   return (
     <Table.Tr {...(minor && { fz: 'xs', c: 'dimmed' })}>
-      {/* smaller beside four: sizes of 100 mm and more fit a phone 360 px wide */}
-      <Table.Th
-        scope="row"
-        pl={0}
-        fz={subjects.length > 3 ? 'clamp(0.75rem, 3.3vw, 0.8125rem)' : 'clamp(0.75rem, 3.75vw, 0.875rem)'}
-        style={fixedColumn}
-      >
+      <Table.Th scope="row" pl={0} fz={nameSize(subjects)} style={fixedColumn}>
         {/* two lines at most: the name, then its unit */}
         <Text span inherit style={{ whiteSpace: 'nowrap' }}>
           {t(names[row.metric])}
@@ -169,9 +178,9 @@ function MetricRow(props: { row: Row; subjects: readonly Subject[]; d: Display; 
             <CellValue {...{ row, d }} cell={c} />
           </Text>
           {!two && c.delta !== undefined && (
-            <Text fz="clamp(0.75rem, 3.5vw, 0.875rem)" c="dimmed" component="span" display="block">
+            <DeltaBelow>
               <Delta row={row} cell={c} d={d} />
-            </Text>
+            </DeltaBelow>
           )}
         </Table.Td>
       ))}
@@ -180,6 +189,40 @@ function MetricRow(props: { row: Row; subjects: readonly Subject[]; d: Display; 
           <Delta row={row} cell={row.cells[1]} d={d} />
         </Table.Td>
       )}
+    </Table.Tr>
+  )
+}
+
+/** The sums of all subjects out of the most there can be, a row like those of the metrics. */
+function SumRow({ subjects, d }: { subjects: readonly Subject[]; d: Display }): ReactElement | null {
+  const t = useText()
+  const [a] = subjects
+  const max = a?.result?.max
+  const scores = subjects.flatMap(({ result }) => (result?.score && result.max === max ? [result.score] : []))
+  if (max === undefined || scores.length < subjects.length) return null
+  const inTenths = scores.every((s) => s.countsTenths)
+  const values = scores.map((s) => (inTenths ? (s.tenths ?? s.rings) : s.rings))
+  const deltas = values.map((x) => signed(scoreText(x - (values[0] ?? 0), d, inTenths)))
+  const two = subjects.length === 2
+  return (
+    <Table.Tr>
+      <Table.Th scope="row" pl={0} fz={nameSize(subjects)} style={fixedColumn}>
+        <Text span inherit style={{ whiteSpace: 'nowrap' }}>
+          {t('stat.score')}
+        </Text>{' '}
+        <Text span inherit style={{ whiteSpace: 'nowrap' }}>
+          ({t('compare.of', { max: scoreText(max, d, inTenths) })})
+        </Text>
+      </Table.Th>
+      {scores.map((s, i) => (
+        <Table.Td key={subjects[i]?.label} style={shadeOf(undefined)}>
+          <Text span inherit fw={700}>
+            {scoreTexts(s, d).counted}
+          </Text>
+          {!two && i > 0 && <DeltaBelow>{deltas[i]}</DeltaBelow>}
+        </Table.Td>
+      ))}
+      {two && <Table.Td style={shadeOf(undefined)}>{deltas[1]}</Table.Td>}
     </Table.Tr>
   )
 }
@@ -206,9 +249,7 @@ function outcomeOf(t: Translate, rows: readonly Row[], subjects: readonly Subjec
   const differs = rows.flatMap((r) => {
     const { meaningful, delta = 0 } = r.cells[i] ?? {}
     if (!meaningful) return []
-    const name = t(names[r.metric])
-    if (!isTested(r.metric)) return [name]
-    return [`${name} (${t(directions[r.metric][delta < 0 ? 0 : 1])})`]
+    return isTested(r.metric) ? [t(directions[r.metric][delta < 0 ? 0 : 1])] : []
   })
   const same = metricsWhere((c) => c.meaningful === false && !c.tooFew)
   const equal = metricsWhere((c) => c.noSpread)
@@ -256,17 +297,24 @@ const enlargingLines = (t: Translate, strays: readonly StrayShot[], subjects: re
     }),
   )
 
+/** What the values of two are that differ: "CEP 27.85 mm instead of 59.44 mm", and what a CEP is. */
+const differingValues = (t: Translate, rows: readonly Row[], d: Display): string[] =>
+  rows.flatMap((row) => {
+    const [a, b] = row.cells
+    if (!b?.meaningful || b.value === undefined || a?.value === undefined) return []
+    const unit = unitOf(row, d, t)
+    const [from, to] = [a.value, b.value].map((x) => `${valueText(row, d, x)}\u00a0${unit}`)
+    const values = { value: t(names[row.metric]), from: from ?? '', to: to ?? '' }
+    return [row.metric === 'cep' ? t('compare.insteadCep', values) : t('compare.instead', values)]
+  })
+
 /** What the tests say of each subject against A, in plain words; a missing distance and too few shots come first, and no difference is claimed while they are. */
-function Verdict({
-  rows,
-  subjects,
-  strays,
-}: {
-  rows: readonly Row[]
-  subjects: readonly Subject[]
-  strays: readonly StrayShot[]
-}): ReactElement {
-  const t = useText()
+function verdictOf(
+  t: Translate,
+  rows: readonly Row[],
+  subjects: readonly Subject[],
+  strays: readonly StrayShot[],
+): Record<'before' | 'differing' | 'after', string[]> {
   const found = subjects.slice(1).map((_, i) => outcomeOf(t, rows, subjects, i + 1))
   const list = (of: readonly Outcome[]) => t.list(of.map((s) => s.name))
   // subjects with the same values share a line, so four picks do not fill a phone
@@ -292,7 +340,7 @@ function Verdict({
   const ofThem = subjects.length > 2 ? ` (${estimated.map((s) => s.name).join(', ')})` : ''
   const differ = found.filter((s) => s.differs.length > 0)
   const same = found.filter((s) => s.differs.length === 0 && !s.unclear)
-  const lines = [
+  const before = [
     ...(distanceOpen ? [t('compare.distanceOpen', { name: distanceOpen })] : []),
     ...(noDistance ? [t('compare.noDistance', { name: noDistance })] : []),
     ...(unclear.length > 0 ? [t('compare.cannotTell', { others: list(unclear) })] : []),
@@ -308,11 +356,15 @@ function Verdict({
       (s) => s.equal.join(', '),
       (name, values) => t('compare.noSpread', { name, values }),
     ),
+  ]
+  const differing = [
     ...lineEach(
       differ,
-      (s) => s.differs.join(', '),
-      (name, values, n) => t('compare.differs', { name, values, n }),
+      (s) => t.list(s.differs),
+      (name, how, n) => t('compare.is', { name, how, n }),
     ),
+  ]
+  const after = [
     ...strayLines(
       t,
       strays.filter((s) => s.subject !== undefined),
@@ -329,14 +381,44 @@ function Verdict({
       subjects,
     ),
   ]
+  return { before, differing, after }
+}
+
+const Bold = ({ lines }: { lines: readonly string[] }): ReactElement[] =>
+  lines.map((line) => (
+    <Text key={line} fw={700}>
+      {line}
+    </Text>
+  ))
+
+/** The answer, before all values: what differs, and of two also by how much. */
+function Verdict(props: {
+  rows: readonly Row[]
+  subjects: readonly Subject[]
+  strays: readonly StrayShot[]
+  d: Display
+  /** In a box of its own; a phone needs the room. */
+  isBoxed: boolean
+}): ReactElement | null {
+  const { rows, subjects, strays, d, isBoxed } = props
+  const t = useText()
+  const { before, differing, after } = verdictOf(t, rows, subjects, strays)
+  if (before.length + differing.length + after.length === 0) return null
   return (
-    <Stack gap={4} mb="xs" fw={700}>
-      {lines.map((line) => (
-        <Text key={line} inherit>
-          {line}
-        </Text>
-      ))}
-    </Stack>
+    <Paper withBorder={isBoxed} radius="md" p={isBoxed ? 'sm' : 0} mb="sm">
+      <Stack gap={4}>
+        <Bold lines={before} />
+        <Bold lines={differing} />
+        {/* of more than two the table has them, each with its difference */}
+        {subjects.length === 2 &&
+          differingValues(t, rows, d).map((line) => (
+            <Text key={line} size="sm">
+              {line}
+            </Text>
+          ))}
+        <Bold lines={after} />
+      </Stack>
+    </Paper>
   )
 }
 
@@ -428,6 +510,29 @@ function SubjectHead({ label, baseline, of }: { label: string; baseline: boolean
   )
 }
 
+/** The names of the columns. */
+function Heads({ subjects }: Pick<CompareGridProps, 'subjects'>): ReactElement {
+  const t = useText()
+  const [a, b] = subjects
+  return (
+    <Table.Thead fz="xs">
+      <Table.Tr>
+        <Table.Th scope="col" pl={0} style={fixedColumn}>
+          {t('compare.value')}
+        </Table.Th>
+        {subjects.map((s, i) => (
+          <SubjectHead key={s.label} label={s.label} baseline={i === 0} of={subjects.length} />
+        ))}
+        {subjects.length === 2 && (
+          <Table.Th scope="col" style={{ whiteSpace: 'nowrap' }}>
+            {b?.label} − {a?.label}
+          </Table.Th>
+        )}
+      </Table.Tr>
+    </Table.Thead>
+  )
+}
+
 /** A sentence under the table that is true of `subjects` alone; nothing where it is of none. */
 const Of = ({ subjects, says, t }: { subjects: readonly Subject[]; says: string; t: Translate }) =>
   subjects.length > 0 && (
@@ -458,21 +563,43 @@ function OnlyDifferences(props: { checked: boolean; onChange: (checked: boolean)
   )
 }
 
+/** How it is worked out, folded away; open on paper. */
+function How(
+  props: Pick<CompareGridProps, 'subjects' | 'note'> & { rows: readonly Row[]; d: Display; onPaper: boolean },
+): ReactElement {
+  const { rows, subjects, note, d, onPaper } = props
+  const t = useText()
+  return (
+    <details open={onPaper}>
+      <summary style={{ padding: '12px 0', cursor: 'pointer' }}>{t('compare.how')}</summary>
+      <Notes rows={rows} subjects={subjects} d={d} />
+      {rows.some((r) => r.metric === 'cep' && r.cells.some((c) => c.value !== undefined)) && (
+        <Text size="sm" c="dimmed" mt={4}>
+          {t('stat.cepMeaning')}
+        </Text>
+      )}
+      {note && (
+        <Text size="sm" c="dimmed" mt={4}>
+          {note}
+        </Text>
+      )}
+    </details>
+  )
+}
+
 /** 2 to 4 groups or sessions against baseline A: first what the shots can tell, then the values with their differences, shaded where a test finds one; how it is worked out is folded away. */
 export function CompareGrid(props: CompareGridProps): ReactElement {
-  const { subjects, display, strays = [], note, picture, onPaper = false } = props
+  const { subjects, display, strays = [], note, picture, isBeside = false, onPaper = false } = props
   const t = useText()
   const [differencesOnly, setDifferencesOnly] = useState(false)
   const { all, inTenths } = rowsOf(subjects)
-  // on paper no row that says nothing
-  const withValue = all.filter((r) => !onPaper || r.cells.some((c) => c.value !== undefined || c.length !== undefined))
+  // no row that says nothing
+  const withValue = all.filter((r) => r.cells.some((c) => c.value !== undefined || c.length !== undefined))
   const rows = differencesOnly ? onlyDifferences(all) : withValue
-  const [a, b] = subjects
   const d = forCompared(display, subjects)
-  return (
+  const points = rows.find((r) => r.metric === 'score' || r.metric === 'scoreTenths')
+  const values = (
     <div>
-      <Verdict rows={all} subjects={subjects} strays={strays} />
-      {picture}
       {all.some((r) => r.kind === 'angle' && r.cells.some((c) => c.value !== undefined)) && (
         <Text size="sm" c="dimmed" mb="xs">
           {t('compare.angles')}
@@ -492,24 +619,13 @@ export function CompareGrid(props: CompareGridProps): ReactElement {
           horizontalSpacing={subjects.length > 3 ? 3 : 4}
           fz={subjects.length > 3 ? 'clamp(0.75rem, 3.3vw, 0.875rem)' : 'clamp(0.875rem, 4vw, 0.9375rem)'}
         >
-          <Table.Thead fz="xs">
-            <Table.Tr>
-              <Table.Th scope="col" pl={0} style={fixedColumn}>
-                {t('compare.value')}
-              </Table.Th>
-              {subjects.map((s, i) => (
-                <SubjectHead key={s.label} label={s.label} baseline={i === 0} of={subjects.length} />
-              ))}
-              {subjects.length === 2 && (
-                <Table.Th scope="col" style={{ whiteSpace: 'nowrap' }}>
-                  {b?.label} − {a?.label}
-                </Table.Th>
-              )}
-            </Table.Tr>
-          </Table.Thead>
+          <Heads subjects={subjects} />
           <Table.Tbody>
             {rows.map((row) => (
-              <MetricRow key={row.metric} {...{ row, subjects, inTenths }} d={d} />
+              <Fragment key={row.metric}>
+                {row === points && <SumRow subjects={subjects} d={d} />}
+                <MetricRow {...{ row, subjects, inTenths }} d={d} />
+              </Fragment>
             ))}
           </Table.Tbody>
         </Table>
@@ -521,20 +637,23 @@ export function CompareGrid(props: CompareGridProps): ReactElement {
         return n > 0 && <Of key={s.label} subjects={[s]} says={t('stat.estimated', { n })} t={t} />
       })}
       {!onPaper && <OnlyDifferences checked={differencesOnly} onChange={setDifferencesOnly} />}
-      <details open={onPaper}>
-        <summary style={{ padding: '12px 0', cursor: 'pointer' }}>{t('compare.how')}</summary>
-        <Notes rows={all} subjects={subjects} d={display} />
-        {all.some((r) => r.metric === 'cep' && r.cells.some((c) => c.value !== undefined)) && (
-          <Text size="sm" c="dimmed" mt={4}>
-            {t('stat.cepMeaning')}
-          </Text>
-        )}
-        {note && (
-          <Text size="sm" c="dimmed" mt={4}>
-            {note}
-          </Text>
-        )}
-      </details>
+      <How rows={all} {...{ subjects, note, onPaper }} d={display} />
+    </div>
+  )
+  return (
+    <div>
+      <Verdict rows={all} {...{ subjects, strays, d }} isBoxed={isBeside} />
+      {isBeside ? (
+        <SimpleGrid cols={2} spacing="lg">
+          {values}
+          <div>{picture}</div>
+        </SimpleGrid>
+      ) : (
+        <>
+          {picture}
+          {values}
+        </>
+      )}
     </div>
   )
 }

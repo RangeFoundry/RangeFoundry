@@ -82,6 +82,8 @@ export interface TargetViewProps {
   onSetAim?: (point: Point, byKey?: boolean) => void
   /** Up to four subjects, each in its own colour and marker shape. */
   overlays?: readonly Overlay[]
+  /** No legend below: the marks of the overlays stand beside their names elsewhere on the screen. */
+  noLegend?: boolean
   /** The overlays are of several distances: every length is as large as its angle is at this one, m, and the grid says so. */
   angleAt?: number | undefined
   /** The values of the group; those in `show` are drawn. */
@@ -618,9 +620,11 @@ function Controls(props: {
   /** The whole sheet of several bulls shows, and a tap goes to one. */
   tapZooms: boolean
   overlays: readonly Overlay[]
+  noLegend: boolean | undefined
   tools: ReactNode
 }): ReactElement {
-  const { outside, tapZooms, overlays } = props
+  const { outside, tapZooms } = props
+  const overlays = props.noLegend ? [] : props.overlays
   const t = useText()
   const isEmpty = outside === 0 && !tapZooms && overlays.length === 0 && !props.tools
   return (
@@ -1142,7 +1146,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
         outside={outsideOf(baseWith(held.zoomed.fit), all)}
         onShowAll={() => held.toShots([...all, ...(aim ? [aim] : [])])}
         tapZooms={zoom.tapZooms}
-        overlays={overlays}
+        {...{ overlays, noLegend: props.noLegend }}
         tools={props.tools}
       />
     </Box>

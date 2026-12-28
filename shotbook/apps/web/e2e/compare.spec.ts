@@ -220,7 +220,7 @@ test('a difference that rests on one stray shot names it below the sentence, and
   await start(page)
   await openFile(page, path)
   await page.goto(address('s/g1', 's/g2'))
-  await expect(page.getByText('B differs from A in: CEP (wider).')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('B is wider than A.')).toBeInViewport({ ratio: 1 })
   await expect(page.getByText(/^CEP: shot 4 of Group 2 \(B\) lies far from the others/)).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('row', { name: /^CEP .*\(meaningful\)$/ })).toBeVisible()
   // the picture has it too, with a ring
@@ -340,12 +340,14 @@ test('Back and reload keep the picks, and one Back leaves the screen', async ({ 
   await pick(page, 'Groups', newest, second)
   await goTo(page, 'Library')
   await page.goBack()
-  await expect(removeA(page)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Remove B: Group 2' })).toBeVisible()
+  // the older one is A, though it was picked last
+  const older = page.getByRole('button', { name: 'Remove A: Group 2' })
+  await expect(older).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove B: Group 1' })).toBeVisible()
   // autosave runs 300 ms after a change; the reload reads it
   await page.waitForTimeout(1000)
   await page.reload()
-  await expect(removeA(page)).toBeVisible()
+  await expect(older).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'B − A' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
@@ -357,7 +359,7 @@ test('sessions are kept in the address too', async ({ page }, info) => {
   await expect(page).toHaveURL(/kind=sessions/)
   await goTo(page, 'Library')
   await page.goBack()
-  await expect(page.getByRole('button', { name: 'Remove B: 29 November 2026' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove B: 6 December 2026' })).toBeVisible()
   await page.getByText('How this is worked out').click()
   await expect(page.getByText(/^Sizes and the velocity SD of a session are within its groups/)).toBeVisible()
 })
@@ -397,7 +399,7 @@ test('a deleted pick and an unknown address are left out', async ({ page }, info
   await page.getByRole('dialog', { name: 'Delete this session?' }).getByRole('button', { name: 'Delete' }).click()
   await page.goto(kept)
   await expect(page.getByText('A pick was not found on this device, so it is left out.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Remove A: Group 2' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove Group 2' })).toBeVisible()
   await expect(page.getByRole('table')).toHaveCount(0)
   // the next pick drops it from the address
   await pick(page, 'Groups', [/^22 November 2026/, /Group 1/])
@@ -473,15 +475,50 @@ test('groups shot with a pellet are found, compared and saved', async ({ page },
   await expect(sheet.getByRole('checkbox')).toHaveCount(2)
 })
 
-test('a pick is removed with its button, and the page says how many are missing', async ({ page }, info) => {
+test('a pick is removed with its button, and what goes with the other is one tap away', async ({ page }, info) => {
   await openLarge(page, info)
   await page.goto(address('s0/g1', 's1/g2'))
   await removeA(page).click()
-  await expect(page.getByRole('button', { name: 'Remove A: Group 2' })).toBeVisible()
-  // the focus moves to what stays: the button, or on a wide screen the part with the result
-  if (info.project.name === 'phone') await expect(page.getByRole('button', { name: 'Add to compare' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Remove Group 2' })).toBeVisible()
+  // the focus moves to what stays
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
-  await expect(page.getByText('Pick 1 more to compare.').first()).toBeVisible()
+  const offers = page.getByRole('region', { name: 'Compare right away' })
+  await expect(offers.getByText('Same cartridge, target face and distance')).toBeVisible()
+  await offers.getByRole('button').first().click()
+  await expect(page.getByRole('button', { name: 'Remove A: Group 2' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'B − A' })).toBeVisible()
+})
+
+test('a session is compared with an earlier one of its discipline in one tap, the older as A', async ({
+  page,
+}, info) => {
+  const rifle = { faceId: 'issf-10m-air-rifle', disciplineId: 'issf-10m-air-rifle', cartridgeId: '4-5-mm-diabolo' }
+  /** So many targets of 10 shots, each `x` m beside the middle. */
+  const targets = (n: number, x: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      ...oneShot(`g${i}`, x, rifle),
+      shots: Array.from({ length: 10 }, () => ({ x, y: 0 })),
+    }))
+  const sessions = [
+    { id: 'new', date: day(0), name: 'Final', groups: targets(6, 0) },
+    { id: 'part', date: day(1), groups: targets(2, 0) },
+    { id: 'old', date: day(2), groups: targets(6, 0.0026) },
+  ]
+  const path = info.outputPath('discipline.shotbook.json')
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 7, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect(page.getByRole('link', { name: /6 December 2026/ })).toBeVisible()
+  // a part of the programme says so, and is not offered
+  await page.goto('./#/compare?kind=sessions&pick=["part"]')
+  await expect(page.getByText(/of\s654\.0 · incomplete$/)).toBeVisible()
+  await page.goto('./#/compare?kind=sessions&pick=["new"]')
+  const offers = page.getByRole('region', { name: 'Compare with an earlier session' }).getByRole('button')
+  await expect(offers).toHaveCount(1)
+  await expect(offers).toContainText(/22 November 2026.*594\.0 of 654\.0/)
+  await offers.click()
+  await expect(page.getByRole('button', { name: 'Remove A: 22 November 2026' })).toBeVisible()
+  await expect(page.getByRole('row', { name: 'Score (of 654.0) 594.0 654.0 +60.0' })).toBeVisible()
 })
 
 test('with one session the screen points to its groups', async ({ page }, info) => {
@@ -521,19 +558,25 @@ test('of an address with five picks the first four are compared, and the page sa
 })
 
 test('Back closes the sheet and keeps the picks', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'a wide screen has no sheet')
   await openLarge(page, info)
   const sheet = await pickList(page)
   for (const n of [0, 1]) await sheet.getByRole('checkbox').nth(n).check()
   await page.goBack()
   await expect(sheet).toBeHidden()
   await expect(removeA(page)).toBeVisible()
+  // the button that opened it is gone, so the focus is on what took its place: Tab goes on to the picks
+  await expect(page.locator('div:focus').getByRole('button', { name: /^Remove A/ })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(removeA(page)).toBeFocused()
+  // a button that stays has it back
+  await pickList(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Change selection' })).toBeFocused()
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
 })
 
 test('Back closes the sheet too after an address typed into the open app', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'a wide screen has no sheet')
   await openLarge(page, info)
   await goTo(page, 'Library')
   await page.evaluate((hash) => {
@@ -549,21 +592,6 @@ test('Back closes the sheet too after an address typed into the open app', async
   await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(2)
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible()
-})
-
-test('beside the list, the keyboard reaches the picks and the result first', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'a phone has the list in a sheet')
-  await openLarge(page, info)
-  await page.goto(address('s0/g1', 's1/g1'))
-  const list = await page.getByRole('region', { name: 'Add to compare' }).boundingBox()
-  const remove = await removeA(page).boundingBox()
-  expect(list?.x).toBeLessThan(remove?.x ?? 0)
-  await expect(page.getByRole('checkbox', { name: /Group 1/ }).first()).toBeVisible()
-  const before = await removeA(page).evaluate((button) => {
-    const box = document.querySelector('.compare-rail input')
-    return box ? button.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING : 0
-  })
-  expect(before).not.toBe(0)
 })
 
 test('on a phone 320 px wide the table fits, and long names leave the result in view', async ({ page }, info) => {
@@ -613,7 +641,7 @@ test('on a phone 320 px wide the table fits, and long names leave the result in 
   await line.click()
   await expect(line).toBeChecked()
   await doubleText(page)
-  expect(await cutOff(page.getByRole('button', { name: 'Add to compare' }))).toEqual([0])
+  expect(await cutOff(page.getByRole('button', { name: 'Change selection' }))).toEqual([0])
 })
 
 /** What a heading of a table in `main` does that is hard to read: a word broken inside, or more than two lines. */
@@ -796,8 +824,7 @@ test('held sideways a phone shows rows to pick and the button; a group without a
   await openFile(page, path)
   await page.setViewportSize({ width: 844, height: 390 })
   await page.goto('./#/compare')
-  await page.getByRole('button', { name: 'Add to compare' }).click()
-  const sheet = page.getByRole('dialog', { name: 'Add to compare' })
+  const sheet = await pickList(page)
   await expect(sheet.getByRole('checkbox')).toHaveCount(2)
   // the sheet has come to rest
   await sheet.getByRole('checkbox').first().click({ trial: true })

@@ -1766,7 +1766,40 @@ g:focus:not(:focus-visible) {
   margin-inline: auto;
 }
 
+/* beside the values, and all of it in the first screen too */
+@media (min-width: 62em) {
+  .compare-picture {
+    --target-height: 45dvh;
+  }
+
+  .compare-picture svg[role="group"] {
+    max-width: none;
+  }
+}
+
+/* what goes with the only pick, one below the other */
+.compare-offer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 var(--mantine-spacing-sm);
+  width: 100%;
+  min-height: 48px;
+  padding-block: var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* with large text the score goes below the name, before it leaves that too little room */
+.compare-offer > :first-child {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
 @media (hover: hover) {
+  .compare-offer:hover,
   .compare-pair:hover {
     background: var(--mantine-color-default-hover);
   }
@@ -1785,41 +1818,6 @@ g:focus:not(:focus-visible) {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
-}
-
-/* on a wide screen the list stays in view beside the result and scrolls on its own */
-.compare-split {
-  display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
-  align-items: start;
-  gap: var(--mantine-spacing-lg);
-}
-
-.compare-split > * {
-  grid-area: 1 / 2;
-}
-
-.compare-split > .compare-rail {
-  grid-area: 1 / 1;
-}
-
-.compare-rail {
-  position: sticky;
-  top: calc(var(--app-shell-header-height) + var(--mantine-spacing-md));
-  /* the bar reaches its rounded edges */
-  overflow: clip;
-}
-
-.compare-rail .compare-picker {
-  height: calc(100dvh - var(--app-shell-header-height) - 8rem);
-  min-height: 20rem;
-}
-
-.compare-rail .compare-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 /* each keeps its height: a flex column would squeeze it, as its content counts for nothing */

@@ -42,23 +42,19 @@ async function set(page: Page, name: string, unit: string) {
 test('own units are marked, and come back after a preset and a reload', async ({ page }) => {
   await page.goto('./#/settings')
   await expect(mark(page, 'Metric')).toBeChecked()
+  await expect(page.getByText('mm · m · m/s · mrad · °C', { exact: true })).toBeVisible()
+  await expect(field(page, 'Distance')).toHaveCount(0)
+  await press(page, 'Custom')
   await set(page, 'Distance', 'yd')
   await expect(mark(page, 'Custom')).toBeChecked()
   await expect(field(page, 'Velocity')).toHaveValue('m/s')
   await press(page, 'US')
-  await expect(field(page, 'Velocity')).toHaveValue('ft/s')
+  await expect(page.getByText('in · yd · ft/s · MOA · °F', { exact: true })).toBeVisible()
   await page.reload()
   await expect(mark(page, 'US')).toBeChecked()
   await press(page, 'Custom')
   await expect(field(page, 'Distance')).toHaveValue('yd')
   await expect(field(page, 'Velocity')).toHaveValue('m/s')
-
-  // a change on a preset takes the place of the mix kept, says so, and can be taken back
-  await press(page, 'US')
-  await set(page, 'Angle', 'mrad')
-  await expect(mark(page, 'Custom')).toBeChecked()
-  await expect(field(page, 'Velocity')).toHaveValue('ft/s')
-  await expect(page.getByText('This replaced your own units from before.')).toBeVisible()
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     // the colours of the control fade
@@ -66,22 +62,6 @@ test('own units are marked, and come back after a preset and a reload', async ({
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
     expect(scan.violations.map((v) => v.id)).toEqual([])
   }
-  await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(mark(page, 'US')).toBeChecked()
-  // the button is gone: the keys go on from the choice
-  await expect(mark(page, 'US')).toBeFocused()
-  await press(page, 'Custom')
-  await expect(field(page, 'Distance')).toHaveValue('yd')
-  await expect(field(page, 'Angle')).toHaveValue('mrad')
-})
-
-test('a change after a mix without a unit of its own replaces nothing', async ({ page }) => {
-  await page.goto('./#/settings')
-  await press(page, 'Custom')
-  await press(page, 'US')
-  await set(page, 'Velocity', 'm/s')
-  await expect(mark(page, 'Custom')).toBeChecked()
-  await expect(page.getByText('This replaced your own units from before.')).toHaveCount(0)
 })
 
 for (const heard of [true, false])
@@ -95,6 +75,7 @@ for (const heard of [true, false])
     await page.goto('./#/settings')
     await second.goto('./#/settings')
     await expect(mark(second, 'Metric')).toBeChecked()
+    await press(page, 'Custom')
     await set(page, 'Distance', 'yd')
     await expect(mark(second, heard ? 'Custom' : 'Metric')).toBeChecked()
     await press(second, 'US')
@@ -104,19 +85,6 @@ for (const heard of [true, false])
     await expect(field(second, 'Distance')).toHaveValue('yd')
     await expect(field(second, 'Velocity')).toHaveValue('m/s')
   })
-
-test('Undo does not take back what another tab chose since', async ({ page, context }) => {
-  await page.goto('./#/settings')
-  await set(page, 'Distance', 'yd')
-  await press(page, 'US')
-  await set(page, 'Angle', 'mrad')
-  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
-  const second = await context.newPage()
-  await second.goto('./#/settings')
-  await set(second, 'Temperature', '°C')
-  await expect(field(page, 'Temperature')).toHaveValue('°C')
-  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
-})
 
 test('units set apart by the version before are the own ones', async ({ page }) => {
   await page.addInitScript(() =>

@@ -12,7 +12,6 @@ import {
   Title,
 } from '@mantine/core'
 import {
-  keepsMix,
   presetUnitIds,
   type Quantity,
   type UnitSettings,
@@ -24,7 +23,7 @@ import {
 import { ExternalLink, useText } from '@rangefoundry/range-ui'
 import { isLanguage, languageNames, type TextKey } from '@rangefoundry/shotbook-texts'
 import { createFileRoute } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useEffect, useState } from 'react'
 import { InstallSettings } from '../Install.tsx'
 import { LegalLinks } from '../LegalLinks.tsx'
 import { searchesOffline } from '../photo/files.ts'
@@ -47,7 +46,7 @@ const supportUrl = 'https://github.com/sponsors/eikelandin'
 const quantities: readonly { q: Quantity; label: TextKey }[] = [
   { q: 'length', label: 'group.size' },
   { q: 'range', label: 'setup.distance' },
-  { q: 'velocity', label: 'stat.velocity' },
+  { q: 'velocity', label: 'settings.velocity' },
   { q: 'correction', label: 'settings.angle' },
   { q: 'temperature', label: 'session.temperature' },
 ]
@@ -102,41 +101,23 @@ const markOf = ({ own, preset }: UnitSettings) => {
   return preset === 'us' ? 'us' : 'metric-grams'
 }
 
+const optionsOf = (q: Quantity) => Object.entries(unitsOf[q]).map(([id, unit]) => ({ value: id, label: unit.symbol }))
+
 function Units(): ReactElement {
   const t = useText()
   const { units, changeUnits } = useSettings()
-  /** The settings before a change that took the place of a mix kept, and those since: a change in another tab ends the way back. */
-  const [replaced, setReplaced] = useState<{ before: UnitSettings; since: UnitSettings }>()
-  const control = useRef<HTMLDivElement>(null)
   const mark = markOf(units)
-  const choose = (value: string) => {
-    setReplaced(undefined)
+  const choose = (value: string) =>
     changeUnits((now) =>
       value === 'custom' ? withOwnUnits(now) : withPreset(now, value === 'us' ? 'us' : 'metric-grams'),
     )
-  }
-  const setUnit = (q: Quantity, id: string) => {
-    let before = units
-    const since = changeUnits((now) => {
-      before = now
-      return withQuantity(now, q, id)
-    })
-    if (keepsMix(before)) setReplaced({ before, since })
-    else setReplaced(replaced?.since === before ? { ...replaced, since } : undefined)
-  }
-  const undo = ({ before, since }: { before: UnitSettings; since: UnitSettings }) => {
-    // the button goes with the notice
-    control.current?.querySelector<HTMLInputElement>(`input[value="${markOf(before)}"]`)?.focus()
-    changeUnits((now) => (now === since ? before : now))
-    setReplaced(undefined)
-  }
+  const shownIn = (q: Quantity) => units.overrides[q] ?? presetUnitIds[units.preset][q]
   return (
     <Paper withBorder p="sm" mb="md">
       <Title order={2} size="h4" mb="xs">
         {t('settings.units')}
       </Title>
       <SegmentedControl
-        ref={control}
         mb="sm"
         aria-label={t('settings.preset')}
         value={mark}
@@ -147,35 +128,26 @@ function Units(): ReactElement {
           { value: 'custom', label: t('settings.custom') },
         ]}
       />
-      <div role="status">
-        {replaced?.since === units && (
-          <Alert p="xs" mb="sm">
-            <Text size="sm" mb="xs">
-              {t('settings.mixReplaced')}
-            </Text>
-            <Button variant="default" onClick={() => undo(replaced)}>
-              {t('undo')}
-            </Button>
-          </Alert>
-        )}
-      </div>
-      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-        {quantities.map(({ q, label }) => {
-          const shown = units.overrides[q] ?? presetUnitIds[units.preset][q]
-          return (
+      {mark === 'custom' ? (
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+          {quantities.map(({ q, label }) => (
             <Select
               key={q}
               label={t.message({ key: label })}
               allowDeselect={false}
-              value={shown}
-              data={Object.entries(unitsOf[q]).map(([id, unit]) => ({ value: id, label: unit.symbol }))}
+              value={shownIn(q)}
+              data={optionsOf(q)}
               onChange={(id) => {
-                if (id && id !== shown) setUnit(q, id)
+                if (id && id !== shownIn(q)) changeUnits((now) => withQuantity(withOwnUnits(now), q, id))
               }}
             />
-          )
-        })}
-      </SimpleGrid>
+          ))}
+        </SimpleGrid>
+      ) : (
+        <Text size="sm" c="dimmed" role="status">
+          {quantities.map(({ q }) => optionsOf(q).find((o) => o.value === shownIn(q))?.label).join(' · ')}
+        </Text>
+      )}
     </Paper>
   )
 }

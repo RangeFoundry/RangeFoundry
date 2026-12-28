@@ -2,7 +2,7 @@ import { loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { type CompareKind, itemsOf, pairsOf } from '../src/index.ts'
+import { type CompareKind, itemsOf, pairsOf, partnersOf } from '../src/index.ts'
 
 const group = (id: string, over: Partial<Group> = {}): Group => ({
   id,
@@ -118,4 +118,17 @@ describe('the pairs of a rifle and a pistol', () => {
     // one weapon is of one kind, whatever the target is for
     expect(reasons({ ...pistol, weaponId: 'w' }, { ...rifle, weaponId: 'w' })).toEqual(['otherDistance'])
   })
+})
+
+it('partners of one group are those of the first reason that has any, the newest first', () => {
+  const old = session('old', '2026-01-01', group('a'))
+  const mid = session('mid', '2026-02-01', group('a'), group('far', { distance: si(300) }))
+  const items = itemsOf({ format: 'shotbook', version: 7, sessions: [old, mid] }, 'groups')
+  const of = (id: string) => {
+    const partners = partnersOf(id, items)
+    return partners && [partners.reason, ...partners.items.map((i) => i.id)]
+  }
+  expect(of('old/a')).toEqual(['sameSetup', 'mid/a'])
+  expect(of('mid/far')).toEqual(['otherDistance', 'mid/a', 'old/a'])
+  expect(of('gone')).toBeUndefined()
 })

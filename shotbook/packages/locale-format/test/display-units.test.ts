@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  keepsMix,
   type PresetId,
   parseUnitChoice,
   parseUnitSettings,
@@ -164,12 +163,6 @@ describe('the units of the settings', () => {
 
   it('start a first mix from what is shown', () => {
     expect(withOwnUnits(withPreset(metric, 'us'))).toEqual({ preset: 'us', overrides: {}, own: true })
-  })
-
-  it('know a kept mix that would be lost, not one that equals its preset', () => {
-    expect(keepsMix(withPreset(yards, 'us'))).toBe(true)
-    expect(keepsMix(yards)).toBe(false)
-    expect(keepsMix(withPreset(withOwnUnits(metric), 'us'))).toBe(false)
   })
 
   it('leave a mix that equals its preset the own one, also stored', () => {

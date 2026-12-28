@@ -43,7 +43,13 @@ export function PrintButton({ of }: { of: Printed }): ReactElement {
   return (
     <>
       {action && (
-        <Button variant="default" leftSection={action.icon} disabled={action.disabled ?? false} onClick={action.run}>
+        <Button
+          variant="default"
+          px="sm"
+          leftSection={action.icon}
+          disabled={action.disabled ?? false}
+          onClick={action.run}
+        >
           {action.label}
         </Button>
       )}

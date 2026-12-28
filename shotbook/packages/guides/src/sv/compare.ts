@@ -18,7 +18,7 @@ export const compare: Guide = {
     },
     {
       text: 'Öppna {nav.compare}, tryck på {compare.add} och bocka för båda träffbilderna.',
-      note: 'Den första blir A. På en telefon trycker du sedan på {nav.compare} under listan. På en bred skärm är listan redan öppen. Shotbook föreslår också par: tryck på ett för att jämföra det direkt.',
+      note: 'Den äldre blir A. Tryck sedan på {compare.this} under listan. Shotbook föreslår också par: tryck på ett för att jämföra det direkt.',
       pictures: [{ name: 'picks' }],
     },
     {

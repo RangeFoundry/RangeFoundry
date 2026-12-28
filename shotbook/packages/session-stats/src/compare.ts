@@ -76,15 +76,15 @@ export interface Summary {
 
 /** The compared metrics, in row order. */
 export const metrics = [
-  'shotCount',
+  'cep',
   'score',
   'scoreTenths',
   'extremeSpread',
   'meanRadius',
-  'cep',
   'velocityMean',
   'velocitySd',
   'velocityEs',
+  'shotCount',
 ] as const
 
 export type Metric = (typeof metrics)[number]

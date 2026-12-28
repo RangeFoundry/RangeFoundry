@@ -322,7 +322,7 @@ describe('CompareGrid', () => {
 
   it('keeps only the rows with a meaningful difference', async () => {
     render(<CompareGrid subjects={subjects} display={metric} />)
-    expect(screen.getAllByRole('row')).toHaveLength(8)
+    expect(screen.getAllByRole('row')).toHaveLength(4)
     await userEvent.click(screen.getByRole('switch', { name: 'Only differences' }))
     expect(screen.getAllByRole('row').map((r) => r.firstChild?.textContent)).toEqual(['Value', 'CEP (mrad)'])
   })
@@ -359,8 +359,8 @@ const still = (v: number) =>
 
 /** The first line of the grid, and the lines after it, above the table. */
 const lines = () =>
-  [...(screen.getByRole('region', { name: 'Compared values' }).parentElement?.firstElementChild?.children ?? [])].map(
-    (e) => e.textContent,
+  [...document.querySelectorAll('.mantine-Paper-root .mantine-Stack-root > *')].map((e) =>
+    e.textContent?.replaceAll('\u00a0', ' '),
   )
 
 describe('CompareGrid verdict', () => {
@@ -424,7 +424,8 @@ describe('CompareGrid verdict', () => {
     show(values(3, { ...tested(1e-4, true), ...slow }), values(3, { ...tested(1e-4, true), ...fast }))
     expect(lines()).toEqual([
       'Too few shots to tell B apart from A in: CEP.',
-      'B differs from A in: Velocity mean (faster).',
+      'B is faster than A.',
+      'Velocity mean 850 m/s instead of 800 m/s.',
     ])
   })
 })
@@ -450,10 +451,20 @@ describe('CompareGrid verdict by value', () => {
       values(50, { ...tested(1e-4), ...speed(800, 1), ...sd(3) }),
     ]
     show(wide, tight)
-    expect(lines()).toEqual(['B differs from A in: CEP (tighter), Velocity mean (slower), Velocity SD (more even).'])
+    expect(lines()).toEqual([
+      'B is tighter, slower and more even than A.',
+      'CEP 0.10 mrad instead of 0.90 mrad: about half of the shots lie in this circle.',
+      'Velocity mean 800 m/s instead of 850 m/s.',
+      'Velocity SD 3.0 m/s instead of 12.0 m/s.',
+    ])
     cleanup()
     show(tight, wide)
-    expect(lines()).toEqual(['B differs from A in: CEP (wider), Velocity mean (faster), Velocity SD (less even).'])
+    expect(lines()).toEqual([
+      'B is wider, faster and less even than A.',
+      'CEP 0.90 mrad instead of 0.10 mrad: about half of the shots lie in this circle.',
+      'Velocity mean 850 m/s instead of 800 m/s.',
+      'Velocity SD 12.0 m/s instead of 3.0 m/s.',
+    ])
   })
 
   it('says what was tested where only another value has too few shots', () => {
@@ -473,7 +484,7 @@ describe('CompareGrid verdict by value', () => {
   it('claims no equality where none is shown', () => {
     show(values(10, bare), values(10, bare), values(10, { ...bare, ...tested(9e-4) }))
     expect(lines()).toEqual([
-      'C differs from A in: CEP (wider).',
+      'C is wider than A.',
       'No difference shown in CEP between B and A. A smaller one can still be there.',
     ])
   })
@@ -504,10 +515,7 @@ describe('CompareGrid verdict by value', () => {
       ...speed(850, 1),
     }
     show({ ...mean(3, 1), ...tested(1e-4, true) }, fast, fast)
-    expect(lines()).toEqual([
-      'Too few shots to tell B and C apart from A in: CEP.',
-      'B and C differ from A in: Velocity mean (faster).',
-    ])
+    expect(lines()).toEqual(['Too few shots to tell B and C apart from A in: CEP.', 'B and C are faster than A.'])
   })
 
   it('says of equal readings that they cannot be tested, not that they are too few', () => {
@@ -533,14 +541,15 @@ describe('CompareGrid stray shots', () => {
     const hole = { group: groupNamed('Group 2'), number: 4, velocity: false, metric: 'cep' as const }
     const two = subjects.slice(0, 2)
     render(<CompareGrid subjects={two} display={metric} strays={[{ ...hole, subject: 1, of: 1 }]} />)
-    expect(lines()).toEqual(['B differs from A in: CEP (wider).', `CEP: shot 4 of Group 2 (B) ${hint}`])
+    expect(lines()).toEqual([
+      'B is wider than A.',
+      'CEP 0.90 mrad instead of 0.10 mrad: about half of the shots lie in this circle.',
+      `CEP: shot 4 of Group 2 (B) ${hint}`,
+    ])
     cleanup()
     const ofA = [1, 2].map((subject) => ({ ...hole, group: groupNamed(''), velocity: true, subject, of: 0 }))
     render(<CompareGrid subjects={subjects} display={metric} strays={ofA} />)
-    expect(lines()).toEqual([
-      'B and C differ from A in: CEP (wider).',
-      `CEP (B, C): velocity 4 of Unnamed group (A) ${hint}`,
-    ])
+    expect(lines()).toEqual(['B and C are wider than A.', `CEP (B, C): velocity 4 of Unnamed group (A) ${hint}`])
   })
 
   it('names the shot that makes a CEP much larger below the sentence that no difference is shown', () => {
@@ -551,6 +560,18 @@ describe('CompareGrid stray shots', () => {
       'CEP: shot 4 of Group 2 (B) lies far from the others and alone makes this value much larger. Look at it first.',
     ])
   })
+})
+
+it('has the sums of one discipline out of the most there can be, and no row without a value', () => {
+  const subjects = [349, 388].map((rings, i) => ({
+    label: 'AB'.charAt(i),
+    summary: values(40, { score: { value: si(rings / 40) } }),
+    result: { score: { rings, countsTenths: false }, max: 400 },
+  }))
+  render(<CompareGrid subjects={subjects} display={metric} />)
+  const rows = screen.getAllByRole('row').map((r) => r.textContent)
+  expect(rows).toEqual(expect.arrayContaining(['Score (of 400)349388+39']))
+  expect(rows.some((r) => r?.startsWith('Mean radius'))).toBe(false)
 })
 
 const sized = (metres: number) =>
