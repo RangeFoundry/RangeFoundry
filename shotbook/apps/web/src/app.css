@@ -1416,6 +1416,11 @@ header:has(nav) .mantine-Button-label {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 0;
   }
+
+  /* width × height is too long for half of it */
+  .stats-strip-cells > [data-stat="size"] {
+    grid-column: 1 / -1;
+  }
 }
 
 /* large text on a phone: a value keeps its unit in view */

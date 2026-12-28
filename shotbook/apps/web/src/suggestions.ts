@@ -98,23 +98,31 @@ function isWeaponOfOther(fires: Cartridge, { id, firearm }: Discipline, catalog:
   return ruledOut(fires, catalog).has(id) || (isOtherKind && !holding(fires, catalog).has(id))
 }
 
-/** Cartridges of another kind or bullet: 38 Special and 357 Mag. are of one calibre. */
-const isOtherCalibre = (a: Cartridge, b: Cartridge): boolean =>
-  a.kind !== b.kind || Math.abs((a.bulletDiameter?.value ?? 0) - (b.bulletDiameter?.value ?? 0)) > 0.05
+/** Cartridges of another kind or bullet: 38 Special and 357 Mag. are of one calibre. Without the size of both nothing says so. */
+const isOtherCalibre = ({ kind, bulletDiameter: size }: Cartridge, other: Cartridge): boolean =>
+  size !== undefined &&
+  other.bulletDiameter !== undefined &&
+  (kind !== other.kind || Math.abs(size.value - other.bulletDiameter.value) > 0.05)
 
-/** A weapon for the cartridge `fires` does not go with the discipline of `setup`, or without one with its cartridge. */
-function isOtherWeapon(fires: Cartridge, { disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
-  const discipline = findById(catalog.disciplines, disciplineId)
-  if (discipline) return isWeaponOfOther(fires, discipline, catalog)
-  const shot = findById(catalog.cartridges, cartridgeId)
-  return shot !== undefined && isOtherCalibre(shot, fires)
-}
-
-/** `found` without a weapon that does not go with the discipline, or without one with the cartridge; the one the user has set for the next target stays. */
+/** `found` without a weapon that does not go with the discipline, or with the cartridge where no discipline says what it is shot with. One the user has set for the next target stays, and one that was shot so before: a conversion kit fires another cartridge. */
 function withFittingWeapon(found: Suggested, file: ShotbookFile, item: Setup, catalog: FitCatalog): Suggested {
   const { suggested, from } = found
   const fires = findById(catalog.cartridges, weaponOf(file, suggested)?.cartridgeId ?? '')
-  if (!fires || from.weaponId === 'session' || !isOtherWeapon(fires, { ...suggested, ...item }, catalog)) return found
+  if (!fires || from.weaponId === 'session') return found
+  const now: Setup = { ...suggested, ...item }
+  const discipline = findById(catalog.disciplines, now.disciplineId ?? '')
+  const cartridge = findById(catalog.cartridges, now.cartridgeId ?? '')
+  // one of the user's own may name neither
+  const isSaid =
+    discipline?.firearm !== undefined || catalog.rules.some((r) => r.disciplines.includes(discipline?.id ?? ''))
+  const isOther =
+    discipline && isSaid
+      ? isWeaponOfOther(fires, discipline, catalog)
+      : cartridge !== undefined && isOtherCalibre(cartridge, fires)
+  const keys = isSaid ? (['disciplineId'] as const) : (['disciplineId', 'cartridgeId'] as const)
+  const wasShot = (g: Group) =>
+    g.weaponId === suggested.weaponId && keys.some((key) => g[key] !== undefined && g[key] === now[key])
+  if (!isOther || file.sessions.some((s) => s.groups.some(wasShot))) return found
   return { from, suggested: withSetup(suggested, { weaponId: undefined }) }
 }
 
