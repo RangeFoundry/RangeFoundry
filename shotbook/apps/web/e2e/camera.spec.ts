@@ -1,6 +1,6 @@
 /** The live camera of the photo screen, on Chromium's made-up camera picture. */
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { fixture, goTo, newPhoto, openOldFile, start } from './app.ts'
 
 // the headless shell, the default, has no camera
@@ -42,6 +42,26 @@ async function openCamera(page: Page): Promise<void> {
   await expect(view(page).getByRole('button', { name: 'Take the photo' })).toBeEnabled()
 }
 
+/** The controls and the picture on a small phone and on one held sideways. */
+async function checkSizes(page: Page, shutter: Locator): Promise<void> {
+  // on a small phone, also with large text, what stands beside the shutter covers none of it
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const fontSize of ['100%', '200%']) {
+    await page.evaluate((size) => void (document.documentElement.style.fontSize = size), fontSize)
+    const isFree = await shutter.evaluate((e) => {
+      const { left, right, top, height } = e.getBoundingClientRect()
+      return [left + 2, (left + right) / 2, right - 2].every(
+        (x) => document.elementFromPoint(x, top + height / 2) === e,
+      )
+    })
+    expect(isFree, `the shutter, text ${fontSize}`).toBe(true)
+  }
+  await page.evaluate(() => void (document.documentElement.style.fontSize = ''))
+  // held sideways the picture has the height
+  await page.setViewportSize({ width: 844, height: 390 })
+  expect((await view(page).locator('.camera-view').boundingBox())?.height).toBeGreaterThan(320)
+}
+
 test.describe('on a phone', () => {
   test.beforeEach(({ page: _ }, info) => test.skip(info.project.name !== 'phone', 'phones and tablets only'))
 
@@ -66,6 +86,8 @@ test.describe('on a phone', () => {
     }
     // in the lower quarter, for the thumb
     expect((await shutter.boundingBox())?.y).toBeGreaterThan(844 * 0.75)
+    await checkSizes(page, shutter)
+    await page.setViewportSize({ width: 390, height: 844 })
     await view(page).getByRole('button', { name: 'Cancel' }).click()
     await expect.poll(() => tracks(page)).toEqual(['ended'])
 

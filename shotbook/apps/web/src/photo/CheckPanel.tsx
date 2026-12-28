@@ -16,6 +16,7 @@ import { useSettings } from '../settings.tsx'
 import { useSetupValues } from '../setup-text.ts'
 import type { MainStep, Saving } from './AddShots.tsx'
 import { needsScale } from './CheckRows.tsx'
+import { foundNone } from './HoleSize.tsx'
 import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
 import type { Torn } from './torn.ts'
 import { holePx, type PhotoState } from './use-photo.ts'
@@ -240,6 +241,10 @@ function MarkTools({ p, photo, group, editing }: PanelProps): ReactElement | nul
 /** Whether the user gave the number of shots. */
 const isGiven = ({ shots, marking }: PhotoState) => shots !== undefined && !marking.ofShots
 
+/** Whether the user said that no shot hit the target. */
+const allMissed = ({ marking }: PhotoState) =>
+  marking.allMissed === true && marking.marks.length === 0 && marking.misses > 0
+
 /** How many holes are marked, of how many shots once the user gave that. */
 function CountText({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement {
   const t = useText()
@@ -260,7 +265,9 @@ function CountText({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement 
     misses > 0 ? t('photo.overMisses', { marked: n, n: misses, ...all }) : t('photo.overCount', { n, ...all })
   return (
     <>
-      <ShotCount p={p}>{over > 0 ? tooMany : t('photo.markedOf', { n, all: shots })}</ShotCount>
+      <ShotCount p={p} missedBy={allMissed(p) ? group : undefined}>
+        {over > 0 ? tooMany : t('photo.markedOf', { n, all: shots })}
+      </ShotCount>
       {over <= 0 && missed}
     </>
   )
@@ -346,6 +353,9 @@ function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving 
   )
 }
 
+/** Whether to ask if there were more shots than marks: not without any mark. */
+const asksShots = (p: PhotoState) => p.marking.marks.length > 0 && !p.marking.ofShots && !isGiven(p)
+
 /** How many holes are marked, and what of the shots without a mark. */
 function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): ReactElement {
   const t = useText()
@@ -354,11 +364,33 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
   const times = timesAt(marks)
   // also the first of those at a place where no hole was found
   const estimated = marks.filter((m, i) => times[i] === 0 || m.placeless).length
+  const none = foundNone(p)
   return (
     <Text role="status" size="sm" flex="1 1 7rem">
-      {(marks.length > 0 || !ofShots) && <CountText p={p} group={group} />}{' '}
-      {missing > 0 && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
-      {estimated > 0 && t('stat.estimated', { n: estimated })} {!ofShots && !isGiven(p) && t('photo.moreShots')}
+      {none && !allMissed(p) && (
+        <>
+          <b>{t('photo.noHoles')}</b>{' '}
+        </>
+      )}
+      {(marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
+      {missing > 0 && !none && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
+      {estimated > 0 && t('stat.estimated', { n: estimated })} {asksShots(p) && t('photo.moreShots')}
+    </Text>
+  )
+}
+
+/** With no hole found, or every mark taken away: the way to give the number of shots that all missed, where a face scores them: that of the group, or the one on the photo, which saving confirms. */
+function AllMissed({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | null {
+  const t = useText()
+  const faceId = group.faceId ?? p.scale?.face?.id
+  const scores = canScore({ ...group, ...(faceId !== undefined && { faceId }) }, useScoring())
+  const hasMarks = p.marking.marks.length > 0 || p.marking.ofShots
+  if (!p.scale || foundNothing(p.scale) || hasMarks || allMissed(p) || !scores) return null
+  return (
+    <Text className="photo-check-missed" size="sm">
+      <ShotCount p={p} missedBy={group}>
+        {t('photo.allMissed')}
+      </ShotCount>
     </Text>
   )
 }
@@ -367,14 +399,14 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
 function Ready({ p, group, editing, saving, torn, isExample }: PanelProps & { isExample: boolean }): ReactElement {
   const t = useText()
   const { side } = useGroupLayout()
-  const { marks, ofShots } = p.marking
+  const { marks } = p.marking
   const hasScale = p.scale !== undefined && !foundNothing(p.scale)
-  const asks = !ofShots && !isGiven(p)
   return (
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
         <Said {...{ p, group, torn }} />
-        {asks && <ShotCount p={p} than={counted(marks).length + missesOf(p, group)} />}
+        <AllMissed p={p} group={group} />
+        {asksShots(p) && <ShotCount p={p} than={counted(marks).length + missesOf(p, group)} />}
         <Miss p={p} group={group} />
         {/* with the rings of a face the positions count from its centre */}
         {p.scale && !p.scale.face && p.marking.aim && (

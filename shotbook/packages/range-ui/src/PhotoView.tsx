@@ -74,8 +74,8 @@ export interface PhotoViewProps {
   onDelete?: ((ids: readonly string[]) => void) | undefined
   /** That button was pressed where a mark is already, which got the focus. */
   onTaken?: (() => void) | undefined
-  /** Name of the button that places a mark in the middle of the view; seen only while keys are used. */
-  placeLabel: string
+  /** Name of the button that places a mark in the middle of the view; seen only while keys are used. None where nothing is to place. */
+  placeLabel: string | undefined
   /** Closed lines on the photo, such as the rings of the face found. */
   outlines?: readonly (readonly PhotoPoint[])[] | undefined
   /** Dashed areas, with a text or without. */
@@ -621,6 +621,21 @@ function Mark(props: {
 /** Out of sight, but with its size and its place in the tab order, also for a screen reader. */
 const unseen: CSSProperties = { position: 'absolute', top: 0, left: 0, opacity: 0, pointerEvents: 'none' }
 
+/** Whether a row takes more than one line: then it has no place on the photo. */
+function useWraps(): { row: RefObject<HTMLDivElement | null>; wraps: boolean } {
+  const row = useRef<HTMLDivElement>(null)
+  const [wraps, setWraps] = useState(false)
+  useEffect(() => {
+    const observer = new ResizeObserver(([seen]) => {
+      const first = seen?.target.firstElementChild?.getBoundingClientRect().height ?? 0
+      setWraps((seen?.target.getBoundingClientRect().height ?? 0) > 1.5 * first)
+    })
+    if (row.current) observer.observe(row.current)
+    return () => observer.disconnect()
+  }, [])
+  return { row, wraps }
+}
+
 /** Zoom, the whole target or photo, and a mark in the middle of the view: the photo without gestures. The last shows for the keyboard only, as a tap sets a mark where it is wanted. */
 function Tools(props: {
   zoom: (by: number) => void
@@ -631,7 +646,7 @@ function Tools(props: {
   onWhole: PhotoWindow
   view: PhotoWindow
   setView: GestureProps['setView']
-  placeLabel: string
+  placeLabel: string | undefined
   onPlace: () => void
   /** The photo is used by keyboard. */
   byKey: boolean
@@ -639,9 +654,10 @@ function Tools(props: {
 }): ReactElement {
   const t = useText()
   const { view, setView, onWhole } = props
+  const { row, wraps } = useWraps()
   const isShown = view.x === onWhole.x && view.y === onWhole.y && view.w === onWhole.w
   return (
-    <Group gap="xs" mt="xs" pos="relative">
+    <Group ref={row} gap="xs" mt="xs" pos="relative" data-wraps={wraps || undefined}>
       <Button
         variant="default"
         px="sm"
@@ -657,9 +673,11 @@ function Tools(props: {
       <Button variant="default" px="sm" disabled={isShown} onClick={() => setView(() => onWhole)}>
         {props.whole?.label ?? t('photo.fitPhoto')}
       </Button>
-      <Button variant="default" px="sm" style={props.byKey ? undefined : unseen} onClick={props.onPlace}>
-        {props.placeLabel}
-      </Button>
+      {props.placeLabel !== undefined && (
+        <Button variant="default" px="sm" style={props.byKey ? undefined : unseen} onClick={props.onPlace}>
+          {props.placeLabel}
+        </Button>
+      )}
       {props.children}
     </Group>
   )

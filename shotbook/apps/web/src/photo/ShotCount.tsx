@@ -81,10 +81,13 @@ function OwnNumber({ shots, onGive }: { shots: number | undefined; onGive: (n: n
 export function ShotCount({
   p,
   than = 0,
+  missedBy,
   children,
 }: {
   p: PhotoState
   than?: number
+  /** The group that all of them count as misses of, as none hit the target. */
+  missedBy?: ShotGroup | undefined
   children?: ReactNode
 }): ReactElement {
   const t = useText()
@@ -96,6 +99,8 @@ export function ShotCount({
     .toSorted((a, b) => a - b)
   const open = () => setOpened(true)
   const give = (n: number | undefined) => {
+    // first: the number brings marks to check up to it
+    if (missedBy) p.edit({ do: 'miss', by: n === undefined ? -p.marking.misses : n - missesOf(p, missedBy), all: true })
     p.setShots(n)
     setOpened(false)
   }

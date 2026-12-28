@@ -79,7 +79,7 @@ export function SaveShots(props: {
   return (
     <Group className="action-bar photo-check-bar" gap="xs">
       {props.needs}
-      {/* one button for all steps: the second tap of a double tap on an answer must not save */}
+      {/* one button for all steps: the second tap of a double tap on an answer must not save, nor one on the way back from the scale leave the photo */}
       <Button
         data-once
         className="photo-check-save"
@@ -91,16 +91,16 @@ export function SaveShots(props: {
         {words}
       </Button>
       {props.onSkip && (
-        <Button className="photo-skip" flex={2} variant="default" onClick={props.onSkip}>
+        <Button data-once className="photo-skip" flex={2} variant="default" onClick={props.onSkip}>
           {t('photo.batch.skip')}
         </Button>
       )}
       {warning ? (
-        <Button flex={2} variant="default" onClick={props.onKeep}>
+        <Button data-once flex={2} variant="default" onClick={props.onKeep}>
           {t(props.hasOld ? 'photo.keepOld' : 'photo.keepOldShots')}
         </Button>
       ) : (
-        <ActionIcon variant="default" aria-label={t('cancel')} onClick={props.onLeave}>
+        <ActionIcon data-once variant="default" aria-label={t('cancel')} onClick={props.onLeave}>
           <LineIcon path="M5 5l14 14M19 5L5 19" size={22} />
         </ActionIcon>
       )}
@@ -218,7 +218,7 @@ export type SavedSoFar = 'photo.nothingSaved' | 'photo.onlyFaceSaved' | 'photo.n
 export interface Saving {
   /** The shots to save. */
   n: number
-  /** There are some, and nothing is under way. */
+  /** There are some, nothing is under way, and their scale is not being set by hand. */
   ready: boolean
   /** They are on their way to the group. */
   adding: boolean
@@ -271,16 +271,24 @@ const isSaid = (scale: PhotoState['scale'], { faceId }: Setup, before: ShotGroup
   faceId !== undefined &&
   before?.faceId === faceId
 
-/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. */
-const confirmsOf = (
+/** The worst that makes the holes hard to find on the photo, to tell. */
+export const worstOf = ({ found }: PhotoState) => found?.quality?.slice(0, 2) ?? []
+
+/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. A blurred photo may look like another face: then neither the face nor the distance that goes with it, as the user says which it is. */
+function confirmsOf(
   at: Parameters<typeof whyOpen>[0],
-  seen: Parameters<typeof confirmedWith>[1],
+  { isBlurred, ...seen }: Parameters<typeof confirmedWith>[1] & { isBlurred: boolean },
   suggested: Setup,
   catalog: ReturnType<typeof useFitCatalog>,
-): Pick<Saving, 'confirms' | 'why'> => ({
-  confirms: catalog ? confirmedWith(at, seen, suggested, catalog) : {},
-  why: catalog && whyOpen(at, seen, suggested, catalog),
-})
+): Pick<Saving, 'confirms' | 'why'> {
+  if (!catalog) return { confirms: {}, why: undefined }
+  if (isBlurred && at.group.faceId === undefined) {
+    const { distance, ...others } = suggested
+    const known = distance !== undefined && distance === at.session.distance ? suggested : others
+    return confirmsOf(at, { ...seen, faceId: undefined, isBlurred: false }, known, catalog)
+  }
+  return { confirms: confirmedWith(at, seen, suggested, catalog), why: whyOpen(at, seen, suggested, catalog) }
+}
 
 export function useSaving(props: {
   p: PhotoState
@@ -314,7 +322,8 @@ export function useSaving(props: {
   const catalog = useFitCatalog()
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
   const now = scale && shotsOf(p.marking, scale, group)
-  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p) }
+  const isBlurred = worstOf(p).some((q) => q.problem === 'blur')
+  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p), isBlurred }
   // while the scale is set by hand the values are not on the screen
   const known = props.isExample || p.byHand ? undefined : catalog
   const { confirms, why } = confirmsOf({ file, session, group }, seen, props.suggested, known)
@@ -349,7 +358,7 @@ export function useSaving(props: {
     why,
     warning: replaced(group, props.hasOld, t),
     adding,
-    ready: now !== undefined && n > 0 && p.busy === undefined && !adding,
+    ready: now !== undefined && n > 0 && !p.byHand && p.busy === undefined && !adding,
     ask: (plain = false) => {
       const confirmed = plain ? {} : confirms
       if (differs || (p.isGuess && (plain || !isSaid(scale, confirms, targetBefore(session, group)))))

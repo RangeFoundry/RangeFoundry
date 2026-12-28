@@ -202,16 +202,14 @@ function OwnCartridge(props: BulletProps): ReactElement {
   )
 }
 
-/** In place of the marks when there are none: asks for the bullet, by which the search goes where it cannot measure the holes. */
+/** While there are no marks: asks for the bullet, by which the search goes where it cannot measure the holes. */
 export function NoHoles(props: BulletProps): ReactElement {
   const { p, session, group, cartridge } = props
   const t = useText()
   return (
     <Paper withBorder p="sm">
       <Stack gap="xs">
-        <Text fw={700} role="status">
-          {t('photo.noHoles')}
-        </Text>
+        <Text fw={700}>{t('photo.whichBullet')}</Text>
         <OwnCartridge {...props} />
         <HoleSize
           p={p}
@@ -221,7 +219,6 @@ export function NoHoles(props: BulletProps): ReactElement {
           brief
           onCartridge={props.onOtherCartridge}
         />
-        <Text size="sm">{t('photo.orTapHoles')}</Text>
       </Stack>
     </Paper>
   )

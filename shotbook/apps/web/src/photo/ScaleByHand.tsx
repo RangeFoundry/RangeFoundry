@@ -6,10 +6,11 @@ import { type PhotoMark, PhotoView, useText } from '@rangefoundry/range-ui'
 import { farthestTyped, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
 import { addEnglish, enScale } from '@rangefoundry/shotbook-texts'
-import { type ReactElement, useState } from 'react'
+import { type CSSProperties, type ReactElement, type ReactNode, type RefObject, useEffect, useState } from 'react'
 import { useTargetFaces } from '../catalog.ts'
 import { FacePicker } from '../SetupBar.tsx'
 import { UnitField } from '../ui.tsx'
+import { Status } from './ChoosePhoto.tsx'
 import type { OpenedPhoto } from './protocol.ts'
 import type { PhotoState } from './use-photo.ts'
 import { Veil } from './Veil.tsx'
@@ -24,117 +25,162 @@ const steps = [
 ] as const
 type PointId = (typeof steps)[number]['id']
 
-/** Two points, the distance between them and the aim point. */
-function TwoPoints({ p, photo }: { p: PhotoState; photo: OpenedPhoto & { src: string } }): ReactElement {
+/** The three points on the photo, and the distance between the first two. */
+function useThreePoints(p: PhotoState, photo: OpenedPhoto) {
   const t = useText()
   const [points, setPoints] = useState<Partial<Record<PointId, Point>>>(p.marking.aim ? { aim: p.marking.aim } : {})
   const [length, setLength] = useState<number>()
-  const [selected, setSelected] = useState<string>()
   /** The next point was to be placed on one that is there. */
-  const [taken, setTaken] = useState(false)
+  const [isTaken, setIsTaken] = useState(false)
   const next = steps.find((s) => !points[s.id])
-  const marks = steps.flatMap((s): PhotoMark[] => {
-    const at = points[s.id]
-    const look = s.id === 'aim' ? 'aim' : 'point'
-    return at ? [{ id: s.id, ...at, r: photo.width / 60, look, label: t(s.name) }] : []
-  })
-  const { a, b, aim } = points
-  const same = a && b && Math.hypot(a.x - b.x, a.y - b.y) < photo.width / 100
   const put = (id: string, at: Point) => {
-    setTaken(false)
+    setIsTaken(false)
     setPoints((all) => ({ ...all, [id]: at }))
   }
+  const { a, b, aim } = points
+  const isSame = a !== undefined && b !== undefined && Math.hypot(a.x - b.x, a.y - b.y) < photo.width / 100
+  return {
+    marks: steps.flatMap((s): PhotoMark[] => {
+      const at = points[s.id]
+      const look = s.id === 'aim' ? 'aim' : 'point'
+      return at ? [{ id: s.id, ...at, r: photo.width / 60, look, label: t(s.name) }] : []
+    }),
+    put,
+    place: (at: Point) => next && put(next.id, at),
+    onTaken: () => setIsTaken(next !== undefined),
+    says: t(isTaken ? 'scale.taken' : (next?.ask ?? 'scale.movePoint')),
+    length,
+    setLength,
+    isSame,
+    /** Measures the photo by them; none while something is missing. */
+    use: a && b && aim && length && !isSame ? () => void p.search({ by: 'points', a, b, length }, aim) : undefined,
+  }
+}
+
+/** What is asked for the scale by two points, beside the photo. */
+function PointFields({ points }: { points: ReturnType<typeof useThreePoints> }): ReactElement {
+  const t = useText()
   return (
     <>
-      <Text aria-live="polite">{t(taken ? 'scale.taken' : (next?.ask ?? 'scale.movePoint'))}</Text>
-      <PhotoView
-        label={t('photo.label.points')}
-        src={photo.src}
-        size={photo}
-        marks={marks}
-        selected={selected}
-        tapMoves
-        onSelect={setSelected}
-        onPlace={(at) => next && put(next.id, at)}
-        onMove={put}
-        onTaken={() => setTaken(next !== undefined)}
-        placeLabel={t('scale.placePoint')}
-        over={<Veil p={p} />}
-      />
+      <Text size="sm" aria-live="polite">
+        {points.says}
+      </Text>
       <UnitField
         label={t('scale.distance')}
         quantity="length"
         positive
         max={farthestTyped}
-        value={length}
-        onChange={setLength}
+        value={points.length}
+        onChange={points.setLength}
       />
-      <Text size="sm" c="dimmed">
-        {t('scale.squareOn')}
-      </Text>
-      {same && (
+      {points.isSame && (
         <Text size="sm" c="red" role="alert">
           {t('scale.tooClose')}
         </Text>
       )}
-      <Button
-        disabled={!a || !b || !aim || !length || same === true || p.busy === 'scaling'}
-        onClick={() => a && b && aim && length && void p.search({ by: 'points', a, b, length }, aim)}
-      >
-        {t('scale.use')}
-      </Button>
+      <Text size="sm" c="dimmed">
+        {t('scale.squareOn')}
+      </Text>
     </>
   )
 }
 
-/** A face picked from the catalogue, fitted to the photo. */
-function PickFace({ p, session, group }: { p: PhotoState; session: Session; group: ShotGroup }): ReactElement {
+/** How high the photo is for its width, for the room it takes. */
+const shapeOf = ({ width, height }: OpenedPhoto): CSSProperties & { '--shape': string } => ({
+  '--shape': String(height / width),
+})
+
+type Way = 'points' | 'face'
+
+function WaySwitch({ way, setWay }: { way: Way; setWay: (way: Way) => void }): ReactElement {
   const t = useText()
-  const faces = useTargetFaces()
-  const [id, setId] = useState(group.faceId)
-  const face = id === undefined || !faces ? undefined : findById(faces, id)
   return (
-    <>
-      <FacePicker place={{ session, group }} label={t('scale.faceOnPhoto')} value={id} onChange={setId} />
-      <Button disabled={!face || p.busy === 'scaling'} onClick={() => face && void p.search({ by: 'face', face })}>
-        {t('scale.fitFace')}
-      </Button>
-    </>
+    <SegmentedControl
+      fullWidth
+      aria-label={t('scale.by')}
+      value={way}
+      onChange={(v) => setWay(v === 'face' ? 'face' : 'points')}
+      data={[
+        { value: 'points', label: t('scale.twoPoints') },
+        { value: 'face', label: t('setup.face') },
+      ]}
+    />
   )
 }
 
+/** The photo, what is asked beside it, and the bar that takes the scale or goes back to the marks. */
 export function ScaleByHand(props: {
   p: PhotoState
   photo: OpenedPhoto & { src: string }
   session: Session
   group: ShotGroup
+  area: RefObject<HTMLDivElement | null>
+  hints: ReactNode
+  /** What stands below the panel. */
+  children: ReactNode
 }): ReactElement {
-  const { p, photo, session, group } = props
+  const { p, photo, session, group, area } = props
   const t = useText()
-  const [way, setWay] = useState<'points' | 'face'>('points')
+  const [way, setWay] = useState<Way>('points')
+  const points = useThreePoints(p, photo)
+  const [selected, setSelected] = useState<string>()
+  const faces = useTargetFaces()
+  const [faceId, setFaceId] = useState(group.faceId)
+  const face = faceId === undefined || !faces ? undefined : findById(faces, faceId)
+  const isByFace = way === 'face'
+  // the button that opened it is further down the page
+  useEffect(() => {
+    area.current?.scrollIntoView({ block: 'nearest' })
+  }, [area])
+  const use = isByFace ? face && (() => void p.search({ by: 'face', face })) : points.use
   return (
-    <Stack gap="sm">
-      {p.busy === undefined && (!p.scale || foundNothing(p.scale)) && (
-        <Alert color="orange" variant="outline" p="xs">
-          {t('scale.notFound')}
-        </Alert>
-      )}
-      <SegmentedControl
-        fullWidth
-        aria-label={t('scale.by')}
-        value={way}
-        onChange={(v) => setWay(v === 'face' ? 'face' : 'points')}
-        data={[
-          { value: 'points', label: t('scale.twoPoints') },
-          { value: 'face', label: t('setup.face') },
-        ]}
-      />
-      {way === 'points' ? <TwoPoints p={p} photo={photo} /> : <PickFace p={p} session={session} group={group} />}
-      <Group gap="xs">
-        <Button variant="subtle" onClick={() => p.setByHand(false)}>
+    <>
+      <div className="photo-check-area" ref={area} tabIndex={-1}>
+        <div className="photo-check-view" style={shapeOf(photo)}>
+          <PhotoView
+            label={t('photo.label.points')}
+            src={photo.src}
+            size={photo}
+            fills
+            marks={isByFace ? [] : points.marks}
+            selected={selected}
+            tapMoves
+            onSelect={setSelected}
+            onPlace={(at) => !isByFace && points.place(at)}
+            onMove={points.put}
+            onTaken={points.onTaken}
+            placeLabel={isByFace ? undefined : t('scale.placePoint')}
+            over={<Veil p={p} />}
+          />
+        </div>
+      </div>
+      <Stack className="photo-check-panel photo-check-hand" gap={6}>
+        {p.busy === undefined && (!p.scale || foundNothing(p.scale)) && (
+          <Alert color="orange" variant="outline" p="xs">
+            {t('scale.notFound')}
+          </Alert>
+        )}
+        <WaySwitch way={way} setWay={setWay} />
+        {isByFace ? (
+          // else it grows with the panel
+          <div>
+            <FacePicker place={{ session, group }} label={t('scale.faceOnPhoto')} value={faceId} onChange={setFaceId} />
+          </div>
+        ) : (
+          <PointFields points={points} />
+        )}
+        <Status p={p} />
+        {props.hints}
+      </Stack>
+      {props.children}
+      <Group className="action-bar photo-check-bar" gap="xs">
+        <Button data-once className="photo-check-save" flex={1} disabled={!use || p.busy === 'scaling'} onClick={use}>
+          {t(isByFace ? 'scale.fitFace' : 'scale.use')}
+        </Button>
+        <Button data-once flex={1} variant="default" onClick={() => p.setByHand(false)}>
           {t('scale.back')}
         </Button>
       </Group>
-    </Stack>
+    </>
   )
 }

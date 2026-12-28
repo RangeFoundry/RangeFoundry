@@ -156,6 +156,8 @@ test('Skip asks what becomes of corrected marks, and goes on after Save and afte
     await searched(page)
     await marks(page).first().click()
     await page.getByRole('button', { name: 'Delete mark' }).click()
+    // a press at once would be the second of a double tap
+    await page.waitForTimeout(600)
     await skip(page).click()
     await readQuestion(page)
     // the others are not given up

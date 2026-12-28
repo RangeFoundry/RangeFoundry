@@ -196,6 +196,39 @@ test('a miss marked on a photo goes with it, or is stored with its shots', async
   expect(await group()).toEqual([n, 1])
 })
 
+test('once every mark is taken away all shots can be misses, and then no likely hole comes up to check', async ({
+  page,
+}, info) => {
+  // that photo has holes the search is less sure of: a number of shots brings them up
+  const set = { cartridgeId: '308-win', faceId: 'nra-b-6' }
+  await searchOn(page, info.outputPath('clump.shotbook.json'), set, await clumpPhoto())
+  await deleteMarks(page)
+  const sheet = page.getByRole('dialog', { name: 'How many shots?' })
+  const give = async (way: string | RegExp, n: number) => {
+    await page.getByRole('button', { name: way }).click()
+    await readQuestion(page)
+    await sheet.getByRole('textbox', { name: 'Shots on this target' }).fill(String(n))
+    await page.keyboard.press('Enter')
+    await expect(sheet).toHaveCount(0)
+  }
+  const says = screen(page).getByRole('status').first()
+  await give('Did every shot miss?', 30)
+  await expect(says).toHaveText('0 of 30 marked. 30 misses, score 0.')
+  await expect(marks(page)).toHaveCount(0)
+  await give('0 of 30 marked.', 40)
+  await expect(says).toHaveText('0 of 40 marked. 40 misses, score 0.')
+  await expect(marks(page)).toHaveCount(0)
+  // one hole after all, and more shots than the misses and it
+  await tap(page, { x: 0.2, y: 0.2 })
+  await expect(marks(page)).toHaveCount(1)
+  await give(/^1 marked and 40 misses/, 50)
+  await expect(says).toContainText('1 of 50 marked.')
+  await expect(marks(page)).toHaveCount(1)
+  await searchAgain(page)
+  await searched(page)
+  await expect(page.getByRole('button', { name: /^Mark \d+, to check/ })).toHaveCount(0)
+})
+
 test('a cancelled photo saves nothing', async ({ page }) => {
   await openPhoto(page)
   await pick(page, await facePhoto())
@@ -603,6 +636,8 @@ test('a group face of another ring pattern stays a guess', async ({ page }, info
   await sheet.getByRole('button', { name: 'Set scale by hand' }).click()
   await expect(page.getByRole('button', { name: 'Back to the marks' })).toBeVisible()
   await page.getByRole('button', { name: 'Back to the marks' }).click()
+  // a press at once would be the second of a double tap
+  await page.waitForTimeout(600)
   await pressAdd(page)
   await sheet.getByRole('button', { name: /^Yes, / }).click()
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
@@ -1279,9 +1314,10 @@ test.describe('with no hole on the photo', () => {
       { cartridgeId: undefined, faceId: 'issf-50m-rifle' },
       await blankPhoto(),
     )
-    const asks = page.getByText('No holes found. Which bullet was it?')
+    const asks = page.getByText('No holes found. Tap each hole on the photo.')
     await expect(asks).toBeVisible()
-    await expect(page.getByText('Or tap each hole on the photo.')).toBeVisible()
+    await expect(page.getByText('Which bullet was it?')).toBeVisible()
+    await expect(page.getByText('Were there more shots?')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Save shots', exact: true })).toBeDisabled()
     await expect(page.getByText(/Save 0 shots|^Quick check/)).toHaveCount(0)
     await expectAxe(page, 'no holes')
@@ -1302,6 +1338,36 @@ test.describe('with no hole on the photo', () => {
     await tap(page, { x: 0.5, y: 0.5 })
     await expect(add(page)).toHaveText('Save 1 shot')
     await expect(asks).toHaveCount(0)
+  })
+
+  test('a target that every shot missed is saved from its photo, also with a face that only the photo shows', async ({
+    page,
+    context,
+  }, info) => {
+    await context.route('**/*.wasm', (route) => route.fulfill({ status: 404 }))
+    await searchOn(
+      page,
+      info.outputPath('missed.shotbook.json'),
+      { cartridgeId: undefined, faceId: undefined },
+      await blankPhoto(),
+    )
+    const say = (n: string) =>
+      page.getByRole('dialog', { name: 'How many shots?' }).getByRole('button', { name: n, exact: true })
+    await page.getByRole('button', { name: 'Did every shot miss?' }).click()
+    await readQuestion(page)
+    await say('10').click()
+    await expect(screen(page).getByRole('status').first()).toHaveText('0 of 10 marked. 10 misses, score 0.')
+    // another number is one of misses too
+    await page.getByRole('button', { name: '0 of 10 marked.' }).click()
+    await readQuestion(page)
+    await say('5').click()
+    await expect(add(page)).toHaveText('Right, save 5 shots')
+    await expectAxe(page, 'all missed')
+    await addMarked(page)
+    await expect(photo(page)).toHaveCount(0)
+    await goTo(page, 'Sessions')
+    const [group] = JSON.parse(await saveFile(page)).sessions[0].groups
+    expect(group).toMatchObject({ faceId: 'issf-50m-rifle', shots: [], misses: 5 })
   })
 })
 

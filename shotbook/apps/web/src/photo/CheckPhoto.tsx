@@ -37,11 +37,12 @@ import {
   SetAim,
   SeveralBulls,
   ShareChoice,
+  worstOf,
 } from './AddShots.tsx'
 import { CheckPanel, type Editing, placeAt, useAnswer, useMarkEditing, useMarkLabel } from './CheckPanel.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
 import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
-import { FaceNote, OtherFace, useOfferOrder } from './Faces.tsx'
+import { FaceNote, OtherFace, useOfferOrder, useTwoFaces } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
 import { missingShots } from './ShotCount.tsx'
@@ -83,16 +84,16 @@ function Notes({ p }: { p: PhotoState }): ReactElement {
 /** The worst that makes the holes hard to find on this photo, and what helps; it stops nothing. */
 function QualityHints({ p, onRetake }: { p: PhotoState; onRetake: () => void }): ReactElement | null {
   const t = useText()
-  const worst = p.found?.quality?.slice(0, 2) ?? []
+  const worst = worstOf(p)
   if (worst.length === 0) return null
   return (
     <Alert color="orange" variant="outline" p="xs">
       {worst.map(({ problem, n = 0 }) => (
-        <Text key={problem} size="sm" mb={4}>
+        <Text key={problem} size="sm">
           {t(`photo.quality.${problem}`, { n })}
         </Text>
       ))}
-      <Button variant="default" onClick={onRetake}>
+      <Button className="photo-check-retake" variant="subtle" px={0} onClick={onRetake}>
         {t('photo.retake')}
       </Button>
     </Alert>
@@ -349,12 +350,11 @@ export interface CheckPhotoProps extends CheckRowsProps {
   onPickFace: (face: TargetFace) => void
 }
 
-/** What the user has to know or to do before the shots are right, the most urgent first. */
-function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void }): ReactElement {
+/** What the user has to know before the shots are right, right above the button that saves them. */
+function Hints(props: CheckPhotoProps & { onRetake: () => void }): ReactElement {
   const { p, group, onPickFace } = props
   return (
     <>
-      {foundNone(p) && <NoHoles {...props} />}
       <OtherFace p={p} group={group} onPick={onPickFace} />
       <SeveralBulls scale={p.scale} />
       <Notes p={p} />
@@ -363,28 +363,8 @@ function Asks(props: CheckPhotoProps & { editing: Editing; onRetake: () => void 
   )
 }
 
-/** The photo, or its scale to set by hand. */
-function Photo(
-  props: CheckPhotoProps & { editing: Editing; torn: Torn | undefined; onRetake: () => void },
-): ReactElement {
-  const { p, photo, session, group, editing, torn, onRetake } = props
-  if (p.byHand)
-    return (
-      <Stack className="photo-check-hand" gap="sm">
-        <QualityHints p={p} onRetake={onRetake} />
-        <ScaleByHand p={p} photo={photo} session={session} group={group} />
-        <Status p={p} />
-      </Stack>
-    )
-  return (
-    <div className="photo-check-view">
-      <MarkedPhoto {...{ p, photo, group, editing, torn }} onChange={onRetake} />
-    </div>
-  )
-}
-
 /** What the photo goes by and what the user is asked, under it or beside it. */
-function Beside(props: CheckPhotoProps & { editing: Editing; waits: boolean; onRetake: () => void }): ReactElement {
+function Beside(props: CheckPhotoProps & { waits: boolean }): ReactElement {
   const { p, group, waits, offered, setOffered } = props
   const t = useText()
   return (
@@ -392,7 +372,7 @@ function Beside(props: CheckPhotoProps & { editing: Editing; waits: boolean; onR
       {!p.byHand && (
         <>
           <FasterSearch {...props} />
-          <Asks {...props} />
+          {foundNone(p) && <NoHoles {...props} />}
           {!waits && <ScaleAndHoles {...props} />}
           <FaceNote p={p} group={group} />
         </>
@@ -440,7 +420,7 @@ function useSaveSeen(panel: RefObject<HTMLElement | null>, src: string, { confir
 }
 
 export function CheckPhoto(props: CheckPhotoProps): ReactElement {
-  const { p, photo, face } = props
+  const { p, photo, session, group, face } = props
   const t = useText()
   const editing = useMarkEditing(p)
   const area = useRef<HTMLDivElement>(null)
@@ -461,41 +441,60 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
     // last: what the button that saves confirms must be in view with it
     panel.current?.scrollIntoView({ block: 'nearest' })
   }, [])
-  const torn = useTorn(p, props.session, props.group, props.saving.confirms)
+  const isOther = useTwoFaces(p.scale, group) !== undefined
+  const hasHints = isOther || worstOf(p).length > 0 || modelProblem(p) !== undefined
+  // they come with the end of the search, and make the panel higher
+  useEffect(() => {
+    if (hasHints) panel.current?.scrollIntoView({ block: 'nearest' })
+  }, [hasHints])
+  const torn = useTorn(p, session, group, props.saving.confirms)
   const parts = { ...props, editing, torn, onRetake: () => setChanging(true) }
   const answer = useAnswer(p)
   const letsGo = () => editing.setSelected(undefined)
   const save = useSaveSeen(panel, photo.src, props.saving)
+  const beside = <Beside {...props} waits={waits} />
   return (
     <div className="photo-check-group" role="group" aria-label={t(p.byHand ? 'scale.title' : 'photo.check')}>
       <div className="photo-check" role="presentation" onFocus={onFocus} {...useOncePressed()}>
         {p.busy !== 'opening' && <PhotoDrop onPhotos={([file]) => file && ask(file)} />}
         {/* a key: another photo starts with its own view and points */}
         <Fragment key={photo.src}>
-          <div
-            className="photo-check-area"
-            ref={area}
-            tabIndex={-1}
-            role="presentation"
-            onKeyDown={p.byHand ? undefined : onKeys([['Escape', letsGo]])}
-          >
-            <Photo {...parts} />
-          </div>
-          {!p.byHand && (
-            <Stack key={isFirst ? 'waits' : 'says'} ref={panel} className="photo-check-panel" gap={6}>
-              <Status p={p} brief />
-              {!p.busy && <CheckPanel {...parts} answer={answer} isExample={props.saved === undefined} />}
-            </Stack>
+          {p.byHand ? (
+            <ScaleByHand
+              {...{ p, photo, session, group, area }}
+              hints={<QualityHints p={p} onRetake={parts.onRetake} />}
+            >
+              {beside}
+            </ScaleByHand>
+          ) : (
+            <>
+              <div
+                className="photo-check-area"
+                ref={area}
+                tabIndex={-1}
+                role="presentation"
+                onKeyDown={onKeys([['Escape', letsGo]])}
+              >
+                <div className="photo-check-view">
+                  <MarkedPhoto {...{ p, photo, group, editing, torn }} onChange={parts.onRetake} />
+                </div>
+              </div>
+              <Stack key={isFirst ? 'waits' : 'says'} ref={panel} className="photo-check-panel" gap={6}>
+                <Status p={p} brief />
+                {!p.busy && <CheckPanel {...parts} answer={answer} isExample={props.saved === undefined} />}
+                <Hints {...parts} />
+              </Stack>
+              {beside}
+              <SaveShots
+                {...props}
+                onSave={save}
+                hasOld={props.hasOld ?? false}
+                first={p.busy === undefined ? firstStep(editing, answer, torn, t('photo.done')) : undefined}
+                needs={!editing.tap && <SetAim p={p} onSetAim={() => editing.setTap('aim')} />}
+              />
+            </>
           )}
-          <Beside {...parts} waits={waits} />
         </Fragment>
-        <SaveShots
-          {...props}
-          onSave={save}
-          hasOld={props.hasOld ?? false}
-          first={p.byHand || p.busy !== undefined ? undefined : firstStep(editing, answer, torn, t('photo.done'))}
-          needs={!p.byHand && !editing.tap && <SetAim p={p} onSetAim={() => editing.setTap('aim')} />}
-        />
         <ChangePhoto face={face} opened={changing} onClose={() => setChanging(false)} onPhoto={ask} />
         {question}
       </div>
