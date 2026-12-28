@@ -393,11 +393,13 @@ async function showTarget(walk: Walk): Promise<void> {
   const size = page.viewportSize()
   if (size && size.width < 600) {
     await page.setViewportSize({ width: 320, height: size.height })
-    const buttons = await holes
-      .locator('button')
-      .evaluateAll((all) =>
-        all.map((e) => [e.textContent, e.getBoundingClientRect().width, e.scrollWidth - e.clientWidth] as const),
-      )
+    const buttons = await holes.locator('button').evaluateAll((all) =>
+      all.map((e) => {
+        // it cuts its word itself
+        const label = e.querySelector('.mantine-Button-label') ?? e
+        return [e.textContent, e.getBoundingClientRect().width, label.scrollWidth - label.clientWidth] as const
+      }),
+    )
     expect
       .soft(
         buttons.filter(([, width, cut]) => width < 44 || cut > 0),

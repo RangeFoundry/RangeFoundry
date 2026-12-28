@@ -3,7 +3,7 @@ import { Group, Title, VisuallyHidden } from '@mantine/core'
 import { dayText, localeOf } from '@rangefoundry/locale-format'
 import { UndoButtons, useText } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shownName } from '@rangefoundry/session-model'
-import type { ReactElement, ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useState } from 'react'
 import type { Action } from './ActionMenu.tsx'
 import { GroupMenu, type GroupMenuProps } from './GroupMenu.tsx'
 import { GroupNav } from './GroupNav.tsx'
@@ -106,9 +106,13 @@ function stripOf({ session, group, photos, own, isOpen }: HeadProps, side: boole
   return <GroupNav session={session} groupId={group.id} />
 }
 
-/** Undo and Redo; an open photo gets their room until there is a step. */
-const Steps = ({ undo, isOpen }: Pick<HeadProps, 'undo' | 'isOpen'>): ReactElement | false =>
-  (!isOpen || undo.canUndo || undo.canRedo) && <UndoButtons history={undo} />
+/** Undo and Redo; an open photo gets their room until there is a step, and then they stay. */
+function Steps({ undo, isOpen }: Pick<HeadProps, 'undo' | 'isOpen'>): ReactElement | false {
+  const isNeeded = !isOpen || undo.canUndo || undo.canRedo
+  const [shown, setShown] = useState({ isOpen, is: isNeeded })
+  if (shown.isOpen !== isOpen || (isNeeded && !shown.is)) setShown({ isOpen, is: isNeeded })
+  return shown.is && <UndoButtons history={undo} />
+}
 
 export function GroupHead(props: HeadProps): ReactElement {
   const { session, group, change, edit, undo, onRemovePhoto, picture, print, own, isOpen, next } = props

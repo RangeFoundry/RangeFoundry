@@ -2295,12 +2295,7 @@ g:focus:not(:focus-visible) {
   content: "";
 }
 
-/* the holes of a saved target: a hole can lie anywhere, so the buttons stand below it */
-.group-target .photo-check-view > div > .mantine-Group-root {
-  position: static !important;
-  margin: 0.5rem 0 0;
-}
-
+/* the holes of a saved target */
 .group-target .photo-check-panel {
   min-height: 8rem;
   margin-top: 0.5rem;
@@ -2315,6 +2310,11 @@ g:focus:not(:focus-visible) {
 
 .group-target .photo-check-mark {
   display: contents;
+}
+
+/* the longest word of any language has room on the narrowest phone */
+.group-target .photo-check-panel .mantine-Button-root {
+  padding-inline: 6px;
 }
 
 .group-target .photo-check-panel:has(.photo-check-mark) > [role="status"] {

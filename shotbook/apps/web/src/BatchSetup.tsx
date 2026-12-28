@@ -69,7 +69,7 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
           <SimpleGrid cols={1} spacing={4}>
             {hasDiscipline && <SessionDiscipline {...parts} />}
             <SessionDistance {...parts} />
-            <SetupBar {...parts} column />
+            <SetupBar {...parts} />
           </SimpleGrid>
           <Group className="sheet-foot" grow>
             <Button onClick={close}>{t('done')}</Button>

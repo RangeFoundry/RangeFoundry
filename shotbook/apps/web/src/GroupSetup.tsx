@@ -46,7 +46,7 @@ export function GroupSetup(
       twoLines={isSaved || textOf(suggested) !== '' || !follows}
       onConfirm={() => change((s) => withSetupAt(s, group.id, suggested))}
     >
-      <SetupBar {...props} column />
+      <SetupBar {...props} />
     </DetailsRow>
   )
 }

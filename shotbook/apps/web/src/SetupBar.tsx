@@ -536,8 +536,6 @@ export interface SetupBarProps extends Suggested {
   change: Change<Session>
   /** The session when its sheet opened: which groups go with it holds until that closes. */
   opened?: Session | undefined
-  /** One value under the other, as in a sheet or a narrow column; else two beside each other. */
-  column?: boolean
   /** Off while a photo is searched: it may show the face. */
   asksFace?: boolean
   /** The discipline set stands beside it already. */
@@ -607,7 +605,7 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
 }
 
 /** The discipline of a session in one row, for all its groups; on the screen of a `group` that of the group. */
-export function SessionDiscipline(props: Omit<SetupBarProps, 'column' | 'asksFace' | 'cartridges' | 'faces'>) {
+export function SessionDiscipline(props: Omit<SetupBarProps, 'asksFace' | 'cartridges' | 'faces'>) {
   const { session, group, suggested, from, change } = props
   const t = useText()
   const notSet = useNotSet()
@@ -653,7 +651,7 @@ export const sharedIn = (session: Session, opened = session): Setup =>
   })
 
 export function SetupBar(props: SetupBarProps): ReactElement {
-  const { session, group, suggested, change, opened, asksFace = true, column = false } = props
+  const { session, group, suggested, change, opened, asksFace = true } = props
   const t = useText()
   const bar = useRef<HTMLDivElement>(null)
   const now: Setup = group ?? sharedIn(session, opened)
@@ -674,7 +672,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
   return (
     <Box role="group" aria-label={t('setup.label')} ref={bar} tabIndex={-1}>
       {heading}
-      <SimpleGrid {...(column ? { cols: 1 } : { minColWidth: '11rem' })} spacing={4}>
+      <SimpleGrid cols={1} spacing={4}>
         <CartridgePicker
           place={place}
           value={now.cartridgeId}
