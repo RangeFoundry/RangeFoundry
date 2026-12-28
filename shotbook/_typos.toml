@@ -3,6 +3,8 @@
 extend-exclude = [
   # records keep the names and ids of their source, some in German
   "packages/range-catalog/src/data/",
+  # names of products
+  "apps/web/src/lists/",
   "packages/shot-groups/test/fixtures/",
   "packages/svg-drawings/test/fixtures/",
   "pnpm-lock.yaml",

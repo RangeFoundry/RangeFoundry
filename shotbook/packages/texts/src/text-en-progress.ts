@@ -49,6 +49,7 @@ export const enProgress = {
     'Even without a real shift, about 1 in 10 shooters see this for each target and period within 30 sessions, and more of them later.',
   'position.weapons': 'Several weapons: choose one to see whether the centre has moved.',
   'position.ammunition': 'Several kinds of ammunition: choose one to see whether the centre has moved.',
+  'position.loads': 'Several loads: this cannot show whether the centre has moved.',
   'position.cartridges': 'Several cartridges: this cannot show whether the centre has moved.',
   'position.open': 'Left out until their distance or target face is set: {groups}.',
   'position.aim': 'Around the point of aim',

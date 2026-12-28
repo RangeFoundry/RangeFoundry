@@ -243,6 +243,7 @@ export const de: Texts = {
     'Auch ohne echte Verschiebung sehen das je Scheibe und Zeitraum innerhalb von 30 Sitzungen etwa 1 von 10 Schützen, später mehr.',
   'position.weapons': 'Mehrere Waffen: Wähle eine, um zu sehen, ob sich die Mitte verschoben hat.',
   'position.ammunition': 'Mehrere Munitionen: Wähle eine, um zu sehen, ob sich die Mitte verschoben hat.',
+  'position.loads': 'Mehrere Ladungen: Ob sich die Mitte verschoben hat, lässt sich so nicht sagen.',
   'position.cartridges': 'Mehrere Patronen: Ob sich die Mitte verschoben hat, lässt sich so nicht sagen.',
   'position.open': 'Nicht dabei, bis Entfernung oder Scheibe feststeht: {groups}.',
   'position.aim': 'Um den Haltepunkt',
@@ -808,6 +809,11 @@ export const de: Texts = {
   'weapon.unitOf': '{what}: Einheit',
   'weapon.barrelLength': 'Lauflänge',
   'weapon.variant': 'Variante',
+  'list.choose': 'Aus der Liste wählen',
+  'list.failed': 'Die Liste konnte nicht geladen werden. Du kannst alles selbst eintragen.',
+  'list.clash.title': 'Deine Angaben ersetzen?',
+  'list.clash':
+    'In der Liste steht etwas anderes als bei dir. „{keep}“ lässt deine Angaben stehen und übernimmt den Rest aus der Liste.',
   'sight.move': 'Treffer verschieben: {way}',
   'sight.upright': '{move} (wenn das Foto aufrecht ist)',
   'sight.chance': 'Kann noch Zufall sein.',
@@ -831,6 +837,7 @@ export const de: Texts = {
     'Ringe: nur Sitzungen, die allein mit dieser Waffe geschossen wurden. Trefferlage: alle ihre Gruppen.',
   'library.ammunition': 'Munition',
   'ammunition.add': 'Neue Munition',
+  'ammunition.own': 'Meine Munition',
   'ammunition.edit': 'Munition ändern',
   'ammunition.save': 'Munition speichern',
   'ammunition.kind': 'Art',
@@ -1070,7 +1077,7 @@ export const de: Texts = {
   'licences.info': 'Unten stehen die Lizenzen von allem, was in dieser App steckt, auf Englisch.',
   'licences.notLoaded': 'Die Lizenzen konnten nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   'licences.notAffiliated':
-    'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI, zu den Patronenherstellern oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
+    'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI, zu den Herstellern von Patronen, Munition, Geschossen, Pulvern und Waffen oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
   'settings.source': 'Quellcode',
   'settings.support': 'Projekt unterstützen',
 

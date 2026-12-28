@@ -238,6 +238,7 @@ export const it: Texts = {
     'Anche senza uno spostamento vero, circa 1 tiratore su 10 lo vede per ogni bersaglio e periodo entro 30 sessioni, e di più in seguito.',
   'position.weapons': 'Più armi: scegline una per vedere se il centro si è spostato.',
   'position.ammunition': 'Più munizioni: scegline una per vedere se il centro si è spostato.',
+  'position.loads': 'Più cariche: così non si può dire se il centro si è spostato.',
   'position.cartridges': 'Più cartucce: così non si può dire se il centro si è spostato.',
   'position.open': 'Escluse finché non sono fissati distanza o bersaglio: {groups}.',
   'position.aim': 'Attorno al punto di mira',
@@ -797,6 +798,11 @@ export const it: Texts = {
   'weapon.unitOf': '{what}: unità',
   'weapon.barrelLength': 'Lunghezza della canna',
   'weapon.variant': 'Variante',
+  'list.choose': 'Scegli dall’elenco',
+  'list.failed': 'Impossibile caricare l’elenco. Puoi inserire tutto da te.',
+  'list.clash.title': 'Sostituire ciò che hai inserito?',
+  'list.clash':
+    'L’elenco indica altro rispetto a te. «{keep}» lascia ciò che hai inserito e prende il resto dall’elenco.',
   'sight.move': 'Sposta i colpi: {way}',
   'sight.upright': '{move} (se la foto è dritta)',
   'sight.chance': 'Può ancora essere un caso.',
@@ -819,6 +825,7 @@ export const it: Texts = {
     'Punteggi: solo le sessioni sparate soltanto con questa arma. Posizione dei colpi: tutte le sue rosate.',
   'library.ammunition': 'Munizioni',
   'ammunition.add': 'Nuove munizioni',
+  'ammunition.own': 'Le mie munizioni',
   'ammunition.edit': 'Modifica munizioni',
   'ammunition.save': 'Salva munizioni',
   'ammunition.kind': 'Tipo',
@@ -1055,7 +1062,7 @@ export const it: Texts = {
   'licences.info': 'Qui sotto trovi le licenze di tutto ciò che contiene questa app, in inglese.',
   'licences.notLoaded': 'Non è stato possibile caricare le licenze. Controlla la connessione, poi ricarica l’app.',
   'licences.notAffiliated':
-    'Shotbook non ha legami con la C.I.P., la SAAMI, i produttori di cartucce o le federazioni e non è approvato da loro.',
+    'Shotbook non ha legami con la C.I.P., la SAAMI, i produttori di cartucce, munizioni, palle, polveri e armi o le federazioni e non è approvato da loro.',
   'settings.source': 'Codice sorgente',
   'settings.support': 'Sostieni il progetto',
 

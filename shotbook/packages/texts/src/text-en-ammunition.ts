@@ -2,6 +2,7 @@
 export const enAmmunition = {
   'library.ammunition': 'Ammunition',
   'ammunition.add': 'New ammunition',
+  'ammunition.own': 'My ammunition',
   'ammunition.edit': 'Edit ammunition',
   'ammunition.save': 'Save ammunition',
   'ammunition.kind': 'Kind',

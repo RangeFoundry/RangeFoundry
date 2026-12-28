@@ -303,6 +303,23 @@ describe('one slip in a word', () => {
   })
 })
 
+it.each([
+  ['wc', ['38 Special WC', 'Lead Wadcutter']],
+  ['wadcutter', ['38 Special WC', 'Lead Wadcutter']],
+  ['38 wad-cutter', ['38 Special WC']],
+  ['Wad Cutter', ['38 Special WC', 'Lead Wadcutter']],
+  ['fmj', ['Vollmantel 124 gr']],
+  ['hpbt', ['BTHP Match', 'HPBT MatchKing']],
+  ['bthp', ['BTHP Match', 'HPBT MatchKing']],
+])('find for "%s" the long and the short names of bullets', (q, names) => {
+  const all = ['38 Special WC', 'Lead Wadcutter', 'Vollmantel 124 gr', 'BTHP Match', 'HPBT MatchKing', '30 WCF']
+  const found = search(
+    all.map((name) => ({ name })),
+    q,
+  ).map((r) => r.name)
+  expect(found.filter((name) => name !== '30 WCF').toSorted()).toEqual(names)
+})
+
 describe('words the catalogue has no name for', () => {
   const faceRows = faces.map((f) => faceChoice(f, findById(federations, f.federation)?.abbreviation ?? ''))
   const disciplineRows = disciplines.map((d) =>
@@ -322,6 +339,13 @@ describe('words the catalogue has no name for', () => {
     ['Obligatorisch', 'ssv-obligatorisches-programm-25m'],
     ['Obligatorsch', 'ssv-obligatorisches-programm-25m'],
   ])('find disciplines for "%s"', (q, id) => expect(search(disciplineRows, q).map((d) => d.id)).toContain(id))
+
+  it('find the short names of bullets, and the wadcutter cartridges as before', () => {
+    const bullets = [{ name: '38 Special 148 gr WC' }, { name: '9 mm Luger 124 gr FMJ' }]
+    expect(search(bullets, '38 wadcutter')).toEqual([bullets[0]])
+    expect(search(bullets, 'Vollmantel 9mm')).toEqual([bullets[1]])
+    expect(search(cartridges, 'wadcutter').map((c) => c.name)).toEqual(['32 S&W Long Wad Cut.', '38 Spl. Wad Cut.'])
+  })
 
   it('find the shotshells and the Swiss federation', () => {
     expect(first('Schrot')).toBe('Cal. 12')

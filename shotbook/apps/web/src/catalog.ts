@@ -45,11 +45,11 @@ export const useCatalogueFailed = (load?: () => Promise<unknown>): boolean =>
 
 /**
  * A hook with the records `load` gives, or undefined while they load and when they do not. A later screen has them at
- * its first render: Back then finds the list as long as it was, and returns to the same row. Nothing loads while `wanted` is false.
+ * its first render: Back then finds the list as long as it was, and returns to the same row. Nothing loads while `wanted` is false or 0; another number loads again.
  */
-function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean) => readonly T[] | undefined {
+function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean | number) => readonly T[] | undefined {
   let loaded: readonly T[] | undefined
-  return function useRecords(wanted = true) {
+  return function useRecords(wanted: boolean | number = true) {
     const [records, setRecords] = useState(loaded)
     useEffect(() => {
       if (!wanted) return () => {}
@@ -74,6 +74,21 @@ function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean) =
       }
     }, [wanted])
     return records
+  }
+}
+
+/** {@link recordsHook} for records that load once `ask` is called; until they are there each call tries again. */
+export function askedRecordsHook<T>(load: () => Promise<readonly T[]>) {
+  const useRecords = recordsHook(load)
+  return function useAsked(): { records: readonly T[] | undefined; ask: () => void } {
+    const [asked, setAsked] = useState(0)
+    const records = useRecords(asked)
+    return {
+      records,
+      ask: () => {
+        if (!records) setAsked(asked + 1)
+      },
+    }
   }
 }
 

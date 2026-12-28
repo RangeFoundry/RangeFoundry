@@ -146,16 +146,19 @@ it('says that the centre moved only from 10 sessions on, and only where chance d
 
 const half = (i: number) => (i < 5 ? 'a' : 'b')
 
-it('says of no shift where the sessions were shot with several weapons, ammunition or cartridges', () => {
+it('says of no shift where the sessions were shot with several weapons, ammunition, loads or cartridges', () => {
   const right = [1, -2, 2, 0, -1, 31, 28, 32, 30, 29]
   expect(monthly(right, () => ({ weaponId: 'a' }))).toMatchObject({ moved: { n: 5 } })
-  const [guns, loads, rounds] = [
+  const loadChange = { charge: si<'mass'>(0.0028) }
+  const [guns, loads, charges, rounds] = [
     monthly(right, (i) => ({ weaponId: half(i) })),
     monthly(right, (i) => ({ weaponId: 'a', ammunitionId: half(i) })),
+    monthly(right, (i) => ({ weaponId: 'a', ammunitionId: 'a', ...(i < 5 && { loadChange }) })),
     monthly(right, (i) => ({ weaponId: 'a', cartridgeId: half(i) })),
   ]
   expect([guns.moved, guns.several]).toEqual([undefined, 'weapons'])
   expect([loads.moved, loads.several]).toEqual([undefined, 'ammunition'])
+  expect([charges.moved, charges.several]).toEqual([undefined, 'loads'])
   expect([rounds.moved, rounds.several]).toEqual([undefined, 'cartridges'])
 })
 

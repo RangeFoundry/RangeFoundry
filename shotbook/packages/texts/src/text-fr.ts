@@ -244,6 +244,7 @@ export const fr: Texts = {
     'Même sans vrai déplacement, environ 1 tireur sur 10 voit cela par cible et par période en 30 séances, et davantage ensuite.',
   'position.weapons': 'Plusieurs armes : choisissez-en une pour voir si le centre s’est déplacé.',
   'position.ammunition': 'Plusieurs munitions : choisissez-en une pour voir si le centre s’est déplacé.',
+  'position.loads': 'Plusieurs chargements : on ne peut pas dire ainsi si le centre s’est déplacé.',
   'position.cartridges': 'Plusieurs cartouches : on ne peut pas dire ainsi si le centre s’est déplacé.',
   'position.open': 'Laissés de côté tant que leur distance ou leur cible n’est pas fixée : {groups}.',
   'position.aim': 'Autour du point visé',
@@ -806,6 +807,11 @@ export const fr: Texts = {
   'weapon.unitOf': '{what} : unité',
   'weapon.barrelLength': 'Longueur du canon',
   'weapon.variant': 'Variante',
+  'list.choose': 'Choisir dans la liste',
+  'list.failed': 'La liste n’a pas pu être chargée. Vous pouvez tout saisir vous-même.',
+  'list.clash.title': 'Remplacer votre saisie ?',
+  'list.clash':
+    'La liste indique autre chose que vous. « {keep} » conserve ce que vous avez saisi et prend le reste dans la liste.',
   'sight.move': 'Déplacer les impacts : {way}',
   'sight.upright': '{move} (si la photo est à l’endroit)',
   'sight.chance': 'Peut encore être dû au hasard.',
@@ -829,6 +835,7 @@ export const fr: Texts = {
     'Scores : seules les séances tirées uniquement avec cette arme. Position des impacts : tous ses groupements.',
   'library.ammunition': 'Munition',
   'ammunition.add': 'Nouvelle munition',
+  'ammunition.own': 'Mes munitions',
   'ammunition.edit': 'Modifier la munition',
   'ammunition.save': 'Enregistrer la munition',
   'ammunition.kind': 'Type',
@@ -1068,7 +1075,7 @@ export const fr: Texts = {
   'licences.info': 'Voici les licences de tout ce que contient cette app, en anglais.',
   'licences.notLoaded': 'Les licences n’ont pas pu être chargées. Vérifiez la connexion, puis rechargez l’app.',
   'licences.notAffiliated':
-    'Shotbook n’est ni affilié à la C.I.P., à la SAAMI, aux fabricants de cartouches ou aux fédérations, ni approuvé par eux.',
+    'Shotbook n’est ni affilié à la C.I.P., à la SAAMI, aux fabricants de cartouches, de munitions, de projectiles, de poudres et d’armes ou aux fédérations, ni approuvé par eux.',
   'settings.source': 'Code source',
   'settings.support': 'Soutenir le projet',
 

@@ -8,12 +8,13 @@ Shotbook is a logbook for sport shooters. Take a photo of your target, check the
 - Your sessions stay on your device. There is no account, and you can save everything to a file.
 - It speaks English, German, French, Italian, Spanish, Czech, Polish and Swedish.
 - It knows 295 target faces, 661 cartridges and 1886 disciplines, and you can add round targets, weapons, ammunition and disciplines of your own.
+- For your own ammunition you can copy from lists of factory loads, bullets and powders, or type it all yourself.
 
 In our test the hole model alone found 77 of 100 holes, and 71 of 100 marks were right. The search also asks a second model, which finds more holes and sets more wrong marks, all to check. You may see more or less, so check every mark.
 
 You check the marks before they count. You can also tap or type each shot.
 
-Shotbook is not affiliated with or endorsed by the C.I.P., SAAMI, the cartridge makers or the federations.
+Shotbook is not affiliated with or endorsed by the C.I.P., SAAMI, the makers of cartridges, ammunition, bullets, powders and weapons or the federations.
 
 ## Start it
 

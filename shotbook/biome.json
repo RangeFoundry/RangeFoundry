@@ -13,6 +13,7 @@
       "!**/dist",
       "!**/coverage",
       "!packages/range-catalog/src/data",
+      "!apps/web/src/lists",
       "!packages/svg-drawings/test/fixtures",
       "!pnpm-lock.yaml",
       "!CHANGELOG.md",

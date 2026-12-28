@@ -53,10 +53,13 @@ const withoutE = (word: string) => word.replaceAll(/([aou])e/gu, '$1')
 /** What the catalogue calls a word that shooters type, joined as `holds` reads it: "3 Positions" holds 3posi. */
 const otherWords: Record<string, readonly string[]> = {
   br50: ['benchrestrimfire'],
+  bthp: ['hpbt'],
   bullseye: ['precisionpistol', 'coursepistol', 'aggregatepistol', 'pistolnationalmatch'],
   creedmore: ['creedmoor'],
   dreistellung: ['3stellung', '3posi', 'threeposition'],
+  fmj: ['vollmantel'],
   gebrauchspistole: ['dienstpistole', 'dienstsportpistole'],
+  hpbt: ['bthp'],
   kk: ['kleinkaliber', 'smallbore', '50mrifle', '50mgewehr', 'gewehr50m'],
   liegend: ['prone'],
   loader: ['vorderlader', 'mlaic'],
@@ -64,6 +67,9 @@ const otherWords: Record<string, readonly string[]> = {
   ppc: ['wa1500', 'pistol1500', 'revolver1500'],
   schrot: ['gauge', 'flinte'],
   swiss: ['schweizer', 'ssv'],
+  vollmantel: ['fmj'],
+  wadcutter: ['wc'],
+  wc: ['wadcutter'],
 }
 
 /** Whether `part` starts with `word`, but for one slip in it at most: a wrong letter, one too many, one left out or two swapped. */
@@ -103,7 +109,12 @@ function holds(parts: readonly string[], word: string, whole: boolean): boolean 
 
 /** Whether a name of these parts holds a word in one of its spellings, or with `slip` nearly so. */
 const holdsAny = (parts: readonly string[], spellings: readonly string[], { slip, whole }: Reading) =>
-  spellings.some((s) => holds(parts, s, whole) || (slip && parts.some((p) => startsWithSlip(p, s))))
+  // a short one of `otherWords`, which follow the two of the word itself, stands whole: wc is not in 30 WCF
+  spellings.some(
+    (s, i) =>
+      (i > 1 && s.length < 3 ? parts.includes(s) : holds(parts, s, whole)) ||
+      (slip && parts.some((p) => startsWithSlip(p, s))),
+  )
 
 /** Names as they are searched. */
 interface Folded {
@@ -154,7 +165,7 @@ interface Query extends Reading {
 }
 
 function queryOf(typed: string, slip: boolean): Query {
-  const words = wordsOf(typed)
+  const words = wordsOf(typed.replaceAll(/\bwad[\s-]+(?=cut)/giu, 'wad'))
   return {
     words: words.map((w) => [w, withoutE(w), ...otherWordsFor(w, slip)]),
     texts: [words, words.map(withoutE)].map((s) => partsOf(s).join(' ')),
