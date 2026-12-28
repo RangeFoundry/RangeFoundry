@@ -40,6 +40,8 @@ export interface Choice extends Searchable {
   group?: string
   /** How near its group is to the user, 0 the nearest: among equal matches of a search the nearer ones come first, and whole words decide only among those as near. */
   near?: number
+  /** To pick it opens a form or a question, which gives the focus back to the button of the list. */
+  opensForm?: true
 }
 
 /** Choices listed before all others, by id; an unknown id is left out. */
@@ -76,7 +78,9 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   groups?: { label: string; names: readonly string[]; value: string; onChange: (group: string) => void }
   /** What stands above the list. */
   note?: ReactNode
-  /** A button for a record the list lacks, above it, or below it where it `isLast`; the list closes first. `run` gets what was searched for. */
+  /** The list opens: its records may load only now. */
+  onOpen?: () => void
+  /** A button for a record the list lacks, above it, or where it `isLast` below it, in view however long the list is; the list closes first. `run` gets what was searched for. */
   add?: { text: string; run: (query: string) => void; isLast?: boolean } | undefined
   /** The text of a button that opens the list, in place of the chosen record. */
   action?: string | undefined
@@ -217,7 +221,7 @@ function AddButton(props: {
 }): ReactElement | null {
   const { add, isLast = false, query, onDone } = props
   if (!add || (add.isLast ?? false) !== isLast) return null
-  return (
+  const button = (
     <Button
       className="words-wrap"
       variant="default"
@@ -228,6 +232,13 @@ function AddButton(props: {
     >
       {add.text}
     </Button>
+  )
+  return isLast ? (
+    <Group className="sheet-foot" grow>
+      {button}
+    </Group>
+  ) : (
+    button
   )
 }
 
@@ -308,8 +319,8 @@ function listedIn(props: ListedProps, starred: readonly string[], query: string,
 
 interface ChoicesProps extends ListedProps {
   onDone: () => void
-  /** Closes the list for the form of a new record. */
-  onAdd: () => void
+  /** Closes the list for a form. */
+  onForm: () => void
 }
 
 /** The search field, which stays in view under the head of the sheet. */
@@ -334,7 +345,12 @@ function SearchField(props: {
         value={props.query}
         data-autofocus={!touch || undefined}
         onChange={(e) => props.onChange(e.currentTarget.value)}
-        onKeyDown={(e) => e.key === 'Enter' && props.onEnter()}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          // the same press would go on to the button that has the focus then, and open the list again
+          e.preventDefault()
+          props.onEnter()
+        }}
       />
     </Box>
   )
@@ -354,17 +370,18 @@ function Choices(props: ChoicesProps): ReactElement {
     [top, first.find((s) => s.ids.includes(id))]
       .filter((s) => s?.ids.includes(id))
       .flatMap((s) => (s && s.title !== listedUnder ? [s.title] : []))
-  const pick = (id: string | undefined) => {
-    props.onChange(id)
-    props.onDone()
+  const pick = (choice?: Choice) => {
+    props.onChange(choice?.id)
+    if (choice?.opensForm) props.onForm()
+    else props.onDone()
   }
   // in the row of the first title, to leave the room to the list
   const remove = (value !== undefined || props.clears) && (
-    <Button className="words-wrap" variant="subtle" size="sm" px="xs" onClick={() => pick(undefined)}>
+    <Button className="words-wrap" variant="subtle" size="sm" px="xs" onClick={() => pick()}>
       {t('picker.remove')}
     </Button>
   )
-  const ofAdd = { add, query, onDone: props.onAdd }
+  const ofAdd = { add, query, onDone: props.onForm }
   return (
     <Stack gap="xs" pb="md">
       <SearchField
@@ -372,7 +389,7 @@ function Choices(props: ChoicesProps): ReactElement {
         label={label}
         query={query}
         onChange={setQuery}
-        onEnter={() => found?.[0] && pick(found[0].id)}
+        onEnter={() => found?.[0] && pick(found[0])}
       />
       {/* there before its text, else a screen reader does not say it */}
       <VisuallyHidden role="status">
@@ -397,7 +414,7 @@ function Choices(props: ChoicesProps): ReactElement {
                 current={c.id === value}
                 favourite={favourites.includes(c.id)}
                 reasons={reasonsOf(c.id, title)}
-                onPick={() => pick(c.id)}
+                onPick={() => pick(c)}
                 onToggleFavourite={onToggleFavourite && (() => onToggleFavourite(c.id))}
               />
             )}
@@ -429,6 +446,7 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
   const opener = useRef<HTMLButtonElement>(null)
   const show = (e: MouseEvent<HTMLButtonElement>) => {
     opener.current = e.currentTarget
+    props.onOpen?.()
     setOpen(true)
   }
   const close = () => setOpen(false)
@@ -469,7 +487,7 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
             {...props}
             records={records}
             onDone={close}
-            onAdd={() => {
+            onForm={() => {
               // the form gives the focus back to what has it now, and the list is gone by then
               opener.current?.focus({ preventScroll: true })
               close()

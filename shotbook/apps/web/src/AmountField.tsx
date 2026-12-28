@@ -11,6 +11,8 @@ export interface Amount {
   units: readonly AmountUnit[]
   value: TypedAmount
   setText: (text: string) => TypedAmount
+  /** Takes a size in SI in place of what is there, as if it were the stored one. */
+  setSize: (size: number | undefined) => void
   /** Gives what is typed in the other unit now, nothing where the size stays the stored one. */
   setUnit: (unit: string) => TypedAmount | undefined
   /** In SI; undefined while it is empty or wrong. */
@@ -18,11 +20,12 @@ export interface Amount {
   error: string | undefined
 }
 
-/** A size to type, first as `stored`: one nobody touched stays as it is, in whatever unit it is shown. A number just typed keeps its digits in another unit. */
-export function useAmount(stored: number | undefined, units: readonly AmountUnit[]): Amount {
+/** A size to type, shown `first` as it is stored: one nobody touched stays as it is, in whatever unit it is shown. A number just typed keeps its digits in another unit. */
+export function useAmount(first: number | undefined, units: readonly AmountUnit[]): Amount {
   const t = useText()
   const { language } = useSettings().display
   const field = useRef<HTMLInputElement>(null)
+  const [stored, setStored] = useState(first)
   const [value, setValue] = useState(() => typedAmount(stored, units, language))
   const [isTyped, setTyped] = useState(false)
   const { size, error } = isTyped ? readAmount(value, units, language, t) : { size: stored, error: undefined }
@@ -32,12 +35,17 @@ export function useAmount(stored: number | undefined, units: readonly AmountUnit
     setTyped(true)
     return next
   }
+  const setSize = (next: number | undefined) => {
+    setStored(next)
+    setValue(typedAmount(next, units, language))
+    setTyped(false)
+  }
   const setUnit = (unit: string) => {
     const next = isTyped ? { ...value, unit } : typedAmount(stored, units, language, unit)
     setValue(next)
     return isTyped ? next : undefined
   }
-  return { field, units, value, setText, setUnit, size, error }
+  return { field, units, value, setText, setSize, setUnit, size, error }
 }
 
 export function AmountField(props: {

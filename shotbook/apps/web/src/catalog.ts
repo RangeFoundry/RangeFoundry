@@ -47,7 +47,7 @@ export const useCatalogueFailed = (load?: () => Promise<unknown>): boolean =>
  * A hook with the records `load` gives, or undefined while they load and when they do not. A later screen has them at
  * its first render: Back then finds the list as long as it was, and returns to the same row. Nothing loads while `wanted` is false.
  */
-function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean) => readonly T[] | undefined {
+export function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean) => readonly T[] | undefined {
   let loaded: readonly T[] | undefined
   return function useRecords(wanted = true) {
     const [records, setRecords] = useState(loaded)

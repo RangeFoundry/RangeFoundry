@@ -1,6 +1,6 @@
 /** Entering, changing and deleting ammunition of the user's own. */
 import { Button, Group, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core'
-import { Sheet, useText } from '@rangefoundry/range-ui'
+import { CatalogPicker, Sheet, useText } from '@rangefoundry/range-ui'
 import {
   ammunitionKinds,
   idsUsed,
@@ -16,13 +16,17 @@ import { addEnglish, enAmmunition, enFace, enWeapon } from '@rangefoundry/shotbo
 import { si } from '@rangefoundry/units'
 import { useNavigate } from '@tanstack/react-router'
 import { type FormEvent, type ReactElement, useRef, useState } from 'react'
-import { AmountField, useAmount } from './AmountField.tsx'
+import { type Amount, AmountField, useAmount } from './AmountField.tsx'
 import { weightLabel } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
+import { useCopying } from './copying.tsx'
 import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
+import { useAmmunitionList } from './listed-ammunition.ts'
 import { useAmmunitionUnits } from './load-text.ts'
+import type { ListedAmmunition } from './product-lists.ts'
+import { BulletField, PowderField } from './SuggestField.tsx'
 import { Confirm, Question, wrapping } from './ui.tsx'
 
 addEnglish(enAmmunition)
@@ -39,6 +43,19 @@ type Values = { [K in keyof (Omit<OwnAmmunition, 'id' | 'load'> & Load)]: (OwnAm
   name: string
   kind: OwnAmmunition['kind']
 }
+
+/** The values a list may say. */
+type Copied = Pick<Values, 'name' | 'kind' | 'cartridgeId' | 'bullet' | 'bulletWeight' | 'headSize'>
+
+/** All that `listed` says, and what it leaves open. */
+const copiedOf = ({ name, kind, cartridgeId, bullet, bulletWeight, headSize }: ListedAmmunition): Copied => ({
+  name,
+  kind,
+  cartridgeId,
+  bullet,
+  bulletWeight,
+  headSize,
+})
 
 /** `values` without those that are empty. */
 function filled<T extends object>(values: { [K in keyof T]: T[K] | undefined }): T {
@@ -73,12 +90,24 @@ const isOther = ({ load, ...before }: OwnAmmunition, next: Omit<OwnAmmunition, '
 const quantity = <K extends 'mass' | 'length'>(size: number | undefined) =>
   size === undefined ? undefined : si<K>(size)
 
-/** The form's values, first those of `ammunition`, or of a new one called `name`. */
-function useValues(ammunition: OwnAmmunition | undefined, name: string, onTyped: () => void) {
+interface FormProps {
+  ammunition: OwnAmmunition | undefined
+  name: string
+  listed: ListedAmmunition | undefined
+  /** The cartridge the lists go by while none is set. */
+  likely: string | undefined
+  onTyped: () => void
+}
+
+/** What `amount` holds; a text that cannot be read is no number, and still the user's. */
+const heldIn = <K extends 'mass' | 'length'>(amount: Amount) => quantity<K>(amount.error ? Number.NaN : amount.size)
+
+/** The form's values, first those of `ammunition`, or of a new one like `listed` or called `name`. */
+function useValues({ ammunition, name, listed, likely, onTyped }: FormProps) {
   const units = useAmmunitionUnits()
   const [first] = useState((): Values => {
-    const { load, ...rest } = ammunition ?? { name, kind: 'factory' as const }
-    return { ...rest, ...load }
+    const start = ammunition ?? (listed ? copiedOf(listed) : { name, kind: 'factory' as const })
+    return { ...start, ...ammunition?.load }
   })
   const [draft, setDraft] = useState(first)
   const [lengthKey, setLengthKey] = useState<'overallLength' | 'baseToOgive'>(
@@ -94,9 +123,23 @@ function useValues(ammunition: OwnAmmunition | undefined, name: string, onTyped:
   const [tried, setTried] = useState(false)
   const { kind } = draft
   const shown = [weight, ...(kind === 'pellet' ? [head] : []), ...(kind === 'load' ? [charge, length] : [])]
+  const { copy, question } = useCopying<Copied>(
+    { ...draft, bulletWeight: heldIn<'mass'>(weight), headSize: heldIn<'length'>(head) },
+    listed && !ammunition ? copiedOf(listed) : { kind: first.kind },
+    (values) => {
+      setDraft({ ...draft, ...values })
+      if ('bulletWeight' in values) weight.setSize(values.bulletWeight)
+      if ('headSize' in values) head.setSize(values.headSize)
+      onTyped()
+    },
+  )
   return {
     first,
     draft,
+    copy,
+    question,
+    /** What the lists go by. */
+    listedFor: draft.cartridgeId ?? likely,
     change: (next: Partial<Values>) => {
       setDraft({ ...draft, ...next })
       onTyped()
@@ -126,7 +169,44 @@ function useValues(ammunition: OwnAmmunition | undefined, name: string, onTyped:
 
 type Form = ReturnType<typeof useValues>
 
-function TextField({ of, name }: { of: Form; name: 'bullet' | 'powder' | 'primer' | 'case' | 'lot' }): ReactElement {
+/** Picks factory ammunition whose values the form takes. */
+function FromList({ of }: { of: Form }): ReactElement {
+  const t = useText()
+  const list = useAmmunitionList(of.listedFor)
+  return (
+    <CatalogPicker
+      label={t('ammunition.kind.factory')}
+      action={t('list.choose')}
+      value={undefined}
+      onChange={(id) => {
+        const listed = list.find(id)
+        if (listed) of.copy(copiedOf(listed))
+      }}
+      records={list.choices}
+      first={[list.fits]}
+      note={list.note}
+      onOpen={list.onOpen}
+    />
+  )
+}
+
+/** The bullet; one of the list for an own load brings its weight along. */
+function Bullet({ of }: { of: Form }): ReactElement {
+  const t = useText()
+  const { draft, change, copy } = of
+  if (draft.kind !== 'load') return <TextField of={of} name="bullet" />
+  return (
+    <BulletField
+      label={t('ammunition.bullet')}
+      value={draft.bullet ?? ''}
+      cartridgeId={of.listedFor}
+      onChange={(bullet) => change({ bullet })}
+      onPick={({ weight }) => copy({ bulletWeight: weight })}
+    />
+  )
+}
+
+function TextField({ of, name }: { of: Form; name: 'bullet' | 'primer' | 'case' | 'lot' }): ReactElement {
   const t = useText()
   return (
     <TextInput
@@ -142,10 +222,14 @@ function TextField({ of, name }: { of: Form; name: 'bullet' | 'powder' | 'primer
 /** The powder with its charge, and the one length, measured as the user chooses. */
 function LoadFields({ of }: { of: Form }): ReactElement {
   const t = useText()
-  const { lengthKey, setLengthKey, amounts, ofAmount } = of
+  const { draft, change, lengthKey, setLengthKey, amounts, ofAmount } = of
   return (
     <>
-      <TextField of={of} name="powder" />
+      <PowderField
+        label={t('ammunition.powder')}
+        value={draft.powder ?? ''}
+        onChange={(powder) => change({ powder })}
+      />
       <AmountField of={amounts.charge} label={t('ammunition.charge')} {...ofAmount} />
       <NativeSelect
         label={t('ammunition.length')}
@@ -191,14 +275,9 @@ function More({ of, hasLot }: { of: Form; hasLot: boolean }): ReactElement {
   )
 }
 
-function AmmunitionForm(props: {
-  ammunition: OwnAmmunition | undefined
-  name: string
-  onTyped: () => void
-  onSave: (ammunition: Omit<OwnAmmunition, 'id'>) => void
-}): ReactElement {
+function AmmunitionForm(props: FormProps & { onSave: (ammunition: Omit<OwnAmmunition, 'id'>) => void }): ReactElement {
   const t = useText()
-  const form = useValues(props.ammunition, props.name, props.onTyped)
+  const form = useValues(props)
   const { draft, change, amounts, ofAmount } = form
   const { kind } = draft
   const field = useRef<HTMLInputElement>(null)
@@ -213,7 +292,9 @@ function AmmunitionForm(props: {
   }
   return (
     <form noValidate onSubmit={save}>
+      {form.question}
       <Stack gap="sm">
+        {!props.ammunition && kind !== 'load' && <FromList of={form} />}
         <TextInput
           ref={field}
           data-autofocus
@@ -237,7 +318,7 @@ function AmmunitionForm(props: {
           onChange={(id) => change({ cartridgeId: id })}
         />
         {hasLotOpen && <TextField of={form} name="lot" />}
-        {kind !== 'pellet' && <TextField of={form} name="bullet" />}
+        {kind !== 'pellet' && <Bullet of={form} />}
         <AmountField of={amounts.weight} label={t(weightLabel(kind))} {...ofAmount} />
         {kind === 'pellet' && <AmountField of={amounts.head} label={t('ammunition.headSize')} {...ofAmount} />}
         {kind === 'load' && <LoadFields of={form} />}
@@ -262,9 +343,13 @@ export function OwnAmmunitionSheet(props: {
   ammunition?: OwnAmmunition
   /** What a new one is called at first. */
   name?: string
+  /** What a new one is copied from. */
+  listed?: ListedAmmunition | undefined
+  /** The cartridge it is most likely of: the lists show what fits it first. */
+  likely?: string | undefined
   onSaved?: (ammunition: OwnAmmunition) => void
 }): ReactElement {
-  const { opened, onClose, ammunition, name = '', onSaved } = props
+  const { opened, onClose, ammunition, name = '', listed, likely, onSaved } = props
   const t = useText()
   const { file, update } = useBook()
   const [typed, setTyped] = useState(false)
@@ -296,6 +381,8 @@ export function OwnAmmunitionSheet(props: {
         <AmmunitionForm
           ammunition={ammunition}
           name={name}
+          listed={listed}
+          likely={likely}
           onTyped={() => setTyped(true)}
           onSave={(next) => {
             const wasShot = ammunition && idsUsed(file, 'ammunitionId').has(ammunition.id)

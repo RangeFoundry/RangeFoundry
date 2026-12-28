@@ -38,8 +38,8 @@ function ChangeForm(props: {
   const units = useAmmunitionUnits()
   const held = keys.find((k) => value[k] !== undefined) ?? 'charge'
   const [key, setKey] = useState<keyof LoadChange>(held)
-  /** The one typed in last. */
-  const [typed, setTyped] = useState(held)
+  /** The one typed in last, if any. */
+  const [typed, setTyped] = useState<keyof LoadChange>()
   const amounts = {
     charge: useAmount(value.charge, units.charge),
     overallLength: useAmount(value.overallLength, units.overallLength),
@@ -47,20 +47,19 @@ function ChangeForm(props: {
   }
   const [tried, setTried] = useState(false)
   const { language } = useSettings().display
-  /** The value that counts of `all`: an empty field that is only looked at takes nothing away. */
-  const chosenOf = (all: Record<keyof LoadChange, Read>, last: keyof LoadChange) =>
-    [key, last, held].find((k) => all[k].error !== undefined || all[k].size !== undefined)
+  /** The value that counts of `all`, first the one `shown`: an empty field that is only looked at takes nothing away. */
+  const chosenOf = (all: Record<keyof LoadChange, Read>, shown: keyof LoadChange, last = held) =>
+    [shown, last, held].find((k) => all[k].error !== undefined || all[k].size !== undefined)
   const set = (of: keyof LoadChange | undefined, size: number | undefined) =>
     onSave(of === undefined || size === undefined ? undefined : { [of]: si(size) })
-  const note = (next: Read) => {
-    const all = { ...amounts, [key]: next }
-    const of = chosenOf(all, key)
-    setTyped(key)
+  /** Closing the sheet sets the same as the button. */
+  const note = (all: Record<keyof LoadChange, Read>, shown: keyof LoadChange, last: keyof LoadChange) => {
+    const of = chosenOf(all, shown, last)
     onDraft(of && all[of].error ? {} : { save: () => set(of, of && all[of].size) })
   }
   const save = (e: FormEvent) => {
     e.preventDefault()
-    const of = chosenOf(amounts, typed)
+    const of = chosenOf(amounts, key, typed)
     if (!of || !amounts[of].error) return set(of, of && amounts[of].size)
     setKey(of)
     setTried(true)
@@ -74,14 +73,21 @@ function ChangeForm(props: {
           label={t('ammunition.inGroup.what')}
           data={keys.map((k) => ({ value: k, label: t(`ammunition.${k}`) }))}
           value={key}
-          onChange={(e) => setKey(keys[e.currentTarget.selectedIndex] ?? key)}
+          onChange={(e) => {
+            const next = keys[e.currentTarget.selectedIndex] ?? key
+            setKey(next)
+            if (typed) note(amounts, next, typed)
+          }}
         />
         <AmountField
           key={key}
           of={amounts[key]}
           label={t(`ammunition.${key}`)}
           isTried={tried}
-          onTyped={(next) => note(readAmount(next, units[key], language, t))}
+          onTyped={(next) => {
+            setTyped(key)
+            note({ ...amounts, [key]: readAmount(next, units[key], language, t) }, key, key)
+          }}
         />
         <Group className="sheet-foot" grow>
           <Button type="submit">{t('setup.set')}</Button>

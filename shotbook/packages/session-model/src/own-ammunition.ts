@@ -1,5 +1,5 @@
 /** The ammunition the user entered; what changes it is in `own-ammunition-edit.ts`, which the first screen does not load. */
-import type { OwnAmmunition, ShotbookFile } from './model.ts'
+import type { Group, OwnAmmunition, ShotbookFile } from './model.ts'
 import { weaponOf } from './own-weapon.ts'
 
 /** Bought, a pellet of an air gun, or loaded by the user; here, apart from the schemas, as `setupKeys` are. */
@@ -26,3 +26,7 @@ export function firedIn(
   const cartridgeId = weaponOf(file, item)?.cartridgeId
   return cartridgeId === undefined ? undefined : { from: 'weapon', cartridgeId }
 }
+
+/** What a group was loaded with: its ammunition, with what it changed of the load. */
+export const loadOf = ({ ammunitionId, loadChange }: Pick<Group, 'ammunitionId' | 'loadChange'>): string | undefined =>
+  ammunitionId && JSON.stringify([ammunitionId, loadChange])

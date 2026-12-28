@@ -1,6 +1,6 @@
 /** Ammunition of the user's own: made where it is chosen, changed once it was shot, and passed on without its load. */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import {
   closeSetup,
   goToGroup,
@@ -144,6 +144,14 @@ test('a changed charge outlives a look at the length, and stays off paper', asyn
     await expect(sheet).toHaveCount(0)
     await expect(row).toContainText('42.3 gr')
   }
+  // closing and the button take the value that is shown, also after a look at the other field
+  await row.click()
+  await what.selectOption('Overall length')
+  await length.fill('72')
+  await what.selectOption('Powder charge')
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Close' }).click()
+  await expect(row).toContainText('42.3 gr')
   await closeSetup(page)
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await expect(page.locator('.print-sheet')).toContainText('Test load')
@@ -158,6 +166,125 @@ test('a changed charge outlives a look at the length, and stays off paper', asyn
   await expect(row).toContainText('As in the ammunition')
   await expect.poll(() => storedText(page)).not.toContain('loadChange')
 })
+
+test('factory ammunition of the list is copied, that of the cartridge first, and no entry is replaced unasked', async ({
+  page,
+}) => {
+  await start(page)
+  await startSession(page)
+  await goToGroup(page)
+  await openSetup(page)
+  await chooseCartridge(page.getByRole('group', { name: 'Setup' }), '9 mm luger')
+  await field(page).click()
+  const list = page.getByRole('dialog', { name: 'Ammunition', exact: true })
+  await expect(list.getByRole('region', { name: 'Fits 9 mm Luger' })).toBeVisible()
+  // in view however long the list is
+  await expect(list.getByRole('button', { name: 'New ammunition' })).toBeInViewport()
+  await list.getByRole('searchbox').fill('geco')
+  await expect(list.getByRole('listitem').first()).toContainText('9 mm Luger')
+  await list.getByRole('searchbox').fill('124 GECO hexa-gon 9mm')
+  await list.getByRole('searchbox').press('Enter')
+  // the same press does not open the list again
+  await expect(list).toHaveCount(0)
+
+  const form = page.getByRole('dialog', { name: 'New ammunition' })
+  const name = form.getByRole('textbox', { name: 'Name' })
+  const weight = form.getByRole('textbox', { name: 'Bullet weight' })
+  await expect(name).toHaveValue('GECO Hexagon')
+  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('9 mm Luger')
+  await expect(form.getByRole('textbox', { name: 'Bullet', exact: true })).toHaveValue('JHP')
+  await expect(weight).toHaveValue('124')
+
+  // what came from the list goes for the next choice, what was typed stays unless the user says so
+  const choose = async (query: string) => {
+    // the sheet drops a tap while it still comes in
+    await readQuestion(page)
+    await form.getByRole('button', { name: 'Choose from the list' }).click()
+    const factory = page.getByRole('dialog', { name: 'Factory ammunition' })
+    await readQuestion(page)
+    await factory.getByRole('searchbox').fill(query)
+    await factory.getByRole('listitem').first().getByRole('button').click()
+  }
+  await choose('eley tenex pistol')
+  await expect(name).toHaveValue('ELEY Tenex Pistol')
+  await expect(weight).toHaveValue('40')
+  await expect(form.getByRole('textbox', { name: 'Bullet', exact: true })).toHaveValue('')
+  await name.fill('My club')
+  await choose('geco hexagon 124')
+  const question = page.getByRole('dialog', { name: 'Replace what you entered?' })
+  await readQuestion(page)
+  await question.getByRole('button', { name: 'Keep mine' }).click()
+  await expect(weight).toHaveValue('124')
+  await expect(name).toHaveValue('My club')
+  await form.getByRole('button', { name: 'Save ammunition' }).click()
+  await expect(field(page)).toContainText('My club')
+  const { ammunition } = JSON.parse(await storedText(page))
+  expect(ammunition).toEqual([
+    {
+      id: expect.any(String),
+      name: 'My club',
+      kind: 'factory',
+      cartridgeId: '9-mm-luger',
+      bullet: 'JHP',
+      bulletWeight: expect.closeTo(124 * 6.479891e-5, 12),
+    },
+  ])
+})
+
+test('an own load suggests bullets and powders while typing, and takes any other name', async ({ page }) => {
+  await start(page)
+  await page.goto('./#/library?kind=ammunition')
+  await page.getByRole('button', { name: 'New ammunition' }).click()
+  const form = page.getByRole('dialog', { name: 'New ammunition' })
+  await form.getByRole('textbox', { name: 'Name' }).fill('Match')
+  await form.getByRole('combobox', { name: 'Kind' }).selectOption('Own load')
+  await chooseCartridge(form, '308 win')
+  const suggested = page.getByRole('listbox').getByRole('option').first()
+  const bullet = form.getByRole('combobox', { name: 'Bullet', exact: true })
+  await bullet.fill('matchking')
+  // of its calibre first
+  await expect(suggested).toContainText('0.308 in')
+  // on a phone suggestions placed on the page would widen it, and all of the app with it
+  expect(await page.evaluate(() => innerWidth)).toBe(page.viewportSize()?.width)
+  await bullet.fill('matchking 168')
+  await suggested.click()
+  await expect(bullet).toHaveValue('Sierra Tipped Boat Tail MatchKing (TMK)')
+  await expect(form.getByRole('textbox', { name: 'Bullet weight' })).toHaveValue('168')
+  const powder = form.getByRole('combobox', { name: 'Powder', exact: true })
+  await powder.fill('n140')
+  await expect(suggested).toContainText('Vihtavuori N140')
+  await powder.fill('My own powder')
+  await powder.press('Enter')
+  await expect(page.getByRole('main')).toContainText('My own powder')
+  await expect(page.getByRole('main')).toContainText('Bullet weight168 gr')
+})
+
+test.describe('before the lists are on the device', () => {
+  // its worker would load them past the page
+  test.use({ serviceWorkers: 'block' })
+  test('without the list ammunition is still typed by hand', async ({ page }) => {
+    await page.route(/assets\/ammunition-\w+-[\w-]+\.js/, (route) =>
+      route.request().url().includes('ammunition-text') ? route.continue() : route.abort(),
+    )
+    await start(page)
+    await startSession(page)
+    await goToGroup(page)
+    await openSetup(page)
+    await field(page).click()
+    await expect(page.getByText('The list could not be loaded.')).toBeVisible()
+    await page.getByRole('searchbox').fill('Club match')
+    await page.getByRole('button', { name: 'New ammunition' }).click()
+    await page.getByRole('button', { name: 'Save ammunition' }).click()
+    await expect(field(page)).toContainText('Club match')
+  })
+})
+
+async function chooseCartridge(within: Locator, query: string): Promise<void> {
+  await within.getByRole('button', { name: /^Cartridge/ }).click()
+  const list = within.page().getByRole('dialog', { name: 'Cartridge' })
+  await list.getByRole('searchbox').fill(query)
+  await list.getByRole('listitem').first().getByRole('button').first().click()
+}
 
 async function goToGroupOf(page: Page, id: string): Promise<void> {
   await page.goto(`./#/sessions/s/groups/${id}`)

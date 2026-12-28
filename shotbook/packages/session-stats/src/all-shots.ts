@@ -1,5 +1,5 @@
 /** The shots of several sessions on one target, and how their centre went. */
-import { type Group, newestOf, type Point, type Session } from '@rangefoundry/session-model'
+import { type Group, loadOf, newestOf, type Point, type Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { hitPlace, spotNames } from './hit-place.ts'
 import { changeFrom, type PastResult, type SetAgainst, setAgainst } from './progress.ts'
@@ -90,8 +90,8 @@ export interface HitPosition {
   trail?: { step: TrailStep; centres: Point[] }
   /** The centre of the last `n` sessions from that of the `n` before, m, from `changeFrom` sessions on: 0 on an axis where that may be chance. */
   moved?: Point & { n: number }
-  /** Why there is no `moved` from as many sessions on: another weapon, ammunition or cartridge has another centre, which would look like a shift. */
-  several?: 'weapons' | 'ammunition' | 'cartridges'
+  /** Why there is no `moved` from as many sessions on: another weapon, ammunition, load or cartridge has another centre, which would look like a shift. */
+  several?: 'weapons' | 'ammunition' | 'loads' | 'cartridges'
 }
 
 const meanOf = (points: readonly Readonly<Record<'x' | 'y', number>>[], axis: 'x' | 'y') =>
@@ -144,11 +144,12 @@ function movedIn(days: readonly { x: number; y: number }[]): HitPosition['moved'
 
 /** What `placed` were shot with several of, as far as they say it. */
 function severalIn(placed: readonly PlacedGroup[]): HitPosition['several'] {
-  const countOf = (key: 'weaponId' | 'ammunitionId' | 'cartridgeId') =>
-    new Set(placed.flatMap((p) => p.group[key] ?? [])).size
-  if (countOf('weaponId') > 1) return 'weapons'
-  if (countOf('ammunitionId') > 1) return 'ammunition'
-  return countOf('cartridgeId') > 1 ? 'cartridges' : undefined
+  const isSeveral = (of: (group: Group) => string | undefined) =>
+    new Set(placed.flatMap((p) => of(p.group) ?? [])).size > 1
+  if (isSeveral((g) => g.weaponId)) return 'weapons'
+  if (isSeveral((g) => g.ammunitionId)) return 'ammunition'
+  if (isSeveral(loadOf)) return 'loads'
+  return isSeveral((g) => g.cartridgeId) ? 'cartridges' : undefined
 }
 
 /** Where the shots of `placed` lie, which are of one spot, newest first. */

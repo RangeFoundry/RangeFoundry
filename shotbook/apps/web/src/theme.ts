@@ -19,6 +19,7 @@ export const theme: MantineThemeOverride = createTheme({
   components: {
     Button: md,
     TextInput: md,
+    Autocomplete: md,
     NumberInput: md,
     Select: md,
     NativeSelect: md,

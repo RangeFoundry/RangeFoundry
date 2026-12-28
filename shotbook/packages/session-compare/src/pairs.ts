@@ -1,6 +1,6 @@
 /** Pairs worth a comparison, to offer before anything is picked. */
 import { type Discipline, disciplinesOn, type TargetFace } from '@rangefoundry/range-catalog'
-import type { Group } from '@rangefoundry/session-model'
+import { type Group, loadOf } from '@rangefoundry/session-model'
 import { sameDistance, stageDistances } from '@rangefoundry/session-stats'
 import type { CompareItem } from './items.ts'
 
@@ -25,10 +25,6 @@ interface Setup {
   /** Whether it was a rifle or a pistol, where that is known. */
   firearm: Discipline['firearm']
 }
-
-/** What a group was loaded with: its ammunition, with what it changed of the load. */
-const loadOf = ({ ammunitionId, loadChange }: Group): string | undefined =>
-  ammunitionId && JSON.stringify([ammunitionId, loadChange])
 
 /** The only one of `all`, where they agree. */
 const onlyOf = <T>(all: readonly T[]): T | undefined => (new Set(all).size === 1 ? all[0] : undefined)
