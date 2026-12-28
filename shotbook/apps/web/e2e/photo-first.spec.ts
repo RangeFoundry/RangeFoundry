@@ -285,7 +285,7 @@ test('on a day with a session the photo goes into it as a new, scored group, whi
   await page.getByRole('button', { name: '300 m', exact: true }).click()
   await closeSetup(page)
   await goTo(page, 'Sessions')
-  await page.getByRole('main').getByRole('link').first().click()
+  await page.getByRole('main').getByRole('listitem').getByRole('link').first().click()
   await page
     .getByRole('link', { name: `Group ${before.groups.length + 1}` })
     .first()

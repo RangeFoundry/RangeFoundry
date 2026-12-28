@@ -188,7 +188,8 @@ function pairDistances(points: GroupPoint[]) {
   for (const [i, p] of points.entries())
     for (let j = i + 1; j < points.length; j++) {
       const q = nth(points, j)
-      const d = Math.hypot(p.x - q.x, p.y - q.y)
+      // not Math.hypot, which takes several times as long: 5,000 shots have 12 million pairs
+      const d = Math.sqrt((p.x - q.x) ** 2 + (p.y - q.y) ** 2)
       if (d > max) {
         max = d
         pair = [p, q]
