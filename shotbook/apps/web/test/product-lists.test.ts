@@ -70,10 +70,13 @@ it('has no empty field, and sizes in kilograms and metres', () => {
 
 const isShort = (x: number) => Math.abs(x - Math.round(x * 1000) / 1000) < 1e-6
 
-it('gives the weights as they are printed', async () => {
+const offWhole = (kg: number) => Math.abs(kg / conversions.gr.factor - Math.round(kg / conversions.gr.factor))
+
+it('gives weights in whole or short grains or grams', async () => {
   const weights = [
     ...(await loadListedAmmunition()).map((a) => a.bulletWeight ?? 0),
     ...(await loadListedBullets()).map((b) => b.weight),
   ]
   expect(weights.filter((kg) => !isShort(kg / conversions.gr.factor) && !isShort(kg * 1000))).toEqual([])
+  expect(weights.filter((kg) => offWhole(kg) < 2e-3 && offWhole(kg) > 1e-9)).toEqual([])
 })

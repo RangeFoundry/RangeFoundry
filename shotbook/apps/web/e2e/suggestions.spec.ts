@@ -570,6 +570,8 @@ test('a cleared value stays cleared, and is not suggested again', async ({ page 
   await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)
   await expect(suggested(page)).toHaveCount(0)
   await setup(page, 'Cartridge').click()
+  // a click so soon after the one that opened it counts as a double click
+  await readQuestion(page)
   await page.getByRole('region', { name: 'Recent' }).getByRole('button').first().click()
   await expect(setup(page, 'Cartridge')).toHaveText(/223 Rem\./)
   expect((await savedSessions(page))[0].groups[0]).not.toHaveProperty('leftOpen')

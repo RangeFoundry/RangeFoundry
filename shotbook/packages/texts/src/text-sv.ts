@@ -1041,7 +1041,7 @@ export const sv: Texts = {
   'licences.info': 'Nedan finns licenserna för allt som ingår i appen, på engelska.',
   'licences.notLoaded': 'Licenserna kunde inte läsas in. Kontrollera anslutningen och läs in appen igen.',
   'licences.notAffiliated':
-    'Shotbook har ingen koppling till C.I.P., SAAMI, patrontillverkarna eller förbunden och är varken godkänd eller rekommenderad av dem.',
+    'Shotbook har ingen koppling till C.I.P., SAAMI, tillverkarna av patroner, ammunition, kulor, krut och vapen eller förbunden och är varken godkänd eller rekommenderad av dem.',
   'settings.source': 'Källkod',
   'settings.support': 'Stöd projektet',
 

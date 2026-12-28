@@ -1127,7 +1127,7 @@ export const pl: Texts = {
   'licences.info': 'Poniżej są licencje wszystkiego, co zawiera ta aplikacja, po angielsku.',
   'licences.notLoaded': 'Nie udało się wczytać licencji. Sprawdź połączenie i wczytaj aplikację ponownie.',
   'licences.notAffiliated':
-    'Shotbook nie jest powiązany z C.I.P., SAAMI, producentami nabojów ani ze związkami i nie jest przez nich zatwierdzony ani polecany.',
+    'Shotbook nie jest powiązany z C.I.P., SAAMI, producentami nabojów, amunicji, pocisków, prochów i broni ani ze związkami i nie jest przez nich zatwierdzony ani polecany.',
   'settings.source': 'Kod źródłowy',
   'settings.support': 'Wesprzyj projekt',
 

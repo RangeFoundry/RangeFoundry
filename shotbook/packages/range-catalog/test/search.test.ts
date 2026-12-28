@@ -323,6 +323,13 @@ describe('words the catalogue has no name for', () => {
     ['Obligatorsch', 'ssv-obligatorisches-programm-25m'],
   ])('find disciplines for "%s"', (q, id) => expect(search(disciplineRows, q).map((d) => d.id)).toContain(id))
 
+  it('find the short names of bullets, and the wadcutter cartridges as before', () => {
+    const bullets = [{ name: '38 Special 148 gr WC' }, { name: '9 mm Luger 124 gr FMJ' }]
+    expect(search(bullets, '38 wadcutter')).toEqual([bullets[0]])
+    expect(search(bullets, 'Vollmantel 9mm')).toEqual([bullets[1]])
+    expect(search(cartridges, 'wadcutter').map((c) => c.name)).toEqual(['32 S&W Long Wad Cut.', '38 Spl. Wad Cut.'])
+  })
+
   it('find the shotshells and the Swiss federation', () => {
     expect(first('Schrot')).toBe('Cal. 12')
     expect(search(federations, 'swiss').map((f) => f.id)).toEqual(['ssv'])

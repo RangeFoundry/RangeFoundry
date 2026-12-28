@@ -1074,7 +1074,7 @@ export const fr: Texts = {
   'licences.info': 'Voici les licences de tout ce que contient cette app, en anglais.',
   'licences.notLoaded': 'Les licences n’ont pas pu être chargées. Vérifiez la connexion, puis rechargez l’app.',
   'licences.notAffiliated':
-    'Shotbook n’est ni affilié à la C.I.P., à la SAAMI, aux fabricants de cartouches ou aux fédérations, ni approuvé par eux.',
+    'Shotbook n’est ni affilié à la C.I.P., à la SAAMI, aux fabricants de cartouches, de munitions, de projectiles, de poudres et d’armes ou aux fédérations, ni approuvé par eux.',
   'settings.source': 'Code source',
   'settings.support': 'Soutenir le projet',
 

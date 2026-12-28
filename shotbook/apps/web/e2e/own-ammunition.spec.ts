@@ -216,6 +216,24 @@ test('factory ammunition of the list is copied, that of the cartridge first, and
   await question.getByRole('button', { name: 'Keep mine' }).click()
   await expect(weight).toHaveValue('124')
   await expect(name).toHaveValue('My club')
+  // pellets only for their kind
+  const lookFor = async (kind: string, query: string) => {
+    await readQuestion(page)
+    await form.getByRole('button', { name: 'Choose from the list' }).click()
+    const offered = page.getByRole('dialog', { name: kind })
+    await offered.getByRole('searchbox').fill(query)
+    return offered
+  }
+  const kind = form.getByRole('combobox', { name: 'Kind' })
+  await expect((await lookFor('Factory ammunition', 'rws r10 match')).getByRole('status')).toHaveText('Nothing found')
+  await page.keyboard.press('Escape')
+  await kind.selectOption('Air gun pellets')
+  const pellets = await lookFor('Air gun pellets', 'geco hexagon')
+  await expect(pellets.getByRole('status')).toHaveText('Nothing found')
+  await pellets.getByRole('searchbox').fill('rws r10 match')
+  await expect(pellets.getByRole('listitem').first()).toContainText('RWS R10')
+  await page.keyboard.press('Escape')
+  await kind.selectOption('Factory ammunition')
   await form.getByRole('button', { name: 'Save ammunition' }).click()
   await expect(field(page)).toContainText('My club')
   const { ammunition } = JSON.parse(await storedText(page))
@@ -249,7 +267,15 @@ test('an own load suggests bullets and powders while typing, and takes any other
   await bullet.fill('matchking 168')
   await suggested.click()
   await expect(bullet).toHaveValue('Sierra Tipped Boat Tail MatchKing (TMK)')
-  await expect(form.getByRole('textbox', { name: 'Bullet weight' })).toHaveValue('168')
+  const weight = form.getByRole('textbox', { name: 'Bullet weight' })
+  await expect(weight).toHaveValue('168')
+  // the weight of the list goes with its bullet, one typed stays
+  await bullet.pressSequentially(' II')
+  await expect(bullet).toHaveValue('Sierra Tipped Boat Tail MatchKing (TMK) II')
+  await expect(weight).toHaveValue('')
+  await weight.fill('168')
+  await bullet.fill('My own bullet')
+  await expect(weight).toHaveValue('168')
   const powder = form.getByRole('combobox', { name: 'Powder', exact: true })
   await powder.fill('n140')
   await expect(suggested).toContainText('Vihtavuori N140')
@@ -263,7 +289,8 @@ test.describe('before the lists are on the device', () => {
   // its worker would load them past the page
   test.use({ serviceWorkers: 'block' })
   test('without the list ammunition is still typed by hand', async ({ page }) => {
-    await page.route(/assets\/ammunition-\w+-[\w-]+\.js/, (route) =>
+    const lists = /assets\/ammunition-\w+-[\w-]+\.js/
+    await page.route(lists, (route) =>
       route.request().url().includes('ammunition-text') ? route.continue() : route.abort(),
     )
     await start(page)
@@ -276,6 +303,11 @@ test.describe('before the lists are on the device', () => {
     await page.getByRole('button', { name: 'New ammunition' }).click()
     await page.getByRole('button', { name: 'Save ammunition' }).click()
     await expect(field(page)).toContainText('Club match')
+    // the next look tries again
+    await page.unroute(lists)
+    await field(page).click()
+    await page.getByRole('searchbox').fill('geco hexagon')
+    await expect(page.getByRole('dialog').getByRole('listitem').first()).toContainText('GECO Hexagon')
   })
 })
 

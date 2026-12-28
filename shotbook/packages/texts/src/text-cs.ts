@@ -1109,7 +1109,7 @@ export const cs: Texts = {
   'licences.info': 'Níže jsou licence všeho, co tato aplikace obsahuje, v angličtině.',
   'licences.notLoaded': 'Licence se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
   'licences.notAffiliated':
-    'Shotbook není nijak spojen s C.I.P., SAAMI, výrobci nábojů ani se svazy a není jimi schválen ani doporučen.',
+    'Shotbook není nijak spojen s C.I.P., SAAMI, výrobci nábojů, střeliva, střel, prachů a zbraní ani se svazy a není jimi schválen ani doporučen.',
   'settings.source': 'Zdrojový kód',
   'settings.support': 'Podpořit projekt',
 

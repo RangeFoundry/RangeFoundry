@@ -14,7 +14,7 @@ In our test the hole model alone found 77 of 100 holes, and 71 of 100 marks were
 
 You check the marks before they count. You can also tap or type each shot.
 
-Shotbook is not affiliated with or endorsed by the C.I.P., SAAMI, the cartridge makers or the federations.
+Shotbook is not affiliated with or endorsed by the C.I.P., SAAMI, the makers of cartridges, ammunition, bullets, powders and weapons or the federations.
 
 ## Start it
 

@@ -127,7 +127,7 @@ function useValues({ ammunition, name, listed, likely, onTyped }: FormProps) {
     { ...draft, bulletWeight: heldIn<'mass'>(weight), headSize: heldIn<'length'>(head) },
     listed && !ammunition ? copiedOf(listed) : { kind: first.kind },
     (values) => {
-      setDraft({ ...draft, ...values })
+      setDraft((d) => ({ ...d, ...values }))
       if ('bulletWeight' in values) weight.setSize(values.bulletWeight)
       if ('headSize' in values) head.setSize(values.headSize)
       onTyped()
@@ -141,7 +141,7 @@ function useValues({ ammunition, name, listed, likely, onTyped }: FormProps) {
     /** What the lists go by. */
     listedFor: draft.cartridgeId ?? likely,
     change: (next: Partial<Values>) => {
-      setDraft({ ...draft, ...next })
+      setDraft((d) => ({ ...d, ...next }))
       onTyped()
     },
     lengthKey,
@@ -172,10 +172,10 @@ type Form = ReturnType<typeof useValues>
 /** Picks factory ammunition whose values the form takes. */
 function FromList({ of }: { of: Form }): ReactElement {
   const t = useText()
-  const list = useAmmunitionList(of.listedFor)
+  const list = useAmmunitionList(of.listedFor, of.draft.kind)
   return (
     <CatalogPicker
-      label={t('ammunition.kind.factory')}
+      label={t(`ammunition.kind.${of.draft.kind}`)}
       action={t('list.choose')}
       value={undefined}
       onChange={(id) => {
@@ -190,10 +190,10 @@ function FromList({ of }: { of: Form }): ReactElement {
   )
 }
 
-/** The bullet; one of the list for an own load brings its weight along. */
+/** The bullet; one of the list for an own load brings its weight along, which goes again with another name. */
 function Bullet({ of }: { of: Form }): ReactElement {
   const t = useText()
-  const { draft, change, copy } = of
+  const { draft, change, copy, amounts } = of
   if (draft.kind !== 'load') return <TextField of={of} name="bullet" />
   return (
     <BulletField
@@ -202,6 +202,10 @@ function Bullet({ of }: { of: Form }): ReactElement {
       cartridgeId={of.listedFor}
       onChange={(bullet) => change({ bullet })}
       onPick={({ weight }) => copy({ bulletWeight: weight })}
+      // one the user entered stays
+      onTyped={() => {
+        if (amounts.weight.size !== undefined) copy({ bulletWeight: undefined })
+      }}
     />
   )
 }

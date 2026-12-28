@@ -1076,7 +1076,7 @@ export const de: Texts = {
   'licences.info': 'Unten stehen die Lizenzen von allem, was in dieser App steckt, auf Englisch.',
   'licences.notLoaded': 'Die Lizenzen konnten nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   'licences.notAffiliated':
-    'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI, zu den Patronenherstellern oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
+    'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI, zu den Herstellern von Patronen, Munition, Geschossen, Pulvern und Waffen oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
   'settings.source': 'Quellcode',
   'settings.support': 'Projekt unterstützen',
 

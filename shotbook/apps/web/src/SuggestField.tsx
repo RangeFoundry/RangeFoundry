@@ -1,14 +1,17 @@
 /** Text fields that suggest products of the lists while the user types. */
 import { Autocomplete, Text } from '@mantine/core'
+import { fixedNumber } from '@rangefoundry/locale-format'
 import { findById, search } from '@rangefoundry/range-catalog'
-import { type Choice, useText } from '@rangefoundry/range-ui'
-import { type ReactElement, useMemo, useState } from 'react'
-import { recordsHook, useCartridges } from './catalog.ts'
+import { type Choice, unbroken, useText } from '@rangefoundry/range-ui'
+import { conversions } from '@rangefoundry/units'
+import { type ReactElement, useMemo } from 'react'
+import { askedRecordsHook, useCartridges } from './catalog.ts'
 import { useSizeText } from './load-text.ts'
 import { type ListedBullet, loadListedBullets, loadListedPowders } from './product-lists.ts'
+import { useSettings } from './settings.tsx'
 
-const useBullets = recordsHook(loadListedBullets)
-const usePowders = recordsHook(loadListedPowders)
+const useBullets = askedRecordsHook(loadListedBullets)
+const usePowders = askedRecordsHook(loadListedPowders)
 
 /** So many suggestions at most: more letters find the rest. */
 const most = 20
@@ -17,6 +20,8 @@ interface FieldProps {
   label: string
   value: string
   onChange: (text: string) => void
+  /** Typed by hand, not picked. */
+  onTyped?: () => void
 }
 
 /** Any text may stay: nothing has to be picked. The choices may load once the field `onFocus` has the focus. */
@@ -27,7 +32,7 @@ function SuggestField(
     onPick?: (id: string) => void
   },
 ): ReactElement {
-  const { label, value, onChange, choices = [], onFocus, onPick } = props
+  const { label, value, onChange, choices = [], onFocus, onPick, onTyped } = props
   const t = useText()
   const found = useMemo(() => search(choices, value, (c) => c.near ?? 0).slice(0, most), [choices, value])
   return (
@@ -38,6 +43,7 @@ function SuggestField(
       value={value}
       onChange={onChange}
       onFocus={onFocus}
+      onInput={onTyped}
       openOnFocus={false}
       // placed on the page it would widen it on a phone, and all of the app with it
       comboboxProps={{ floatingStrategy: 'fixed' }}
@@ -63,42 +69,48 @@ function SuggestField(
 }
 
 export function PowderField(props: FieldProps): ReactElement {
-  const [wanted, setWanted] = useState(false)
-  return <SuggestField {...props} choices={usePowders(wanted)} onFocus={() => setWanted(true)} />
+  const { records, ask } = usePowders()
+  return <SuggestField {...props} choices={records} onFocus={ask} />
 }
 
-/** How far the diameter of a bullet may be from that of its cartridge, mm: a .308 bullet has 7.82 mm, C.I.P. gives 7.85. */
-const calibreSlack = 0.1
+/** About a thousandth of an inch, mm: bullets that differ less are of one calibre. */
+const calibreStep = 0.03
 
-/** The bullets of the calibre of `cartridgeId` come first. */
+/** How far a bullet is from `calibre`, the largest one the cartridge allows, both in mm: a .308 bullet has 7.82 mm of 7.85. A thicker one is further off. */
+const stepsFrom = (calibre: number, diameter: number) =>
+  Math.floor((diameter > calibre ? 2 * (diameter - calibre) : calibre - diameter) / calibreStep)
+
+/** The bullets come by how near they are to the calibre of `cartridgeId`; for a pellet there are none. */
 export function BulletField(
   props: FieldProps & { cartridgeId: string | undefined; onPick: (bullet: ListedBullet) => void },
 ): ReactElement {
   const { cartridgeId = '', onPick, ...field } = props
-  const [wanted, setWanted] = useState(false)
-  const bullets = useBullets(wanted)
+  const { language } = useSettings().display
+  const { records: bullets, ask } = useBullets()
   const cartridges = useCartridges()
   const sizeText = useSizeText()
-  const calibre = findById(cartridges ?? [], cartridgeId)?.bulletDiameter?.value
+  const cartridge = findById(cartridges ?? [], cartridgeId)
+  const calibre = cartridge?.bulletDiameter?.value
   const choices = useMemo(
     () =>
       bullets?.map((b): Choice => {
-        const detail = [sizeText('bulletWeight', b.weight), sizeText('overallLength', b.diameter)].join(' · ')
+        const inches = fixedNumber(b.diameter / conversions.in.factor, 3, language)
+        const detail = [sizeText('bulletWeight', b.weight), unbroken(`${inches} in`)].join(' · ')
         return {
           id: b.id,
           name: b.name,
           detail,
           aliases: [b.name, ...b.aliases].map((name) => `${name} ${detail}`),
-          near: calibre === undefined || Math.abs(b.diameter * 1000 - calibre) < calibreSlack ? 0 : 1,
+          near: calibre === undefined ? 0 : stepsFrom(calibre, b.diameter * 1000),
         }
       }),
-    [bullets, calibre, sizeText],
+    [bullets, calibre, language, sizeText],
   )
   return (
     <SuggestField
       {...field}
-      choices={choices}
-      onFocus={() => setWanted(true)}
+      choices={cartridge?.kind === 'air' ? [] : choices}
+      onFocus={ask}
       onPick={(id) => {
         const bullet = findById(bullets ?? [], id)
         if (bullet) onPick(bullet)

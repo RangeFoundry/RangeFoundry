@@ -64,6 +64,8 @@ const otherWords: Record<string, readonly string[]> = {
   ppc: ['wa1500', 'pistol1500', 'revolver1500'],
   schrot: ['gauge', 'flinte'],
   swiss: ['schweizer', 'ssv'],
+  vollmantel: ['fmj'],
+  wadcutter: ['wc'],
 }
 
 /** Whether `part` starts with `word`, but for one slip in it at most: a wrong letter, one too many, one left out or two swapped. */
@@ -103,7 +105,12 @@ function holds(parts: readonly string[], word: string, whole: boolean): boolean 
 
 /** Whether a name of these parts holds a word in one of its spellings, or with `slip` nearly so. */
 const holdsAny = (parts: readonly string[], spellings: readonly string[], { slip, whole }: Reading) =>
-  spellings.some((s) => holds(parts, s, whole) || (slip && parts.some((p) => startsWithSlip(p, s))))
+  // a short one of `otherWords`, which follow the two of the word itself, stands whole: wc is not in 30 WCF
+  spellings.some(
+    (s, i) =>
+      (i > 1 && s.length < 3 ? parts.includes(s) : holds(parts, s, whole)) ||
+      (slip && parts.some((p) => startsWithSlip(p, s))),
+  )
 
 /** Names as they are searched. */
 interface Folded {

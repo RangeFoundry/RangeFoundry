@@ -51,9 +51,10 @@ function listedOf({ id, makerId, name }: Product, makers: ReadonlyMap<string, Ma
 
 const grain = conversions.gr.factor
 
-/** The files have 6 digits, by which 124 gr would be 123.9999: `kg` as the grains it was, unless it is one of grams. */
+/** Rounds away what 6 digits lose: 124 gr, not 123.9999. Whole grains go first: 174 gr are 11.275 g in 6 digits. */
 function weightOf(kg: number): Si<'mass'> {
-  const isGrams = Math.abs(kg * 1000 - rounded(kg * 1000, 3)) < 1e-6
+  const isWhole = Math.abs(kg / grain - Math.round(kg / grain)) < 2e-3
+  const isGrams = !isWhole && Math.abs(kg * 1000 - rounded(kg * 1000, 3)) < 1e-6
   const grains = rounded(kg / grain, 2)
   return si(!isGrams && Math.abs(kg / grain - grains) < 2e-3 ? grains * grain : kg)
 }
