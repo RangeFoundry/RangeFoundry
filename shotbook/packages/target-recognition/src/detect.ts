@@ -589,6 +589,26 @@ async function sizedHoles<F extends PrintedFace>(
 
 const isSure = (p: HoleProposal) => p.confidence >= MAYBE_BELOW
 
+/** Holes and their size, with those that are to check whatever their confidence. */
+type FoundHoles<F extends PrintedFace> = { found: Proposals; size: HoleSize<F>; toCheck?: ReadonlySet<HoleProposal> }
+
+/** The holes of `first` with those only `second` has, `all` or the sure ones; the rest of these are places of likely missed holes. */
+function joined<F extends PrintedFace>(
+  first: FoundHoles<F>,
+  second: FoundHoles<F>,
+  { all, pxPerM }: { all: boolean; pxPerM: number },
+): FoundHoles<F> {
+  const { proposals: known, weak = [] } = first.found
+  const holePx = first.size.diameter * pxPerM
+  const isNew = (p: HoleProposal) => known.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= holePx)
+  const news = second.found.proposals.filter(isNew)
+  const added = news.filter((p) => all || isSure(p))
+  const { found, size } = known.length > 0 || added.length === 0 ? first : second
+  const proposals = [...known, ...added].toSorted((a, b) => b.confidence - a.confidence)
+  const rest = [...news.filter((p) => !added.includes(p)), ...(second.found.weak ?? []).filter(isNew)]
+  return { found: { ...found, proposals, weak: [...weak, ...rest] }, size, toCheck: new Set(added) }
+}
+
 /**
  * `sizedHoles`, with those only the second model finds on the whole photo, all to check: where the first is sure of no hole or
  * cannot see holes of the size at all, and on a sheet of several bulls, of whose many centres it misses some. Without a
@@ -599,22 +619,15 @@ async function foundBy<F extends PrintedFace>(
   target: TargetScale<F>,
   requestFor: (holeDiameter: number) => ProposalRequest,
   options: DetectHolesOptions,
-): Promise<{ found: Proposals; size: HoleSize<F>; toCheck?: ReadonlySet<HoleProposal> } | undefined> {
+): Promise<FoundHoles<F> | undefined> {
   const first = await sizedHoles(model, target, requestFor, options)
-  const takesAll = !first?.found.proposals.some(isSure) || hasBulls(target)
-  if (!model.atCentre || (target.fit && !takesAll)) return first
+  const all = !first?.found.proposals.some(isSure) || hasBulls(target)
+  if (!model.atCentre || (target.fit && !all)) return first
   // what the first gave stands when this run fails
   const second = await sizedHoles(model.atCentre, target, requestFor, options).catch(() => undefined)
   if (!second) return first
   if (!first) return { ...second, toCheck: new Set(second.found.proposals) }
-  const known = first.found.proposals
-  const holePx = first.size.diameter * target.pxPerM
-  const isNew = (p: HoleProposal) => known.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= holePx)
-  const added = second.found.proposals.filter((p) => (takesAll || isSure(p)) && isNew(p))
-  if (added.length === 0) return first
-  const { found, size } = known.length > 0 ? first : second
-  const proposals = [...known, ...added].toSorted((a, b) => b.confidence - a.confidence)
-  return { found: { ...found, proposals }, size, toCheck: new Set(added) }
+  return joined(first, second, { all, pxPerM: target.pxPerM })
 }
 
 /** A mark, or with `found` false a likely missed hole; `toCheck` where it is not sure in the end. */

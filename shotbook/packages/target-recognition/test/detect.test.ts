@@ -204,10 +204,12 @@ it('asks the second model without a face too where the first is sure of one hole
   const all = [...holes, beside].map((p) => ({ ...p, diameter: 5.6 }))
   const { image: shot } = render({ face: sheet, bulls: true, camera, ...look, holes: all })
   const scale = measuredScale({ x: 0, y: 0 }, { x: 5400, y: 0 }, 1, camera.at)
-  const { marks } = await detectHoles(shot, scale, { model: await bothModels() })
+  const { marks, missed } = await detectHoles(shot, scale, { model: await bothModels() })
   expect(marks.filter((m) => m.sure)).toHaveLength(1)
   // 15 of the bulls are on the photo, and the second model is sure of 12
   expect(marks.length).toBeGreaterThan(11)
+  // the others are offered
+  expect(marks.length + missed.length).toBeGreaterThan(15)
 })
 
 const z18 = defined((await loadTargetFaces()).find((f) => f.id === 'bds-z18-pg'))

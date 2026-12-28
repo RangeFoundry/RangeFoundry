@@ -299,7 +299,7 @@ export const plainCoinPhoto = (): Promise<PhotoFile> => coinPhoto(undefined, '#c
 
 const pair = (x: number, y: number, apart: number) => [[x, y] as const, [x + apart, y] as const]
 
-/** One hole alone and five pairs that overlap more and more, of which the hole model marks too few. */
+/** One hole alone, five pairs that overlap more and more and three in one, of which the search marks too few. */
 export const clumpPhoto = (): Promise<PhotoFile> => {
   return coinPhoto([
     [520, 520],
@@ -308,6 +308,9 @@ export const clumpPhoto = (): Promise<PhotoFile> => {
     ...pair(600, 120, 22),
     ...pair(120, 420, 25),
     ...pair(120, 700, 28),
+    [360, 420],
+    [390, 420],
+    [375, 446],
   ])
 }
 
