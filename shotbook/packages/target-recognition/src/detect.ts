@@ -124,7 +124,7 @@ export type DetectedHoles<F extends PrintedFace = PrintedFace> = {
   target?: TargetScale<F> | undefined
 }
 
-/** The hole model and what runs it, `holeNet` or a runtime of the caller, who loads both: the package runs no I/O. `atCentre` is a second model, asked at the centre of a fitted face of one bull where this one sees no hole, and on the whole photo where this one is sure of none, on a sheet of several bulls, or where this one cannot see holes of the size. */
+/** The hole model and what runs it, `holeNet` or a runtime of the caller, who loads both: the package runs no I/O. `atCentre` is a second model, asked at the centre of a fitted face of one bull where this one sees no hole, and on the whole photo without a fitted face, on a sheet of several bulls, and where this one is sure of no hole or cannot see holes of the size. */
 export type HoleModel = { manifest: ModelManifest; run: RunModel; atCentre?: HoleModel | undefined }
 
 /** `holeDiameter` m, the bullet's, only when it is known: the model measures the holes on the photo, and the bullet names them. With `exact` it is the size of the holes on this very photo, and nothing is measured. With `model` the learned detector runs, else (or when the holes are too small for it) the classical one. */
@@ -589,11 +589,11 @@ async function sizedHoles<F extends PrintedFace>(
 
 const isSure = (p: HoleProposal) => p.confidence >= MAYBE_BELOW
 
-/** Whether the second model searches the whole photo too: the first is sure of no hole, or misses some of the many centres of a sheet of several bulls. */
-const asksSecond = (target: TargetScale, { proposals }: Proposals): boolean =>
-  !proposals.some(isSure) || hasBulls(target)
-
-/** `sizedHoles`, with those only the second model finds, all to check: where `asksSecond`, and where the first cannot see holes of the size at all, before the simpler search. */
+/**
+ * `sizedHoles`, with those only the second model finds on the whole photo, all to check: where the first is sure of no hole or
+ * cannot see holes of the size at all, and on a sheet of several bulls, of whose many centres it misses some. Without a
+ * fitted face the photo may show such a sheet too: then those the second is sure of.
+ */
 async function foundBy<F extends PrintedFace>(
   model: HoleModel,
   target: TargetScale<F>,
@@ -601,7 +601,8 @@ async function foundBy<F extends PrintedFace>(
   options: DetectHolesOptions,
 ): Promise<{ found: Proposals; size: HoleSize<F>; toCheck?: ReadonlySet<HoleProposal> } | undefined> {
   const first = await sizedHoles(model, target, requestFor, options)
-  if (!model.atCentre || (first && !asksSecond(target, first.found))) return first
+  const takesAll = !first?.found.proposals.some(isSure) || hasBulls(target)
+  if (!model.atCentre || (target.fit && !takesAll)) return first
   // what the first gave stands when this run fails
   const second = await sizedHoles(model.atCentre, target, requestFor, options).catch(() => undefined)
   if (!second) return first
@@ -609,7 +610,7 @@ async function foundBy<F extends PrintedFace>(
   const known = first.found.proposals
   const holePx = first.size.diameter * target.pxPerM
   const isNew = (p: HoleProposal) => known.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= holePx)
-  const added = second.found.proposals.filter(isNew)
+  const added = second.found.proposals.filter((p) => (takesAll || isSure(p)) && isNew(p))
   if (added.length === 0) return first
   const { found, size } = known.length > 0 ? first : second
   const proposals = [...known, ...added].toSorted((a, b) => b.confidence - a.confidence)

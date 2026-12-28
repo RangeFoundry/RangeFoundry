@@ -195,6 +195,21 @@ it('asks the second model where the first marks nothing, or cannot see holes tha
   }
 })
 
+it('asks the second model without a face too where the first is sure of one hole and misses those in the centres', async () => {
+  const sheet = faceById('wrabf-25m')
+  const camera = { width: 1500, height: 1000, pxPerMm: 5.4, depth: 5, at: { x: 659, y: 500 } }
+  const holes = defined(sheet.bulls).map((b, k) => ({ x: b.x.value + Math.cos(k), y: b.y.value + Math.sin(k) }))
+  const look = { line: 0.2, noise: 3, holeGrey: 205, torn: true }
+  const beside = { x: 12, y: 12 }
+  const all = [...holes, beside].map((p) => ({ ...p, diameter: 5.6 }))
+  const { image: shot } = render({ face: sheet, bulls: true, camera, ...look, holes: all })
+  const scale = measuredScale({ x: 0, y: 0 }, { x: 5400, y: 0 }, 1, camera.at)
+  const { marks } = await detectHoles(shot, scale, { model: await bothModels() })
+  expect(marks.filter((m) => m.sure)).toHaveLength(1)
+  // 15 of the bulls are on the photo, and the second model is sure of 12
+  expect(marks.length).toBeGreaterThan(11)
+})
+
 const z18 = defined((await loadTargetFaces()).find((f) => f.id === 'bds-z18-pg'))
 const z18Look = { line: 0.3, noise: 2, holeGrey: 100, torn: true }
 
