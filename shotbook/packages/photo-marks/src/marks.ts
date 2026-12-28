@@ -46,6 +46,8 @@ interface Marks {
   beside: readonly HoleMark[]
   /** How many more shots missed the paper than the group says; below 0 where misses of the group are taken back. */
   misses: number
+  /** The user said that no shot hit: a likely hole is then no mark to check, whatever comes after. */
+  allMissed?: boolean | undefined
 }
 
 /** The other side of an edit, and when that was made, ms: a screen can have one Undo for the marks and its other changes. */
@@ -70,8 +72,8 @@ export type MarkEdit =
   | { do: 'delete'; ids: readonly string[] }
   /** The user says these are holes, and those `gone` are none. */
   | { do: 'keep'; ids: readonly string[]; gone?: readonly string[] }
-  /** That many more shots missed the paper, or fewer. */
-  | { do: 'miss'; by: number }
+  /** That many more shots missed the paper, or fewer; `all`: none hit. */
+  | { do: 'miss'; by: number; all?: boolean }
   /**
    * A new search: its marks replace those of the last one; the user's own stay, and found ones they deleted or moved do
    * not come back. While there are fewer marks than `shots`, the likeliest of `missed` join them, then those beside the
@@ -137,15 +139,16 @@ function outsideTorn(places: readonly FoundMark[], marks: readonly (Point & { d:
 }
 
 /** How many of the `shots` can have left a hole. */
-const onPaper = (shots: number | undefined, misses: number) => (shots === undefined ? 0 : shots - misses)
+const onPaper = (shots: number | undefined, { misses, allMissed }: Pick<Marks, 'misses' | 'allMissed'>) =>
+  shots === undefined || allMissed ? 0 : shots - misses
 
 /** The marks of a new search with the user's own, and those beside the paper: a found mark on one of the user's, or where the user deleted or moved one away, is the same hole. */
 function merged(
-  { marks, beside: leftOut, deleted, misses }: Marks,
+  { marks, beside: leftOut, deleted, misses, allMissed }: Marks,
   lastId: number,
   { marks: found, missed = [], beside, shots: given, stay = false }: Extract<MarkEdit, { do: 'found' }>,
 ): Pick<Marks, 'marks' | 'beside'> {
-  const shots = onPaper(given, misses)
+  const shots = onPaper(given, { misses, allMissed })
   const own = marks.filter((m) => m.look === 'hand').map((m) => refound(m, found))
   const now = [...found, ...(beside?.marks ?? [])]
   const isLost = (m: HoleMark) => m.look !== 'hand' && !now.some((f) => apart(m, f) < Math.max(m.d, f.d) / 2)
@@ -254,6 +257,8 @@ function searched(state: Marking, given: Extract<MarkEdit, { do: 'found' }>): Ma
 
 /** `state` filled up for another number of shots, which is no step either. */
 function filled(state: Marking, { shots, missed }: Extract<MarkEdit, { do: 'fill' }>): Marking {
+  // nor do any come up with Undo of that answer
+  if (state.allMissed) return state
   const on = <T extends Marks>(now: T): T => {
     const kept = now.marks.filter((m) => m.look !== 'unsure' || !missed.some((f) => apart(m, f) === 0))
     const own = kept.filter((m) => m.look === 'hand')
@@ -261,7 +266,7 @@ function filled(state: Marking, { shots, missed }: Extract<MarkEdit, { do: 'fill
     const fresh = missed.filter((f) => !known.some((m) => apart(m, f) < f.d * m.reach))
     const joined = fresh.slice(
       0,
-      Math.max(0, onPaper(shots, now.misses) - kept.length - clearMisses({ marks: kept, beside: now.beside })),
+      Math.max(0, onPaper(shots, now) - kept.length - clearMisses({ marks: kept, beside: now.beside })),
     )
     const asked = outsideTorn(joined, counted(kept))
     return { ...now, marks: [...kept, ...asMarks(asked, state.lastId + 1)] }
@@ -285,8 +290,8 @@ const begun = (shots: Extract<MarkEdit, { do: 'reset' }>['shots']): Marking =>
 
 export function markReducer(state: Marking, edit: MarkEdit): Marking {
   if (edit.do === 'reset') return begun(edit.shots)
-  const { deleted, misses } = state
-  const now: Marks = { marks: state.marks, beside: state.beside, deleted, aim: state.aim, misses }
+  const { deleted, misses, allMissed } = state
+  const now: Marks = { marks: state.marks, beside: state.beside, deleted, aim: state.aim, misses, allMissed }
   if (edit.do === 'undo' || edit.do === 'redo') return wentTo(state, now, edit.do)
   if (edit.do === 'moved-on') return { ...state, future: [], run: undefined }
   if (edit.do === 'found') return searched(state, edit)
@@ -298,7 +303,7 @@ export function markReducer(state: Marking, edit: MarkEdit): Marking {
     marks,
     beside,
     aim: edit.do === 'aim' ? edit.to : state.aim,
-    misses: edit.do === 'miss' ? misses + edit.by : misses,
+    ...(edit.do === 'miss' && { misses: misses + edit.by, allMissed: allMissed || edit.all }),
     ...recorded(state, { ...now, at: Date.now() }, runOf(edit)),
     deleted: [...deleted, ...gone.flatMap((m) => m.foundAt ?? [])],
     lastId: state.lastId + Math.max(marks.length + beside.length, 1),

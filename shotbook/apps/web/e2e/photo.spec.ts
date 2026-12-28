@@ -196,6 +196,39 @@ test('a miss marked on a photo goes with it, or is stored with its shots', async
   expect(await group()).toEqual([n, 1])
 })
 
+test('once every mark is taken away all shots can be misses, and then no likely hole comes up to check', async ({
+  page,
+}, info) => {
+  // that photo has holes the search is less sure of: a number of shots brings them up
+  const set = { cartridgeId: '308-win', faceId: 'nra-b-6' }
+  await searchOn(page, info.outputPath('clump.shotbook.json'), set, await clumpPhoto())
+  await deleteMarks(page)
+  const sheet = page.getByRole('dialog', { name: 'How many shots?' })
+  const give = async (way: string | RegExp, n: number) => {
+    await page.getByRole('button', { name: way }).click()
+    await readQuestion(page)
+    await sheet.getByRole('textbox', { name: 'Shots on this target' }).fill(String(n))
+    await page.keyboard.press('Enter')
+    await expect(sheet).toHaveCount(0)
+  }
+  const says = screen(page).getByRole('status').first()
+  await give('Did every shot miss?', 30)
+  await expect(says).toHaveText('0 of 30 marked. 30 misses, score 0.')
+  await expect(marks(page)).toHaveCount(0)
+  await give('0 of 30 marked.', 40)
+  await expect(says).toHaveText('0 of 40 marked. 40 misses, score 0.')
+  await expect(marks(page)).toHaveCount(0)
+  // one hole after all, and more shots than the misses and it
+  await tap(page, { x: 0.2, y: 0.2 })
+  await expect(marks(page)).toHaveCount(1)
+  await give(/^1 marked and 40 misses/, 50)
+  await expect(says).toContainText('1 of 50 marked.')
+  await expect(marks(page)).toHaveCount(1)
+  await searchAgain(page)
+  await searched(page)
+  await expect(page.getByRole('button', { name: /^Mark \d+, to check/ })).toHaveCount(0)
+})
+
 test('a cancelled photo saves nothing', async ({ page }) => {
   await openPhoto(page)
   await pick(page, await facePhoto())

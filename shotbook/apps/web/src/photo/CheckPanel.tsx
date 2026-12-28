@@ -242,7 +242,8 @@ function MarkTools({ p, photo, group, editing }: PanelProps): ReactElement | nul
 const isGiven = ({ shots, marking }: PhotoState) => shots !== undefined && !marking.ofShots
 
 /** Whether the user said that no shot hit the target. */
-const allMissed = (p: PhotoState) => foundNone(p) && p.marking.misses > 0
+const allMissed = ({ marking }: PhotoState) =>
+  marking.allMissed === true && marking.marks.length === 0 && marking.misses > 0
 
 /** How many holes are marked, of how many shots once the user gave that. */
 function CountText({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement {
@@ -378,12 +379,13 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
   )
 }
 
-/** With no hole found: the way to give the number of shots that all missed, where a face scores them: that of the group, or the one on the photo, which saving confirms. */
+/** With no hole found, or every mark taken away: the way to give the number of shots that all missed, where a face scores them: that of the group, or the one on the photo, which saving confirms. */
 function AllMissed({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | null {
   const t = useText()
   const faceId = group.faceId ?? p.scale?.face?.id
   const scores = canScore({ ...group, ...(faceId !== undefined && { faceId }) }, useScoring())
-  if (!foundNone(p) || allMissed(p) || !scores) return null
+  const hasMarks = p.marking.marks.length > 0 || p.marking.ofShots
+  if (!p.scale || foundNothing(p.scale) || hasMarks || allMissed(p) || !scores) return null
   return (
     <Text className="photo-check-missed" size="sm">
       <ShotCount p={p} missedBy={group}>

@@ -99,8 +99,9 @@ export function ShotCount({
     .toSorted((a, b) => a - b)
   const open = () => setOpened(true)
   const give = (n: number | undefined) => {
+    // first: the number brings marks to check up to it
+    if (missedBy) p.edit({ do: 'miss', by: n === undefined ? -p.marking.misses : n - missesOf(p, missedBy), all: true })
     p.setShots(n)
-    if (missedBy) p.edit({ do: 'miss', by: n === undefined ? -p.marking.misses : n - missesOf(p, missedBy) })
     setOpened(false)
   }
   return (
