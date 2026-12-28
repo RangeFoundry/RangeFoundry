@@ -19,7 +19,7 @@ export async function holesOn(image, faces, manifestJson, modelBytes, engineByte
 
 ## What it misses
 
-The search proposes, and a person has to check. In our test it found 77 of 100 holes with nothing stated, and 71 of 100 marks were right. Other targets and cameras may do better or worse.
+The search proposes, and a person has to check. In our test model 0.3.0 alone found 77 of 100 holes with nothing stated, and 71 of 100 marks were right. `atCentre` finds more holes and sets more wrong marks, none of them `sure`. Other targets and cameras may do better or worse.
 
 ## Functions
 
