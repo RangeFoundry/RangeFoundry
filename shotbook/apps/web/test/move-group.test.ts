@@ -12,7 +12,7 @@ const full: Group = {
   weaponId: 'w',
 }
 const session = (id: string, ...groups: Group[]): Session => ({ ...newSession(id, '2026-12-28'), groups })
-const fileOf = (...sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 7, sessions })
+const fileOf = (...sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 8, sessions })
 const about = { notes: 'new barrel', place: 'Club range', conditions: { temperature: si<'temperature'>(280) } }
 
 it('takes all of the group along, under a name and an id that are free there, and leaves the others', () => {

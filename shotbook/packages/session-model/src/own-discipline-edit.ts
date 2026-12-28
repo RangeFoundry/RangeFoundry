@@ -82,10 +82,10 @@ export const withFreeIds = (
   freeId: () => string,
 ): ShotbookFile => withFreeDisciplineIds(withFreeFaceIds(next, file, freeId), file, freeId)
 
-/** `file` with the faces, the weapons and the disciplines of `other` it does not have, and without offering one that is retired there; the same file when that changes nothing. A weapon or a discipline both have stays as it is in `file`. */
+/** `file` with the faces, the weapons, the ammunition and the disciplines of `other` it does not have, and without offering one that is retired there; the same file when that changes nothing. Of weapons, ammunition and disciplines, one that both have stays as it is in `file`. */
 export function withOwn(
   file: ShotbookFile,
-  other: Pick<ShotbookFile, 'faces' | 'weapons' | 'disciplines'>,
+  other: Pick<ShotbookFile, 'faces' | 'weapons' | 'ammunition' | 'disciplines'>,
 ): ShotbookFile {
   const next = withOwnWeapons(file, other)
   const disciplines = joinedOwn(file.disciplines, other.disciplines)

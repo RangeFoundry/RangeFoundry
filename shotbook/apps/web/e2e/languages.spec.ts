@@ -618,6 +618,7 @@ async function weapon({ page, t, check }: Walk): Promise<void> {
     .getByRole('dialog')
     .getByRole('textbox', { name: t('session.name') })
     .fill('1')
+  await page.getByRole('button', { name: t('weapon.more') }).click()
   await check('weapon-form')
   await page.getByRole('button', { name: t('weapon.save') }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -631,6 +632,35 @@ async function weapon({ page, t, check }: Walk): Promise<void> {
     .click()
   await expect(page.getByText(t('weapon.deleted'))).toBeVisible()
   await check('weapon-deleted')
+}
+
+/** The ammunition of the user's own: none yet, the form with a load, its page and the question before it goes. */
+async function ammunition({ page, t, check }: Walk): Promise<void> {
+  await page.goto('./#/library?kind=ammunition')
+  const add = page.getByRole('button', { name: t('ammunition.add') })
+  await expect(add).toBeVisible()
+  await check('ammunition-none')
+  await add.click()
+  const form = page.getByRole('dialog')
+  await form.getByRole('textbox', { name: t('session.name') }).fill('1')
+  await form.getByRole('combobox', { name: t('ammunition.kind') }).selectOption('pellet')
+  await check('ammunition-form-pellet')
+  await form.getByRole('combobox', { name: t('ammunition.kind') }).selectOption('load')
+  await form.getByRole('button', { name: t('weapon.more') }).click()
+  await form.getByRole('textbox', { name: t('ammunition.charge') }).fill('42')
+  await check('ammunition-form-load')
+  await page.getByRole('button', { name: t('ammunition.save') }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '1', exact: true, level: 1 })).toBeVisible()
+  await check('ammunition')
+  await page.getByRole('button', { name: t('delete'), exact: true }).click()
+  await check('ammunition-delete')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: t('delete'), exact: true })
+    .click()
+  await expect(page.getByText(t('ammunition.deleted'))).toBeVisible()
+  await check('ammunition-deleted')
 }
 
 /** A discipline of the user's own: the empty form with what is missing, a copy with all it can have, its page and the question before it goes. */
@@ -696,6 +726,7 @@ async function library(walk: Walk): Promise<void> {
     await check(path.replace('/', '-'))
   }
   await weapon(walk)
+  await ammunition(walk)
   await ownDiscipline(walk)
   await page.goto('./#/library?kind=disciplines&cartridge=9-mm-luger&rules=check')
   await expect(page.getByRole('list').getByRole('link').last()).toBeVisible()

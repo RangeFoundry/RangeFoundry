@@ -1,10 +1,11 @@
 /** What a group is shot with, what to suggest for it, and what was used lately. */
 import type { Group, Session, ShotbookFile } from './model.ts'
+import { firedIn, ownAmmunition } from './own-ammunition.ts'
 import { currentFaceId } from './own-face.ts'
-import { ownWeapons, weaponOf } from './own-weapon.ts'
+import { ownWeapons } from './own-weapon.ts'
 
 /** The values of a group's setup; here, apart from the schemas, so that a first screen does not load the validator. */
-export const setupKeys = ['cartridgeId', 'faceId', 'distance', 'disciplineId', 'weaponId'] as const
+export const setupKeys = ['cartridgeId', 'faceId', 'distance', 'disciplineId', 'weaponId', 'ammunitionId'] as const
 
 export type SetupKey = (typeof setupKeys)[number]
 
@@ -21,8 +22,8 @@ export interface SuggestedDiscipline {
   hidden?: boolean | undefined
 }
 
-/** Where a suggested value comes from: the photo of the group, the weapon set on it, the discipline set on it or its session, the target before in the session, what the session itself says for the next one, or an earlier session. */
-export type SuggestionSource = 'photo' | 'weapon' | 'discipline' | 'before' | 'session' | 'earlier'
+/** Where a suggested value comes from: the photo of the group, the weapon or the ammunition set on it, the discipline set on it or its session, the target before in the session, what the session itself says for the next one, or an earlier session. */
+export type SuggestionSource = 'photo' | 'weapon' | 'ammunition' | 'discipline' | 'before' | 'session' | 'earlier'
 
 /** Most recent choices offered. */
 const recentCount = 5
@@ -94,10 +95,10 @@ function saidBefore(session: Session, group: Group | undefined): Said[] {
   return groups.length < session.groups.length - 1 ? [...groups, own] : [own, ...groups]
 }
 
-/** The cartridge of the weapon set on `item`. */
-function saidByWeapon(file: ShotbookFile, item: Setup): Said[] {
-  const cartridgeId = weaponOf(file, item)?.cartridgeId
-  return cartridgeId === undefined ? [] : [{ from: 'weapon', setup: { cartridgeId } }]
+/** The cartridge of the ammunition or the weapon set on `item`. */
+function saidByOwn(file: ShotbookFile, item: Setup): Said[] {
+  const fired = firedIn(file, item)
+  return fired ? [{ from: fired.from, setup: { cartridgeId: fired.cartridgeId } }] : []
 }
 
 /** What may be suggested to `group`, or without one to `session`, the likeliest first. */
@@ -113,7 +114,7 @@ function sourcesFor(
   // with shots it is asked which of several faces they are on: another group does not know
   const isAsked = others.length > 0 && (group?.shots.length ?? 0) > 0
   return [
-    ...saidByWeapon(file, group ?? session),
+    ...saidByOwn(file, group ?? session),
     ...(group?.suggestedFaceId === undefined
       ? []
       : [{ from: 'photo' as const, setup: { faceId: group.suggestedFaceId } }]),
@@ -136,14 +137,17 @@ function sourcesFor(
 const presentFace = (faceId: string | undefined, discipline: SuggestedDiscipline | undefined): string | undefined =>
   discipline?.earlier?.some((t) => t.faceId === faceId) ? discipline.targets[0]?.faceId : faceId
 
+/** The id of the one of `own` that is still offered. */
+const stillOwn = (own: readonly { id: string }[], id: string | undefined) => own.find((o) => o.id === id)?.id
+
 /**
- * What to suggest for each value that `group`, or without one `session`, does not have: the cartridge of the weapon it
+ * What to suggest for each value that `group`, or without one `session`, does not have: the cartridge of the ammunition or the weapon it
  * has; the face a photo search recognised, else the only face of the discipline set on the group or the session, else what the session and the groups
  * before it, then the next older session with such a value say; no face of an older session where a discipline is set, nor
  * of a group before it once `group` has shots and the discipline is shot on several faces. It
  * counts for nothing until the user confirms it; {@link offered} leaves out what the group has left open. What a discipline
  * is shot on comes from `disciplines`: with them, too, a face that the discipline had before gives way to the one it has
- * now, unless a photo shows it, and a hidden discipline is not suggested; nor is a weapon the user has deleted.
+ * now, unless a photo shows it, and a hidden discipline is not suggested; nor is a weapon or ammunition the user has deleted.
  */
 export function suggestionsFor(
   file: ShotbookFile,
@@ -158,6 +162,7 @@ export function suggestionsFor(
   const { cartridgeId } = from('cartridgeId')
   const { distance } = from('distance')
   const { weaponId } = from('weaponId')
+  const { ammunitionId } = from('ammunitionId')
   const { disciplineId } = from('disciplineId')
   // a session has no face to suggest one for
   const { faceId: used } = group ? from('faceId') : {}
@@ -172,7 +177,8 @@ export function suggestionsFor(
       faceId,
       distance,
       disciplineId: shot?.hidden ? undefined : disciplineId,
-      weaponId: ownWeapons(file).some((w) => w.id === weaponId) ? weaponId : undefined,
+      weaponId: stillOwn(ownWeapons(file), weaponId),
+      ammunitionId: stillOwn(ownAmmunition(file), ammunitionId),
     },
   )
 }
@@ -202,11 +208,12 @@ export function offered(suggested: Setup, group?: Pick<Group, 'leftOpen'>): Setu
 export type SetupChange = { [K in SetupKey]?: Setup[K] | undefined }
 
 /** What a session says for its groups; the face is that of each group alone. */
-const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId }: Setup): SetupChange => ({
+const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId, ammunitionId }: Setup): SetupChange => ({
   cartridgeId,
   distance,
   disciplineId,
   weaponId,
+  ammunitionId,
 })
 
 /** `session` with what it and its groups were shot with in `was`; all else stays as it is now, and so do groups made since. */
@@ -215,8 +222,9 @@ export const withSetupOf = (session: Session, was: Session): Session => ({
   groups: session.groups.map((group) => {
     const before = was.groups.find((g) => g.id === group.id)
     if (!before) return group
-    const { leftOpen: _, ...rest } = group
-    return { ...withSetup(rest, saidForAll(before)), ...(before.leftOpen && { leftOpen: before.leftOpen }) }
+    const { leftOpen: _, loadChange: __, ...rest } = group
+    const { leftOpen, loadChange } = before
+    return { ...withSetup(rest, saidForAll(before)), ...(leftOpen && { leftOpen }), ...(loadChange && { loadChange }) }
   }),
 })
 
@@ -227,13 +235,19 @@ export function withSetup<T extends Setup>(item: T, values: SetupChange): T {
   return next
 }
 
-/** `group` with each of `values` set, or cleared where it is undefined: a cleared value stays open. Shots keep a cleared face as `suggestedFaceId`: it is offered no longer, but their places may come from its rings. */
-export function withGroupSetup({ leftOpen = [], suggestedFaceId, ...group }: Group, values: SetupChange): Group {
+/** `group` with each of `values` set, or cleared where it is undefined: a cleared value stays open. Shots keep a cleared face as `suggestedFaceId`: it is offered no longer, but their places may come from its rings. A change of the load goes with the ammunition it was one of. */
+export function withGroupSetup(
+  { leftOpen = [], suggestedFaceId, loadChange, ...group }: Group,
+  values: SetupChange,
+): Group {
   const cleared = group.shots.length > 0 && values.faceId === undefined ? (group.faceId ?? suggestedFaceId) : undefined
   const measured = 'faceId' in values ? cleared : suggestedFaceId
+  const next = withSetup(group, values)
+  const isLoaded = next.ammunitionId === group.ammunitionId
   const open = setupKeys.filter((key) => (key in values ? values[key] === undefined : leftOpen.includes(key)))
   return {
-    ...withSetup(group, values),
+    ...next,
+    ...(loadChange && isLoaded && { loadChange }),
     // gone once the user has said what the face is
     ...(measured !== undefined && { suggestedFaceId: measured }),
     ...(open.length > 0 && { leftOpen: open }),

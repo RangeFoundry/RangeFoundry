@@ -15,9 +15,13 @@ export const withoutOwnWeapon = (file: ShotbookFile, id: string): ShotbookFile =
   weapons: (file.weapons ?? []).map((w) => (w.id === id ? { ...w, retired: true } : w)),
 })
 
-/** `file` with the faces and the weapons of `other` it does not have, and without offering one that is retired there; the same file when that changes nothing. A weapon both have stays as it is in `file`. */
-export function withOwnWeapons(file: ShotbookFile, other: Pick<ShotbookFile, 'faces' | 'weapons'>): ShotbookFile {
+/** `file` with the faces, the weapons and the ammunition of `other` it does not have, and without offering one that is retired there; the same file when that changes nothing. A weapon or ammunition both have stays as it is in `file`. */
+export function withOwnWeapons(
+  file: ShotbookFile,
+  other: Pick<ShotbookFile, 'faces' | 'weapons' | 'ammunition'>,
+): ShotbookFile {
   const next = withFaces(file, other.faces)
   const weapons = joinedOwn(file.weapons, other.weapons)
-  return weapons ? { ...next, weapons } : next
+  const ammunition = joinedOwn(file.ammunition, other.ammunition)
+  return weapons || ammunition ? { ...next, ...(weapons && { weapons }), ...(ammunition && { ammunition }) } : next
 }

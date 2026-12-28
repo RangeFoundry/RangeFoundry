@@ -5,6 +5,7 @@ import { CompareGrid, forCompared, SubjectMark, TargetView, useText } from '@ran
 import type { CompareItem } from '@rangefoundry/session-compare'
 import { type Group, type Session, setupKeys, shownName } from '@rangefoundry/session-model'
 import type { ReactElement, ReactNode } from 'react'
+import { useLoadDifferenceText } from './ComparePicker.tsx'
 import { useCompared } from './compared.ts'
 import { GroupPages } from './PrintGroup.tsx'
 import { SessionPages } from './PrintSession.tsx'
@@ -25,6 +26,7 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   const { display } = useSettings()
   const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
   const valuesOf = useGroupValues()
+  const difference = useLoadDifferenceText()(chosen)
   /** What the groups of a pick were shot with, each value once. */
   const setupOf = ({ session, groups }: CompareItem) => {
     const all = groups.map((g) => valuesOf(session, g))
@@ -42,6 +44,7 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
           </Text>
         </div>
       ))}
+      {difference && <Text fw={700}>{difference}</Text>}
       {failed.map((line) => (
         <Text key={line} fw={700}>
           {line}

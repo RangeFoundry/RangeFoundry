@@ -22,20 +22,21 @@ serialiseShotbook(file) // the text to save
 
 Errors are `ShotbookFileError` (the bad fields are in `problems`), `FileReaderError` (the reader did not load), `ChangedElsewhereError` (another tab saved) and `SlowSaveError` (a save took over 2.5 seconds).
 
-It does not merge the sessions of two files. `oneSession` takes along the user's own target faces, weapons and disciplines that the session uses, a weapon without its note, and a discipline with the own faces of its stages and with every one it also counts as. Photos are never in a session file.
+It does not merge the sessions of two files. `oneSession` takes along the user's own target faces, weapons, ammunition and disciplines that the session uses, a weapon without its note, ammunition without its load, lot and note unless told to keep them (`hidesLoads` says whether there is any of that), and a discipline with the own faces of its stages and with every one it also counts as. Photos are never in a session file.
 
 ## Versions of the file
 
-The current version is 7. Older files open as version 7. A file is written in the oldest version that has all it holds, so that older apps read it: without disciplines as version 6, without weapons and misses too as version 5. Of a newer version they say that the file is newer, and leave it as it is.
+The current version is 8. Older files open as version 8. A file is written in the oldest version that has all it holds, so that older apps read it: without ammunition and without the barrel length and variant of a weapon as version 7, without disciplines too as version 6, without weapons and misses too as version 5. Of a newer version they say that the file is newer, and leave it as it is.
 
-| Version | Added                                                                                                     |
-| ------- | --------------------------------------------------------------------------------------------------------- |
-| 2       | `velocities` of a group                                                                                   |
-| 3       | `name` of a session                                                                                       |
-| 4       | Cartridge, discipline and distance of each group, `suggestedFaceId`, `leftOpen` (values the user cleared) |
-| 5       | `faces`, the target faces the user entered                                                                |
-| 6       | `weapons`, those the user entered; `weaponId` of a session and a group; `misses` of a group               |
-| 7       | `disciplines`, those the user entered                                                                     |
+| Version | Added                                                                                                                                           |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2       | `velocities` of a group                                                                                                                         |
+| 3       | `name` of a session                                                                                                                             |
+| 4       | Cartridge, discipline and distance of each group, `suggestedFaceId`, `leftOpen` (values the user cleared)                                       |
+| 5       | `faces`, the target faces the user entered                                                                                                      |
+| 6       | `weapons`, those the user entered; `weaponId` of a session and a group; `misses` of a group                                                     |
+| 7       | `disciplines`, those the user entered                                                                                                           |
+| 8       | `ammunition`, that the user entered; `ammunitionId` of a session and a group; `loadChange` of a group; `barrelLength` and `variant` of a weapon |
 
 - Velocities on shots move to the list of the group. `readShotbook` then names `shotVelocities` in `losses` and returns the old data in `old`, so the app can offer it before it writes.
 - `notes` of a group or a shot, which version 5 could hold, are dropped.

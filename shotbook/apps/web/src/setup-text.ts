@@ -11,6 +11,7 @@ import {
 } from '@rangefoundry/session-model'
 import { useBook } from './book.tsx'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
+import { useLoadChangeText } from './load-text.ts'
 import { useSettings } from './settings.tsx'
 import { useFollows, useNoSingleText } from './stages.ts'
 
@@ -18,9 +19,10 @@ const nameOf = (records: readonly { id: string; name: string }[] | undefined, id
   id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
 
 /** Gives each value of a setup in words, undefined where it is not set. */
-export function useSetupValues(): (setup: Setup) => Record<SetupKey, string | undefined> {
+export function useSetupValues(): (setup: Setup & Pick<Group, 'loadChange'>) => Record<SetupKey, string | undefined> {
   const { display } = useSettings()
-  const { weapons } = useBook().file
+  const { weapons, ammunition } = useBook().file
+  const changeText = useLoadChangeText()
   const [cartridges, faces, disciplines] = [useCartridges(), useTargetFaces(), useDisciplines()]
   return (s) => ({
     cartridgeId: nameOf(cartridges, s.cartridgeId),
@@ -28,15 +30,22 @@ export function useSetupValues(): (setup: Setup) => Record<SetupKey, string | un
     distance: s.distance === undefined ? undefined : shown('range', display, s.distance),
     disciplineId: nameOf(disciplines, s.disciplineId),
     weaponId: nameOf(weapons, s.weaponId),
+    ammunitionId:
+      [nameOf(ammunition, s.ammunitionId), s.loadChange && `(${changeText(s.loadChange)})`].filter(Boolean).join(' ') ||
+      undefined,
   })
 }
 
-/** Gives what a setup says in one line: cartridge, face, distance, discipline and weapon, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
-export function useSetupText(): (setup: Setup, noFace?: string, distance?: string) => string {
+/** Gives what a setup says in one line: cartridge, face, distance, discipline, weapon and ammunition, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
+export function useSetupText(): (
+  setup: Setup & Pick<Group, 'loadChange'>,
+  noFace?: string,
+  distance?: string,
+) => string {
   const valuesOf = useSetupValues()
   return (setup, noFace, distance) => {
     const s = valuesOf(setup)
-    return [s.cartridgeId, s.faceId ?? noFace, distance ?? s.distance, s.disciplineId, s.weaponId]
+    return [s.cartridgeId, s.faceId ?? noFace, distance ?? s.distance, s.disciplineId, s.weaponId, s.ammunitionId]
       .filter(Boolean)
       .join(' · ')
   }
@@ -52,6 +61,8 @@ export function useGroupText(): (session: Session, group: Group) => string {
     const own = {
       ...(isSaid('cartridgeId', sharedOf(session, 'cartridgeId')) && { cartridgeId: undefined }),
       ...(isSaid('weaponId', sharedOf(session, 'weaponId')) && { weaponId: undefined }),
+      ...(!group.loadChange &&
+        isSaid('ammunitionId', sharedOf(session, 'ammunitionId')) && { ammunitionId: undefined }),
       ...(group.disciplineId === disciplineOf(session) && { disciplineId: undefined }),
       ...(follows(session, group) && session.groups.every((g) => g.distance !== undefined) && { distance: undefined }),
       faceId: undefined,

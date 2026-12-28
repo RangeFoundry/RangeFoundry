@@ -23,7 +23,7 @@ const on = (faceId: string, right: readonly number[], over: Partial<Group> = {})
 })
 const day = (n: number, groups: Group[]): Session => ({ id: `s${n}`, date: `2026-12-0${n}`, groups })
 const resultsOf = (sessions: Session[]) =>
-  [...resultsByDiscipline({ format: 'shotbook', version: 7, sessions }, records).values()].flat()
+  [...resultsByDiscipline({ format: 'shotbook', version: 8, sessions }, records).values()].flat()
 /** The offset of the centre of sessions of 20 shots, or as many as `counts` says, each session at one of `days`, mm right of the middle, and at 25 m or that of `metres`. */
 const offsetOf = (days: number[], counts: number[] = [], metres: number[] = []) => {
   const sessions = days.map((x, i) =>

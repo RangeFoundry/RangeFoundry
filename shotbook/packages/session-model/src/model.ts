@@ -2,6 +2,7 @@ import type { Si } from '@rangefoundry/units'
 import { z } from 'zod'
 import { fileVersion } from './empty.ts'
 import { maxFaceSize, maxStageDistance, maxStageShots, maxStages } from './limits.ts'
+import { ammunitionKinds } from './own-ammunition.ts'
 import { type SetupKey, setupKeys, withSetup } from './setup.ts'
 
 /** A point on the target in m: x to the right, y up, from the face centre. */
@@ -32,6 +33,9 @@ export interface Step {
   value: number
 }
 
+/** The one value of a load that a group varied. */
+export type LoadChange = Pick<Load, 'charge' | 'overallLength' | 'baseToOgive'>
+
 /** Shots fired at one aim point. It holds its own setup: a value it lacks is not known, whatever the session says. */
 export interface Group {
   id: string
@@ -46,6 +50,10 @@ export interface Group {
   cartridgeId?: string
   /** One of the file's own `weapons`. */
   weaponId?: string
+  /** One of the file's own `ammunition`. */
+  ammunitionId?: string
+  /** What this group was loaded with in place of what its ammunition says. */
+  loadChange?: LoadChange
   distance?: Si<'length'>
   /** The values left open on purpose: cleared, or missing in a group of an older app. They are not offered. */
   leftOpen?: SetupKey[]
@@ -65,7 +73,7 @@ export interface Conditions {
   light?: string
 }
 
-/** One visit to the range. Its discipline, cartridge, weapon and distance are what the app suggests for its groups, never what a group was shot with. */
+/** One visit to the range. Its discipline, cartridge, weapon, ammunition and distance are what the app suggests for its groups, never what a group was shot with. */
 export interface Session {
   id: string
   /** What the user calls it; without one, its date stands for it. */
@@ -79,6 +87,8 @@ export interface Session {
   cartridgeId?: string
   /** One of the file's own `weapons`. */
   weaponId?: string
+  /** One of the file's own `ammunition`. */
+  ammunitionId?: string
   distance?: Si<'length'>
   conditions?: Conditions
   /** The one note of the session, for all its groups. */
@@ -117,6 +127,43 @@ export interface OwnWeapon {
   notes?: string
   /** The angle one click of its sight moves the hits by. */
   click?: Si<'angle'>
+  barrelLength?: Si<'length'>
+  /** Which one of its model it is, in the words of the user. */
+  variant?: string
+  /** Deleted: kept for the groups shot with it, and no longer offered. */
+  retired?: true
+}
+
+/** What the user loaded a cartridge with. An empty value is not there; the app neither checks nor proposes one. */
+export interface Load {
+  powder?: string
+  /** kg */
+  charge?: Si<'mass'>
+  /** Of the cartridge; the other way to say how deep the bullet sits is `baseToOgive`, and a load has one of them. */
+  overallLength?: Si<'length'>
+  /** From the base of the case to the ogive of the bullet. */
+  baseToOgive?: Si<'length'>
+  primer?: string
+  case?: string
+}
+
+/** Ammunition the user entered. */
+export interface OwnAmmunition {
+  id: string
+  name: string
+  /** Bought, a pellet of an air gun, or loaded by the user. */
+  kind: (typeof ammunitionKinds)[number]
+  /** A cartridge of the catalogue. */
+  cartridgeId?: string
+  bullet?: string
+  /** kg */
+  bulletWeight?: Si<'mass'>
+  /** The diameter of the head of a pellet. */
+  headSize?: Si<'length'>
+  lot?: string
+  notes?: string
+  /** Only of a `load`. */
+  load?: Load
   /** Deleted: kept for the groups shot with it, and no longer offered. */
   retired?: true
 }
@@ -156,11 +203,13 @@ export interface ShotbookFile {
   faces?: OwnFace[]
   /** The user's own weapons. */
   weapons?: OwnWeapon[]
+  /** The user's own ammunition. */
+  ammunition?: OwnAmmunition[]
   /** The user's own disciplines. */
   disciplines?: OwnDiscipline[]
 }
 
-const siUnits = { length: 'm', velocity: 'm/s', temperature: 'K', angle: 'rad' } as const
+const siUnits = { length: 'm', velocity: 'm/s', temperature: 'K', angle: 'rad', mass: 'kg' } as const
 
 /** A finite number of quantity `kind` in its SI unit; `positive` refuses zero and below. */
 function quantity<K extends keyof typeof siUnits>(kind: K, positive = false) {
@@ -210,6 +259,19 @@ export const readingSchema: z.ZodType<Reading> = z.strictObject({
 
 export const stepSchema: z.ZodType<Step> = z.strictObject({ label: z.string(), value: z.number() })
 
+/** Each length and the charge of a load. */
+const loadSizes = {
+  charge: quantity('mass', true).exactOptional(),
+  overallLength: quantity('length', true).exactOptional(),
+  baseToOgive: quantity('length', true).exactOptional(),
+}
+
+const isOneLength = ({ overallLength, baseToOgive }: Load) => overallLength === undefined || baseToOgive === undefined
+
+const loadChangeSchema: z.ZodType<LoadChange> = z
+  .strictObject(loadSizes)
+  .refine((change) => Object.keys(change).length === 1, 'expected one value')
+
 /** `group` without notes on it and its shots, and with the velocities its shots hold moved to the front of its list, each with the flags of its shot, so the velocity statistics stay the same. */
 function asKept({ notes: _, ...group }: Omit<Group, 'shots'> & { shots: StoredShot[] } & WithNotes): Group {
   const moved = group.shots.flatMap(({ velocity, excluded, coldBore }): Reading[] =>
@@ -231,6 +293,8 @@ export const groupSchema: z.ZodType<Group> = z
     disciplineId: id.exactOptional(),
     cartridgeId: id.exactOptional(),
     weaponId: id.exactOptional(),
+    ammunitionId: id.exactOptional(),
+    loadChange: loadChangeSchema.exactOptional(),
     distance: quantity('length', true).exactOptional(),
     leftOpen: z.array(z.enum(setupKeys)).exactOptional(),
     aim: pointSchema,
@@ -257,6 +321,7 @@ export const sessionSchema: z.ZodType<Session> = z
     disciplineId: id.exactOptional(),
     cartridgeId: id.exactOptional(),
     weaponId: id.exactOptional(),
+    ammunitionId: id.exactOptional(),
     distance: quantity('length', true).exactOptional(),
     conditions: conditionsSchema.exactOptional(),
     notes: z.string().exactOptional(),
@@ -305,6 +370,30 @@ export const ownWeaponSchema: z.ZodType<OwnWeapon> = z.strictObject({
   cartridgeId: id.exactOptional(),
   notes: z.string().exactOptional(),
   click: quantity('angle', true).exactOptional(),
+  barrelLength: quantity('length', true).exactOptional(),
+  variant: z.string().exactOptional(),
+  retired: z.literal(true).exactOptional(),
+})
+
+export const ownAmmunitionSchema: z.ZodType<OwnAmmunition> = z.strictObject({
+  id,
+  name: z.string().min(1, 'expected a name'),
+  kind: z.enum(ammunitionKinds),
+  cartridgeId: id.exactOptional(),
+  bullet: z.string().exactOptional(),
+  bulletWeight: quantity('mass', true).exactOptional(),
+  headSize: quantity('length', true).exactOptional(),
+  lot: z.string().exactOptional(),
+  notes: z.string().exactOptional(),
+  load: z
+    .strictObject({
+      powder: z.string().exactOptional(),
+      ...loadSizes,
+      primer: z.string().exactOptional(),
+      case: z.string().exactOptional(),
+    })
+    .refine(isOneLength, 'expected one of the two lengths')
+    .exactOptional(),
   retired: z.literal(true).exactOptional(),
 })
 
@@ -336,11 +425,15 @@ export const ownDisciplineSchema: z.ZodType<OwnDiscipline> = z
       ctx.addIssue({ code: 'custom', message: 'expected at most one that counts twice', path: ['stages'] })
   })
 
-/** `file` without the weapon of a session or a group that is none of its own: it names nothing, and only another program writes one. */
-function withKnownWeapons(file: ShotbookFile): ShotbookFile {
-  const known = new Set(file.weapons?.map((w) => w.id))
-  const checked = <T extends Group | Session>(item: T): T =>
-    item.weaponId === undefined || known.has(item.weaponId) ? item : withSetup(item, { weaponId: undefined })
+/** `file` without the weapon or the ammunition of a session or a group that is none of its own: it names nothing, and only another program writes one. */
+function withKnownOwn(file: ShotbookFile): ShotbookFile {
+  const own = { weaponId: file.weapons, ammunitionId: file.ammunition }
+  const checked = <T extends Group | Session>(item: T): T => {
+    const unknown = (['weaponId', 'ammunitionId'] as const).filter(
+      (key) => item[key] !== undefined && !own[key]?.some((o) => o.id === item[key]),
+    )
+    return unknown.length === 0 ? item : withSetup(item, Object.fromEntries(unknown.map((key) => [key, undefined])))
+  }
   return { ...file, sessions: file.sessions.map((s) => ({ ...checked(s), groups: s.groups.map(checked) })) }
 }
 
@@ -351,12 +444,14 @@ export const shotbookFileSchema: z.ZodType<ShotbookFile> = z
     sessions: z.array(sessionSchema),
     faces: z.array(ownFaceSchema).exactOptional(),
     weapons: z.array(ownWeaponSchema).exactOptional(),
+    ammunition: z.array(ownAmmunitionSchema).exactOptional(),
     disciplines: z.array(ownDisciplineSchema).exactOptional(),
   })
   .superRefine((file, ctx) => {
     uniqueIds(file.sessions, ctx, ['sessions'])
     uniqueIds(file.faces ?? [], ctx, ['faces'])
     uniqueIds(file.weapons ?? [], ctx, ['weapons'])
+    uniqueIds(file.ammunition ?? [], ctx, ['ammunition'])
     uniqueIds(file.disciplines ?? [], ctx, ['disciplines'])
   })
-  .transform(withKnownWeapons)
+  .transform(withKnownOwn)

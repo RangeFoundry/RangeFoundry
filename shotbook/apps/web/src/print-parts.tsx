@@ -72,6 +72,7 @@ const setupLabels = {
   distance: 'setup.distance',
   disciplineId: 'setup.discipline',
   weaponId: 'setup.weapon',
+  ammunitionId: 'setup.ammunition',
 } as const satisfies Record<SetupKey, string>
 
 export type SetupValues = Record<SetupKey, string | undefined>
@@ -91,6 +92,7 @@ export function useGroupValues(): (session: Session, group: Group) => SetupValue
       distance: noSingle(session, group) ?? values.distance,
       disciplineId: nameOf(disciplines, values.disciplineId),
       weaponId: values.weaponId,
+      ammunitionId: values.ammunitionId,
     }
   }
 }
@@ -99,8 +101,9 @@ export function useGroupValues(): (session: Session, group: Group) => SetupValue
 export const commonKeys = (groups: readonly SetupValues[]): SetupKey[] =>
   setupKeys.filter((key) => groups.every((g) => g[key] === groups[0]?.[key]))
 
-/** Whether a page has something to say of `key`: a value that is not given is missing there, but not every one has weapons. */
-const isTold = (of: SetupValues) => (key: SetupKey) => key !== 'weaponId' || of.weaponId !== undefined
+/** Whether a page has something to say of `key`: a value that is not given is missing there, but not every one has weapons or ammunition. */
+const isTold = (of: SetupValues) => (key: SetupKey) =>
+  (key !== 'weaponId' && key !== 'ammunitionId') || of[key] !== undefined
 
 /** What it was shot with, each value under its name; one that is not given says so. */
 export function Setup({ of, keys = setupKeys }: { of: SetupValues; keys?: readonly SetupKey[] }): ReactElement {

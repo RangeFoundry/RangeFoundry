@@ -1,0 +1,53 @@
+/** What the pickers of the user's own weapons and ammunition have in common. */
+import type { ValueButtonProps } from '@rangefoundry/range-ui'
+import {
+  ammunitionOf,
+  followingIn,
+  inGroup,
+  type OwnAmmunition,
+  type OwnWeapon,
+  recent,
+  type Session,
+  sharedOf,
+  weaponOf,
+  withAsked,
+  withSetupAt,
+  withShared,
+} from '@rangefoundry/session-model'
+import { useBook } from './book.tsx'
+import type { Place } from './fits.ts'
+import type { Change } from './undo.tsx'
+
+export type OwnPickerProps = Pick<ValueButtonProps, 'mark' | 'id'> & {
+  place: Place
+  /** The session when its sheet opened, as for `SetupBar`. */
+  opened: Session | undefined
+  /** Shown while there is none, for the user to confirm. */
+  suggestion: string | undefined
+  change: Change<Session>
+}
+
+/** What is chosen for a group, or for all groups of a session; the ids used last; and what sets another one, `made` just now. */
+export function useOwnChoice(
+  key: 'weaponId' | 'ammunitionId',
+  { place: { session, group }, opened = session, change }: OwnPickerProps,
+) {
+  const { file } = useBook()
+  const of = (id: string | undefined) =>
+    key === 'weaponId' ? weaponOf(file, { weaponId: id }) : ammunitionOf(file, { ammunitionId: id })
+  return {
+    value: group ? group[key] : sharedOf(followingIn(session, opened, key), key),
+    used: recent(file, (s) => [...s.groups.map((g) => g[key]).toReversed(), s[key]]),
+    pick: (id: string | undefined, made?: OwnWeapon | OwnAmmunition) =>
+      change(
+        (s) => {
+          if (!group) return withShared(s, key, id, opened)
+          const next = withSetupAt(s, group.id, { [key]: id })
+          if ((made ?? of(id))?.cartridgeId === undefined) return next
+          // one left open is offered again, now that this says it
+          return inGroup(next, group.id, (g) => (g.cartridgeId === undefined ? withAsked(g, 'cartridgeId') : g))
+        },
+        { made },
+      ),
+  }
+}

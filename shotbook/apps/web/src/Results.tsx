@@ -18,7 +18,7 @@ import {
   useText,
   useWide,
 } from '@rangefoundry/range-ui'
-import { type Session, shotsFired, shownName, today, weaponOf } from '@rangefoundry/session-model'
+import { ammunitionOf, type Session, shotsFired, shownName, today, weaponOf } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
@@ -29,7 +29,7 @@ import {
   resultsByDiscipline,
   sizesByCartridge,
 } from '@rangefoundry/session-stats'
-import { addEnglish, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enAmmunition, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
@@ -41,6 +41,7 @@ import { useSettings } from './settings.tsx'
 import { AnchorLink, ButtonLink, PageHead } from './ui.tsx'
 
 addEnglish(enProgress)
+addEnglish(enAmmunition)
 addEnglish(enWeapon)
 
 /** So many results the chart and the list start with. */
@@ -482,30 +483,36 @@ function Stages({ progress, records }: { progress: Progress } & Pick<Results, 'r
   )
 }
 
-/** The weapons the shots of a result were fired with, each once; undefined among them for a group that does not say. */
-const weaponsOf = ({ groups }: PastResult): (string | undefined)[] => [...new Set(groups.map((g) => g.weaponId))]
+type OwnKey = 'weaponId' | 'ammunitionId'
 
-/** The results `of` a discipline shot with the weapon `id` alone: the score of a session with two weapons is that of neither. */
-const shotWith = (of: readonly PastResult[], id: string) => of.filter((r) => weaponsOf(r).every((w) => w === id))
+const ownTexts = {
+  weaponId: { label: 'setup.weapon', all: 'weapon.all', alone: 'weapon.alone' },
+  ammunitionId: { label: 'setup.ammunition', all: 'ammunition.all', alone: 'ammunition.alone' },
+} as const
 
-/** Narrows the results `of` a discipline to one weapon, where they have several. */
-function useWeapon(of: readonly PastResult[]) {
+/** The weapons or the ammunition the shots of a result were fired with, each once; undefined among them for a group that does not say. */
+const usedIn = ({ groups }: PastResult, key: OwnKey): (string | undefined)[] => [...new Set(groups.map((g) => g[key]))]
+
+/** Narrows the results `of` a discipline to one weapon or one ammunition alone, where they have several: the score of a session with two is that of neither. */
+function useOnly(of: readonly PastResult[], key: OwnKey) {
   const t = useText()
   const wide = useWide()
   const { file } = useBook()
   const [picked, setPicked] = useState('')
-  const used = [...new Set(of.flatMap(weaponsOf))].filter((id) => id !== undefined)
-  const choices = used.length > 1 ? used.filter((id) => shotWith(of, id).length > 0) : []
-  const nameOfWeapon = (id: string) => weaponOf(file, { weaponId: id })?.name ?? id
+  const used = [...new Set(of.flatMap((r) => usedIn(r, key)))].filter((id) => id !== undefined)
+  const shotWith = (id: string) => of.filter((r) => usedIn(r, key).every((x) => x === id))
+  const choices = used.length > 1 ? used.filter((id) => shotWith(id).length > 0) : []
+  const nameOfOwn = (id: string) =>
+    (key === 'weaponId' ? weaponOf(file, { weaponId: id }) : ammunitionOf(file, { ammunitionId: id }))?.name ?? id
   const id = choices.find((c) => c === picked)
-  const own = id === undefined ? of : shotWith(of, id)
-  const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && weaponsOf(r).includes(id))
+  const own = id === undefined ? of : shotWith(id)
+  const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && usedIn(r, key).includes(id))
   return {
     own,
-    name: id === undefined ? undefined : nameOfWeapon(id),
+    name: id === undefined ? undefined : nameOfOwn(id),
     note: isLeftOut && (
       <Text size="sm" c="dimmed">
-        {t('weapon.alone')}
+        {t(ownTexts[key].alone)}
       </Text>
     ),
     select: choices.length > 0 && (
@@ -513,10 +520,10 @@ function useWeapon(of: readonly PastResult[]) {
         maw={wide ? 360 : 300}
         // beside the title its name stands before it
         {...(wide && { styles: { root: { display: 'flex', alignItems: 'center', gap: 8 } } })}
-        label={t('setup.weapon')}
+        label={t(ownTexts[key].label)}
         value={id ?? ''}
         onChange={(e) => setPicked(e.currentTarget.value)}
-        data={[{ value: '', label: t('weapon.all') }, ...choices.map((c) => ({ value: c, label: nameOfWeapon(c) }))]}
+        data={[{ value: '', label: t(ownTexts[key].all) }, ...choices.map((c) => ({ value: c, label: nameOfOwn(c) }))]}
       />
     ),
   }
@@ -612,14 +619,15 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
   const t = useText()
   const results = useResults()
   const [all, setAll] = useState(false)
-  const weapon = useWeapon(results?.by.get(disciplineId) ?? [])
+  const weapon = useOnly(results?.by.get(disciplineId) ?? [], 'weaponId')
+  const ammunition = useOnly(weapon.own, 'ammunitionId')
   const wide = useWide()
   if (!results) return <CatalogueLoading />
-  const { own } = weapon
+  const { own } = ammunition
   const progress = progressOf(own)
   const some = all ? own : own.slice(0, firstShown)
   const name = nameOf(disciplineId, results)
-  const titleOnPaper = [name, weapon.name].filter(Boolean).join(', ')
+  const titleOnPaper = [name, weapon.name, ammunition.name].filter(Boolean).join(', ')
   const pages = <OnPaper {...results} all={own} progress={progress} name={titleOnPaper} />
   return (
     <>
@@ -629,6 +637,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
           own.length > 0 && (
             <>
               {wide && weapon.select}
+              {wide && ammunition.select}
               <PrintButton of={{ title: titleOnPaper, pages }} />
             </>
           )
@@ -651,6 +660,8 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
               <Tiles of={own} progress={progress} />
               {!wide && weapon.select}
               {weapon.note}
+              {!wide && ammunition.select}
+              {ammunition.note}
               <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />
             </Stack>
             <Stack gap="sm" className="results-sessions">

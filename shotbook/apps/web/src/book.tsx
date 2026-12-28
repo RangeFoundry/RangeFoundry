@@ -132,8 +132,8 @@ export interface Book {
   save: () => Promise<void>
   /** A file is being written, or its name asked for. */
   saving: boolean
-  /** Saves `session` alone to a file of its own; the file of all sessions stays the one it was. */
-  saveSession: (session: Session) => Promise<void>
+  /** Saves `session` alone to a file of its own, `withLoads` with all that is known of its ammunition; the file of all sessions stays the one it was. */
+  saveSession: (session: Session, withLoads?: boolean) => Promise<void>
   startFresh: () => void
   /** Loads the app again; what is not stored is lost: ask first. */
   reload: () => void
@@ -228,10 +228,11 @@ function joining(): Pick<
   return part
 }
 
-/** Whether `file` holds faces, weapons or disciplines of the user's own. */
-const hasOwn = ({ faces, weapons, disciplines }: ShotbookFile) => (faces ?? weapons ?? disciplines) !== undefined
+/** Whether `file` holds faces, weapons, ammunition or disciplines of the user's own. */
+const hasOwn = ({ faces, weapons, ammunition, disciplines }: ShotbookFile) =>
+  (faces ?? weapons ?? ammunition ?? disciplines) !== undefined
 
-/** `stored` with the own faces, weapons and disciplines of `made`, and the sessions of `made` to go after its own; the very `stored` where there are none of them, as that needs no save. */
+/** `stored` with the own faces, weapons, ammunition and disciplines of `made`, and the sessions of `made` to go after its own; the very `stored` where there are none of them, as that needs no save. */
 function withOwnOf(stored: ShotbookFile, made: ShotbookFile): { file: ShotbookFile; sessions: readonly Session[] } {
   const { sessions } = made
   if (!hasOwn(made)) return { file: stored, sessions }
@@ -241,7 +242,7 @@ function withOwnOf(stored: ShotbookFile, made: ShotbookFile): { file: ShotbookFi
   return { file: joining().withOwn(stored, own), sessions: own.sessions }
 }
 
-/** `file` with `opened`, the only session of `next`, and its faces, weapons and disciplines: in place of the one with its id, or beside it as a `copy`. */
+/** `file` with `opened`, the only session of `next`, and its faces, weapons, ammunition and disciplines: in place of the one with its id, or beside it as a `copy`. */
 function withOpened(file: ShotbookFile, next: ShotbookFile, opened: Session, how: 'replace' | { copy: string }) {
   // one shot only in the session that goes needs no second id for what the opened session makes of it
   const isKept = ({ id, retired }: OwnDiscipline) =>
@@ -514,7 +515,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     if (loadError !== undefined) void readStored()
   }
 
-  /** The own faces, weapons and disciplines of `here` stay beside those of `next`; so does that one was edited or deleted, or an older file would offer it again. A discipline both have is that of `next`, as a weapon is: no session is left that needs the one here. */
+  /** The own faces, weapons, ammunition and disciplines of `here` stay beside those of `next`; so does that one was edited or deleted, or an older file would offer it again. A discipline both have is that of `next`, as a weapon is: no session is left that needs the one here. */
   const startFrom = (next: ShotbookFile, from?: SavedAs, here?: ShotbookFile) => {
     setFile(here ? joining().withOwn(joining().withFreeFaceIds(next, here, newId), here) : next)
     setInFile(next)
@@ -526,7 +527,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
   }
   const replaceAll = ({ file: next, old: losing, name, handle }: Opened) => {
     // a file of one session never becomes the file of all: the next save asks for one
-    // the user's own faces, weapons and disciplines are no sessions: the question before did not say they would go
+    // the user's own faces, weapons, ammunition and disciplines are no sessions: the question before did not say they would go
     startFrom(next, next.sessions.length === 1 ? undefined : { name, handle }, file)
     setOld(losing && { ...losing, name })
   }
@@ -564,8 +565,8 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     }
     return write(file, opened, onWrittenAll, () => mine === list.current)
   }
-  const saveSession = (session: Session) =>
-    write(oneSession(session, file), { name: sessionFileName(session) }, onOther)
+  const saveSession = (session: Session, withLoads?: boolean) =>
+    write(oneSession(session, file, withLoads), { name: sessionFileName(session) }, onOther)
 
   const state = { file, list: listNumber, ready, old, dirty, fileName: opened?.name, notice, saving, downloaded }
   const actions = { update: change, ...undoing, saveSession, startFresh, reload, acceptLosses: () => setOld(undefined) }

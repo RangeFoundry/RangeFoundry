@@ -4,13 +4,14 @@ import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
 import { newestFirst, type OwnWeapon, ownWeapons } from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
+import { amountText, lengthUnits } from '../amounts.ts'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
 import { SessionRows } from '../SessionRows.tsx'
 import { useSettings } from '../settings.tsx'
-import { clickText } from '../sight.ts'
+import { clickUnits } from '../sight.ts'
 import { shotsWith } from '../weapon-use.ts'
 
 export const Route = createFileRoute('/library/weapons/$weaponId')({ component: WeaponScreen })
@@ -22,14 +23,19 @@ function WeaponScreen(): ReactElement {
   const { display } = useSettings()
   const cartridges = useCartridges()
   const factsOf = (weapon: OwnWeapon, link: RecordLink) => {
-    const { cartridgeId, notes } = weapon
+    const { cartridgeId, notes, click, barrelLength, variant } = weapon
     const cartridge = cartridgeId === undefined ? undefined : findById(cartridges ?? [], cartridgeId)
     return (
       <Facts
         label={weapon.name}
         facts={[
           [t('setup.cartridge'), cartridge ? link('cartridges', cartridge) : cartridgeId],
-          [t('weapon.click'), weapon.click && clickText(weapon.click, display)],
+          [t('weapon.variant'), variant],
+          [
+            t('weapon.barrelLength'),
+            barrelLength && amountText(barrelLength, lengthUnits(display, 'barrelLength'), display.language),
+          ],
+          [t('weapon.click'), click && amountText(click, clickUnits(display), display.language)],
           [
             t('weapon.notes'),
             notes && <span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{notes}</span>,
@@ -46,7 +52,8 @@ function WeaponScreen(): ReactElement {
       record={ownWeapons(file).find((w) => w.id === weaponId)}
       unknown={t('weapon.unknown')}
       print={(weapon) => ({
-        weapon,
+        own: weapon,
+        usedAs: 'weaponId',
         // on paper a name leads nowhere
         facts: factsOf(weapon, (_, { name }) => name),
         whole: weapon.cartridgeId === undefined || cartridges !== undefined,

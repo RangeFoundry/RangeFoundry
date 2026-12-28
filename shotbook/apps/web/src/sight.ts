@@ -1,65 +1,24 @@
-/** The click of a weapon's sight, typed in the unit its maker names and kept as one angle, and which way the hits have to go. */
-import { formatNumber, plainNumber } from '@rangefoundry/locale-format'
-import {
-  type Display,
-  forSizes,
-  readNumber,
-  rounded,
-  shown,
-  shownOffset,
-  twoReadings,
-  useText,
-} from '@rangefoundry/range-ui'
+/** The click of a weapon's sight, in the units makers name it in, and which way the hits have to go. */
+import { formatNumber } from '@rangefoundry/locale-format'
+import { type Display, forSizes, shown, shownOffset, useText } from '@rangefoundry/range-ui'
 import { type Group, weaponOf } from '@rangefoundry/session-model'
 import { type GroupStats, type SightMove, sightMove } from '@rangefoundry/session-stats'
 import { addEnglish, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
-import { conversions, type Si, si } from '@rangefoundry/units'
+import { conversions } from '@rangefoundry/units'
 import { useBook } from './book.tsx'
 import { useSettings } from './settings.tsx'
 
 addEnglish(enWeapon)
 
-/** The units a click is named in, each in rad. */
-const clickUnits = { mrad: 1e-3, MOA: conversions.MOA.factor, 'mm / 100 m': 1e-5, 'cm / 100 m': 1e-4 } as const
-type ClickUnit = keyof typeof clickUnits
-export const clickUnitNames: readonly ClickUnit[] = ['mrad', 'MOA', 'mm / 100 m', 'cm / 100 m']
-
-/** A click as typed. */
-export interface TypedClick {
-  text: string
-  unit: ClickUnit
-}
-
-/** `click` in the unit of the settings, or in the first one that needs no more than 3 decimals: a quarter of a minute has none in mrad. */
-export function typedClick(click: Si<'angle'> | undefined, { units, language }: Display): TypedClick {
-  const own: ClickUnit = units.correction.symbol === 'MOA' ? 'MOA' : 'mrad'
-  if (click === undefined) return { text: '', unit: own }
-  const isShort = (unit: ClickUnit) => {
-    const x = click / clickUnits[unit]
-    return Math.abs(x - rounded(x, 3)) < 1e-6
-  }
-  const unit = [own, ...clickUnitNames].find(isShort) ?? own
-  return { text: plainNumber(rounded(click / clickUnits[unit], 4), language), unit }
-}
-
-/** "0.1 mrad". */
-export function clickText(click: Si<'angle'>, d: Display): string {
-  const { text, unit } = typedClick(click, d)
-  return `${text} ${unit}`
-}
-
-/** The angle of a typed click, none for an empty text, or what is wrong with it. */
-export function readClick(
-  { text, unit }: TypedClick,
-  language: string,
-  t: Translate,
-): { click?: Si<'angle'>; error?: string } {
-  if (text.trim() === '') return {}
-  // as many scopes have it on them: 1/4 MOA
-  const [, over, under] = /^\s*(\d+)\s*\/\s*([1-9]\d*)\s*$/.exec(text) ?? []
-  const x = under ? Number(over) / Number(under) : readNumber(text, language)
-  if (x === undefined) return { error: twoReadings(text, language, t) ?? t('field.number') }
-  return x > 0 ? { click: si(x * clickUnits[unit]) } : { error: t('field.positive') }
+/** The units a click is named in, first that of the settings. */
+export const clickUnits = ({ units }: Display) => {
+  const all = [
+    { name: 'mrad', factor: 1e-3 },
+    { name: 'MOA', factor: conversions.MOA.factor },
+    { name: 'mm / 100 m', factor: 1e-5 },
+    { name: 'cm / 100 m', factor: 1e-4 },
+  ]
+  return all.toSorted((a, b) => Number(b.name === units.correction.symbol) - Number(a.name === units.correction.symbol))
 }
 
 /** Which way `move` takes the hits, in clicks or as angles: "Move the hits: 3 clicks right, 1 up". Undefined where that is less than half a click. */

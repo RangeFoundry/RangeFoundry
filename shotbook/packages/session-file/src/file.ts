@@ -39,9 +39,9 @@ const listIn = (value: unknown, key: string): unknown[] => {
   return Array.isArray(list) ? list : []
 }
 
-/** The name of the target face, the weapon or the discipline in `data` that `path` leads into, in quotes and with a space after it: the user knows it by that. */
+/** The name of the target face, the weapon, the ammunition or the discipline in `data` that `path` leads into, in quotes and with a space after it: the user knows it by that. */
 function ownNamed(data: unknown, [list, i]: readonly PropertyKey[]): string {
-  const isOwn = list === 'faces' || list === 'weapons' || list === 'disciplines'
+  const isOwn = list === 'faces' || list === 'weapons' || list === 'ammunition' || list === 'disciplines'
   const own = isOwn && typeof i === 'number' ? listIn(data, list)[i] : undefined
   const typed = isRecord(own) ? own['name'] : undefined
   const name = typeof typed === 'string' ? typed.trim() : ''

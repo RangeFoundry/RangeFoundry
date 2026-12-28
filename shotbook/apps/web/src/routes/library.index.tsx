@@ -14,16 +14,18 @@ import {
   RecordRows,
   useText,
 } from '@rangefoundry/range-ui'
-import { type Group, newestFirst, ownWeapons, shotsFired } from '@rangefoundry/session-model'
-import { addEnglish, enDiscipline } from '@rangefoundry/shotbook-texts'
+import { type Group, newestFirst, ownAmmunition, ownWeapons, shotsFired } from '@rangefoundry/session-model'
+import { addEnglish, enAmmunition, enDiscipline } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { type ReactElement, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAmmunitionText } from '../ammunition-text.ts'
 import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useFederationPlaces } from '../catalog.ts'
 import { FromLink } from '../FromLink.tsx'
 import { addressOf, keepList, kindOf, kinds, type LibraryKind, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
+import { OwnAmmunitionSheet } from '../OwnAmmunitionSheet.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
 import { OwnWeaponSheet } from '../OwnWeaponSheet.tsx'
 import { readAddress } from '../read-address.ts'
@@ -32,6 +34,7 @@ import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, ButtonLink, PageHead, PrintButton } from '../ui.tsx'
 import { shotsWith } from '../weapon-use.ts'
 
+addEnglish(enAmmunition)
 addEnglish(enDiscipline)
 
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
@@ -158,6 +161,24 @@ function AddWeapon(): ReactElement {
   )
 }
 
+function AddAmmunition(): ReactElement {
+  const t = useText()
+  const navigate = useNavigate()
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <Button className="words-wrap" variant="default" onClick={() => setAdding(true)}>
+        {t('ammunition.add')}
+      </Button>
+      <OwnAmmunitionSheet
+        opened={adding}
+        onClose={() => setAdding(false)}
+        onSaved={({ id }) => void navigate({ to: '/library/ammunition/$ammunitionId', params: { ammunitionId: id } })}
+      />
+    </>
+  )
+}
+
 function AddDiscipline(): ReactElement {
   const t = useText()
   return (
@@ -174,6 +195,7 @@ function AddDiscipline(): ReactElement {
 const adds: Partial<Record<LibraryKind, () => ReactElement>> = {
   faces: AddFace,
   weapons: AddWeapon,
+  ammunition: AddAmmunition,
   disciplines: AddDiscipline,
 }
 
@@ -202,6 +224,37 @@ function Weapons(): ReactElement {
             findById(cartridges ?? [], cartridgeId)?.name ?? cartridgeId,
             t('count.shots', { n: shotsWith(file.sessions, id) }),
           ]
+            .filter(Boolean)
+            .join(' · '),
+        }))}
+      />
+      <UndoNotice undo={book} />
+    </>
+  )
+}
+
+/** The user's own ammunition by name, as their weapons. */
+function Ammunition(): ReactElement {
+  const t = useText()
+  const book = useBook()
+  const textOf = useAmmunitionText()
+  const address = Route.useSearch()
+  useEffect(() => keepList(address), [address])
+  const { file } = book
+  const all = ownAmmunition(file).toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true }))
+  return (
+    <>
+      {book.ready && all.length === 0 && <Text>{t('ammunition.none')}</Text>}
+      <RecordRows
+        label={t('library.ammunition')}
+        rows={all.map((a) => ({
+          id: a.id,
+          name: (
+            <AnchorLink to="/library/ammunition/$ammunitionId" params={{ ammunitionId: a.id }}>
+              {a.name}
+            </AnchorLink>
+          ),
+          facts: [textOf(a), t('count.shots', { n: shotsWith(file.sessions, a.id, 'ammunitionId') })]
             .filter(Boolean)
             .join(' · '),
         }))}
@@ -256,6 +309,7 @@ const lists = {
   cartridges: Cartridges,
   faces: Faces,
   weapons: Weapons,
+  ammunition: Ammunition,
   disciplines: Disciplines,
   federations: Federations,
 }

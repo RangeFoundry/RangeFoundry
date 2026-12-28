@@ -16,7 +16,8 @@ compare(chosenOf(items, ['s1/g1', 's1/g2']).map((item) => summaryOf(item, undefi
 
 - Give `summaryOf` the target faces in place of `undefined`. Without them, the shots on a sheet of several bulls count as one group.
 - `finder` searches names, places, cartridges and dates. A number matches a date only when typed as one, such as 6.12.2026 or 2026-12-06.
-- `pairsOf` gives up to three pairs to offer before anything is picked: the newest two with one setup, two groups of one session, and one cartridge at two distances.
+- `pairsOf` gives up to four pairs to offer before anything is picked: the newest two with one setup, one weapon with two kinds of ammunition, two groups of one session, and one cartridge at two distances.
+- `loadDifference` gives the one value in which the ammunition of the picked items differs, such as the charge. It gives none where more differs, or where one of them lacks the value.
 - `compareSearch` comes from `@rangefoundry/session-compare/address`, so an app can read an address without loading the rest.
 
 The comparison itself is in [`session-stats`](../session-stats/README.md).

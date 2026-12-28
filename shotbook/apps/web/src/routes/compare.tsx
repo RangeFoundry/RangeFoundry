@@ -39,7 +39,16 @@ import {
   useState,
 } from 'react'
 import { useBook } from '../book.tsx'
-import { isComparable, itemDay, itemText, joined, missing, PickSheet, useItemSetup } from '../ComparePicker.tsx'
+import {
+  isComparable,
+  itemDay,
+  itemText,
+  joined,
+  missing,
+  PickSheet,
+  useItemSetup,
+  useLoadDifferenceText,
+} from '../ComparePicker.tsx'
 import { useCatalogueFailed } from '../catalog.ts'
 import { useCompared } from '../compared.ts'
 import { PrintButton } from '../print.tsx'
@@ -241,10 +250,16 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
   const { display } = useSettings()
   const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
   const setupOf = useItemSetup()
+  const difference = useLoadDifferenceText()(chosen)
   // once for all of them; a name that has some of it leaves that out
   const [same] = chosen.map((item) => setupOf(item, chosen).same).toSorted((a, b) => b.length - a.length)
   return (
     <section aria-label={t('compare.values')}>
+      {difference && (
+        <Title order={2} size="h4" mb="xs">
+          {difference}
+        </Title>
+      )}
       {failed.map((line) => (
         <Text key={line} fw={700} mb="xs">
           {line}
