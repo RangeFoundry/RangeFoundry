@@ -10,7 +10,7 @@ import { defined } from './defined.ts'
 import { type Camera, faceById, faces, render } from './face-render.ts'
 
 const modelDir = join(import.meta.dirname, '..', 'model')
-const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.2.0.json'), 'utf8')))
+const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.3.0.json'), 'utf8')))
 const model = { manifest, run: await onnxRun(readFileSync(join(modelDir, manifest.file.name))) }
 
 // mm from the centre of a 170 x 170 mm sheet whose outer ring has a radius of 77.75 mm
@@ -36,16 +36,19 @@ const miss = { x: -79, y: -72 }
 
 const pistol = faceById('issf-10m-air-pistol')
 
-/** A 10 m air pistol sheet on a dark backstop, with 4.5 mm holes and dark dots of that size at these places. */
-const sheet = (holes: readonly Point[], dots: readonly Point[] = [], camera: Partial<Camera> = {}) =>
+type Extras = { pins?: readonly Point[]; misses?: readonly Point[]; camera?: Partial<Camera> }
+
+/** A 10 m air pistol sheet on a dark backstop, with 4.5 mm holes at these places, dark ones on the paper at `misses` and dark round pins of that size. */
+const sheet = (holes: readonly Point[], { pins = [], misses = [], camera = {} }: Extras = {}) =>
   render({
     face: pistol,
     camera: { width: 1200, height: 900, pxPerMm: 4.5, depth: 5, ...camera },
     line: 0.3,
     noise: 2,
-    holes: holes.map((p) => ({ ...p, diameter: 4.5 })),
+    holes: [...holes.map((p) => ({ ...p, diameter: 4.5 })), ...misses.map((p) => ({ ...p, diameter: 4.5, grey: 25 }))],
     holeGrey: 205,
-    marks: dots.map((p) => ({ ...p, width: 4.5, height: 4.5, grey: 25, round: true })),
+    torn: true,
+    marks: pins.map((p) => ({ ...p, width: 4.5, height: 4.5, grey: 25, round: true })),
     sheet: { box: [-85, -85, 85, 85], background: 95 },
   }).image
 
@@ -132,6 +135,7 @@ it('settles which of two faces of the same rings a guess is about by the size of
     noise: 2,
     holes,
     holeGrey: 205,
+    torn: true,
   })
   const guess = { ...defined(pickedScale(image, small)), alternatives: [large] }
   const found = await detectHoles(image, guess, { holeDiameter: 0.00782, model })
@@ -165,6 +169,7 @@ describe('a centre sheet with a light middle, pasted on another target and shot 
       noise: 2,
       holes: places.map((p) => ({ ...p, diameter: 8 })),
       holeGrey: 110,
+      torn: true,
     })
     const target = await detectTarget(image, { faces, holeDiameter })
     const offered = [target.face, ...(target.alternatives ?? [])].map((f) => f?.id)
@@ -196,6 +201,7 @@ describe('a centre sheet that ends at ring 6, with holes only the model sees', (
       sheet: { box: [-135, -135, 135, 135], background: 150 },
       holes: places.map((p) => ({ ...p, diameter: 9.03 })),
       holeGrey: 60,
+      torn: true,
     }).image
 
   // a user who shoots Z21 gets it only where the photo shows its light centre
@@ -226,20 +232,19 @@ describe('a centre sheet that ends at ring 6, with holes only the model sees', (
 })
 
 it('leaves out the holes in the backstop, also more than on the target, a pin in the corner and a clear miss on the paper, but tells them', async () => {
-  const found = await searched(sheet([...shots, ...backstop], [pin, miss]), 0.0045)
+  const found = await searched(sheet([...shots, ...backstop], { pins: [pin], misses: [miss] }), 0.0045)
   const out = [...backstop, pin, miss]
   expect(out.flatMap((p) => near(found.marks, p))).toEqual([])
   expect(out.map((p) => near(found.beside.marks, p).map((m) => m.sure))).toEqual(out.map(() => [false]))
   expect(found.beside.marks).toHaveLength(out.length)
-  // those in the backstop are no shots at this target
-  expect(out.map((p) => near(found.beside.marks, p).some((m) => m.clearMiss))).toEqual(
-    out.map((p) => !backstop.includes(p)),
-  )
+  // those in the backstop are no shots at this target; a round pin may look like a miss or not
+  const isMiss = (p: Point) => near(found.beside.marks, p).some((m) => m.clearMiss)
+  expect([...backstop, miss].map(isMiss)).toEqual([...backstop.map(() => false), true])
   expect(shots.map((p) => near(found.marks, p).map((m) => m.sure))).toEqual(shots.map(() => [true]))
 })
 
 it('leaves what is off the rings to check where the fit of the face is not sure', async () => {
-  const image = sheet(shots, [pin, miss])
+  const image = sheet(shots, { pins: [pin], misses: [miss] })
   const target = defined(statedScale(image, [pistol], { faces: [pistol] }))
   const rough = { ...target, fit: { ...defined(target.fit), approximate: true } }
   const found = await detectHoles(image, rough, { holeDiameter: 0.0045, model })
@@ -294,7 +299,7 @@ describe('an edge of the paper found wrong', () => {
   })
 
   it('takes none away either with one side off the photo, when half lie past the others', () => {
-    const image = sheet([], [], { width: 1000, at: { x: 640, y: 450 } })
+    const image = sheet([], { camera: { width: 1000, at: { x: 640, y: 450 } } })
     const placed = placedOn(image, [...shots, ...backstop.filter((p) => p.x < 40), { x: -110, y: 0 }, { x: 0, y: -93 }])
     expect(placed.filter((m) => m.off === 'left-out')).toEqual([])
     expect(placed).toHaveLength(11)

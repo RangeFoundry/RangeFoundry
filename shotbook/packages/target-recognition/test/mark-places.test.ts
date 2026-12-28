@@ -7,28 +7,26 @@ import { onnxRun } from '../scripts/holdout-gate.mts'
 import { detectHoles, type HoleModel, type Mark, measuredScale } from '../src/detect.ts'
 import type { RgbaImage } from '../src/image.ts'
 import { modelManifest } from '../src/model-manifest.ts'
+import { inHole } from './face-render.ts'
 
 // The shipped model on drawn holes with known centres: where the marks lie, and where the app's path looks for them.
 
 const read = (name: string) => readFileSync(join(import.meta.dirname, '..', 'model', name))
-const manifest = modelManifest.parse(JSON.parse(read('hole-model-0.2.0.json').toString()))
+const manifest = modelManifest.parse(JSON.parse(read('hole-model-0.3.0.json').toString()))
 const model: HoleModel = { manifest, run: await onnxRun(read(manifest.file.name)) }
 
 /** 4 x 4 points spread over the px about (x, y). */
 const samples = (x: number, y: number): Point[] =>
   Array.from({ length: 16 }, (_, i) => ({ x: x + ((i % 4) - 1.5) / 4, y: y + (Math.floor(i / 4) - 1.5) / 4 }))
 
-/** Dark round holes of `d` px about `centres` (px centers at integers) on the grey `paper` gives, 4 x 4 samples per px. */
+/** Dark holes with torn edges, `d` px across, about `centres` (px centers at integers) on the grey `paper` gives, 4 x 4 samples per px. */
 function sheet(size: number, d: number, centres: readonly Point[], paper: (x: number) => number): RgbaImage {
   const noise = seededUniforms(3)
   const data = new Uint8ClampedArray(size * size * 4)
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const near = centres.filter((c) => Math.hypot(x - c.x, y - c.y) < d)
-      const inside =
-        near.length === 0
-          ? 0
-          : samples(x, y).filter((p) => near.some((c) => Math.hypot(p.x - c.x, p.y - c.y) < d / 2)).length
+      const inside = near.length === 0 ? 0 : samples(x, y).filter((p) => near.some((c) => inHole(p, c, d, true))).length
       const grey = paper(x) + ((38 - paper(x)) * inside) / 16 + 8 * (noise() - 0.5)
       data.set([grey, grey, grey, 255], (y * size + x) * 4)
     }

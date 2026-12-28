@@ -1,9 +1,18 @@
 /** The app's path from a photo to shots: the target and its scale, then the holes on it in target coordinates. */
-import { applyMatrix, type Ellipse, type FaceLength, type Matrix, mul3, type Point } from '@rangefoundry/shot-groups'
-import { MAYBE_BELOW } from './confidence-tier.ts'
+import {
+  applyMatrix,
+  type Ellipse,
+  type FaceLength,
+  inv3,
+  type Matrix,
+  mul3,
+  type Point,
+} from '@rangefoundry/shot-groups'
+import { withCentreLook } from './centre-look.ts'
+import { MAYBE_BELOW, UNSURE } from './confidence-tier.ts'
 import { findFace } from './face-search.ts'
 import { type FaceLabel, type FlaggedRegion, type HoleProposal, HoleSizeError, searchArea } from './hole-detection.ts'
-import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother } from './hole-size.ts'
+import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother, isNear } from './hole-size.ts'
 import type { RgbaImage } from './image.ts'
 import { holeDetector, type InferencePort, type ProposalRequest, type Proposals } from './inference-port.ts'
 import { learnedDetector, type RunModel, UntrainedScaleError } from './learned-detector.ts'
@@ -115,10 +124,10 @@ export type DetectedHoles<F extends PrintedFace = PrintedFace> = {
   target?: TargetScale<F> | undefined
 }
 
-/** The hole model and what runs it, `holeNet` or a runtime of the caller, who loads both: the package runs no I/O. */
-export type HoleModel = { manifest: ModelManifest; run: RunModel }
+/** The hole model and what runs it, `holeNet` or a runtime of the caller, who loads both: the package runs no I/O. `atCentre` is a second model, asked only at the centre of a fitted face where this one sees no hole, and on the whole photo where this one sees none and no face is fitted, or cannot see holes of the size. */
+export type HoleModel = { manifest: ModelManifest; run: RunModel; atCentre?: HoleModel | undefined }
 
-/** `holeDiameter` m, the bullet's, only when it is known: the model measures the holes on the photo, and the bullet names them. With `exact` it is the size of the holes on this very photo, as labels give it, and nothing is measured. With `model` the learned detector runs, else (or when the holes are too small for it) the classical one. */
+/** `holeDiameter` m, the bullet's, only when it is known: the model measures the holes on the photo, and the bullet names them. With `exact` it is the size of the holes on this very photo, and nothing is measured. With `model` the learned detector runs, else (or when the holes are too small for it) the classical one. */
 export type DetectHolesOptions = {
   holeDiameter?: number | undefined
   exact?: boolean | undefined
@@ -484,7 +493,7 @@ function noneIfUntrained(error: unknown): undefined {
 
 const wholePhoto = ({ image: { width, height } }: ProposalRequest) => ({ x: 0, y: 0, width, height })
 
-/** Marks closer than this, in hole diameters, are two on one hole: on labelled photos 1 hole in 200 has another so near. */
+/** Marks closer than this, in hole diameters, are two on one hole: two holes seldom lie so near. */
 const DOUBLE = 0.3
 
 /** The proposals without the weaker one of two on the same hole. */
@@ -524,9 +533,15 @@ async function learnedHoles(
   }
 }
 
+/** The centre of every bull on the photo, detector px. */
+function centresOf(fit: FaceFit | undefined): Point[] {
+  const toImage = fit && inv3(mul3(fit.toFace, TO_EDGE))
+  return toImage ? bullCentres(fit).map((c) => applyMatrix(toImage, c)) : []
+}
+
 /** The model's holes at the size it measures on the photo. A stated bullet's size comes first with a fitted face, where that clearly works, and also where the model sees too little to measure, or the size is `exact`: then a common one the photo supports better may take its place. Undefined when the model cannot see holes of that size. */
 async function sizedHoles<F extends PrintedFace>(
-  { manifest, run }: HoleModel,
+  { manifest, run, atCentre }: HoleModel,
   target: TargetScale<F>,
   requestFor: (holeDiameter: number) => ProposalRequest,
   { holeDiameter: stated, exact }: DetectHolesOptions,
@@ -541,9 +556,20 @@ async function sizedHoles<F extends PrintedFace>(
     return onIt
   }
   const holesAt = (diameter: number) => learnedHoles(port, requestFor(diameter), () => onWhole(diameter))
+  const lookedAgain = async (found: Proposals, { diameter, clear }: HoleSize<F>) => {
+    const looked = await withSecondLook(port, requestFor(diameter), found)
+    if (!atCentre) return looked
+    const second = learnedDetector(atCentre.manifest, atCentre.run)
+    const lookAt = (size: number, known: Proposals) =>
+      withCentreLook(second, requestFor(size), known, centresOf(target.fit))
+    const seen = await lookAt(diameter, looked)
+    // one or two holes measure badly, so the look is taken at the usual size too
+    const usual = stated ?? fallbackHole
+    return clear || isNear(diameter, usual) ? seen : lookAt(usual, seen)
+  }
   const searchedAt = async (size: HoleSize<F>, known?: Proposals) => {
     const found = known ?? (await holesAt(size.diameter))
-    return found && { found: await withSecondLook(port, requestFor(size.diameter), found), size }
+    return found && { found: await lookedAgain(found, size), size }
   }
   // the scale of a fitted face is good, and small holes among much print are hard to measure
   const first = stated !== undefined && (exact || target.fit) ? await holesAt(stated) : undefined
@@ -555,6 +581,23 @@ async function sizedHoles<F extends PrintedFace>(
   const found = first ?? (await holesAt(stated))
   const size = await holeSizeOf(stated, found, target, onWhole)
   return searchedAt(size, size.diameter === stated ? found : undefined)
+}
+
+/** `sizedHoles`, or those that the second model alone is sure of, none of them sure: where the first finds none on a photo without a fitted face, and where it cannot see holes of the size at all, before the simpler search. */
+async function foundBy<F extends PrintedFace>(
+  model: HoleModel,
+  target: TargetScale<F>,
+  requestFor: (holeDiameter: number) => ProposalRequest,
+  options: DetectHolesOptions,
+): ReturnType<typeof sizedHoles<F>> {
+  const first = await sizedHoles(model, target, requestFor, options)
+  if (!model.atCentre || (first && (target.fit || first.found.proposals.length > 0))) return first
+  // what the first gave stands when this run fails
+  const second = await sizedHoles(model.atCentre, target, requestFor, options).catch(() => undefined)
+  if (!second) return first
+  const sure = second.found.proposals.filter((p) => p.confidence >= MAYBE_BELOW)
+  if (first && sure.length === 0) return first
+  return { ...second, found: { ...second.found, proposals: sure.map((p) => ({ ...p, confidence: UNSURE })) } }
 }
 
 /** A mark, or with `found` false a likely missed hole. */
@@ -580,7 +623,7 @@ export async function detectHoles<F extends PrintedFace>(
     ...(onProgress && { onProgress }),
   })
   const searched = holeDiameter ?? fallbackHole
-  const learned = model && (await sizedHoles(model, target, requestFor, { holeDiameter, exact }))
+  const learned = model && (await foundBy(model, target, requestFor, { holeDiameter, exact }))
   const found = learned?.found ?? (await classicalHoles(requestFor(searched)))
   const size = learned?.size ?? { bullet: searched, diameter: searched }
   const told = toldBy(image, target, size, holeDiameter)
@@ -606,7 +649,7 @@ export async function detectHoles<F extends PrintedFace>(
   }
 }
 
-/** From this confidence on a mark off the rings is seldom handwriting; chosen on 106 labelled photos. */
+/** From this confidence on a mark off the rings is seldom handwriting. */
 const CLEAR = 0.6
 
 /** The marks, with the rings of a face known those off them or the paper and away from the group left out, however clear: most are writing, a string or a pin, and the caller can offer them. */

@@ -1,6 +1,6 @@
-"""Writes dark-disks.onnx, a fixed-weight net in the hole model's ONNX contract, and prints the hole centers that the
-training project's scoring finds with it on the photo of decode-parity.test.ts. It needs the
-hole_model package of the training code, which is not in this repository."""
+"""Writes dark-disks.onnx, a fixed-weight net in the hole model's ONNX contract, and prints the hole centers that
+another decoder finds with it on the photo of decode-parity.test.ts. It needs the hole_model
+package, which is not in this repository."""
 
 import json
 from pathlib import Path

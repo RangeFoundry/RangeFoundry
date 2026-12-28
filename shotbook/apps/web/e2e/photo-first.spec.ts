@@ -630,6 +630,7 @@ test('the cartridge and the distance of a session are suggested on a photo and s
 }, info) => {
   const values = { cartridgeId: '9-mm-luger', distance: 25, disciplineId: 'bdmp-dp-1' }
   await photoIn(page, info, values, await lightCentrePhoto('issf-25m-precision-50m-pistol'))
+  await answerAll(page)
   await openSetup(page)
   await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger.*not set yet/)
   await expect(distance(page)).toHaveText(/25 m.*not set yet/)

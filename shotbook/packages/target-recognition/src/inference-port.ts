@@ -31,7 +31,7 @@ export interface InferencePort {
   propose(request: ProposalRequest): Promise<Proposals>
 }
 
-/** The classical detector of this package, known-weak: it misses the default bar on the holdout photos and stays until a learned model meets an accuracy bar that is not measured yet. */
+/** The classical detector of this package, weaker than the learned one: it answers where that one cannot run. */
 export const holeDetector: InferencePort = {
   propose: async (request) => classical(request),
 }

@@ -1,8 +1,11 @@
-/** The hole model and the engine that runs it: where they are, and where they are kept on the device. */
-import modelUrl from '@rangefoundry/target-recognition/model/hole-model-0.2.0.onnx?url'
+/** The hole model, the one asked at the centre of a target and the engine that runs both: where they are, and where they are kept on the device. */
+import centreUrl from '@rangefoundry/target-recognition/model/hole-model-0.2.0.onnx?url'
+import modelUrl from '@rangefoundry/target-recognition/model/hole-model-0.3.0.onnx?url'
 import wasmUrl from '@rangefoundry/target-recognition/model/hole-net.wasm?url'
 
-export { modelUrl, wasmUrl }
+export { centreUrl, modelUrl, wasmUrl }
+
+const urls = [modelUrl, wasmUrl, centreUrl]
 
 /** Apart from the app's own copies (service-worker.js), so an update of the app does not download these again. */
 export const cacheName = 'shotbook-photo'
@@ -11,8 +14,8 @@ export const cacheName = 'shotbook-photo'
 async function dropOldPhotoFiles(): Promise<void> {
   if (!(await caches.has(cacheName))) return
   const cache = await caches.open(cacheName)
-  const urls = [modelUrl, wasmUrl].map((url) => new URL(url, self.location.href).href)
-  const older = (await cache.keys()).filter((r) => !urls.includes(r.url))
+  const own = urls.map((url) => new URL(url, self.location.href).href)
+  const older = (await cache.keys()).filter((r) => !own.includes(r.url))
   await Promise.all(older.map((r) => cache.delete(r)))
 }
 
@@ -29,10 +32,10 @@ export const hasRoom = (): boolean =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above
   ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 8
 
-/** Whether both files are on the device. */
+/** Whether all files are on the device. */
 async function hasPhotoFiles(): Promise<boolean> {
   const cache = await caches.open(cacheName)
-  return (await cache.match(modelUrl)) !== undefined && (await cache.match(wasmUrl)) !== undefined
+  return !(await Promise.all(urls.map((url) => cache.match(url)))).includes(undefined)
 }
 
 /** Whether a photo can be searched without a connection: the files and the app itself are on the device. */

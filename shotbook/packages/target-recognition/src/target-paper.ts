@@ -155,7 +155,7 @@ export type PaperSide = { beyond: (p: Point, px: number) => boolean }
 /** The face the paper is found from: `toFace` maps image px to mm from its centre, `reach` is how far the print goes on each side of it, mm. */
 export type PaperFace = { toFace: Matrix; pxPerMm: number; reach: (direction: Point) => number }
 
-// Own rules, chosen on labelled photos: a side is a straight step in color that most of its length shows the same way.
+// Own rules: a side is a straight step in color that most of its length shows the same way.
 /** Points looked at along a side, and the share of them that has to show the step. */
 const SIDE_POINTS = 40
 const SIDE_SHARE = 0.85

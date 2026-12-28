@@ -409,7 +409,7 @@ it("runs the app's own search on the automatic path of a detector with a model, 
   const paths = { photos, labels, freeze: join(dir, 'freeze.json') }
   freeze(paths)
   const modelDir = join(import.meta.dirname, '..', 'model')
-  const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.2.0.json'), 'utf8')))
+  const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.3.0.json'), 'utf8')))
   const run = await onnxRun(readFileSync(join(modelDir, manifest.file.name)))
   // the port itself finds nothing: every mark is the app's
   const { auto } = await gateWith(paths, { app: { ...scripted([[]]), model: { manifest, run } } }, [face])

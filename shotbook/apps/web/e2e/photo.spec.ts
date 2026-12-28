@@ -431,6 +431,8 @@ test('a group with shots but no face asks before it takes the face tapped in the
   page,
 }, info) => {
   await openBdmp(page, info.outputPath('faceless.shotbook.json'), { faceId: undefined })
+  // the marks to check come before the face
+  await answerAll(page)
   const now = page.getByText(/^The group’s face is now/)
   /** Another face than the one asked about. */
   const tapOther = async () => {
@@ -677,7 +679,7 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   const note = page.getByText('The holes look smaller than 9 mm Luger, about 4.5 mm.', { exact: true })
   await expect(scaleRow(page)).toContainText('check')
   for (const p of pistolSheet.shots) expect(await marksAt(page, p)).toEqual(['found'])
-  // the dot in the middle is left to check
+  // the printed dot is left to check
   await answer(page).click()
   await expect(add(page)).toHaveText(/^Save 6 shots$/)
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
@@ -1108,6 +1110,7 @@ for (const way of ['the close button', 'Back', 'a link'] as const)
   }, info) => {
     test.slow()
     await openLightCentre(page, info.outputPath('leave.shotbook.json'))
+    await answerAll(page)
     const count = await marks(page).count()
     const leave = async () => {
       if (way === 'the close button') await screen(page).getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -1150,6 +1153,7 @@ for (const way of ['the close button', 'Back', 'a link'] as const)
 test('a save after a way out that was cancelled stays in the group', async ({ page }, info) => {
   test.slow()
   await openLightCentre(page, info.outputPath('stay.shotbook.json'))
+  await answerAll(page)
   const count = await marks(page).count()
   const guess = page.getByRole('dialog', { name: /^Is this the BDS-Kurzwaffenscheibe/ })
   await page.goBack()
@@ -1431,4 +1435,35 @@ test.describe('without the hole model', () => {
       await expect(page.getByRole('alert').filter({ hasText: problem })).toContainText('Simpler search used')
       expect(await marks(page).count()).toBeGreaterThan(0)
     })
+})
+
+test.describe('without the model for the centre of a target', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('a late hole model is offered while that one still downloads', async ({ page, context }) => {
+    const { promise: held, resolve: release } = Promise.withResolvers<undefined>()
+    await context.route('**/hole-model-0.3.0*.onnx', async (route) => {
+      await held
+      await route.continue()
+    })
+    // never answered
+    await context.route('**/hole-model-0.2.0*.onnx', () => undefined)
+    await openPhoto(page)
+    await pick(page, await facePhoto())
+    await enterScale(page)
+    await page.getByRole('button', { name: 'Use this scale' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'is still downloading' })).toBeVisible({ timeout: 8000 })
+    release(undefined)
+    // sooner than the 20 s after which the other download is given up
+    await expect(page.getByRole('alert').filter({ hasText: 'came after this search' })).toBeVisible()
+  })
+
+  test('the hole model searches alone', async ({ page, context }) => {
+    await context.route('**/hole-model-0.2.0*.onnx', (route) => route.abort())
+    await openPhoto(page)
+    await pick(page, await facePhoto())
+    await searched(page)
+    expect(await marks(page).count()).toBeGreaterThan(0)
+    await expect(page.getByText('Simpler search used')).toHaveCount(0)
+  })
 })

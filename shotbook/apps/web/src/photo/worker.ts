@@ -23,7 +23,7 @@ import {
   type TargetScale,
 } from '@rangefoundry/target-recognition'
 import { savesData } from './files.ts'
-import { loadHoleModel } from './model.ts'
+import { loadCentreModel, loadHoleModel } from './model.ts'
 import {
   type Answer,
   type Detection,
@@ -47,6 +47,8 @@ let newest = 0
 let stopWaiting: () => void = () => undefined
 
 let model: Promise<HoleModel> | undefined
+/** Settled when the model for the centre of a target is there, or cannot come: then the search does without. */
+let centreModel: Promise<HoleModel | undefined> = Promise.resolve(undefined)
 let photo: RgbaImage | undefined
 /** Px of `photo` per px of its file. */
 let shrunk = 1
@@ -54,11 +56,21 @@ let shrunk = 1
 // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage has no target origin
 const tellModel = (state: ModelState) => self.postMessage(state)
 
+/** A model for the centre that does not come: the hole model searches alone. */
+function searchWithout(error: unknown): undefined {
+  console.error(error)
+}
+
 async function loadOnce(): Promise<HoleModel> {
   tellModel({ loading: true })
   try {
-    const loaded = await loadHoleModel((downloaded) => tellModel({ loading: true, downloaded }))
-    tellModel({ loading: false })
+    const progress = (ready: boolean) => (downloaded: number | undefined) =>
+      tellModel({ loading: true, ready, downloaded })
+    const loaded = await loadHoleModel(progress(false))
+    tellModel({ loading: true, ready: true })
+    centreModel = loadCentreModel(progress(true))
+      .catch(searchWithout)
+      .finally(() => tellModel({ loading: false }))
     return loaded
   } catch (error) {
     model = undefined
@@ -140,10 +152,10 @@ function stopIfReplaced(id: number): void {
   if (id !== newest) throw new Error('A newer search replaced this one.')
 }
 
-/** The model once it is loaded; undefined after `ms`, or as soon as a newer request comes. */
-const modelWithin = (ms: number): Promise<HoleModel | undefined> =>
+/** The model once `load` has it; undefined after `ms`, or as soon as a newer request comes. */
+const within = (ms: number, load: Promise<HoleModel | undefined>): Promise<HoleModel | undefined> =>
   Promise.race([
-    holeModel(),
+    load,
     new Promise<undefined>((resolve) => {
       stopWaiting = () => resolve(undefined)
       setTimeout(stopWaiting, ms)
@@ -159,21 +171,24 @@ async function holesOn(
 ): Promise<{ found: DetectedHoles<TargetFace> } & Pick<Detection, 'modelProblem' | 'modelLate'>> {
   const { holeDiameter } = request
   const wait = request.scale.by === 'search' && id === newest ? modelWait : 0
+  const until = performance.now() + wait
   const classical = async (modelProblem: Message) => ({
     found: await detectHoles(image, target, { holeDiameter }),
     modelProblem,
   })
   let loaded: HoleModel | undefined
   try {
-    loaded = await modelWithin(wait)
+    loaded = await within(wait, holeModel())
   } catch (error) {
     console.error(error)
     return classical(whyNoModel(error))
   }
   stopIfReplaced(id)
   if (!loaded) return { found: await detectHoles(image, target, { holeDiameter }), modelLate: true }
+  const atCentre = await within(until - performance.now(), centreModel)
+  stopIfReplaced(id)
   try {
-    const found = await detectHoles(image, target, { holeDiameter, model: loaded })
+    const found = await detectHoles(image, target, { holeDiameter, model: { ...loaded, atCentre } })
     return found.detector === 'learned' ? { found } : { found, modelProblem: message('model.holesTooSmall') }
   } catch (error) {
     console.error(error)

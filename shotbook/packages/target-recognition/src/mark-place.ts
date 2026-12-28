@@ -11,7 +11,7 @@ export type Off = 'rings' | 'paper' | 'left-out'
 /** A mark in image px from the photo's edges. */
 type Placed = Point & { sure: boolean; off?: Off | undefined }
 
-// Own rules, chosen on labelled photos.
+// Own rules, measured together.
 /** A mark belongs to the group up to this many hole diameters from one of it; the holes in the corners of a sheet lie 8 or more away. */
 const IN_GROUP = 5
 /** The holes in the corners of a sheet are no group. */

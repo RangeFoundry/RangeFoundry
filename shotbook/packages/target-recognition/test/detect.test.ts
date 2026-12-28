@@ -17,12 +17,18 @@ import { photoScene } from './face-photos.ts'
 import { faceById, faces, project, render } from './face-render.ts'
 
 const modelDir = join(import.meta.dirname, '..', 'model')
-const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.2.0.json'), 'utf8')))
+const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.3.0.json'), 'utf8')))
 const modelBytes = readFileSync(join(modelDir, manifest.file.name))
+
+/** Both shipped models are read alike. */
+async function modelOf(version: string) {
+  const own = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, `hole-model-${version}.json`), 'utf8')))
+  return { manifest: own, run: await onnxRun(readFileSync(join(modelDir, own.file.name))) }
+}
 
 // the air rifle face, six 4.5 mm holes in its black, a corner of the sheet on the photo
 const face = faceById('issf-10m-air-rifle')
-const scene = photoScene(face, 'corner', 4.5)
+const scene = { ...photoScene(face, 'corner', 4.5), torn: true }
 const { image, h } = render(scene)
 const truth = defined(scene.holes).map(({ x, y }) => ({ x: x / 1000, y: y / 1000 }))
 const BULLET = 0.0045
@@ -72,10 +78,16 @@ describe('detectTarget and detectHoles', async () => {
 
 it('finds a hole outside the fitted face, on paper the outline leaves out, and tells it as left out', async () => {
   // the paper right of 27 mm lies in shadow, so the outline ends there, with a hole at 34 mm outside the 22.75 mm face
-  const { sheet: _, ...base } = photoScene(face, 'whole', 4.5)
-  const edge = project(render({ ...base, holes: [] }).h, { x: 27, y: 0 }).x
-  const hole = { x: 34, y: 0, width: 4.5, height: 4.5, grey: 38, round: true }
-  const shot = render({ ...base, marks: [hole], light: (x) => (x < edge ? 1 : 0.5) }).image
+  const { sheet: _, holes = [], ...base } = photoScene(face, 'whole', 4.5)
+  const edge = project(render(base).h, { x: 27, y: 0 }).x
+  const hole = { x: 34, y: 0, diameter: 4.5, grey: 38 }
+  const shot = render({
+    ...base,
+    marks: [],
+    holes: [...holes, hole],
+    torn: true,
+    light: (x) => (x < edge ? 1 : 0.5),
+  }).image
   const target = await detectTarget(shot, { faces, holeDiameter: BULLET })
   expect(target.fit).toBeDefined()
   const found = await detectHoles(shot, target, {
@@ -110,8 +122,54 @@ it('counts from the sheet centre on a sheet of several faces, whichever bull is 
   }
 })
 
+it.each([
+  {
+    id: 'bdmp-nr1-25m',
+    shots: 6,
+    camera: { width: 1500, height: 950, pxPerMm: 3.6, depth: 5, at: { x: 750, y: 173 } },
+  },
+  // the first model measures the holes a third too large here
+  { id: 'bdmp-nr6', shots: 3, camera: { width: 1518, height: 1041, pxPerMm: 4.1, depth: 5, at: { x: 788, y: 520 } } },
+])(
+  'finds $shots shots in the centres of the bulls of $id, with the second model there',
+  async ({ id, shots, camera }) => {
+    const sheet = faceById(id)
+    const holes = defined(sheet.bulls)
+      .slice(0, shots)
+      .map((b, k) => ({ x: b.x.value + Math.cos(k), y: b.y.value + Math.sin(k), diameter: 5.6 }))
+    const photo = render({ face: sheet, bulls: true, camera, line: 0.2, noise: 2, holeGrey: 205, torn: true, holes })
+    const target = await detectTarget(photo.image, { faces: [sheet] })
+    const atCentre = await modelOf('0.2.0')
+    const { marks } = await detectHoles(photo.image, target, { model: { ...(await modelOf('0.3.0')), atCentre } })
+    // the printed centre of one more bull may pass for a hole, to check
+    expect(marks.length).toBeLessThanOrEqual(holes.length + 1)
+    for (const { x, y } of holes)
+      expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - x, m.y * 1000 - y)))).toBeLessThan(2.8)
+  },
+)
+
+it('asks the second model alone where the first marks nothing and no face is fitted, or cannot see holes that small', async () => {
+  const sheet = faceById('knsa-dbrsa-kk-25m')
+  const bulls = defined(sheet.bulls)
+  const holes = bulls
+    .slice(0, 10)
+    .map((b, k) => ({ x: b.x.value + Math.cos(k), y: b.y.value + Math.sin(k), diameter: 5.6 }))
+  const camera = { width: 1500, height: 1080, pxPerMm: 3.85, depth: 5, at: { x: 328, y: 116 } }
+  const photo = render({ face: sheet, bulls: true, camera, line: 0.2, noise: 2, holeGrey: 205, torn: true, holes })
+  const [first, atCentre] = [await modelOf('0.3.0'), await modelOf('0.2.0')]
+  // the true scale, and one at which a hole of the usual size is 5 px, where the simpler search marks 95 places
+  for (const pxPerM of [3850, 900]) {
+    const scale = measuredScale({ x: 0, y: 0 }, { x: pxPerM, y: 0 }, 1, { x: 328, y: 116 })
+    const { marks, detector } = await detectHoles(photo.image, scale, { model: { ...first, atCentre } })
+    expect(detector).toBe('learned')
+    // those it is sure of alone, 8 of the 10
+    expect(marks.length).toBeGreaterThan(6)
+    expect(marks.some((m) => m.sure)).toBe(false)
+  }
+})
+
 const z18 = defined((await loadTargetFaces()).find((f) => f.id === 'bds-z18-pg'))
-const z18Look = { line: 0.3, noise: 2, holeGrey: 100 }
+const z18Look = { line: 0.3, noise: 2, holeGrey: 100, torn: true }
 
 describe('a photo of ten bulls of a sheet of 36, a hole in each of five', () => {
   const bulls = defined(z18.bulls).slice(0, 10)
@@ -286,6 +344,7 @@ it('finds small holes on a large photo with a fitted face, at the full size of t
     camera: { width: 2000, height: 1500, pxPerMm: 5 },
     holes,
     holeGrey: 40,
+    torn: true,
     noise: 3,
     sheet: { box: [-110, -110, 110, 110], background: 95 },
   }).image
@@ -357,6 +416,7 @@ it('finds small holes on a large photo with a scale set by hand, at the full siz
     camera: { width: 2000, height: 1500, pxPerMm: 5 },
     holes,
     holeGrey: 40,
+    torn: true,
     noise: 3,
     sheet: { box: [-110, -110, 110, 110], background: 95 },
   })
