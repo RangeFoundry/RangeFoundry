@@ -8,7 +8,7 @@
 Two heat-map nets with the same layers (ONNX opset 17). The weights are AGPL-3.0-or-later, like the Shotbook code.
 
 - 0.3.0 searches the photo.
-- 0.2.0 looks once more at the centre of a target, where 0.3.0 misses some holes, and searches a photo on which 0.3.0 finds nothing. What it adds is never sure.
+- 0.2.0 looks once more at the centre of a target, where 0.3.0 misses some holes, and searches a photo on which 0.3.0 is sure of no hole, or that shows a sheet of several bulls. What it adds is never sure.
 
 ## Check a file
 

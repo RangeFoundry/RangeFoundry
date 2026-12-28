@@ -34,24 +34,6 @@ it('adds a hole at each centre without one, never sure, and nothing beside a mar
   expect(looks).toBe(2)
 })
 
-/** A look at `bulls` centres that sees a hole at the first `holes` of them. */
-async function lookAt({ bulls, holes }: { bulls: number; holes: number }): Promise<Proposals> {
-  const centres = Array.from({ length: bulls }, (_, k) => ({ x: 20 + 25 * k, y: 100 }))
-  const port: InferencePort = { propose: async () => of(...centres.slice(0, holes).map((c) => hole(c.x, c.y))) }
-  return withCentreLook(port, request, { ...of(), weak: [hole(5, 5)] }, centres)
-}
-
-it('marks a hole at every bull of a small sheet, and at some of a large one', async () => {
-  expect((await lookAt({ bulls: 6, holes: 6 })).proposals).toHaveLength(6)
-  expect((await lookAt({ bulls: 15, holes: 5 })).proposals).toHaveLength(5)
-})
-
-it('takes what it sees at many bulls of a large sheet for their printed centre, and keeps the places as likely missed', async () => {
-  const { proposals, weak } = await lookAt({ bulls: 15, holes: 6 })
-  expect(proposals).toHaveLength(0)
-  expect(weak).toHaveLength(7)
-})
-
 it('keeps what was found when the look fails', async () => {
   const broken: InferencePort = { propose: () => Promise.reject(new Error('no room')) }
   const found = of()

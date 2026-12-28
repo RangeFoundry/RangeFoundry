@@ -105,7 +105,7 @@ async function load(
 export const loadHoleModel = (onProgress: (mb: number | undefined) => void): Promise<HoleModel> =>
   load({ json: modelJson, url: modelUrl, before: 0 }, onProgress)
 
-/** The model asked where the hole model finds nothing, as at the centre of a target, to be loaded after the hole model. */
+/** The model asked where the hole model misses holes, as at the centre of a target, to be loaded after the hole model. */
 export const loadCentreModel = (onProgress: (mb: number | undefined) => void): Promise<HoleModel> =>
   load({ json: centreJson, url: centreUrl, before: modelJson.file.bytes }, onProgress)
 

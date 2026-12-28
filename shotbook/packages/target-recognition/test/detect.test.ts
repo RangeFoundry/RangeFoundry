@@ -122,6 +122,20 @@ it('counts from the sheet centre on a sheet of several faces, whichever bull is 
   }
 })
 
+/** A drawn sheet with light, torn .22 holes near the centres of its first `shots` bulls. */
+function centreShots(id: string, shots: number, camera: Parameters<typeof render>[0]['camera']) {
+  const sheet = faceById(id)
+  const holes = defined(sheet.bulls)
+    .slice(0, shots)
+    .map((b, k) => ({ x: b.x.value + Math.cos(k), y: b.y.value + Math.sin(k), diameter: 5.6 }))
+  const look = { line: 0.2, noise: 2, holeGrey: 205, torn: true }
+  return { sheet, holes, shot: render({ face: sheet, bulls: true, camera, ...look, holes }).image }
+}
+
+const bothModels = async () => ({ ...(await modelOf('0.3.0')), atCentre: await modelOf('0.2.0') })
+
+const nr6Camera = { width: 1518, height: 1041, pxPerMm: 4.1, depth: 5, at: { x: 788, y: 520 } }
+
 it.each([
   {
     id: 'bdmp-nr1-25m',
@@ -129,26 +143,39 @@ it.each([
     camera: { width: 1500, height: 950, pxPerMm: 3.6, depth: 5, at: { x: 750, y: 173 } },
   },
   // the first model measures the holes a third too large here
-  { id: 'bdmp-nr6', shots: 3, camera: { width: 1518, height: 1041, pxPerMm: 4.1, depth: 5, at: { x: 788, y: 520 } } },
+  { id: 'bdmp-nr6', shots: 3, camera: nr6Camera },
+  // every bull; the first model marks three of the torn holes twice
+  { id: 'bdmp-nr6', shots: 29, camera: nr6Camera, extra: 3 },
+  // the first model marks none of these
+  {
+    id: 'bds-z2-50m-zf',
+    shots: 5,
+    camera: { width: 1500, height: 1500, pxPerMm: 3.526, depth: 5, at: { x: 750, y: 750 } },
+  },
 ])(
-  'finds $shots shots in the centres of the bulls of $id, with the second model there',
-  async ({ id, shots, camera }) => {
-    const sheet = faceById(id)
-    const holes = defined(sheet.bulls)
-      .slice(0, shots)
-      .map((b, k) => ({ x: b.x.value + Math.cos(k), y: b.y.value + Math.sin(k), diameter: 5.6 }))
-    const photo = render({ face: sheet, bulls: true, camera, line: 0.2, noise: 2, holeGrey: 205, torn: true, holes })
-    const target = await detectTarget(photo.image, { faces: [sheet] })
-    const atCentre = await modelOf('0.2.0')
-    const { marks } = await detectHoles(photo.image, target, { model: { ...(await modelOf('0.3.0')), atCentre } })
+  'finds $shots shots in the centres of the bulls of $id with both models',
+  async ({ id, shots, camera, extra = 1 }) => {
+    const { sheet, holes, shot } = centreShots(id, shots, camera)
+    const target = await detectTarget(shot, { faces: [sheet] })
+    const { marks } = await detectHoles(shot, target, { model: await bothModels() })
     // the printed centre of one more bull may pass for a hole, to check
-    expect(marks.length).toBeLessThanOrEqual(holes.length + 1)
+    expect(marks.length).toBeLessThanOrEqual(holes.length + extra)
     for (const { x, y } of holes)
       expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - x, m.y * 1000 - y)))).toBeLessThan(2.8)
   },
 )
 
-it('asks the second model alone where the first marks nothing and no face is fitted, or cannot see holes that small', async () => {
+it('finds the shots, all to check, on a sheet taken for a face whose rings are elsewhere', async () => {
+  const camera = { width: 1500, height: 1015, pxPerMm: 5.648, depth: 5, at: { x: 750, y: 508 } }
+  const { shot } = centreShots('tsnz-indoor-20-yd', 11, camera)
+  const target = await detectTarget(shot, { faces: [faceById('ssz-10m-rifle-youth-8-55')] })
+  expect(target.fit).toBeDefined()
+  const { marks } = await detectHoles(shot, target, { model: await bothModels() })
+  expect(marks).toHaveLength(11)
+  expect(marks.some((m) => m.sure)).toBe(false)
+})
+
+it('asks the second model where the first marks nothing, or cannot see holes that small', async () => {
   const sheet = faceById('knsa-dbrsa-kk-25m')
   const bulls = defined(sheet.bulls)
   const holes = bulls
@@ -162,7 +189,7 @@ it('asks the second model alone where the first marks nothing and no face is fit
     const scale = measuredScale({ x: 0, y: 0 }, { x: pxPerM, y: 0 }, 1, { x: 328, y: 116 })
     const { marks, detector } = await detectHoles(photo.image, scale, { model: { ...first, atCentre } })
     expect(detector).toBe('learned')
-    // those it is sure of alone, 8 of the 10
+    // most of the 10
     expect(marks.length).toBeGreaterThan(6)
     expect(marks.some((m) => m.sure)).toBe(false)
   }
