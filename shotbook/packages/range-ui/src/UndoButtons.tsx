@@ -5,6 +5,7 @@ import { onKeys } from './keys.ts'
 import { LineIcon } from './LineIcon.tsx'
 import { NameTip } from './NameTip.tsx'
 import { useText } from './text.ts'
+import { isWindowOpen } from './windows.ts'
 
 /** The two ways through the changes. */
 export interface History {
@@ -78,7 +79,10 @@ export const undoKeys = (h: Pick<History, 'undo' | 'redo'>): HotkeyItem[] => [
   ['ctrl+Y', h.redo],
 ]
 
-/** Undo and Redo by key anywhere on the screen while `on`. */
+/** Undo and Redo by key anywhere on the screen while `on`, but not under an open window, also when nothing in it has the focus. */
 export function useUndoKeys(h: History, on: boolean): void {
-  useWindowEvent('keydown', on ? onKeys(undoKeys(h)) : () => undefined)
+  const onKey = onKeys(undoKeys(h))
+  useWindowEvent('keydown', (e) => {
+    if (on && !isWindowOpen()) onKey(e)
+  })
 }

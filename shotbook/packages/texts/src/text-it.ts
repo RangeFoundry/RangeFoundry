@@ -1495,6 +1495,7 @@ export const it: Texts = {
   'setup.others': { one: 'Anche per {n} altra rosata: {value}', other: 'Anche per altre {n} rosate: {value}' },
   'group.move': 'Sposta in un’altra sessione',
   'group.move.title': 'Sposta «{group}» in',
+  'group.moving': 'Spostamento…',
   'group.moved': 'Spostata in {session}.',
   'group.notMoved':
     'Non è stato possibile copiare la foto nell’altra sessione. La rosata resta qui, con tutto ciò che contiene.',

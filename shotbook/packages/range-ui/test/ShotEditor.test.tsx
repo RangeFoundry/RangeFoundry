@@ -110,6 +110,14 @@ describe('the holes of a saved target', () => {
     expect(spies.onSelect.mock.lastCall?.[0]).toBe('2')
   })
 
+  it('can be set on all of a photo larger than the print, also when it takes the place of the drawing', () => {
+    const large = { ...photo, left: -0.3, top: 0.3, width: 0.6, height: 0.6 }
+    const { rerender } = render(<Editor />)
+    rerender(<Editor photo={large} />)
+    press({ x: 280, y: -280 })
+    expect(spies.onPlace).toHaveBeenLastCalledWith(near({ x: 280, y: -280 }))
+  })
+
   it('are drawn over the photo once it is there', () => {
     const { container } = render(<Editor photo={photo} />)
     const image = container.querySelector('image')

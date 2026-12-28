@@ -457,25 +457,62 @@ test('a group moves to another session with its photo; without room for the copy
   await expect(picture(page)).toBeVisible()
 })
 
-test('a shot deleted while the move of its group waits for a save is not back after it', async ({ page }) => {
-  await refuseSaves(page, 'QuotaExceededError')
+/** Keeps the photos of the app waiting until the call of what it gives: a transaction of its own goes on that long. */
+async function holdPhotos(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(async () => {
+    Reflect.set(window, 'held', true)
+    await new Promise<void>((go) => {
+      const opening = indexedDB.open('shotbook-photos')
+      opening.addEventListener('success', () => {
+        const photos = opening.result.transaction(['photos', 'counts'], 'readwrite').objectStore('photos')
+        const next = () => {
+          if (Reflect.get(window, 'held')) photos.count().addEventListener('success', next)
+          else opening.result.close()
+        }
+        photos.count().addEventListener('success', () => {
+          next()
+          go()
+        })
+      })
+    })
+  })
+  return () => page.evaluate(() => void Reflect.set(window, 'held', false))
+}
+
+test('while a group moves its sheet stays and nothing else goes on, and then the group is there with its photo', async ({
+  page,
+}) => {
   await shootPhoto(page)
-  await page.evaluate(() => Reflect.set(window, 'unsaved', true))
-  await fillPlace(page, 'Club range 2')
-  await groupAction(page, 'Move to another session')
-  const sheet = page.getByRole('dialog', { name: /^Move “/ })
-  await expect(sheet).toBeVisible()
-  await readQuestion(page)
-  await sheet.getByRole('button', { name: 'New session' }).click()
-  await page.keyboard.press('Escape')
-  await expect(sheet).toHaveCount(0)
-  // a narrow phone has no Delete in the list
+  await expectKept(page, onePhoto)
+  await openGroup(page)
+  // a step that Undo could take back meanwhile
   await page.getByRole('button', { name: 'Edit shot 1' }).click()
   await readQuestion(page)
   await page.getByRole('dialog', { name: 'Shot 1' }).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(shots(page)).toHaveCount(5)
+  await groupAction(page, 'Move to another session')
+  const sheet = page.getByRole('dialog', { name: /^Move “/ })
+  await expect(sheet).toBeVisible()
+  await readQuestion(page)
+  const letGo = await holdPhotos(page)
+  const { url } = await page.evaluate(() => ({ url: location.href }))
+  await sheet.getByRole('button', { name: 'New session' }).click()
+  await expect(sheet.getByRole('status')).toHaveText('Moving…')
+  await expect(sheet.getByRole('status')).toBeFocused()
+  await expect(sheet.getByRole('button')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.mouse.click(5, 5)
+  await page.keyboard.press('Control+z')
+  await page.goBack()
+  await page.evaluate(() => {
+    location.hash = '#/settings'
+  })
+  await settled(page)
+  await expect(sheet.getByRole('status')).toHaveText('Moving…')
+  await expect(page).toHaveURL(url)
+  await letGo()
   await expect(page.getByText('Moved to New session.')).toBeVisible()
-  await page.evaluate(() => Reflect.set(window, 'unsaved', false))
+  await expect(sheet).toHaveCount(0)
   await goTo(page, 'Sessions')
   await card(page).filter({ hasNotText: 'Club range' }).click()
   await goToGroup(page)

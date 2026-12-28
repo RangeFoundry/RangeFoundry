@@ -1633,6 +1633,7 @@ export const cs: Texts = {
   },
   'group.move': 'Přesunout do jiné střelby',
   'group.move.title': 'Přesunout „{group}“ do',
+  'group.moving': 'Přesouvání…',
   'group.moved': 'Přesunuto do: {session}.',
   'group.notMoved': 'Fotku se nepodařilo zkopírovat do druhé střelby. Skupina zůstává tady se vším, co k ní patří.',
   'undo.move': 'Přesunout zpět',

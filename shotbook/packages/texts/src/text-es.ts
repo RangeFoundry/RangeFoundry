@@ -1499,6 +1499,7 @@ export const es: Texts = {
   },
   'group.move': 'Mover a otra sesión',
   'group.move.title': 'Mover «{group}» a',
+  'group.moving': 'Moviendo…',
   'group.moved': 'Movida a {session}.',
   'group.notMoved': 'No se pudo copiar la foto a la otra sesión. La agrupación se queda aquí con todo lo suyo.',
   'undo.move': 'Devolver a su sesión',

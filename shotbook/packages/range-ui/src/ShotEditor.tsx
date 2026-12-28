@@ -118,7 +118,7 @@ export function ShotEditor(props: ShotEditorProps): ReactElement {
   const t = useText()
   const marks = useMarks(props, props.hole, props.isLetThrough)
   // it stays, so that a hole set or moved moves nothing else
-  const [first, setPart] = useState(() => partOf(props))
+  const [{ part: first, src }, setFirst] = useState(() => ({ part: partOf(props), src: photo?.src }))
   const [loaded, onLoad] = useState<string>()
   const view = useShownView({ face, photo, shots, aim: props.aim, display, label: '', mode: 'look' }, zoom)
   const [start] = useState(() =>
@@ -126,10 +126,10 @@ export function ShotEditor(props: ShotEditorProps): ReactElement {
       ? undefined
       : cornersOf({ x: view.cx - view.w / 2, y: -view.cy - view.h / 2, width: view.w, height: view.h }),
   )
-  // a shot typed or brought back beside it
-  const isAllIn = onSheet(shots).every((s) => isIn(first, drawn(s)))
-  const part = isAllIn ? first : partOf(props)
-  if (!isAllIn) setPart(part)
+  // a shot typed or brought back beside it, or the photo in place of the drawing: it only grows
+  const isAllIn = onSheet(shots).every((s) => isIn(first, drawn(s))) && (!photo || photo.src === src)
+  const part = isAllIn ? first : partAround([first, partOf(props)].flatMap(cornersOf))
+  if (!isAllIn) setFirst({ part, src: photo?.src ?? src })
   const { x, y, width, height } = part
   const inside = (p: PhotoPoint) => ({ x: p.x - x, y: p.y - y })
   const outside = (p: PhotoPoint) => ({ x: p.x + x, y: p.y + y })

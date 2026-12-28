@@ -1518,6 +1518,7 @@ export const de: Texts = {
   'setup.others': { one: 'Auch für {n} andere Gruppe: {value}', other: 'Auch für {n} andere Gruppen: {value}' },
   'group.move': 'In andere Sitzung verschieben',
   'group.move.title': '„{group}“ verschieben nach',
+  'group.moving': 'Wird verschoben…',
   'group.moved': 'Verschoben nach {session}.',
   'group.notMoved':
     'Das Foto ließ sich nicht in die andere Sitzung kopieren. Die Gruppe bleibt hier, mit allem, was zu ihr gehört.',

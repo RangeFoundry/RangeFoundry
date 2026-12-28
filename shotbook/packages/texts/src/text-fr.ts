@@ -1513,6 +1513,7 @@ export const fr: Texts = {
   },
   'group.move': 'Déplacer vers une autre séance',
   'group.move.title': 'Déplacer « {group} » vers',
+  'group.moving': 'Déplacement…',
   'group.moved': 'Déplacé vers {session}.',
   'group.notMoved':
     'La photo n’a pas pu être copiée dans l’autre séance. Le groupement reste ici, avec tout ce qui lui appartient.',

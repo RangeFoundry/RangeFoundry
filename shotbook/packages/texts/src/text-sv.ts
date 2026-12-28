@@ -1467,6 +1467,7 @@ export const sv: Texts = {
   'setup.others': { one: 'Också för {n} annan träffbild: {value}', other: 'Också för {n} andra träffbilder: {value}' },
   'group.move': 'Flytta till ett annat pass',
   'group.move.title': 'Flytta ”{group}” till',
+  'group.moving': 'Flyttar…',
   'group.moved': 'Flyttad till {session}.',
   'group.notMoved':
     'Fotot kunde inte kopieras till det andra passet. Träffbilden stannar här med allt som hör till den.',

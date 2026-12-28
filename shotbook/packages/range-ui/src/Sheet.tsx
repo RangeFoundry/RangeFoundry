@@ -8,7 +8,7 @@ import { useWindow } from './windows.ts'
 export interface SheetProps
   extends Pick<
     DrawerProps,
-    'closeOnClickOutside' | 'closeOnEscape' | 'onExitTransitionEnd' | 'overlayProps' | 'shadow'
+    'closeOnClickOutside' | 'closeOnEscape' | 'onExitTransitionEnd' | 'overlayProps' | 'shadow' | 'withCloseButton'
   > {
   title: string
   opened: boolean

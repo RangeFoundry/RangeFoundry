@@ -1661,6 +1661,7 @@ export const pl: Texts = {
   },
   'group.move': 'Przenieś do innego treningu',
   'group.move.title': 'Przenieś „{group}” do',
+  'group.moving': 'Przenoszenie…',
   'group.moved': 'Przeniesiono do: {session}.',
   'group.notMoved':
     'Nie udało się skopiować zdjęcia do drugiego treningu. Grupa zostaje tutaj ze wszystkim, co do niej należy.',

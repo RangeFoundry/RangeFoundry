@@ -129,6 +129,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     const to = { x: from.x - 40, y: from.y - 50 }
     await drag(page, from, to)
     await expect(third).not.toHaveAccessibleName(before)
+    const moved = (await third.getAttribute('aria-label')) ?? ''
     const now = await middle(third)
     expect(Math.hypot(now.x - to.x, now.y - to.y)).toBeLessThan(2)
     await press(page, 'Delete hole')
@@ -140,7 +141,7 @@ for (const colorScheme of ['light', 'dark'] as const)
     await expect(third).toHaveAccessibleName(before)
     for (const n of [4, 5]) {
       await press(page, n === 4 ? 'Redo' : 'Undo')
-      await expect(third).toHaveAccessibleName(n === 4 ? /^Shot 3: / : before)
+      await expect(third).toHaveAccessibleName(n === 4 ? moved : before)
     }
 
     await page.waitForTimeout(600)

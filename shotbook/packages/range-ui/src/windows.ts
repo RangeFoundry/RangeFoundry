@@ -42,6 +42,9 @@ export function useWindow(opened: boolean, onClose: () => void, waits = false): 
   return { top, zIndex }
 }
 
+/** Whether the page is under one. */
+export const isWindowOpen = (): boolean => openWindows.length > 0
+
 /** Closes the top window; false when none is open. The app calls it on Back, and then stays on the screen. */
 export function closeTopWindow(): boolean {
   const top = openWindows.findLast((w) => w.close)

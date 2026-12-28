@@ -19,9 +19,8 @@ export function SessionChoices(props: {
   current?: string
   /** Without a session a new one. */
   onPick: (session: Session | undefined) => void
-  disabled?: boolean
 }): ReactElement {
-  const { sessions, current, onPick, disabled = false } = props
+  const { sessions, current, onPick } = props
   const t = useText()
   const { display } = useSettings()
   const cartridges = useCartridges()
@@ -40,7 +39,6 @@ export function SessionChoices(props: {
     ({
       mih: 56,
       justify: 'start',
-      disabled,
       variant: id === current ? 'filled' : 'default',
       'aria-current': id === current || undefined,
     }) as const

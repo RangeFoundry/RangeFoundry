@@ -17,6 +17,7 @@ export const enHoles = {
   'setup.others': { one: 'Also for {n} other group: {value}', other: 'Also for {n} other groups: {value}' },
   'group.move': 'Move to another session',
   'group.move.title': 'Move “{group}” to',
+  'group.moving': 'Moving…',
   'group.moved': 'Moved to {session}.',
   'group.notMoved': 'The photo could not be copied to the other session. The group stays here, with everything in it.',
   'undo.move': 'Move back',

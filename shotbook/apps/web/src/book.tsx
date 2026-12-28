@@ -189,7 +189,12 @@ function useWorking(held: boolean) {
     [change, t],
   )
   const update = useCallback<Book['update']>(
-    (edit, done) => change((w) => ({ file: edit(w.file), last: done && { before: w.file, done } })),
+    (edit, done) =>
+      change((w) => {
+        const next = edit(w.file)
+        // nothing changed: the way back of the change before stays
+        return next === w.file ? w : { file: next, last: done && { before: w.file, done } }
+      }),
     [change],
   )
   const offerUndo = useCallback<Book['offerUndo']>(

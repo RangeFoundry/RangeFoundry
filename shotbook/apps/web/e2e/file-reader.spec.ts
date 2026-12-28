@@ -1,6 +1,17 @@
 /** The part that checks a file loads after the first screen: late or missing, nothing changes without its check. */
 import { expect, type Page, type Route, test } from '@playwright/test'
-import { fileAction, fillPlace, goTo, start, startSession } from './app.ts'
+import {
+  fileAction,
+  fillPlace,
+  fixture,
+  goTo,
+  goToGroup,
+  groupAction,
+  openOldFile,
+  readQuestion,
+  start,
+  startSession,
+} from './app.ts'
 
 // a service worker would answer for the part
 test.use({ serviceWorkers: 'block' })
@@ -133,6 +144,24 @@ test('a file is not opened while the part that asks is missing; the next one tri
   await page.unroute(question)
   await openSessions(page, ['a', 'b'])
   await expect(page.getByRole('dialog', { name: 'Replace the sessions on this device?' })).toBeVisible()
+})
+
+test('a move says that its part is missing in a sheet that closes, and the next one tries again', async ({ page }) => {
+  const move = '**/assets/MoveGroup-*.js'
+  await page.route(move, (route) => route.abort())
+  await start(page)
+  await openOldFile(page, fixture)
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  await goToGroup(page)
+  await groupAction(page, 'Move to another session')
+  const failed = page.getByRole('dialog', { name: 'Move to another session' })
+  await expect(failed.getByRole('alert')).toBeVisible()
+  await readQuestion(page)
+  await failed.getByRole('button', { name: 'Close' }).click()
+  await expect(failed).toHaveCount(0)
+  await page.unroute(move)
+  await groupAction(page, 'Move to another session')
+  await expect(page.getByRole('dialog', { name: 'Move “Group 1” to' })).toBeVisible()
 })
 
 test('the next change stores the sessions of a first visit once the part loads; leaving or reloading before asks', async ({
