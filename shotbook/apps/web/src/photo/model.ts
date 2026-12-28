@@ -108,3 +108,9 @@ export const loadHoleModel = (onProgress: (mb: number | undefined) => void): Pro
 /** The model asked where the hole model finds nothing, as at the centre of a target, to be loaded after the hole model. */
 export const loadCentreModel = (onProgress: (mb: number | undefined) => void): Promise<HoleModel> =>
   load({ json: centreJson, url: centreUrl, before: modelJson.file.bytes }, onProgress)
+
+/** The model for the centre where it is kept on the device, as from before an update that could not bring the new hole model along. */
+export async function loadKeptModel(): Promise<HoleModel | undefined> {
+  const kept = await (await openCache())?.match(centreUrl)
+  return kept && loadCentreModel(() => undefined)
+}

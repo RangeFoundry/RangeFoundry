@@ -32,16 +32,16 @@ export const hasRoom = (): boolean =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above
   ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 8
 
-/** Whether all files are on the device. */
-async function hasPhotoFiles(): Promise<boolean> {
+/** Whether the files at `needed` are on the device. */
+async function hasPhotoFiles(needed: readonly string[]): Promise<boolean> {
   const cache = await caches.open(cacheName)
-  return !(await Promise.all(urls.map((url) => cache.match(url)))).includes(undefined)
+  return !(await Promise.all(needed.map((url) => cache.match(url)))).includes(undefined)
 }
 
-/** Whether a photo can be searched without a connection: the files and the app itself are on the device. */
+/** Whether a photo can be searched without a connection: the hole model, its engine and the app itself are on the device; the search does without the model for the centre. */
 export async function searchesOffline(): Promise<boolean> {
   if (!('caches' in window) || !('serviceWorker' in navigator)) return false
-  return (await navigator.serviceWorker.getRegistration())?.active != null && (await hasPhotoFiles())
+  return (await navigator.serviceWorker.getRegistration())?.active != null && (await hasPhotoFiles([modelUrl, wasmUrl]))
 }
 
 /** Resolves when the browser has nothing else to do; Safari does not tell, and gets 2 s. */
@@ -56,7 +56,7 @@ export async function updatePhotoFiles(): Promise<void> {
   await dropOldPhotoFiles()
   await navigator.serviceWorker.ready
   await idle()
-  if (savesData() || connection()?.effectiveType?.endsWith('2g') || (await hasPhotoFiles())) return
+  if (savesData() || connection()?.effectiveType?.endsWith('2g') || (await hasPhotoFiles(urls))) return
   const { loadAhead } = await import('./detector.ts')
   loadAhead()
 }

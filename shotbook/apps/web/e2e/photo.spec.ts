@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs'
-import { basename } from 'node:path'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { type BrowserContext, expect, type Page, test } from '@playwright/test'
 import {
   closeSetup,
@@ -1456,6 +1456,21 @@ test.describe('without the model for the centre of a target', () => {
     release(undefined)
     // sooner than the 20 s after which the other download is given up
     await expect(page.getByRole('alert').filter({ hasText: 'came after this search' })).toBeVisible()
+  })
+
+  test('it searches alone where an update could not bring the new hole model along', async ({ page, context }) => {
+    await context.route('**/hole-model-0.3.0*.onnx', (route) => route.abort())
+    await start(page)
+    const kept = readdirSync(join(import.meta.dirname, '../dist/assets'))
+      .filter((f) => /^hole-(?:model-0\.2\.0|net)/.test(f))
+      .map((f) => `./assets/${f}`)
+    expect(kept).toHaveLength(2)
+    await page.evaluate(async (files) => (await caches.open('shotbook-photo')).addAll(files), kept)
+    await openPhoto(page)
+    await pick(page, await facePhoto())
+    await searched(page)
+    expect(await marks(page).count()).toBeGreaterThan(0)
+    await expect(page.getByText('Simpler search used')).toHaveCount(0)
   })
 
   test('the hole model searches alone', async ({ page, context }) => {

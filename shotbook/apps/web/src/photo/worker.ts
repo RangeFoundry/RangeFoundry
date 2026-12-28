@@ -23,7 +23,7 @@ import {
   type TargetScale,
 } from '@rangefoundry/target-recognition'
 import { savesData } from './files.ts'
-import { loadCentreModel, loadHoleModel } from './model.ts'
+import { loadCentreModel, loadHoleModel, loadKeptModel } from './model.ts'
 import {
   type Answer,
   type Detection,
@@ -73,6 +73,12 @@ async function loadOnce(): Promise<HoleModel> {
       .finally(() => tellModel({ loading: false }))
     return loaded
   } catch (error) {
+    // it searches alone until the next start
+    const kept = await loadKeptModel().catch(searchWithout)
+    if (kept) {
+      tellModel({ loading: false })
+      return kept
+    }
     model = undefined
     tellModel({ loading: false, problem: whyNoModel(error) })
     throw error
