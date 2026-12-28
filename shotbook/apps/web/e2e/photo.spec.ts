@@ -676,7 +676,7 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   await page.getByRole('button', { name: 'Choose another cartridge' }).click()
   const list = page.getByRole('dialog', { name: 'Cartridge' })
   await expect(list.getByRole('region').first()).toHaveAccessibleName('About 4.5 mm')
-  await expect(list.getByRole('region').first().getByRole('listitem').first()).toHaveText(/^4,5 mm Diabolo/)
+  await expect(list.getByRole('region').first().getByRole('listitem').first()).toHaveText(/^4,5\smm Diabolo/)
   await expect(list.getByRole('region', { name: 'All' })).toBeAttached()
   // the sheet fades in, and half faded its text is too pale
   await page.waitForTimeout(300)
@@ -1087,7 +1087,7 @@ test('with no bullet said, the size of the holes is a suggestion in the fields, 
   await cartridge.click()
   const list = page.getByRole('dialog', { name: 'Cartridge' })
   await expect(list.getByRole('region').first()).toHaveAccessibleName('About 9 mm, on a guessed scale')
-  await expect(list.getByRole('region').first().getByRole('listitem').first()).toHaveText(/^9 mm Luger/)
+  await expect(list.getByRole('region').first().getByRole('listitem').first()).toHaveText(/^9\smm Luger/)
   await page.keyboard.press('Escape')
   await expect(list).toHaveCount(0)
   await closeSetup(page)
