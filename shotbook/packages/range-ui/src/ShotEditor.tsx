@@ -140,6 +140,7 @@ export function ShotEditor(props: ShotEditorProps): ReactElement {
       // another part has its own px
       key={`${x} ${y} ${width} ${height}`}
       label={props.label}
+      keys={t('holes.keys')}
       picture={
         <g transform={`translate(${-x} ${-y})`}>
           <Behind {...{ face, photo, display, loaded, onLoad }} view={middle} leastSize={0} />

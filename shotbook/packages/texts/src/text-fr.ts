@@ -1498,6 +1498,13 @@ export const fr: Texts = {
   'look.values': 'Affichage',
   'holes.change': 'Modifier les impacts',
   'holes.hint': 'Touchez la cible pour placer un impact. Touchez un impact pour le déplacer ou le supprimer.',
+  'holes.move': 'Impact {n} : touchez la cible pour le déplacer.',
+  'holes.drag': 'Impact {n} : faites-le glisser pour le déplacer.',
+  'holes.delete': 'Supprimer l’impact',
+  'holes.edit': 'Modifier l’impact {n}',
+  'holes.deleted': 'Impact {n} supprimé.',
+  'holes.keys':
+    'Les flèches vont d’un impact à l’autre. Alt et une flèche déplacent un impact, avec Maj dix fois plus loin.',
   'group.toSession': 'Vers la séance',
   'details.add': 'Ajouter',
   'setup.others': {

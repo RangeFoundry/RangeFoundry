@@ -52,7 +52,7 @@ export interface PhotoStore {
   follow(photo: GroupPhoto, shots: readonly Point[]): Promise<void>
   /** Deletes the photos of these groups. */
   take(sessionId: string, groups: readonly Group[]): Promise<PhotoStep>
-  /** Copies the photos of these groups for the same groups of another session, or for its group `groupId`; `newId` gives each its id. */
+  /** Copies the photos of these groups for the same groups of another session, or for its group `groupId`, in place of what those have there already, as a move that was cut short leaves it: it would show once the copy is removed. `newId` gives each its id. */
   copy(
     sessionId: string,
     groups: readonly Group[],
@@ -165,14 +165,14 @@ function photosWaiting(name: string, stored: () => Promise<boolean>) {
       const change = waiting.get(id)
       return change ? change.photo : connected((d) => d.get('photos', id))
     },
-    /** All photos with these ids of a session and a group, also of other files. */
-    of: async (sessionId: string, groupId: string) => {
+    /** The photos of `group`, in the session under the id `groupId`; not those of another file with the same ids. */
+    of: async (sessionId: string, group: Group, groupId = group.id) => {
       const there = await connected((d) => d.getAllFromIndex('photos', 'group', [sessionId, groupId]))
       const changed = [...waiting.values()].flatMap(({ photo }) => photo ?? [])
       return [
         ...there.filter(({ id }) => !waiting.has(id)),
         ...changed.filter((photo) => photo.sessionId === sessionId && photo.groupId === groupId),
-      ]
+      ].filter((photo) => isOf(photo, group))
     },
     /** Deletes `gone` and puts `photos` in, or changes nothing. */
     change: async (gone: readonly GroupPhoto[], photos: readonly GroupPhoto[], added = true) => {
@@ -209,11 +209,10 @@ export function indexedDbPhotos(stored: () => Promise<boolean>, name = 'shotbook
     await change(gone, photos)
     return { photos, gone, back: () => exchange({ out: photos, put: gone, cleared: now }) }
   }
-  /** The photos of `groups`. */
-  const photosOf = async (sessionId: string, groups: readonly Group[]) => {
+  /** The photos of `groups`, in the session under the id `groupId` if given. */
+  const photosOf = async (sessionId: string, groups: readonly Group[], groupId?: string) => {
     await countCleared()
-    const sameIds = await Promise.all(groups.map((g) => of(sessionId, g.id)))
-    return groups.flatMap((g, i) => sameIds[i]?.filter((photo) => isOf(photo, g)) ?? [])
+    return (await Promise.all(groups.map((g) => of(sessionId, g, groupId)))).flat()
   }
   return {
     find: async (sessionId, group) => (await photosOf(sessionId, [group]))[0],
@@ -226,8 +225,9 @@ export function indexedDbPhotos(stored: () => Promise<boolean>, name = 'shotbook
     },
     take: async (sessionId, groups) => exchange({ out: await photosOf(sessionId, groups) }),
     copy: async (sessionId, groups, to, newId) => {
+      const out = await photosOf(to.sessionId, groups, to.groupId)
       const photos = await photosOf(sessionId, groups)
-      return exchange({ put: photos.map((photo) => ({ ...photo, ...to, id: newId() })) })
+      return exchange({ out, put: photos.map((photo) => ({ ...photo, ...to, id: newId() })) })
     },
     settle,
     unwritten: () => ({

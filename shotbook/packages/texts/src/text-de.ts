@@ -1506,6 +1506,13 @@ export const de: Texts = {
   'holes.change': 'Löcher ändern',
   'holes.hint':
     'Tippe auf die Scheibe, um ein Loch zu setzen. Tippe auf ein Loch, um es zu verschieben oder zu löschen.',
+  'holes.move': 'Loch {n}: Tippe auf die Scheibe, um es zu verschieben.',
+  'holes.drag': 'Loch {n}: Ziehe es, um es zu verschieben.',
+  'holes.delete': 'Loch löschen',
+  'holes.edit': 'Loch {n} ändern',
+  'holes.deleted': 'Loch {n} gelöscht.',
+  'holes.keys':
+    'Die Pfeiltasten gehen von Loch zu Loch. Alt und ein Pfeil verschieben ein Loch, mit Umschalt zehnmal so weit.',
   'group.toSession': 'Zur Sitzung',
   'details.add': 'Hinzufügen',
   'setup.others': { one: 'Auch für {n} andere Gruppe: {value}', other: 'Auch für {n} andere Gruppen: {value}' },

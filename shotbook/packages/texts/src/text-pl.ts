@@ -1644,6 +1644,13 @@ export const pl: Texts = {
   'look.values': 'Widok',
   'holes.change': 'Zmień przestrzeliny',
   'holes.hint': 'Stuknij tarczę, żeby dodać przestrzelinę. Stuknij przestrzelinę, żeby ją przesunąć lub usunąć.',
+  'holes.move': 'Przestrzelina {n}: stuknij tarczę, żeby ją przesunąć.',
+  'holes.drag': 'Przestrzelina {n}: przeciągnij ją, żeby ją przesunąć.',
+  'holes.delete': 'Usuń przestrzelinę',
+  'holes.edit': 'Zmień przestrzelinę {n}',
+  'holes.deleted': 'Usunięto przestrzelinę {n}.',
+  'holes.keys':
+    'Strzałki przechodzą od przestrzeliny do przestrzeliny. Alt i strzałka przesuwają przestrzelinę, z Shift dziesięć razy dalej.',
   'group.toSession': 'Do treningu',
   'details.add': 'Dodaj',
   'setup.others': {

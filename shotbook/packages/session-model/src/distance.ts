@@ -93,9 +93,9 @@ export function withNextSetup(before: Session, after: Session): Session {
 /** What one group was given that the others of its session may take over too. */
 export interface Given {
   groupId: string
-  /** What it had before; a value that was not there is undefined. */
-  was: Pick<Setup, 'cartridgeId' | 'weaponId' | 'distance'>
-  values: Pick<Setup, 'cartridgeId' | 'weaponId' | 'distance'>
+  /** The session before: what goes with it there takes the values over. */
+  before: Session
+  values: Pick<Setup, SharedKey>
 }
 
 const givenKeys = ['cartridgeId', 'weaponId', 'distance'] as const
@@ -105,18 +105,18 @@ export function givenIn(before: Session, after: Session, groupId: string): Given
   const [was, now] = [before, after].map((s) => s.groups.find((g) => g.id === groupId))
   if (!was || !now) return undefined
   const keys = givenKeys.filter((key) => now[key] !== undefined && now[key] !== was[key])
-  const of = (g: Group) => Object.fromEntries(keys.map((key) => [key, g[key]]))
-  return keys.length > 0 ? { groupId, was: of(was), values: of(now) } : undefined
+  const values = Object.fromEntries(keys.map((key) => [key, now[key]]))
+  return keys.length > 0 ? { groupId, before, values } : undefined
 }
 
-/** `group` with what of `given` it lacks, or had as the other one did before; its own values stay, and so does the distance of one shot at `several`. */
-function withGiven(group: Group, { groupId, was, values }: Given, several: boolean): Group {
+/** `group` with what of `given` it lacks, or had as the session did; its own values stay, and so does the distance of one shot at `several`. */
+function withGiven(group: Group, { groupId, before, values }: Given, several: boolean): Group {
   if (group.id === groupId) return group
   const keys = givenKeys.filter(
     (key) =>
       values[key] !== undefined &&
       values[key] !== group[key] &&
-      (group[key] === undefined || group[key] === was[key]) &&
+      follows(before, key)(group) &&
       !(key === 'distance' && several),
   )
   return keys.length > 0 ? withGroupSetup(group, Object.fromEntries(keys.map((key) => [key, values[key]]))) : group

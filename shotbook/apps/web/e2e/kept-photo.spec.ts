@@ -454,6 +454,32 @@ test('a group moves to another session with its photo; without room for the copy
   await expect(picture(page)).toBeVisible()
 })
 
+test('a shot deleted while the move of its group waits for a save is not back after it', async ({ page }) => {
+  await refuseSaves(page, 'QuotaExceededError')
+  await shootPhoto(page)
+  await page.evaluate(() => Reflect.set(window, 'unsaved', true))
+  await fillPlace(page, 'Club range 2')
+  await groupAction(page, 'Move to another session')
+  const sheet = page.getByRole('dialog', { name: /^Move “/ })
+  await expect(sheet).toBeVisible()
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'New session' }).click()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  // a narrow phone has no Delete in the list
+  await page.getByRole('button', { name: 'Edit shot 1' }).click()
+  await readQuestion(page)
+  await page.getByRole('dialog', { name: 'Shot 1' }).getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(shots(page)).toHaveCount(5)
+  await expect(page.getByText('Moved to New session.')).toBeVisible()
+  await page.evaluate(() => Reflect.set(window, 'unsaved', false))
+  await goTo(page, 'Sessions')
+  await card(page).filter({ hasNotText: 'Club range' }).click()
+  await goToGroup(page)
+  await expect(shots(page)).toHaveCount(5)
+  await expect(picture(page)).toBeVisible()
+})
+
 test('Back to a session left blank keeps the way back of a deleted one, with its shots and photo', async ({ page }) => {
   await shootPhoto(page)
   await goTo(page, 'Sessions')

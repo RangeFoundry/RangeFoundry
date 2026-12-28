@@ -1617,6 +1617,12 @@ export const cs: Texts = {
   'look.values': 'Zobrazení',
   'holes.change': 'Upravit zásahy',
   'holes.hint': 'Klepnutím na terč přidáte zásah. Klepnutím na zásah ho přesunete nebo smažete.',
+  'holes.move': 'Zásah {n}: klepnutím na terč ho přesunete.',
+  'holes.drag': 'Zásah {n}: tažením ho přesunete.',
+  'holes.delete': 'Smazat zásah',
+  'holes.edit': 'Upravit zásah {n}',
+  'holes.deleted': 'Zásah {n} smazán.',
+  'holes.keys': 'Šipky přecházejí mezi zásahy. Alt a šipka posunou zásah, se Shiftem desetkrát dál.',
   'group.toSession': 'Ke střelbě',
   'details.add': 'Přidat',
   'setup.others': {

@@ -1,6 +1,7 @@
 import { type Group, newGroup, newSession, type Session, type ShotbookFile } from '@rangefoundry/session-model'
+import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { groupFor, withMoved } from '../src/move-group.ts'
+import { withMoved } from '../src/move-group.ts'
 
 const nameOf = (n: number) => `Group ${n}`
 const full: Group = {
@@ -12,29 +13,32 @@ const full: Group = {
 }
 const session = (id: string, ...groups: Group[]): Session => ({ ...newSession(id, '2026-12-28'), groups })
 const fileOf = (...sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 7, sessions })
-const move = (file: ShotbookFile, from: Session, to: Session) => {
-  const moved = groupFor(to, full, from, nameOf)
-  return { moved, after: withMoved(file, { from, group: full, to, moved }).sessions }
-}
+const about = { notes: 'new barrel', place: 'Club range', conditions: { temperature: si<'temperature'>(280) } }
 
 it('takes all of the group along, under a name and an id that are free there, and leaves the others', () => {
   const [from, to] = [
     { ...session('a', full, newGroup('h', 'Group 2')), notes: 'windy' },
     session('b', { ...newGroup('g', 'Group 1') }),
   ]
-  const { moved, after } = move(fileOf(from, to), from, to)
-  expect(moved).toEqual({ ...full, id: moved.id, name: 'Group 2' })
-  expect(moved.id).not.toBe('g')
-  expect(after.map((s) => s.groups.map((g) => g.id))).toEqual([['h'], ['g', moved.id]])
+  const move = { from: 'a', groupId: 'g', to, isNew: false, newId: 'free', nameOf }
+  const after = withMoved(fileOf(from, to), move).sessions
+  expect(after.map((s) => s.groups.map((g) => g.id))).toEqual([['h'], ['g', 'free']])
+  expect(after[1]?.groups[1]).toEqual({ ...full, id: 'free', name: 'Group 2' })
   // the note is about the groups that stay
   expect(after.map((s) => s.notes)).toEqual(['windy', undefined])
+  // one of the two sessions deleted meanwhile does not come back
+  expect(withMoved(fileOf(from), move)).toEqual(fileOf(from))
 })
 
-it('goes to a new session, with the note of the session where it was alone', () => {
-  const from = { ...session('a', full), notes: 'new barrel' }
-  const { after } = move(fileOf(from), from, session('new'))
-  expect(after.map((s) => [s.id, s.groups.map((g) => g.id), s.notes])).toEqual([
-    ['a', [], undefined],
-    ['new', ['g'], 'new barrel'],
-  ])
+it('goes with what the session says of its only group: all of it to a new one, the note to one that is there', () => {
+  const from = { ...session('a', full), ...about }
+  const there = { ...session('b'), place: 'At home' }
+  const move = { from: 'a', groupId: 'g', newId: 'g', nameOf }
+  const [left, added] = withMoved(fileOf(from), { ...move, to: session('new'), isNew: true }).sessions
+  expect(left).toEqual(session('a'))
+  expect(added).toMatchObject({ id: 'new', groups: [full], ...about })
+  const [rest, joined] = withMoved(fileOf(from, there), { ...move, to: there, isNew: false }).sessions
+  expect(rest).toEqual({ ...from, groups: [], notes: undefined })
+  expect(joined).toMatchObject({ place: 'At home', notes: 'new barrel' })
+  expect(joined?.conditions).toBeUndefined()
 })

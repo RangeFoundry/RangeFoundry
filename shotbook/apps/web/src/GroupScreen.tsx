@@ -3,7 +3,9 @@ import { Alert, Button, CloseButton, Group as Row, SimpleGrid, Stack, Text } fro
 import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import {
+  dropNext,
   shown,
+  tapOf,
   unbroken,
   useSecondTap,
   useTargetZoom,
@@ -36,7 +38,7 @@ import { smallSampleShots } from '@rangefoundry/session-stats'
 import { addEnglish, enHoles } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type MouseEvent, type ReactElement, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { BatchNav } from './BatchNav.tsx'
 import { BatchSetup } from './BatchSetup.tsx'
@@ -277,14 +279,24 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
 /** Whether the holes are being changed: a group that has nothing starts so, and `isBare` until it has something to come back to. */
 function useEditing({ shots, misses = 0 }: Group, hasPhoto: boolean) {
   const [isEditing, setEditing] = useState(false)
+  /** What there was as it was last only looked at: once Undo brings that back, it is looked at again. */
+  const [seen, setSeen] = useState<{ shots: typeof shots; misses: number; hasPhoto: boolean }>()
   const isBare = shots.length === 0 && misses === 0 && !hasPhoto
+  const isSeen = seen?.shots === shots && seen.misses === misses && seen.hasPhoto === hasPhoto
   if (isBare && !isEditing) setEditing(true)
+  else if (!isBare && isEditing && isSeen) setEditing(false)
+  else if (!isBare && !isEditing && !isSeen) setSeen({ shots, misses, hasPhoto })
   return {
     isEditing,
     isBare,
     /** With the focus on what comes next: the button that was pressed is gone. */
-    start: () => setEditing(true),
-    end: () => {
+    start: (e: MouseEvent) => {
+      dropNext(tapOf(e))
+      setSeen(undefined)
+      setEditing(true)
+    },
+    end: (e?: MouseEvent) => {
+      dropNext(e && tapOf(e))
       flushSync(() => setEditing(false))
       document.getElementById('change-holes')?.focus({ preventScroll: true })
     },
@@ -659,7 +671,7 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
 }
 
 /** Starts to change the holes; the focus comes back to it. */
-function ChangeHoles({ onClick }: { onClick: () => void }): ReactElement {
+function ChangeHoles({ onClick }: { onClick: (e: MouseEvent) => void }): ReactElement {
   const t = useText()
   return (
     <Button id="change-holes" variant="default" flex="none" onClick={onClick}>
@@ -686,7 +698,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
           {...ofShots}
           {...{ look, isEditing, stats, overlays }}
           onOpenShot={picking.pick}
-          onEndEditing={editing.end}
+          onEndEditing={() => editing.end()}
         />
         <LookChips
           {...{ session, group, stats, overlays, look, isEditing }}

@@ -49,6 +49,7 @@ const noSearch = {
   searchAnew: never,
   straighten: never,
 } satisfies Omit<PhotoState, 'marking' | 'edit'>
+const words = { move: 'holes.move', drag: 'holes.drag', delete: 'holes.delete' } as const
 /** The tools size a new mark by it, which a shot does not have. */
 const noPhoto = { src: '', width: 1, height: 1, picture: new Blob() }
 
@@ -78,7 +79,7 @@ function useShotEdits({ group, edit }: Edit, focusTarget: () => void): (e: MarkE
       edit((g) => ({ ...g, shots: g.shots.map(moved) }), e.byKey ? { field: `shot ${e.id}` } : {})
     } else if (e.do === 'aim') edit((g) => ({ ...g, aim: pointAt(e.to) }), e.byKey ? { field: 'aim' } : {})
     else if (e.do === 'delete') {
-      const text = t('shot.deleted', { n: Number(e.ids[0]) + 1 })
+      const text = t('holes.deleted', { n: Number(e.ids[0]) + 1 })
       edit((g) => ({ ...g, shots: g.shots.filter((_, i) => !e.ids.includes(`${i}`)) }), {
         done: { text, action: t('undo.delete'), focus: focusTarget },
       })
@@ -174,14 +175,14 @@ export function EditHoles(props: EditHolesProps): ReactElement {
         <Stack className="photo-check-panel" gap={6}>
           {picked >= 0 ? (
             <>
-              <MarkTools {...{ p, group, editing }} photo={noPhoto} />
+              <MarkTools {...{ p, group, editing, words }} photo={noPhoto} />
               <Button
                 variant="default"
                 onClick={() =>
                   onOpenShot(picked, area.current?.querySelector<SVGElement>(`[data-mark="${picked}"]`) ?? undefined)
                 }
               >
-                {t('shot.edit', { n: picked + 1 })}
+                {t('holes.edit', { n: picked + 1 })}
               </Button>
             </>
           ) : (

@@ -108,15 +108,19 @@ function sayStuck(e: unknown, step: PhotoStep | undefined): void {
   if (step) sayRefused(step.gone, step.photos.length > 0)
 }
 
-/** Deletes the photos of `groups`; the way to put them back, and to delete them again. */
-export function takePhotos(sessionId: string, groups: readonly Group[]): () => void {
-  const taken = inOrder(({ store }) => store.take(sessionId, groups)).catch((e: unknown) => {
+/** Deletes photos by `work`; the way to put them back, and to delete them again. */
+function taking(work: (photos: Photos) => Promise<PhotoStep>): () => void {
+  const taken = inOrder(work).catch((e: unknown) => {
     log(e)
     sayNotDeleted(true)
     return still(undefined)
   })
   return flipping(taken, sayStuck, () => sayNotDeleted(false))
 }
+
+/** Deletes the photos of `groups`; the way to put them back, and to delete them again. */
+export const takePhotos = (sessionId: string, groups: readonly Group[]): (() => void) =>
+  taking(({ store }) => store.take(sessionId, groups))
 
 /** Copies the photos of `session` for its duplicate `to`, whose screens tell when the browser does not; the way to delete the copies, and to put them back. */
 export function copyPhotos({ id, groups }: Session, to: string): () => void {
@@ -155,24 +159,32 @@ const sessionsSaved = async (): Promise<void> => {
 }
 
 /**
- * Copies the photo of `group` for the group `to`, which it becomes; undefined when the browser does not take it: then nothing has changed.
- * Call `moved` once the sessions say so too: only after them, and once Undo is over, the photo leaves its old place. Until then it is at both, so whatever fails in between loses none.
+ * Copies the photo of the group that `groupNow` finds in the session, for the group `to`, which it becomes; undefined when the browser does not take it, or the group is gone: then nothing has changed.
+ * Call `moved` once the sessions say so too: only after them, and once Undo is over, the photo leaves its old place. Until then it is at both, so whatever fails in between loses none. It stays there too if the group is back by then.
  * shortcut: a page closed before that keeps the old copy, which nothing shows; delete it at the next start if that takes much room.
  */
 export async function movePhoto(
   sessionId: string,
-  group: Group,
+  groupNow: () => Group | undefined,
   to: { sessionId: string; groupId: string },
 ): Promise<{ moved: () => void; flip: () => void } | undefined> {
   await sessionsSaved()
-  const copied = await inOrder(({ store }) => store.copy(sessionId, [group], to, newId)).catch(log)
-  if (!copied) return undefined
+  const copying = await inOrder(async ({ store }) => {
+    const group = groupNow()
+    return group && { old: await store.find(sessionId, group), copied: await store.copy(sessionId, [group], to, newId) }
+  }).catch(log)
+  if (!copying) return undefined
+  const { old, copied } = copying
   let timer: ReturnType<typeof setTimeout> | undefined
   let back: (() => void) | undefined
   return {
     moved: () => {
       timer = setTimeout(() => {
-        back = takePhotos(sessionId, [group])
+        back = taking(async ({ store }) => {
+          const group = groupNow()
+          const isShown = group && (await store.find(sessionId, group))?.id === old?.id
+          return isShown ? still(undefined) : store.swap(old, undefined)
+        })
       }, undoTime)
     },
     flip: () => {

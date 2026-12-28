@@ -59,6 +59,8 @@ export interface PhotoMark extends PhotoPoint {
 export interface PhotoViewProps {
   /** Accessible name of the photo. */
   label: string
+  /** What the keys do, where the marks are called something else. */
+  keys?: string
   src?: string
   /** What the marks lie on in place of the photo `src`, drawn in the same px. */
   picture?: ReactElement
@@ -564,6 +566,17 @@ function Selected({ r, ring }: { r: number; ring: number }): ReactElement {
   )
 }
 
+/** The ring of the keyboard focus, `r` around a mark: the browser's own would grow with the zoom and hide the marks beside it. */
+function FocusRing({ r }: { r: number }): ReactElement {
+  const ring = { r, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
+  return (
+    <g data-key-focus pointerEvents="none">
+      <circle {...ring} stroke="#fff" strokeWidth={5} />
+      <circle {...ring} stroke="#212529" strokeWidth={2} />
+    </g>
+  )
+}
+
 /** One mark: a focusable button with the keys of a shot on the target: the arrows, Home and End go to another, Alt and an arrow moves it (Shift: ten steps), Delete removes it, Enter selects it. */
 function Mark(props: {
   mark: PhotoMark
@@ -584,6 +597,7 @@ function Mark(props: {
   hint: string
 }): ReactElement {
   const { mark: m, view, selected } = props
+  const [byKey, setByKey] = useState(false)
   const r = drawnR(m, view)
   const keys = (e: KeyboardEvent) => {
     const step = props.step * (e.shiftKey ? 10 : 1)
@@ -612,13 +626,20 @@ function Mark(props: {
       aria-pressed={selected}
       transform={`translate(${m.x} ${m.y})`}
       onKeyDown={keys}
-      onFocus={props.onFocus}
+      style={{ outline: 'none' }}
+      onFocus={(e) => {
+        setByKey(e.currentTarget.matches(':focus-visible'))
+        props.onFocus()
+      }}
+      onBlur={() => setByKey(false)}
       // a screen reader clicks without a pointer; a pointer's tap is read by the photo
       onClick={(e) => e.detail === 0 && props.onSelect()}
     >
       {selected && <Selected r={r} ring={props.ring} />}
       <circle r={r} fill="transparent" />
       <MarkShape look={m.look} r={r} />
+      {/* clear of the frame of a selected one */}
+      {byKey && <FocusRing r={(selected ? r * 2.5 : r) + view.w * 0.015} />}
     </g>
   )
 }
@@ -943,7 +964,7 @@ function InFrame(props: FrameProps): ReactElement {
         </svg>
         {props.over}
       </Box>
-      <VisuallyHidden id={hint}>{t('photo.keys')}</VisuallyHidden>
+      <VisuallyHidden id={hint}>{props.keys ?? t('photo.keys')}</VisuallyHidden>
       <Tools
         zoom={(by) => setView((v) => zoomed(v, size, by, marks.find((m) => m.id === selected) ?? middleOf(v, size)))}
         isWhole={isWhole}

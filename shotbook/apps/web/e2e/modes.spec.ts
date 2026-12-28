@@ -1,7 +1,17 @@
 /** The holes of a saved target and the marks of a photo: set, moved and deleted by tap, by drag and by key, with Undo and Redo. */
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { changeHoles, fixture, newPhoto, openOldFile, start, whole } from './app.ts'
+import {
+  changeHoles,
+  doubleTap,
+  fixture,
+  newPhoto,
+  openOldFile,
+  readQuestion,
+  start,
+  startSession,
+  whole,
+} from './app.ts'
 import { onScreen, placesOf, searching } from './photo-screen.ts'
 import { coinPhoto, drawnHoles, facePhoto, onPhoto } from './photos.ts'
 
@@ -121,9 +131,9 @@ for (const colorScheme of ['light', 'dark'] as const)
     await expect(third).not.toHaveAccessibleName(before)
     const now = await middle(third)
     expect(Math.hypot(now.x - to.x, now.y - to.y)).toBeLessThan(2)
-    await press(page, 'Delete mark')
+    await press(page, 'Delete hole')
     await expect(rows(page)).toHaveCount(4)
-    await expect(page.getByText('Shot 3 deleted.')).toBeVisible()
+    await expect(page.getByText('Hole 3 deleted.')).toBeVisible()
     await press(page, 'Undo')
     await expect(rows(page)).toHaveCount(5)
     await press(page, 'Undo')
@@ -144,6 +154,48 @@ for (const colorScheme of ['light', 'dark'] as const)
     await expect(rows(page)).toHaveCount(5)
   })
 
+test('a double tap on Change holes or Done does nothing more, wherever the button stands', async ({ page }) => {
+  await openGroup(page)
+  const change = page.getByRole('button', { name: 'Change holes', exact: true })
+  // the first time loads the code of the editor
+  await changeHoles(page)
+  await press(page, 'Done')
+  for (const top of [120, 220, 300, 420, 600]) {
+    await readQuestion(page)
+    await change.evaluate((e, y) => window.scrollBy(0, e.getBoundingClientRect().top - y), top)
+    await doubleTap(change)
+    await readQuestion(page)
+    await expect(page.getByRole('group', { name: 'Change holes' })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(rows(page)).toHaveCount(5)
+    await doubleTap(page.getByRole('button', { name: 'Done', exact: true }))
+    await readQuestion(page)
+    await expect(change).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+})
+
+test('Undo of the only shot, deleted while the target is only looked at, does not leave its holes open to change', async ({
+  page,
+}) => {
+  await start(page)
+  await startSession(page)
+  const holes = page.getByRole('group', { name: 'Change holes' })
+  await expect(holes).toBeVisible()
+  await readQuestion(page)
+  await target(page).scrollIntoViewIfNeeded()
+  await tap(page, await within(target(page), { x: 0.4, y: 0.4 }))
+  await expect(rows(page)).toHaveCount(1)
+  await expect(holes).toBeVisible()
+  await press(page, 'Done')
+  await readQuestion(page)
+  await press(page, 'Delete shot 1')
+  await expect(holes).toBeVisible()
+  await page.getByRole('main').getByRole('button', { name: 'Undo', exact: true }).first().click()
+  await expect(rows(page)).toHaveCount(1)
+  await expect(holes).toHaveCount(0)
+})
+
 test('the point of aim is set on a saved target, and the sheet of a shot opens from its hole', async ({ page }) => {
   await openTarget(page)
   await press(page, 'Set aim point')
@@ -157,7 +209,7 @@ test('the point of aim is set on a saved target, and the sheet of a shot opens f
   await expect(aim).toHaveAccessibleName(before ?? '')
   await page.waitForTimeout(400)
   await tap(page, await middle(page.getByRole('button', { name: /^Shot 3: / })))
-  await page.getByRole('group', { name: 'Change holes' }).getByRole('button', { name: 'Edit shot 3' }).click()
+  await page.getByRole('group', { name: 'Change holes' }).getByRole('button', { name: 'Edit hole 3' }).click()
   await page.getByRole('dialog', { name: 'Shot 3' }).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(rows(page)).toHaveCount(4)
   await press(page, 'Undo')

@@ -388,7 +388,7 @@ async function showTarget(walk: Walk): Promise<void> {
   await check('target-holes')
   // the second one lies over the edge of the first
   await holes.locator('[data-mark="1"]').click()
-  await expect(holes.getByRole('button', { name: t('photo.deleteMark') })).toBeVisible()
+  await expect(holes.getByRole('button', { name: t('holes.delete') })).toBeVisible()
   await check('target-hole')
   const size = page.viewportSize()
   if (size && size.width < 600) {

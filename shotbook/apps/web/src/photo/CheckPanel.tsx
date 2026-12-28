@@ -204,13 +204,21 @@ function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Ans
   )
 }
 
+const markWords: MarkWords = { move: 'photo.moveMark', drag: 'photo.dragMark', delete: 'photo.deleteMark' }
+interface MarkWords {
+  move: 'photo.moveMark' | 'holes.move'
+  drag: 'photo.dragMark' | 'holes.drag'
+  delete: 'photo.deleteMark' | 'holes.delete'
+}
+
 /** What to do with the selected mark, beside a drag: the button in the bar lets go of it. */
 export function MarkTools({
   p,
   photo,
   group,
   editing,
-}: Pick<PanelProps, 'p' | 'photo' | 'group' | 'editing'>): ReactElement | null {
+  words = markWords,
+}: Pick<PanelProps, 'p' | 'photo' | 'group' | 'editing'> & { words?: MarkWords }): ReactElement | null {
   const { selected, beside, keepSelected, tap, setTap } = editing
   const t = useText()
   const i = p.marking.marks.findIndex((m) => m.id === selected)
@@ -224,7 +232,7 @@ export function MarkTools({
   return (
     <>
       <Text role="status" size="sm">
-        {t(tap === 'move' ? 'photo.moveMark' : 'photo.dragMark', { n: i + 1 })}
+        {t(tap === 'move' ? words.move : words.drag, { n: i + 1 })}
         {missingShots(p, group) > 0 && (
           <>
             {' '}
@@ -257,7 +265,7 @@ export function MarkTools({
           {t('photo.move')}
         </Button>
         <Button data-once variant="default" onClick={() => p.edit({ do: 'delete', ids: [mark.id] })}>
-          {t('photo.deleteMark')}
+          {t(words.delete)}
         </Button>
       </SimpleGrid>
     </>

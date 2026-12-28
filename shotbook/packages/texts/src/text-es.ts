@@ -1485,6 +1485,12 @@ export const es: Texts = {
   'look.values': 'Vista',
   'holes.change': 'Editar impactos',
   'holes.hint': 'Toca el blanco para poner un impacto. Toca un impacto para moverlo o eliminarlo.',
+  'holes.move': 'Impacto {n}: toca el blanco para moverlo.',
+  'holes.drag': 'Impacto {n}: arrástralo para moverlo.',
+  'holes.delete': 'Eliminar impacto',
+  'holes.edit': 'Editar impacto {n}',
+  'holes.deleted': 'Impacto {n} eliminado.',
+  'holes.keys': 'Las flechas van de un impacto a otro. Alt y una flecha mueven un impacto, con Mayús diez veces más.',
   'group.toSession': 'A la sesión',
   'details.add': 'Añadir',
   'setup.others': {

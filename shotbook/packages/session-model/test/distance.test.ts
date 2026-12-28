@@ -110,7 +110,15 @@ const change = (before: Session, values: Parameters<typeof withGroupSetup>[1]) =
 }
 
 describe('what one group is given, for the others too', () => {
-  it('goes to those without it and those that had the same, and not to those with their own', () => {
+  it('goes to those that go with the session, and not to those with their own, though the first one had the same', () => {
+    const { after, given } = change(at(100, 50, 50, 100, 100, 100), { distance: m(25) })
+    if (!given) throw new Error('nothing given')
+    const { session, n } = withOthers(after, given)
+    expect(distancesIn(session)).toEqual([25, 25, 50, 25, 25, 25])
+    expect(n).toBe(3)
+  })
+
+  it('goes to those without it and those that had that of the session', () => {
     const { after, given } = change(loaded('a', 'a', 'a', undefined, 'own'), { cartridgeId: 'b' })
     if (!given) throw new Error('nothing given')
     const { session, n } = withOthers(after, given)

@@ -5,7 +5,7 @@ import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { movePhoto, takePhotos, useGroupPhoto } from '../src/photos.ts'
 
-const { listeners, load, settle, find, follow, take, copy } = vi.hoisted(() => ({
+const { listeners, load, settle, find, follow, take, copy, swap } = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
   load: vi.fn<() => void>(),
   settle: vi.fn<() => Promise<void>>(() => Promise.resolve()),
@@ -13,6 +13,7 @@ const { listeners, load, settle, find, follow, take, copy } = vi.hoisted(() => (
   follow: vi.fn<PhotoStore['follow']>(() => Promise.resolve()),
   take: vi.fn<PhotoStore['take']>(() => Promise.reject(new Error('not loaded'))),
   copy: vi.fn<PhotoStore['copy']>(),
+  swap: vi.fn<PhotoStore['swap']>(),
 }))
 vi.mock('../src/autosave.ts', () => ({
   onSessionsStored: (listener: () => void) => listeners.add(listener),
@@ -20,7 +21,7 @@ vi.mock('../src/autosave.ts', () => ({
 }))
 vi.mock('../src/photo-store.ts', () => {
   load()
-  return { store: { settle, find, follow, take, copy } }
+  return { store: { settle, find, follow, take, copy, swap } }
 })
 
 const saved = () => {
@@ -90,33 +91,34 @@ describe('the photo of a group that moves to another session', () => {
 
   it('stays where it was when the browser does not take the copy', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    take.mockClear()
     copy.mockRejectedValueOnce(new Error('full'))
-    await expect(movePhoto('s', group, to)).resolves.toBeUndefined()
-    expect(take).not.toHaveBeenCalled()
+    await expect(movePhoto('s', () => group, to)).resolves.toBeUndefined()
+    expect(swap).not.toHaveBeenCalled()
   })
 
   it('leaves its old place only once Undo is over, and by Undo only the copy goes', async () => {
-    take.mockClear()
-    take.mockResolvedValue(copied)
+    find.mockResolvedValue(photo)
+    swap.mockResolvedValue(copied)
     back.mockResolvedValue(copied)
     copy.mockResolvedValue(copied)
-    const first = await movePhoto('s', group, to)
+    let here: typeof group | undefined = group
+    const first = await movePhoto('s', () => here, to)
     vi.useFakeTimers()
     try {
       // the sessions were not changed yet: whatever fails now, the photo is still there
       await vi.advanceTimersByTimeAsync(60_000)
-      expect(take).not.toHaveBeenCalled()
+      expect(swap).not.toHaveBeenCalled()
       first?.moved()
       await vi.advanceTimersByTimeAsync(5000)
       first?.flip()
       await vi.advanceTimersByTimeAsync(60_000)
       expect(back).toHaveBeenCalledOnce()
-      expect(take).not.toHaveBeenCalled()
-      const second = await movePhoto('s', group, to)
+      expect(swap).not.toHaveBeenCalled()
+      const second = await movePhoto('s', () => here, to)
+      here = undefined
       second?.moved()
       await vi.advanceTimersByTimeAsync(60_000)
-      expect(take).toHaveBeenCalledExactlyOnceWith('s', [group])
+      expect(swap).toHaveBeenCalledExactlyOnceWith(photo, undefined)
     } finally {
       vi.useRealTimers()
     }

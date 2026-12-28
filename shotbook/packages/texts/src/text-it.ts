@@ -1483,6 +1483,13 @@ export const it: Texts = {
   'look.values': 'Vista',
   'holes.change': 'Modifica fori',
   'holes.hint': 'Tocca il bersaglio per mettere un foro. Tocca un foro per spostarlo o eliminarlo.',
+  'holes.move': 'Foro {n}: tocca il bersaglio per spostarlo.',
+  'holes.drag': 'Foro {n}: trascinalo per spostarlo.',
+  'holes.delete': 'Elimina foro',
+  'holes.edit': 'Modifica foro {n}',
+  'holes.deleted': 'Foro {n} eliminato.',
+  'holes.keys':
+    'Le frecce passano da un foro all’altro. Alt e una freccia spostano un foro, con Maiusc dieci volte tanto.',
   'group.toSession': 'Alla sessione',
   'details.add': 'Aggiungi',
   'setup.others': { one: 'Anche per {n} altra rosata: {value}', other: 'Anche per altre {n} rosate: {value}' },
