@@ -83,17 +83,33 @@ describe('the pairs of a rifle and a pistol', () => {
       disciplineId: 'dsb-25m-pistole',
     }
     // no discipline, but at this distance the face is for rifles alone
-    const rifle: Partial<Group> = { faceId: 'issf-50m-rifle', distance: si(50) }
+    const rifle: Partial<Group> = { faceId: 'issf-10m-air-rifle', distance: si(10) }
     expect(reasons(pistol, rifle)).toEqual([])
     expect(reasons(pistol, { faceId: 'no such face', distance: si(50) })).toEqual(['otherDistance'])
+    // here some disciplines name no kind
+    expect(reasons(pistol, { faceId: 'issf-50m-rifle', distance: si(50) })).toEqual(['otherDistance'])
     // its weapon, on a target that does not tell, is the rifle of another group
     const ownFace = group('own', { faceId: 'no such face', distance: si(50), weaponId: 'w' })
-    const known = session('k', '2026-01-01', ownFace, group('r', { ...rifle, cartridgeId: 'other', weaponId: 'w' }))
+    const known = session(
+      'k',
+      '2026-01-01',
+      ownFace,
+      group('r', { disciplineId: 'issf-50m-rifle-prone', distance: si(50), cartridgeId: 'other', weaponId: 'w' }),
+    )
     const items = itemsOf(
       { format: 'shotbook', version: 7, sessions: [known, session('p', '2026-02-01', group('p', pistol))] },
       'groups',
     )
     expect(pairsOf(items, disciplines).map((p) => p.reason)).toEqual(['oneSession'])
+    // a known pistol stays one on the target of a rifle
+    const other = { ...pistol, cartridgeId: 'other', weaponId: 'w' }
+    const sessions = [
+      session('k', '2026-01-01', group('o', other)),
+      session('p', '2026-02-01', group('p', { ...pistol, weaponId: 'v' })),
+      session('r', '2026-03-01', group('r', { ...rifle, weaponId: 'w' })),
+    ]
+    const onRifles = itemsOf({ format: 'shotbook', version: 7, sessions }, 'groups')
+    expect(pairsOf(onRifles, disciplines).map((p) => p.reason)).toEqual(['otherDistance'])
     // one weapon is of one kind, whatever the target is for
     expect(reasons({ ...pistol, weaponId: 'w' }, { ...rifle, weaponId: 'w' })).toEqual(['otherDistance'])
   })

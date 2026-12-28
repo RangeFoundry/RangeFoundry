@@ -23,6 +23,7 @@ export const enCartridge = {
   'cartridge.noteGrooveWidth':
     'The sheet does not give the groove width; the drawing works it out from the groove angle.',
   'cartridge.noteChamfer': 'The sheet gives no angle for the rim chamfer; it is drawn at 45°, as on the sheet.',
+  'cartridge.disciplinesShot': 'Disciplines you have shot',
   'cartridge.allowedIn': { one: 'Allowed in {n} discipline.', other: 'Allowed in {n} disciplines.' },
   'cartridge.dimensions': 'Dimensions',
   'cartridge.dimension': 'Dimension',

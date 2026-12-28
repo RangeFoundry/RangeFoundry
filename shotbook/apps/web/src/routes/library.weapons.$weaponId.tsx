@@ -48,7 +48,8 @@ function WeaponScreen(): ReactElement {
       print={(weapon) => ({
         weapon,
         // on paper a name leads nowhere
-        facts: weapon.cartridgeId === undefined || cartridges ? factsOf(weapon, (_, { name }) => name) : undefined,
+        facts: factsOf(weapon, (_, { name }) => name),
+        whole: weapon.cartridgeId === undefined || cartridges !== undefined,
       })}
     >
       {(weapon) => (

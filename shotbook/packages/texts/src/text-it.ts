@@ -918,6 +918,7 @@ export const it: Texts = {
   'cartridge.neckRadius': 'Raggio al colletto',
   'cartridge.allowed': 'Ammesso dal regolamento',
   'cartridge.allowedIn': { one: 'Ammesso in {n} disciplina.', other: 'Ammesso in {n} discipline.' },
+  'cartridge.disciplinesShot': 'Discipline delle tue sessioni',
   'cartridge.check': 'Da verificare prima nel regolamento',
   'cartridge.checkInfo':
     'Il calibro va bene, ma il regolamento chiede altro, oppure il limite non è ancora stato letto nel regolamento della federazione.',

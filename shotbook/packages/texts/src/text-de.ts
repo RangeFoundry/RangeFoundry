@@ -937,6 +937,7 @@ export const de: Texts = {
   'cartridge.neckRadius': 'Radius am Hals',
   'cartridge.allowed': 'Nach den Regeln erlaubt',
   'cartridge.allowedIn': { one: 'Erlaubt in {n} Disziplin.', other: 'Erlaubt in {n} Disziplinen.' },
+  'cartridge.disciplinesShot': 'Disziplinen, die du geschossen hast',
   'cartridge.check': 'Erst in der Sportordnung nachsehen',
   'cartridge.checkInfo':
     'Das Kaliber passt, aber die Regeln verlangen mehr, oder die Grenze wurde noch nicht in der Sportordnung des Verbands nachgelesen.',

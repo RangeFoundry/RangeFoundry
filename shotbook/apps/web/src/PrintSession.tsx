@@ -302,10 +302,12 @@ function Scores(props: {
   )
   const sheets = [...parts.values()].flat().flatMap((p) => p.sheets)
   const hasScores = results.length > 0
-  const hasTenths = sheets.some(({ group }) => {
-    const total = groupTotal(group, scoring)
-    return total !== undefined && scoreTexts(total, display).tenths !== undefined
-  })
+  const hasTenths =
+    hasScores &&
+    sheets.some(({ group }) => {
+      const total = groupTotal(group, scoring)
+      return total !== undefined && scoreTexts(total, display).tenths !== undefined
+    })
   const layout = { columns: useColumns(sheets, hasScores), hasScores, hasTenths }
   const rowOf = (sheet: Sheet) => <SheetRow key={sheet.group.id} {...{ sheet, keys, layout }} />
   const others = (parts.get(undefined) ?? []).flatMap((p) => p.sheets)

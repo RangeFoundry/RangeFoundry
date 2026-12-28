@@ -930,6 +930,7 @@ export const fr: Texts = {
   'cartridge.neckRadius': 'Rayon au collet',
   'cartridge.allowed': 'Autorisé par le règlement',
   'cartridge.allowedIn': { one: 'Autorisé dans {n} discipline.', other: 'Autorisé dans {n} disciplines.' },
+  'cartridge.disciplinesShot': 'Disciplines de vos séances',
   'cartridge.check': 'À vérifier d’abord dans le règlement',
   'cartridge.checkInfo':
     'Le calibre convient, mais le règlement exige davantage, ou la limite n’a pas encore été lue dans le règlement de la fédération.',

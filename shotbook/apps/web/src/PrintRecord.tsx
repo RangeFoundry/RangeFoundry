@@ -38,17 +38,21 @@ import {
   useText,
 } from '@rangefoundry/range-ui'
 import { newestFirst, type OwnWeapon, shownName } from '@rangefoundry/session-model'
+import { resultsByDiscipline } from '@rangefoundry/session-stats'
 import type { ReactElement, ReactNode } from 'react'
 import { useBook } from './book.tsx'
-import { useCartridgeRules, useCartridges, useCatalogue, useTargetFaces } from './catalog.ts'
+import { useCartridgeRules, useCartridges, useCatalogue, useCatalogueFailed, useTargetFaces } from './catalog.ts'
 import { PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { shotsWith } from './weapon-use.ts'
 
-/** A weapon of the user's own, with its facts once they are loaded. */
+/** A weapon of the user's own, with its facts. */
 interface PrintableWeapon {
   weapon: OwnWeapon
-  facts: ReactElement | undefined
+  facts: ReactElement
+  /** Whether all of them are loaded. */
+  whole: boolean
 }
 
 export type PrintableRecord = CatalogueRecord | PrintableWeapon
@@ -121,10 +125,14 @@ function Rows(props: {
   )
 }
 
-/** Gives those of `disciplines` that the user has shot. */
+/** Gives those of `disciplines` that the user has shot, with those that have a result as a stage of another counts for them. */
 function useShot(): (disciplines: readonly Discipline[]) => Discipline[] {
-  const { sessions } = useBook().file
-  const shot = new Set(sessions.flatMap((s) => s.groups.map((g) => g.disciplineId)))
+  const { file } = useBook()
+  const results = resultsByDiscipline(file, useScoring())
+  const shot = new Set([
+    ...file.sessions.flatMap((s) => s.groups.map((g) => g.disciplineId)),
+    ...[...results.values()].flat().map((r) => r.disciplineId),
+  ])
   return (disciplines) => disciplines.filter((d) => shot.has(d.id))
 }
 
@@ -191,13 +199,13 @@ function CartridgePage({ of: cartridge, from }: { of: Cartridge; from: Loaded })
       {cartridge.aliases && <Text>{t('cartridge.otherNames', { names: cartridge.aliases.join(', ') })}</Text>}
       <CartridgeSheets cartridge={cartridge} display={display} />
       <ByFederation
-        title={t('cartridge.allowed')}
+        title={`${t('cartridge.disciplinesShot')} · ${t('cartridge.allowed')}`}
         of={cartridge.name}
         disciplines={shotOf(allowed)}
         catalogue={catalogue}
       />
       <ByFederation
-        title={t('cartridge.check')}
+        title={`${t('cartridge.disciplinesShot')} · ${t('cartridge.check')}`}
         of={cartridge.name}
         disciplines={shotOf(open)}
         catalogue={catalogue}
@@ -232,7 +240,12 @@ function FacePage({ of: face, catalogue }: { of: TargetFace; catalogue: Catalogu
       </Box>
       {on.length > 0 && (
         <>
-          <ByFederation title={t('face.disciplines')} of={face.name} disciplines={shotOf(on)} catalogue={catalogue} />
+          <ByFederation
+            title={t('cartridge.disciplinesShot')}
+            of={face.name}
+            disciplines={shotOf(on)}
+            catalogue={catalogue}
+          />
           <Text mt="sm">{t('cartridge.allowedIn', { n: on.length })}</Text>
         </>
       )}
@@ -346,7 +359,7 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
 }
 
 /** A weapon: its facts, and each session with it. */
-function WeaponPage({ weapon, facts }: PrintableWeapon): ReactElement {
+function WeaponPage({ weapon, facts }: Omit<PrintableWeapon, 'whole'>): ReactElement {
   const t = useText()
   const { language } = useSettings().display
   const sessions = newestFirst(useBook().file).filter((s) => s.groups.some((g) => g.weaponId === weapon.id))
@@ -403,14 +416,16 @@ function titleOf(of: CatalogueRecord): string {
   return 'discipline' in of ? of.discipline.name : of.federation.name
 }
 
-/** Print, once its `page` is loaded, and the page under its title while it is printed. */
-function Printable({ title, page }: { title: string; page: ReactElement | undefined }): ReactElement {
+/** Print, once its `page` is loaded, `whole` or as far as it can be, and the page under its title while it is printed. */
+function Printable(props: { title: string; page: ReactElement | undefined; whole?: boolean }): ReactElement {
+  const { title, page, whole = true } = props
   const isOn = useOnPaper()
+  const failed = useCatalogueFailed()
   return (
     <>
-      <PrintNow disabled={!page} />
+      <PrintNow disabled={!page || (!whole && !failed)} />
       {isOn && page && (
-        <PrintPage foot={title} whole>
+        <PrintPage foot={title} whole={whole}>
           <Title order={1} size="h2">
             {title}
           </Title>
@@ -425,7 +440,8 @@ function OfCatalogue({ of }: { of: CatalogueRecord }): ReactElement {
   const catalogue = useCatalogue()
   // 66 kB, gzip, that the other pages have no use for
   const needs = 'cartridge' in of || 'discipline' in of
-  const cartridges = useCartridges(needs)
+  // a face does not wait for them, but they give the results that tell what was shot on it
+  const cartridges = useCartridges(needs || 'face' in of)
   const rules = useCartridgeRules(needs)
   const isThere = !needs || (cartridges && rules)
   const from = catalogue && isThere && { catalogue, cartridges: cartridges ?? [], rules: rules ?? [] }
@@ -434,7 +450,7 @@ function OfCatalogue({ of }: { of: CatalogueRecord }): ReactElement {
 
 export const PrintRecord = ({ of }: { of: PrintableRecord }): ReactElement =>
   'weapon' in of ? (
-    <Printable title={of.weapon.name} page={of.facts && <WeaponPage {...of} />} />
+    <Printable title={of.weapon.name} page={<WeaponPage {...of} />} whole={of.whole} />
   ) : (
     <OfCatalogue of={of} />
   )

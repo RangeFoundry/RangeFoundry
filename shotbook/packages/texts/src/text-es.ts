@@ -925,6 +925,7 @@ export const es: Texts = {
   'cartridge.neckRadius': 'Radio en el cuello',
   'cartridge.allowed': 'Permitido por el reglamento',
   'cartridge.allowedIn': { one: 'Permitido en {n} disciplina.', other: 'Permitido en {n} disciplinas.' },
+  'cartridge.disciplinesShot': 'Disciplinas de tus sesiones',
   'cartridge.check': 'Comprobar antes en el reglamento',
   'cartridge.checkInfo':
     'El calibre encaja, pero el reglamento pide más, o el límite aún no se ha leído en el reglamento de la federación.',

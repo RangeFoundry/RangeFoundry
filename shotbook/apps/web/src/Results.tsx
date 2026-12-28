@@ -12,6 +12,7 @@ import {
   shown,
   soFar,
   stateText,
+  unbroken,
   useText,
 } from '@rangefoundry/range-ui'
 import { type Session, shotsFired, shownName, today, weaponOf } from '@rangefoundry/session-model'
@@ -122,7 +123,7 @@ function ByDiscipline(results: Results): ReactElement {
           <Table.Tr key={key}>
             <Table.Td className="link-line">
               <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: key }}>
-                {nameOf(key, results)}
+                {unbroken(nameOf(key, results))}
               </AnchorLink>
               <Text size="sm" c="dimmed">
                 {t('results.sessions', { n: its.length })}
@@ -136,8 +137,8 @@ function ByDiscipline(results: Results): ReactElement {
                 </Text>
               )}
               {last && (
-                <Text size="sm" c="dimmed" style={{ whiteSpace: 'normal' }}>
-                  {t('results.last', { date: dayText(last.session.date, display.language).replaceAll(' ', '\u00a0') })}
+                <Text size="sm" c="dimmed">
+                  {t('results.last', { date: dayText(last.session.date, display.language) })}
                 </Text>
               )}
               {/* no column of its own: a narrow phone has no room for a third */}

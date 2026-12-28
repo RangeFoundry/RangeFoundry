@@ -988,6 +988,7 @@ export const pl: Texts = {
     many: 'Dozwolone w {n} konkurencjach.',
     other: 'Dozwolone w {n} konkurencji.',
   },
+  'cartridge.disciplinesShot': 'Konkurencje z twoich treningów',
   'cartridge.check': 'Najpierw sprawdź w przepisach',
   'cartridge.checkInfo':
     'Kaliber pasuje, ale przepisy wymagają czegoś więcej albo limitu nie sprawdzono jeszcze w przepisach związku.',

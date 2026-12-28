@@ -901,6 +901,7 @@ export const sv: Texts = {
   'cartridge.neckRadius': 'Radie vid halsen',
   'cartridge.allowed': 'Tillåtet enligt reglerna',
   'cartridge.allowedIn': { one: 'Tillåtet i {n} gren.', other: 'Tillåtet i {n} grenar.' },
+  'cartridge.disciplinesShot': 'Grenar du har skjutit',
   'cartridge.check': 'Kontrollera regelboken först',
   'cartridge.checkInfo':
     'Kalibern passar, men reglerna kräver mer, eller så har gränsen ännu inte lästs i förbundets egen regelbok.',

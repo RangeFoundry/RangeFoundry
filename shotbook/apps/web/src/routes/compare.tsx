@@ -26,6 +26,7 @@ import {
   PickSheet,
   useItemSetup,
 } from '../ComparePicker.tsx'
+import { useCatalogueFailed } from '../catalog.ts'
 import { useCompared } from '../compared.ts'
 import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
@@ -188,6 +189,7 @@ const noPicks: string[] = []
 function usePicks() {
   const { file } = useBook()
   const { disciplines } = useScoring()
+  const failed = useCatalogueFailed()
   const { kind = 'groups' as const, pick = noPicks } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const items = useMemo(() => itemsOf(file, kind), [file, kind])
@@ -210,7 +212,8 @@ function usePicks() {
     chosen,
     /** There is nothing to pick, nor to take out. */
     isEmpty: chosen.length === 0 && !file.sessions.some(isComparable),
-    pairs: useMemo(() => (disciplines ? pairsOf(items, disciplines) : []), [items, disciplines]),
+    // not before the disciplines, which may take one away
+    pairs: useMemo(() => (disciplines || failed ? pairsOf(items, disciplines) : []), [items, disciplines, failed]),
     onPick,
     /** Some pick is not in the file. */
     gone: found < pick.length,

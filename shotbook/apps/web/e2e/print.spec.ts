@@ -300,7 +300,10 @@ test('a weapon and a face have a page with a foot, which waits only for what it 
   const file = {
     format: 'shotbook',
     version: 7,
-    weapons: [{ id: 'w', name: 'Old rifle', notes: 'New spring' }],
+    weapons: [
+      { id: 'w', name: 'Old rifle', notes: 'New spring' },
+      { id: 'v', name: 'Old pistol', cartridgeId: '9-mm-luger' },
+    ],
     sessions: [
       { id: 's', date: '2026-11-14', place: 'Club range', groups: [{ ...group, faceId: air, disciplineId: air }] },
     ],
@@ -327,6 +330,25 @@ test('a weapon and a face have a page with a foot, which waits only for what it 
   // of the many disciplines the one that was shot
   await expect(sheet.getByRole('row', { name: /^ISSF/ })).toHaveText(/10m Air Rifle$/)
   await expect(sheet.getByText(/still loading|could not be loaded/)).toHaveCount(0)
+  await page.emulateMedia({ media: null })
+  await page.keyboard.press('Shift')
+
+  // its cartridge has no name without the catalogue
+  await print('weapons/v')
+  expect(await onPaper(sheet.getByText('The catalogue could not be loaded.'))).toHaveLength(1)
+})
+
+test('the sheet of a cartridge names the disciplines shot, with the one that a stage counts for', async ({
+  page,
+}, info) => {
+  const setup = { cartridgeId: '9-mm-luger', faceId: 'bds-z9-25m-kurzwaffe', disciplineId: 'bds-1101', distance: 25 }
+  const group = { id: 'g', name: '', aim: { x: 0, y: 0 }, shots: shotsOf(5), ...setup }
+  await open(page, info, [{ id: 's', date: '2026-11-14', groups: [group] }])
+  await page.goto('./#/library/cartridges/9-mm-luger')
+  await untilPrinted(page, () => page.getByRole('button', { name: 'Print', exact: true }).click())
+  await toPaper(page)
+  const row = page.locator('.print-sheet').getByRole('row', { name: /25 m Kombi/ })
+  await expect(row).toContainText('25 m Präzision Pistole bis 9 mm')
 })
 
 test('while the disciplines load, the paper of a session says so', async ({ page }, info) => {

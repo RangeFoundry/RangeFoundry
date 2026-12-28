@@ -247,6 +247,13 @@ test('the first screen offers pairs, and one tap compares them', async ({ page }
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
 })
 
+test('pairs are offered without the disciplines too', async ({ page }, info) => {
+  await page.route('**/assets/disciplines-*.js', (route) => route.abort())
+  await openLarge(page, info)
+  const pairs = page.getByRole('region', { name: 'Compare right away' }).getByRole('button')
+  await expect(pairs).toHaveCount(3)
+})
+
 test('at 320 px a long name leaves the date of a pair in view', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'the width is set here')
   const group = {

@@ -970,6 +970,7 @@ export const cs: Texts = {
     many: 'Povoleno v {n} disciplíny.',
     other: 'Povoleno v {n} disciplínách.',
   },
+  'cartridge.disciplinesShot': 'Disciplíny z vašich střeleb',
   'cartridge.check': 'Nejdřív ověřte v pravidlech',
   'cartridge.checkInfo':
     'Ráže vyhovuje, ale pravidla požadují víc, nebo limit zatím nebyl ověřen přímo v pravidlech svazu.',

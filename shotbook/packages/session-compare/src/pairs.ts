@@ -29,28 +29,22 @@ const onlyOf = <T>(all: readonly T[]): T | undefined => (new Set(all).size === 1
 
 type FirearmOf = (group: Group) => Discipline['firearm']
 
-/** What a group was shot with: as its discipline says, or without one all the disciplines on its face at its distance. */
-const byTarget =
-  (disciplines: readonly Discipline[]): FirearmOf =>
-  ({ disciplineId, faceId, distance }) => {
-    const own = disciplines.find((d) => d.id === disciplineId)?.firearm
-    if (own || faceId === undefined || distance === undefined) return own
-    const here = disciplinesOn(faceId, disciplines).filter((d) => sameDistance(d.distance.value / 1000, distance))
-    return onlyOf(here.flatMap((d) => d.firearm ?? []))
-  }
-
-/** As {@link byTarget}, and where that does not tell, as the other groups of `items` with its weapon do. */
+/** What a group was shot with: as its discipline says, or those of the other groups of `items` with its weapon. Only without a discipline as its face says, where at its distance all the disciplines on it name the same. */
 function firearms(items: readonly CompareItem[], disciplines: readonly Discipline[]): FirearmOf {
-  const own = byTarget(disciplines)
+  const byId = new Map(disciplines.map((d) => [d.id, d.firearm]))
+  const named = ({ disciplineId }: Group) => (disciplineId === undefined ? undefined : byId.get(disciplineId))
   const byWeapon = Map.groupBy(
     items.flatMap((i) => i.groups),
     (g) => g.weaponId,
   )
-  return (group) =>
-    own(group) ??
-    (group.weaponId === undefined
-      ? undefined
-      : onlyOf((byWeapon.get(group.weaponId) ?? []).flatMap((g) => own(g) ?? [])))
+  return (group) => {
+    const { weaponId, disciplineId, faceId, distance } = group
+    const ofWeapon = weaponId === undefined ? [] : (byWeapon.get(weaponId) ?? [])
+    const known = named(group) ?? onlyOf(ofWeapon.flatMap((g) => named(g) ?? []))
+    if (known || disciplineId !== undefined || faceId === undefined || distance === undefined) return known
+    const here = disciplinesOn(faceId, disciplines).filter((d) => sameDistance(d.distance.value / 1000, distance))
+    return onlyOf(here.map((d) => d.firearm))
+  }
 }
 
 /** The setup of `item`, when it has a size to compare: two shots, a distance, and one setup in all its groups. */
