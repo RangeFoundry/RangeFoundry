@@ -67,7 +67,8 @@ describe('RecordList', () => {
     expect(screen.getByText('1 to 50 of 60')).toBeTruthy()
     expect(within(panel).getByLabelText('blue (60)')).toBeTruthy()
     await userEvent.click(within(panel).getByText('Clear filters'))
-    expect(screen.getByRole('heading', { name: 'All 120' })).toBeTruthy()
+    // the button is gone, and the focus with it if nothing took it
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'All 120' }))
   })
 
   it('searches as it is typed, best match first, and says when nothing is left', async () => {
