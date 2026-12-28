@@ -39,7 +39,7 @@ import {
   worstOf,
 } from './AddShots.tsx'
 import { openFaces, useAsked } from './Asked.tsx'
-import { CheckPanel, type Editing, placeAt, useAnswer, useMarkEditing, useMarkLabel } from './CheckPanel.tsx'
+import { CheckPanel, type Editing, newHole, placeAt, useAnswer, useMarkEditing, useMarkLabel } from './CheckPanel.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
 import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder, useTwoFaces } from './Faces.tsx'
@@ -174,6 +174,8 @@ function MarkedPhoto(props: {
       marks={marks}
       selected={selected}
       tapMoves={tap === 'move'}
+      hole={newHole(p, photo)}
+      places={isAim ? 'aim' : undefined}
       onSelect={setSelected}
       onPlace={(at) => {
         if (isAim) {

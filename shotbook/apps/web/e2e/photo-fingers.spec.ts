@@ -5,8 +5,10 @@ import { type At, clicksOf, fingersOf, middleOf } from './fingers.ts'
 import { marks, onScreen, openPhoto, photo, pick, screen, searched } from './photo-screen.ts'
 import { drawnHoles, facePhoto, onPhoto } from './photos.ts'
 
-const loupe = (page: Page) => photo(page).locator('[data-loupe]')
-const cross = (page: Page) => loupe(page).locator('g[transform]').first().getAttribute('transform')
+const loupe = (page: Page) => page.locator('[data-loupe]')
+const cross = (page: Page) => loupe(page).getAttribute('viewBox')
+/** So far a finger goes before the mark under it follows, px. */
+const slip = 13
 /** Free of marks, mm on the target. */
 const free = (page: Page) => onScreen(page, onPhoto({ x: 40, y: 5 }))
 /** So far, px, from the middle of `mark` a finger is beside it, and near enough for a tap to take it. */
@@ -74,7 +76,8 @@ test('a mark dragged by a finger is seen in the loupe where it lands', async ({ 
   await page.screenshot({ path: info.outputPath('drag.png') })
   await touch('touchEnd', [])
   await expect(loupe(page)).toHaveCount(0)
-  expect(distance(await middleOf(mark), { x: from.x - 30, y: from.y + 30 })).toBeLessThan(1)
+  const by = 30 - slip * Math.SQRT1_2
+  expect(distance(await middleOf(mark), { x: from.x - by, y: from.y + by })).toBeLessThan(1)
 })
 
 test('a drag that starts at once moves the enlarged photo, with no loupe and no mark', async ({ page }) => {
@@ -215,7 +218,7 @@ test('a tap near a mark selects it, and one more sets a mark where the finger wa
   for (const by of [4, 9, 16]) await touch('touchMove', [{ x: from.x - by, y: from.y }])
   await touch('touchEnd', [])
   await expect(marks(page)).toHaveCount(drawnHoles.length + 1)
-  expect(distance(await middleOf(marks(page).first()), { x: mark.x - 16, y: mark.y })).toBeLessThan(1)
+  expect(distance(await middleOf(marks(page).first()), { x: mark.x - 16 + slip, y: mark.y })).toBeLessThan(1)
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await tap(await free(page))
   await expect(marks(page)).toHaveCount(drawnHoles.length + 2)

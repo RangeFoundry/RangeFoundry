@@ -6,7 +6,7 @@ import { type At, fingersOf } from './fingers.ts'
 const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/ })
 const target = (page: Page) => page.getByRole('group', { name: /^Target: / })
 const shots = (page: Page) => target(page).getByRole('button', { name: /^Shot \d/ })
-const loupe = (page: Page) => target(page).locator('[data-loupe]')
+const loupe = (page: Page) => page.locator('[data-loupe]')
 const viewBox = (page: Page) => target(page).getAttribute('viewBox')
 async function openTarget(page: Page): Promise<void> {
   await start(page)

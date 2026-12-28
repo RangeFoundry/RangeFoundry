@@ -18,7 +18,11 @@ const spies = {
   onMove: vi.fn<(id: string, p: { x: number; y: number }) => void>(),
   onDelete: vi.fn<(ids: readonly string[]) => void>(),
 }
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  // the screen that the loupe measures
+  vi.spyOn(HTMLDivElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 844))
+})
 
 /** The view with its selection held, as a screen does. */
 function Held(props: Pick<PhotoViewProps, 'tapMoves'> & { start?: string; of?: readonly PhotoMark[] }): ReactElement {
@@ -32,6 +36,7 @@ function Held(props: Pick<PhotoViewProps, 'tapMoves'> & { start?: string; of?: r
       marks={of}
       tapMoves={tapMoves}
       placeLabel="Add mark"
+      hole={10}
       regions={[
         {
           outline: [
@@ -212,7 +217,7 @@ const shownWidth = () => Number(photo().getAttribute('viewBox')?.split(' ')[2])
 
 const View = ({ found }: { found: boolean }) => (
   <PhotoView
-    {...{ label: 'Photo', src: 'photo.jpg', size, marks, placeLabel: 'Place', ...spies }}
+    {...{ label: 'Photo', src: 'photo.jpg', size, marks, placeLabel: 'Place', hole: 10, ...spies }}
     fitTo={found ? square(160) : undefined}
     whole={found ? { points: square(80), label: 'Whole target' } : undefined}
   />
@@ -308,8 +313,8 @@ const rest = () => {
 }
 /** The point in the middle of the loupe. */
 const crossed = () => {
-  const [, x = '', y = ''] = /scale\(4\) translate\((\S+) (\S+)\)/.exec(loupe()?.innerHTML ?? '') ?? []
-  return { x: -Number(x), y: -Number(y) }
+  const [x = 0, y = 0, w = 0, h = 0] = loupe()?.getAttribute('viewBox')?.split(' ').map(Number) ?? []
+  return { x: Math.round(x + w / 2), y: Math.round(y + h / 2) }
 }
 const tap = (x: number, y: number) => {
   finger('pointerDown', x, y)
@@ -335,6 +340,8 @@ describe('a finger on the PhotoView', () => {
     expect(loupe()).toBeNull()
     rest()
     expect(crossed()).toEqual({ x: 200, y: 50 })
+    // so much of the photo that a hole of 10 px takes 22 % of it, whatever the photo shows
+    expect(Number(loupe()?.getAttribute('viewBox')?.split(' ')[2])).toBeCloseTo(10 / 0.22)
     finger('pointerMove', 203, 52)
     expect(crossed()).toEqual({ x: 203, y: 52 })
     // the lift itself may be a little beside
@@ -404,9 +411,12 @@ describe('a finger on the selected mark of the PhotoView', () => {
     // the finger is 6 px beside the mark
     finger('pointerDown', 106, 100)
     expect(crossed()).toEqual({ x: 100, y: 100 })
-    finger('pointerMove', 136, 110)
+    // the 13 px that it may slip as it taps are none of the way: the mark does not jump
+    finger('pointerMove', 120, 100)
+    expect(crossed()).toEqual({ x: 101, y: 100 })
+    finger('pointerMove', 149, 110)
     expect(crossed()).toEqual({ x: 130, y: 110 })
-    finger('pointerUp', 136, 110)
+    finger('pointerUp', 149, 110)
     expect(spies.onMove.mock.calls).toEqual([['a', { x: 130, y: 110 }]])
     fireEvent.pointerDown(photo(), at(106, 100))
     fireEvent.pointerMove(photo(), at(136, 110))
@@ -428,7 +438,7 @@ describe('a finger on the selected mark of the PhotoView', () => {
     expect(spies.onPlace).not.toHaveBeenCalled()
   })
 
-  it('that went out and came back moves it by the little that is left', () => {
+  it('that went out and came back takes it along both ways', () => {
     render(<Held start="a" />)
     finger('pointerDown', 100, 100)
     finger('pointerMove', 108, 100)
@@ -436,7 +446,7 @@ describe('a finger on the selected mark of the PhotoView', () => {
     finger('pointerMove', 120, 100)
     finger('pointerMove', 103, 100)
     finger('pointerUp', 103, 100)
-    expect(spies.onMove.mock.calls).toEqual([['a', { x: 103, y: 100 }]])
+    expect(spies.onMove.mock.calls).toEqual([['a', { x: 90, y: 100 }]])
   })
 
   // while a tap moves the selected mark it goes through the others
@@ -537,7 +547,7 @@ describe('a finger beside the selected mark of the PhotoView', () => {
       finger('pointerMove', x + 20, y)
       finger('pointerUp', x + 20, y)
     }
-    expect(spies.onMove.mock.calls).toEqual(Array.from({ length: 5 }, () => ['a', { x: 120, y: 100 }]))
+    expect(spies.onMove.mock.calls).toEqual(Array.from({ length: 5 }, () => ['a', { x: 107, y: 100 }]))
     // resting there lets go of it, and sets nothing
     finger('pointerDown', 112, 100)
     rest()
@@ -609,19 +619,6 @@ describe('a finger held on the PhotoView', () => {
     finger('pointerUp', 200, 50)
     expect(clickless()).toBe(true)
   })
-
-  it('has the loupe in the part of the photo that no bar covers', () => {
-    render(<Held />)
-    const svg = photo()
-    vi.spyOn(document, 'elementFromPoint').mockImplementation((_, y) => (y > 60 && y < 160 ? svg : document.body))
-    finger('pointerDown', 200, 70)
-    rest()
-    const glass = loupe()?.querySelector('circle')
-    const [cy = 0, r = 0] = ['cy', 'r'].map((name) => Number(glass?.getAttribute(name)))
-    expect(r).toBeGreaterThan(25)
-    expect(cy - r).toBeGreaterThanOrEqual(60)
-    expect(cy + r).toBeLessThanOrEqual(160)
-  })
 })
 
 describe('the button that places a mark', () => {
@@ -661,7 +658,7 @@ describe('the button that places a mark', () => {
     const user = userEvent.setup()
     function Placing(): ReactElement {
       const [now, setNow] = useState(shown)
-      const view = { label: 'Photo', src: 'photo.jpg', size, marks: now, placeLabel: 'Place point' }
+      const view = { label: 'Photo', src: 'photo.jpg', size, marks: now, placeLabel: 'Place point', hole: 10 }
       return <PhotoView {...view} {...spies} onPlace={() => setNow(next)} />
     }
     render(<Placing />)

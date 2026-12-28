@@ -1,15 +1,5 @@
-import { type PointerEvent, type RefObject, useEffect } from 'react'
+import { type RefObject, useEffect } from 'react'
 
-/** A finger as it came down. */
-export interface Finger {
-  /** Units of the drawing per screen px. */
-  k: number
-  /** How far the drawing can be seen above and below it, screen px: a bar of the page may cover the rest. */
-  above: number
-  below: number
-}
-
-type Press = PointerEvent<SVGSVGElement>
 /** The drawing that the pointer is on. */
 type Drawing = RefObject<SVGSVGElement | null>
 
@@ -17,31 +7,18 @@ type Drawing = RefObject<SVGSVGElement | null>
 export interface Held {
   /** A finger rested, and the loupe is there. */
   held: boolean
-  finger: Finger | undefined
+  /** It is a finger, and not a mouse. */
+  isFinger: boolean
 }
 
 /** How long a finger rests before the loupe comes, ms: longer than a tap. */
 export const holdTime = 300
 
-/** How far `svg` is on top from the point `x`, `y` in the direction `way`, screen px. */
-function seenFrom(svg: SVGSVGElement, x: number, y: number, way: 1 | -1): number {
-  const step = 4
-  let far = 0
-  while (svg.contains(svg.ownerDocument.elementFromPoint(x, y + way * (far + step)))) far += step
-  return far
-}
-
-export const fingerAt = ({ currentTarget: svg, clientX: x, clientY: y }: Press, k: number): Finger => ({
-  k,
-  above: seenFrom(svg, x, y, -1),
-  below: seenFrom(svg, x, y, 1),
-})
-
 /** Once the loupe is there, the finger moves it and not the page; nor does a finger that rests open the browser's menu, which would end the drag. */
 export function useHeldPage(svg: Drawing, start: RefObject<Held | undefined>): void {
   useEffect(() => {
     const keep = (e: TouchEvent) => start.current?.held && e.cancelable && e.preventDefault()
-    const noMenu = (e: Event) => start.current?.finger !== undefined && e.preventDefault()
+    const noMenu = (e: Event) => start.current?.isFinger && e.preventDefault()
     const events = new AbortController()
     svg.current?.addEventListener('touchmove', keep, { passive: false, signal: events.signal })
     svg.current?.addEventListener('contextmenu', noMenu, { signal: events.signal })
