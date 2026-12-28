@@ -799,7 +799,7 @@ export const sv: Texts = {
   'list.choose': 'Välj ur listan',
   'list.failed': 'Listan kunde inte laddas. Du kan skriva in allt själv.',
   'list.clash.title': 'Ersätta det du har skrivit?',
-  'list.clash': 'Listan säger något annat än du. ”{keep}” fyller bara i det som är tomt.',
+  'list.clash': 'Listan säger något annat än du. ”{keep}” låter det du har angett stå kvar och tar resten från listan.',
   'sight.move': 'Flytta träffarna: {way}',
   'sight.upright': '{move} (om fotot är rättvänt)',
   'sight.chance': 'Kan fortfarande vara slump.',

@@ -822,7 +822,8 @@ export const de: Texts = {
   'list.choose': 'Aus der Liste wählen',
   'list.failed': 'Die Liste konnte nicht geladen werden. Du kannst alles selbst eintragen.',
   'list.clash.title': 'Deine Angaben ersetzen?',
-  'list.clash': 'In der Liste steht etwas anderes als bei dir. „{keep}“ füllt nur aus, was leer ist.',
+  'list.clash':
+    'In der Liste steht etwas anderes als bei dir. „{keep}“ lässt deine Angaben stehen und übernimmt den Rest aus der Liste.',
   'sight.move': 'Treffer verschieben: {way}',
   'sight.upright': '{move} (wenn das Foto aufrecht ist)',
   'sight.chance': 'Kann noch Zufall sein.',

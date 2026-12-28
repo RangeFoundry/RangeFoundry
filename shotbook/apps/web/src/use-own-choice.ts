@@ -8,9 +8,11 @@ import {
   type OwnWeapon,
   recent,
   type Session,
+  type Setup,
   sharedOf,
   weaponOf,
   withAsked,
+  withSetup,
   withSetupAt,
   withShared,
 } from '@rangefoundry/session-model'
@@ -26,6 +28,14 @@ export type OwnPickerProps = Pick<ValueButtonProps, 'mark' | 'id'> & {
   suggestion: string | undefined
   change: Change<Session>
 }
+
+/** The cartridge, the weapon and the ammunition of `session`, by the groups that went with it when it was `opened`. */
+export const sharedIn = (session: Session, opened = session): Setup =>
+  withSetup(session, {
+    cartridgeId: sharedOf(followingIn(session, opened, 'cartridgeId'), 'cartridgeId'),
+    weaponId: sharedOf(followingIn(session, opened, 'weaponId'), 'weaponId'),
+    ammunitionId: sharedOf(followingIn(session, opened, 'ammunitionId'), 'ammunitionId'),
+  })
 
 /** What is chosen for a group, or for all groups of a session; the ids used last; and what sets another one, `made` just now. */
 export function useOwnChoice(

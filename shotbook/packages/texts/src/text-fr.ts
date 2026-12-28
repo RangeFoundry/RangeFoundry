@@ -820,7 +820,8 @@ export const fr: Texts = {
   'list.choose': 'Choisir dans la liste',
   'list.failed': 'La liste n’a pas pu être chargée. Vous pouvez tout saisir vous-même.',
   'list.clash.title': 'Remplacer votre saisie ?',
-  'list.clash': 'La liste indique autre chose que vous. « {keep} » ne remplit que ce qui est vide.',
+  'list.clash':
+    'La liste indique autre chose que vous. « {keep} » conserve ce que vous avez saisi et prend le reste dans la liste.',
   'sight.move': 'Déplacer les impacts : {way}',
   'sight.upright': '{move} (si la photo est à l’endroit)',
   'sight.chance': 'Peut encore être dû au hasard.',

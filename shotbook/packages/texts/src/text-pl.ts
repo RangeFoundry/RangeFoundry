@@ -869,7 +869,7 @@ export const pl: Texts = {
   'list.choose': 'Wybierz z listy',
   'list.failed': 'Nie udało się wczytać listy. Wszystko możesz wpisać samodzielnie.',
   'list.clash.title': 'Zastąpić to, co wpisano?',
-  'list.clash': 'Na liście jest coś innego niż u ciebie. „{keep}” uzupełni tylko to, co puste.',
+  'list.clash': 'Na liście jest coś innego niż u ciebie. „{keep}” zostawi to, co wpisano, a resztę weźmie z listy.',
   'sight.move': 'Przesuń trafienia: {way}',
   'sight.upright': '{move} (jeśli zdjęcie nie jest obrócone)',
   'sight.chance': 'To może być jeszcze przypadek.',

@@ -811,7 +811,8 @@ export const it: Texts = {
   'list.choose': 'Scegli dall’elenco',
   'list.failed': 'Impossibile caricare l’elenco. Puoi inserire tutto da te.',
   'list.clash.title': 'Sostituire ciò che hai inserito?',
-  'list.clash': 'L’elenco indica altro rispetto a te. «{keep}» completa solo ciò che è vuoto.',
+  'list.clash':
+    'L’elenco indica altro rispetto a te. «{keep}» lascia ciò che hai inserito e prende il resto dall’elenco.',
   'sight.move': 'Sposta i colpi: {way}',
   'sight.upright': '{move} (se la foto è dritta)',
   'sight.chance': 'Può ancora essere un caso.',

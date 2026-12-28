@@ -53,10 +53,13 @@ const withoutE = (word: string) => word.replaceAll(/([aou])e/gu, '$1')
 /** What the catalogue calls a word that shooters type, joined as `holds` reads it: "3 Positions" holds 3posi. */
 const otherWords: Record<string, readonly string[]> = {
   br50: ['benchrestrimfire'],
+  bthp: ['hpbt'],
   bullseye: ['precisionpistol', 'coursepistol', 'aggregatepistol', 'pistolnationalmatch'],
   creedmore: ['creedmoor'],
   dreistellung: ['3stellung', '3posi', 'threeposition'],
+  fmj: ['vollmantel'],
   gebrauchspistole: ['dienstpistole', 'dienstsportpistole'],
+  hpbt: ['bthp'],
   kk: ['kleinkaliber', 'smallbore', '50mrifle', '50mgewehr', 'gewehr50m'],
   liegend: ['prone'],
   loader: ['vorderlader', 'mlaic'],
@@ -66,6 +69,7 @@ const otherWords: Record<string, readonly string[]> = {
   swiss: ['schweizer', 'ssv'],
   vollmantel: ['fmj'],
   wadcutter: ['wc'],
+  wc: ['wadcutter'],
 }
 
 /** Whether `part` starts with `word`, but for one slip in it at most: a wrong letter, one too many, one left out or two swapped. */
@@ -161,7 +165,7 @@ interface Query extends Reading {
 }
 
 function queryOf(typed: string, slip: boolean): Query {
-  const words = wordsOf(typed)
+  const words = wordsOf(typed.replaceAll(/\bwad[\s-]+(?=cut)/giu, 'wad'))
   return {
     words: words.map((w) => [w, withoutE(w), ...otherWordsFor(w, slip)]),
     texts: [words, words.map(withoutE)].map((s) => partsOf(s).join(' ')),

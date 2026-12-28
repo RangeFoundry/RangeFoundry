@@ -30,7 +30,6 @@ import {
   type SetupChange,
   type SetupKey,
   type Group as ShotGroup,
-  sharedOf,
   withAsked,
   withDiscipline,
   withDistance,
@@ -68,6 +67,7 @@ import { useDistanceText, useNoSingleText, useSessionDistance, useStages } from 
 import type { Suggested } from './suggestions.ts'
 import { wrapping } from './ui.tsx'
 import type { Change } from './undo.tsx'
+import { sharedIn } from './use-own-choice.ts'
 import { WeaponPicker } from './WeaponPicker.tsx'
 
 export function FacePicker({
@@ -644,14 +644,6 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'asksFace' | 'cartr
     </>
   )
 }
-
-/** The cartridge, the weapon and the ammunition of `session`, by the groups that went with it when it was `opened`. */
-export const sharedIn = (session: Session, opened = session): Setup =>
-  withSetup(session, {
-    cartridgeId: sharedOf(followingIn(session, opened, 'cartridgeId'), 'cartridgeId'),
-    weaponId: sharedOf(followingIn(session, opened, 'weaponId'), 'weaponId'),
-    ammunitionId: sharedOf(followingIn(session, opened, 'ammunitionId'), 'ammunitionId'),
-  })
 
 /** The weapon and the ammunition, and what the group changed of its load. */
 function OwnPickers(
