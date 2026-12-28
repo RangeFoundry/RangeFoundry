@@ -18,9 +18,13 @@ export const enProgress = {
     'Even without a real change, about 1 in 10 shooters see this within 30 sessions, and more of them later.',
   'results.chance': 'Chance alone can make a difference like this. A real change may still be too small to show.',
   'results.mean': 'Average, {n} sessions',
+  'results.meanWhole': 'Average, {n} complete sessions',
   'results.meanLast': 'Average, last {n} sessions',
+  'results.meanLastWhole': 'Average, last {n} complete sessions',
   'results.perShot': '{mean} per shot',
+  'results.onlyComplete': 'Only complete sessions count for the chart and the average.',
   'results.tooFew': 'Whether you are getting better shows from {n} sessions on. So far {counted}.',
+  'results.tooFewWhole': 'Whether you are getting better shows from {n} complete sessions on. So far {counted}.',
   'results.chartFrom': 'The chart starts with {n} sessions that have enough shots.',
   'results.leftOut': {
     one: '{n} session is in the list but not in the chart: too few shots, or its stages cannot be told apart.',

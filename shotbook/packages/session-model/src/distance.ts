@@ -14,9 +14,14 @@ function mostUsed<K extends keyof Setup>(groups: readonly Group[], key: K): NonN
 /** How far away `session` is shot, m: what it says, else what most of its groups have. */
 export const distanceOf = ({ distance, groups }: Session): Setup['distance'] => distance ?? mostUsed(groups, 'distance')
 
-/** The cartridge or the weapon of `session`: what most of its groups have, else what it offers the first one. What it says itself is that of the last group. */
-export const sharedOf = (session: Session, key: 'cartridgeId' | 'weaponId'): string | undefined =>
-  mostUsed(session.groups, key) ?? session[key]
+/** The cartridge or the weapon of `session`: what most of its groups have, none where more of them have none; without a group what it offers the first one. What it says itself is that of the last group. */
+export function sharedOf(session: Session, key: 'cartridgeId' | 'weaponId'): string | undefined {
+  const { groups } = session
+  if (groups.length === 0) return session[key]
+  const most = mostUsed(groups, key)
+  const countOf = (value: string | undefined) => groups.filter((g) => g[key] === value).length
+  return countOf(undefined) > countOf(most) ? undefined : most
+}
 
 /** `session` with this cartridge or weapon, and all its groups but those that have one of their own. */
 export function withShared(session: Session, key: 'cartridgeId' | 'weaponId', value: string | undefined): Session {

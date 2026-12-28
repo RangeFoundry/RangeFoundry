@@ -207,9 +207,13 @@ export const it: Texts = {
   'results.chance':
     'Il caso da solo può fare una differenza così. Un cambiamento vero può essere ancora troppo piccolo per vedersi.',
   'results.mean': 'Media, {n} sessioni',
+  'results.meanWhole': 'Media, {n} sessioni complete',
   'results.meanLast': 'Media, ultime {n} sessioni',
+  'results.meanLastWhole': 'Media, ultime {n} sessioni complete',
   'results.perShot': '{mean} per colpo',
+  'results.onlyComplete': 'Per il grafico e la media contano solo le sessioni complete.',
   'results.tooFew': 'Se stai migliorando si può dire da {n} sessioni in poi. Finora {counted}.',
+  'results.tooFewWhole': 'Se stai migliorando si può dire da {n} sessioni complete in poi. Finora {counted}.',
   'results.chartFrom': 'Il grafico comincia da {n} sessioni con abbastanza colpi.',
   'results.leftOut': {
     one: '{n} sessione è nell’elenco ma non nel grafico: troppo pochi colpi, o le sue parti non si distinguono.',
@@ -1463,6 +1467,7 @@ export const it: Texts = {
   'session.shared': 'Per tutte le rosate',
   'session.sharedOwn': 'Le rosate con un valore proprio lo mantengono.',
   'session.sharedChanged': 'Cambiato per tutte le rosate senza un valore proprio.',
+  'session.rescored': 'Punti ricalcolati: {from} → {to}.',
   'session.distanceChanged': 'Distanza cambiata. I bersagli con una propria la mantengono.',
   'undo.distance': 'Annulla distanza',
   'stat.noSingle': 'Nessun angolo: questo bersaglio non ha una distanza unica.',

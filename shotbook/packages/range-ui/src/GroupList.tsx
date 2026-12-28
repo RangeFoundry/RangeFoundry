@@ -232,7 +232,7 @@ function StringRow(
             face={g.faceId === undefined || !faces ? undefined : findById(faces, g.faceId)}
             shots={g.shots.filter((s) => !s.excluded)}
           />
-          <Anchor href={href(g.id)} style={{ overflowWrap: 'anywhere' }}>
+          <Anchor href={href(g.id)} style={{ overflowWrap: 'anywhere', hyphens: 'auto', minWidth: '7rem' }}>
             {g.name || t('group.unnamed')}
           </Anchor>
         </Row>
@@ -262,6 +262,8 @@ function Strings(props: GroupListProps): ReactElement {
   const headOf = useHeadOf(props)
   const hasScore = session.groups.some((g) => score(g) !== undefined || waits(g))
   const columns = columnsOf(props, t)
+  // beside the rail of a tablet the velocities take the room of "of 200"; Mantine's `md`
+  const hasRoom = useMediaQuery('(min-width: 62em)', false, { getInitialValueInEffect: false }) || columns.length < 3
   return (
     <Table.ScrollContainer
       pos="relative"
@@ -293,13 +295,16 @@ function Strings(props: GroupListProps): ReactElement {
             <Table.Tbody key={groups[0]?.id}>
               {head && (
                 <Table.Tr className="group-section">
-                  <Table.Th scope="rowgroup" style={{ position: 'sticky', left: 0 }}>
+                  <Table.Th
+                    scope="rowgroup"
+                    style={{ position: 'sticky', left: 0, overflowWrap: 'anywhere', hyphens: 'auto' }}
+                  >
                     <HeadText {...head} />
                   </Table.Th>
                   <Table.Td fw={700}>{stage?.shots}</Table.Td>
                   {hasScore && (
                     <Table.Td fw={700} style={whole}>
-                      {stage && outOf(stage, d, t)}
+                      {stage && outOf(hasRoom ? stage : { ...stage, max: undefined }, d, t)}
                     </Table.Td>
                   )}
                   {columns.length > 0 && <Table.Td colSpan={columns.length} />}

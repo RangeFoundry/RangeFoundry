@@ -9,6 +9,7 @@ export const enDistance = {
   'session.shared': 'For all groups',
   'session.sharedOwn': 'Groups with a value of their own keep it.',
   'session.sharedChanged': 'Changed for all groups without a value of their own.',
+  'session.rescored': 'Score counted again: {from} → {to}.',
   'session.distanceChanged': 'Distance changed. Targets with their own keep it.',
   'undo.distance': 'Undo distance',
   'stat.noSingle': 'No angles: this target has no single distance.',

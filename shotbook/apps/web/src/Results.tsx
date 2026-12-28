@@ -22,6 +22,7 @@ import { type Session, shotsFired, shownName, today, weaponOf } from '@rangefoun
 import {
   type CartridgeSize,
   changeFrom,
+  chartFrom,
   type PastResult,
   type Progress,
   progressOf,
@@ -44,8 +45,6 @@ addEnglish(enWeapon)
 
 /** So many results the chart and the list start with. */
 const firstShown = 40
-/** So many points a chart takes: two are read as a line. */
-const chartFrom = 3
 
 const numbers = { ta: 'right', style: { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } } as const
 
@@ -266,12 +265,12 @@ export function ResultsPage(): ReactElement {
 /** What the sessions say together: whether the last ones differ from those before, or quietly from how many on that shows. */
 function Statement({ progress, display }: { progress: Progress; display: Display }): ReactElement {
   const t = useText()
-  const { compared, counted } = progress
-  const text = (x: number) => formatNumber(x, 2, display.language)
+  const { compared, counted, whole } = progress
+  const text = (x: number, isAbout = false) => aboutText(formatNumber(x, 2, display.language), isAbout)
   if (!compared)
     return (
       <Text size="sm" c="dimmed">
-        {t('results.tooFew', { n: changeFrom, counted })}
+        {t(whole ? 'results.tooFewWhole' : 'results.tooFew', { n: changeFrom, counted })}
       </Text>
     )
   const { n, last, before, change } = compared
@@ -280,7 +279,13 @@ function Statement({ progress, display }: { progress: Progress; display: Display
   return (
     <Paper withBorder p="sm">
       <Text fw={700}>{t(change === 'none' ? 'results.same' : `results.${change}`)}</Text>
-      <Text>{t('results.means', { n, last: text(last), before: text(before) })}</Text>
+      <Text>
+        {t('results.means', {
+          n,
+          last: text(last, whole?.estimated.last),
+          before: text(before, whole?.estimated.before),
+        })}
+      </Text>
       {note && (
         <Text size="sm" c="dimmed">
           {note}
@@ -302,7 +307,12 @@ function Tile(props: { label: string; value: string | undefined; large: boolean;
       <Text size="sm" c="dimmed" lh={1.35}>
         {label}
       </Text>
-      <Text {...(large && { size: 'xl', fw: 700 })} lh={1.3} style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <Text
+        {...(large && { size: 'xl', fw: 700 })}
+        className="tile-value"
+        lh={1.3}
+        style={{ fontVariantNumeric: 'tabular-nums' }}
+      >
         {unbroken(value ?? '–')}
       </Text>
       {notes.map((note) => (
@@ -321,11 +331,15 @@ function MeanTile({ progress }: { progress: Progress }): ReactElement | null {
   const { compared, counted, whole, inTenths } = progress
   const mean = compared?.last ?? progress.mean
   if (counted < chartFrom || mean === undefined) return null
-  const perShot = t('results.perShot', { mean: formatNumber(mean, 2, display.language) })
-  const label = compared ? t('results.meanLast', { n: compared.n }) : t('results.mean', { n: counted })
-  if (!whole) return <Tile label={label} value={perShot} large notes={[]} />
+  const perShot = t('results.perShot', {
+    mean: aboutText(formatNumber(mean, 2, display.language), whole?.estimated.last),
+  })
+  const n = compared?.n ?? counted
+  if (!whole)
+    return <Tile label={t(compared ? 'results.meanLast' : 'results.mean', { n })} value={perShot} large notes={[]} />
+  const label = t(compared ? 'results.meanLastWhole' : 'results.meanWhole', { n })
   const max = scoreText(whole.max, display, inTenths)
-  const value = t('score.outOf', { score: chartText(progress, display)(mean), max })
+  const value = t('score.outOf', { score: chartText(progress, display)(mean, whole.estimated.last), max })
   return <Tile label={label} value={value} large notes={[perShot]} />
 }
 
@@ -403,20 +417,18 @@ function InTime(props: { of: readonly PastResult[]; progress: Progress; onPaper?
   const { of, progress, onPaper } = props
   const t = useText()
   const { display } = useSettings()
-  const { counted, perShot } = progress
+  const { counted, perShot, whole } = progress
   const points = of.flatMap((result, i) => {
     const value = perShot[i]
     return value === undefined ? [] : [{ result, perShot: value }]
   })
   const leftOut = perShot.length - counted
+  const whyLeftOut = whole ? t('results.onlyComplete') : t('results.leftOut', { n: leftOut })
   // of the best 10 of 13 there is no fair value with 12 shots or 14
   const ofBest = of.find((r) => r.best !== undefined && r.programme !== undefined)
   const notes = [
     ofBest?.best !== undefined && t('score.best', { n: ofBest.best }),
-    leftOut > 0 &&
-      (ofBest?.programme === undefined
-        ? t('results.leftOut', { n: leftOut })
-        : t('results.onlyFull', { n: ofBest.programme })),
+    leftOut > 0 && (ofBest?.programme === undefined ? whyLeftOut : t('results.onlyFull', { n: ofBest.programme })),
     points.some((p) => p.result.state === 'incomplete' && p.result.stages.length > 1) && t('results.weighted'),
   ].filter((note) => typeof note === 'string')
   return (

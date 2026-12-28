@@ -1,21 +1,27 @@
 /** Date, place, weather and the setup of a session, saved as they are typed: rows that each open a sheet. */
 import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
-import { ConditionField, Sheet, TemperatureField, unbroken, useText, ValueButton } from '@rangefoundry/range-ui'
+import { ConditionField, outOf, Sheet, TemperatureField, unbroken, useText, ValueButton } from '@rangefoundry/range-ui'
+import { sameSession } from '@rangefoundry/session-file'
 import {
   disciplineOf,
+  findSession,
   offered,
   type Session,
   type Setup,
+  type ShotbookFile,
   setupKeys,
   sharedOf,
   withField,
   withSetup,
 } from '@rangefoundry/session-model'
-import { type ReactElement, type ReactNode, useState } from 'react'
+import { sessionResults } from '@rangefoundry/session-stats'
+import { type ReactElement, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
+import { type Done, useBook } from './book.tsx'
 import { DateField } from './DateField.tsx'
 import { type Draft, useDraft } from './draft.tsx'
 import { focusTitle } from './focus-title.ts'
 import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
 import { useSessionDistance } from './stages.ts'
@@ -164,6 +170,37 @@ export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
   )
 }
 
+/** Is there while a sheet is open: once that closes, by whatever way, one Undo takes back all that was changed in it, and says how that changed the score. */
+function UndoVisit({ id }: { id: string }): null {
+  const t = useText()
+  const { file, offerUndo } = useBook()
+  const { display } = useSettings()
+  const { faces, disciplines, cartridges } = useScoring()
+  const [before] = useState(file)
+  /** The scores, those of a stage that counts twice left out; undefined until the catalogue is there. */
+  const scoresIn = (of: ShotbookFile, session: Session): string | undefined => {
+    if (!faces || !disciplines) return undefined
+    const { results } = sessionResults(of, session, { faces, disciplines, cartridges })
+    const scores = results.flatMap((r) =>
+      r.stageOf === undefined ? (outOf({ ...r, max: undefined }, display, t) ?? []) : [],
+    )
+    return scores.join(' · ') || '–'
+  }
+  // what is typed and not set yet is set as the sheet closes, so only the book has the file with it
+  const onClosed = useEffectEvent(() =>
+    offerUndo(before, (now): Done | undefined => {
+      const [was, is] = [findSession(before, id), findSession(now, id)]
+      if (!was || !is || is.groups.length === 0 || sameSession(was, is)) return undefined
+      const [from, to] = [scoresIn(before, was), scoresIn(now, is)]
+      const score = from !== undefined && to !== undefined && from !== to && t('session.rescored', { from, to })
+      const text = [t('session.sharedChanged'), score].filter(Boolean).join(' ')
+      return { text, action: t('undo'), focus: focusTitle }
+    }),
+  )
+  useEffect(() => () => onClosed(), [])
+  return null
+}
+
 /** What holds for all groups of the session, which its user changes here for all that have no value of their own. `leavesOut`: the discipline is said beside it. */
 export function SharedSetup(props: { session: Session; change: Change<Session>; leavesOut: boolean }): ReactElement {
   const { session, leavesOut } = props
@@ -173,13 +210,8 @@ export function SharedSetup(props: { session: Session; change: Change<Session>; 
   const { from, suggested } = useSuggestions()(session)
   const [cartridgeId, weaponId] = [sharedOf(session, 'cartridgeId'), sharedOf(session, 'weaponId')]
   const shared: Setup = withSetup({}, { cartridgeId, weaponId })
-  const change: Change<Session> = (edit, kind) =>
-    props.change(edit, {
-      ...(session.groups.length > 0 && {
-        done: { text: t('session.sharedChanged'), action: t('undo'), focus: focusTitle },
-      }),
-      ...kind,
-    })
+  // the notice would lie behind the sheet: `UndoVisit` offers one for all once it is closed
+  const change: Change<Session> = (edit) => props.change(edit)
   const parts = { session, from, change }
   return (
     <DetailsRow
@@ -191,6 +223,7 @@ export function SharedSetup(props: { session: Session; change: Change<Session>; 
       twoLines
       action={t('edit')}
     >
+      <UndoVisit id={session.id} />
       <SessionDiscipline {...parts} suggested={suggested} />
       {session.groups.length > 1 && <Text size="sm">{t('session.sharedOwn')}</Text>}
       <SessionDistance {...parts} suggested={suggested} />

@@ -203,9 +203,13 @@ export const sv: Texts = {
   'results.chance':
     'Slumpen ensam kan ge en sådan skillnad. En verklig förändring kan ännu vara för liten för att synas.',
   'results.mean': 'Medelvärde, {n} pass',
+  'results.meanWhole': 'Medelvärde, {n} fullständiga pass',
   'results.meanLast': 'Medelvärde, senaste {n} passen',
+  'results.meanLastWhole': 'Medelvärde, senaste {n} fullständiga passen',
   'results.perShot': '{mean} per skott',
+  'results.onlyComplete': 'I diagrammet och medelvärdet räknas bara fullständiga pass.',
   'results.tooFew': 'Om du blir bättre går att säga från {n} pass. Hittills {counted}.',
+  'results.tooFewWhole': 'Om du blir bättre går att säga från {n} fullständiga pass. Hittills {counted}.',
   'results.chartFrom': 'Diagrammet börjar med {n} pass som har tillräckligt många skott.',
   'results.leftOut': {
     one: '{n} pass finns i listan men inte i diagrammet: för få skott, eller så går dess delar inte att skilja åt.',
@@ -1433,6 +1437,7 @@ export const sv: Texts = {
   'session.shared': 'För alla träffbilder',
   'session.sharedOwn': 'Träffbilder med ett eget värde behåller det.',
   'session.sharedChanged': 'Ändrat för alla träffbilder utan eget värde.',
+  'session.rescored': 'Poängen räknad på nytt: {from} → {to}.',
   'session.distanceChanged': 'Avståndet ändrat. Tavlor med ett eget behåller det.',
   'undo.distance': 'Ångra avstånd',
   'stat.noSingle': 'Inga vinklar: den här tavlan har inget enskilt avstånd.',

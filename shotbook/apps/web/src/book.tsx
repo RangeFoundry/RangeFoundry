@@ -112,6 +112,8 @@ export interface Book {
   fileName?: string | undefined
   /** Changes the file; `done` offers to undo that until the next change, for a few seconds. */
   update: (edit: (file: ShotbookFile) => ShotbookFile, done?: Done) => void
+  /** Offers to go back to the file as it was `before` some changes that are made already; `doneOf` gets the file with them, and may offer nothing. */
+  offerUndo: (before: ShotbookFile, doneOf: (now: ShotbookFile) => Done | undefined) => void
   /** Takes back the last change; its notice is there while that can be undone. */
   undo: () => void
   notice: Done | undefined
@@ -187,11 +189,19 @@ function useWorking(held: boolean) {
     (edit, done) => change((w) => ({ file: edit(w.file), last: done && { before: w.file, done } })),
     [change],
   )
+  const offerUndo = useCallback<Book['offerUndo']>(
+    (before, doneOf) =>
+      change((w) => {
+        const done = doneOf(w.file)
+        return done ? { file: w.file, last: { before, done } } : w
+      }),
+    [change],
+  )
   const undo = useCallback(() => {
     last?.done.flip?.()
     change((w) => ({ file: w.last?.before ?? w.file }))
   }, [last, change])
-  return { file, notice: last?.done, setFile, addStored, update, undo, changes: { made, shown } }
+  return { file, notice: last?.done, setFile, addStored, update, offerUndo, undo, changes: { made, shown } }
 }
 
 /** What joins a file that was read with the one here; it is in the part that has read it. */
@@ -468,7 +478,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
   const t = useText()
   const autosave = useMemo(() => store ?? indexedDbAutosave(), [store])
   const [old, setOld] = useState<Book['old']>()
-  const { file, notice, setFile, addStored, update, undo, changes } = useWorking(old !== undefined)
+  const { file, notice, setFile, addStored, update, changes, ...undoing } = useWorking(old !== undefined)
   const [ready, setReady] = useState(false)
   const [loadError, setLoadError] = useState<unknown>()
   const [failure, setFailure] = useState<Failure>()
@@ -544,7 +554,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     write(oneSession(session, file), { name: sessionFileName(session) }, onOther)
 
   const state = { file, list: listNumber, ready, old, dirty, fileName: opened?.name, notice, saving, downloaded }
-  const actions = { update: change, undo, saveSession, startFresh, reload, acceptLosses: () => setOld(undefined) }
+  const actions = { update: change, ...undoing, saveSession, startFresh, reload, acceptLosses: () => setOld(undefined) }
   const book: Book = {
     ...state,
     ...actions,

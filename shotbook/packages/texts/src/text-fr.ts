@@ -211,9 +211,14 @@ export const fr: Texts = {
   'results.chance':
     'Le hasard seul peut faire une telle différence. Un vrai changement peut être encore trop petit pour se voir.',
   'results.mean': 'Moyenne, {n} séances',
+  'results.meanWhole': 'Moyenne, {n} séances complètes',
   'results.meanLast': 'Moyenne, {n} dernières séances',
+  'results.meanLastWhole': 'Moyenne, {n} dernières séances complètes',
   'results.perShot': '{mean} par coup',
+  'results.onlyComplete': 'Seules les séances complètes comptent pour le graphique et la moyenne.',
   'results.tooFew': 'À partir de {n} séances, on peut dire si vous progressez. Pour l’instant : {counted}.',
+  'results.tooFewWhole':
+    'À partir de {n} séances complètes, on peut dire si vous progressez. Pour l’instant : {counted}.',
   'results.chartFrom': 'Le graphique commence à {n} séances avec assez de coups.',
   'results.leftOut': {
     one: '{n} séance est dans la liste mais pas dans le graphique : trop peu de coups, ou ses parties ne se distinguent pas.',
@@ -1475,6 +1480,7 @@ export const fr: Texts = {
   'session.shared': 'Pour tous les groupements',
   'session.sharedOwn': 'Les groupements qui ont leur propre valeur la gardent.',
   'session.sharedChanged': 'Changé pour tous les groupements sans valeur propre.',
+  'session.rescored': 'Score recalculé : {from} → {to}.',
   'session.distanceChanged': 'Distance changée. Les cibles qui ont la leur la gardent.',
   'undo.distance': 'Rétablir la distance',
   'stat.noSingle': 'Pas d’angles : cette cible n’a pas de distance unique.',

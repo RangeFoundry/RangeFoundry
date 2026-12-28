@@ -208,9 +208,13 @@ export const es: Texts = {
   'results.chance':
     'El azar por sí solo puede dar una diferencia así. Un cambio real puede ser aún demasiado pequeño para verse.',
   'results.mean': 'Media, {n} sesiones',
+  'results.meanWhole': 'Media, {n} sesiones completas',
   'results.meanLast': 'Media, últimas {n} sesiones',
+  'results.meanLastWhole': 'Media, últimas {n} sesiones completas',
   'results.perShot': '{mean} por disparo',
+  'results.onlyComplete': 'Para el gráfico y la media solo cuentan las sesiones completas.',
   'results.tooFew': 'A partir de {n} sesiones se puede decir si mejoras. Hasta ahora {counted}.',
+  'results.tooFewWhole': 'A partir de {n} sesiones completas se puede decir si mejoras. Hasta ahora {counted}.',
   'results.chartFrom': 'El gráfico empieza con {n} sesiones que tengan suficientes disparos.',
   'results.leftOut': {
     one: '{n} sesión está en la lista pero no en el gráfico: muy pocos disparos, o sus partes no se distinguen.',
@@ -1464,6 +1468,7 @@ export const es: Texts = {
   'session.shared': 'Para todas las agrupaciones',
   'session.sharedOwn': 'Las agrupaciones con un valor propio lo conservan.',
   'session.sharedChanged': 'Cambiado para todas las agrupaciones sin un valor propio.',
+  'session.rescored': 'Puntos recalculados: {from} → {to}.',
   'session.distanceChanged': 'Distancia cambiada. Los blancos con una propia la conservan.',
   'undo.distance': 'Deshacer distancia',
   'stat.noSingle': 'Sin ángulos: este blanco no tiene una distancia única.',

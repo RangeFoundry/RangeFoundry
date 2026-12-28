@@ -40,13 +40,16 @@ const mostCompared = 10
  */
 const changeLimit = 0.01
 
+/** So many points a chart takes: two are read as a line. */
+export const chartFrom = 3
+
 /** Without a programme, so many shots give a value. */
 const enoughShots = 10
 
 export interface Progress {
   /** Whether the points per shot are in tenths: only where every result counts them. */
   inTenths: boolean
-  /** The points per shot of each result, in their order; undefined for one that does not count (`perShotOf`). */
+  /** The points per shot of each result, in their order; undefined for one that does not count (`perShotOf`), with `whole` also for an incomplete one. */
   perShot: (number | undefined)[]
   /** How many results have points per shot. */
   counted: number
@@ -56,8 +59,8 @@ export interface Progress {
   mean?: number
   /** The highest of the complete results, of equal ones the first shot. */
   best?: PastResult
-  /** The shots of the programme that count and the most they score, where all results with points per shot share both: these are then points of a whole session as well. */
-  whole?: { shots: number; max: number }
+  /** The shots of the programme that count and the most they score, where all results with points per shot share both and `chartFrom` of them are complete: only these count then, with the points of the whole session, and nothing is worked out for the others. `estimated`: whether tenths of an estimated place are in the mean of the last results, and of those before. */
+  whole?: { shots: number; max: number; estimated: { last: boolean; before: boolean } }
   /** The mean points per shot of each stage in the last `n` results that count, or in all while they are too few to compare; none with a single stage. */
   stages: { names: string[]; faceId: string; perShot: number }[]
 }
@@ -104,7 +107,7 @@ function comparedOf(values: readonly number[]): Progress['compared'] {
 }
 
 /** What the results that count have in common of their programme. */
-function wholeOf(counted: readonly PastResult[]): Progress['whole'] {
+function programmeOf(counted: readonly PastResult[]): { shots: number; max: number } | undefined {
   const [programme, ...others] = counted.map(({ best, programme: all, max }) => ({ shots: best ?? all, max }))
   const { shots, max } = programme ?? {}
   if (shots === undefined || max === undefined) return undefined
@@ -127,11 +130,15 @@ function stageMeans(results: readonly PastResult[], inTenths: boolean): Progress
 /** What the `results` of one discipline, newest first, say together. */
 export function progressOf(results: readonly PastResult[]): Progress {
   const inTenths = results.every((r) => r.score?.countsTenths)
-  const perShot = results.map((r) => perShotOf(r, inTenths))
+  const all = results.map((r) => perShotOf(r, inTenths))
+  const programme = programmeOf(results.filter((_, i) => all[i] !== undefined))
+  const isWhole = programme !== undefined && results.filter((r) => r.state === 'complete').length >= chartFrom
+  const perShot = isWhole ? all.map((x, i) => (results[i]?.state === 'complete' ? x : undefined)) : all
   const values = perShot.filter((x) => x !== undefined)
   const compared = comparedOf(values)
   const counted = results.filter((_, i) => perShot[i] !== undefined)
-  const whole = wholeOf(counted)
+  const n = compared?.n ?? counted.length
+  const isAbout = (of: readonly PastResult[]) => inTenths && of.some((r) => r.estimated)
   const best = results
     .filter((r) => r.state === 'complete' && r.max !== undefined)
     .toReversed()
@@ -142,8 +149,13 @@ export function progressOf(results: readonly PastResult[]): Progress {
     counted: values.length,
     ...(compared ? { compared } : values.length > 0 && { mean: mean(values) }),
     ...(best && { best }),
-    ...(whole && { whole }),
-    stages: stageMeans(compared ? counted.slice(0, compared.n) : counted, inTenths),
+    ...(isWhole && {
+      whole: {
+        ...programme,
+        estimated: { last: isAbout(counted.slice(0, n)), before: isAbout(counted.slice(n, 2 * n)) },
+      },
+    }),
+    stages: stageMeans(counted.slice(0, n), inTenths),
   }
 }
 

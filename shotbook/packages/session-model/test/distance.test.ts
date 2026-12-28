@@ -81,4 +81,12 @@ it('another cartridge of the session goes to the groups that have none of their 
   expect(sharedOf(mixed, 'cartridgeId')).toBe('a')
   expect(idsAfter(mixed)).toEqual(['new', 'new', 'new', 'b'])
   expect(idsAfter(loaded('a', undefined))).toEqual(['new'])
+  // one of two is enough, but one of many speaks for itself alone, also once the others are cleared
+  expect(idsAfter(loaded('a', 'a', undefined))).toEqual(['new', 'new'])
+  const alone = loaded('b', undefined, undefined, 'b')
+  expect(sharedOf(alone, 'cartridgeId')).toBeUndefined()
+  expect(idsAfter(alone)).toEqual(['new', 'new', 'b'])
+  const cleared = withShared(loaded('a', 'a', 'a', 'a', 'b', undefined), 'cartridgeId', undefined)
+  expect(sharedOf(cleared, 'cartridgeId')).toBeUndefined()
+  expect(idsAfter(cleared)).toEqual(['new', 'new', 'new', 'b', 'new'])
 })

@@ -206,9 +206,13 @@ export const cs: Texts = {
   'results.chance':
     'Takový rozdíl může udělat i samotná náhoda. Skutečná změna může být zatím příliš malá, aby se ukázala.',
   'results.mean': 'Průměr, počet střeleb {n}',
+  'results.meanWhole': 'Průměr, počet úplných střeleb {n}',
   'results.meanLast': 'Průměr, posledních {n} střeleb',
+  'results.meanLastWhole': 'Průměr, posledních {n} úplných střeleb',
   'results.perShot': '{mean} na ránu',
+  'results.onlyComplete': 'Do grafu a průměru se počítají jen úplné střelby.',
   'results.tooFew': 'Jestli se zlepšujete, se dá říct od tohoto počtu střeleb: {n}. Zatím {counted}.',
+  'results.tooFewWhole': 'Jestli se zlepšujete, se dá říct od tohoto počtu úplných střeleb: {n}. Zatím {counted}.',
   'results.chartFrom': 'Graf se ukáže, až bude mít dost ran tento počet střeleb: {n}.',
   'results.leftOut': {
     one: '{n} střelba je v seznamu, ale ne v grafu: málo ran, nebo nelze rozlišit její části.',
@@ -1587,6 +1591,7 @@ export const cs: Texts = {
   'session.shared': 'Pro všechny skupiny',
   'session.sharedOwn': 'Skupiny s vlastní hodnotou si ji ponechají.',
   'session.sharedChanged': 'Změněno u všech skupin bez vlastní hodnoty.',
+  'session.rescored': 'Body přepočítány: {from} → {to}.',
   'session.distanceChanged': 'Vzdálenost se změnila. Terče s vlastní vzdáleností si ji ponechají.',
   'undo.distance': 'Vrátit vzdálenost',
   'stat.noSingle': 'Bez úhlů: tento terč nemá jednotnou vzdálenost.',

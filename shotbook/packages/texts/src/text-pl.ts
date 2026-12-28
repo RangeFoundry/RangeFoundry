@@ -214,9 +214,13 @@ export const pl: Texts = {
   'results.chance':
     'Taką różnicę może dać sam przypadek. Prawdziwa zmiana może być jeszcze za mała, żeby było ją widać.',
   'results.mean': 'Średnia, treningi: {n}',
+  'results.meanWhole': 'Średnia, pełne treningi: {n}',
   'results.meanLast': 'Średnia, ostatnie treningi: {n}',
+  'results.meanLastWhole': 'Średnia, ostatnie pełne treningi: {n}',
   'results.perShot': '{mean} na strzał',
+  'results.onlyComplete': 'Do wykresu i średniej liczą się tylko pełne treningi.',
   'results.tooFew': 'Czy robisz postępy, można powiedzieć od tylu treningów: {n}. Dotąd {counted}.',
+  'results.tooFewWhole': 'Czy robisz postępy, można powiedzieć od tylu pełnych treningów: {n}. Dotąd {counted}.',
   'results.chartFrom': 'Wykres pojawi się, gdy tyle treningów będzie miało dość strzałów: {n}.',
   'results.leftOut': {
     one: '{n} trening jest na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić jego części.',
@@ -1615,6 +1619,7 @@ export const pl: Texts = {
   'session.shared': 'Dla wszystkich grup',
   'session.sharedOwn': 'Grupy z własną wartością ją zachowują.',
   'session.sharedChanged': 'Zmieniono dla wszystkich grup bez własnej wartości.',
+  'session.rescored': 'Punkty przeliczone: {from} → {to}.',
   'session.distanceChanged': 'Zmieniono odległość. Tarcze z własną ją zachowują.',
   'undo.distance': 'Przywróć odległość',
   'stat.noSingle': 'Brak kątów: ta tarcza nie ma jednej odległości.',

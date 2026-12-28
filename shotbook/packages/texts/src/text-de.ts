@@ -211,9 +211,13 @@ export const de: Texts = {
   'results.chance':
     'So ein Unterschied kann auch Zufall sein. Eine echte Veränderung kann noch zu klein sein, um sich zu zeigen.',
   'results.mean': 'Schnitt, {n} Sitzungen',
+  'results.meanWhole': 'Schnitt, {n} vollständige Sitzungen',
   'results.meanLast': 'Schnitt, letzte {n} Sitzungen',
+  'results.meanLastWhole': 'Schnitt, letzte {n} vollständige Sitzungen',
   'results.perShot': '{mean} je Schuss',
+  'results.onlyComplete': 'Für Diagramm und Schnitt zählen nur vollständige Sitzungen.',
   'results.tooFew': 'Ob du besser wirst, lässt sich ab {n} Sitzungen sagen. Bisher {counted}.',
+  'results.tooFewWhole': 'Ob du besser wirst, lässt sich ab {n} vollständigen Sitzungen sagen. Bisher {counted}.',
   'results.chartFrom': 'Das Diagramm beginnt mit {n} Sitzungen, die genug Schüsse haben.',
   'results.leftOut': {
     one: '{n} Sitzung steht in der Liste, aber nicht im Diagramm: zu wenige Schüsse, oder die Teile lassen sich nicht trennen.',
@@ -1488,6 +1492,7 @@ export const de: Texts = {
   'session.shared': 'Für alle Gruppen',
   'session.sharedOwn': 'Gruppen mit eigenem Wert behalten ihn.',
   'session.sharedChanged': 'Geändert für alle Gruppen ohne eigenen Wert.',
+  'session.rescored': 'Ringe neu gewertet: {from} → {to}.',
   'session.distanceChanged': 'Entfernung geändert. Scheiben mit eigener behalten sie.',
   'undo.distance': 'Entfernung zurücknehmen',
   'stat.noSingle': 'Keine Winkel: Für diese Scheibe ist keine einzelne Entfernung angegeben.',

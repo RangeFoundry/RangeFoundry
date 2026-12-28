@@ -1,7 +1,7 @@
 /** The points of sessions, one mark for each: of the whole programme where all share one, else per shot. */
 import { Box, Group, Text } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
-import { type Display, outOf, scoreText, soFar, stateText, useText, useWide } from '@rangefoundry/range-ui'
+import { aboutText, type Display, outOf, scoreText, soFar, stateText, useText, useWide } from '@rangefoundry/range-ui'
 import type { PastResult, Progress } from '@rangefoundry/session-stats'
 import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react'
 import { AnchorLink } from './ui.tsx'
@@ -41,11 +41,13 @@ function scaleOf(values: readonly number[], most: number, least: number): number
   return Array.from({ length: top - bottom + 1 }, (_, i) => (bottom + i) * step)
 }
 
-/** Gives a value per shot as the chart has it: the points of a whole session, or as it is. */
+/** Gives a value per shot as the chart has it: the points of a whole session, about so many with an estimated place, or as it is. */
 export const chartText =
   ({ whole, inTenths }: Progress, d: Display) =>
-  (perShot: number): string =>
-    whole ? scoreText(perShot * whole.shots, d, inTenths) : formatNumber(perShot, 2, d.language)
+  (perShot: number, estimated = false): string =>
+    whole
+      ? aboutText(scoreText(perShot * whole.shots, d, inTenths), inTenths && estimated)
+      : formatNumber(perShot, 2, d.language)
 
 /** A sample of what the chart draws, and its words. */
 function Key({ sample, children }: { sample: ReactNode; children: ReactNode }): ReactElement {
@@ -80,10 +82,11 @@ export interface ProgressChartProps {
 function Legend(props: {
   points: ProgressChartProps['points']
   progress: Progress
-  shown: (value: number) => string
+  shown: ReturnType<typeof chartText>
 }): ReactElement {
   const { points, shown } = props
-  const { compared, mean } = props.progress
+  const { compared, mean, whole } = props.progress
+  const { last = false, before = false } = whole?.estimated ?? {}
   const t = useText()
   const marks = (['complete', 'incomplete', 'tooMany'] as const).filter((m) => points.some((p) => p.result.state === m))
   // one kind of mark alone needs no word
@@ -98,15 +101,15 @@ function Legend(props: {
       {compared && (
         <>
           <Key sample={<path d="M0 6H20" {...line} />}>
-            {t('results.lastLine', { n: compared.n, mean: shown(compared.last) })}
+            {t('results.lastLine', { n: compared.n, mean: shown(compared.last, last) })}
           </Key>
           <Key sample={<path d="M0 6H20" {...line} strokeDasharray={dashes} />}>
-            {t('results.beforeLine', { n: compared.n, mean: shown(compared.before) })}
+            {t('results.beforeLine', { n: compared.n, mean: shown(compared.before, before) })}
           </Key>
         </>
       )}
       {mean !== undefined && (
-        <Key sample={<path d="M0 6H20" {...line} />}>{t('results.averageLine', { mean: shown(mean) })}</Key>
+        <Key sample={<path d="M0 6H20" {...line} />}>{t('results.averageLine', { mean: shown(mean, last) })}</Key>
       )}
     </Group>
   )
@@ -256,13 +259,13 @@ function Means(props: {
   )
 }
 
-/** The value of each complete session at its point, while there is room for them; an incomplete one did not score what its place says. */
+/** The value of each session at its point, while there is room for them. */
 function Values(props: {
   points: readonly Point[]
   mean: number | undefined
   x: (i: number) => number
   y: (value: number) => number
-  shown: (value: number) => string
+  shown: ReturnType<typeof chartText>
 }): ReactElement | null {
   const { points, mean = 0, x, y, shown } = props
   if (points.length > mostNamed) return null
@@ -272,11 +275,9 @@ function Values(props: {
         // away from the line of the mean, but clear of the days
         const isBelow = perShot < mean && y(perShot) < area.bottom - 24
         return (
-          result.state === 'complete' && (
-            <text key={result.session.id} x={x(i)} y={y(perShot) + (isBelow ? 21 : -12)}>
-              {shown(perShot)}
-            </text>
-          )
+          <text key={result.session.id} x={x(i)} y={y(perShot) + (isBelow ? 21 : -12)}>
+            {shown(perShot, result.estimated)}
+          </text>
         )
       })}
     </g>

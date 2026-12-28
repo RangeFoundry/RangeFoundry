@@ -47,7 +47,7 @@ test('a target keeps its own distance when that of the session changes, until it
   await pickForAll(page, '50 m')
   await expect(shared(page)).toContainText('50 m')
   await expect(list).toContainText('10 m')
-  await page.getByRole('button', { name: 'Undo distance' }).click()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(shared(page)).toContainText('25 m')
   await pickForAll(page, '50 m')
   await expectAxe(page)
