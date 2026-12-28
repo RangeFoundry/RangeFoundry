@@ -1,8 +1,11 @@
-/** The hole model and the engine that runs it: where they are, and where they are kept on the device. */
-import modelUrl from '@rangefoundry/target-recognition/model/hole-model-0.2.0.onnx?url'
+/** The hole model, the one asked at the centre of a target and the engine that runs both: where they are, and where they are kept on the device. */
+import centreUrl from '@rangefoundry/target-recognition/model/hole-model-0.2.0.onnx?url'
+import modelUrl from '@rangefoundry/target-recognition/model/hole-model-0.3.0.onnx?url'
 import wasmUrl from '@rangefoundry/target-recognition/model/hole-net.wasm?url'
 
-export { modelUrl, wasmUrl }
+export { centreUrl, modelUrl, wasmUrl }
+
+const urls = [modelUrl, wasmUrl, centreUrl]
 
 /** Apart from the app's own copies (service-worker.js), so an update of the app does not download these again. */
 export const cacheName = 'shotbook-photo'
@@ -11,8 +14,8 @@ export const cacheName = 'shotbook-photo'
 async function dropOldPhotoFiles(): Promise<void> {
   if (!(await caches.has(cacheName))) return
   const cache = await caches.open(cacheName)
-  const urls = [modelUrl, wasmUrl].map((url) => new URL(url, self.location.href).href)
-  const older = (await cache.keys()).filter((r) => !urls.includes(r.url))
+  const own = urls.map((url) => new URL(url, self.location.href).href)
+  const older = (await cache.keys()).filter((r) => !own.includes(r.url))
   await Promise.all(older.map((r) => cache.delete(r)))
 }
 
@@ -29,16 +32,17 @@ export const hasRoom = (): boolean =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above
   ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 8
 
-/** Whether both files are on the device. */
-async function hasPhotoFiles(): Promise<boolean> {
+/** Whether the files at `needed` are on the device. */
+async function hasPhotoFiles(needed: readonly string[]): Promise<boolean> {
   const cache = await caches.open(cacheName)
-  return (await cache.match(modelUrl)) !== undefined && (await cache.match(wasmUrl)) !== undefined
+  return !(await Promise.all(needed.map((url) => cache.match(url)))).includes(undefined)
 }
 
-/** Whether a photo can be searched without a connection: the files and the app itself are on the device. */
+/** Whether a photo can be searched without a connection: the app itself, the engine and one of the two models are on the device, as either searches alone. */
 export async function searchesOffline(): Promise<boolean> {
   if (!('caches' in window) || !('serviceWorker' in navigator)) return false
-  return (await navigator.serviceWorker.getRegistration())?.active != null && (await hasPhotoFiles())
+  if (!(await navigator.serviceWorker.getRegistration())?.active) return false
+  return (await hasPhotoFiles([modelUrl, wasmUrl])) || hasPhotoFiles([centreUrl, wasmUrl])
 }
 
 /** Resolves when the browser has nothing else to do; Safari does not tell, and gets 2 s. */
@@ -53,7 +57,7 @@ export async function updatePhotoFiles(): Promise<void> {
   await dropOldPhotoFiles()
   await navigator.serviceWorker.ready
   await idle()
-  if (savesData() || connection()?.effectiveType?.endsWith('2g') || (await hasPhotoFiles())) return
+  if (savesData() || connection()?.effectiveType?.endsWith('2g') || (await hasPhotoFiles(urls))) return
   const { loadAhead } = await import('./detector.ts')
   loadAhead()
 }

@@ -243,8 +243,12 @@ test('a face the user cleared is offered again only beside the photo that shows 
   await expectSetup(page, /^Target face/, /Choose/)
 })
 
-/** mm between the first two shots. */
-const apart = ({ shots: [a, b] }: Saved) => Math.hypot(a.x - b.x, a.y - b.y)
+/** mm between every two shots, the shortest first: the search puts the ones it is surest of first. */
+const apart = (group: Saved) => {
+  const at: { x: number; y: number }[] = group.shots
+  const all = at.flatMap((a, i) => at.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)))
+  return all.toSorted((a, b) => a - b)
+}
 
 test('shots measured by a coin on a group with a face are asked about too, and right with either answer', async ({
   page,
@@ -259,8 +263,9 @@ test('shots measured by a coin on a group with a face are asked about too, and r
   await addMarked(page)
   await expect(photo(page)).toHaveCount(0)
   const before = await saved(page)
-  // 220 and 170 px, 8 px per mm
-  expect(apart(before)).toBeCloseTo(34.75, 0)
+  // 220 and 170 px, 260 and 220, 40 and 390, at 8 px per mm
+  const between = [34.75, 42.57, 49.01].map((mm): unknown => expect.closeTo(mm, 0))
+  expect(apart(before)).toEqual(between)
 
   await setFace(page, '10m air rifle')
   await keepPlaces(page)
@@ -276,7 +281,7 @@ test('shots measured by a coin on a group with a face are asked about too, and r
   await expect(photo(page)).toHaveCount(0)
   const after = await saved(page)
   expect(after.face).toBe('issf-10m-air-rifle')
-  expect(apart(after)).toBeCloseTo(34.75, 0)
+  expect(apart(after)).toEqual(between)
 })
 
 const mm = (x: number, y: number) => ({ x: x / 1000, y: y / 1000 })

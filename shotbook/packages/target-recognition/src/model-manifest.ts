@@ -14,13 +14,13 @@ export type ModelManifest = {
   runtime: { package: string; version: string; opset: number }
   /** `holePx` the working hole diameter in px, `range` the pixel values' minimum and maximum, `sizeMultiple` what width and height are padded to. */
   input: { holePx: number; channels: 'rgb' | 'bgr'; range: [number, number]; sizeMultiple: number }
-  /** `stride` input px per heatmap cell; `threshold` (set on the validation split) drops lower peaks, a peak at `sure` or above maps to the sure confidence tier. */
+  /** `stride` input px per heatmap cell; `threshold` drops lower peaks, a peak at `sure` or above maps to the sure confidence tier. */
   output: { stride: number; channels: number; threshold: number; sure: number }
   /** The model license. */
   license: {
     model: 'AGPL-3.0-or-later' | 'CC0-1.0' | 'CC-BY-4.0' | 'CC-BY-SA-4.0' | 'ISC' | 'MIT' | 'Apache-2.0'
   }
-  /** Synthetic and holdout scores (holdout null until it is scored) and the largest output difference between PyTorch and ONNX Runtime. */
+  /** Scores on drawn photos (`synthetic`) and on others (`holdout`, null without any), and the largest difference of the output from that before the export. */
   measured: { synthetic: ModelScores; holdout: ModelScores | null; parity: number }
 }
 

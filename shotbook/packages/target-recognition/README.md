@@ -7,7 +7,8 @@ import { detectHoles, detectTarget, holeNet, modelManifest } from '@rangefoundry
 
 // image: { width, height, data } like a canvas ImageData, at most 2000 px on its longer side
 // faces: the target faces of @rangefoundry/range-catalog
-// manifestJson, modelBytes, engineBytes: hole-model-0.2.0.json, hole-model-0.2.0.onnx and hole-net.wasm of the folder model
+// manifestJson, modelBytes, engineBytes: hole-model-0.3.0.json, hole-model-0.3.0.onnx and hole-net.wasm of the folder model;
+// `atCentre` on the model, made the same way from hole-model-0.2.0, finds holes that it misses, as at the very centre of a target
 export async function holesOn(image, faces, manifestJson, modelBytes, engineBytes) {
   const holeDiameter = 0.0056
   const model = { manifest: modelManifest.parse(manifestJson), run: await holeNet(engineBytes, modelBytes) }
@@ -18,22 +19,7 @@ export async function holesOn(image, faces, manifestJson, modelBytes, engineByte
 
 ## What it misses
 
-The search proposes, and a person has to check. On 193 real test photos, which we do not publish:
-
-| Of 100                                    | Holes found | Touching holes found | Marks that were right |
-| ----------------------------------------- | ----------: | -------------------: | --------------------: |
-| Nothing stated                            |          80 |                   70 |                    89 |
-| A bullet stated                           |          80 |                   69 |                    90 |
-| Exact hole size on the photo given        |          83 |                   73 |                    91 |
-| Nothing stated, mean of three trainings   |          77 |                   66 |                    85 |
-| A bullet stated, mean of three trainings  |          78 |                   66 |                    86 |
-| Exact size given, mean of three trainings |          81 |                   70 |                    90 |
-
-Faint holes on very dark black are missed most: they are as dark as the print, and only their torn rim shows.
-
-The bullet is the common one that fits best. No user can state the exact size on the photo: that row shows the model, not the app.
-
-The shipped model is the best of the three trainings. These photos also chose its training step, seed and threshold, and language models made the labels, so a new user may see less. Half of the photos needed 2 corrections or fewer, one in ten needed 7 or more. The figures are for the code of 25 December 2026, before the last update of the target catalogue. With it, the holes found and the marks that were right lie within 1 of 100 for the shipped model. All scores are in [`model/PROVENANCE.md`](model/PROVENANCE.md).
+The search proposes, and a person has to check. In our test model 0.3.0 alone found 77 of 100 holes with nothing stated, and 71 of 100 marks were right. `atCentre` finds more holes and sets more wrong marks, none of them `sure`. Other targets and cameras may do better or worse.
 
 ## Functions
 
@@ -60,10 +46,12 @@ Points on the photo are in px from its top left edge. Points on the target are i
 
 - `marks` are the holes, each with `confidence` and `sure`. `missed` are likely holes the search left out, for a caller that knows how many shots were fired.
 - Where at least 20 places, each one hole across, are darker than 30 of 255, the model runs once more there with the dark values raised. It adds the holes that only this run finds to `marks`, and they are never `sure`. If that run fails, the marks of the first one stand.
+- With `atCentre` on the model, that second model looks once at the centre of a fitted face of one bull, where the first one marked nothing within half a hole. What it adds is never `sure`. Nothing is added nearer than one hole diameter to a mark. If the look fails, the marks stand as they are.
+- `atCentre` also searches the whole photo without a fitted face, on a sheet of several bulls, and where the first model is sure of no hole or cannot see holes of the size at all. What only it finds becomes marks, none of them `sure`; without a face, and where the first model is sure of a hole, only what `atCentre` is sure of. The rest of its finds go to `missed`. Some marks can be printed centres.
 - `beside` are marks past the edge of the paper, and with the rings of a face known marks off them and away from the group, however clear, such as handwriting or a miss. `clearMiss` tells those of the latter that are as clear as a shot, so a caller that knows how many shots were fired can count them. `unresolved` are regions of touching holes it cannot count.
 - `holeDiameter` is the bullet's. It names the holes, but the model measures them on the photo: it tries up to 11 sizes on the whole photo and searches at the one where it finds most. With a fitted face it first tries the bullet's own size and keeps it when that clearly works. When it finds too little at any size, it goes by the bullet, or without one searches for small rifle holes on the photo's scale. Holes under about 1/110 of the photo's longer side are too small for this.
 - `size` holds the common bullet the holes look like when it is not the stated one, or the size of the holes itself when no common bullet leaves such holes. `sizeClear` says whether the photo shows it clearly. A bullet leaves holes up to a fifth smaller than itself, so a 9 mm one can look like 7.8 mm.
-- With `exact`, `holeDiameter` is the size of the holes on this very photo, as a label gives it. Nothing is measured then.
+- With `exact`, `holeDiameter` is the size of the holes on this very photo. Nothing is measured then.
 - Without `model`, or with holes too small for it, a simpler search answers. `detector` says which one did.
 
 **The blur**
@@ -72,9 +60,9 @@ Points on the photo are in px from its top left edge. Points on the target are i
 
 ## The hole model
 
-`model/hole-model-0.2.0.onnx` (792,640 bytes) and its manifest are exported as `@rangefoundry/target-recognition/model/*`. The weights are AGPL-3.0-or-later, like the code. The app checks the size and SHA-256 of the file against the manifest before it runs it.
+`model/hole-model-0.3.0.onnx`, `model/hole-model-0.2.0.onnx` for the centre (792,640 bytes each) and their manifests are exported as `@rangefoundry/target-recognition/model/*`. The weights are AGPL-3.0-or-later, like the code. The app checks the size and SHA-256 of the file against the manifest before it runs it.
 
-`holeNet` runs it with `model/hole-net.wasm` (9 kB), an engine made for this net alone: one thread, WebAssembly SIMD. It refuses a model file that is cut off, of another ONNX opset or with other layers. For a net of another shape, change `model/hole-net.c` and the shapes in `src/hole-net.ts`, then build it with Zig 0.17.1 as `zig`:
+`holeNet` runs it with `model/hole-net.wasm` (9 kB), an engine made for nets of these layers alone: one thread, WebAssembly SIMD. It refuses a model file that is cut off, of another ONNX opset or with other layers. For a net of another shape, change `model/hole-net.c` and the shapes in `src/hole-net.ts`, then build it with Zig 0.17.1 as `zig`:
 
 ```sh
 pnpm run engine
@@ -84,18 +72,18 @@ pnpm run engine
 
 ## Accuracy gate
 
-`scripts/holdout-gate.mts` scores the hole model and the simpler search on labelled photos. With drawn ones, in this folder:
+`scripts/holdout-gate.mts` scores the hole model and the simpler search on photos whose holes are known. With drawn ones, in this folder:
 
 ```sh
 node test/fixtures/target-photos/make-synthetic.mts --out <dir> --count 300
 node scripts/holdout-gate.mts freeze --photos <dir> --labels <dir>/holes.json --freeze <freeze file>
-node scripts/holdout-gate.mts score --photos <dir> --labels <dir>/holes.json --freeze <freeze file> --model model/hole-model-0.2.0.onnx --manifest model/hole-model-0.2.0.json
+node scripts/holdout-gate.mts score --photos <dir> --labels <dir>/holes.json --freeze <freeze file> --model model/hole-model-0.3.0.onnx --manifest model/hole-model-0.3.0.json
 ```
 
-`freeze` stores a hash of the labels and of each photo before a model runs, and `score` refuses changed ones. Keep photos outside the repository or in `shotbook/local-data/`, which git ignores. The script refuses any other folder here.
+`freeze` stores a hash of the file with the holes and of each photo before a model runs, and `score` refuses changed ones. Keep photos outside the repository or in `shotbook/local-data/`, which git ignores. The script refuses any other folder here.
 
 - `label` in the result is a search at the exact hole size on the photo, which no user can state. `auto` knows neither the scale nor the hole size. The hole model then runs the app's own search, the simpler one searches for small rifle holes. The drawn photos rarely give a scale, so `auto` is low for the simpler search.
-- Only sure marks count. The bar is precision 0.95, recall 0.90, touching holes 0.75, and at most 1 correction in the median and 3 at the 90th percentile. Model 0.2.0 does not reach it, which is why a person checks the marks.
+- Only sure marks count. The bar is precision 0.95, recall 0.90, touching holes 0.75, and at most 1 correction in the median and 3 at the 90th percentile. Model 0.3.0 does not reach it, which is why a person checks the marks.
 
 Every image in `test/fixtures` is drawn by code. None is a photo.
 

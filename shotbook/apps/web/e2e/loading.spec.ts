@@ -23,7 +23,7 @@ test('a veil on the photo says what runs, lets taps through and goes with the se
   await openOldFile(page, fixture)
   await openPhoto(page)
   await pick(page, await lightCentrePhoto())
-  await expect(veil(page)).toHaveText(/^Downloading the hole model: 0\.\d of about 0\.8 MB$/)
+  await expect(veil(page)).toHaveText(/^Downloading the hole model: 0\.\d of about 1\.6 MB$/)
   await expect(veil(page)).toHaveCSS('opacity', '1')
   await page.screenshot({ path: info.outputPath('download.png') })
   await expectAxe(page, 'searching')

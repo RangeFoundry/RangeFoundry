@@ -85,7 +85,7 @@ const SURE = 3
 /** A fit is applied without a question with this many rings matched and this score. */
 const SURE_RINGS = 4
 const SURE_SCORE = 2.5
-/** Empty until counts from real photos exist, so a face's confidence is undefined. */
+/** Empty until there are counts, so a face's confidence is undefined. */
 const FIRST_CHOICES: Readonly<Record<number, { right: number; wrong: number }>> = {}
 /** Numerals stand on the two axes within this many mm of them (the digits of the local 25 m faces are 4 to 9 mm tall), between the ring lines. */
 const NUMERAL_WIDTH = 6

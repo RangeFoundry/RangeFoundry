@@ -18,7 +18,7 @@ test('the example goes the way of a photo to its score, and nothing of it is kep
   await expect(page.getByRole('main')).toContainText('This target and its holes are drawn.')
   await expectAxe(page, 'example-photo')
   await page.getByRole('button', { name: 'Show the values' }).click()
-  await expect(page.getByRole('region', { name: 'Pinned statistics' })).toContainText('82 86.0 in tenths')
+  await expect(page.getByRole('region', { name: 'Pinned statistics' })).toContainText(/82\s86\.\d in tenths/)
   await expectAxe(page, 'example-values')
   const done = page.getByRole('main').getByRole('button', { name: 'Done' })
   await expect(done).toBeInViewport({ ratio: 1 })

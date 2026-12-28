@@ -53,7 +53,7 @@ import { useSlow, Veil } from './Veil.tsx'
 /** Why the model did not run; what became of a late one is told as it is now. */
 function modelProblem({ found, model }: PhotoState): Message | undefined {
   if (!found?.modelLate) return found?.modelProblem
-  if (model.loading) return { key: 'model.downloading' }
+  if (model.loading && !model.ready) return { key: 'model.downloading' }
   return model.problem ?? { key: 'model.late' }
 }
 

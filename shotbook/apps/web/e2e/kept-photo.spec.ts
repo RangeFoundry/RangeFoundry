@@ -328,7 +328,8 @@ test('each shot of the list shows its own place on the photo, also once it moved
   await expect(cuts).toHaveCount(0)
 
   await goToGroup(page, 'Group 2')
-  await choosePhoto(page, await lightCentrePhoto())
+  // holes of the bullet the group states
+  await choosePhoto(page, await lightCentrePhoto('bds-z9-25m-kurzwaffe', 7.82))
   await answerAll(page)
   await (await openScale(page)).getByRole('button', { name: 'The scale is right' }).click()
   await page.getByRole('button', { name: /^Replace with 9 shots$/ }).click()

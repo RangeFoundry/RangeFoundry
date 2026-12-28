@@ -47,6 +47,6 @@ export const photo: Guide = {
     '**Przestrzeliny się stykają.** Mogą mieć wspólny znak albo nie mieć żadnego. Pod zdjęciem wybierz liczbę strzałów. Potem stuknij tam, gdzie są pozostałe. Jeśli jest tam już znak, stuknij {photo.markAgain}. Wielu strzałów w jednej rozdartej przestrzelinie Shotbook nie rozróżni: rób zdjęcia między seriami albo weź nową tarczę.',
     '**Dwa strzały w jednej przestrzelinie.** Stuknij jej znak, a potem {photo.markAgain}.',
     '**Shotbook wybrał złą tarczę.** Niektóre mają te same pierścienie w innym rozmiarze. Stuknij {setup.face}, a potem tę, do której strzelasz. Jeśli strzały są już zapisane, Shotbook zapyta, czy zmierzyć je ponownie na ich zdjęciu.',
-    '**Przy pierwszym zdjęciu trwa to trochę dłużej.** Model do wyszukiwania przestrzelin pobiera się raz, około 0,8 MB: sam, krótko po otwarciu Shotbooka, albo przy pierwszym zdjęciu. Potem zdjęcia działają też bez połączenia.',
+    '**Przy pierwszym zdjęciu trwa to trochę dłużej.** Model do wyszukiwania przestrzelin pobiera się raz, około 1,6 MB: sam, krótko po otwarciu Shotbooka, albo przy pierwszym zdjęciu. Potem zdjęcia działają też bez połączenia.',
   ],
 }

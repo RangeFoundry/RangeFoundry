@@ -10,7 +10,7 @@ import { modelManifest } from '../src/model-manifest.ts'
 import { withSecondLook } from '../src/second-look.ts'
 
 const model = (file: string) => readFileSync(join(import.meta.dirname, '..', 'model', file))
-const manifest = modelManifest.parse(JSON.parse(model('hole-model-0.2.0.json').toString()))
+const manifest = modelManifest.parse(JSON.parse(model('hole-model-0.3.0.json').toString()))
 const run = await holeNet(model('hole-net.wasm'), model(manifest.file.name))
 
 // drawn by test/fixtures/target-photos/make.mts
@@ -18,7 +18,7 @@ const dir = join(import.meta.dirname, 'fixtures', 'target-photos')
 type Fixture = { pxPerMm: number; visibleDiameterPx: number; holes: { x: number; y: number }[] }
 const { photos } = JSON.parse(readFileSync(join(dir, 'holes.json'), 'utf8')) as { photos: Record<string, Fixture> }
 
-async function open(file: 'phone-black.jpg' | 'phone-night.jpg') {
+async function open(file: 'phone-black.jpg' | 'phone-night.jpg' | 'scan-light.jpg') {
   const { pxPerMm = 0, visibleDiameterPx = 0, holes = [] } = photos[file] ?? {}
   const { data, info } = await sharp(join(dir, file)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   const image = { width: info.width, height: info.height, data: new Uint8ClampedArray(data) }
@@ -36,9 +36,13 @@ async function searched(file: Parameters<typeof open>[0]) {
 }
 
 it('adds the holes with only a faint rim on very dark black, to check, and marks ordinary black as before', async () => {
-  // three holes on the paper, eight on the black; seven of these were only likely missed ones before
+  // three holes on the paper, and eight on the black that only the second look sees
   expect(await searched('phone-black.jpg')).toEqual({ matched: 11, wrong: 0, sure: 3, missed: 0 })
-  expect(await searched('phone-night.jpg')).toEqual({ matched: 10, wrong: 0, sure: 10, missed: 0 })
+  expect(await searched('phone-night.jpg')).toEqual({ matched: 10, wrong: 0, sure: 9, missed: 0 })
+})
+
+it('takes no noise for tiny holes on a small scan with a scale but no face', async () => {
+  expect(await searched('scan-light.jpg')).toEqual({ matched: 7, wrong: 0, sure: 7, missed: 0 })
 })
 
 it('looks again on very dark black only, and keeps what was found when that fails', async () => {

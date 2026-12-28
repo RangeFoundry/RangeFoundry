@@ -94,7 +94,8 @@ for (const [side, x, y] of [
     await lowest.click()
     await expect(marks(page)).toHaveCount(found + 2)
     await expect(screen(page)).toContainText('The places of 2 shots are estimated.')
-    const bullet = Math.min(...holes.flatMap((a, i) => holes.slice(i + 1).map((b) => apart(a, b))))
+    // 9.03 mm at 5.4 px per mm, as `tornPhoto` draws them
+    const bullet = 9.03 * 5.4
     for (const place of (await placesOf(marks(page))).slice(found))
       expect(Math.min(...holes.map((h) => apart(h, place)))).toBeLessThan(0.7 * bullet)
     await readQuestion(page)

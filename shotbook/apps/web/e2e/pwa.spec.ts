@@ -484,7 +484,7 @@ test('after a first visit without a photo the holes are found with the model wit
     .poll(() => page.evaluate(async () => (await (await caches.open('shotbook-photo')).keys()).length), {
       timeout: 30_000,
     })
-    .toBe(2)
+    .toBe(3)
   await page.waitForTimeout(1000)
   await context.setOffline(true)
   await page.reload()

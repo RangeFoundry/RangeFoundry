@@ -65,9 +65,10 @@ export type StraightenRequest = Pick<PhotoScale, 'toTarget' | 'pxPerM'>
 export type Request = { open: File } | { detect: DetectRequest } | { straighten: StraightenRequest }
 /** `error` is a text for the user, or that of an error nobody foresaw. */
 export type Answer = { id: number } & ({ result: unknown } | { error: Message | string })
-/** The hole model now: on its way, with the MB so far while it downloads; or not, with why the last load failed. */
+/** The models now: on their way, with the MB so far while they download, `ready` once a search can run and only the model for the centre of a target is missing; or not, with why the last load failed. */
 export interface ModelState {
   loading: boolean
+  ready?: boolean | undefined
   downloaded?: number | undefined
   problem?: Message | undefined
 }
