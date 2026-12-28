@@ -3,6 +3,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import { SessionList, useText } from '@rangefoundry/range-ui'
 import { isEmptyFile, type Session, today } from '@rangefoundry/session-model'
+import { hasFreeResults } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   type ComponentProps,
@@ -168,6 +169,10 @@ function List({ parts }: { parts: ListActions }): ReactElement {
   const t = useText()
   const { sessions } = useBook().file
   const { isLong, failed, query, setQuery, found, counted } = useSessionSearch(sessions)
+  const hasResults = useMemo(
+    () => sessions.some((s) => s.groups.some((g) => g.disciplineId)) || hasFreeResults(sessions),
+    [sessions],
+  )
   const field = useRef<HTMLInputElement>(null)
   // the search may come after the user went on to a card: hidden with it, the focus would be lost
   useLayoutEffect(() => {
@@ -179,7 +184,7 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     <>
       <PrintButton of={{ sessions: found, query: counted ? query : '' }} />
       <ListCards parts={parts} />
-      {sessions.some((s) => s.groups.some((g) => g.disciplineId)) && <ResultsCard />}
+      {hasResults && <ResultsCard />}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
         <>

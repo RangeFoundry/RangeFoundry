@@ -10,6 +10,7 @@ import { useCartridges } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { useSizeText } from '../load-text.ts'
 import { OwnAmmunitionActions } from '../OwnAmmunitionSheet.tsx'
+import { OwnHits } from '../OwnHits.tsx'
 import { SessionRows } from '../SessionRows.tsx'
 import { useSettings } from '../settings.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
@@ -78,6 +79,7 @@ function AmmunitionScreen(): ReactElement {
           <>
             {factsOf(own, recordLink)}
             <OwnAmmunitionActions ammunition={own} />
+            <OwnHits of="ammunitionId" id={own.id} />
             <SessionRows
               sessions={newestFirst(file).filter((s) => s.groups.some((g) => g.ammunitionId === own.id))}
               none={t('weapon.noSessions')}

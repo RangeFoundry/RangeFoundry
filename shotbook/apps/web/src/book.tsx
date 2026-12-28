@@ -259,12 +259,12 @@ function withOpened(file: ShotbookFile, next: ShotbookFile, opened: Session, how
   return how === 'replace' ? withSession(joined, opened.id, () => added) : withAdded(joined, added, newId(), how.copy)
 }
 
-/** Says which ammunition has other values in `next` than in `file`, where they stay. */
-function ammunitionKept(file: ShotbookFile, next: ShotbookFile, t: Translate): string[] {
+/** Says which ammunition has other values in `next` than in `file`, where they stay; undefined where none has. */
+function ammunitionKept(file: ShotbookFile, next: ShotbookFile, t: Translate): string | undefined {
   const names = joining()
     .differingAmmunition(file, next)
     .map((a) => a.name)
-  return names.length > 0 ? [t('file.otherAmmunition', { names: names.join(', ') })] : []
+  return names.length > 0 ? t('file.otherAmmunition', { names: names.join(', ') }) : undefined
 }
 
 type Failure = { what: 'file.notOpened' | 'file.notSaved'; error: unknown } | undefined
@@ -308,7 +308,8 @@ function useOpening(p: {
       return replaceAll(next)
     }
     const replaces = here && answer === 'replace'
-    const text = [t(replaces ? 'file.replaced' : 'file.added'), ...ammunitionKept(file, next.file, t)].join(' ')
+    // in place of the other text: a phone has room for three lines
+    const text = ammunitionKept(file, next.file, t) ?? t(replaces ? 'file.replaced' : 'file.added')
     update((f) => withOpened(f, next.file, opened, replaces ? 'replace' : { copy: t('session.copy') }), {
       text,
       action: t('undo'),

@@ -8,6 +8,7 @@ import { amountText, lengthUnits } from '../amounts.ts'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
+import { OwnHits } from '../OwnHits.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
 import { SessionRows } from '../SessionRows.tsx'
 import { useSettings } from '../settings.tsx'
@@ -63,6 +64,7 @@ function WeaponScreen(): ReactElement {
         <>
           {factsOf(weapon, recordLink)}
           <OwnWeaponActions weapon={weapon} />
+          <OwnHits of="weaponId" id={weapon.id} />
           <SessionRows
             sessions={newestFirst(file).filter((s) => s.groups.some((g) => g.weaponId === weapon.id))}
             none={t('weapon.noSessions')}

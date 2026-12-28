@@ -38,6 +38,7 @@ import { GroupLines, GroupTexts, type OverlayKey } from './GroupOverlay.tsx'
 import { isBrowserKey } from './keys.ts'
 import { nearest, type PhotoWindow, panned, pinched, showing, windowHeight } from './photo-window.ts'
 import { useTaps } from './second-tap.ts'
+import { Trail } from './Trail.tsx'
 import { useText } from './text.ts'
 import { type Pinch, usePinch } from './use-pinch.ts'
 
@@ -65,6 +66,8 @@ export interface TargetViewProps {
   onOpenShot?: (index: number) => void
   /** Up to four subjects, each in its own colour and marker shape. */
   overlays?: readonly Overlay[]
+  /** The centres of the shots one after the other, the oldest first. */
+  trail?: readonly Point[] | undefined
   /** No legend below: the marks of the overlays stand beside their names elsewhere on the screen. */
   noLegend?: boolean
   /** The overlays are of several distances: every length is as large as its angle is at this one, m, and the grid says so. */
@@ -655,6 +658,23 @@ function useShotTaps(props: TargetViewProps, view: View, toBull: (p: Point) => b
 const drawnOf = (overlays: readonly Overlay[]) =>
   overlays.map((o, i) => ({ o, i })).filter(({ o }) => o.shots.length > 0)
 
+/** From so many shots on those of the first subject are one shape, which a phone draws at once. */
+const manyShots = 500
+
+/** `shots` as dots of the radius `r`, mm. */
+const Dots = ({ shots, r }: { shots: readonly Point[]; r: number }): ReactElement => (
+  <path
+    // Safari draws no dot for a line without a length
+    d={shots
+      .map(drawn)
+      .map((p) => `M${p.x.toFixed(2)} ${p.y.toFixed(2)}h.001`)
+      .join('')}
+    stroke={overlayColours[0]}
+    strokeWidth={2 * r}
+    strokeLinecap="round"
+  />
+)
+
 /** The CEP and the shots of each subject, and nothing to tap. */
 function Overlays({ overlays, r }: { overlays: readonly Overlay[]; r: number }): ReactElement {
   const t = useText()
@@ -663,10 +683,15 @@ function Overlays({ overlays, r }: { overlays: readonly Overlay[]; r: number }):
       <OverlayCircles overlays={overlays} />
       {drawnOf(overlays).map(({ o, i }) => (
         <g key={o.label} aria-label={t('target.overlay', { name: o.label, n: o.shots.length })} role="img">
-          {o.shots.map(drawn).map((p, j) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
-            <Marker key={j} i={i} x={p.x} y={p.y} r={r} />
-          ))}
+          {i === 0 && o.shots.length > manyShots ? (
+            // smaller, as they lie over each other
+            <Dots shots={o.shots} r={r / 2} />
+          ) : (
+            o.shots.map(drawn).map((p, j) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
+              <Marker key={j} i={i} x={p.x} y={p.y} r={r} />
+            ))
+          )}
         </g>
       ))}
     </>
@@ -963,6 +988,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
         <Overlays overlays={overlays} r={view.r * 0.025} />
         <OverlayValues {...{ overlays, view, angleAt, leastSize }} display={props.display} letters={Lettering} />
         <GroupLines {...group} view={view} shots={shots} />
+        {props.trail && <Trail centres={props.trail} r={view.r * 0.022} />}
         {face && zoom.isSheet && <Bulls face={face} view={view} shown={zoom.bull} onShow={zoom.showBull} />}
         {shownAim && <Cross p={mm(shownAim)} r={view.r} label={t('target.aim')} />}
         <ShotMarks {...props} taps={taps} view={view} follow={follow} />

@@ -1,6 +1,7 @@
 export * from './all-shots.ts'
 export * from './compare.ts'
 export * from './compare-picture.ts'
+export * from './hit-place.ts'
 export * from './progress.ts'
 export * from './scoring.ts'
 export * from './session-results.ts'

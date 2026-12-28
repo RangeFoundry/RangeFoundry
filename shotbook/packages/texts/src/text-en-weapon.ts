@@ -29,5 +29,5 @@ export const enWeapon = {
   'weapon.deleted': 'Weapon deleted.',
   'weapon.discard': 'This weapon is not saved yet.',
   'weapon.all': 'All weapons',
-  'weapon.alone': 'Only sessions shot with this weapon alone count here.',
+  'weapon.alone': 'Scores: only sessions shot with this weapon alone. Where the hits lie: all its groups.',
 } as const

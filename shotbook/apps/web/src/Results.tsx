@@ -1,5 +1,5 @@
 /** The results over all sessions: an overview, and a page for each discipline. */
-import { Button, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { Button, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import {
@@ -18,23 +18,27 @@ import {
   useText,
   useWide,
 } from '@rangefoundry/range-ui'
-import { ammunitionOf, type Session, shotsFired, shownName, today, weaponOf } from '@rangefoundry/session-model'
+import { type Session, shotsFired, shownName, today } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
   chartFrom,
   type PastResult,
   type Progress,
+  placedGroups,
+  placedResults,
   progressOf,
   resultsByDiscipline,
   sizesByCartridge,
+  spotsOf,
 } from '@rangefoundry/session-stats'
-import { addEnglish, enAmmunition, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { AllShots } from './AllShots.tsx'
-import { useAmmunitionText } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
+import { type OwnKey, shotWith, useOwnFilter } from './OwnFilter.tsx'
+import { FilteredHits } from './OwnHits.tsx'
 import { chartText, ProgressChart } from './ProgressChart.tsx'
 import { PrintButton } from './print.tsx'
 import { useScoring } from './scoring.ts'
@@ -42,8 +46,6 @@ import { useSettings } from './settings.tsx'
 import { AnchorLink, ButtonLink, PageHead } from './ui.tsx'
 
 addEnglish(enProgress)
-addEnglish(enAmmunition)
-addEnglish(enWeapon)
 
 /** So many results the chart and the list start with. */
 const firstShown = 40
@@ -200,7 +202,8 @@ function Sizes({ sizes, records }: Results): ReactElement | null {
   return (
     <Section
       title={t('session.noDiscipline')}
-      note={t('stat.cepMeaning')}
+      // the hits below are of a period that is chosen
+      note={`${t('results.ever')}. ${t('stat.cepMeaning')}`}
       heads={[t('setup.cartridge'), t('stat.shots'), t('stat.cep')]}
     >
       {sizes.map((s) => (
@@ -239,14 +242,20 @@ function Paged({ title, children }: { title: string; children: ReactNode }): Rea
   )
 }
 
-/** All disciplines, how much was shot, and the sizes of the groups without a discipline. */
+/** All disciplines, how much was shot, and the sizes and the hits of the groups without a discipline. */
 export function ResultsPage(): ReactElement {
   const t = useText()
   const results = useResults()
   const title = t('results.title')
+  const free = useMemo(
+    () => results && placedGroups(results.file.sessions, results.records, (g) => g.disciplineId === undefined),
+    [results],
+  )
+  const isEmpty = results?.by.size === 0 && results.sizes.length === 0 && free && spotsOf(free.placed).length === 0
   const parts = results && (
     <>
-      {results.by.size > 0 ? <ByDiscipline {...results} /> : <Text>{t('results.none')}</Text>}
+      {isEmpty && <Text>{t('results.none')}</Text>}
+      {results.by.size > 0 && <ByDiscipline {...results} />}
       {results.file.sessions.length > 0 && <Totals sessions={results.file.sessions} />}
       <Sizes {...results} />
     </>
@@ -259,7 +268,22 @@ export function ResultsPage(): ReactElement {
         actions={canPrint && <PrintButton of={{ title, pages: <Paged title={title}>{parts}</Paged> }} />}
         back={<AnchorLink to="/sessions">{t('nav.sessions')}</AnchorLink>}
       />
-      {parts ? <Stack gap="xl">{parts}</Stack> : <CatalogueLoading />}
+      {results ? (
+        <Stack gap="xl">
+          {parts}
+          {free && (
+            <FilteredHits
+              {...free}
+              records={results.records}
+              faces={results.records.faces}
+              byDistance
+              title={`${t('session.noDiscipline')}: ${t('position.title')}`}
+            />
+          )}
+        </Stack>
+      ) : (
+        <CatalogueLoading />
+      )}
     </>
   )
 }
@@ -484,56 +508,30 @@ function Stages({ progress, records }: { progress: Progress } & Pick<Results, 'r
   )
 }
 
-type OwnKey = 'weaponId' | 'ammunitionId'
-
-const ownTexts = {
-  weaponId: { label: 'setup.weapon', all: 'weapon.all', alone: 'weapon.alone' },
-  ammunitionId: { label: 'setup.ammunition', all: 'ammunition.all', alone: 'ammunition.alone' },
-} as const
+/** The results `of` a discipline shot with the weapon or the ammunition `id` alone: the score of a session with two is that of neither. */
+const shotAlone = (of: readonly PastResult[], key: OwnKey, id: string) =>
+  of.filter((r) => usedIn(r, key).every((x) => x === id))
 
 /** The weapons or the ammunition the shots of a result were fired with, each once; undefined among them for a group that does not say. */
 const usedIn = ({ groups }: PastResult, key: OwnKey): (string | undefined)[] => [...new Set(groups.map((g) => g[key]))]
 
-/** Narrows the results `of` a discipline to one weapon or one ammunition alone, where they have several: the score of a session with two is that of neither. */
-function useOnly(of: readonly PastResult[], key: OwnKey) {
+/** Narrows the results `of` a discipline to one weapon or one ammunition alone, where the `groups` have several. */
+function useOnly(of: readonly PastResult[], key: OwnKey, groups: PastResult['groups']) {
   const t = useText()
-  const wide = useWide()
-  const { file } = useBook()
-  const textOf = useAmmunitionText()
-  const [picked, setPicked] = useState('')
-  const used = [...new Set(of.flatMap((r) => usedIn(r, key)))].filter((id) => id !== undefined)
-  const shotWith = (id: string) => of.filter((r) => usedIn(r, key).every((x) => x === id))
-  const choices = used.length > 1 ? used.filter((id) => shotWith(id).length > 0) : []
-  const nameOfOwn = (id: string) =>
-    (key === 'weaponId' ? weaponOf(file, { weaponId: id }) : ammunitionOf(file, { ammunitionId: id }))?.name ?? id
-  /** With what tells it from another of its name. */
-  const labelOf = (id: string) => {
-    const name = nameOfOwn(id)
-    const own = choices.some((c) => c !== id && nameOfOwn(c) === name) && ammunitionOf(file, { ammunitionId: id })
-    return own ? `${name} (${textOf(own)})` : name
-  }
-  const id = choices.find((c) => c === picked)
-  const own = id === undefined ? of : shotWith(id)
+  const used = groups.map((g) => g[key])
+  const { id, name, select } = useOwnFilter(key, used, undefined, useWide())
+  const own = id === undefined ? of : shotAlone(of, key, id)
   const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && usedIn(r, key).includes(id))
   return {
+    id,
     own,
-    name: id === undefined ? undefined : nameOfOwn(id),
+    name,
     note: isLeftOut && (
       <Text size="sm" c="dimmed">
-        {t(ownTexts[key].alone)}
+        {t(key === 'weaponId' ? 'weapon.alone' : 'ammunition.alone')}
       </Text>
     ),
-    select: choices.length > 0 && (
-      <NativeSelect
-        maw={wide ? 360 : 300}
-        // beside the title its name stands before it
-        {...(wide && { styles: { root: { display: 'flex', alignItems: 'center', gap: 8 } } })}
-        label={t(ownTexts[key].label)}
-        value={id ?? ''}
-        onChange={(e) => setPicked(e.currentTarget.value)}
-        data={[{ value: '', label: t(ownTexts[key].all) }, ...choices.map((c) => ({ value: c, label: labelOf(c) }))]}
-      />
-    ),
+    select,
   }
 }
 
@@ -622,33 +620,61 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
   )
 }
 
+const none: readonly PastResult[] = []
+
+/** The results of a discipline, and where their hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
+function useNarrowed(results: Results | undefined | null, disciplineId: string) {
+  const every = results?.by.get(disciplineId) ?? none
+  const groups = every.flatMap((r) => r.groups)
+  const weapon = useOnly(every, 'weaponId', groups)
+  const ofWeapon = weapon.id === undefined ? groups : groups.filter((g) => g.weaponId === weapon.id)
+  const ammunition = useOnly(weapon.own, 'ammunitionId', ofWeapon)
+  const placed = useMemo(() => {
+    const all = results ? placedResults(every, results.records) : []
+    return shotWith(shotWith(all, 'weaponId', weapon.id), 'ammunitionId', ammunition.id)
+  }, [results, every, weapon.id, ammunition.id])
+  return {
+    every,
+    own: ammunition.own,
+    placed,
+    name: [weapon.name, ammunition.name],
+    selects: (
+      <>
+        {weapon.select}
+        {ammunition.select}
+      </>
+    ),
+    notes: (
+      <>
+        {weapon.note}
+        {ammunition.note}
+      </>
+    ),
+  }
+}
+
 /** One discipline: its last result and the mean, its chart, whether the last results differ from those before, and all sessions by name. */
 export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }): ReactElement {
   const t = useText()
   const results = useResults()
   const [all, setAll] = useState(false)
-  const weapon = useOnly(results?.by.get(disciplineId) ?? [], 'weaponId')
-  const ammunition = useOnly(weapon.own, 'ammunitionId')
+  const { every, own, placed, name: narrowedTo, selects, notes } = useNarrowed(results, disciplineId)
   const wide = useWide()
   if (!results) return <CatalogueLoading />
-  const { own } = ammunition
   const progress = progressOf(own)
   const some = all ? own : own.slice(0, firstShown)
   const name = nameOf(disciplineId, results)
-  const titleOnPaper = [name, weapon.name, ammunition.name].filter(Boolean).join(', ')
+  const titleOnPaper = [name, ...narrowedTo].filter(Boolean).join(', ')
   const pages = <OnPaper {...results} all={own} progress={progress} name={titleOnPaper} />
   return (
     <>
       <PageHead
         title={unbrokenName(name)}
         actions={
-          own.length > 0 && (
-            <>
-              {wide && weapon.select}
-              {wide && ammunition.select}
-              <PrintButton of={{ title: titleOnPaper, pages }} />
-            </>
-          )
+          <>
+            {wide && selects}
+            {own.length > 0 && <PrintButton of={{ title: titleOnPaper, pages }} />}
+          </>
         }
         back={
           <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
@@ -656,7 +682,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
           </AnchorLink>
         }
       />
-      {own.length === 0 ? (
+      {every.length === 0 ? (
         <Stack align="flex-start">
           <Text>{t('results.empty')}</Text>
           <ButtonLink to="/sessions">{t('results.toSessions')}</ButtonLink>
@@ -666,14 +692,12 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
           <div className="results-grid">
             <Stack gap="sm">
               <Tiles of={own} progress={progress} />
-              {!wide && weapon.select}
-              {weapon.note}
-              {!wide && ammunition.select}
-              {ammunition.note}
-              <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />
+              {!wide && selects}
+              {notes}
+              {own.length > 0 && <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />}
             </Stack>
             <Stack gap="sm" className="results-sessions">
-              <ResultRows {...results} of={some} progress={progress} />
+              {own.length > 0 && <ResultRows {...results} of={some} progress={progress} />}
               {own.length > firstShown && (
                 <Button
                   variant="default"
@@ -687,7 +711,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
             </Stack>
             <Stages progress={progress} records={results.records} />
           </div>
-          <AllShots of={own} records={results.records} faces={results.records.faces} inTenths={progress.inTenths} />
+          <AllShots of={placed} records={results.records} faces={results.records.faces} />
         </Stack>
       )}
     </>

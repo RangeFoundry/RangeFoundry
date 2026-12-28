@@ -130,7 +130,7 @@ export const en = {
   'file.same.differ': 'The same number of groups and shots, but other details.',
   'file.same.both': 'Keep both',
   'file.same.replace': 'Replace',
-  'file.otherAmmunition': 'Your ammunition has other values here than in the file: {names}. Yours stay.',
+  'file.otherAmmunition': 'Opened. Your ammunition keeps your values, the file has others: {names}',
   'file.added': 'Session added from the file.',
   'file.replaced': 'Session replaced with the one from the file.',
   'file.notOpened': 'The file was not opened: {problems}',
@@ -164,7 +164,7 @@ export const en = {
   'sessions.search': 'Search sessions',
   'sessions.found': '{n} of {all} sessions',
   'results.title': 'Results',
-  'results.row': 'How each discipline went over time',
+  'results.row': 'Scores, and where the hits lie, over time',
   'results.over': 'Results over time',
   'sessions.searchNotLoaded': 'The search could not be loaded. Check the connection, then reload the app.',
   'sessions.actionsNotLoaded':
