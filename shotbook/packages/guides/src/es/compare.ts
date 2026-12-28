@@ -18,7 +18,7 @@ export const compare: Guide = {
     },
     {
       text: 'Abre {nav.compare}, toca {compare.add} y marca las dos agrupaciones.',
-      note: 'La primera será A. En un teléfono, toca después {nav.compare} debajo de la lista. En una pantalla ancha, la lista ya está abierta. Shotbook también propone parejas: toca una y verás enseguida la comparación.',
+      note: 'La más antigua será A. Toca después {compare.this} debajo de la lista. Shotbook también propone parejas: toca una y verás enseguida la comparación.',
       pictures: [{ name: 'picks' }],
     },
     {

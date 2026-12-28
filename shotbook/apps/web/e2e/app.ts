@@ -276,9 +276,10 @@ export async function addGroup(page: Page): Promise<void> {
 
 /** The list to pick from on the compare screen: beside the result on a wide screen, else in its sheet, opened here. */
 export async function pickList(page: Page): Promise<Locator> {
-  if ((page.viewportSize()?.width ?? 0) >= 992) return page.getByRole('region', { name: 'Add to compare' })
-  await page.getByRole('button', { name: 'Add to compare' }).click()
-  return page.getByRole('dialog', { name: 'Add to compare' })
+  await page.getByRole('button', { name: /^(Choose (sessions|another session) or groups?|Change selection)$/ }).click()
+  // the sheet drops a tap while it still comes in
+  await readQuestion(page)
+  return page.getByRole('dialog', { name: 'Choose sessions or groups' })
 }
 
 /** On the compare screen: ticks each of `names`, below its heading where given, and closes the sheet with Compare. */
@@ -293,7 +294,7 @@ export async function pick(
     const [part, name] = Array.isArray(at) ? [list.getByRole('group', { name: at[0] }), at[1]] : [list, at]
     await part.getByRole('checkbox', { name }).check()
   }
-  const sheet = page.getByRole('dialog', { name: 'Add to compare' })
+  const sheet = page.getByRole('dialog', { name: 'Choose sessions or groups' })
   if (await sheet.isVisible()) await sheet.getByRole('button', { name: 'Compare', exact: true }).click()
   await expect(sheet).toBeHidden()
 }

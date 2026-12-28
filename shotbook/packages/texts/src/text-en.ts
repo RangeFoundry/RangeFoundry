@@ -523,7 +523,7 @@ export const en = {
   'compass.NW': 'NW',
 
   // of a guide and of a cartridge too; the others are in text-en-compare.ts
-  'compare.add': 'Add to compare',
+  'compare.add': 'Choose sessions or groups',
   'compare.value': 'Value',
 
   'library.cartridges': 'Cartridges',
@@ -624,7 +624,7 @@ export const en = {
   'settings.metric': 'Metric',
   'settings.us': 'US',
   'settings.custom': 'Custom',
-  'settings.mixReplaced': 'This replaced your own units from before.',
+  'settings.velocity': 'Velocity',
   'settings.angle': 'Angle',
   'settings.theme': 'Theme',
   'settings.light': 'Light',

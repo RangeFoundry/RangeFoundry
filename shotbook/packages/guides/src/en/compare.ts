@@ -18,7 +18,7 @@ export const compare: Guide = {
     },
     {
       text: 'Open {nav.compare}, tap {compare.add} and tick both groups.',
-      note: 'The first one becomes A. On a phone, then tap {nav.compare} below the list. On a wide screen, the list is open already. Shotbook also offers pairs: one tap compares them right away.',
+      note: 'The older one becomes A. Then tap {compare.this} below the list. Shotbook also offers pairs: one tap compares them right away.',
       pictures: [{ name: 'picks' }],
     },
     {

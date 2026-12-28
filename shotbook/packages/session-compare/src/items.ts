@@ -47,6 +47,19 @@ export function chosenOf(items: readonly CompareItem[], pick: readonly string[])
   return pick.flatMap((id) => byId.get(id) ?? []).slice(0, letters.length)
 }
 
+/** The ids `pick` with `id` added before the first that is newer, so that new picks have the oldest as baseline A; the others keep their order. `items` as {@link itemsOf} gives them. */
+export function withPick(items: readonly CompareItem[], pick: readonly string[], id: string): string[] {
+  // the newest session comes first, but of one session the last group is the newest
+  const sessions = [...new Set(items.map((i) => i.session.id))]
+  const ages = new Map(items.map((item, i) => [item.id, [sessions.indexOf(item.session.id), -i] as const]))
+  const isNewer = (other: string) => {
+    const [a, b] = [ages.get(other), ages.get(id)]
+    return a !== undefined && b !== undefined && (a[0] - b[0] || a[1] - b[1]) < 0
+  }
+  const at = pick.findIndex(isNewer)
+  return at < 0 ? [...pick, id] : pick.toSpliced(at, 0, id)
+}
+
 /** The statistics of `group`, on those of `faces` with several bulls each shot from its own, without the sighting shots. */
 export const groupStatsOf = (group: Group, faces: Faces | undefined): GroupStats =>
   groupStats(group, undefined, faceOf(group, faces))

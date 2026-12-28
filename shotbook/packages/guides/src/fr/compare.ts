@@ -18,7 +18,7 @@ export const compare: Guide = {
     },
     {
       text: 'Ouvrez {nav.compare}, touchez {compare.add} et cochez les deux groupements.',
-      note: 'Le premier devient A. Sur un téléphone, touchez ensuite {nav.compare} sous la liste. Sur un grand écran, la liste est déjà ouverte. Shotbook propose aussi des paires : touchez-en une pour la comparer tout de suite.',
+      note: 'Le plus ancien devient A. Touchez ensuite {compare.this} sous la liste. Shotbook propose aussi des paires : touchez-en une pour la comparer tout de suite.',
       pictures: [{ name: 'picks' }],
     },
     {

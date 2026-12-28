@@ -18,7 +18,7 @@ export const compare: Guide = {
     },
     {
       text: 'Otevřete {nav.compare}, klepněte na {compare.add} a zaškrtněte obě skupiny.',
-      note: 'První bude A. Na telefonu pak klepněte pod seznamem na {nav.compare}. Na široké obrazovce je seznam už otevřený. Shotbook také nabízí dvojice: klepnutím na některou ji hned porovnáte.',
+      note: 'Starší bude A. Pak klepněte pod seznamem na {compare.this}. Shotbook také nabízí dvojice: klepnutím na některou ji hned porovnáte.',
       pictures: [{ name: 'picks' }],
     },
     {

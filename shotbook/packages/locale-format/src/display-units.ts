@@ -300,10 +300,6 @@ export function withQuantity({ preset, overrides }: UnitSettings, q: Quantity, i
   return { preset, overrides: keptOverrides(preset, { ...overrides, [q]: id }), own: true }
 }
 
-/** Whether a mix that differs from its preset waits behind the preset shown, which `withQuantity` would give up. */
-export const keepsMix = ({ own, mix }: UnitSettings): boolean =>
-  !own && mix !== undefined && Object.keys(mix.overrides).length > 0
-
 /** Stored settings, also a {@link UnitChoice} alone, as before a mix was kept: one with a unit apart from its preset is the viewer's own mix. */
 export function parseUnitSettings(json: string | null): UnitSettings | undefined {
   const shown = parseUnitChoice(json)

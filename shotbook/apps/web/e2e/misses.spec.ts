@@ -93,18 +93,20 @@ test('the values say which way the hits have to go, in clicks of the weapon', as
   await expect(await openValues(page)).not.toContainText(/Move the hits|chance/)
 })
 
-test('Compare from the menus has what it was opened from as its first pick, with its setup', async ({ page }, info) => {
+test('Compare from the menus has what it was opened from as its only pick, with its setup or its score', async ({
+  page,
+}, info) => {
   await open(page, info)
   await page.goto('./#/sessions/s/groups/b')
   await groupAction(page, 'Compare')
   const setup = '38 Special · 25 m · My revolver · 25m Precision and 50m Pistol Target'
   const picks = page.getByRole('main').getByRole('listitem')
   await expect(picks).toHaveCount(1)
-  await expect(picks).toContainText('A: Group 2')
+  await expect(picks).toContainText('Group 2')
   await expect(picks).toContainText(setup)
   await page.goto('./#/sessions/s')
   await sessionAction(page, '26 December 2026, Range day', 'Compare')
   await expect(picks).toHaveCount(1)
-  await expect(picks).toContainText('A: Range day')
-  await expect(picks).toContainText(setup)
+  await expect(picks).toContainText('Range day')
+  await expect(picks).toContainText('86 of 400')
 })

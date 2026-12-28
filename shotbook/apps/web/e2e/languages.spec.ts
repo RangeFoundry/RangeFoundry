@@ -140,6 +140,8 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
       isNoted(clean) ||
       // a label can end with its unit in brackets, a filter's option with its count, or with the letters of the compared it is about
       (/ \((mm|°C|\d+|[A-D](, [A-D])*)\)$/.test(clean) && isKnown(clean.replace(/ \([^)]+\)$/, ''))) ||
+      // or a value after its name: "Geschw. Mittel 896", whose unit is the next placeholder
+      (/ \d[\d.,]*$/.test(clean) && isKnown(clean.replace(/ \d[\d.,]*$/, ''))) ||
       // or two sentences, each a text of its own
       [...clean.matchAll(/: |, |; | · |\n|(?<=\.) /g)].some(
         ({ index, 0: mark }) => isKnown(clean.slice(0, index)) && isKnown(clean.slice(index + mark.length)),
@@ -836,7 +838,7 @@ for (const language of ['cs', 'de', 'es', 'fr', 'it', 'pl', 'sv'] as const)
       // the values of three groups fit without scrolling sideways
       const table = page.getByRole('region', { name: t('compare.compared') })
       expect.soft(await table.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
-      if (info.project.name === 'phone') await page.getByRole('button', { name: t('compare.add') }).click()
+      await page.getByRole('button', { name: t('compare.change') }).click()
       await check('compare-list')
     })
   })

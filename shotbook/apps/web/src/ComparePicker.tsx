@@ -95,8 +95,8 @@ interface PickerProps {
   picked: readonly string[]
   onToggle: (id: string) => void
   onClear: () => void
-  /** Closes the sheet; none for the list that stays beside the result. */
-  onClose?: () => void
+  /** Closes the sheet. */
+  onClose: () => void
   faces: readonly TargetFace[] | undefined
   cartridges: readonly Cartridge[] | undefined
 }
@@ -195,8 +195,8 @@ function Found({
   )
 }
 
-/** The groups or the sessions to tick, with a search and a bar that counts the picks: in the sheet, or beside the result. */
-export function PickList(props: PickerProps): ReactElement {
+/** The groups or the sessions to tick, with a search and a bar that counts the picks. */
+function PickList(props: PickerProps): ReactElement {
   const { kind, items, picked, faces, cartridges, onClose } = props
   const t = useText()
   const setupOf = useItemSetup()
@@ -205,7 +205,7 @@ export function PickList(props: PickerProps): ReactElement {
   const find = useMemo(() => finder(items, (item) => itemText(item, t), cartridges), [items, cartridges, t])
   const found = useMemo(() => find(typed), [find, typed])
   // a tick may be on a row that is not listed yet; the page behind the sheet names it, the sheet covers that
-  const chosen = onClose ? chosenOf(items, picked) : []
+  const chosen = chosenOf(items, picked)
   const names = chosen.map((item, i) => {
     const { differs, same } = setupOf(item, chosen)
     const setup = chosen.length > 1 ? differs : same
@@ -232,11 +232,9 @@ export function PickList(props: PickerProps): ReactElement {
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
       </div>
-      {onClose && (
-        <Text size="sm" c="dimmed" className="compare-more">
-          {t.message(missing(items, picked.length))}
-        </Text>
-      )}
+      <Text size="sm" c="dimmed" className="compare-more">
+        {t.message(missing(items, picked.length))}
+      </Text>
       {/* a new search starts at the top of its list */}
       <Found key={`${kind} ${typed}`} {...{ found, picked, faces }} onToggle={props.onToggle} />
       <Box className="compare-bar">
@@ -253,11 +251,9 @@ export function PickList(props: PickerProps): ReactElement {
             <Button variant="subtle" px="xs" disabled={picked.length === 0} onClick={props.onClear}>
               {t('clear')}
             </Button>
-            {onClose && (
-              <Button disabled={picked.length < 2} onClick={onClose}>
-                {t('compare.this')}
-              </Button>
-            )}
+            <Button disabled={picked.length < 2} onClick={onClose}>
+              {t('compare.this')}
+            </Button>
           </Group>
         </Group>
       </Box>
@@ -266,7 +262,7 @@ export function PickList(props: PickerProps): ReactElement {
 }
 
 /** The sheet to pick 2 to 4 groups or sessions in; each tick counts at once, so closing it in any way keeps them. */
-export function PickSheet({ opened, ...props }: PickerProps & { opened: boolean; onClose: () => void }): ReactElement {
+export function PickSheet({ opened, ...props }: PickerProps & { opened: boolean }): ReactElement {
   const t = useText()
   return (
     <Sheet title={t('compare.add')} opened={opened} onClose={props.onClose} size="85dvh">
