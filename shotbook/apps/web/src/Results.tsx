@@ -23,7 +23,6 @@ import {
   type CartridgeSize,
   changeFrom,
   chartFrom,
-  hasFreeResults,
   type PastResult,
   type Progress,
   placedGroups,
@@ -244,12 +243,9 @@ function Paged({ title, children }: { title: string; children: ReactNode }): Rea
 }
 
 /** Where the hits of the groups without a discipline lie. */
-function FreeHits({ file, records }: Results): ReactElement | null {
+function FreeHits(props: ReturnType<typeof placedGroups> & Pick<Results, 'records'>): ReactElement | null {
+  const { placed: of, open, records } = props
   const t = useText()
-  const { placed: of, open } = useMemo(
-    () => placedGroups(file.sessions, records, (g) => g.disciplineId === undefined),
-    [file, records],
-  )
   const weapon = useWeaponFilter(
     of.map((p) => p.group.weaponId),
     (id) => spotsOf(shotWith(of, id)).length > 0,
@@ -273,7 +269,11 @@ export function ResultsPage(): ReactElement {
   const t = useText()
   const results = useResults()
   const title = t('results.title')
-  const isEmpty = results?.by.size === 0 && !hasFreeResults(results.file.sessions)
+  const free = useMemo(
+    () => results && placedGroups(results.file.sessions, results.records, (g) => g.disciplineId === undefined),
+    [results],
+  )
+  const isEmpty = results?.by.size === 0 && results.sizes.length === 0 && free && spotsOf(free.placed).length === 0
   const parts = results && (
     <>
       {isEmpty && <Text>{t('results.none')}</Text>}
@@ -293,7 +293,7 @@ export function ResultsPage(): ReactElement {
       {results ? (
         <Stack gap="xl">
           {parts}
-          <FreeHits {...results} />
+          {free && <FreeHits {...free} records={results.records} />}
         </Stack>
       ) : (
         <CatalogueLoading />
@@ -698,12 +698,7 @@ export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }
             </Stack>
             <Stages progress={progress} records={results.records} />
           </div>
-          <AllShots
-            of={placed}
-            records={results.records}
-            faces={results.records.faces}
-            inTenths={every.every((r) => r.score?.countsTenths)}
-          />
+          <AllShots of={placed} records={results.records} faces={results.records.faces} />
         </Stack>
       )}
     </>

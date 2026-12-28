@@ -1,6 +1,8 @@
 /** The results of one discipline over all sessions, and whether they changed. */
 import { type Group, newestOf, type Session, type ShotbookFile } from '@rangefoundry/session-model'
+import { si } from '@rangefoundry/units'
 import { meanChance, type Tested } from './difference-test.ts'
+import { spotNames } from './hit-place.ts'
 import type { ScoringRecords } from './scoring.ts'
 import { type DisciplineResult, type StageResult, sessionResults } from './session-results.ts'
 import { type PooledStats, sessionStats } from './stats.ts'
@@ -110,9 +112,12 @@ export function setAgainst(
   const [now, then] = [values.slice(0, n), values.slice(n, 2 * n)]
   const [last, before] = [mean(now), mean(then)]
   const [a, b] = [testedOf(now), testedOf(then)]
-  // equal results on both sides have no spread for a t: 5 against 5 others come in this order by chance in 1 of 126 cases
+  // equal results on both sides have no spread for a t, but come in this order by chance: 5 against 5 others in 1 of 126 cases
   const isFlat = Math.max(a.variance, b.variance) < 1e-18
-  const isShown = isFlat ? Math.abs(last - before) > 1e-9 : meanChance(a, b, last - before) < limit
+  const orderChance = now.reduce((chance, _, i) => (chance * (i + 1)) / (n + i + 1), 2)
+  const isShown = isFlat
+    ? Math.abs(last - before) > 1e-9 && orderChance < limit
+    : meanChance(a, b, last - before) < limit
   const change = last > before ? 'higher' : 'lower'
   return { n, last, before, change: isShown ? change : 'none' }
 }
@@ -181,15 +186,18 @@ export interface CartridgeSize {
 /** The sizes of the groups of `file` without a discipline, by cartridge and distance, those shot last first; none of so few shots that the size says little. */
 export function sizesByCartridge(file: ShotbookFile, { faces = [] }: ScoringRecords): CartridgeSize[] {
   const by = new Map<string, { cartridgeId: string; distance: number; sessions: Set<string>; groups: Group[] }>()
+  const nameOf = spotNames()
   for (const { id, groups } of newestOf(file.sessions))
     for (const group of groups) {
-      const { cartridgeId, distance, disciplineId, shots } = group
-      if (disciplineId !== undefined || cartridgeId === undefined || distance === undefined || shots.length < 2)
+      const { cartridgeId, disciplineId, shots } = group
+      if (disciplineId !== undefined || cartridgeId === undefined || group.distance === undefined || shots.length < 2)
         continue
+      const distance = si<'length'>(nameOf({ distance: group.distance }).distance)
       const key = `${distance} ${cartridgeId}`
       const known = by.get(key) ?? { cartridgeId, distance, sessions: new Set<string>(), groups: [] }
       known.sessions.add(id)
-      known.groups.push(group)
+      // with one distance the size has a length
+      known.groups.push({ ...group, distance })
       by.set(key, known)
     }
   return [...by].flatMap(([id, { cartridgeId, distance, sessions, groups }]) => {

@@ -20,6 +20,7 @@ import {
   changeFrom,
   countedShots,
   fewForEllipse,
+  groupTotal,
   type HitPosition,
   hitPosition,
   type PlacedGroup,
@@ -79,7 +80,7 @@ function OnFace(props: {
   const t = useText()
   const { display } = useSettings()
   const of = useMemo(() => hitPosition(placed, records), [placed, records])
-  const { shots, stats, offset, trail } = of
+  const { shots, stats, offset, trail, moved, several } = of
   const { shape } = stats
   const d = forSizes(display, true)
   const isOff = offset && (offset.x !== 0 || offset.y !== 0)
@@ -113,32 +114,28 @@ function OnFace(props: {
             : t('results.centreOpen')}
         </Text>
       )}
+      {/* many sessions in one month have no trail, but may have moved */}
+      {(trail || moved || several) && <Moved of={of} d={d} />}
       {trail && (
-        <>
-          <Moved of={of} d={d} />
-          <Text size="sm" c="dimmed">
-            {t(`position.${trail.step}`)}
-          </Text>
-        </>
+        <Text size="sm" c="dimmed">
+          {t(`position.${trail.step}`)}
+        </Text>
       )}
       {shots.length < fewForEllipse && <Text size="sm">{t('overlay.few', { n: fewForEllipse })}</Text>}
     </div>
   )
 }
 
-/** What the shots scored; nothing where some of them have no score, or lie around their point of aim, where there are no rings. */
-function Scores(props: {
-  of: readonly PlacedGroup[]
-  records: ScoringRecords
-  inTenths: boolean
-}): ReactElement | null {
-  const { of, records, inTenths } = props
+/** What the shots scored, in tenths where all of the groups count them; nothing where some of them have no score, or lie around their point of aim, where there are no rings. */
+function Scores(props: { of: readonly PlacedGroup[]; records: ScoringRecords }): ReactElement | null {
+  const { of, records } = props
   const { display } = useSettings()
   if (of.some((p) => p.faceId === undefined)) return null
   const groups = of.map((p) => p.group)
   // every shot, as in the picture, also where only the best of a match count
   const scores = shotScores({ groups }, records)
   const isAll = scores.length === groups.reduce((n, g) => n + countedShots(statsOf(g, records)), 0)
+  const inTenths = groups.every((g) => groupTotal(g, records)?.countsTenths)
   return <Tally of={isAll ? tallyText(scores, inTenths, display) : undefined} />
 }
 
@@ -209,7 +206,7 @@ function Notes({ left, isNone }: { left: number; isNone: boolean }): ReactElemen
   )
 }
 
-/** The hits of the groups `of`, newest first, by their target. Nothing without two sessions on one: a single one has its shots on its own page. Two sessions of `open` groups alone say what they wait for. */
+/** The hits of the groups `of`, newest first, by their target. Nothing without two sessions on one: a single one has its shots on its own page. Where nothing is drawn for want of `open` groups, it says what they wait for. */
 export function AllShots(props: {
   of: readonly PlacedGroup[]
   /** Those left out until their distance or their face is known. */
@@ -220,11 +217,10 @@ export function AllShots(props: {
   faces: readonly TargetFace[]
   /** The groups are of several distances, which stand beside the names of the targets. */
   byDistance?: boolean
-  inTenths?: boolean
   /** What else narrows `of`, beside the period. */
   filters?: ReactNode
 }): ReactElement | null {
-  const { of, open = [], records, faces, byDistance = false, inTenths = false, filters } = props
+  const { of, open = [], records, faces, byDistance = false, filters } = props
   const t = useText()
   const { display } = useSettings()
   const nameOf = ({ faceId, distance }: PlacedGroup) => {
@@ -240,7 +236,8 @@ export function AllShots(props: {
   )
   const all = useMemo(() => drawn.flatMap((d) => d.placed), [drawn])
   const isNone = drawn.length === 0
-  if (isNone && !open.some((o) => o.session !== open[0]?.session)) return null
+  const sessions = new Set([...of, ...open].map((p) => p.session))
+  if (isNone && (open.length === 0 || sessions.size < 2)) return null
   const left = isNone ? open.length : inPeriod(open, period, day).length
   return (
     <Stack component="section" gap="xs" maw={drawn.length > 1 ? 960 : 480}>
@@ -271,7 +268,7 @@ export function AllShots(props: {
           {filters}
         </Group>
       )}
-      <Scores of={all} records={records} inTenths={inTenths} />
+      <Scores of={all} records={records} />
       <SimpleGrid cols={{ base: 1, sm: Math.max(drawn.length, 1) }}>
         {drawn.map(({ p, placed }) => (
           <OnFace

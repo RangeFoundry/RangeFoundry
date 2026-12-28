@@ -131,6 +131,33 @@ test('hits without a discipline have a way to them, by weapon and in a period th
   await expect(period).toHaveValue('week')
 })
 
+test('many sessions in one month say whether the centre moved, though they have no dots', async ({ page }) => {
+  const sessions = Array.from({ length: 14 }, (_, i) => ({
+    id: `m${i}`,
+    date: daysAgo(1),
+    groups: [freeTarget('one', 0.01), freeTarget('two', -0.03)],
+  }))
+  const weapons = [
+    { id: 'one', name: 'Old pistol' },
+    { id: 'two', name: 'New pistol' },
+  ]
+  await open(page, sessions, { version: 6, weapons })
+  await row(page).click()
+  await expect(page.getByText('Several weapons: choose one')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Weapon' }).selectOption('Old pistol')
+  await expect(page.getByText('Last 7 sessions')).toBeVisible()
+})
+
+test('who never enters a distance gets to the results and reads what is missing', async ({ page }) => {
+  const sessions = [3, 5].map((n) => {
+    const { distance: _, ...group } = freeTarget('one', 0.01)
+    return { id: `d${n}`, date: daysAgo(n), groups: [group] }
+  })
+  await open(page, sessions, { version: 6 })
+  await row(page).click()
+  await expect(page.getByText('Left out until their distance or target face is set: 2 groups')).toBeVisible()
+})
+
 test('a sum so far says so also in a discipline without a number of shots, in the overview and to a screen reader', async ({
   page,
 }) => {

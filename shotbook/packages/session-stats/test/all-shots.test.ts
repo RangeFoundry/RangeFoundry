@@ -138,6 +138,10 @@ it('says that the centre moved only from 10 sessions on, and only where chance d
   expect(moved?.x).toBeCloseTo(0.03)
   expect(moved?.y).toBe(0)
   expect(monthly([...wobble, ...wobble.map((x) => x + 1)]).moved).toEqual({ n: 5, x: 0, y: 0 })
+  // without any spread 5 against 5 are too often chance, 6 against 6 are not
+  const flat = (half: number) => monthly(Array.from({ length: 2 * half }, (_, i) => (i < half ? 0 : 30))).moved
+  expect(flat(5)?.x).toBe(0)
+  expect(flat(6)?.x).toBeCloseTo(0.03)
 })
 
 const half = (i: number) => (i < 5 ? 'a' : 'b')
@@ -191,8 +195,16 @@ it('places plain paper and an aim beside the middle around the point of aim, by 
     expect(x).toBeCloseTo(0.01)
     expect(y).toBeCloseTo(0.005)
   }
-  expect(hasFreeResults(sessions)).toBe(true)
-  expect(hasFreeResults(sessions.slice(0, 2))).toBe(false)
+})
+
+it('leads to the results from two sessions with shots on, also without a distance, or with the shots of a size', () => {
+  const bare = (n: number, over: Partial<Group> = {}) =>
+    day(n, [{ id: 'g', name: '', aim: { x: mm(0), y: mm(0) }, shots: [{ x: mm(1), y: mm(1) }], ...over }])
+  expect(hasFreeResults([bare(1), bare(2)])).toBe(true)
+  expect(hasFreeResults([bare(1), bare(2, { shots: [] }), bare(3, { disciplineId })])).toBe(false)
+  const five = on(precision, [1, 2, 3, 4, 5]).shots
+  expect(hasFreeResults([bare(1, { shots: five })])).toBe(false)
+  expect(hasFreeResults([bare(1, { shots: five, cartridgeId: '308-winchester', distance: mm(100_000) })])).toBe(true)
 })
 
 it('lists the scores highest first, a miss as 0, and of a complete match only the best that count', () => {

@@ -1,4 +1,4 @@
-/** What the hits of a group are placed on, and whether the results have something without a discipline. Needs no catalogue: the first screen asks it. */
+/** What the hits of a group are placed on, and whether the results may have something without a discipline. */
 import { distanceOf, type Group, type Point, type Session } from '@rangefoundry/session-model'
 import { smallSampleShots } from './stats.ts'
 
@@ -13,7 +13,7 @@ export interface HitPlace {
 const aimedAtMiddle = 0.001
 
 /** The place of `group`, with its `aim` from the middle of its bull; undefined while its distance is open, or its face is only suggested: its shots count from the middle of that. */
-export function hitPlace(group: Group, session: Session, aim: Point = group.aim): HitPlace | undefined {
+export function hitPlace(group: Group, session: Session, aim: Point): HitPlace | undefined {
   const { faceId, suggestedFaceId } = group
   const distance = group.distance ?? distanceOf(session)
   if (distance === undefined || (faceId === undefined && suggestedFaceId !== undefined)) return undefined
@@ -34,38 +34,11 @@ export function spotNames(): (place: HitPlace) => { spot: string; distance: numb
   }
 }
 
-const counted = ({ shots }: Group) => shots.filter((s) => !s.excluded).length
-
-/** Whether `groups` have `smallSampleShots` with one cartridge at one distance, the least of a size. */
-function hasSize(groups: readonly Group[]): boolean {
-  const by = new Map<string, number>()
-  for (const group of groups) {
-    const { cartridgeId, distance } = group
-    const n = counted(group)
-    if (cartridgeId === undefined || distance === undefined || n < 2) continue
-    const key = `${distance} ${cartridgeId}`
-    by.set(key, (by.get(key) ?? 0) + n)
-  }
-  return [...by.values()].some((n) => n >= smallSampleShots)
-}
-
-/** Whether the groups of `sessions` without a discipline have a size, or hits at one place in two sessions. */
-// shortcut: takes the aim on a sheet of several bulls from the sheet's middle, load its face if a sheet shot on other bulls each time goes missing
+/** Whether the results may have something of the groups of `sessions` without a discipline: from two sessions with shots on, or `smallSampleShots` of one session with a cartridge and a distance, the least of a size. Generous, as the first screen has no catalogue: the page tells what is missing. */
 export function hasFreeResults(sessions: readonly Session[]): boolean {
-  const free = sessions.map((session) => ({
-    session,
-    groups: session.groups.filter((g) => g.disciplineId === undefined && counted(g) > 0),
-  }))
-  if (hasSize(free.flatMap((f) => f.groups))) return true
-  const [nameOf, seen] = [spotNames(), new Map<string, Session>()]
-  return free.some(({ session, groups }) =>
-    groups.some((group) => {
-      const place = hitPlace(group, session)
-      if (!place) return false
-      const { spot } = nameOf(place)
-      const first = seen.get(spot) ?? session
-      seen.set(spot, first)
-      return first !== session
-    }),
-  )
+  const free = sessions
+    .map((s) => s.groups.filter((g) => g.disciplineId === undefined && g.shots.length > 0))
+    .filter((groups) => groups.length > 0)
+  const sized = free.flat().filter((g) => g.cartridgeId !== undefined && g.distance !== undefined)
+  return free.length > 1 || sized.reduce((n, g) => n + g.shots.length, 0) >= smallSampleShots
 }
