@@ -100,7 +100,13 @@ export function SaveShots(props: {
         {words}
       </Button>
       {other && (
-        <Button data-once flex={3} variant={other.isMain ? 'filled' : 'default'} onClick={other.onClick}>
+        <Button
+          data-once
+          className="photo-check-other"
+          flex={3}
+          variant={other.isMain ? 'filled' : 'default'}
+          onClick={other.onClick}
+        >
           {other.words}
         </Button>
       )}

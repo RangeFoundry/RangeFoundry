@@ -377,6 +377,27 @@ test('who leaves while the shots are saved is not brought to the next photo', as
   expect((await saved(page)).map((s) => s.groups.length)).toEqual([1])
 })
 
+test('a double tap on Save leaves the next photo to check, though it is searched already', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a finger')
+  test.slow()
+  let ended = 0
+  // each photo to come is searched by a worker of its own
+  page.on('worker', (worker) => worker.on('close', () => (ended += 1)))
+  await start(page)
+  await choose(page, [await facePhoto(), await facePhoto(), await facePhoto()])
+  await searched(page)
+  await expect.poll(() => ended, { timeout: 60_000 }).toBeGreaterThanOrEqual(2)
+  const save = await page.locator('.photo-check-save').boundingBox()
+  if (!save) throw new Error('Save is not drawn')
+  const [x, y] = [save.x + save.width / 2, save.y + save.height / 2]
+  await Promise.all([page.touchscreen.tap(x, y), page.waitForTimeout(250)])
+  await page.touchscreen.tap(x, y)
+  await expect(at(page, 2, 3)).toBeVisible()
+  // the third would have come by now
+  await page.waitForTimeout(1500)
+  await expect(at(page, 2, 3)).toBeVisible()
+})
+
 test('several photos can be dropped or pasted at the start, and one alone for a group', async ({ page }) => {
   test.slow()
   await start(page)

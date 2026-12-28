@@ -32,10 +32,68 @@ interface AskedProps {
   saving: Saving
 }
 
+/** The faces to offer for the photo `src`, and what they stand there by. */
+interface Offered {
+  src: string
+  ids: string[]
+  /** The one the photo itself suggested, if any. */
+  seen: string | undefined
+  /** Those that look the same. */
+  alike: string[]
+}
+
+/** What `p` offers now; of no photo while it is searched. */
+function offeredNow(
+  { photo, scale, busy }: PhotoState,
+  { faceId }: ShotGroup,
+  inOrder: ReturnType<typeof useOfferOrder>,
+): Offered {
+  const alike = scale?.alternatives ?? []
+  const shows = scale?.face?.id
+  return {
+    src: (scale && busy === undefined && photo?.src) || '',
+    ids: [shows, inOrder(alike)[0]?.id].filter((id) => id !== undefined),
+    // the group's own is said by the user
+    seen: faceId === undefined ? shows : undefined,
+    alike: alike.map((f) => f.id),
+  }
+}
+
+/** The face the photo shows and the likeliest of those that look the same, as they were before the user chose one, or that in place of the second. */
+function useOffered({ p, group }: Pick<AskedProps, 'p' | 'group'>): Offered {
+  const { faceId } = group
+  const now = offeredNow(p, group, useOfferOrder(p, group))
+  const [kept, setKept] = useState(now)
+  // the order must not change under the finger that chose
+  const isNew = now.src !== '' && (faceId === undefined || kept.src !== now.src)
+  if (isNew && JSON.stringify(kept) !== JSON.stringify(now)) setKept(now)
+  const { ids } = kept
+  return faceId === undefined || ids.includes(faceId) ? kept : { ...kept, ids: [...ids.slice(0, 1), faceId] }
+}
+
 const isKnown = <T,>(value: T | undefined, ...said: (T | undefined)[]) => value !== undefined && said.includes(value)
 
 /** What to ask for `group`: what nobody has said yet, before this photo, on the target before or for all photos. It stays once it is answered. */
-export function useAsked({ p, session, group, saving }: AskedProps) {
+export function useAsked(props: AskedProps) {
+  const asks = useOpen(props)
+  const offered = useOffered(props)
+  const { faceId, distance } = props.group
+  const [first] = useState({ faceId, distance })
+  const [before, setBefore] = useState(asks)
+  const isAnswered = faceId !== first.faceId || distance !== first.distance
+  if (!isAnswered && (before.face !== asks.face || before.distance !== asks.distance)) setBefore(asks)
+  const differs = useTwoFaces(props.p.scale, props.group) !== undefined
+  const stays = isAnswered && props.p.scale?.face !== undefined && !differs
+  return {
+    face: asks.face || (stays && before.face),
+    distance: asks.distance || (stays && before.distance),
+    offered,
+  }
+}
+export type Asked = ReturnType<typeof useAsked>
+
+/** What of that is open, as the values are now. */
+function useOpen({ p, session, group, saving }: AskedProps): { face: boolean; distance: boolean } {
   const [first] = useState({ group, session })
   const batch = useBatch()
   const differs = useTwoFaces(p.scale, group) !== undefined
@@ -52,11 +110,12 @@ export function useAsked({ p, session, group, saving }: AskedProps) {
       !isKnown(distance, first.group.distance, first.session.distance, before?.distance, batch?.setup.distance),
   }
 }
-export type Asked = ReturnType<typeof useAsked>
 
 /** An answer to tap; one only suggested looks so, until the user taps it or saves. */
 function Answer(props: {
   is: 'set' | 'suggested' | undefined
+  /** The scale is a guess by this one, which saving confirms also where it is set. */
+  isGuess?: boolean | undefined
   onClick: () => void
   children: ReactNode
 }): ReactElement {
@@ -66,6 +125,7 @@ function Answer(props: {
       className="photo-check-answer"
       aria-pressed={props.is === 'set'}
       data-suggested={props.is === 'suggested' || undefined}
+      data-confirmed={props.is === 'suggested' || (props.is === 'set' && props.isGuess) || undefined}
       onClick={props.onClick}
     >
       {props.children}
@@ -87,24 +147,10 @@ function ShortName({ face, all }: { face: TargetFace; all: readonly TargetFace[]
   )
 }
 
-/** The face the photo shows and the likeliest of those that look the same, as they were before the user chose one, or that in place of the second. */
-function useOffered({ p, group }: Pick<AskedProps, 'p' | 'group'>, all: readonly TargetFace[]): TargetFace[] {
-  const inOrder = useOfferOrder(p, group)
-  const [alike] = inOrder(p.scale?.alternatives ?? [])
-  const now = [p.scale?.face?.id, alike?.id].filter((id) => id !== undefined)
-  const [kept, setKept] = useState(now)
-  // the order must not change under the finger that chose
-  if (group.faceId === undefined && kept.join() !== now.join()) setKept(now)
-  const { faceId } = group
-  const ids = faceId === undefined || kept.includes(faceId) ? kept : [...kept.slice(0, 1), faceId]
-  return ids.flatMap((id) => findById(all, id) ?? [])
-}
-
-function WhichFace(props: AskedProps & { onPickFace: (face: TargetFace) => void }): ReactElement {
-  const { p, session, group, saving, onPickFace } = props
+function WhichFace(props: AskedProps & { offered: Offered; onPickFace: (face: TargetFace) => void }): ReactElement {
+  const { p, session, group, saving, offered, onPickFace } = props
   const t = useText()
   const all = useTargetFaces() ?? []
-  const offered = useOffered(props, all)
   const pick = (face: TargetFace) => {
     if (face.id === p.scale?.face?.id) p.acceptScale()
     else onPickFace(face)
@@ -119,19 +165,19 @@ function WhichFace(props: AskedProps & { onPickFace: (face: TargetFace) => void 
         {t('photo.whichFace')}
       </Text>
       {(p.scale?.misfit || p.scale?.face?.approximate) && (
-        <Text size="sm" lh={1.3}>
+        <Text data-confirmed size="sm" lh={1.3}>
           {scaleText(p.scale, t)}
         </Text>
       )}
       <div id={faceQuestion} className="photo-check-answers" role="group" aria-label={t('photo.whichFace')}>
-        {offered.map((face, i) => (
-          <Answer key={face.id} is={isOf(face.id)} onClick={() => pick(face)}>
-            <ShortName face={face} all={all} />{' '}
-            {(i === 0 || p.scale?.alternatives?.some((f) => f.id === face.id)) && (
-              <small>{t(i === 0 ? 'setup.from.photo' : 'photo.looksSame')}</small>
-            )}
-          </Answer>
-        ))}
+        {offered.ids
+          .flatMap((id) => findById(all, id) ?? [])
+          .map((face) => (
+            <Answer key={face.id} is={isOf(face.id)} isGuess={p.isGuess} onClick={() => pick(face)}>
+              <ShortName face={face} all={all} /> {face.id === offered.seen && <small>{t('setup.from.photo')}</small>}
+              {offered.alike.includes(face.id) && <small>{t('photo.looksSame')}</small>}
+            </Answer>
+          ))}
         <FacePicker
           place={{ session, group }}
           value={group.faceId}
@@ -247,7 +293,7 @@ function OtherValues({ session, group, saving, asked }: AskedProps & { asked: As
           </Text>
         )}
         {suggested && (
-          <Text data-suggested size="sm" lh={1.3}>
+          <Text data-confirmed size="sm" lh={1.3}>
             {t('setup.suggestion')}
             {colon(t)}
             <b>{suggested}</b>
@@ -284,7 +330,7 @@ export function Values(
     <div className="photo-check-values">
       {(asked.face || asked.distance) && (
         <div className="photo-check-ask">
-          {asked.face && <WhichFace {...props} />}
+          {asked.face && <WhichFace {...props} offered={asked.offered} />}
           {asked.distance && <WhichDistance {...props} />}
         </div>
       )}

@@ -1220,6 +1220,7 @@ export const fr: Texts = {
   'photo.addShots': { one: 'Enregistrer {n} coup', other: 'Enregistrer {n} coups' },
   'photo.confirms': 'Enregistrer confirme aussi :',
   'photo.changeValues': 'Modifier',
+  'photo.notYet': 'Rien n’est encore enregistré : vérifiez ce qui s’affiche maintenant, puis enregistrez.',
   'photo.whichFace': 'Quelle cible ?',
   'photo.whichDistance': 'Quelle distance ?',
   'photo.looksSame': 'Même aspect',

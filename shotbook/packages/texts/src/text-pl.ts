@@ -1314,6 +1314,7 @@ export const pl: Texts = {
   },
   'photo.confirms': 'Zapis potwierdza też:',
   'photo.changeValues': 'Zmień',
+  'photo.notYet': 'Nic nie jest jeszcze zapisane: sprawdź, co teraz widać, a potem zapisz.',
   'photo.whichFace': 'Jaka tarcza?',
   'photo.whichDistance': 'Jaka odległość?',
   'photo.looksSame': 'Wygląda tak samo',

@@ -1,5 +1,5 @@
 /** The open photo in the place of the target of its group: its marks to check and correct, what it goes by, and the button that saves the shots. */
-import { Alert, Button, Stack, Text } from '@mantine/core'
+import { Alert, Button, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { counted, foundNothing, shotsOf, startOn, tornHoles } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { type ChoiceSection, onKeys, type PhotoMark, PhotoView, useOncePressed, useText } from '@rangefoundry/range-ui'
@@ -197,21 +197,36 @@ function MarkedPhoto(props: {
   )
 }
 
-/** Moves the focus to the photo when the control that had it is gone, as the sheet the photo came from, so the keyboard goes on from there. */
-function useKeptFocus(area: RefObject<HTMLDivElement | null>): (e: { target: Element }) => void {
-  const last = useRef<Element>(undefined)
+/** The next question above the button that saves, else that button, which also asks. */
+const nextStep = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>(
+    '.photo-check-answers:not(:has([aria-pressed="true"])) > button, .photo-check-save',
+  )
+
+/** Moves the focus on when the control that had it is gone: from an answer to the next step, else to the photo, as from the sheet the photo came from, so the keyboard goes on from there. */
+function useKeptFocus(
+  area: RefObject<HTMLDivElement | null>,
+): (e: { target: Element; currentTarget: Element }) => void {
+  const last = useRef<{ e: Element; isAnswer: boolean }>(undefined)
   useEffect(() => {
     // nor from the question for several photos, which opened by itself
     if (document.activeElement?.closest('main') || batchNow()?.isAsked === false) return
     area.current?.querySelector<SVGElement>('svg[role="group"]')?.focus({ preventScroll: true })
   }, [area])
   useEffect(() => {
-    if (!last.current || last.current.isConnected || document.activeElement !== document.body) return
+    if (!last.current || last.current.e.isConnected || document.activeElement !== document.body) return
+    if (last.current.isAnswer) {
+      // not while a new search disables it
+      nextStep()?.focus()
+      return
+    }
     const photo = area.current?.querySelector<SVGElement>('svg[role="group"]')
     ;(photo ?? area.current)?.focus({ preventScroll: true })
   })
   return (e) => {
-    last.current = e.target
+    // a window gives the focus back to what opened it
+    if (!e.currentTarget.contains(e.target)) return
+    last.current = { e: e.target, isAnswer: e.target.closest('.photo-check-ask, .photo-check-other') !== null }
   }
 }
 
@@ -389,28 +404,52 @@ function firstStep(
   return saving.needsFace && saving.n > 0 ? { first: { words: t('score.chooseFace'), onClick: openFaces } } : {}
 }
 
-/** Whether nothing covers the top or the bottom of `e`, as the bar would. */
-function isSeen(e: Element): boolean {
-  const { left, width, top, bottom } = e.getBoundingClientRect()
-  // in the middle: a round corner is not of it
-  return [top + 1, bottom - 1].every((y) => e.contains(document.elementFromPoint(left + width / 2, y)))
+/** One end of what saving confirms: with large text not both may fit. */
+interface End {
+  e: Element
+  at: 'start' | 'end'
+  key: string
 }
 
-/** Saves the shots, but confirms nothing out of view: a press then brings the values in `panel` there, and the next one saves. */
-function useSaveSeen(panel: RefObject<HTMLElement | null>, src: string, { confirms, ask }: Saving): () => void {
-  const shown = useRef<string>(undefined)
-  return () => {
+/** Whether nothing covers it, as the bar would. */
+function isSeen({ e, at }: End): boolean {
+  const { left, width, top, bottom } = e.getBoundingClientRect()
+  // in the middle: a round corner is not of it
+  return e.contains(document.elementFromPoint(left + width / 2, at === 'start' ? top + 1 : bottom - 1))
+}
+
+/** Saves the shots, but confirms nothing that was not in view: a press then brings the next of it in `panel` there, and one after the last saves. `told`: how many presses saved nothing. */
+function useSaveSeen(
+  panel: RefObject<HTMLElement | null>,
+  src: string,
+  { confirms, ask }: Saving,
+): { save: () => void; told: number } {
+  const seen = useRef({ of: '', keys: new Set<string>() })
+  const [told, setTold] = useState(0)
+  const save = () => {
     const values = panel.current?.querySelector('.photo-check-values')
-    const now = `${src} ${values?.textContent}`
-    if (!values || Object.keys(confirms).length === 0 || shown.current === now) return ask()
-    const suggested = [...values.querySelectorAll('[data-suggested]')]
+    if (!values) return ask()
+    const confirmed = [...values.querySelectorAll('[data-confirmed]')]
     // the line on what is still open confirms nothing
-    const areSeen = () => (suggested.length > 0 ? suggested : [values]).every(isSeen)
-    if (areSeen()) return ask()
+    const all = confirmed.length === 0 && Object.keys(confirms).length > 0 ? [values] : confirmed
+    const ends = all.flatMap((e, i) => (['start', 'end'] as const).map((at): End => ({ e, at, key: `${i} ${at}` })))
+    const now = `${src} ${values.textContent}`
+    if (seen.current.of !== now) seen.current = { of: now, keys: new Set() }
+    const { keys } = seen.current
+    const note = () => {
+      for (const end of ends) if (isSeen(end)) keys.add(end.key)
+    }
+    note()
+    const next = ends.find(({ key }) => !keys.has(key))
+    if (!next) return ask()
     values.scrollIntoView({ block: 'nearest' })
-    // with large text they may never fit: shown once is enough
-    if (!areSeen()) shown.current = now
+    if (!ends.every(isSeen)) next.e.scrollIntoView({ block: next.at })
+    // as far as the page scrolls: else no press would ever save
+    keys.add(next.key)
+    note()
+    setTold((n) => n + 1)
   }
+  return { save, told }
 }
 
 export function CheckPhoto(props: CheckPhotoProps): ReactElement {
@@ -442,11 +481,10 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
     if (hasHints) panel.current?.scrollIntoView({ block: 'nearest' })
   }, [hasHints])
   const torn = useTorn(p, session, group, props.saving.confirms)
-  const parts = { ...props, editing, torn, onRetake: () => setChanging(true) }
+  const parts = { ...props, editing, torn, asked: useAsked(props), onRetake: () => setChanging(true) }
   const answer = useAnswer(p)
-  const asked = useAsked(props)
   const { first, other } = firstStep(props, parts, answer, t)
-  const save = useSaveSeen(panel, photo.src, props.saving)
+  const { save, told } = useSaveSeen(panel, photo.src, props.saving)
   const beside = <Beside {...props} waits={waits} />
   return (
     <div className="photo-check-group" role="group" aria-label={t(p.byHand ? 'scale.title' : 'photo.check')}>
@@ -476,9 +514,10 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
               </div>
               <Stack key={isFirst ? 'waits' : 'says'} ref={panel} className="photo-check-panel" gap={6}>
                 <Status p={p} brief />
-                {!p.busy && <CheckPanel {...parts} {...{ answer, asked }} isExample={props.saved === undefined} />}
+                {!p.busy && <CheckPanel {...parts} answer={answer} isExample={props.saved === undefined} />}
                 <Hints {...parts} />
               </Stack>
+              <VisuallyHidden role="status">{told > 0 && <span key={told}>{t('photo.notYet')}</span>}</VisuallyHidden>
               <SaveShots
                 {...props}
                 onSave={save}

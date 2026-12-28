@@ -1208,6 +1208,7 @@ export const it: Texts = {
   'photo.addShots': { one: 'Salva {n} colpo', other: 'Salva {n} colpi' },
   'photo.confirms': 'Salvando confermi anche:',
   'photo.changeValues': 'Modifica',
+  'photo.notYet': 'Non è ancora salvato nulla: controlla ciò che si vede ora, poi salva.',
   'photo.whichFace': 'Quale bersaglio?',
   'photo.whichDistance': 'Quale distanza?',
   'photo.looksSame': 'Sembra uguale',

@@ -82,23 +82,31 @@ export function useSecondTap(opened: boolean, slides = false): (e: MouseEvent) =
   }
 }
 
+/** The last press on a button for {@link useOncePressed}. */
+let lastOnce: Tap | undefined
+
 /**
  * For an element around buttons marked `data-once`, which do something else once pressed: drops the second tap of a
- * double tap on them. After a tap on anything else, or a text typed, the next one counts; a press by keyboard always.
+ * double tap on them, also where the element is a new one by then, as the next of several photos. After a tap on anything else, or a text typed, the next one counts; a press by keyboard always.
  */
 export function useOncePressed(): { onClickCapture: (e: MouseEvent) => void; onInput: () => void } {
   const first = useRef<number>(undefined)
   const onInput = () => {
     first.current = undefined
+    lastOnce = undefined
   }
   const onClickCapture = (e: MouseEvent) => {
     const path = e.nativeEvent.composedPath()
     const onOne = [...e.currentTarget.querySelectorAll('[data-once]')].some((b) => path.includes(b))
     // the system may allow a mouse more time than `soon`
-    const isAgain = first.current !== undefined && (e.detail === 2 || e.timeStamp - first.current < soon)
+    const isAgain =
+      first.current === undefined ? isSecond(e, lastOnce, soon) : e.detail === 2 || e.timeStamp - first.current < soon
     if (!onOne || e.detail === 0) onInput()
     else if (isAgain) dropClick(e)
-    else first.current = e.timeStamp
+    else {
+      first.current = e.timeStamp
+      lastOnce = tapOf(e)
+    }
   }
   return { onClickCapture, onInput }
 }

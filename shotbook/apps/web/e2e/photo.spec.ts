@@ -32,6 +32,7 @@ import {
   photo,
   pick,
   placesOf,
+  press,
   pressAdd,
   scaleRow,
   screen,
@@ -934,6 +935,24 @@ test('Keep of a face whose rings do not match says so, keeps the marks to check,
   // it stands above Save, which confirms it
   await expect(page.locator('.photo-check-values').getByText(why)).toBeVisible()
   await expect(page.locator('#photo-check-face > [aria-pressed="true"]')).toContainText('300m Rifle Target')
+})
+
+test('held sideways, Save where it stands takes no guessed scale whose question is out of view', async ({
+  page,
+}, info) => {
+  test.slow()
+  await page.setViewportSize({ width: 844, height: 390 })
+  await searchFor(page, info.outputPath('sideways.shotbook.json'), 'bdmp-nr5', await bisleyPhoto())
+  await answerAll(page)
+  const face = page.locator('#photo-check-face > [aria-pressed="true"]')
+  await expect(face).not.toBeInViewport({ ratio: 1 })
+  await press(page, add(page))
+  await expect(face).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText(/^Nothing is saved yet: /)).toBeAttached()
+  // a press at once would be the second of a double tap
+  await page.waitForTimeout(600)
+  await press(page, add(page))
+  await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
 })
 
 test('the shots are added once, however often Save is tapped before the worker ends', async ({ page }, info) => {

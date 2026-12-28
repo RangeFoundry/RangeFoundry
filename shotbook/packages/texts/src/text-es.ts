@@ -1211,6 +1211,7 @@ export const es: Texts = {
   'photo.addShots': { one: 'Guardar {n} disparo', other: 'Guardar {n} disparos' },
   'photo.confirms': 'Al guardar también confirmas:',
   'photo.changeValues': 'Cambiar',
+  'photo.notYet': 'Aún no se ha guardado nada: revisa lo que se ve ahora y luego guarda.',
   'photo.whichFace': '¿Qué blanco?',
   'photo.whichDistance': '¿Qué distancia?',
   'photo.looksSame': 'Parece igual',

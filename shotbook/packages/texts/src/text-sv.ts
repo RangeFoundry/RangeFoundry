@@ -1184,6 +1184,7 @@ export const sv: Texts = {
   'photo.addShots': { one: 'Spara {n} skott', other: 'Spara {n} skott' },
   'photo.confirms': 'När du sparar bekräftas också:',
   'photo.changeValues': 'Ändra',
+  'photo.notYet': 'Inget är sparat än: kontrollera det som syns nu och spara sedan.',
   'photo.whichFace': 'Vilken tavla?',
   'photo.whichDistance': 'Vilket avstånd?',
   'photo.looksSame': 'Ser likadan ut',

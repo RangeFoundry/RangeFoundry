@@ -16,6 +16,7 @@ export const enScale = {
   'scale.tooClose': 'The two points are too close together. Move one of them.',
   'scale.faceOnPhoto': 'Target face on the photo',
   'scale.back': 'Back to the marks',
+  'photo.notYet': 'Nothing is saved yet: check what is in view now, then save.',
   'photo.whichFace': 'Which target face?',
   'photo.whichDistance': 'Which distance?',
   'photo.looksSame': 'Looks the same',

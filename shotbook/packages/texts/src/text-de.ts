@@ -1227,6 +1227,7 @@ export const de: Texts = {
   'photo.addShots': { one: '{n} Schuss speichern', other: '{n} Schüsse speichern' },
   'photo.confirms': 'Speichern bestätigt auch:',
   'photo.changeValues': 'Ändern',
+  'photo.notYet': 'Noch nichts gespeichert: Prüfe, was jetzt zu sehen ist, und speichere dann.',
   'photo.whichFace': 'Welche Scheibe?',
   'photo.whichDistance': 'Welche Entfernung?',
   'photo.looksSame': 'Sieht gleich aus',

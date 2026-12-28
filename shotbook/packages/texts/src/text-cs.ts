@@ -1294,6 +1294,7 @@ export const cs: Texts = {
   },
   'photo.confirms': 'Uložením potvrdíte také:',
   'photo.changeValues': 'Změnit',
+  'photo.notYet': 'Zatím není nic uloženo: zkontrolujte, co je teď vidět, a pak uložte.',
   'photo.whichFace': 'Který terč?',
   'photo.whichDistance': 'Jaká vzdálenost?',
   'photo.looksSame': 'Vypadá stejně',
