@@ -334,5 +334,11 @@ export function turnedBox(
 /** For the first of the `points` at a place how many lie on that very place, for the others there 0. */
 export function timesAt(points: readonly Point[]): number[] {
   const keys = points.map(({ x, y }) => `${x} ${y}`)
-  return keys.map((key, i) => (keys.indexOf(key) === i ? keys.filter((k) => k === key).length : 0))
+  const times = new Map<string, number>()
+  for (const key of keys) times.set(key, (times.get(key) ?? 0) + 1)
+  return keys.map((key) => {
+    const n = times.get(key) ?? 0
+    times.delete(key)
+    return n
+  })
 }

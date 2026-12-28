@@ -21,11 +21,11 @@ const session = (month: number, off: number) => ({
   })),
 })
 
-async function open(page: Page, sessions: readonly object[]): Promise<void> {
+async function open(page: Page, sessions: readonly object[], more: object = { version: 5 }): Promise<void> {
   await start(page)
   const chooser = page.waitForEvent('filechooser')
   await fileAction(page, 'Open file')
-  const buffer = Buffer.from(JSON.stringify({ format: 'shotbook', version: 5, sessions }))
+  const buffer = Buffer.from(JSON.stringify({ format: 'shotbook', ...more, sessions }))
   await (await chooser).setFiles({ name: 'x.shotbook.json', mimeType: 'application/json', buffer })
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(sessions.length)
 }
@@ -58,7 +58,7 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(main.getByRole('img', { name: 'Points of 10 sessions' })).toBeVisible()
   await expect(main).toContainText('Best: 400 of 400')
 
-  await expect(main.getByRole('heading', { name: 'All shots, last 10 sessions' })).toBeVisible()
+  await expect(main.getByRole('heading', { name: 'Where the hits lie' })).toBeVisible()
   await expect(main).toContainText('290×10\u00a0X · 55×8 · 55×6')
   await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(2)
 
@@ -86,6 +86,76 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await table.getByRole('link').first().click()
   await main.getByRole('link', { name: 'Results over time' }).click()
   await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
+})
+
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
+
+/** Ten shots without a discipline. */
+const freeTarget = (weaponId: string, x: number) => ({
+  id: weaponId,
+  name: weaponId,
+  faceId: 'issf-25m-precision-50m-pistol',
+  distance: 25,
+  weaponId,
+  aim: { x: 0, y: 0 },
+  shots: Array.from({ length: 10 }, (_, i) => ({ x, y: i / 1000 })),
+})
+
+test('hits without a discipline have a way to them, by weapon and in a period that stays chosen', async ({ page }) => {
+  const sessions = [3, 5, 100, 120].map((n, i) => ({
+    id: `f${n}`,
+    date: daysAgo(n),
+    groups: [freeTarget('one', 0.01), ...(i < 2 ? [freeTarget('two', -0.03)] : [])],
+  }))
+  const weapons = [
+    { id: 'one', name: 'Old pistol' },
+    { id: 'two', name: 'New pistol' },
+  ]
+  await open(page, sessions, { version: 6, weapons })
+  await row(page).click()
+  const hits = page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
+  const period = hits.getByRole('combobox', { name: 'Period' })
+  await expect(period.locator('option')).toHaveText(['Week', '6 months'])
+  await expect(hits).toContainText('4 sessions · 60 shots')
+  await expectAxe(page, 'hits without a discipline')
+  await hits.getByRole('combobox', { name: 'Weapon' }).selectOption('New pistol')
+  await expect(hits).toContainText('2 sessions · 20 shots')
+  await hits.getByRole('combobox', { name: 'Weapon' }).selectOption('Old pistol')
+  await period.selectOption('Week')
+  await expect(hits).toContainText('2 sessions · 20 shots')
+
+  await page.goto('./#/library/weapons/one')
+  await expect(period).toHaveValue('week')
+  await expect(hits).toContainText('2 sessions · 20 shots')
+  await page.reload()
+  await expect(period).toHaveValue('week')
+})
+
+test('many sessions in one month say whether the centre moved, though they have no dots', async ({ page }) => {
+  const sessions = Array.from({ length: 14 }, (_, i) => ({
+    id: `m${i}`,
+    date: daysAgo(1),
+    groups: [freeTarget('one', 0.01), freeTarget('two', -0.03)],
+  }))
+  const weapons = [
+    { id: 'one', name: 'Old pistol' },
+    { id: 'two', name: 'New pistol' },
+  ]
+  await open(page, sessions, { version: 6, weapons })
+  await row(page).click()
+  await expect(page.getByText('Several weapons: choose one')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Weapon' }).selectOption('Old pistol')
+  await expect(page.getByText('Last 7 sessions')).toBeVisible()
+})
+
+test('who never enters a distance gets to the results and reads what is missing', async ({ page }) => {
+  const sessions = [3, 5].map((n) => {
+    const { distance: _, ...group } = freeTarget('one', 0.01)
+    return { id: `d${n}`, date: daysAgo(n), groups: [group] }
+  })
+  await open(page, sessions, { version: 6 })
+  await row(page).click()
+  await expect(page.getByText('Left out until their distance or target face is set: 2 groups')).toBeVisible()
 })
 
 test('a sum so far says so also in a discipline without a number of shots, in the overview and to a screen reader', async ({

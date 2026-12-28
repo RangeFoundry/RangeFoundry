@@ -35,6 +35,8 @@ for (const colorScheme of ['light', 'dark'] as const)
         const { backgroundColor, borderTopColor, outlineStyle, cursor } = getComputedStyle(e)
         return { backgroundColor, borderTopColor, outlineStyle, cursor }
       })
+    // the last click may have left the pointer on the card
+    await page.mouse.move(0, 0)
     const rest = await look()
     await link.hover()
     const hover = await look()
