@@ -7,7 +7,7 @@ import {
   loadFederations,
   loadTargetFaces,
 } from '@rangefoundry/range-catalog'
-import { newGroup, newSession, type Session, type Setup, withShared } from '@rangefoundry/session-model'
+import { newGroup, newSession, type Session, type Setup } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
 import { withCommon } from '../src/SessionDetails.tsx'
@@ -28,18 +28,12 @@ it('knows what the groups of other sessions were shot with', () => {
   expect(setupOf(now)).toEqual({ cartridgeId: 'x' })
 })
 
-it('says for all groups only what all of them have, and what was just set for all', () => {
-  const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ ...newGroup(id, id), cartridgeId: 'c' }))
-  if (!a || !b || !c) throw new Error('no groups')
-  const opened = session('s', '2026-06-01', { groups: [{ ...a, ammunitionId: 'm' }, b] })
-  expect(sharedIn(withCommon(opened))).toMatchObject({ cartridgeId: 'c' })
-  expect(sharedIn(withCommon(opened)).ammunitionId).toBeUndefined()
-  // another one goes to those without their own; it stays in the open sheet though not all have it
-  const apart = { ...opened, groups: [...opened.groups, { ...c, ammunitionId: 'own' }] }
-  const set = withShared(apart, 'ammunitionId', 'new', apart)
-  expect(set.groups.map((g) => g.ammunitionId)).toEqual(['new', 'new', 'own'])
-  expect(sharedIn(withCommon(set, apart), apart).ammunitionId).toBe('new')
-  expect(sharedIn(withCommon(set)).ammunitionId).toBeUndefined()
+it('says for all groups only what all of them have', () => {
+  const [a, b] = ['a', 'b'].map((id) => ({ ...newGroup(id, id), cartridgeId: 'c' }))
+  if (!a || !b) throw new Error('no groups')
+  const shared = sharedIn(withCommon(session('s', '2026-06-01', { groups: [{ ...a, ammunitionId: 'm' }, b] })))
+  expect(shared.cartridgeId).toBe('c')
+  expect(shared.ammunitionId).toBeUndefined()
 })
 
 describe('the discipline list', () => {

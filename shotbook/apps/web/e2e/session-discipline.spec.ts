@@ -60,7 +60,8 @@ test('a target with its own cartridge keeps it when the one for all is set, clea
   await expect(targets).toHaveText(/Group\s1.*38\sSpecial.*Group\s2.*38\sSpecial.*Group\s3.*45\sAuto/)
   await openDetails(page, 'shared')
   const cartridge = page.getByRole('button', { name: /^Cartridge / })
-  await expect(cartridge).not.toHaveText(/Special|Auto/)
+  // the field has what another one replaces
+  await expect(cartridge).toHaveText(/38\sSpecial/)
   const pick = async (query: string) => {
     await cartridge.click()
     await page.getByRole('searchbox', { name: 'Search cartridge' }).fill(query)

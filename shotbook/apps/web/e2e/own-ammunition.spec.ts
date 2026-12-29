@@ -408,7 +408,7 @@ test('for all groups the list starts with what fits the cartridge shown, and has
     { ...load, id: 'unused', name: 'unused rifle' },
     { ...load, id: 'pistol', name: 'pistol', cartridgeId: '9-mm-luger' },
   ]
-  const groups = ['rifle', 'unsaid'].map((ammunitionId, i) => ({
+  const groups = ['unsaid', 'unsaid', 'rifle'].map((ammunitionId, i) => ({
     ammunitionId,
     id: String(i),
     name: String(i),
@@ -437,7 +437,7 @@ test('for all groups the list starts with what fits the cartridge shown, and has
   await closeDetails(page)
 
   // the one chosen is on top, though it is for another cartridge
-  await goToGroupOf(page, '0')
+  await goToGroupOf(page, '2')
   await openSetup(page)
   await field(page).click()
   await expect(rows('Recent')).toHaveText([/^rifle/, /^unsaid/])

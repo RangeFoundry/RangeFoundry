@@ -182,11 +182,16 @@ function useOffers(one: CompareItem | undefined, items: readonly CompareItem[], 
     return rows.length > 0 ? [{ reason: t('compare.sameDiscipline', { name: unbroken(nameOf(result)) }), rows }] : []
   })
   const { inSession = [], elsewhere } = partners ?? {}
-  const ofSession = one ? [one, ...inSession] : []
   const same: OfferSection[] = [
     {
       title: t('compare.thisSession'),
-      offers: [{ rows: inSession.map((item) => ({ item, more: setupOf(item, ofSession).differs })) }],
+      offers: [
+        {
+          rows: inSession
+            .slice(0, mostOffered)
+            .map((item) => ({ item, more: setupOf(item, one && [one, item]).differs })),
+        },
+      ],
     },
     {
       title: t('compare.otherSessions'),

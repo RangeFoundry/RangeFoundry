@@ -169,13 +169,10 @@ export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
   )
 }
 
-/** `session` whose groups have only what all of them have of the cartridge, the weapon and the ammunition, to show nothing as that of all which some have not. What was changed since it was `opened` stays: the user has just set it for all that have none of their own. */
-export function withCommon(session: Session, opened: Session = session): Session {
-  const before = new Map(opened.groups.map((g) => [g.id, g]))
+/** `session` whose groups have only what all of them have of the cartridge, the weapon and the ammunition, to name nothing as that of all which some have not. */
+export function withCommon(session: Session): Session {
   const mixed = (['cartridgeId', 'weaponId', 'ammunitionId'] as const).filter(
-    (key) =>
-      new Set(session.groups.map((g) => g[key])).size > 1 &&
-      session.groups.every((g) => before.get(g.id)?.[key] === g[key]),
+    (key) => new Set(session.groups.map((g) => g[key])).size > 1,
   )
   const none = Object.fromEntries(mixed.map((key) => [key, undefined]))
   return { ...session, groups: session.groups.map((g) => withSetup(g, none)) }
@@ -222,7 +219,6 @@ function SharedFields(props: { session: Session; change: Change<Session> }): Rea
       <SessionDistance {...parts} suggested={suggested} />
       <SetupBar
         {...parts}
-        session={withCommon(session, opened)}
         suggested={offered(suggested, {
           leftOpen: ['distance', 'disciplineId', ...setupKeys.filter((key) => shared[key] !== undefined)],
         })}
