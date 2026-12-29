@@ -1099,7 +1099,7 @@ export const de: Texts = {
 
   'shared.none': 'Kein Foto angekommen',
   'shared.none.text':
-    'Die App nimmt ein Bild bis 50 MB an. Du kannst auch eine Gruppe öffnen und das Foto dort unter „Foto“ auswählen.',
+    'Die App nimmt ein Bild bis 50 MB an. Du kannst auch eine Gruppe öffnen und dort im Menü „Neues Foto“ wählen, in einer leeren Gruppe „Foto auswählen“.',
   'shared.title': 'Zu welcher Gruppe gehört dieses Foto?',
   'shared.several': '{n} Dateien wurden geteilt. Nur diese wird benutzt: Teile die anderen einzeln.',
   'shared.photo': 'Das geteilte Foto',

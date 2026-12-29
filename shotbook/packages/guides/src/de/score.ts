@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook zählt deine Ringe nach den Regeln deiner Disziplin zusammen. Das ist kein amtliches Ergebnis.',
   steps: [
     {
-      text: 'Öffne eine Gruppe mit Schüssen und tippe oben auf das Feld.',
-      note: 'Es ist das mit {setup.cartridge}, {setup.face} und {setup.distance}. Auf einem breiten Bildschirm hat jedes davon ein eigenes Feld: Mach dort mit {setup.discipline} weiter.',
+      text: 'Öffne eine Gruppe mit Schüssen und tippe unter der Scheibe bei {setup.label} auf {edit}.',
+      note: 'Auf einem breiten Bildschirm steht {setup.label} rechts neben der Scheibe.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -41,7 +41,7 @@ export const score: Guide = {
       '**Mehrere Spiegel?** Jeder hat seine eigene Mitte und seine eigenen Ringe. Schüsse auf einen Probespiegel und nicht gewertete Schüsse zählen weder für die Ringe noch für die Gruppe.',
       '**Ein Schuss ging daneben?** Tippe in der Liste {shots.title} unter den Schüssen bei {shots.missed} auf **+**. Er gehört dann zu deinen Schüssen und zählt 0 Ringe.',
       '**Ganze Ringe oder Zehntel?** Gezählt wird wie in deiner Disziplin, meistens in ganzen Ringen. Erlaubt die Scheibe auch Zehntel, steht deren Summe klein daneben. Zählt deine Disziplin Zehntel, siehst du nur diese Summe. Ein Innenzehner bringt keine zusätzlichen Ringe.',
-      '**Das Ergebnis einer ganzen Sitzung?** Setze die {setup.discipline} einmal, oben in der Sitzung: Sie gilt für alle ihre Scheiben. Darunter stehen die Summe und wie viel möglich ist, jeder Teil und wie viele Schüsse fehlen oder zu viel sind. Solange Scheiben noch nicht bestätigt sind, siehst du den Zwischenstand und aus wie vielen Scheiben er ist. Bei einer Kombi siehst du auch den Präzisionsteil als eigenes Ergebnis.',
+      '**Das Ergebnis einer ganzen Sitzung?** Setze die {setup.discipline} einmal, oben in der Sitzung: Sie gilt für alle ihre Scheiben. Dort stehen die Summe und wie viel möglich ist, jeder Teil und wie viele Schüsse fehlen oder zu viel sind. Solange Scheiben noch nicht bestätigt sind, siehst du den Zwischenstand und aus wie vielen Scheiben er ist. Bei einer Kombi siehst du auch den Präzisionsteil als eigenes Ergebnis.',
     ],
   },
   trouble: [

@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook sečte vaše body podle pravidel vaší disciplíny. Není to oficiální výsledek.',
   steps: [
     {
-      text: 'Otevřete skupinu s ranami a klepněte na pole nahoře.',
-      note: 'Je to pole s údaji {setup.cartridge}, {setup.face} a {setup.distance}. Na široké obrazovce má každý údaj vlastní pole: pokračujte polem {setup.discipline}.',
+      text: 'Otevřete skupinu s ranami a pod terčem klepněte u položky {setup.label} na {edit}.',
+      note: 'Na široké obrazovce najdete {setup.label} vpravo vedle terče.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -38,7 +38,7 @@ export const score: Guide = {
       '**Více černých středů?** Každý má svůj střed a kruhy. Rány na nástřelný střed a vyřazené rány se nepočítají do bodů ani do skupiny.',
       '**Rána šla mimo terč?** V seznamu {shots.title} klepněte pod ranami u {shots.missed} na **+**. Patří pak k vašim ranám a má 0 bodů.',
       '**Celé body, nebo desetiny?** Počítá se jako ve vaší disciplíně, většinou v celých bodech. Pokud terč umožňuje i desetiny, je součet na desetiny malým písmem vedle bodů. Pokud vaše disciplína počítá desetiny, vidíte jen tento součet. Vnitřní desítka body nepřidá.',
-      '**Výsledek celé střelby?** Pole {setup.discipline} nastavte jednou, nahoře ve střelbě: platí pro všechny její terče. Pod ním je součet a nejvyšší možný výsledek, každá část a kolik ran chybí nebo je navíc. Dokud některé terče nejsou potvrzené, vidíte průběžný součet a z kolika terčů je. U kombinované disciplíny (Kombi) má přesná část i vlastní výsledek.',
+      '**Výsledek celé střelby?** Pole {setup.discipline} nastavte jednou, nahoře ve střelbě: platí pro všechny její terče. Tam je součet a nejvyšší možný výsledek, každá část a kolik ran chybí nebo je navíc. Dokud některé terče nejsou potvrzené, vidíte průběžný součet a z kolika terčů je. U kombinované disciplíny (Kombi) má přesná část i vlastní výsledek.',
     ],
   },
   trouble: [

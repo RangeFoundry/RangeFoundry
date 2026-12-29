@@ -13,10 +13,20 @@ import {
   RecordRows,
   useText,
 } from '@rangefoundry/range-ui'
-import { type Group, newestFirst, ownAmmunition, ownWeapons, shotsFired } from '@rangefoundry/session-model'
+import {
+  ammunitionOf,
+  type Group,
+  isListedId,
+  newestFirst,
+  type OwnAmmunition,
+  ownAmmunition,
+  ownWeapons,
+  type ShotbookFile,
+  shotsFired,
+} from '@rangefoundry/session-model'
 import { addEnglish, enDiscipline } from '@rangefoundry/shotbook-texts'
-import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { type ReactElement, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react'
 import { useAmmunitionText } from '../ammunition-text.ts'
 import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
@@ -24,7 +34,7 @@ import { useCartridgeRules, useCartridges, useCatalogue, useFederationPlaces } f
 import { FromLink } from '../FromLink.tsx'
 import { addressOf, keepList, kindOf, kinds, type LibraryKind, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
-import { type ProductChoice, useAmmunitionList } from '../listed-ammunition.ts'
+import { findListed, type ProductChoice, useAmmunitionList } from '../listed-ammunition.ts'
 import { useGunList } from '../listed-guns.ts'
 import { OwnAmmunitionSheet } from '../OwnAmmunitionSheet.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
@@ -60,6 +70,10 @@ function List<T extends Listed>({ of, list }: { of: LibraryKind; list: ListKind<
   )
 }
 
+/** The groups with shots, newest first. */
+const shotGroups = (file: ShotbookFile): Group[] =>
+  newestFirst(file).flatMap((s) => s.groups.filter((g) => shotsFired(g) > 0))
+
 /** `list` with what `shot` names of each group with shots, newest first, as the user's, after those of their own. */
 function useYours<T extends Listed & { federation?: string }>(
   list: ListKind<T> | undefined,
@@ -68,8 +82,12 @@ function useYours<T extends Listed & { federation?: string }>(
   const { file } = useBook()
   return useMemo(() => {
     const own = list?.records.filter((r) => r.federation === ownFederation).map((r) => r.id) ?? []
-    const groups = newestFirst(file).flatMap((s) => s.groups.filter((g) => shotsFired(g) > 0))
-    const yours = new Set([...own, ...groups.flatMap(shot).filter((id) => id !== undefined)])
+    const yours = new Set([
+      ...own,
+      ...shotGroups(file)
+        .flatMap(shot)
+        .filter((id) => id !== undefined),
+    ])
     return list && { ...list, yours: [...yours] }
   }, [list, file, shot])
 }
@@ -200,13 +218,17 @@ const adds: Partial<Record<LibraryKind, () => ReactElement>> = {
 
 const inOrder = (a: ProductChoice, b: ProductChoice) => (a.common ?? 3) - (b.common ?? 3)
 
-/** The user's own weapons or ammunition by name, and after them the list of the app, the common ones first. */
+const none: readonly ProductChoice[] = []
+
+/** The user's own weapons or ammunition by name, after them what they have `shot` of the list of the app, and then that list, the common ones first. */
 function OwnAndListed(props: {
   of: 'weapons' | 'ammunition'
   own: readonly ProductChoice[]
+  /** Not in `list` again. */
+  shot?: readonly ProductChoice[]
   list: { choices: readonly ProductChoice[]; note: string | undefined }
 }): ReactElement {
-  const { of, own, list } = props
+  const { of, own, shot = none, list } = props
   const { choices, note } = list
   const t = useText()
   const book = useBook()
@@ -214,7 +236,7 @@ function OwnAndListed(props: {
   const label = t(`library.${of}`)
   const kind = useMemo((): ListKind<ProductChoice> => {
     const nameOf = (id: string) => findById(cartridges ?? [], id)?.name ?? id
-    const mine = own.toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true }))
+    const mine = [...own.toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true })), ...shot]
     return {
       label,
       records: [...mine, ...choices.toSorted(inOrder)],
@@ -233,7 +255,7 @@ function OwnAndListed(props: {
       ],
       facts: (r) => r.detail ?? '',
     }
-  }, [own, choices, cartridges, label, t])
+  }, [own, shot, choices, cartridges, label, t])
   return (
     <>
       {note === undefined ? (
@@ -278,23 +300,36 @@ function Ammunition(): ReactElement {
   const t = useText()
   const { file } = useBook()
   const textOf = useAmmunitionText()
-  const own = useMemo(
-    () =>
-      ownAmmunition(file).map((a): ProductChoice => {
-        const shots = t('count.shots', { n: shotsWith(file.sessions, a.id, 'ammunitionId') })
-        const line = textOf(a)
-        return {
-          id: a.id,
-          name: a.name,
-          own: true,
-          aliases: [`${a.name} ${line}`],
-          detail: [line, shots].filter(Boolean).join(' · '),
-          cartridgeIds: a.cartridgeId === undefined ? [] : [a.cartridgeId],
-        }
+  const { choices, note } = useAmmunitionList(undefined, undefined, true)
+  const rows = useMemo(() => {
+    const rowOf = (a: OwnAmmunition): ProductChoice => {
+      const shots = t('count.shots', { n: shotsWith(file.sessions, a.id, 'ammunitionId') })
+      const line = textOf(a)
+      return {
+        id: a.id,
+        name: a.name,
+        aliases: [`${a.name} ${line}`],
+        detail: [line, shots].filter(Boolean).join(' · '),
+        cartridgeIds: a.cartridgeId === undefined ? [] : [a.cartridgeId],
+      }
+    }
+    const ids = new Set(shotGroups(file).flatMap((g) => g.ammunitionId ?? []))
+    // by the copy in the file: the list may not have loaded, or no longer have it
+    const shot = [...ids].filter(isListedId).flatMap((id) => ammunitionOf(file, { ammunitionId: id }) ?? [])
+    const inList = new Map(shot.map((a) => [a.id, findListed(choices, a.id)]))
+    const listed = new Set(inList.values())
+    return {
+      own: ownAmmunition(file).map((a) => ({ ...rowOf(a), own: true as const })),
+      shot: shot.map((a) => {
+        const row = rowOf(a)
+        const same = inList.get(a.id)
+        // found by all the names it has in the list
+        return { ...same, ...row, aliases: [...(row.aliases ?? []), ...(same?.aliases ?? [])] }
       }),
-    [file, textOf, t],
-  )
-  return <OwnAndListed of="ammunition" own={own} list={useAmmunitionList(undefined, undefined, true)} />
+      choices: choices.filter((c) => !listed.has(c)),
+    }
+  }, [file, choices, textOf, t])
+  return <OwnAndListed of="ammunition" own={rows.own} shot={rows.shot} list={{ choices: rows.choices, note }} />
 }
 
 function Disciplines(): ReactElement {
@@ -347,34 +382,12 @@ const lists = {
   federations: Federations,
 }
 
-/** px: the padding of a tab and the start of its word. */
-const beside = 32
-
-/** The line of tabs, scrolled no further than it takes to show that of `kind` and the edge of the one beside it, as a sign that there are more. */
-function useTabInView(kind: LibraryKind): RefObject<HTMLDivElement | null> {
-  const line = useRef<HTMLDivElement>(null)
-  const router = useRouter()
-  useEffect(() => {
-    const show = () => {
-      const tab = line.current?.children[kinds.indexOf(kind)]
-      if (!line.current || !(tab instanceof HTMLElement)) return
-      const end = tab.offsetLeft + tab.offsetWidth + beside - line.current.clientWidth
-      line.current.scrollLeft = Math.min(Math.max(line.current.scrollLeft, end), tab.offsetLeft - beside)
-    }
-    show()
-    // the router sets the line back to where it was when this address was left
-    return router.subscribe('onRendered', show)
-  }, [kind, router])
-  return line
-}
-
 function Library(): ReactElement {
   const t = useText()
   const address = Route.useSearch()
   useEffect(() => keepList(address), [address])
   const kind = kindOf(address)
   const navigate = Route.useNavigate()
-  const tabs = useTabInView(kind)
   const Shown = lists[kind]
   const Add = adds[kind]
   return (
@@ -383,10 +396,13 @@ function Library(): ReactElement {
       <Tabs
         className="library-tabs"
         value={kind}
-        onChange={(next) => void navigate({ search: addressOf(kindOf({ kind: next ?? '' })), resetScroll: false })}
+        onChange={(next) => {
+          // a tap on the chosen one keeps its filters
+          if (next !== kind) void navigate({ search: addressOf(kindOf({ kind: next ?? '' })), resetScroll: false })
+        }}
         keepMounted={false}
       >
-        <Tabs.List mb="sm" ref={tabs}>
+        <Tabs.List mb="sm">
           {kinds.map((k) => (
             <Tabs.Tab key={k} value={k}>
               {t(`library.${k}`)}

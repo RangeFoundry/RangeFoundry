@@ -1063,7 +1063,7 @@ export const sv: Texts = {
 
   'shared.none': 'Inget foto kom fram',
   'shared.none.text':
-    'Appen tar emot en bild på upp till 50 MB. Du kan också öppna en träffbild och välja fotot där, under Foto.',
+    'Appen tar emot en bild på upp till 50 MB. Du kan också öppna en träffbild och välja Nytt foto i dess meny, eller Välj foto i en tom träffbild.',
   'shared.title': 'Vilken träffbild visar fotot?',
   'shared.several': '{n} filer delades. Bara den här används: dela de andra en i taget.',
   'shared.photo': 'Det delade fotot',

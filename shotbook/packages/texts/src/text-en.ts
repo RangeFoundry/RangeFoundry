@@ -646,7 +646,7 @@ export const en = {
   // a photo shared from another app
   'shared.none': 'No photo arrived',
   'shared.none.text':
-    'The app takes a picture of up to 50 MB. You can also open a group and choose the photo there, under Photo.',
+    'The app takes a picture of up to 50 MB. You can also open a group and choose New photo in its menu, or Choose photo in an empty group.',
   'shared.title': 'Which group is this photo of?',
   'shared.several': '{n} files were shared. Only this one is used: share the others one at a time.',
   'shared.photo': 'The shared photo',

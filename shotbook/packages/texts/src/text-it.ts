@@ -1084,7 +1084,7 @@ export const it: Texts = {
 
   'shared.none': 'Nessuna foto ricevuta',
   'shared.none.text':
-    'L’app accetta un’immagine fino a 50 MB. Puoi anche aprire una rosata e scegliere lì la foto, sotto Foto.',
+    'L’app accetta un’immagine fino a 50 MB. Puoi anche aprire una rosata e scegliere Nuova foto nel suo menu, o Scegli foto in una rosata vuota.',
   'shared.title': 'Di quale rosata è questa foto?',
   'shared.several': 'Sono stati condivisi {n} file. Si usa solo questo: condividi gli altri uno alla volta.',
   'shared.photo': 'La foto condivisa',

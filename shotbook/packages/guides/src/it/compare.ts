@@ -13,7 +13,7 @@ export const compare: Guide = {
       pictures: [{ name: 'note' }],
     },
     {
-      text: 'Imposta la {setup.distance} in alto in entrambe le rosate.',
+      text: 'Imposta la {setup.distance} in entrambe le rosate.',
       note: 'Senza, Shotbook non può confrontare le loro dimensioni.',
     },
     {
@@ -45,7 +45,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**I colpi sono troppo pochi per dirlo.** Spara ancora con entrambe. Più rosate contano insieme se ogni impostazione ha la propria sessione: scegli {nav.sessions} sopra l’elenco.',
-    '**Una dimensione non viene confrontata.** La distanza di una rosata manca o è solo suggerita. Impostala o confermala in alto in quella rosata. Sopra la tabella Shotbook dice quale.',
+    '**Una dimensione non viene confrontata.** La distanza di una rosata manca o è solo suggerita. Impostala o confermala in quella rosata. Sopra la tabella Shotbook dice quale.',
     '**Nessun valore è in colore.** Una piccola differenza può esserci lo stesso. Con più colpi può emergere.',
   ],
 }

@@ -13,8 +13,10 @@ addEnglish(enWeapon)
 const useListed = askedRecordsHook(loadListedAmmunition)
 
 /** The ammunition of the list that a file calls `id`, also by an id it had before. */
-const findListed = (records: readonly ListedAmmunition[], id: string): ListedAmmunition | undefined =>
-  findById(records, id) ?? records.find((a) => a.formerIds?.includes(id))
+export const findListed = <T extends Pick<ListedAmmunition, 'id' | 'formerIds'>>(
+  records: readonly T[],
+  id: string,
+): T | undefined => findById(records, id) ?? records.find((a) => a.formerIds?.includes(id))
 
 /** What the list says now of `id`, where that is one of the list; `isLoading` also when it did not load. */
 export function useListedAmmunition(id: string): { listed: ListedAmmunition | undefined; isLoading: boolean } {
@@ -24,7 +26,7 @@ export function useListedAmmunition(id: string): { listed: ListedAmmunition | un
 }
 
 /** A row of the list, with what the Library filters it by. */
-export type ProductChoice = Choice & { cartridgeIds: readonly string[] }
+export type ProductChoice = Choice & Pick<ListedAmmunition, 'formerIds'> & { cartridgeIds: readonly string[] }
 
 /** The list as a picker takes it, with what fits `cartridgeId`; it loads once the picker opens, or `atOnce`. A form gives its `kind`: for pellets the list has only those. */
 export function useAmmunitionList(
@@ -62,6 +64,7 @@ export function useAmmunitionList(
           name: a.name,
           detail,
           ...(kind && { opensForm: true }),
+          ...(a.formerIds && { formerIds: a.formerIds }),
           cartridgeIds: a.cartridgeId === undefined ? [] : [a.cartridgeId],
           aliases: [...[a.name, ...a.aliases].map((name) => `${name} ${detail}`), ...(cartridge?.aliases ?? [])],
           ...(common && { common }),

@@ -13,7 +13,7 @@ export const compare: Guide = {
       pictures: [{ name: 'note' }],
     },
     {
-      text: 'Set the {setup.distance} at the top of both groups.',
+      text: 'Set the {setup.distance} in both groups.',
       note: 'Without it, Shotbook cannot compare their sizes.',
     },
     {
@@ -43,7 +43,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**There are too few shots to tell.** Shoot more with both. Several groups count together if each setup has its own session: choose {nav.sessions} above the list.',
-    '**A size is not compared.** The distance of a group is missing, or only suggested. Set or confirm it at the top of that group. Above the table, Shotbook says which one it is.',
+    '**A size is not compared.** The distance of a group is missing, or only suggested. Set or confirm it in that group. Above the table, Shotbook says which one it is.',
     '**Nothing is shaded.** A small difference can still be there. More shots can show it.',
   ],
 }

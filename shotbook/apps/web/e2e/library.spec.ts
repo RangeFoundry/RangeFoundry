@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { loadDisciplines } from '@rangefoundry/range-catalog'
-import { doubleTap, goTo, openDetails, openFile, start, startAtSession } from './app.ts'
+import { doubleTap, goTo, openDetails, openFile, sideways, start, startAtSession } from './app.ts'
 
 /** The filters: beside the list on the desktop, in a sheet on the phone. */
 async function openFilters(page: Page) {
@@ -29,6 +29,7 @@ test('from a filtered list to a discipline, its face and back, with the filters 
   await page.getByRole('textbox', { name: 'Search disciplines' }).fill('3 positions')
   await expect(page).toHaveURL(/q=3/)
   const address = page.url()
+  await page.getByRole('tab', { selected: true }).click()
 
   const list = page.getByRole('list', { name: 'Found disciplines' })
   const first = list.getByRole('link').first()
@@ -126,6 +127,29 @@ test('a federation has its site, its rules and the lists of what it has', async 
     .click()
   await expect(page).toHaveURL(/kind=disciplines&federation=issf/)
   await expect(page.getByRole('list', { name: 'Found disciplines' }).getByRole('link').first()).toBeVisible()
+})
+
+test('all six tabs are in view with their whole words on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await start(page)
+  // the longest words
+  for (const [language, federations] of [
+    ['es', 'Federaciones'],
+    ['pl', 'Związki'],
+  ] as const) {
+    await page.evaluate((l) => localStorage.setItem('shotbook.language', l), language)
+    await page.goto('./#/library?kind=federations')
+    await page.reload()
+    const tabs = page.getByRole('tab')
+    await expect(tabs.last()).toHaveText(federations)
+    await expect(tabs).toHaveCount(6)
+    for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 })
+    const cut = await tabs.evaluateAll((all) =>
+      all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent),
+    )
+    expect(cut, language).toEqual([])
+    expect(await sideways(page), language).toBeLessThanOrEqual(0)
+  }
 })
 
 test('a record the catalogue does not have says so', async ({ page }) => {

@@ -13,7 +13,7 @@ export const compare: Guide = {
       pictures: [{ name: 'note' }],
     },
     {
-      text: 'Ustaw {setup.distance} na górze obu grup.',
+      text: 'Ustaw {setup.distance} w obu grupach.',
       note: 'Bez niej Shotbook nie może porównać ich wielkości.',
     },
     {
@@ -43,7 +43,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Strzałów jest za mało, żeby to ocenić.** Oddaj więcej strzałów z obu. Kilka grup liczy się razem, gdy każdy zestaw ma własny trening: nad listą wybierz {nav.sessions}.',
-    '**Wielkość nie jest porównywana.** W jednej z grup brakuje odległości albo jest ona tylko propozycją. Ustaw ją lub potwierdź na górze tej grupy. Nad tabelą Shotbook mówi, która to grupa.',
+    '**Wielkość nie jest porównywana.** W jednej z grup brakuje odległości albo jest ona tylko propozycją. Ustaw ją lub potwierdź w tej grupie. Nad tabelą Shotbook mówi, która to grupa.',
     '**Nic nie jest podświetlone.** Mała różnica może mimo to istnieć. Więcej strzałów może ją pokazać.',
   ],
 }
