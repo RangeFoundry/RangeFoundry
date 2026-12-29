@@ -14,6 +14,8 @@ export function LotField(props: Pick<OwnPickerProps, 'place' | 'opened' | 'chang
   const { file } = useBook()
   const { ammunitionId = '', lot: value = '' } = group ?? sharedIn(session, opened)
   if (!isListedId(ammunitionId)) return null
+  const set = (lot: string) =>
+    change((s) => (group ? withSetupAt(s, group.id, { ammunitionId, lot }) : withLot(s, lot, opened)), { field: 'lot' })
   return (
     <Autocomplete
       label={t('ammunition.lot')}
@@ -24,11 +26,9 @@ export function LotField(props: Pick<OwnPickerProps, 'place' | 'opened' | 'chang
       data={lotsOf(file, ammunitionId).filter((lot) => lot !== value)}
       // placed on the page it would widen it on a phone, and all of the app with it
       comboboxProps={{ floatingStrategy: 'fixed' }}
-      onChange={(lot) =>
-        change((s) => (group ? withSetupAt(s, group.id, { ammunitionId, lot }) : withLot(s, lot, opened)), {
-          field: 'lot',
-        })
-      }
+      onChange={set}
+      // a phone adds a space after a word
+      onBlur={() => value !== value.trim() && set(value.trim())}
     />
   )
 }

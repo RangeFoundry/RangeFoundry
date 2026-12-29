@@ -224,7 +224,9 @@ export function SharedSetup(props: { session: Session; change: Change<Session>; 
   const t = useText()
   const textOf = useSetupText()
   const inWords = useSessionDistance()(session)
-  const { cartridgeId, weaponId, ammunitionId, lot } = sharedIn(session)
+  const { cartridgeId, weaponId, ammunitionId, lot: shared } = sharedIn(session)
+  // one that not all groups have stands at each
+  const lot = session.groups.every((g) => g.lot === shared) ? shared : undefined
   const disciplineId = leavesOut ? undefined : disciplineOf(session)
   return (
     <DetailsRow

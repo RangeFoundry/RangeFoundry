@@ -289,6 +289,10 @@ test('one of the list that is gone from it, or whose list did not load, reads by
   await lot.fill('L7')
   await expect.poll(async () => (await stored()).version).toBe(9)
   await closeSetup(page)
+  // the others have none: it is said of this group alone
+  await page.goto('./#/sessions/s')
+  await expect(page.getByRole('main')).toContainText('Old match (Lot L7)')
+  await expect(page.getByRole('button', { name: /^For all groups/ })).not.toContainText('L7')
   await goToGroupOf(page, 'h')
   await openSetup(page)
   await lot.click()

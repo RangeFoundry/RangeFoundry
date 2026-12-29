@@ -17,7 +17,7 @@ import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
 import { useSetupText } from './setup-text.ts'
 import type { Suggested } from './suggestions.ts'
 import type { Change } from './undo.tsx'
-import { batchNow, setBatch, setUnsaved, unsavedNow, useBatch } from './unsaved.ts'
+import { batchNow, groupOf, setBatch, setUnsaved, unsavedNow, useBatch } from './unsaved.ts'
 
 addEnglish(enBatch)
 
@@ -39,7 +39,9 @@ function sayForAll(said: Setup): void {
   const changed = keys.filter((key) => said[key] !== batch.setup[key])
   const values = Object.fromEntries(changed.map((key) => [key, said[key]]))
   const { ammunitionId, lot } = said
-  const all = lot === batch.setup.lot ? values : { ...values, ammunitionId, lot }
+  // another lot alone is none of other ammunition set on the open photo
+  const isItsLot = 'ammunitionId' in values || groupOf(own)?.ammunitionId === ammunitionId
+  const all = lot !== batch.setup.lot && isItsLot ? { ...values, ammunitionId, lot } : values
   setUnsaved({ ...own, session: withNextSetup(session, withSetupAt(session, groupId, all)) })
 }
 

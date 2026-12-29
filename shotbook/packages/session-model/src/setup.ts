@@ -89,6 +89,12 @@ export function isFromBefore(session: Session, key: SetupKey, group?: Group): bo
   return last !== undefined && last[key] === now[key]
 }
 
+/** The lot of the ammunition that `session` says for `group`: that of the last group before it with ammunition, where that has the same, else that of the session, which is the one of its last group. */
+export function lotFor(session: Session, group: Group): string | undefined {
+  const last = groupsBefore(session, group).findLast((g) => g.ammunitionId !== undefined)
+  return (last && last.ammunitionId === session.ammunitionId ? last : session).lot
+}
+
 /** What may be suggested, and where it comes from. */
 interface Said {
   from: SuggestionSource

@@ -200,6 +200,20 @@ test('discipline, cartridge and distance are asked once and hold for all photos'
   await sheet.getByRole('button', { name: /^Distance/ }).click()
   await distance('50')
   await expect(sheet.getByRole('button', { name: /^Distance/ })).toContainText('50 m')
+  const ammunition = async (query: string) => {
+    await page
+      .getByRole('group', { name: 'Setup' })
+      .getByRole('button', { name: /^Ammunition/ })
+      .click()
+    const list = page.getByRole('dialog', { name: 'Ammunition', exact: true })
+    await list.getByRole('searchbox').fill(query)
+    await expect(list.getByRole('listitem').first()).toContainText(/ELEY/)
+    await list.getByRole('searchbox').press('Enter')
+    await expect(list).toHaveCount(0)
+  }
+  const lot = page.getByRole('combobox', { name: 'Lot' })
+  await ammunition('eley tenex pistol')
+  await lot.fill('B1')
   await readQuestion(page)
   await sheet.getByRole('button', { name: 'Done' }).press('Enter')
   // the photo to check stays in view
@@ -217,7 +231,13 @@ test('discipline, cartridge and distance are asked once and hold for all photos'
         .getByRole('button', { name: /^Distance/ })
         .click()
       await distance('25')
+      await ammunition('eley match')
       await closeSetup(page)
+      // another lot for all is none of the ammunition of this photo; a space at its end is none of the lot
+      await page.getByRole('button', { name: /^For all photos/ }).click()
+      await readQuestion(page)
+      await lot.fill('B2 ')
+      await sheet.getByRole('button', { name: 'Done' }).click()
     }
     await addMarked(page)
   }
@@ -228,6 +248,8 @@ test('discipline, cartridge and distance are asked once and hold for all photos'
     ['22-long-rifle', 25],
     ['22-long-rifle', 50],
   ])
+  expect(session?.groups.map((g) => g.lot)).toEqual([undefined, 'B2'])
+  expect(session?.groups[0]?.ammunitionId).toContain('eley-match')
   expect(session?.distance).toBe(50)
 })
 

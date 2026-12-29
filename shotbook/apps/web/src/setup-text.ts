@@ -6,7 +6,6 @@ import {
   type Session,
   type Setup,
   type SetupKey,
-  sharedAmmunition,
   sharedOf,
   withSetup,
 } from '@rangefoundry/session-model'
@@ -65,13 +64,12 @@ export function useGroupText(): (session: Session, group: Group) => string {
   return (session, group) => {
     const isSaid = (key: SetupKey, shared: string | undefined) =>
       group[key] === shared && session.groups.every((g) => g[key] !== undefined)
-    const shared = sharedAmmunition(session)
     const own = {
       ...(isSaid('cartridgeId', sharedOf(session, 'cartridgeId')) && { cartridgeId: undefined }),
       ...(isSaid('weaponId', sharedOf(session, 'weaponId')) && { weaponId: undefined }),
       ...(!group.loadChange &&
-        group.lot === shared.lot &&
-        isSaid('ammunitionId', shared.ammunitionId) && { ammunitionId: undefined }),
+        session.groups.every((g) => g.lot === group.lot) &&
+        isSaid('ammunitionId', sharedOf(session, 'ammunitionId')) && { ammunitionId: undefined }),
       ...(group.disciplineId === disciplineOf(session) && { disciplineId: undefined }),
       ...(follows(session, group) && session.groups.every((g) => g.distance !== undefined) && { distance: undefined }),
       faceId: undefined,
