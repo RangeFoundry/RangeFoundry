@@ -350,7 +350,7 @@ function textsOf({ stats, show, bull, view }: GroupOverlayProps, size: number, d
   const label = (of: LineKey, value: { length: number } | undefined, spots: Spots, name = '') => {
     if (!value || !show.includes(of)) return []
     const length = shown('length', forSizes(d, stats.measured), value.length)
-    const text = `${name}${aboutText(length, of !== 'extremeSpread' && of !== 'size' && stats.estimated)}`
+    const text = `${name}${aboutText(length, stats.estimated)}`
     return [{ key: `${of}${name}`, of, text, size, colour: overlayLines[of].colour, spots: spots({ text, size }) }]
   }
   const ring =

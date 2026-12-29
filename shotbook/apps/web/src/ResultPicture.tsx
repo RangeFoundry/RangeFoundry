@@ -2,6 +2,7 @@
 import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import {
+  aboutText,
   forSizes,
   type GroupStatsProps,
   hasBulls,
@@ -104,7 +105,7 @@ function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords[
   if (on.includes('extremeSpread') && size)
     values.push({
       label: t('stat.extremeSpread'),
-      value: shown('length', display, size.length),
+      value: aboutText(shown('length', display, size.length), stats.estimated),
       // with the size it gives the distance away
       subs: textsOf([on.includes('distance') && size.angle !== undefined && shown('correction', display, size.angle)]),
     })

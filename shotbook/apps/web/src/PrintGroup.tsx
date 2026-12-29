@@ -3,6 +3,7 @@ import { Table, Text, Title } from '@mantine/core'
 import { formatQuantity } from '@rangefoundry/locale-format'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import {
+  aboutText,
   bullName,
   ellipseText,
   forPlace,
@@ -75,8 +76,9 @@ function useMainValue(): (result: GroupResult) => MainValue | undefined {
       const { counted, tenths, inner } = scoreWords(score, result, display, t)
       return { value: counted, of: [t('stat.score'), tenths, inner] }
     }
-    const { extremeSpread: size, measured } = stats
-    return size && { value: shown('length', forSizes(display, measured), size.length), of: [t('stat.extremeSpread')] }
+    const { extremeSpread: size, measured, estimated } = stats
+    const value = size && aboutText(shown('length', forSizes(display, measured), size.length), estimated)
+    return value === undefined ? undefined : { value, of: [t('stat.extremeSpread')] }
   }
 }
 

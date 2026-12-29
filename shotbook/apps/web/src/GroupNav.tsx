@@ -73,7 +73,7 @@ export function GroupNav({ session, groupId }: { session: Session; groupId: stri
                     )}{' '}
                     {size && (
                       <Text span size="xs" c="dimmed">
-                        {shown('length', forSizes(display, measured), size.length)}
+                        {aboutText(shown('length', forSizes(display, measured), size.length), estimated)}
                       </Text>
                     )}
                   </span>
