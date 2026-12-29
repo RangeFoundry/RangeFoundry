@@ -1776,6 +1776,8 @@ export const cs: Texts = {
     many: 'Kruh {ring}: {shots}',
     other: 'Kruh {ring}: {shots}',
   },
+  'bars.name': 'Kruh {ring}: {shots}',
+  'bars.noHole': '{n} bez zásahu',
   'bars.lost': {
     one: 'Ztracené body tady: {n} z {all}',
     few: 'Ztracené body tady: {n} z {all}',

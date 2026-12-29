@@ -1805,6 +1805,8 @@ export const pl: Texts = {
     many: 'Pierścień {ring}: {shots}',
     other: 'Pierścień {ring}: {shots}',
   },
+  'bars.name': 'Pierścień {ring}: {shots}',
+  'bars.noHole': '{n} bez przestrzeliny',
   'bars.lost': {
     one: 'Stracone punkty tutaj: {n} z {all}',
     few: 'Stracone punkty tutaj: {n} z {all}',

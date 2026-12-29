@@ -47,7 +47,7 @@ export function useGroupResult() {
         display,
       ),
       /** How many shots scored each ring, where they are more than are written one by one. */
-      bars: ringCounts(counted, ringsOf(scoring.faces, group.faceId), display),
+      bars: ringCounts(counted, ringsOf(scoring.faces, group.faceId), display, group.misses),
       open: [
         ...(cartridgeOpen(file, session, group, scoring) ? (['score.cartridgeOpen'] as const) : []),
         ...(faceOpen(group, scoring) ? (['stat.faceOpen'] as const) : []),

@@ -1111,6 +1111,12 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   }
 }
 
+/* over the line and the bars, where these would push it out of view */
+.change-above {
+  margin-bottom: 0.5rem;
+  text-align: end;
+}
+
 /* what the target says, two lines high so that nothing below it jumps */
 .target-line {
   margin-bottom: 0.5rem;
@@ -1152,9 +1158,8 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 .ring-bars > * {
   display: flex;
   flex: 1 1 0;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: center;
-  justify-content: flex-end;
   min-width: 0;
   max-width: 3rem;
   min-height: 44px;

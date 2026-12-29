@@ -169,24 +169,26 @@ export interface RingCount {
   value: number
   x: boolean
   n: number
+  /** So many of them have a hole on the target: the others missed it. */
+  holes: number
 }
 
-/** How many of `shots` scored each ring, from the best to the worst that was hit, with those of the face's `rings` between them that none hit; last those that scored 0. Nothing of so few that they are written one by one. */
+/** How many of `shots` scored each ring, from the best to the worst that was hit, with those of the face's `rings` between them that none hit; last those that scored 0. `misses` of them have no hole. Nothing of so few that they are written one by one. */
 export function ringCounts(
   shots: readonly ShotScore[],
   rings: readonly number[],
   d: Display,
+  misses = 0,
 ): readonly RingCount[] | undefined {
   if (shots.length <= mostListed) return undefined
   const hit = shots.map((s) => s.value).filter((v) => v > 0)
   const [worst, best] = [Math.min(...hit), Math.max(...hit)]
   const between = [...new Set([...hit, ...rings.filter((v) => v > worst && v < best)])].toSorted((a, b) => b - a)
-  const countOf = (value: number, x: boolean) => ({
-    name: `${scoreText(value, d)}${x ? '\u00a0X' : ''}`,
-    value,
-    x,
-    n: shots.filter((s) => s.value === value && isX(s) === x).length,
-  })
+  const countOf = (value: number, x: boolean) => {
+    const { length: n } = shots.filter((s) => s.value === value && isX(s) === x)
+    const name = `${scoreText(value, d)}${x ? '\u00a0X' : ''}`
+    return { name, value, x, n, holes: value === 0 ? n - misses : n }
+  }
   const inner = shots.some(isX) ? [countOf(10, true)] : []
   const missed = countOf(0, false)
   return [...inner, ...between.map((v) => countOf(v, false)), ...(missed.n > 0 ? [missed] : [])]

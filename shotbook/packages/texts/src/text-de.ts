@@ -1654,6 +1654,8 @@ export const de: Texts = {
   'room.noValues': 'Zu eng für Ringwerte.',
   'room.noNumbers': 'Zu eng für Nummern.',
   'bars.ring': { one: '{ring} Ring: {shots}', other: '{ring} Ringe: {shots}' },
+  'bars.name': 'Ring {ring}: {shots}',
+  'bars.noHole': '{n} ohne Loch',
   'bars.lost': {
     one: 'Hier liegt {n} der {all} verlorenen Ringe',
     other: 'Hier liegen {n} der {all} verlorenen Ringe',

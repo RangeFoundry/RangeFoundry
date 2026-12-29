@@ -30,6 +30,8 @@ export const enHoles = {
   'room.noValues': 'Too close together for ring values.',
   'room.noNumbers': 'Too close together for numbers.',
   'bars.ring': { one: 'Ring {ring}: {shots}', other: 'Ring {ring}: {shots}' },
+  'bars.name': 'Ring {ring}: {shots}',
+  'bars.noHole': '{n} without a hole',
   'bars.lost': { one: '{n} of the {all} lost points is here', other: '{n} of the {all} lost points are here' },
   'shot.scored': 'Shot {n}: {score}',
   'shot.previous': 'Previous shot',

@@ -536,10 +536,11 @@ test('a bar lights the shots of its ring, and the arrows go from shot to shot', 
   const path = info.outputPath('many.shotbook.json')
   // twelve on a line from the centre outwards, over five rings
   const row = Array.from({ length: 12 }, (_, i) => ({ x: i * 0.0033, y: 0 }))
-  const groups = [group('1', { ...setup, shots: row })]
+  // one more beside the rings, and two that missed the paper
+  const groups = [group('1', { ...setup, shots: [...row, { x: 0.09, y: 0 }], misses: 2 })]
   writeFileSync(
     path,
-    JSON.stringify({ format: 'shotbook', version: 4, sessions: [{ id: 's', date: '2026-11-14', groups }] }),
+    JSON.stringify({ format: 'shotbook', version: 5, sessions: [{ id: 's', date: '2026-11-14', groups }] }),
   )
   await start(page)
   await openFile(page, path)
@@ -547,29 +548,43 @@ test('a bar lights the shots of its ring, and the arrows go from shot to shot', 
   await goToGroup(page, 'Group 1')
   const bars = page.locator('.target-line').getByRole('button', { name: /^Ring / })
   const lit = target(page).locator('[data-shot]:not([opacity])')
-  await expect(lit).toHaveCount(12)
+  await expect(lit).toHaveCount(13)
   const names = await bars.evaluateAll((all) => all.map((e) => e.getAttribute('aria-label') ?? ''))
   const counts = names.map((name) => Number(/: (\d+) shots?$/.exec(name)?.[1]))
-  expect(counts.reduce((sum, n) => sum + n, 0)).toBe(12)
+  expect(counts.reduce((sum, n) => sum + n, 0)).toBe(15)
   const line = page.locator('.target-line').getByRole('status')
   for (const [i, n] of counts.entries()) {
     await bars.nth(i).click()
-    await expect(lit).toHaveCount(n)
-    await expect(line).toContainText(names[i] ?? '-')
+    const isZero = i === counts.length - 1
+    await expect(lit).toHaveCount(isZero ? 1 : n)
+    await expect(line).toContainText(isZero ? 'Ring 0: 3 shots, 2 without a hole' : (names[i] ?? '-'))
   }
+  const scan = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect(scan.violations.map((v) => v.id)).toEqual([])
   await page.keyboard.press('Escape')
-  await expect(lit).toHaveCount(12)
-  await expect(line).toHaveText('Tap a hole or a bar.')
+  await expect(lit).toHaveCount(13)
+  await expect(line).not.toContainText('Ring 0')
 
   await bars.first().click()
   await target(page).locator('[data-shot="11"]').click()
-  await expect(lit).toHaveCount(12)
+  await expect(lit).toHaveCount(13)
   await expect(line).toHaveText(/^Shot 12: \d/)
   // round at the end
-  await page.getByRole('button', { name: 'Next shot' }).click()
-  await expect(line).toHaveText(/^Shot 1: 10/)
+  for (const shot of [/^Shot 13: 0/, /^Shot 1: 10/]) {
+    await page.getByRole('button', { name: 'Next shot' }).click()
+    await expect(line).toHaveText(shot)
+  }
   await page.getByRole('button', { name: 'Previous shot' }).click()
-  await expect(line).toHaveText(/^Shot 12: \d/)
+  await expect(line).toHaveText(/^Shot 13: 0/)
+
+  // on a phone held sideways the bars do not push the way to change the holes out of view
+  if (info.project.name === 'desktop') return
+  await page.setViewportSize({ width: 844, height: 390 })
+  const change = page.getByRole('button', { name: 'Change holes' })
+  await expect(change).toBeInViewport({ ratio: 1 })
+  expect((await boxOf(change)).bottom).toBeLessThanOrEqual((await boxOf(bars.first())).y)
 })
 
 test('no value in All values is broken, in the narrow column of a wide screen too', async ({ page }, info) => {

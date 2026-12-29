@@ -1599,6 +1599,8 @@ export const sv: Texts = {
   'room.noValues': 'För tätt för värden.',
   'room.noNumbers': 'För tätt för nummer.',
   'bars.ring': { one: 'Ring {ring}: {shots}', other: 'Ring {ring}: {shots}' },
+  'bars.name': 'Ring {ring}: {shots}',
+  'bars.noHole': '{n} utan träff',
   'bars.lost': { one: '{n} av de {all} förlorade poängen är här', other: '{n} av de {all} förlorade poängen är här' },
   'shot.scored': 'Skott {n}: {score}',
   'shot.previous': 'Föregående skott',

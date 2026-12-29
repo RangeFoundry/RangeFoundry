@@ -1633,6 +1633,8 @@ export const es: Texts = {
   'room.noValues': 'Demasiado juntos para los valores.',
   'room.noNumbers': 'Demasiado juntos para los números.',
   'bars.ring': { one: 'Zona {ring}: {shots}', other: 'Zona {ring}: {shots}' },
+  'bars.name': 'Zona {ring}: {shots}',
+  'bars.noHole': '{n} sin impacto',
   'bars.lost': {
     one: 'Aquí está {n} de los {all} puntos perdidos',
     other: 'Aquí están {n} de los {all} puntos perdidos',

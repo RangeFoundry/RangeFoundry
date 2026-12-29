@@ -1648,6 +1648,8 @@ export const fr: Texts = {
   'room.noValues': 'Trop serré pour les valeurs.',
   'room.noNumbers': 'Trop serré pour les numéros.',
   'bars.ring': { one: 'Zone {ring} : {shots}', other: 'Zone {ring} : {shots}' },
+  'bars.name': 'Zone {ring} : {shots}',
+  'bars.noHole': '{n} sans impact',
   'bars.lost': { one: '{n} des {all} points perdus est ici', other: '{n} des {all} points perdus sont ici' },
   'shot.scored': 'Coup {n} : {score}',
   'shot.previous': 'Coup précédent',

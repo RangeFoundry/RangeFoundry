@@ -739,12 +739,12 @@ function ChangeHoles({ onClick }: { onClick: (e: MouseEvent) => void }): ReactEl
 }
 
 /** The shot that is picked out or the ring that is lit, one at a time, and the line under the target that says it. */
-function useTargetLine({ group, editing, result }: ScreenState) {
+function useTargetLine({ group, editing, result }: ScreenState, change: ReactNode) {
   const { bars, scores, countsTenths: tenths } = result
   const [selected, select] = useSelected(group.shots)
   const [litName, setLit] = useState<string>()
   const [room, onRoom] = useState<Room | 'sheet'>()
-  const lit = bars?.find((ring) => ring.name === litName && ring.n > 0)
+  const lit = bars?.find((ring) => ring.name === litName && ring.holes > 0)
   const onSelectShot = (index: number | undefined) => {
     if (index !== undefined) setLit(undefined)
     select(index)
@@ -756,8 +756,16 @@ function useTargetLine({ group, editing, result }: ScreenState) {
   const line = !editing.isEditing && group.shots.length > 0 && (
     <TargetLine {...{ group, scores, bars, lit, onLight, room, selected, onSelectShot }} countsTenths={tenths} />
   )
-  const { side } = useGroupLayout()
-  return { selected, onSelectShot, lit, onRoom, under: !side && line, beside: side && line }
+  const { side, low } = useGroupLayout()
+  // on a low screen the bars would push it out of view
+  const isAbove = low && line !== false
+  const beside = side && (
+    <>
+      {isAbove && <div className="change-above">{change}</div>}
+      {line}
+    </>
+  )
+  return { selected, onSelectShot, lit, onRoom, under: !side && line, beside, isAbove }
 }
 
 /** The target with the ways to look at it and to change its holes; the list of the shots goes with it. */
@@ -766,10 +774,10 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
   const { isEditing, isBare, isAlone } = editing
   const { side } = useGroupLayout()
   const picking = usePicked(group.shots)
-  const { selected, onSelectShot, lit, onRoom, under, beside } = useTargetLine(s)
+  const change = isEditing ? undefined : <ChangeHoles onClick={editing.start} />
+  const { selected, onSelectShot, lit, onRoom, under, beside, isAbove } = useTargetLine(s, change)
   const { stats, scores } = result
   const ofShots = { group, edit, photo: kept.photo, scores, countsTenths: result.countsTenths, selected, onSelectShot }
-  const change = isEditing ? undefined : <ChangeHoles onClick={editing.start} />
   return {
     target: (
       <div className="group-left">
@@ -809,7 +817,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
     ),
     /** Beside the target where there is room. */
     line: beside,
-    list: <ShotList {...ofShots} session={session} picking={picking} change={side && change} />,
+    list: <ShotList {...ofShots} session={session} picking={picking} change={side && !isAbove && change} />,
   }
 }
 

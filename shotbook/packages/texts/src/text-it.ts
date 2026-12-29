@@ -1628,6 +1628,8 @@ export const it: Texts = {
   'room.noValues': 'Troppo vicini per i valori.',
   'room.noNumbers': 'Troppo vicini per i numeri.',
   'bars.ring': { one: 'Anello {ring}: {shots}', other: 'Anello {ring}: {shots}' },
+  'bars.name': 'Anello {ring}: {shots}',
+  'bars.noHole': '{n} senza foro',
   'bars.lost': { one: 'Qui c’è {n} dei {all} punti persi', other: 'Qui ci sono {n} dei {all} punti persi' },
   'shot.scored': 'Colpo {n}: {score}',
   'shot.previous': 'Colpo precedente',

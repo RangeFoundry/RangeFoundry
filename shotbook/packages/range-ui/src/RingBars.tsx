@@ -10,7 +10,7 @@ interface RingBarsProps {
   label: string
   /** The name of the ring whose shots are lit. */
   lit?: string | undefined
-  /** With it each ring that was hit is a button. */
+  /** With it each ring with a hole on the target is a button. */
   onLight?: (name: string | undefined) => void
 }
 
@@ -22,7 +22,7 @@ export function RingBars({ of, label, lit, onLight }: RingBarsProps): ReactEleme
   const [last, setLast] = useState<string>()
   const row = useRef<HTMLDivElement>(null)
   const most = Math.max(...of.map((ring) => ring.n))
-  const hit = of.filter((ring) => ring.n > 0)
+  const hit = of.filter((ring) => ring.holes > 0)
   const stop = hit.find((ring) => ring.name === last) ?? hit[0]
   const keys = (e: KeyboardEvent, i: number) => {
     const to = isBrowserKey(e) ? undefined : goneTo(e.key, i)
@@ -31,11 +31,11 @@ export function RingBars({ of, label, lit, onLight }: RingBarsProps): ReactEleme
     const buttons = [...(row.current?.querySelectorAll('button') ?? [])]
     buttons[Math.min(Math.max(to, 0), buttons.length - 1)]?.focus()
   }
-  const inside = ({ name, n }: RingCount): ReactNode => (
+  // from the foot up, in the order of the spoken name
+  const inside = ({ name, x, n }: RingCount): ReactNode => (
     <>
+      <span>{x ? 'X' : name}</span> <span className="ring-bar" style={partOf(n / most)} />
       <span>{n}</span>
-      <span className="ring-bar" style={partOf(n / most)} />
-      <span>{name}</span>
     </>
   )
   return (
@@ -47,11 +47,11 @@ export function RingBars({ of, label, lit, onLight }: RingBarsProps): ReactEleme
       data-some-lit={lit === undefined ? undefined : true}
     >
       {of.map((ring) =>
-        onLight && ring.n > 0 ? (
+        onLight && ring.holes > 0 ? (
           <UnstyledButton
             key={ring.name}
             aria-pressed={ring.name === lit}
-            aria-label={t('bars.ring', { n: ring.value, ring: ring.name, shots: t('count.shots', { n: ring.n }) })}
+            aria-label={t('bars.name', { ring: ring.name, shots: t('count.shots', { n: ring.n }) })}
             tabIndex={ring === stop ? 0 : -1}
             onFocus={() => setLast(ring.name)}
             onKeyDown={(e) => keys(e, hit.indexOf(ring))}

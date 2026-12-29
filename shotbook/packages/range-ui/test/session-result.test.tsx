@@ -130,13 +130,16 @@ it('counts each ring from the best to the worst that was hit, with the empty one
     [...shots(2, 10, true), ...shots(8, 9), ...shots(1, 0), ...shots(1, 6)],
     [10, 9, 8, 7, 6, 5],
     metric,
+    1,
   )
   if (!of) throw new Error('no bars')
   expect(of.map(({ name, n }) => `${n}×${name}`)).toEqual(['2×10\u00a0X', '0×10', '8×9', '0×8', '0×7', '1×6', '1×0'])
   expect(ringCounts(shots(10, 9), [10, 9], metric)).toBeUndefined()
   const onLight = vi.fn<(name: string | undefined) => void>()
   const { rerender } = render(<RingBars of={of} label="Score" onLight={onLight} />)
-  expect(screen.getAllByRole('button')).toHaveLength(4)
+  expect(screen.getByRole('button', { name: /^Ring 10/ }).textContent).toBe('X 2')
+  // that of the miss has nothing to light
+  expect(screen.getAllByRole('button')).toHaveLength(3)
   fireEvent.click(nine())
   expect(onLight).toHaveBeenLastCalledWith('9')
   rerender(<RingBars of={of} label="Score" lit="9" onLight={onLight} />)

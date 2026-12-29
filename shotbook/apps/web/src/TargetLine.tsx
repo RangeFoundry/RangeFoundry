@@ -59,7 +59,10 @@ function useWords(props: TargetLineProps): ReactNode {
   if (lit)
     return (
       <>
-        <b>{t('bars.ring', { n: lit.value, ring: lit.name, shots: t('count.shots', { n: lit.n }) })}</b>
+        <b>
+          {t('bars.ring', { n: lit.value, ring: lit.name, shots: t('count.shots', { n: lit.n }) })}
+          {lit.n > lit.holes && `, ${t('bars.noHole', { n: lit.n - lit.holes })}`}
+        </b>
         {lost !== undefined && (
           <Text span display="block" size="sm" c="dimmed">
             {lost}
