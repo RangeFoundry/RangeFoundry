@@ -503,26 +503,28 @@ function forgetNext(): void {
   if (batch?.next !== undefined) setBatch({ ...batch, next: undefined })
 }
 
-/** Whether the photo `p` shows several groups on one sheet: asked where no face is known, but for a photo for a session of such a test. */
+/** Whether the photo `p` shows several groups on one sheet: asked where no face is known, but for a photo for a session of such a test; and the way to ask again once the user has said that it is one group. */
 function sheetOf(
   { session, group, again, unsaved, suggested, onChange, onHead, onSheet }: PhotoEntryProps,
   { photo, scale, busy }: PhotoState,
   said: { src: string; kind: SheetKind | undefined } | undefined,
   setSaid: (said: { src: string; kind: SheetKind | undefined }) => void,
-): SheetProps | undefined {
-  if (!photo || !unsaved || unsaved.isExample || again || group.faceId !== undefined) return undefined
+): { sheet?: SheetProps; askAgain?: () => void } {
+  if (!photo || !unsaved || unsaved.isExample || again || group.faceId !== undefined) return {}
   const kind = said?.src === photo.src ? said.kind : session.test
-  if (kind === 'one' || scale?.face) return undefined
+  if (scale?.face) return {}
+  if (kind === 'one') return { askAgain: () => setSaid({ src: photo.src, kind: undefined }) }
   // not before the search has ended: it may find a face
-  if (!scale || (kind === undefined && busy !== undefined)) return undefined
-  return { kind, onKind: (next) => setSaid({ src: photo.src, kind: next }), onHead, onSheet, suggested, onChange }
+  if (!scale || (kind === undefined && busy !== undefined)) return {}
+  const onKind: SheetProps['onKind'] = (next) => setSaid({ src: photo.src, kind: next })
+  return { sheet: { kind, onKind, onHead, onSheet, suggested, onChange } }
 }
 
 /** The photo, and what is on it where that may be several groups; the marks take a step of Undo. */
 function useSheetPhoto(props: PhotoEntryProps, cartridge: Cartridge | undefined) {
   const [said, setSaid] = useState<{ src: string; kind: SheetKind | undefined }>()
   const { p: own, saved } = usePhotoOf(props, cartridge, said?.kind !== undefined && said.kind !== 'one')
-  const sheet = sheetOf(props, own, said, setSaid)
+  const { sheet, askAgain } = sheetOf(props, own, said, setSaid)
   const p: PhotoState = {
     ...own,
     // its points of aim go with it too
@@ -532,7 +534,7 @@ function useSheetPhoto(props: PhotoEntryProps, cartridge: Cartridge | undefined)
       own.edit(edit)
     },
   }
-  return { p, saved, sheet }
+  return { p, saved, sheet, askAgain }
 }
 
 export function PhotoEntry(props: PhotoEntryProps): ReactElement {
@@ -540,7 +542,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   const t = useText()
   const cartridges = useCartridges()
   const cartridge = group.cartridgeId === undefined || !cartridges ? undefined : findById(cartridges, group.cartridgeId)
-  const { p, saved, sheet } = useSheetPhoto(props, cartridge)
+  const { p, saved, sheet, askAgain } = useSheetPhoto(props, cartridge)
   const hasStarted = useStart(props, p, cartridge)
   const { photo } = p
   const onOpen: OnPhoto = (file, isTaken) => {
@@ -584,7 +586,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     <>
       <CheckPhoto
         {...props}
-        {...{ p, photo, saved, cartridge, face, saving, offered, setOffered, onOpen, rest, onSkip, sheet }}
+        {...{ p, photo, saved, cartridge, face, saving, offered, setOffered, onOpen, rest, onSkip, sheet, askAgain }}
         onPickFace={pickFace}
         onKeep={keep}
         onLeave={leave}

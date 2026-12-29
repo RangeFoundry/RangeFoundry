@@ -37,8 +37,8 @@ const areClose = (a: Point | undefined, b: Point | undefined, px: number): boole
 /** The point that the next tap sets; the last is asked for only where `asksAim`. */
 const nextOf = (points: Points, asksAim: boolean) => steps.find((s) => !points[s.id] && (asksAim || s.id !== 'aim'))
 
-/** The points on the photo, and the distance between the first two; the third is the point of aim, `asksAim` where the group has one alone. */
-export function useThreePoints(p: PhotoState, photo: OpenedPhoto, asksAim = true) {
+/** The points on the photo, and the distance between the first two; the third is the point of aim, `asksAim` where the group has one alone; `stay`: no mark is lost with the new scale. */
+export function useThreePoints(p: PhotoState, photo: OpenedPhoto, asksAim = true, stay?: boolean) {
   const t = useText()
   const [points, setPoints] = useState<Points>(asksAim && p.marking.aim ? { aim: p.marking.aim } : {})
   const [length, setLength] = useState<number>()
@@ -68,7 +68,8 @@ export function useThreePoints(p: PhotoState, photo: OpenedPhoto, asksAim = true
     setLength,
     isSame,
     /** Measures the photo by them; none while something is missing. */
-    use: a && b && !next && length && !isSame ? () => void p.search({ by: 'points', a, b, length }, aim) : undefined,
+    use:
+      a && b && !next && length && !isSame ? () => void p.search({ by: 'points', a, b, length }, aim, stay) : undefined,
   }
 }
 

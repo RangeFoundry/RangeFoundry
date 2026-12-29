@@ -1606,6 +1606,7 @@ export const cs: Texts = {
       'Označeno {n} zásahů. Pokud některý chybí, klepněte na fotku. V černých záplatách hledání snadno některé přehlédne.',
   },
   'sheet.right': 'Zásahy jsou správně',
+  'sheet.countOff': 'Č. {n}: {holes}, ne {all}. Je to správně?',
   'sheet.whichPoint': 'Ke kterému záměrnému bodu patří tento zásah?',
   'sheet.each': 'Ran na skupinu',
   'sheet.eachOf': 'Rány č. {n}',

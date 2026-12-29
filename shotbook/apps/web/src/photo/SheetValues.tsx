@@ -13,6 +13,7 @@ import { useBook } from '../book.tsx'
 import { useAmmunitionUnits } from '../load-text.ts'
 import { readAmount } from '../read-amount.ts'
 import { useSettings } from '../settings.tsx'
+import { ScaleLine } from './CheckRows.tsx'
 import { ForAll } from './SheetForAll.tsx'
 import type { StepView } from './SheetKind.tsx'
 import { type StepProps, useSaveStep } from './SheetPoints.tsx'
@@ -288,6 +289,7 @@ export function useLoadsStep(props: StepProps, view: ReactElement): StepView {
     isPast: true,
     panel: (
       <>
+        <ScaleLine p={props.p} onChange={sheet.changeScale} />
         {goal.isNew && <Text size="sm">{t('sheet.newSession')}</Text>}
         {isLadder ? <Ladder props={props} of={ladder} /> : <Ammunition props={props} of={ammunition} />}
         <ForAll {...props} />

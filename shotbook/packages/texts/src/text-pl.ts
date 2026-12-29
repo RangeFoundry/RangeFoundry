@@ -1632,6 +1632,7 @@ export const pl: Texts = {
       'Zaznaczono {n} przestrzeliny. Jeśli jakiejś brakuje, stuknij zdjęcie. W czarnych plastrach wyszukiwanie łatwo je pomija.',
   },
   'sheet.right': 'Przestrzeliny się zgadzają',
+  'sheet.countOff': 'Nr {n}: {holes}, a nie {all}. Czy to się zgadza?',
   'sheet.whichPoint': 'Do którego punktu celowania należy ta przestrzelina?',
   'sheet.each': 'Strzały na grupę',
   'sheet.eachOf': 'Strzały nr {n}',

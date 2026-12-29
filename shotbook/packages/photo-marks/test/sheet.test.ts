@@ -5,6 +5,7 @@ import {
   areaOf,
   type HoleMark,
   ladderOf,
+  markReducer,
   movePoint,
   noAims,
   noMarks,
@@ -49,9 +50,8 @@ describe('the point a hole belongs to', () => {
   })
 
   it('stays the one the user gave it when points move, also for a shot added right on it, until that point goes', () => {
-    const marks = [mark('a', 115, 100, 'hand'), mark('b', 115, 100, 'hand')]
-    const given = { ...aims, given: { a: 'p2' } }
-    const moved = movePoint(given, 'p1', { x: 115, y: 101 })
+    const marks = [{ ...mark('a', 115, 100, 'hand'), point: 'p2' }, mark('b', 115, 100, 'hand')]
+    const moved = movePoint(aims, 'p1', { x: 115, y: 101 })
     expect(groups(marks, moved).map((g) => ids(g.marks))).toEqual([[], ['a', 'b']])
     expect(groups(marks, removePoint(moved, 'p2')).map((g) => ids(g.marks))).toEqual([['a', 'b']])
   })
@@ -74,10 +74,20 @@ describe('a mark on a point, or far from all', () => {
     ])
   })
 
-  it('is a shot once the user keeps it or gives it to a point', () => {
+  it('is a shot once the user keeps it or gives it to a point, until Undo takes that back', () => {
     expect(ids(first(groups([mark('on', 101, 100, 'hand')], aims)).marks)).toEqual(['on'])
-    expect(ids(first(groups(marks, { ...aims, given: { far: 'p1' } })).marks)).toEqual(['far', 'a'])
+    const given = markReducer({ ...noMarks, marks }, { do: 'give', id: 'far', point: 'p1' })
+    expect(ids(first(groups([...given.marks], aims)).marks)).toEqual(['far', 'a'])
+    expect(markReducer(given, { do: 'undo' }).marks).toEqual(marks)
   })
+})
+
+it('keeps the point the user gave a hole when the photo is searched again with another scale', () => {
+  const found = { x: 141, y: 100, d: 8, confidence: 1, sure: true }
+  const before = markReducer(noMarks, { do: 'found', marks: [found] })
+  const given = markReducer(before, { do: 'give', id: before.marks[0]?.id ?? '', point: 'p2' })
+  const after = markReducer(given, { do: 'found', marks: [{ ...found, x: 142 }], stay: true })
+  expect(after.marks).toMatchObject([{ x: 141, point: 'p2' }])
 })
 
 it('puts missing shots on the mark in the middle of the one torn hole', () => {

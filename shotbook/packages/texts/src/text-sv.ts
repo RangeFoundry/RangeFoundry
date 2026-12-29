@@ -1448,6 +1448,7 @@ export const sv: Texts = {
     other: '{n} träffar markerade. Saknas något, tryck på fotot. I svarta lappar missar sökningen lätt träffar.',
   },
   'sheet.right': 'Träffarna stämmer',
+  'sheet.countOff': 'Nr {n}: {holes}, inte {all}. Stämmer det?',
   'sheet.whichPoint': 'Vilken riktpunkt hör den här träffen till?',
   'sheet.each': 'Skott per träffbild',
   'sheet.eachOf': 'Skott för nr {n}',

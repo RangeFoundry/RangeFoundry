@@ -1474,6 +1474,7 @@ export const it: Texts = {
     other: '{n} fori segnati. Se ne manca uno, tocca la foto. Nei bollini neri la ricerca ne salta facilmente.',
   },
   'sheet.right': 'I fori sono giusti',
+  'sheet.countOff': 'N. {n}: {holes}, non {all}. È giusto?',
   'sheet.whichPoint': 'A quale punto mirato appartiene questo foro?',
   'sheet.each': 'Colpi per rosata',
   'sheet.eachOf': 'Colpi del n. {n}',

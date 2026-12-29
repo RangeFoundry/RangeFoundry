@@ -380,6 +380,8 @@ export interface CheckPhotoProps extends CheckRowsProps {
   onSetup: () => void
   /** The photo may show several groups on one sheet; undefined where it is that of one. */
   sheet: SheetProps | undefined
+  /** Asks again what is on the sheet; undefined where the user was not asked. */
+  askAgain: (() => void) | undefined
 }
 
 /** What the user has to know before the shots are right, right above the button that saves them. */
@@ -408,6 +410,11 @@ function Beside(props: CheckPhotoProps & { waits: boolean }): ReactElement {
           {!waits && <ScaleAndHoles {...props} />}
           <FaceNote p={p} group={group} />
         </>
+      )}
+      {props.askAgain && !waits && (
+        <Button variant="default" style={{ alignSelf: 'flex-start' }} onClick={props.askAgain}>
+          {t('sheet.kind')}
+        </Button>
       )}
       {/* the photo itself was offered when it was new */}
       {!waits && !p.marking.ofShots && props.saved && <ShareChoice offered={offered} setOffered={setOffered} />}

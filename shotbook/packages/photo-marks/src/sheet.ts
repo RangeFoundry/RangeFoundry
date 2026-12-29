@@ -11,8 +11,6 @@ export interface SheetPoint extends Point {
 /** What the user said of the sheet. */
 export interface SheetAims {
   points: readonly SheetPoint[]
-  /** The point of a mark the user assigned, by the ids of both; it stays when a point moves, and goes with the point. */
-  given: Readonly<Record<string, string>>
   /** How many shots each group has. */
   each?: number | undefined
   /** Of one point another number, by its id. */
@@ -20,7 +18,7 @@ export interface SheetAims {
   lastId: number
 }
 
-export const noAims: SheetAims = { points: [], given: {}, own: {}, lastId: 0 }
+export const noAims: SheetAims = { points: [], own: {}, lastId: 0 }
 
 /** The second nearest point has to be so many times as far for a mark to be clear. */
 const clear = 1.5
@@ -41,7 +39,6 @@ export const movePoint = (aims: SheetAims, id: string, to: Point): SheetAims => 
 export const removePoint = (aims: SheetAims, id: string): SheetAims => ({
   ...aims,
   points: aims.points.filter((p) => p.id !== id),
-  given: Object.fromEntries(Object.entries(aims.given).filter(([, point]) => point !== id)),
 })
 
 /** `n` shots for the point `id`, or without one for all; undefined takes the number back. */
@@ -119,15 +116,14 @@ function split(
 /** `marks` as groups, one for each point in their order. `bullet`: its diameter, m; without one that of the mark counts. */
 export function sheetGroups(
   marks: readonly HoleMark[],
-  { points, given, each, own }: SheetAims,
+  { points, each, own }: SheetAims,
   { toTarget }: Pick<PhotoScale, 'toTarget'>,
   bullet?: number,
 ): SheetGroup[] {
   const inM = (a: Point, b: Point) => apart(applyMatrix(toTarget, a), applyMatrix(toTarget, b))
   /** The point the user gave `m`, or one that lies right on it, as a shot added in a torn hole does. */
   const givenTo = (m: HoleMark) => {
-    const same = marks.find((o) => given[o.id] !== undefined && apart(o, m) === 0)
-    const id = given[m.id] ?? (same && given[same.id])
+    const id = m.point ?? marks.find((o) => o.point !== undefined && apart(o, m) === 0)?.point
     return points.find((p) => p.id === id)
   }
   const placed = marks.flatMap((mark) => {

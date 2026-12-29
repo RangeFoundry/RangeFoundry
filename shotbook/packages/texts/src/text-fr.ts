@@ -1492,6 +1492,7 @@ export const fr: Texts = {
       '{n} impacts marqués. S’il en manque un, touchez la photo. La recherche en oublie facilement dans les pastilles noires.',
   },
   'sheet.right': 'Les impacts sont justes',
+  'sheet.countOff': 'Nº {n} : {holes}, pas {all}. Est-ce juste ?',
   'sheet.whichPoint': 'À quel point visé appartient cet impact ?',
   'sheet.each': 'Coups par groupement',
   'sheet.eachOf': 'Coups du nº {n}',

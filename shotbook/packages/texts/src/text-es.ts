@@ -1481,6 +1481,7 @@ export const es: Texts = {
       '{n} impactos marcados. Si falta alguno, toca la foto. En los parches negros la búsqueda se salta algunos con facilidad.',
   },
   'sheet.right': 'Los impactos son correctos',
+  'sheet.countOff': 'N.º {n}: {holes}, no {all}. ¿Es correcto?',
   'sheet.whichPoint': '¿A qué punto de puntería pertenece este impacto?',
   'sheet.each': 'Disparos por agrupación',
   'sheet.eachOf': 'Disparos del n.º {n}',

@@ -1500,6 +1500,7 @@ export const de: Texts = {
       '{n} Löcher markiert. Fehlt eines, tippe auf das Foto. In schwarzen Pflastern übersieht die Suche leicht welche.',
   },
   'sheet.right': 'Löcher stimmen',
+  'sheet.countOff': 'Nr. {n}: {holes}, nicht {all}. Stimmt das?',
   'sheet.whichPoint': 'Zu welchem Haltepunkt gehört dieses Loch?',
   'sheet.each': 'Schüsse je Gruppe',
   'sheet.eachOf': 'Schüsse von Nr. {n}',

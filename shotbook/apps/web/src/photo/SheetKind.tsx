@@ -148,6 +148,8 @@ export function SheetScreen(props: SheetScreenProps): ReactElement {
     ),
   }
   const ofStep = step === 'loads' ? ofLoads : ofPoints
+  // a photo for a session of such a test skips the question: its first step says them
+  const [first] = useState(kind && step)
   const now = kind === undefined ? ofQuestion : ofStep
   return (
     <>
@@ -162,6 +164,7 @@ export function SheetScreen(props: SheetScreenProps): ReactElement {
       </div>
       <Stack className="photo-check-panel" gap={6}>
         <Status p={p} brief />
+        {kind !== undefined && step === first && props.hints}
         {now.panel}
       </Stack>
       <SaveShots {...props} first={now.first} other={now.other} needs={null} hasOld={false} onSave={() => undefined} />

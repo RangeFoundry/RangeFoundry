@@ -25,6 +25,7 @@ export const enSheet = {
     other: '{n} holes marked. If one is missing, tap the photo. The search easily misses holes in black patches.',
   },
   'sheet.right': 'Holes are right',
+  'sheet.countOff': 'No. {n}: {holes}, not {all}. Is that right?',
   'sheet.whichPoint': 'Which point of aim does this hole belong to?',
   'sheet.each': 'Shots per group',
   'sheet.eachOf': 'Shots of no. {n}',

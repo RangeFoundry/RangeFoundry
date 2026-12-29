@@ -376,3 +376,9 @@ export const patchPhoto = async (hasCoin = true): Promise<PhotoFile> => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1800">${all}</svg>`
   return jpeg(await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer(), 'patches.jpg')
 }
+
+/** `file` as if taken in too little light. */
+export const darkened = async (file: PhotoFile): Promise<PhotoFile> => ({
+  ...file,
+  buffer: await sharp(file.buffer).linear(0.25).jpeg({ quality: 92 }).toBuffer(),
+})

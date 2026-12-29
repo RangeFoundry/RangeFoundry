@@ -25,6 +25,7 @@ import {
   useAnswer,
   useMarkEditing,
 } from './CheckPanel.tsx'
+import { GuessedScale, ScaleLine } from './CheckRows.tsx'
 import { PointFields, useThreePoints } from './ScaleByHand.tsx'
 import { ForAll } from './SheetForAll.tsx'
 import type { SheetScreenProps, StepView } from './SheetKind.tsx'
@@ -223,8 +224,9 @@ export function useSheetPicture(props: StepProps): ReactElement {
 /** The photo with the points of its scale. */
 function useScaleStep(props: StepProps): StepView {
   const { p, photo, sheet, onKind } = props
+  const { leaveScale } = sheet
   const t = useText()
-  const points = useThreePoints(p, photo, false)
+  const points = useThreePoints(p, photo, false, leaveScale !== undefined)
   const [selected, setSelected] = useState<string>()
   const holes = useHoleMarks(props, true)
   const [a, b] = points.marks
@@ -251,25 +253,26 @@ function useScaleStep(props: StepProps): StepView {
     ),
     panel: (
       <>
-        <PointFields points={points} />
         {p.isGuess && (
-          <Button variant="default" onClick={p.acceptScale}>
-            {t('photo.scaleIsRight')}
-          </Button>
+          <>
+            <GuessedScale p={p} />
+            <Button variant="default" onClick={p.acceptScale}>
+              {t('photo.scaleIsRight')}
+            </Button>
+          </>
         )}
+        <PointFields points={points} />
       </>
     ),
     first: {
       words: t('scale.use'),
       disabled: !points.use || p.busy !== undefined,
       onClick: () => {
-        // a new search counts the marks anew
-        sheet.setAims((aims) => ({ ...aims, given: {} }))
-        sheet.go('points')
+        sheet.go(sheet.afterScale)
         points.use?.()
       },
     },
-    other: { words: t('back'), isMain: false, onClick: () => onKind(undefined) },
+    other: { words: t('back'), isMain: false, onClick: leaveScale ?? (() => onKind(undefined)) },
   }
 }
 
@@ -305,6 +308,7 @@ function PointsPanel({ props, picked }: { props: StepProps; picked: string | und
           {t('sheet.removePoint', { n: goal.firstNumber + i })}
         </Button>
       )}
+      <ScaleLine p={p} onChange={sheet.changeScale} />
     </>
   )
 }
@@ -364,7 +368,7 @@ function OneHole({ props, editing, mark }: { props: StepProps; editing: Editing;
         label={t('sheet.whichPoint')}
         pressed={own?.point.id}
         onPick={({ point }) => {
-          sheet.give(mark.id, point.id)
+          p.edit({ do: 'give', id: mark.id, point: point.id })
           if (!question) editing.setSelected(undefined)
         }}
       />
@@ -381,6 +385,11 @@ function HolesPanel({ props, editing }: { props: StepProps; editing: Editing }):
   const n = goal.firstNumber + (focused ? groups.indexOf(focused) : 0)
   return (
     <>
+      {sheet.question?.isCount && focused?.shots !== undefined && (
+        <Text size="sm" fw={700} role="status">
+          {t('sheet.countOff', { n, holes: t('sheet.hole.on', { n: focused.marks.length }), all: focused.shots })}
+        </Text>
+      )}
       <Numbers
         sheet={sheet}
         firstNumber={goal.firstNumber}
@@ -388,7 +397,7 @@ function HolesPanel({ props, editing }: { props: StepProps; editing: Editing }):
         pressed={focused?.point.id}
         onPick={(g) => {
           editing.setSelected(undefined)
-          sheet.show(g.point.id === focused?.point.id ? undefined : g, newHole(p, props.photo))
+          sheet.show(g.point.id === focused?.point.id ? undefined : g)
         }}
       />
       {focused && <Missing p={p} group={focused} />}
@@ -424,9 +433,16 @@ function useHolesBar(props: StepProps, editing: Editing, answer: ReturnType<type
   const picked = p.marking.marks.some((m) => m.id === editing.selected)
   if (question?.unclear && (!picked || editing.selected === question.unclear.id)) {
     const { unclear, group } = question
-    return { first: { words: t('photo.done'), onClick: () => sheet.give(unclear.id, group.point.id) } }
+    return {
+      first: { words: t('photo.done'), onClick: () => p.edit({ do: 'give', id: unclear.id, point: group.point.id }) },
+    }
   }
   if (picked || editing.tap) return { first: { words: t('photo.done'), onClick: () => editing.setSelected(undefined) } }
+  if (question?.isCount)
+    return {
+      first: { words: t('sheet.right'), onClick: sheet.countIsRight },
+      other: { words: t('back'), isMain: false, onClick: sheet.stopAsking },
+    }
   if (question) return { first: answer.ofOne?.yes ?? answer.give, other: answer.ofOne?.no }
   const isLast = kind === 'several' && !sheet.isOpen
   return { first: isLast ? toSave : { ...toSave, words: t('sheet.right'), onClick: sheet.ask }, other: back }
@@ -450,7 +466,7 @@ function useHolesStep(props: StepProps): StepView {
   const isAsked = mark !== undefined && mark.id === question?.unclear?.id
   const panel = () => {
     if (mark) return <OneHole props={props} editing={isAsked ? { ...editing, selected } : editing} mark={mark} />
-    if (question) return <ToCheck {...{ p, photo, answer }} group={props.group} />
+    if (question && !question.isCount) return <ToCheck {...{ p, photo, answer }} group={props.group} />
     return <HolesPanel props={props} editing={editing} />
   }
   return {
@@ -484,7 +500,12 @@ function useHolesStep(props: StepProps): StepView {
     ),
     panel: panel(),
     ...useHolesBar(props, editing, answer),
-    below: kind === 'several' && !mark && !question && <ForAll {...props} />,
+    below: kind === 'several' && !mark && !question && (
+      <>
+        <ScaleLine p={p} onChange={sheet.changeScale} />
+        <ForAll {...props} />
+      </>
+    ),
   }
 }
 
