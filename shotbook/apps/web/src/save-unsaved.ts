@@ -15,6 +15,7 @@ import {
   withSetup,
 } from '@rangefoundry/session-model'
 import type { Book } from './book.tsx'
+import { defaultNumber } from './default-name.ts'
 import { groupOf, type NameOf, setUnsaved, type Unsaved, unsavedNow } from './unsaved.ts'
 
 /** `file` with the unsaved group as `group` in its session, as that is now: another file may have been opened meanwhile. A discipline set with the photo open holds for the other groups too. */
@@ -47,7 +48,9 @@ export function sheetGoal(
     of !== 'several' &&
     session.test !== of &&
     (others.length > 0 || session.test !== undefined || nextDiscipline(session, []) !== undefined)
-  return { isNew, firstNumber: isNew ? 1 : others.length + 1 }
+  // a number that was left out must not come twice
+  const last = Math.max(others.length, ...others.map((g) => defaultNumber(g.name) ?? 0))
+  return { isNew, firstNumber: isNew ? 1 : last + 1 }
 }
 
 /** `file` with the `groups` of a sheet where {@link sheetGoal} says, and the session they are in; the first of them has the id of the unsaved one. */

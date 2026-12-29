@@ -11,6 +11,7 @@ import {
 } from '@rangefoundry/session-model'
 import { useBook } from './book.tsx'
 import { useCartridges, useDisciplines, useTargetFaces } from './catalog.ts'
+import { defaultNumber } from './default-name.ts'
 import { useLoadChangeText } from './load-text.ts'
 import { useSettings } from './settings.tsx'
 import { useFollows, useNoSingleText } from './stages.ts'
@@ -108,11 +109,9 @@ export function withoutLoad(group: Group): Group {
 
 /** Gives the load or the ammunition that a group alone was shot with: it says more than the name the app gave it, but not than one of the user. */
 export function useOwnShot(): (session: Session, group: Group) => string | undefined {
-  const t = useText()
   const [valuesOf, changeText] = [useSetupValues(), useLoadChangeText()]
   return ({ groups }, { name, loadChange, ammunitionId, lot }) => {
-    const n = Number(/\d+/.exec(name)?.[0])
-    const isNamed = name !== '' && name !== t('group.defaultName', { n })
+    const isNamed = name !== '' && defaultNumber(name) === undefined
     const isShared = groups.every((g) => g.ammunitionId === ammunitionId)
     if (loadChange && !isNamed) return changeText(loadChange)
     const own = { ...(ammunitionId !== undefined && { ammunitionId }), ...(lot !== undefined && { lot }) }

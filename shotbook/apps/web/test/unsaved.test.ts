@@ -12,7 +12,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { movedTo, updateUnsaved, withSheet, withUnsaved } from '../src/save-unsaved.ts'
+import { movedTo, sheetGoal, updateUnsaved, withSheet, withUnsaved } from '../src/save-unsaved.ts'
 import { groupOf, setUnsaved, unsavedIn, unsavedNow } from '../src/unsaved.ts'
 
 const group = (id: string, over: Partial<Group> = {}): Group => ({ ...newGroup(id, id), ...over })
@@ -137,6 +137,11 @@ it('puts a ladder in a session of its own on a day that has another one, and a s
   // a photo from outside does not go into the ladder
   expect(unsavedIn(after.file, 'camera', name).session.id).toBe('pistol')
   expect(unsavedIn(fileOf(session('l', { test: 'ladder' })), 'camera', name).session.id).not.toBe('l')
+})
+
+it('goes on from the highest number of a test, as a point without holes leaves one out', () => {
+  const now = session('now', { test: 'ladder', groups: ['Group 1', 'Gruppe 3', 'Group 4', 'own'].map((g) => group(g)) })
+  expect(sheetGoal(now, 'own', 'ladder')).toEqual({ isNew: false, firstNumber: 5 })
 })
 
 it('adds several groups that nothing ties together to the session of the photo', () => {
