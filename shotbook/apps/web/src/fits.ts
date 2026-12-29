@@ -49,23 +49,28 @@ export function useFits(part: SetupPart, { session, group }: Place): FitSection[
         : (findById<{ id: string; name: string }>(lists[p], set[p] ?? '')?.name ?? set[p] ?? '')
     const title = ({ reason, by }: Fit) => {
       if (reason === 'rules') return t('setup.allowedBy', { name: name('disciplineId') })
-      if (reason === 'limits') {
-        const rule = catalog.rules.find((r) => r.disciplines.includes(set.disciplineId ?? ''))
-        const within = t('setup.withinLimits', { name: name('disciplineId') })
-        return [within, ...openConditions(rule, t)].join('; ')
-      }
+      if (reason === 'limits') return t('setup.calibreFits', { name: name('disciplineId') })
       const all = by.map(name)
       if (reason === 'before') return t('setup.shotBefore', { what: all.join(', ') })
       const distance = by.length > 1 && by.at(-1) === 'distance' ? all.pop() : undefined
       const what = all.join(', ')
       return distance ? t('setup.fitsAt', { what, distance }) : t('setup.fits', { what })
     }
+    /** What is left to the rule book, and what of it is known. */
+    const noteOf = ({ reason }: Fit) => {
+      if (reason === 'rules') return t('setup.bookDecides')
+      const rule = catalog.rules.find((r) => r.disciplines.includes(set.disciplineId ?? ''))
+      const open = openConditions(rule, t).join('; ')
+      return [open && `${open.charAt(0).toLocaleUpperCase(t.language)}${open.slice(1)}.`, t('setup.bookDecides')]
+        .filter(Boolean)
+        .join(' ')
+    }
     const sections = new Map<string, FitSection>()
     for (const fit of fits(part, set, history, catalog)) {
       const key = title(fit)
       const weak = fit.by.every((p) => p === 'distance')
       // a face and a discipline may have one name: one section then
-      const note = fit.reason === 'rules' || fit.reason === 'limits' ? t('setup.bookDecides') : undefined
+      const note = fit.reason === 'rules' || fit.reason === 'limits' ? noteOf(fit) : undefined
       sections.set(key, { title: key, note, ids: [...(sections.get(key)?.ids ?? []), ...fit.values], weak })
     }
     return [...sections.values()]

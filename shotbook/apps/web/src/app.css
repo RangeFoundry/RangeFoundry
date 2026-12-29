@@ -1900,6 +1900,23 @@ g:focus:not(:focus-visible) {
   margin-inline: auto;
 }
 
+/* one word, with the buttons beside or below it */
+.compare-title {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* a row with Print does not wrap elsewhere */
+.mantine-Group-root:has(> .compare-title):has(.print-now) {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 21em) {
+  .compare-title {
+    font-size: var(--mantine-h3-font-size);
+  }
+}
+
 /* a pick on the compare screen: its marker, name and remove button */
 .compare-pick {
   display: flex;

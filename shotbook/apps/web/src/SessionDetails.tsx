@@ -169,6 +169,18 @@ export function PlaceAndWeather({ session, edit }: DetailsProps): ReactElement {
   )
 }
 
+/** `session` whose groups have only what all of them have of the cartridge, the weapon and the ammunition, to show nothing as that of all which some have not. What was changed since it was `opened` stays: the user has just set it for all that have none of their own. */
+export function withCommon(session: Session, opened: Session = session): Session {
+  const before = new Map(opened.groups.map((g) => [g.id, g]))
+  const mixed = (['cartridgeId', 'weaponId', 'ammunitionId'] as const).filter(
+    (key) =>
+      new Set(session.groups.map((g) => g[key])).size > 1 &&
+      session.groups.every((g) => before.get(g.id)?.[key] === g[key]),
+  )
+  const none = Object.fromEntries(mixed.map((key) => [key, undefined]))
+  return { ...session, groups: session.groups.map((g) => withSetup(g, none)) }
+}
+
 /** The fields of the sheet for all groups. Once that closes, by whatever way, one Undo takes back all that was changed in it, and says how that changed the score. */
 function SharedFields(props: { session: Session; change: Change<Session> }): ReactElement {
   const { session } = props
@@ -210,6 +222,7 @@ function SharedFields(props: { session: Session; change: Change<Session> }): Rea
       <SessionDistance {...parts} suggested={suggested} />
       <SetupBar
         {...parts}
+        session={withCommon(session, opened)}
         suggested={offered(suggested, {
           leftOpen: ['distance', 'disciplineId', ...setupKeys.filter((key) => shared[key] !== undefined)],
         })}
@@ -224,7 +237,7 @@ export function SharedSetup(props: { session: Session; change: Change<Session>; 
   const t = useText()
   const textOf = useSetupText()
   const inWords = useSessionDistance()(session)
-  const { cartridgeId, weaponId, ammunitionId, lot: shared } = sharedIn(session)
+  const { cartridgeId, weaponId, ammunitionId, lot: shared } = sharedIn(withCommon(session))
   // one that not all groups have stands at each
   const lot = session.groups.every((g) => g.lot === shared) ? shared : undefined
   const disciplineId = leavesOut ? undefined : disciplineOf(session)

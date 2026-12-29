@@ -450,6 +450,7 @@ test('the list finds a group by its cartridge, place and date, and takes four', 
   await expect(boxes.nth(4)).toBeDisabled()
   await search.fill('nowhere')
   await expect(sheet.getByText('Nothing found')).toBeVisible()
+  await expect(sheet.getByRole('button', { name: 'Clear search' })).toBeVisible()
   await sheet.getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(sheet.getByText('0 of 4 picked')).toBeVisible()
 })
@@ -482,7 +483,7 @@ test('a pick is removed with its button, and what goes with the other is one tap
   await expect(page.getByRole('button', { name: 'Remove Group 2' })).toBeVisible()
   // the focus moves to what stays
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
-  const offers = page.getByRole('region', { name: 'Compare right away' })
+  const offers = page.getByRole('region', { name: 'From other sessions' })
   await expect(offers.getByText('Same cartridge, target face and distance')).toBeVisible()
   await offers.getByRole('button').first().click()
   await expect(page.getByRole('button', { name: 'Remove A: Group 2' })).toBeVisible()

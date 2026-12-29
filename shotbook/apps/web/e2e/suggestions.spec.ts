@@ -243,14 +243,14 @@ test('Use all confirms them together; two groups keep different cartridges, save
   await link(page, 'All').click()
   const groups = page.getByRole('region', { name: 'Groups' })
   if ((page.viewportSize()?.width ?? 0) >= 768)
-    await expect(groups.getByRole('rowheader')).toHaveText([/^Group 1$/, /^Group 2.*308 Win\.$/])
+    await expect(groups.getByRole('rowheader')).toHaveText([/^Group 1.*223 Rem\.$/, /^Group 2.*308 Win\.$/])
   else
     await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'shots' })).toHaveText([
-      /^Group 1 0\sshots\s*$/,
+      /223 Rem\./,
       /308 Win\./,
     ])
-  // what the second does not have stands above them
-  await expect(page.getByRole('button', { name: /^For all groups/ })).toContainText('223 Rem. · 25 m')
+  // only what both have stands above them
+  await expect(page.getByRole('button', { name: /^For all groups/ })).toHaveText(/^For all groups 25\sm/)
   await goTo(page, 'Sessions')
   await expect(link(page, /14 November 2026/)).toContainText('223 Rem., 308 Win. · 25 m')
   const text = await saveFile(page)
