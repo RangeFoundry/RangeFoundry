@@ -204,6 +204,13 @@ export async function changeHoles(page: Page): Promise<void> {
   await expect(holes).toBeVisible()
 }
 
+/** Ends the change where a phone hides all but the target for it. */
+export async function showAll(page: Page): Promise<void> {
+  if ((await page.locator('[data-alone]').count()) === 0) return
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(changeButton(page)).toBeFocused()
+}
+
 /** Whether the whole target shows, or its shots; on the page of a saved target. */
 export const whole = (page: Page): Locator => page.getByRole('button', { name: 'Whole', exact: true })
 

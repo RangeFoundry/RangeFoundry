@@ -17,6 +17,7 @@ import {
   readQuestion,
   saveFile,
   setupButton,
+  showAll,
   start,
   startSession,
 } from './app.ts'
@@ -190,6 +191,7 @@ test('the first photo on a fresh install makes a session of today with the group
   await expect(undo(page)).toBeDisabled()
   await undo(page).click({ force: true })
   await expect(page.getByRole('heading', { name: 'Group 1', level: 1 })).toBeVisible()
+  await showAll(page)
   await back(page, 'Sessions').click()
   const sessions = await saved(page)
   expect(sessions.map((s: Session) => s.groups.map((g) => g.shots.length))).toEqual([[shots]])

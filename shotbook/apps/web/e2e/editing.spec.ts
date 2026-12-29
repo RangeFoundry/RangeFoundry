@@ -6,6 +6,7 @@ import {
   changeHoles,
   closeDetails,
   closeSetup,
+  doubleTap,
   fixture,
   goTo,
   groupAction,
@@ -18,6 +19,7 @@ import {
   openVelocities,
   readQuestion,
   saveFile,
+  showAll,
   start,
   startSession,
   velocitiesRow,
@@ -29,7 +31,8 @@ import { facePhoto } from './photos.ts'
 const setup = (page: Page, label: string) =>
   page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true })
-const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/ })
+/** Also those of the list that a phone hides while the holes are changed. */
+const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/, includeHidden: true })
 
 async function openGroup(page: Page): Promise<void> {
   await start(page)
@@ -362,15 +365,68 @@ test('on a phone a deleted hole comes back from beside Done, until the next chan
   await expect(restore).toHaveCount(1)
   // a click would scroll it out from under the bar first
   expect(await restore.evaluate(isOnTop)).toBe(true)
-  await restore.click()
+  // the second tap would hit what comes to its place
+  await doubleTap(restore)
   await expect(rows(page)).toHaveCount(5)
   await expect(restore).toHaveCount(0)
-  await remove()
-  await page.getByRole('button', { name: 'Delete shot 1' }).click()
-  await expect(page.getByText('Shot 1 deleted.')).toBeVisible()
-  await undo(page).click()
+  await readQuestion(page)
+  await expect(rows(page)).toHaveCount(5)
+  const redo = page.getByRole('button', { name: 'Redo', exact: true })
+  expect(await redo.evaluate(isOnTop)).toBe(true)
+  await redo.click()
   await expect(rows(page)).toHaveCount(4)
   await expect(restore).toHaveCount(0)
+  await undo(page).click()
+  await remove()
+  await page.getByRole('button', { name: /^Shot 1: / }).press('Alt+ArrowRight')
+  await expect(restore).toHaveCount(0)
+  await undo(page).click()
+  await expect(rows(page)).toHaveCount(4)
+  await undo(page).click()
+  await expect(rows(page)).toHaveCount(5)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  const change = page.getByRole('button', { name: 'Change holes', exact: true })
+  await expect(change).toBeFocused()
+  expect(await change.evaluate(isOnTop)).toBe(true)
+})
+
+test('on a phone the target has the page to itself while its holes are changed, and the sheet of a hole still opens', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'phone', 'a phone')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openGroup(page)
+  const button = page.getByRole('button', { name: 'Change holes', exact: true })
+  await button.scrollIntoViewIfNeeded()
+  const y = await page.evaluate(() => scrollY)
+  await changeHoles(page)
+  const parts = page.locator('.page-head-tight, .group-grid > :not(.group-left)')
+  expect(await parts.count()).toBeGreaterThan(2)
+  await expect(parts.filter({ visible: true })).toHaveCount(0)
+  const target = page.getByRole('group', { name: /^Target: / })
+  const line = page.locator('.holes-line')
+  await expect(line.getByRole('heading', { level: 1, name: / Group 1$/ })).toBeVisible()
+  const [above, box] = [await line.boundingBox(), await target.boundingBox()]
+  expect(box?.y).toBeGreaterThanOrEqual((above?.y ?? 0) + (above?.height ?? 0))
+  expect(box?.height).toBeGreaterThanOrEqual(13 * 16)
+  await expectAxe(page, 'change holes alone')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await readQuestion(page)
+  await page.getByRole('button', { name: /^Shot 3: / }).tap()
+  const edit = page.getByRole('button', { name: 'Edit hole 3' })
+  expect(await edit.evaluate(isOnTop)).toBe(true)
+  await edit.click()
+  const sheet = page.getByRole('dialog', { name: 'Shot 3' })
+  await sheet.getByRole('textbox', { name: 'X (mm)' }).fill('12')
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Shot 3: 12\.00 mm right/ })).toBeFocused()
+
+  // back to where the page stood
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  expect(await page.evaluate(() => scrollY)).toBe(y)
 })
 
 test('a typed list of velocities is one step for Undo, with its values in the row', async ({ page }) => {
@@ -715,8 +771,9 @@ test('a sheet of many bulls: a tap zooms to a bull first, sighting shots do not 
   expect(across).toBeLessThan(150)
   await sheet.click({ position: { x: width * (0.5 + 8 / across), y: height / 2 } })
   await expect(page.getByRole('button', { name: /^Shot 3 on bull 3: [78]\.\d mm right/ })).toBeVisible()
-  await expect(page.getByText('Bull 3 holds 2 shots, but the rules allow 1. The score counts them all.')).toBeVisible()
   await expectAxe(page, 'one bull of a sheet')
+  await showAll(page)
+  await expect(page.getByText('Bull 3 holds 2 shots, but the rules allow 1. The score counts them all.')).toBeVisible()
   await undo(page).click()
   await expect(page.getByRole('button', { name: /^Shot 3/ })).toHaveCount(0)
 })

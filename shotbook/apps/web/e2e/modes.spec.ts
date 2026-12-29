@@ -16,7 +16,7 @@ import { onScreen, placesOf, searching } from './photo-screen.ts'
 import { coinPhoto, drawnHoles, facePhoto, onPhoto } from './photos.ts'
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600
-const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/ })
+const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/, includeHidden: true })
 const target = (page: Page) => page.getByRole('group', { name: /^Target: / })
 const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
 const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
@@ -137,7 +137,9 @@ for (const colorScheme of ['light', 'dark'] as const)
     await press(page, 'Delete hole')
     await expect(rows(page)).toHaveCount(4)
     await expect(page.getByText('Hole 3 deleted.')).toBeVisible()
-    await press(page, 'Undo')
+    await press(page, isPhone(page) ? 'Undo delete' : 'Undo')
+    // the arrows come where it was, and wait out a double tap
+    await readQuestion(page)
     await expect(rows(page)).toHaveCount(5)
     await press(page, 'Undo')
     await expect(third).toHaveAccessibleName(before)
@@ -215,7 +217,8 @@ test('the point of aim is set on a saved target, and the sheet of a shot opens f
   await page.getByRole('group', { name: 'Change holes' }).getByRole('button', { name: 'Edit hole 3' }).click()
   await page.getByRole('dialog', { name: 'Shot 3' }).getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(rows(page)).toHaveCount(4)
-  await press(page, 'Undo')
+  await press(page, isPhone(page) ? 'Undo delete' : 'Undo')
+  await readQuestion(page)
   await expect(rows(page)).toHaveCount(5)
   await press(page, 'Redo')
   await expect(rows(page)).toHaveCount(4)

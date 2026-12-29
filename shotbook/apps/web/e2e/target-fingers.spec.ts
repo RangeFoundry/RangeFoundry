@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { changeHoles, fixture, openOldFile, start, whole } from './app.ts'
 import { type At, fingersOf } from './fingers.ts'
 
-const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/ })
+const rows = (page: Page) => page.getByRole('button', { name: /^Edit shot \d+$/, includeHidden: true })
 const target = (page: Page) => page.getByRole('group', { name: /^Target: / })
 const shots = (page: Page) => target(page).getByRole('button', { name: /^Shot \d/ })
 const loupe = (page: Page) => page.locator('[data-loupe]')
