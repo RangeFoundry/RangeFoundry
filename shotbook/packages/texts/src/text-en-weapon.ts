@@ -1,6 +1,8 @@
 /** The English texts of the user's own weapons, apart from the others so that the first screen need not load them: `addEnglish` adds them. */
 export const enWeapon = {
   'library.weapons': 'Weapons',
+  'library.lastUsed': 'last {date}',
+  'library.unused': 'Not used yet',
   'weapon.optional': 'Optional',
   'weapon.add': 'New weapon',
   'weapon.edit': 'Edit weapon',

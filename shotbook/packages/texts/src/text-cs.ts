@@ -747,6 +747,8 @@ export const cs: Texts = {
   'library.overall': 'Celkem',
   'library.federation': 'Svaz',
   'library.yours': 'Vaše',
+  'library.lastUsed': 'naposledy {date}',
+  'library.unused': 'Zatím nepoužito',
   'library.all': 'Všechny: {n}',
   'library.add': 'Přidat',
   'library.federations': 'Svazy',

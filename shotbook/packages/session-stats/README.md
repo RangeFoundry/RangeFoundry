@@ -29,6 +29,7 @@ onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 | `hitPosition`                       | Where the shots of several sessions lie, their centres in time, and whether these moved  |
 | `strayShots`                        | The far-off shot a difference rests on, or that makes a value much larger                |
 | `comparePicture`                    | The compared shots, CEP and stray shots on one scale: angles where the distances differ  |
+| `usesOf`, `disciplinesOf`           | Sessions, shots and last day of what groups name, and the disciplines a group counts for |
 | `shotPlace`, `spread`               | Where a shot is on its bull; all shots about their group's centre                        |
 
 `groupStats` also gives the `shape` of a group: where its centre, its two farthest shots, its box and its SD ellipse lie, so that a drawing has the same numbers.

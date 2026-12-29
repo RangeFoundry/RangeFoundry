@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadCartridges } from '@rangefoundry/range-catalog'
-import { maxNameLength } from '@rangefoundry/session-model'
-import { conversions } from '@rangefoundry/units'
+import { maxNameLength, type ShotbookFile } from '@rangefoundry/session-model'
+import { conversions, si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
+import { withOneId } from '../src/listed-ammunition.ts'
 import { gunTypes, loadListedGuns } from '../src/listed-guns.ts'
 import { loadListedAmmunition, loadListedBullets } from '../src/product-lists.ts'
 
@@ -33,6 +34,29 @@ it('has each id once, and each only in small letters, digits and hyphens', () =>
     expect(doubles(ids)).toEqual([])
     expect(ids.filter((id) => !isRight(id))).toEqual([])
   }
+})
+
+const session = (date: string, ...ids: string[]) => ({
+  id: date,
+  date,
+  groups: ids.map((ammunitionId) => ({
+    id: ammunitionId,
+    name: '',
+    aim: { x: si<'length'>(0), y: si<'length'>(0) },
+    shots: [],
+    ammunitionId,
+  })),
+})
+const namedIn = (f: ShotbookFile) => f.sessions.flatMap((s) => s.groups.map((g) => g.ammunitionId))
+
+it('takes ammunition of the list for one, whichever of its ids a file has', () => {
+  const sessions = [session('2026-05-01', 'list:new', 'mine'), session('2026-06-01', 'list:old', 'list:other')]
+  const file: ShotbookFile = { format: 'shotbook', version: 9, sessions }
+  const records = [{ id: 'list:new', formerIds: ['list:old'] }]
+  // that of the newest session stands for both, as the file has a copy of it
+  expect(namedIn(withOneId(file, records))).toEqual(['list:old', 'mine', 'list:old', 'list:other'])
+  expect(namedIn(withOneId(file, records, 'list:new'))).toEqual(['list:new', 'mine', 'list:new', 'list:other'])
+  expect(withOneId(file, [])).toBe(file)
 })
 
 // the files of users hold them

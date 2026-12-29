@@ -1,4 +1,5 @@
-import { Box, Button, Tabs, Text } from '@mantine/core'
+import { Box, Button, Tabs, Text, Title } from '@mantine/core'
+import { dayText } from '@rangefoundry/locale-format'
 import { compareCartridgeNames, disciplinesFor, findById, ownFederation } from '@rangefoundry/range-catalog'
 import {
   cartridgeList,
@@ -17,14 +18,13 @@ import {
   ammunitionOf,
   type Group,
   isListedId,
-  newestFirst,
   type OwnAmmunition,
   ownAmmunition,
   ownWeapons,
   type ShotbookFile,
-  shotsFired,
 } from '@rangefoundry/session-model'
-import { addEnglish, enDiscipline } from '@rangefoundry/shotbook-texts'
+import { usesOf } from '@rangefoundry/session-stats'
+import { addEnglish, enDiscipline, enProgress, enWeapon } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react'
 import { useAmmunitionText } from '../ammunition-text.ts'
@@ -34,18 +34,20 @@ import { useCartridgeRules, useCartridges, useCatalogue, useFederationPlaces } f
 import { FromLink } from '../FromLink.tsx'
 import { addressOf, keepList, kindOf, kinds, type LibraryKind, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
-import { findListed, type ProductChoice, useAmmunitionList } from '../listed-ammunition.ts'
+import { findListed, type ProductChoice, useAmmunitionList, withOneId } from '../listed-ammunition.ts'
 import { useGunList } from '../listed-guns.ts'
 import { OwnAmmunitionSheet } from '../OwnAmmunitionSheet.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
 import { OwnWeaponSheet } from '../OwnWeaponSheet.tsx'
 import { readAddress } from '../read-address.ts'
 import { useSettings } from '../settings.tsx'
+import { useDisciplinesOf } from '../shot-disciplines.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { ButtonLink, PageHead, PrintButton } from '../ui.tsx'
-import { shotsWith } from '../weapon-use.ts'
 
 addEnglish(enDiscipline)
+addEnglish(enProgress)
+addEnglish(enWeapon)
 
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
 
@@ -70,26 +72,41 @@ function List<T extends Listed>({ of, list }: { of: LibraryKind; list: ListKind<
   )
 }
 
-/** The groups with shots, newest first. */
-const shotGroups = (file: ShotbookFile): Group[] =>
-  newestFirst(file).flatMap((s) => s.groups.filter((g) => shotsFired(g) > 0))
+/** The order by name in `language`. */
+const byName =
+  (language: string) =>
+  (a: { name: string }, b: { name: string }): number =>
+    a.name.localeCompare(b.name, language, { numeric: true })
 
-/** `list` with what `shot` names of each group with shots, newest first, as the user's, after those of their own. */
+/** `list` with what the user has used, by the ids `idsOf` gives for a group of `file`, as theirs, the last used first; after it those of their own they have not used, by name. */
 function useYours<T extends Listed & { federation?: string }>(
   list: ListKind<T> | undefined,
-  shot: (group: Group) => readonly (string | undefined)[],
-) {
-  const { file } = useBook()
+  idsOf: (group: Group) => readonly (string | undefined)[],
+  file: ShotbookFile,
+): ListKind<T> | undefined {
+  const t = useText()
   return useMemo(() => {
-    const own = list?.records.filter((r) => r.federation === ownFederation).map((r) => r.id) ?? []
-    const yours = new Set([
-      ...own,
-      ...shotGroups(file)
-        .flatMap(shot)
-        .filter((id) => id !== undefined),
-    ])
-    return list && { ...list, yours: [...yours] }
-  }, [list, file, shot])
+    if (!list) return list
+    const uses = usesOf(file.sessions, idsOf)
+    const unused = list.records
+      .filter((r) => (r.own ?? r.federation === ownFederation) && !uses.has(r.id))
+      .toSorted(byName(t.language))
+      .map((r) => r.id)
+    return {
+      ...list,
+      yours: [...uses.keys(), ...unused],
+      use: ({ id }) => {
+        const use = uses.get(id)
+        if (!use) return t('library.unused')
+        const day = dayText(use.last, t.language, 'short').replaceAll(' ', '\u00a0')
+        return [
+          t('results.sessions', { n: use.sessions }),
+          t('count.shots', { n: use.shots }),
+          t('library.lastUsed', { date: day }),
+        ].join(' · ')
+      },
+    }
+  }, [list, file, idsOf, t])
 }
 
 /** `list` in the order of the federations for this user. */
@@ -108,14 +125,15 @@ function useNearFirst<T extends Listed & { federation: string }>(list: ListKind<
 
 const cartridgeOf = (g: Group) => [g.cartridgeId]
 const faceOf = (g: Group) => [g.faceId]
-const disciplineOf = (g: Group) => [g.disciplineId]
+const weaponOf = (g: Group) => [g.weaponId]
+const ammunitionIdOf = (g: Group) => [g.ammunitionId]
 
 function Cartridges(): ReactElement {
   const t = useText()
   const { display } = useSettings()
   const cartridges = useCartridges()
   const list = useMemo(() => cartridges && cartridgeList(cartridges, display, t), [cartridges, display, t])
-  return <List of="cartridges" list={useYours(list, cartridgeOf)} />
+  return <List of="cartridges" list={useYours(list, cartridgeOf, useBook().file)} />
 }
 
 function Faces(): ReactElement {
@@ -123,7 +141,7 @@ function Faces(): ReactElement {
   const { display } = useSettings()
   const catalogue = useCatalogue()
   const list = useMemo(() => catalogue && faceList(catalogue, display, t), [catalogue, display, t])
-  return <List of="faces" list={useYours(useNearFirst(list), faceOf)} />
+  return <List of="faces" list={useYours(useNearFirst(list), faceOf, useBook().file)} />
 }
 
 /** The words of a button that adds one of the user's own: on a phone short, as the tab says what. */
@@ -218,29 +236,27 @@ const adds: Partial<Record<LibraryKind, () => ReactElement>> = {
 
 const inOrder = (a: ProductChoice, b: ProductChoice) => (a.common ?? 3) - (b.common ?? 3)
 
-const none: readonly ProductChoice[] = []
-
-/** The user's own weapons or ammunition by name, after them what they have `shot` of the list of the app, and then that list, the common ones first. */
+/** The user's own weapons or ammunition, with what they have shot of the list of the app, and then that list, the common ones first. */
 function OwnAndListed(props: {
   of: 'weapons' | 'ammunition'
-  own: readonly ProductChoice[]
   /** Not in `list` again. */
-  shot?: readonly ProductChoice[]
+  mine: readonly ProductChoice[]
+  idsOf: (group: Group) => readonly (string | undefined)[]
+  file: ShotbookFile
   list: { choices: readonly ProductChoice[]; note: string | undefined }
 }): ReactElement {
-  const { of, own, shot = none, list } = props
+  const { of, mine, idsOf, file, list } = props
   const { choices, note } = list
   const t = useText()
   const book = useBook()
   const cartridges = useCartridges()
   const label = t(`library.${of}`)
-  const kind = useMemo((): ListKind<ProductChoice> => {
+  const all = useMemo((): ListKind<ProductChoice> => {
     const nameOf = (id: string) => findById(cartridges ?? [], id)?.name ?? id
-    const mine = [...own.toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true })), ...shot]
     return {
       label,
-      records: [...mine, ...choices.toSorted(inOrder)],
-      yours: mine.map((r) => r.id),
+      // with a filter on, those of the user stand by name
+      records: [...mine.toSorted(byName(t.language)), ...choices.toSorted(inOrder)],
       facets: [
         {
           key: 'cartridge',
@@ -255,16 +271,23 @@ function OwnAndListed(props: {
       ],
       facts: (r) => r.detail ?? '',
     }
-  }, [own, shot, choices, cartridges, label, t])
+  }, [mine, choices, cartridges, label, t])
+  const kind = useYours(all, idsOf, file) ?? all
+  const yours = (kind.yours ?? []).flatMap((id) => findById(mine, id) ?? [])
   return (
     <>
       {note === undefined ? (
         <List of={of} list={kind} />
       ) : (
         <>
+          {yours.length > 0 && (
+            <Title order={2} size="h4" mb={4}>
+              {t('library.yours')}
+            </Title>
+          )}
           <RecordRows
-            label={label}
-            rows={kind.records.map((r) => ({ id: r.id, name: recordLink(of, r), facts: r.detail }))}
+            label={t('library.yours')}
+            rows={yours.map((r) => ({ id: r.id, name: recordLink(of, r), facts: r.detail, use: kind.use?.(r) }))}
           />
           <Text mt="sm">{note}</Text>
         </>
@@ -275,61 +298,68 @@ function OwnAndListed(props: {
 }
 
 function Weapons(): ReactElement {
-  const t = useText()
   const { file } = useBook()
   const cartridges = useCartridges()
   const own = useMemo(
     () =>
-      ownWeapons(file).map(({ id, name, cartridgeId }): ProductChoice => {
-        const cartridge = cartridgeId && (findById(cartridges ?? [], cartridgeId)?.name ?? cartridgeId)
-        const shots = t('count.shots', { n: shotsWith(file.sessions, id) })
-        return {
+      ownWeapons(file).map(
+        ({ id, name, cartridgeId }): ProductChoice => ({
           id,
           name,
           own: true,
-          detail: [cartridge, shots].filter(Boolean).join(' · '),
+          detail: cartridgeId && (findById(cartridges ?? [], cartridgeId)?.name ?? cartridgeId),
           cartridgeIds: cartridgeId === undefined ? [] : [cartridgeId],
-        }
-      }),
-    [file, cartridges, t],
+        }),
+      ),
+    [file, cartridges],
   )
-  return <OwnAndListed of="weapons" own={own} list={useGunList(true)} />
+  return <OwnAndListed of="weapons" mine={own} idsOf={weaponOf} file={file} list={useGunList(true)} />
 }
 
 function Ammunition(): ReactElement {
-  const t = useText()
-  const { file } = useBook()
+  const book = useBook()
   const textOf = useAmmunitionText()
   const { choices, note } = useAmmunitionList(undefined, undefined, true)
+  const file = useMemo(() => withOneId(book.file, choices), [book.file, choices])
   const rows = useMemo(() => {
     const rowOf = (a: OwnAmmunition): ProductChoice => {
-      const shots = t('count.shots', { n: shotsWith(file.sessions, a.id, 'ammunitionId') })
       const line = textOf(a)
       return {
         id: a.id,
         name: a.name,
         aliases: [`${a.name} ${line}`],
-        detail: [line, shots].filter(Boolean).join(' · '),
+        detail: line,
         cartridgeIds: a.cartridgeId === undefined ? [] : [a.cartridgeId],
       }
     }
-    const ids = new Set(shotGroups(file).flatMap((g) => g.ammunitionId ?? []))
     // by the copy in the file: the list may not have loaded, or no longer have it
-    const shot = [...ids].filter(isListedId).flatMap((id) => ammunitionOf(file, { ammunitionId: id }) ?? [])
+    const shot = [...usesOf(file.sessions, ammunitionIdOf).keys()]
+      .filter(isListedId)
+      .flatMap((id) => ammunitionOf(file, { ammunitionId: id }) ?? [])
     const inList = new Map(shot.map((a) => [a.id, findListed(choices, a.id)]))
     const listed = new Set(inList.values())
     return {
-      own: ownAmmunition(file).map((a) => ({ ...rowOf(a), own: true as const })),
-      shot: shot.map((a) => {
-        const row = rowOf(a)
-        const same = inList.get(a.id)
-        // found by all the names it has in the list
-        return { ...same, ...row, aliases: [...(row.aliases ?? []), ...(same?.aliases ?? [])] }
-      }),
+      mine: [
+        ...ownAmmunition(file).map((a) => ({ ...rowOf(a), own: true as const })),
+        ...shot.map((a) => {
+          const row = rowOf(a)
+          const same = inList.get(a.id)
+          // found by all the names it has in the list
+          return { ...same, ...row, aliases: [...(row.aliases ?? []), ...(same?.aliases ?? [])] }
+        }),
+      ],
       choices: choices.filter((c) => !listed.has(c)),
     }
-  }, [file, choices, textOf, t])
-  return <OwnAndListed of="ammunition" own={rows.own} shot={rows.shot} list={{ choices: rows.choices, note }} />
+  }, [file, choices, textOf])
+  return (
+    <OwnAndListed
+      of="ammunition"
+      mine={rows.mine}
+      idsOf={ammunitionIdOf}
+      file={file}
+      list={{ choices: rows.choices, note }}
+    />
+  )
 }
 
 function Disciplines(): ReactElement {
@@ -352,7 +382,7 @@ function Disciplines(): ReactElement {
   const book = useBook()
   return (
     <>
-      <List of="disciplines" list={useYours(useNearFirst(list), disciplineOf)} />
+      <List of="disciplines" list={useYours(useNearFirst(list), useDisciplinesOf(), book.file)} />
       <UndoNotice undo={book} />
     </>
   )
@@ -370,7 +400,7 @@ function Federations(): ReactElement {
     (g: Group) => [g.disciplineId, g.faceId].map((id) => id && federationOf.get(id)),
     [federationOf],
   )
-  return <List of="federations" list={useYours(list, shot)} />
+  return <List of="federations" list={useYours(list, shot, useBook().file)} />
 }
 
 const lists = {

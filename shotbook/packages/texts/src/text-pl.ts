@@ -762,6 +762,8 @@ export const pl: Texts = {
   'library.overall': 'Całość',
   'library.federation': 'Związek',
   'library.yours': 'Twoje',
+  'library.lastUsed': 'ostatnio {date}',
+  'library.unused': 'Jeszcze nieużywane',
   'library.all': 'Wszystkie: {n}',
   'library.add': 'Dodaj własną',
   'library.federations': 'Związki',

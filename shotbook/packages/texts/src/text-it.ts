@@ -704,6 +704,8 @@ export const it: Texts = {
   'library.overall': 'Totale',
   'library.federation': 'Federazione',
   'library.yours': 'La tua lista',
+  'library.lastUsed': 'ultima: {date}',
+  'library.unused': 'Nessun uso finora',
   'library.all': 'In totale: {n}',
   'library.add': 'Aggiungi',
   'library.federations': 'Federazioni',

@@ -692,6 +692,8 @@ export const sv: Texts = {
   'library.overall': 'Totalt',
   'library.federation': 'Förbund',
   'library.yours': 'Dina',
+  'library.lastUsed': 'senast {date}',
+  'library.unused': 'Har inte använts än',
   'library.all': 'Alla {n}',
   'library.add': 'Lägg till egen',
   'library.federations': 'Förbund',
