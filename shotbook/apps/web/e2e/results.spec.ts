@@ -334,22 +334,57 @@ test('each choice of a discipline has its own results, and an earlier address op
   await expect(variant).toHaveValue('1')
 })
 
-/** The same of a discipline on targets where a hole counts by the size of its cartridge. */
-const pistol = (day: number, metres: boolean, cartridge: object) => {
+/** The same of a discipline on targets where a hole counts by the size of its cartridge, one group for each of `sets`. */
+const pistol = (day: number, metres: boolean, ...sets: readonly object[]) => {
   const { groups, ...of } = prone(day, metres, 0)
   const faceId = metres ? 'issf-25m-precision-50m-pistol' : 'nra-b-19'
   const own = { faceId, disciplineId: 'nra-international-standard-pistol', distance: metres ? 25 : 22.86 }
-  return { ...of, groups: groups.map(({ cartridgeId: _, ...g }) => ({ ...g, ...own, ...cartridge })) }
+  const without = groups.map(({ cartridgeId: _, ...g }) => ({ ...g, ...own }))
+  return { ...of, groups: sets.flatMap((set, i) => without.map((g) => ({ ...g, id: `${g.id}-${i}`, ...set }))) }
 }
 
-test('shots without a score stand with the choice of their target alone', async ({ page }) => {
+test('shots without a score stand with the choice of their target and their distance, and with their weapon', async ({
+  page,
+}) => {
+  const [a, b] = [{ weaponId: 'a' }, { weaponId: 'b' }]
   const known = { cartridgeId: '9-mm-luger' }
-  await open(page, [pistol(1, true, known), pistol(2, false, known), pistol(3, false, {})])
+  // both choices on one target, which only the distance tells apart
+  const rifle = (day: number, metres: boolean, set: object) => {
+    const own = { faceId: 'nsra-pistol-pl14', disciplineId: 'nsra-light-sport-rifle', distance: metres ? 25 : 18.288 }
+    const { id, ...of } = pistol(day, metres, { cartridgeId: '22-long-rifle', ...own, ...set })
+    return { ...of, id: `r${id}` }
+  }
+  const excluded = { shots: Array.from({ length: 20 }, () => ({ x: 0, y: 0, excluded: true })) }
+  await open(
+    page,
+    [
+      pistol(1, true, known),
+      pistol(2, false, { ...known, ...a }),
+      pistol(3, false, a, b),
+      pistol(4, false, { ...known, ...a }, b),
+      pistol(5, false, { ...known, ...b }),
+      // the third choice, which has no result
+      pistol(9, false, { faceId: 'nra-b-33', distance: 15.24 }),
+      rifle(6, false, {}),
+      rifle(7, true, {}),
+      rifle(8, true, excluded),
+    ],
+    { version: 6, weapons: ['a', 'b'].map((id) => ({ id, name: `Pistol ${id}` })) },
+  )
   const rows = page.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')
+  const variant = page.getByRole('combobox', { name: 'Variant' })
   await page.goto('./#/library/disciplines/nra-international-standard-pistol?choice=2')
-  await expect(rows).toHaveText([/^3 May 2026.*20 shots/, /^2 May 2026/])
-  await page.getByRole('combobox', { name: 'Variant' }).selectOption({ index: 1 })
-  await expect(rows).toHaveText([/^1 May 2026/])
+  await expect(rows).toHaveText([/^9 May/, /^5 May/, /^4 May/, /^3 May 2026.*40 shots/, /^2 May/])
+  // the one with a result of the other weapon and the one without any have the shots of this one
+  await page.getByRole('combobox', { name: 'Weapon' }).selectOption('Pistol b')
+  await expect(rows).toHaveText([/^5 May/, /^4 May 2026.*20 shots$/, /^3 May 2026.*20 shots$/])
+  await variant.selectOption({ index: 1 })
+  await expect(rows).toHaveText([/^9 May/, /^1 May/])
+
+  await page.goto('./#/library/disciplines/nsra-light-sport-rifle?choice=1')
+  await expect(rows).toHaveText([/^6 May/])
+  await variant.selectOption({ index: 0 })
+  await expect(rows).toHaveText([/^8 May 2026.*20 shots$/, /^7 May/])
 })
 
 test('results print also when the rules on cartridges do not load', async ({ page }) => {

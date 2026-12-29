@@ -22,6 +22,8 @@ import {
   type CartridgeSize,
   changeFrom,
   chartFrom,
+  choiceOf,
+  distanceFor,
   type PastResult,
   type Progress,
   placedGroups,
@@ -29,6 +31,7 @@ import {
   progressOf,
   resultKey,
   resultsByDiscipline,
+  type ShotGroup,
   sizesByCartridge,
   spotsOf,
 } from '@rangefoundry/session-stats'
@@ -533,21 +536,19 @@ function Stages({ progress, records }: { progress: Progress } & Pick<Results, 'r
   )
 }
 
-/** Those `of` a discipline shot with the weapon or the ammunition `id` alone: the score of a session with two is that of neither. All without an `id`. */
-const shotAlone = <T extends Pick<Shot, 'groups'>>(of: readonly T[], key: OwnKey, id: string | undefined) =>
-  id === undefined ? of : of.filter((r) => usedIn(r, key).every((x) => x === id))
+/** The results `of` a discipline shot with the weapon or the ammunition `id` alone: the score of a session with two is that of neither. */
+const shotAlone = (of: readonly PastResult[], key: OwnKey, id: string) =>
+  of.filter((r) => usedIn(r, key).every((x) => x === id))
 
 /** The weapons or the ammunition the shots of a result were fired with, each once; undefined among them for a group that does not say. */
-const usedIn = ({ groups }: Pick<Shot, 'groups'>, key: OwnKey): (string | undefined)[] => [
-  ...new Set(groups.map((g) => g[key])),
-]
+const usedIn = ({ groups }: PastResult, key: OwnKey): (string | undefined)[] => [...new Set(groups.map((g) => g[key]))]
 
 /** Narrows the results `of` a discipline to one weapon or one ammunition alone, where the `groups` have several. */
 function useOnly(of: readonly PastResult[], key: OwnKey, groups: PastResult['groups']) {
   const t = useText()
   const used = groups.map((g) => g[key])
   const { id, name, select } = useOwnFilter(key, used, undefined, useWide())
-  const own = shotAlone(of, key, id)
+  const own = id === undefined ? of : shotAlone(of, key, id)
   const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && usedIn(r, key).includes(id))
   return {
     id,
@@ -649,48 +650,50 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
 
 const none: readonly PastResult[] = []
 
-/** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; the results of `choice`, or of the first; and the sessions with shots that have none and may be of it. */
+/** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; the results of `choice`, or of the first; and the groups with shots that are in no result and may be of it. */
 function useOfDiscipline(results: Results | null, id: string, choice: number | undefined) {
   const idsOf = useDisciplinesOf()
   return useMemo(() => {
     const programmes = [...(results?.by.values() ?? [])].filter(([last]) => last?.disciplineId === id)
     const every = programmes.find(([r]) => choice !== undefined && r?.choice === choice) ?? programmes[0] ?? none
-    const scored = new Set<Group>(programmes.flat().flatMap((r) => r.groups))
-    const { targets = [] } = findById(results?.records.disciplines ?? [], id) ?? {}
-    // the target tells the choice, where only one has it
-    const isOther = ({ faceId }: Group) => {
-      const on = targets.filter((x) => x.faceId === faceId)
-      return programmes.length > 1 && on.length > 0 && on.every((x) => x.choice !== every[0]?.choice)
+    const scored = new Set(programmes.flat().flatMap((r) => r.groups))
+    const discipline = findById(results?.records.disciplines ?? [], id)
+    const mayBe = ({ session, group }: ShotGroup) => {
+      if (!results || !discipline) return true
+      const its = choiceOf({ ...group, distance: distanceFor(group, session) }, discipline, results.records.faces)
+      // one of a choice without results has no list of its own
+      return its === every[0]?.choice || !programmes.some(([r]) => r?.choice === its)
     }
-    const open = (results?.file.sessions ?? []).flatMap((session): Shot[] => {
-      const groups = session.groups.filter(
-        (g) => shotsFired(g) > 0 && idsOf(g).includes(id) && !scored.has(g) && !isOther(g),
-      )
-      return groups.length > 0 && !every.some((r) => r.session === session) ? [{ session, groups }] : []
-    })
+    const open = (results?.file.sessions ?? [])
+      .flatMap((session) => session.groups.map((group) => ({ session, group })))
+      .filter((g) => shotsFired(g.group) > 0 && idsOf(g.group).includes(id) && !scored.has(g.group) && mayBe(g))
     return { programmes, every, open }
   }, [results, id, idsOf, choice])
 }
 
-/** The results `every` of a discipline, the sessions `open` without one, and where the hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
-function useNarrowed(results: Results | null, every: readonly PastResult[], open: readonly Shot[]) {
+/** The results `every` of a discipline, the sessions with one of these or else with groups that are `open`, and where the hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
+function useNarrowed(results: Results | null, every: readonly PastResult[], open: readonly ShotGroup[]) {
   const groups = every.flatMap((r) => r.groups)
   const weapon = useOnly(every, 'weaponId', groups)
   const ofWeapon = weapon.id === undefined ? groups : groups.filter((g) => g.weaponId === weapon.id)
   const ammunition = useOnly(weapon.own, 'ammunitionId', ofWeapon)
-  const placed = useMemo(() => {
-    const all = results ? placedResults(every, results.records) : []
-    return shotWith(shotWith(all, 'weaponId', weapon.id), 'ammunitionId', ammunition.id)
-  }, [results, every, weapon.id, ammunition.id])
+  const [placed, left] = useMemo(() => {
+    const chosen = <T extends ShotGroup>(all: readonly T[]) =>
+      shotWith(shotWith(all, 'weaponId', weapon.id), 'ammunitionId', ammunition.id)
+    return [chosen(results ? placedResults(every, results.records) : []), chosen(open)]
+  }, [results, every, open, weapon.id, ammunition.id])
   const { own } = ammunition
-  const shots = [
-    ...own.map((result): Shot => ({ session: result.session, groups: result.groups, result })),
-    ...shotAlone(shotAlone(open, 'weaponId', weapon.id), 'ammunitionId', ammunition.id),
-  ]
-  const by = Map.groupBy(shots, (s) => s.session)
+  const resultsIn = Map.groupBy(own, (r) => r.session)
+  const leftIn = Map.groupBy(left, (g) => g.session)
+  const shots = (results ? newestFirst(results.file) : []).flatMap((session): Shot[] => {
+    const its = resultsIn.get(session)
+    if (its) return its.map((result) => ({ session, groups: result.groups, result }))
+    const others = leftIn.get(session)?.map((g) => g.group)
+    return others ? [{ session, groups: others }] : []
+  })
   return {
     own,
-    shots: (results ? newestFirst(results.file) : []).flatMap((session) => by.get(session) ?? []),
+    shots,
     placed,
     name: [weapon.name, ammunition.name],
     selects: (
