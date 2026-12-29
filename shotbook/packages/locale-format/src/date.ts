@@ -5,18 +5,19 @@ export const localeOf = (language: string): string => (language === 'en' ? 'en-G
 
 const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
 
-/** A YYYY-MM-DD day as text in `language` ("1 May 2026", "1. Mai 2026"), the same in every time zone; any other text as given. */
-export function dayText(day: string, language: string): string {
+/** A YYYY-MM-DD day as text in `language` ("1 May 2026", "1. Mai 2026"), the same in every time zone, with its `month` in full or "short"; any other text as given. */
+export function dayText(day: string, language: string, month: 'long' | 'short' = 'long'): string {
   if (!isDay(day)) return day
-  let format = dayFormats.get(language)
+  const key = `${language} ${month}`
+  let format = dayFormats.get(key)
   if (!format) {
     format = new Intl.DateTimeFormat(localeOf(language), {
       day: 'numeric',
-      month: 'long',
+      month,
       year: 'numeric',
       timeZone: 'UTC',
     })
-    dayFormats.set(language, format)
+    dayFormats.set(key, format)
   }
   return format.format(new Date(day))
 }

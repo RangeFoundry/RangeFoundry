@@ -23,6 +23,11 @@ describe('days', () => {
     expect(dayText('2026-05-01', 'en')).toBe('1 May 2026')
   })
 
+  it('has a short month where asked for', () => {
+    expect(dayText('2026-11-13', 'de', 'short')).toBe('13. Nov. 2026')
+    expect(dayText('2026-11-13', 'de')).toBe('13. November 2026')
+  })
+
   it('keeps text that is no day as given', () => {
     expect(dayText('2026-13-40', 'en')).toBe('2026-13-40')
     expect(dayText('May 2026', 'de')).toBe('May 2026')

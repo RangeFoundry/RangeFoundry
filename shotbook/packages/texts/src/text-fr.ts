@@ -716,6 +716,8 @@ export const fr: Texts = {
   'library.overall': 'Totale',
   'library.federation': 'Fédération',
   'library.yours': 'Les vôtres',
+  'library.lastUsed': 'dernière : {date}',
+  'library.unused': 'Pas encore utilisée',
   'library.all': 'Toutes : {n}',
   'library.add': 'Ajouter la vôtre',
   'library.federations': 'Fédérations',
