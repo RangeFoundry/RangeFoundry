@@ -267,6 +267,27 @@ it('leaves the old text where there is no room at all', async () => {
   expect((await entriesOf('fuller')).current).toBe(v5)
 })
 
+it('gives up the copy from before when a later save has no room, and only once the new text is stored', async () => {
+  const beforeOf = { app: fileVersion, at: Date.now() }
+  await entriesOf('later', { current: v5, before: v5, beforeOf })
+  const store = indexedDbAutosave('later')
+  await store.load()
+  const saves = full('current')
+  await expect(store.save(file)).rejects.toMatchObject({ name: 'QuotaExceededError' })
+  expect(saves()).toBe(2)
+  vi.restoreAllMocks()
+  await expect(entriesOf('later')).resolves.toEqual({ current: v5, before: v5, beforeOf })
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+  put.mockImplementationOnce(() => {
+    throw new DOMException('Quota exceeded.', 'QuotaExceededError')
+  })
+  await store.save(file)
+  put.mockRestore()
+  const { current, before } = await entriesOf('later')
+  expect(parseShotbook(current)).toEqual(file)
+  expect(before).toBeUndefined()
+})
+
 it('does not read a copy of which a step loses a shot', async () => {
   await entriesOf('lossy', { current: v5 })
   const store = indexedDbAutosave('lossy')

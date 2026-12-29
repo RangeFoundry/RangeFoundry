@@ -53,15 +53,14 @@ interface Seen {
   isUnreadable: boolean
 }
 
-/** Writes what the save that replaces `stored` changes of the copy from before; `made` when that copy was, unless this is the first save of a newer app. */
+/** Writes what the save that replaces `stored` changes of the copy from before: it goes where it may not take the room (`copies`), or is too old; `made` when that copy was, unless this is the first save of a newer app. */
 function renewBefore(store: Files, stored: string | undefined, made: number | undefined, copies: boolean) {
-  if (made !== undefined) return Date.now() - made > keepBefore ? [store.delete('before')] : []
-  // first: where the copy fails, nothing else has been written
+  if (made !== undefined) return copies && Date.now() - made <= keepBefore ? [] : [store.delete('before')]
   const text = stored === undefined ? [] : [copies ? store.put(stored, 'before') : store.delete('before')]
   return [...text, store.put({ app: fileVersion, at: Date.now() }, 'beforeOf')]
 }
 
-/** Stores `text`, and at the first save of a newer app the text it replaces as `before`, where there is `room` for both. */
+/** Stores `text`, and at the first save of a newer app the text it replaces as `before`; without `room` for both, `before` goes. */
 async function write(d: IDBPDatabase<AutosaveSchema>, text: string, seen: Seen, room: boolean): Promise<void> {
   const { known, isUnreadable } = seen
   // the check and the writes are one transaction, so no other tab writes in between, and all are stored or none
@@ -72,7 +71,8 @@ async function write(d: IDBPDatabase<AutosaveSchema>, text: string, seen: Seen, 
   if (stored !== undefined && stored !== known && stored !== text) throw new ChangedElsewhereError()
   const last = isUnreadable ? undefined : beforeOfIn(beforeOf)
   const made = last && last.app >= fileVersion ? last.at : undefined
-  await Promise.all([...renewBefore(store, stored, made, room && !isUnreadable), store.put(text, key), done])
+  // the text first: where it fails, no copy has been deleted
+  await Promise.all([store.put(text, key), ...renewBefore(store, stored, made, room && !isUnreadable), done])
 }
 
 /** As {@link write}: once more without that copy where the storage is full, as the new work is worth more than a second copy of the old. */
