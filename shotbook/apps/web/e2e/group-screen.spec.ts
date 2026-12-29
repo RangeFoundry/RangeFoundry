@@ -67,7 +67,7 @@ test('a phone of 390 × 760 shows the values, all of the target as wide as the p
   await page.setViewportSize({ width: 390, height: 760 })
   await openGroup(page, info)
   const { y: end } = await boxOf(page.locator('.next-bar'))
-  for (const part of [target(page), page.locator('.target-line')])
+  for (const part of [target(page), page.locator('.target-line').getByRole('status')])
     expect((await boxOf(part)).bottom).toBeLessThanOrEqual(end)
   expect((await boxOf(target(page))).width).toBeCloseTo(358, 0)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
