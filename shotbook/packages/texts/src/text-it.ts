@@ -1186,7 +1186,7 @@ export const it: Texts = {
   'photo.stays': 'Il resto rimane.',
   'photo.replaceWith': { one: 'Sostituisci con {n} colpo', other: 'Sostituisci con {n} colpi' },
   'photo.keepOld': 'Tieni la vecchia foto',
-  'photo.keepOldShots': 'Tieni i vecchi colpi',
+  'photo.keepOldShots': 'Tieni i vecchi',
   'photo.notDeleted':
     'Il browser non ha eliminato le foto. Una foto di ciò che hai eliminato può essere ancora su questo dispositivo. Prova «Elimina tutte le foto» nelle impostazioni.',
   'photo.privacy':

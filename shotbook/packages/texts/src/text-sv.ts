@@ -1163,7 +1163,7 @@ export const sv: Texts = {
   'photo.stays': 'Allt annat är kvar.',
   'photo.replaceWith': { one: 'Ersätt med {n} skott', other: 'Ersätt med {n} skott' },
   'photo.keepOld': 'Behåll det gamla fotot',
-  'photo.keepOldShots': 'Behåll de gamla skotten',
+  'photo.keepOldShots': 'Behåll gamla',
   'photo.notDeleted':
     'Webbläsaren tog inte bort fotona. Ett foto av det du tog bort kan finnas kvar på den här enheten. Prova ”Ta bort alla foton” i inställningarna.',
   'photo.privacy':

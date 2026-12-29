@@ -1251,7 +1251,7 @@ export const cs: Texts = {
     other: 'Nahradit {n} ranami',
   },
   'photo.keepOld': 'Ponechat starou fotku',
-  'photo.keepOldShots': 'Ponechat staré rány',
+  'photo.keepOldShots': 'Ponechat staré',
   'photo.notDeleted':
     'Prohlížeč fotky nesmazal. Fotka toho, co jste smazali, může být stále v tomto zařízení. Zkuste „Smazat všechny fotky“ v nastavení.',
   'photo.privacy':

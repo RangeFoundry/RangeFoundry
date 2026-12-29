@@ -705,11 +705,11 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
           {...{ session, group, stats, overlays, look, isEditing }}
           scored={scores !== undefined}
           hasPhoto={kept.photo !== undefined}
+          // beside the target it stands over the list of the shots
+          change={!side && change}
         />
         <div className="saved-line">
           {notice}
-          {/* beside the target it stands over the list of the shots */}
-          {!side && change}
           {side && isEditing && !isBare && <Button onClick={editing.end}>{t('done')}</Button>}
         </div>
         {own?.isExample && side && !isEditing && <AfterExample onDone={open.close} />}
@@ -793,6 +793,25 @@ function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactEl
   )
 }
 
+/** Takes back what was just deleted, in place of the button of the notice, which the bar could cover. */
+function Restore({ undo }: Pick<ScreenState, 'undo'>): ReactElement | null {
+  const t = useText()
+  const { notice, undoNotice } = undo
+  if (notice?.action !== t('undo.delete')) return null
+  return (
+    <Button
+      className="restore"
+      variant="default"
+      onClick={() => {
+        notice.focus()
+        undoNotice()
+      }}
+    >
+      {notice.action}
+    </Button>
+  )
+}
+
 /** Over the bottom bar of a phone: what ends the change of the holes, else what comes next. */
 function BottomBar({ s, next }: { s: ScreenState; next: ReactElement | undefined }): ReactElement | null {
   const { own, open, editing } = s
@@ -800,7 +819,14 @@ function BottomBar({ s, next }: { s: ScreenState; next: ReactElement | undefined
   if (open.isOpen) return null
   const ends = editing.isEditing && !editing.isBare
   if (own?.isExample && !ends) return <AfterExample inBar onDone={open.close} />
-  const button = ends ? <Button onClick={editing.end}>{t('done')}</Button> : next
+  const button = ends ? (
+    <>
+      <Restore undo={s.undo} />
+      <Button onClick={editing.end}>{t('done')}</Button>
+    </>
+  ) : (
+    next
+  )
   return button ? (
     <div className="action-bar next-bar" role="presentation" onKeyDown={toolKeys}>
       {button}
@@ -843,7 +869,7 @@ const Main = ({ s, place }: { s: ScreenState; place: ReactElement }): ReactEleme
 
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
-  const { session, group, own, open, undo, change, edit, kept, result, question } = s
+  const { session, group, own, open, undo, edit, kept, result, question } = s
   const { side } = useGroupLayout()
   const [{ offer, saved }, setThen] = useState<Then>({})
   const goOn = useEffectEvent((left: LeftAt) => s.next(left, false))
@@ -873,12 +899,13 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   return (
     <>
       <GroupHead
-        {...{ session, group, change, edit, undo, own, isOpen, photos }}
+        {...{ session, group, edit, undo, own, isOpen, photos }}
         hasMore={toCheck > 0}
         onRemovePhoto={kept.photo && !isOpen ? kept.remove : undefined}
         picture={pictureOf(s)}
         print={print.action}
         next={side && next}
+        hasWayBack={next !== undefined}
         newPhoto={goesOn ? newPhotoOf(s) : undefined}
       />
       <div className="group-grid" data-side={side || undefined}>

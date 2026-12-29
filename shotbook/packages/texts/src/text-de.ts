@@ -1204,7 +1204,7 @@ export const de: Texts = {
   'photo.stays': 'Alles andere bleibt.',
   'photo.replaceWith': { one: 'Durch {n} Schuss ersetzen', other: 'Durch {n} Schüsse ersetzen' },
   'photo.keepOld': 'Altes Foto behalten',
-  'photo.keepOldShots': 'Alte Schüsse behalten',
+  'photo.keepOldShots': 'Alte behalten',
   'photo.notDeleted':
     'Der Browser hat die Fotos nicht gelöscht. Ein Foto von dem, was du gelöscht hast, liegt vielleicht noch auf diesem Gerät. Versuche „Alle Fotos löschen“ in den Einstellungen.',
   'photo.privacy':

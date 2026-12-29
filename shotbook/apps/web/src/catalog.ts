@@ -25,7 +25,7 @@ import type { ShotbookFile } from '@rangefoundry/session-model'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useBook } from './book.tsx'
 import { ownDisciplineRecord } from './own-discipline.ts'
-import { type FederationPlace, federationsFirst, usedFederations } from './photo/used-federations.ts'
+import { type FederationPlace, federationsFirst, suggestsFor, usedFederations } from './photo/used-federations.ts'
 import { useSettings } from './settings.tsx'
 
 /** One entry for each use on the screen whose records did not load, with what should have loaded them. */
@@ -203,6 +203,17 @@ export function useFederationPlaces() {
       nearOf: (id: string) => place.get(id)?.near ?? 0,
     }
   }, [asked])
+}
+
+/** {@link suggestsFor} this user; nothing while the catalogue loads. */
+export function useSuggestsFor(): (federation: string) => boolean {
+  const { language } = useText()
+  const { file } = useBook()
+  const catalogue = useCatalogue()
+  return useMemo(
+    () => (catalogue ? suggestsFor(file, catalogue, regionOf(language)) : () => false),
+    [file, catalogue, language],
+  )
 }
 
 /** The short names of the federations the user shot by, those of their country and the international ones. */

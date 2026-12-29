@@ -150,7 +150,7 @@ test('a photo replaces the shots and the photo of a group, one Undo brings both 
   await openPhoto(page, await facePhoto())
   await searched(page)
   // the shots of the file have no photo
-  await expect(page.getByRole('button', { name: 'Keep old shots' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Keep old', exact: true })).toBeVisible()
   await page.screenshot({ path: info.outputPath('replace.png'), fullPage: true })
   const n = Number((await add(page).textContent())?.match(/\d+/)?.[0])
   await pressAdd(page)

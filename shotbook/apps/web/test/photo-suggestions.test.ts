@@ -1,4 +1,10 @@
-import { loadCartridgeRules, loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
+import {
+  loadCartridgeRules,
+  loadCartridges,
+  loadDisciplines,
+  loadFederations,
+  loadTargetFaces,
+} from '@rangefoundry/range-catalog'
 import {
   type Group,
   newGroup,
@@ -13,6 +19,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
+import { suggestsFor } from '../src/photo/used-federations.ts'
 import {
   confirmedWith,
   photoSources,
@@ -65,6 +72,18 @@ it('suggests the distance only of a face shot at one, and the discipline only wh
   // the user has said so or left it open
   const cleared = withGroupSetup(newGroup('g', 'Group 1'), { distance: undefined })
   expect(photoSuggestions(cleared, empty, { faceId: alone.id }, catalog)).not.toHaveProperty('distance')
+})
+
+it('suggests the discipline of a foreign federation only once the user has shot by it', async () => {
+  const lists = { ...catalog, federations: await loadFederations() }
+  const inGermany = (sessions: Session[]) => {
+    const isNear = suggestsFor(file(sessions), lists, 'DE')
+    return photoSuggestions(group, empty, { faceId: 'ssz-10m-rifle-youth-8-55' }, { ...catalog, isNear }).disciplineId
+  }
+  expect(inGermany([])).toBeUndefined()
+  // a face the photo has suggested, and the user confirmed, is no discipline
+  expect(inGermany([{ ...empty, groups: [{ ...group, faceId: 'ssz-10m-rifle-youth-8-55' }] }])).toBeUndefined()
+  expect(inGermany([{ ...empty, disciplineId: 'ssz-slavia-30' }])).toBe('ssz-slavia-30')
 })
 
 it('suggests no other face than the one the user set, and nothing from the one on the photo then', () => {

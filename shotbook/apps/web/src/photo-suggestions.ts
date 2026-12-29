@@ -28,7 +28,7 @@ import { isOffFace } from '@rangefoundry/session-stats'
 import { isAnother } from '@rangefoundry/target-recognition'
 import { si } from '@rangefoundry/units'
 import { useBook } from './book.tsx'
-import { useFitCatalog } from './catalog.ts'
+import { useFitCatalog, useSuggestsFor } from './catalog.ts'
 import { against, type Reason } from './open-values.ts'
 import { withNextStage } from './stages.ts'
 import { distanceOfOnly, fitting, goingWith, onlyOf, type Sources, type Suggested, targetsOf } from './suggestions.ts'
@@ -47,7 +47,11 @@ export interface Seen {
 type Own = Pick<ShotbookFile, 'weapons' | 'ammunition'>
 
 /** The catalogue, with the user's own weapons and ammunition. */
-type Known = FitCatalog & Own
+type Known = FitCatalog &
+  Own & {
+    /** Says whether a discipline of a federation may be suggested to the user. */
+    isNear?: (federation: string) => boolean
+  }
 
 /** The cartridge the session says for `group`, that of its ammunition or its weapon first. */
 const saidCartridge = (session: Session, group: Group, file: Own) =>
@@ -89,13 +93,14 @@ function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): 
   }
 }
 
-/** The distance when the face `faceId` is shot at one only, and the discipline when one alone is shot on it with what `set` says, and goes with the `others` of the session. */
-function ofFace(faceId: string, set: Setup, all: FitCatalog, others: readonly Group[]): Setup {
+/** The distance when the face `faceId` is shot at one only, and the discipline when one alone that `isNear` is shot on it with what `set` says, and goes with the `others` of the session. */
+function ofFace(faceId: string, set: Setup, all: Known, others: readonly Group[]): Setup {
   const catalog = { ...all, disciplines: all.disciplines.filter((d) => !d.hidden) }
   const itsOthers = goingWith(others, all)
+  const { isNear = () => true } = all
   const distance = onlyOf('distance', { faceId }, catalog)
   const at = set.distance === undefined ? {} : { distance: set.distance }
-  const ofAll = catalog.disciplines.filter((d) => itsOthers(d).length === others.length)
+  const ofAll = catalog.disciplines.filter((d) => isNear(d.federation) && itsOthers(d).length === others.length)
   const disciplineId = onlyOf('disciplineId', { faceId, ...at }, { ...catalog, disciplines: ofAll })
   return {
     ...(distance !== undefined && { distance: si<'length'>(Number(distance)) }),
@@ -168,7 +173,8 @@ export function usePhotoSuggestions(group: Group, session: Session, seen: Seen |
   const { weapons = [], ammunition = [] } = useBook().file
   const { id, date } = session
   const said = catalog ? session : { id, date, groups: [] }
-  const suggested = photoSuggestions(group, said, seen, { ...(catalog ?? nothing), weapons, ammunition })
+  const isNear = useSuggestsFor()
+  const suggested = photoSuggestions(group, said, seen, { ...(catalog ?? nothing), weapons, ammunition, isNear })
   const fired = firedIn({ weapons, ammunition }, group)
   const from: Sources = {
     ...photoSources(suggested, group, session, seen),

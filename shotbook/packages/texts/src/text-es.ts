@@ -1193,7 +1193,7 @@ export const es: Texts = {
   'photo.stays': 'Lo demás se conserva.',
   'photo.replaceWith': { one: 'Reemplazar por {n} disparo', other: 'Reemplazar por {n} disparos' },
   'photo.keepOld': 'Conservar la foto anterior',
-  'photo.keepOldShots': 'Conservar los disparos anteriores',
+  'photo.keepOldShots': 'Conservar anteriores',
   'photo.notDeleted':
     'El navegador no ha eliminado las fotos. Una foto de lo que has eliminado puede seguir en este dispositivo. Prueba «Eliminar todas las fotos» en los ajustes.',
   'photo.privacy':
