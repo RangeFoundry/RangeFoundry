@@ -1,5 +1,5 @@
 /** Where the hits lie over time: the shots of several sessions on their target, how close together, and how their centre went. */
-import { Group, NativeSelect, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { NativeSelect, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import {
@@ -15,7 +15,6 @@ import {
   unbroken,
   useText,
 } from '@rangefoundry/range-ui'
-import { today } from '@rangefoundry/session-model'
 import {
   changeFrom,
   countedShots,
@@ -31,8 +30,7 @@ import {
   statsOf,
 } from '@rangefoundry/session-stats'
 import { addEnglish, enProgress } from '@rangefoundry/shotbook-texts'
-import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
-import { inPeriod, isPeriod, nearestPeriod, type Period, periodsFor, useStoredPeriod } from './period.ts'
+import { type ReactElement, useMemo, useState } from 'react'
 import { useSettings } from './settings.tsx'
 
 addEnglish(enProgress)
@@ -139,53 +137,14 @@ function Scores(props: { of: readonly PlacedGroup[]; records: ScoringRecords }):
 /** So many targets stand side by side; of more one is chosen. */
 const mostBeside = 2
 
-/** Which of the groups `of` show: those of the `picked` spot, where there are more than fit beside each other, in the period that is `wanted` as far as it says something. */
-function shownOf(of: readonly PlacedGroup[], picked: string, wanted: Period, day: string) {
+/** Which of the groups `of` show: those of the `picked` spot, where there are more than fit beside each other. */
+function shownOf(of: readonly PlacedGroup[], picked: string) {
   const spots = spotsOf(of).flatMap(([first]) => first ?? [])
   const isChoice = spots.length > mostBeside
   const one = spots.find((p) => p.spot === picked) ?? spots[0]
   const shows = isChoice ? spots.filter((p) => p === one) : spots
-  const their = of.filter((p) => shows.some(({ spot }) => spot === p.spot))
-  const offered = periodsFor(their, day)
-  const period = nearestPeriod(wanted, offered) ?? 'all'
-  const by = Map.groupBy(inPeriod(their, period, day), (p) => p.spot)
-  return {
-    choices: isChoice ? spots : [],
-    one,
-    offered,
-    period,
-    // each in its place, whichever was shot last in the period
-    drawn: shows.map((p) => ({ p, placed: by.get(p.spot) ?? [] })).filter((d) => d.placed.length > 0),
-  }
-}
-
-/** What of the groups `of` shows by what is chosen; `isCut`: those of any day, with no choice of a period. */
-function useShown(of: readonly PlacedGroup[], day: string, isCut = false) {
-  const [picked, setPicked] = useState('')
-  const [stored, setPeriod] = useStoredPeriod()
-  const wanted = isCut ? 'all' : stored
-  const shows = useMemo(() => shownOf(of, picked, wanted, day), [of, picked, wanted, day])
-  return { ...shows, ...(isCut && { offered: [], period: wanted }), setPicked, setPeriod }
-}
-
-/** The way to choose a period. */
-export function PeriodSelect(props: {
-  of: Period
-  offered: readonly Period[]
-  onPick: (period: Period) => void
-}): ReactElement {
-  const t = useText()
-  return (
-    <NativeSelect
-      label={t('results.span')}
-      value={props.of}
-      onChange={(e) => {
-        const { value } = e.currentTarget
-        if (isPeriod(value)) props.onPick(value)
-      }}
-      data={props.offered.map((p) => ({ value: p, label: t(`period.${p}`) }))}
-    />
-  )
+  const by = Map.groupBy(of, (p) => p.spot)
+  return { choices: isChoice ? spots : [], one, drawn: shows.map((p) => ({ p, placed: by.get(p.spot) ?? [] })) }
 }
 
 /** How many groups are `left` out, and how the pictures are read, unless there `isNone`. */
@@ -218,44 +177,34 @@ export function AllShots(props: {
   faces: readonly TargetFace[]
   /** The groups are of several distances, which stand beside the names of the targets. */
   byDistance?: boolean
-  /** The groups are those of the period that the page has chosen, so there is none to choose here. */
-  isCut?: boolean
-  /** What else narrows `of`, beside the period. */
-  filters?: ReactNode
 }): ReactElement | null {
-  const { of, open = [], records, faces, byDistance = false, filters } = props
+  const { of, open = [], records, faces, byDistance = false } = props
   const t = useText()
   const { display } = useSettings()
   const nameOf = ({ faceId, distance }: PlacedGroup) => {
     const name = faceId === undefined ? t('position.aim') : (findById(faces, faceId)?.name ?? faceId)
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
-  const day = today()
-  const { choices, one, offered, period, drawn, setPicked, setPeriod } = useShown(of, day, props.isCut)
+  const [picked, setPicked] = useState('')
+  const { choices, one, drawn } = useMemo(() => shownOf(of, picked), [of, picked])
   const all = useMemo(() => drawn.flatMap((d) => d.placed), [drawn])
   const isNone = drawn.length === 0
   const sessions = new Set([...of, ...open].map((p) => p.session))
   if (isNone && (open.length === 0 || sessions.size < 2)) return null
-  const left = isNone ? open.length : inPeriod(open, period, day).length
   return (
     <Stack component="section" gap="xs" maw={drawn.length > 1 ? 960 : 480}>
       <Title order={2} size="h4">
         {props.title ?? t('position.title')}
       </Title>
-      {(offered.length > 1 || choices.length > 0 || filters) && (
-        <Group gap="sm" align="end">
-          {offered.length > 1 && <PeriodSelect of={period} offered={offered} onPick={setPeriod} />}
-          {choices.length > 0 && (
-            <NativeSelect
-              label={t('setup.face')}
-              value={one?.spot}
-              onChange={(e) => setPicked(e.currentTarget.value)}
-              data={choices.map((p) => ({ value: p.spot, label: nameOf(p) }))}
-              maw="100%"
-            />
-          )}
-          {filters}
-        </Group>
+      {choices.length > 0 && (
+        <NativeSelect
+          label={t('setup.face')}
+          value={one?.spot}
+          onChange={(e) => setPicked(e.currentTarget.value)}
+          data={choices.map((p) => ({ value: p.spot, label: nameOf(p) }))}
+          maw="100%"
+          style={{ alignSelf: 'start' }}
+        />
       )}
       <Scores of={all} records={records} />
       <SimpleGrid cols={{ base: 1, sm: Math.max(drawn.length, 1) }}>
@@ -269,7 +218,7 @@ export function AllShots(props: {
           />
         ))}
       </SimpleGrid>
-      <Notes left={left} isNone={isNone} />
+      <Notes left={open.length} isNone={isNone} />
     </Stack>
   )
 }

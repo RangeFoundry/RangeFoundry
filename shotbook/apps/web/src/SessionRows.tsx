@@ -6,7 +6,7 @@ import type { ReactElement } from 'react'
 import { useSettings } from './settings.tsx'
 import { AnchorLink } from './ui.tsx'
 
-/** The sessions with something of the user's own, on its page: `none` without any, else each with its `shots`. */
+/** The sessions with something of the user's own, on its page: `none` without any, else each with its `shots`; only those with some are counted. */
 export function SessionRows(props: {
   sessions: readonly Session[]
   none: string
@@ -19,7 +19,7 @@ export function SessionRows(props: {
   return (
     <>
       <Title order={2} size="h4" mt="lg" mb="xs">
-        {t('nav.sessions')} ({formatNumber(sessions.length, 0, display.language)})
+        {t('nav.sessions')} ({formatNumber(sessions.filter((s) => shots(s) > 0).length, 0, display.language)})
       </Title>
       {sessions.length === 0 && <Text>{none}</Text>}
       <RecordRows

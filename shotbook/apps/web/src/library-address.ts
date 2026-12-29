@@ -1,5 +1,6 @@
 /** What a list of the Library shows, as its address keeps it: a filter's chosen values in one parameter, separated by commas. */
 import type { ListState, RecordKind } from '@rangefoundry/range-ui'
+import type { StatsAddress } from './stats-address.ts'
 
 /** The records of the catalogue, and the user's own weapons and ammunition, which it has none of. */
 export type LibraryKind = RecordKind | 'weapons' | 'ammunition'
@@ -47,14 +48,17 @@ export const addressOf = (kind: LibraryKind, state: Partial<ListState> = {}): Li
   ),
 })
 
-/** The list last shown, and whether the statistics were shown since: the pages of the records lead back to it. */
+/** The list last shown, and the statistics where these were shown since: the pages of the records lead back to it. */
 let last: LibraryAddress | undefined
-let isStats = false
-export const keepList = (address: LibraryAddress | 'stats'): void => {
-  isStats = address === 'stats'
-  if (address !== 'stats') last = address
+let stats: StatsAddress | undefined
+export const keepList = (address: LibraryAddress): void => {
+  last = address
+  stats = undefined
 }
-/** Whether the way back leads to the statistics, not to a list. */
-export const isFromStats = (): boolean => isStats
+export const keepStats = (address: StatsAddress): void => {
+  stats = address
+}
+/** What the statistics were narrowed to, where the way back leads to them and not to a list. */
+export const statsBefore = (): StatsAddress | undefined => stats
 /** The list last shown, or that of `kind` when the page was opened by its own address. */
 export const listBefore = (kind: LibraryKind): LibraryAddress => last ?? addressOf(kind)

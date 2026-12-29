@@ -1,14 +1,7 @@
 import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
-import {
-  ammunitionOf,
-  isListedId,
-  lotsOf,
-  newestFirst,
-  type OwnAmmunition,
-  ownAmmunition,
-} from '@rangefoundry/session-model'
+import { ammunitionOf, isListedId, lotsOf, type OwnAmmunition, ownAmmunition } from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, type ReactNode, useMemo } from 'react'
 import { weightLabel } from '../ammunition-text.ts'
@@ -18,13 +11,16 @@ import { RecordPage, recordLink } from '../library-links.tsx'
 import { useListedAmmunition, withOneId } from '../listed-ammunition.ts'
 import { useSizeText } from '../load-text.ts'
 import { ListedAmmunitionActions, OwnAmmunitionActions } from '../OwnAmmunitionSheet.tsx'
-import { OwnHits } from '../OwnHits.tsx'
-import { SessionRows } from '../SessionRows.tsx'
+import { OwnStats } from '../OwnStats.tsx'
 import { useSettings } from '../settings.tsx'
+import { readStats } from '../stats-address.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { shotsWith } from '../weapon-use.ts'
 
-export const Route = createFileRoute('/library/ammunition/$ammunitionId')({ component: AmmunitionScreen })
+export const Route = createFileRoute('/library/ammunition/$ammunitionId')({
+  component: AmmunitionScreen,
+  validateSearch: readStats,
+})
 
 /** One of the user's own, or of the list, which also knows the maker. */
 type Shown = OwnAmmunition & { maker?: string }
@@ -58,6 +54,8 @@ function useAmmunitionFacts(): (ammunition: Shown, link: RecordLink) => [string,
 function AmmunitionScreen(): ReactElement {
   const t = useText()
   const { ammunitionId } = Route.useParams()
+  const address = Route.useSearch()
+  const navigate = Route.useNavigate()
   const book = useBook()
   const { ready } = book
   const { language } = useSettings().display
@@ -83,7 +81,7 @@ function AmmunitionScreen(): ReactElement {
         label={ammunition.name}
         facts={[
           ...knownOf({ ...ammunition, ...(lot && { lot }) }, link),
-          [t('stat.shots'), formatNumber(n, 0, language)],
+          [t('stat.shotsInAll'), formatNumber(n, 0, language)],
         ]}
       />
     )
@@ -108,11 +106,11 @@ function AmmunitionScreen(): ReactElement {
           <>
             {factsOf(own, recordLink)}
             {isListedId(own.id) ? <ListedAmmunitionActions listed={own} /> : <OwnAmmunitionActions ammunition={own} />}
-            <OwnHits of="ammunitionId" id={own.id} file={file} />
-            <SessionRows
-              sessions={newestFirst(file).filter((s) => s.groups.some((g) => g.ammunitionId === own.id))}
-              none={t('weapon.noSessions')}
-              shots={(s) => shotsWith([s], own.id, 'ammunitionId')}
+            <OwnStats
+              of="ammunition"
+              id={own.id}
+              address={address}
+              onChange={(search) => void navigate({ search, replace: true, resetScroll: false })}
             />
           </>
         )}

@@ -228,8 +228,17 @@ export const es: Texts = {
   'stats.byYear': 'Disparos por año',
   'stats.dots':
     'Cada disciplina va por separado. Puntos: tus últimos resultados completos, el más reciente a la derecha, cada fila con su propia escala.',
-  'stats.dotsLater':
-    'Los puntos aparecen aquí a partir de tres sesiones completas; los disparos por mes, a partir de dos meses.',
+  'stats.dotsLater': 'Los puntos aparecen aquí a partir de tres sesiones completas.',
+  'stats.barsLater': 'Los disparos por mes aparecen aquí a partir de dos meses.',
+  'stats.show': { one: 'Mostrar {n} sesión', other: 'Mostrar {n} sesiones' },
+  'stats.onlyUsed': 'Solo lo que has usado. Entre paréntesis: sesiones.',
+  'stats.nothing': 'Nada coincide',
+  'discipline.all': 'Todas las disciplinas',
+  'cartridge.all': 'Todos los cartuchos',
+  'cartridge.alone':
+    'Puntuación: solo las sesiones disparadas únicamente con este cartucho. Todo lo demás: todas sus agrupaciones.',
+  'results.allSessions': 'Vale para todas las sesiones, no solo para el periodo.',
+  'results.onlyUnfiltered': 'Si mejoras se indica aquí solo sin filtro.',
   'stats.noTests': 'Las escaleras de carga y las pruebas de munición no cuentan aquí.',
   'stats.few': 'pocos disparos',
   'stats.allWeapons': 'Todas tus armas',
@@ -844,8 +853,9 @@ export const es: Texts = {
   'weapon.deleted': 'Arma eliminada.',
   'weapon.discard': 'Esta arma aún no está guardada.',
   'weapon.all': 'Todas las armas',
+  'stat.shotsInAll': 'Disparos en total',
   'weapon.alone':
-    'Puntuación: solo las sesiones disparadas únicamente con esta arma. Posición de los impactos: todas sus agrupaciones.',
+    'Puntuación: solo las sesiones disparadas únicamente con esta arma. Todo lo demás: todas sus agrupaciones.',
   'library.ammunition': 'Munición',
   'ammunition.add': 'Munición nueva',
   'ammunition.own': 'Mi munición',
@@ -891,7 +901,7 @@ export const es: Texts = {
   'ammunition.asLoaded': 'Como en la munición',
   'ammunition.all': 'Toda la munición',
   'ammunition.alone':
-    'Puntuación: solo las sesiones disparadas únicamente con esta munición. Posición de los impactos: todas sus agrupaciones.',
+    'Puntuación: solo las sesiones disparadas únicamente con esta munición. Todo lo demás: todas sus agrupaciones.',
   'ammunition.passOn': 'El archivo omite cómo está cargada tu munición, su lote y su nota.',
   'ammunition.passOn.with': 'Incluir carga, lote y nota',
   'file.same.load': 'Al sustituir se pierde la carga anotada aquí en una agrupación: {what}',

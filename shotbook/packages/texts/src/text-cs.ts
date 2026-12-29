@@ -228,7 +228,22 @@ export const cs: Texts = {
   'stats.byYear': 'Rány podle let',
   'stats.dots':
     'Každá disciplína stojí sama za sebe. Body: vaše poslední úplné výsledky, nejnovější vpravo, každý řádek s vlastním měřítkem.',
-  'stats.dotsLater': 'Body se tu ukážou od tří úplných střeleb, rány podle měsíců od dvou měsíců.',
+  'stats.dotsLater': 'Body se tu ukážou od tří úplných střeleb.',
+  'stats.barsLater': 'Rány podle měsíců se tu ukážou od dvou měsíců.',
+  'stats.show': {
+    one: 'Zobrazit {n} střelbu',
+    few: 'Zobrazit {n} střelby',
+    many: 'Zobrazit {n} střelby',
+    other: 'Zobrazit {n} střeleb',
+  },
+  'stats.onlyUsed': 'Jen to, co jste použili. V závorkách: střelby.',
+  'stats.nothing': 'Nic neodpovídá',
+  'discipline.all': 'Všechny disciplíny',
+  'cartridge.all': 'Všechny náboje',
+  'cartridge.alone':
+    'Body: jen střelby, při kterých se střílelo pouze tímto nábojem. Vše ostatní: všechny skupiny s ním.',
+  'results.allSessions': 'Platí pro všechny střelby, nejen pro toto období.',
+  'results.onlyUnfiltered': 'Jestli se zlepšujete, je tu uvedeno jen bez filtru.',
   'stats.noTests': 'Laborační žebříky a testy střeliva se sem nepočítají.',
   'stats.few': 'málo ran',
   'stats.allWeapons': 'Všechny vaše zbraně',
@@ -883,8 +898,8 @@ export const cs: Texts = {
   'weapon.deleted': 'Zbraň smazána.',
   'weapon.discard': 'Tato zbraň ještě není uložená.',
   'weapon.all': 'Všechny zbraně',
-  'weapon.alone':
-    'Body: jen střelby, při kterých se střílelo pouze z této zbraně. Poloha zásahů: všechny její skupiny.',
+  'stat.shotsInAll': 'Rány celkem',
+  'weapon.alone': 'Body: jen střelby, při kterých se střílelo pouze z této zbraně. Vše ostatní: všechny její skupiny.',
   'library.ammunition': 'Střelivo',
   'ammunition.add': 'Nové střelivo',
   'ammunition.own': 'Moje střelivo',
@@ -929,7 +944,7 @@ export const cs: Texts = {
   'ammunition.asLoaded': 'Jako u střeliva',
   'ammunition.all': 'Všechno střelivo',
   'ammunition.alone':
-    'Body: jen střelby, při kterých se střílelo pouze tímto střelivem. Poloha zásahů: všechny skupiny s ním.',
+    'Body: jen střelby, při kterých se střílelo pouze tímto střelivem. Vše ostatní: všechny skupiny s ním.',
   'ammunition.passOn': 'Soubor vynechá, jak je vaše střelivo nabito, i jeho šarži a poznámku.',
   'ammunition.passOn.with': 'Přidat laboraci, šarži a poznámku',
   'file.same.load': 'Nahrazením zmizí laborace uvedená zde u skupiny: {what}',
