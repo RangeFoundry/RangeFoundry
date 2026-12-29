@@ -60,10 +60,7 @@ export function useFits(part: SetupPart, { session, group }: Place): FitSection[
     const noteOf = ({ reason }: Fit) => {
       if (reason === 'rules') return t('setup.bookDecides')
       const rule = catalog.rules.find((r) => r.disciplines.includes(set.disciplineId ?? ''))
-      const open = openConditions(rule, t).join('; ')
-      return [open && `${open.charAt(0).toLocaleUpperCase(t.language)}${open.slice(1)}.`, t('setup.bookDecides')]
-        .filter(Boolean)
-        .join(' ')
+      return [openConditions(rule, t).join('; '), t('setup.bookDecides')].filter(Boolean).join(' · ')
     }
     const sections = new Map<string, FitSection>()
     for (const fit of fits(part, set, history, catalog)) {

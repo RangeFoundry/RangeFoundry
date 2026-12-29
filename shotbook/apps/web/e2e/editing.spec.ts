@@ -249,7 +249,7 @@ test('a service rifle discipline says what the calibre does not settle; a long c
   await setup(page, 'Cartridge').click()
   const first = page.getByRole('dialog', { name: 'Cartridge' }).getByRole('region').first()
   await expect(first).toHaveAccessibleName(/^Calibre fits /)
-  await expect(first).toContainText(/Only the original calibre of the gun\. /)
+  await expect(first).toContainText('only the original calibre of the gun · ')
   await expect(page.getByText(/^Allowed by the rules/)).toHaveCount(0)
   await page.keyboard.press('Escape')
 
