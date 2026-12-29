@@ -28,8 +28,11 @@ test('a weapon made in the setup gives the focus back, goes with its Undo and co
   await page.keyboard.press('Escape')
   await expect(field(page)).toBeFocused()
 
-  await openForm(page)
-  await page.keyboard.type('My rifle')
+  // one that is not found is entered under the name searched for
+  await field(page).click()
+  await page.getByRole('searchbox').fill('My rifle')
+  await page.getByRole('button', { name: 'Create “My rifle”' }).click()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('My rifle')
   await page.keyboard.press('Enter')
   await expect(field(page)).toContainText('My rifle')
   await expect(field(page)).toBeFocused()

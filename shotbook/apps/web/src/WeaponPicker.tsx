@@ -58,7 +58,7 @@ export function WeaponPicker(props: OwnPickerProps): ReactElement {
         ]}
         note={list.note}
         onOpen={list.onOpen}
-        add={{ text: t('weapon.add'), run: add, isLast: true }}
+        add={{ text: t('weapon.add'), run: add, isLast: true, takesName: true }}
       />
       <OwnWeaponSheet
         opened={adding}

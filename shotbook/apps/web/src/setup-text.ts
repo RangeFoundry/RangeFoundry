@@ -83,7 +83,7 @@ export function useGroupText(): (session: Session, group: Group) => string {
   const [noSingle, follows] = [useNoSingleText(), useFollows()]
   return (session, group) => {
     const isSaid = (key: SetupKey, shared: string | undefined) =>
-      group[key] === shared && session.groups.every((g) => g[key] !== undefined)
+      shared !== undefined && session.groups.every((g) => g[key] === shared)
     const own = {
       ...(isSaid('cartridgeId', sharedOf(session, 'cartridgeId')) && { cartridgeId: undefined }),
       ...(isSaid('weaponId', sharedOf(session, 'weaponId')) && { weaponId: undefined }),

@@ -4,11 +4,13 @@ import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-c
 import {
   colon,
   type Display,
+  dropSecond,
   forSizes,
   rounded,
   Sheet,
   shown,
   TargetThumb,
+  tapOf,
   unbroken,
   useMoreRows,
   useText,
@@ -27,7 +29,7 @@ import {
 import { shotsFired, shownName } from '@rangefoundry/session-model'
 import { countedShots, type Faces, spread } from '@rangefoundry/session-stats'
 import { addEnglish, enAmmunition, type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
-import { memo, type ReactElement, useDeferredValue, useMemo, useState } from 'react'
+import { memo, type ReactElement, useDeferredValue, useMemo, useRef, useState } from 'react'
 import type { AmountUnit } from './amounts.ts'
 import { useBook } from './book.tsx'
 import { useAmmunitionUnits } from './load-text.ts'
@@ -215,7 +217,11 @@ function Found({
   picked,
   faces,
   onToggle,
-}: Pick<PickerProps, 'picked' | 'faces' | 'onToggle'> & { found: readonly CompareItem[] }): ReactElement {
+  onClearSearch,
+}: Pick<PickerProps, 'picked' | 'faces' | 'onToggle'> & {
+  found: readonly CompareItem[]
+  onClearSearch: () => void
+}): ReactElement {
   const t = useText()
   const [shownRows, end] = useMoreRows(found.length)
   const sections = useMemo(
@@ -224,7 +230,22 @@ function Found({
   )
   return (
     <div className="compare-list">
-      {found.length === 0 && <Text role="status">{t('picker.nothingFound')}</Text>}
+      {found.length === 0 && (
+        <>
+          <Text role="status">{t('picker.nothingFound')}</Text>
+          <Button
+            className="words-wrap"
+            variant="default"
+            mt="xs"
+            onClick={(e) => {
+              dropSecond(tapOf(e))
+              onClearSearch()
+            }}
+          >
+            {t('picker.clearSearch')}
+          </Button>
+        </>
+      )}
       {sections.map((s) => (
         <div key={s.key} role="group" aria-label={s.title} className="compare-section">
           <Text size="sm" fw={700} c="dimmed" mb={4} aria-hidden="true">
@@ -258,6 +279,7 @@ function PickList(props: PickerProps): ReactElement {
   const t = useText()
   const setupOf = useItemSetup()
   const [query, setQuery] = useState('')
+  const field = useRef<HTMLInputElement>(null)
   const typed = useDeferredValue(query)
   const find = useMemo(() => finder(items, (item) => itemText(item, t), cartridges), [items, cartridges, t])
   const found = useMemo(() => find(typed), [find, typed])
@@ -281,6 +303,7 @@ function PickList(props: PickerProps): ReactElement {
           ]}
         />
         <TextInput
+          ref={field}
           type="search"
           aria-label={t('compare.search')}
           placeholder={t('compare.search')}
@@ -293,7 +316,15 @@ function PickList(props: PickerProps): ReactElement {
         {t.message(missing(items, picked.length))}
       </Text>
       {/* a new search starts at the top of its list */}
-      <Found key={`${kind} ${typed}`} {...{ found, picked, faces }} onToggle={props.onToggle} />
+      <Found
+        key={`${kind} ${typed}`}
+        {...{ found, picked, faces }}
+        onToggle={props.onToggle}
+        onClearSearch={() => {
+          setQuery('')
+          field.current?.focus()
+        }}
+      />
       <Box className="compare-bar">
         {names.map((name) => (
           <Text key={name} size="sm" lh={1.3} truncate className="compare-more">

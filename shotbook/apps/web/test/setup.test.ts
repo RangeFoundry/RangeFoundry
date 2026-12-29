@@ -10,8 +10,10 @@ import {
 import { newGroup, newSession, type Session, type Setup } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
+import { withCommon } from '../src/SessionDetails.tsx'
 import { offerOf, setupOf, shotBefore } from '../src/setup.ts'
 import { groupLine } from '../src/setup-text.ts'
+import { sharedIn } from '../src/use-own-choice.ts'
 
 const session = (id: string, date: string, over: Partial<Session>): Session => ({ ...newSession(id), date, ...over })
 
@@ -31,6 +33,14 @@ it('says first in the line of a group what tells it from the others', () => {
   const words = { cartridgeId: '308 Win.', faceId: 'Z1', distance: '100 m', weaponId: 'Rifle', ammunitionId: 'Load' }
   expect(groupLine(words, '42.3 gr')).toBe('42.3 gr · Load · 308 Win. · 100 m · Z1 · Rifle')
   expect(groupLine({ distance: '100 m' }, undefined, 'no face')).toBe('100 m · no face')
+})
+
+it('says for all groups only what all of them have', () => {
+  const [a, b] = ['a', 'b'].map((id) => ({ ...newGroup(id, id), cartridgeId: 'c' }))
+  if (!a || !b) throw new Error('no groups')
+  const shared = sharedIn(withCommon(session('s', '2026-06-01', { groups: [{ ...a, ammunitionId: 'm' }, b] })))
+  expect(shared.cartridgeId).toBe('c')
+  expect(shared.ammunitionId).toBeUndefined()
 })
 
 describe('the discipline list', () => {

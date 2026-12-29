@@ -16,7 +16,15 @@ import {
 } from '@mantine/core'
 import { useMounted } from '@mantine/hooks'
 import { formatQuantity, plainNumber, type Quantity } from '@rangefoundry/locale-format'
-import { dropClick, readNumber, twoReadings, useSecondTap, useText, useWindow } from '@rangefoundry/range-ui'
+import {
+  dropClick,
+  readNumber,
+  twoReadings,
+  unbrokenName,
+  useSecondTap,
+  useText,
+  useWindow,
+} from '@rangefoundry/range-ui'
 import { isEmptyFile } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { createLink, type LinkComponent } from '@tanstack/react-router'
@@ -112,7 +120,7 @@ export function PageHead({
       <Group justify="space-between" align="center" gap="sm">
         {heading || (
           <Title order={1} size="h2" tabIndex={-1} style={titleWrap}>
-            {title}
+            {unbrokenName(title)}
           </Title>
         )}
         {actions && <Group gap="xs">{actions}</Group>}

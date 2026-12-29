@@ -1,6 +1,6 @@
 /** The ammunition of a group, or of all groups of a session: one of the user's own, factory ammunition of the list, or none. */
 import { CatalogPicker, useText } from '@rangefoundry/range-ui'
-import { isListedId, ownAmmunition, weaponOf, withOwnAmmunition } from '@rangefoundry/session-model'
+import { isListedId, ownAmmunition, recent, weaponOf, withOwnAmmunition } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { useAmmunitionText } from './ammunition-text.ts'
@@ -11,7 +11,7 @@ import { type OwnPickerProps, sharedIn, useOwnChoice } from './use-own-choice.ts
 
 addEnglish(enAmmunition)
 
-/** The user's own ammunition, that used last first, then the list, and at the end the way to enter some; `lot` is suggested with it; while none is set it says that none is needed. */
+/** The user's own ammunition, that used last first, then the list, what is for another cartridge after what fits, and at the end the way to enter some; `lot` is suggested with it; while none is set it says that none is needed. */
 export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefined }): ReactElement {
   const { place, change: _, opened, lot, ...button } = props
   const t = useText()
@@ -34,6 +34,14 @@ export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefin
       return { id: a.id, name: a.name, detail, aliases: [`${a.name} ${detail}`], ...(isOwn && { own: true as const }) }
     })
   const own = kept.flatMap((a) => (a.own ? [a.id] : []))
+  const cartridges = new Map(file.ammunition?.map((a) => [a.id, a.cartridgeId]))
+  /** One that does not say its cartridge may fit. */
+  const isOther = (id = '') => cartridgeId !== undefined && (cartridges.get(id) ?? cartridgeId) !== cartridgeId
+  const fitting = recent(file, (s) =>
+    [...s.groups.map((g) => g.ammunitionId).toReversed(), s.ammunitionId].filter((id) => !isOther(id)),
+  )
+  // the one chosen is always on top, whatever it is for
+  const isAdded = cartridgeId !== undefined && value !== undefined && !fitting.includes(value)
   return (
     <>
       <CatalogPicker
@@ -51,7 +59,12 @@ export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefin
         }}
         onConfirm={(id) => pick(id, undefined, lot)}
         records={[...kept, ...list.choices]}
-        first={[{ title: t('setup.recent'), ids: used }, { title: t('ammunition.own'), ids: own }, list.fits]}
+        first={[
+          { title: t('setup.recent'), ids: isAdded ? [value, ...fitting] : fitting },
+          { title: t('ammunition.own'), ids: own.filter((id) => !isOther(id)) },
+          list.fits,
+          { title: t('ammunition.otherCartridges'), ids: [...used, ...kept.map((a) => a.id)].filter(isOther) },
+        ]}
         note={list.note}
         onOpen={list.onOpen}
         add={{
@@ -61,6 +74,7 @@ export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefin
             setAdding(true)
           },
           isLast: true,
+          takesName: true,
         }}
       />
       <OwnAmmunitionSheet
