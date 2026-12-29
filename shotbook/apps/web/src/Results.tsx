@@ -17,7 +17,7 @@ import {
   useText,
   useWide,
 } from '@rangefoundry/range-ui'
-import { type Group, newestOf, type Session, shotsFired, shownName, today } from '@rangefoundry/session-model'
+import { type Group, newestFirst, type Session, shotsFired, shownName, today } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
@@ -647,18 +647,29 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
   )
 }
 
-/** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; and the sessions in it without one. */
-function useOfDiscipline(results: Results | null, id: string) {
+const none: readonly PastResult[] = []
+
+/** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; the results of `choice`, or of the first; and the sessions with shots that have none and may be of it. */
+function useOfDiscipline(results: Results | null, id: string, choice: number | undefined) {
   const idsOf = useDisciplinesOf()
   return useMemo(() => {
     const programmes = [...(results?.by.values() ?? [])].filter(([last]) => last?.disciplineId === id)
-    const scored = new Set(programmes.flat().map((r) => r.session))
+    const every = programmes.find(([r]) => choice !== undefined && r?.choice === choice) ?? programmes[0] ?? none
+    const scored = new Set<Group>(programmes.flat().flatMap((r) => r.groups))
+    const { targets = [] } = findById(results?.records.disciplines ?? [], id) ?? {}
+    // the target tells the choice, where only one has it
+    const isOther = ({ faceId }: Group) => {
+      const on = targets.filter((x) => x.faceId === faceId)
+      return programmes.length > 1 && on.length > 0 && on.every((x) => x.choice !== every[0]?.choice)
+    }
     const open = (results?.file.sessions ?? []).flatMap((session): Shot[] => {
-      const groups = session.groups.filter((g) => shotsFired(g) > 0 && idsOf(g).includes(id))
-      return groups.length > 0 && !scored.has(session) ? [{ session, groups }] : []
+      const groups = session.groups.filter(
+        (g) => shotsFired(g) > 0 && idsOf(g).includes(id) && !scored.has(g) && !isOther(g),
+      )
+      return groups.length > 0 && !every.some((r) => r.session === session) ? [{ session, groups }] : []
     })
-    return { programmes, open }
-  }, [results, id, idsOf])
+    return { programmes, every, open }
+  }, [results, id, idsOf, choice])
 }
 
 /** The results `every` of a discipline, the sessions `open` without one, and where the hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
@@ -679,7 +690,7 @@ function useNarrowed(results: Results | null, every: readonly PastResult[], open
   const by = Map.groupBy(shots, (s) => s.session)
   return {
     own,
-    shots: newestOf([...by.keys()]).flatMap((session) => by.get(session) ?? []),
+    shots: (results ? newestFirst(results.file) : []).flatMap((session) => by.get(session) ?? []),
     placed,
     name: [weapon.name, ammunition.name],
     selects: (
@@ -696,8 +707,6 @@ function useNarrowed(results: Results | null, every: readonly PastResult[], open
     ),
   }
 }
-
-const none: readonly PastResult[] = []
 
 /** The first sessions of a discipline, or `all`. */
 function SessionList(props: {
@@ -783,8 +792,7 @@ export function DisciplineResults(props: {
   const { id, discipline, choice, onChoice, head } = props
   const results = useResults()
   const [all, setAll] = useState(false)
-  const { programmes, open } = useOfDiscipline(results, id)
-  const every = programmes.find(([r]) => choice !== undefined && r?.choice === choice) ?? programmes[0] ?? none
+  const { programmes, every, open } = useOfDiscipline(results, id, choice)
   const { own, shots, placed, name: narrowedTo, selects, notes } = useNarrowed(results, every, open)
   const wide = useWide()
   if (!results) return <CatalogueLoading />

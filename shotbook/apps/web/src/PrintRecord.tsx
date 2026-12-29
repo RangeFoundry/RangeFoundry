@@ -418,7 +418,7 @@ function titleOf(of: CatalogueRecord): string {
   return 'discipline' in of ? of.discipline.name : of.federation.name
 }
 
-/** Print, once its `page` is loaded, `whole` or as far as it can be, and the page under its title while it is printed. */
+/** Print, once its `page` is loaded, `whole` or as far as it can be, or what stands `before` it alone where it cannot, and the page under its title while it is printed. */
 function Printable(props: {
   title: string
   page: ReactElement | undefined
@@ -429,15 +429,18 @@ function Printable(props: {
   const { title, page, whole = true, before } = props
   const isOn = useOnPaper()
   const failed = useCatalogueFailed()
+  const isThere = page !== undefined || (before !== undefined && failed)
   return (
     <>
-      <PrintNow disabled={!page || (!whole && !failed)} />
-      {isOn && page && (
+      <PrintNow disabled={!isThere || (!whole && !failed)} />
+      {isOn && isThere && (
         <PrintPage foot={before?.title ?? title} whole={whole}>
           {before?.pages}
-          <Title order={1} size="h2" {...(before && { style: { breakBefore: 'page' } })}>
-            {title}
-          </Title>
+          {page && (
+            <Title order={1} size="h2" {...(before && { style: { breakBefore: 'page' } })}>
+              {title}
+            </Title>
+          )}
           {page}
         </PrintPage>
       )}

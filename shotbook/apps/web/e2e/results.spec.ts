@@ -305,13 +305,22 @@ const prone = (day: number, metres: boolean, off: number) => ({
 test('each choice of a discipline has its own results, and an earlier address opens the one it names', async ({
   page,
 }) => {
-  await open(page, [prone(1, true, 0), prone(2, true, 4), prone(3, false, 1)])
+  const last = prone(3, false, 1)
+  // shots without a target may be of either choice
+  const any = last.groups.map(({ faceId: _, ...g }) => ({ ...g, id: 'any', shots: g.shots.slice(0, 7) }))
+  await open(page, [
+    prone(1, true, 0),
+    { ...prone(2, true, 4), date: '2026-05-01' },
+    { ...last, groups: [...last.groups, ...any] },
+  ])
   const main = page.getByRole('main')
   const variant = main.getByRole('combobox', { name: 'Variant' })
   await page.goto('./#/sessions/results/nsra-50-yd-prone-20~2')
   await expect(page).toHaveURL(/library\/disciplines\/nsra-50-yd-prone-20\?choice=2$/)
   await expect(main.locator('.results-tiles')).toContainText('160 of 200')
-  await expect(main.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')).toHaveCount(2)
+  // of one day the one made last comes first, as in the last result
+  const rows = main.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')
+  await expect(rows).toHaveText([/7 shots/, /160 of 200/, /200 of 200/])
   await variant.selectOption({ index: 0 })
   await expect(page).toHaveURL(/choice=1$/)
   await expect(main.locator('.results-tiles')).toContainText('190 of 200')
@@ -323,6 +332,34 @@ test('each choice of a discipline has its own results, and an earlier address op
   await page.goto('./#/sessions/results/nsra-50-yd-prone-20~x')
   await expect(page).toHaveURL(/nsra-50-yd-prone-20$/)
   await expect(variant).toHaveValue('1')
+})
+
+/** The same of a discipline on targets where a hole counts by the size of its cartridge. */
+const pistol = (day: number, metres: boolean, cartridge: object) => {
+  const { groups, ...of } = prone(day, metres, 0)
+  const faceId = metres ? 'issf-25m-precision-50m-pistol' : 'nra-b-19'
+  const own = { faceId, disciplineId: 'nra-international-standard-pistol', distance: metres ? 25 : 22.86 }
+  return { ...of, groups: groups.map(({ cartridgeId: _, ...g }) => ({ ...g, ...own, ...cartridge })) }
+}
+
+test('shots without a score stand with the choice of their target alone', async ({ page }) => {
+  const known = { cartridgeId: '9-mm-luger' }
+  await open(page, [pistol(1, true, known), pistol(2, false, known), pistol(3, false, {})])
+  const rows = page.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')
+  await page.goto('./#/library/disciplines/nra-international-standard-pistol?choice=2')
+  await expect(rows).toHaveText([/^3 May 2026.*20 shots/, /^2 May 2026/])
+  await page.getByRole('combobox', { name: 'Variant' }).selectOption({ index: 1 })
+  await expect(rows).toHaveText([/^1 May 2026/])
+})
+
+test('results print also when the rules on cartridges do not load', async ({ page }) => {
+  await page.route('**/assets/cartridge-rules-*.js', (route) => route.abort())
+  await open(page, [session(1, 0)])
+  await page.goto('./#/library/disciplines/dsb-25m-grosskaliber-38')
+  await expect(page.locator('.results-tiles')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await expect(page.locator('.print-sheet').getByText('Not a certificate.')).toBeAttached()
 })
 
 test('the paper has every result, also those the screen leaves out at first, and then the rules', async ({ page }) => {
