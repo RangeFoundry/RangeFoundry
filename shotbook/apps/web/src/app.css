@@ -932,7 +932,15 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 }
 
 .group-title-line .photo-name {
+  container-type: inline-size;
   flex: 1 1 0;
+}
+
+/* no room for a part of it that says something: a screen reader still has it */
+@container (max-width: 3em) {
+  .photo-name > * {
+    opacity: 0;
+  }
 }
 
 .back-to {

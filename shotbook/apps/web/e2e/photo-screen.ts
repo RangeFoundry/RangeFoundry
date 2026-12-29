@@ -123,7 +123,7 @@ export async function discard(page: Page): Promise<void> {
   // a press at once after another would be the second of a double tap
   await page.waitForTimeout(600)
   await screen(page)
-    .getByRole('button', { name: /^(Cancel|Keep old (shots|photo))$/ })
+    .getByRole('button', { name: /^(Cancel|Keep old( photo)?)$/ })
     .click()
   await readQuestion(page)
   if (await leaving(page).isVisible()) await leaving(page).getByRole('button', { name: 'Discard' }).click()

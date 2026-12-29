@@ -1240,7 +1240,7 @@ test('Replace is in view without scrolling, wider than the button beside it, and
   await expect(page.getByText('All else stays.', { exact: true })).toBeVisible()
   await expect(add(page)).toBeInViewport({ ratio: 1 })
   const [save, keep] = await Promise.all(
-    [add(page), page.getByRole('button', { name: 'Keep old shots' })].map((b) => b.boundingBox()),
+    [add(page), page.getByRole('button', { name: 'Keep old', exact: true })].map((b) => b.boundingBox()),
   )
   expect(save?.width).toBeGreaterThan((keep?.width ?? 0) * 1.4)
 })
