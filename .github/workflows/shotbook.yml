@@ -109,9 +109,8 @@ jobs:
       # timeout of apt ends
       - name: Install Chromium and WebKit
         run: |
-          limits=(4s 14s 5m)
           for try in 1 2 3; do
-            timeout --kill-after=10s "${limits[try-1]}" pnpm --filter @rangefoundry/shotbook exec playwright install --with-deps chromium webkit && exit 0
+            timeout --kill-after=10s 5m pnpm --filter @rangefoundry/shotbook exec playwright install --with-deps chromium webkit && exit 0
             echo "::warning::Try $try of 3 to install the browsers failed or took over 5 minutes"
             # they run as root, outlive the try and hold the lock
             while sudo pkill -x 'apt-get|dpkg'; do sleep 1; done
