@@ -3,7 +3,7 @@ import { Box, Group, Text } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { aboutText, type Display, outOf, scoreText, soFar, stateText, useText, useWide } from '@rangefoundry/range-ui'
 import type { PastResult, Progress } from '@rangefoundry/session-stats'
-import { type MouseEvent, type ReactElement, type ReactNode, useState } from 'react'
+import { type ComponentProps, type MouseEvent, type ReactElement, type ReactNode, useState } from 'react'
 import { AnchorLink } from './ui.tsx'
 
 const height = 200
@@ -31,10 +31,10 @@ function MarkShape({ mark = 'complete', x, y, r }: { mark: Mark | undefined; x: 
 }
 
 /** The values the scale names, lowest first: at least 1 point per shot from end to end, `least`, so that chance looks small, and none above `most`. */
-function scaleOf(values: readonly number[], most: number, least: number): number[] {
+export function scaleOf(values: readonly number[], most: number, least: number): number[] {
   const [low, high] = [Math.min(...values), Math.max(...values)]
   const span = Math.max(high - low, least)
-  const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => span / s <= 5) ?? 200
+  const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((s) => span / s <= 5) ?? 10_000
   const middle = (low + high) / 2
   const top = Math.min(Math.ceil((middle + span / 2) / step), Math.ceil(most / step))
   const bottom = Math.max(Math.min(Math.floor((middle - span / 2) / step), Math.floor(top - span / step)), 0)
@@ -141,24 +141,22 @@ function PickedPoint({ of: { result, perShot }, display }: { of: Point; display:
   )
 }
 
-/** Around the chart: a click or a tap picks the nearest point, and a slider that is not seen has the keys and a screen reader. The points lie between the parts `from` and `to` of its width. */
-function Picker(props: {
-  points: readonly Point[]
+/** Around a chart of `count` points: a click or a tap picks the nearest one, and a slider that is not seen has the keys and a screen reader, which reads `text` for the one `at`. The points lie between the parts `from` and `to` of its width. */
+export function ChartPicker(props: {
+  count: number
   at: number
-  display: Display
+  label: string
+  text: string | undefined
   onPick: (at: number) => void
   from: number
   to: number
   children: ReactNode
 }): ReactElement {
-  const { points, at, display, onPick, from, to } = props
-  const t = useText()
-  const result = points[at]?.result
-  const score = result && [outOf(result, display, t), soFar(result, t)].filter(Boolean).join(' · ')
+  const { count, at, label, text, onPick, from, to } = props
   const pickNearest = (e: MouseEvent<HTMLElement>) => {
     const { left, width } = e.currentTarget.getBoundingClientRect()
-    const i = Math.floor((((e.clientX - left) / width - from) / (to - from)) * points.length)
-    onPick(Math.min(Math.max(i, 0), points.length - 1))
+    const i = Math.floor((((e.clientX - left) / width - from) / (to - from)) * count)
+    onPick(Math.min(Math.max(i, 0), count - 1))
     // the arrows go on from here
     e.currentTarget.querySelector('input')?.focus({ preventScroll: true })
   }
@@ -167,15 +165,36 @@ function Picker(props: {
     <div className="chart" onClick={pickNearest}>
       <input
         type="range"
-        aria-label={t('results.pick')}
-        aria-valuetext={result && `${dayText(result.session.date, display.language)}: ${score}`}
+        aria-label={label}
+        aria-valuetext={text}
         min={0}
-        max={points.length - 1}
+        max={count - 1}
         value={at}
         onChange={(e) => onPick(Number(e.currentTarget.value))}
       />
       {props.children}
     </div>
+  )
+}
+
+/** The picker of the sessions in the chart. */
+function PointPicker(
+  props: { points: readonly Point[]; display: Display } & Omit<
+    ComponentProps<typeof ChartPicker>,
+    'count' | 'label' | 'text'
+  >,
+): ReactElement {
+  const { points, display, ...rest } = props
+  const t = useText()
+  const result = points[rest.at]?.result
+  const score = result && [outOf(result, display, t), soFar(result, t)].filter(Boolean).join(' · ')
+  return (
+    <ChartPicker
+      {...rest}
+      count={points.length}
+      label={t('results.pick')}
+      text={result && `${dayText(result.session.date, display.language)}: ${score}`}
+    />
   )
 }
 
@@ -215,7 +234,7 @@ function Axes(props: {
 }
 
 /** Its words stay as large as the others. */
-const widths = { paper: 720, wide: 560, phone: 360 }
+export const widths = { paper: 720, wide: 560, phone: 360 }
 
 /** The lines of the scale for `points`, each worth `unit` of its points per shot, up to the most one of them can have. */
 function scaleFor(points: readonly Point[], unit: number): readonly number[] {
@@ -287,12 +306,12 @@ function Values(props: {
 /** The chart, with the means that the statement over it names as lines; a tap or the arrows pick a point. */
 export function ProgressChart(props: ProgressChartProps): ReactElement {
   const { points, progress, display, onPaper = false } = props
+  const t = useText()
   const [at, pick] = usePicked(points)
   const picked = onPaper ? undefined : points[at]
   const screen = useWide() ? widths.wide : widths.phone
   const width = onPaper ? widths.paper : screen
   const right = width - 8
-  const t = useText()
   const { language } = display
   const { mean, whole } = progress
   // from points per shot to those of the chart
@@ -333,9 +352,9 @@ export function ProgressChart(props: ProgressChartProps): ReactElement {
         {t(whole ? 'stat.score' : 'stat.pointsPerShot')}
       </Text>
       {picked ? (
-        <Picker {...{ points, at, display }} onPick={pick} from={area.left / width} to={right / width}>
+        <PointPicker {...{ points, at, display }} onPick={pick} from={area.left / width} to={right / width}>
           {chart}
-        </Picker>
+        </PointPicker>
       ) : (
         chart
       )}

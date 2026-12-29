@@ -3,7 +3,6 @@ import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import {
-  hasFreeResults,
   hitPosition,
   type PastResult,
   placedGroups,
@@ -203,16 +202,6 @@ it('places plain paper and an aim beside the middle around the point of aim, by 
     expect(x).toBeCloseTo(0.01)
     expect(y).toBeCloseTo(0.005)
   }
-})
-
-it('leads to the results from two sessions with shots on, also without a distance, or with the shots of a size', () => {
-  const bare = (n: number, over: Partial<Group> = {}) =>
-    day(n, [{ id: 'g', name: '', aim: { x: mm(0), y: mm(0) }, shots: [{ x: mm(1), y: mm(1) }], ...over }])
-  expect(hasFreeResults([bare(1), bare(2)])).toBe(true)
-  expect(hasFreeResults([bare(1), bare(2, { shots: [] }), bare(3, { disciplineId })])).toBe(false)
-  const five = on(precision, [1, 2, 3, 4, 5]).shots
-  expect(hasFreeResults([bare(1, { shots: five })])).toBe(false)
-  expect(hasFreeResults([bare(1, { shots: five, cartridgeId: '308-winchester', distance: mm(100_000) })])).toBe(true)
 })
 
 it('lists the scores highest first, a miss as 0, and of a complete match only the best that count', () => {

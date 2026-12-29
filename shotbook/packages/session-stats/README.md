@@ -25,6 +25,7 @@ onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 | `sessionResults`                    | The results of a session by discipline: stages, shots and maximum of the programme       |
 | `resultsByDiscipline`, `progressOf` | The results of a discipline over all sessions, points per shot, and whether they changed |
 | `sizesByCartridge`                  | The groups without a discipline pooled by cartridge and distance                         |
+| `shotsOverTime`                     | Sessions and shots by day, month or year                                                 |
 | `placedGroups`, `placedResults`     | The groups by face and distance or around their aim, or by the face of a discipline      |
 | `hitPosition`                       | Where the shots of several sessions lie, their centres in time, and whether these moved  |
 | `strayShots`                        | The far-off shot a difference rests on, or that makes a value much larger                |

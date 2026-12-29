@@ -143,7 +143,8 @@ test('a wrong file or several get a message, and no drop leaves the app', async 
   await goTo(page, 'Sessions')
   await dropHere(page, fixture)
   await expect(page.getByText(/^This file is no photo the browser can open\./)).toBeVisible()
-  await goTo(page, 'Compare')
+  await page.goto('./#/compare')
+  await expect(page.getByRole('heading', { name: 'Compare', level: 1 })).toBeVisible()
   await (await drag(page, path)).drop()
   await expect(page.getByRole('heading', { name: 'Compare', level: 1 })).toBeVisible()
   // a dropped file the page does not take would open in place of the app: the browser asks by these two events

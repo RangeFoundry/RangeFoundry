@@ -1,6 +1,6 @@
-/** The results over time: from the list to a discipline, what its sessions say together, and the table of the chart. */
+/** The results over time: from the statistics to a discipline, what its sessions say together, and the table of the chart. */
 import { expect, type Page, test } from '@playwright/test'
-import { fileAction, start } from './app.ts'
+import { fileAction, goTo, start } from './app.ts'
 import { fingersOf } from './fingers.ts'
 import { expectAxe } from './photo-screen.ts'
 
@@ -30,12 +30,9 @@ async function open(page: Page, sessions: readonly object[], more: object = { ve
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(sessions.length)
 }
 
-const row = (page: Page) => page.getByRole('main').getByRole('link', { name: /^Results/ })
-
-test('one session has its results over time in the list, and a link to them on its target', async ({ page }) => {
+test('one session has a link to its results over time on its target', async ({ page }) => {
   const one = session(1, 0)
   await open(page, [{ ...one, groups: one.groups.slice(0, 1) }])
-  await expect(row(page)).toBeVisible()
   // a session with one group opens on that
   await page.getByRole('main').getByRole('listitem').getByRole('link').first().click()
   await page.getByRole('button', { name: 'View', exact: true }).click()
@@ -48,9 +45,9 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
     page,
     Array.from({ length: 10 }, (_, i) => session(i + 1, i < 5 ? 10 + (i % 2) : i % 2)),
   )
-  await row(page).click()
-  await expect(page.getByRole('heading', { name: 'Results', level: 1 })).toBeVisible()
-  await expectAxe(page, 'results')
+  await goTo(page, 'Statistics')
+  await expect(page.getByRole('list', { name: 'Disciplines' })).toContainText('394 of 400')
+  await expectAxe(page, 'statistics')
   await page.getByRole('link', { name: 'Großkaliberpistole .38' }).click()
 
   const main = page.getByRole('main')
@@ -112,10 +109,11 @@ test('hits without a discipline have a way to them, by weapon and in a period th
     { id: 'two', name: 'New pistol' },
   ]
   await open(page, sessions, { version: 6, weapons })
-  await row(page).click()
+  await goTo(page, 'Statistics')
   const hits = page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
-  const period = hits.getByRole('combobox', { name: 'Period' })
-  await expect(period.locator('option')).toHaveText(['Week', '6 months'])
+  const period = page.getByRole('combobox', { name: 'Period' })
+  await expect(hits.getByRole('combobox')).toHaveCount(1)
+  await expect(period.locator('option')).toHaveText(['Week', '6 months', 'Last 12 months'])
   await expect(hits).toContainText('4 sessions · 60 shots')
   await expectAxe(page, 'hits without a discipline')
   await hits.getByRole('combobox', { name: 'Weapon' }).selectOption('New pistol')
@@ -145,7 +143,7 @@ test('hits are narrowed to one ammunition: without a discipline, of a weapon and
   }))
   const weapons = [{ id: 'one', name: 'Old pistol' }]
   await open(page, sessions, { version: 8, weapons, ammunition: [load('a', 'First'), load('b', 'Second')] })
-  await row(page).click()
+  await goTo(page, 'Statistics')
   const hits = page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
   const filter = hits.getByRole('combobox', { name: 'Ammunition' })
   for (const address of [undefined, './#/library/weapons/one']) {
@@ -172,7 +170,7 @@ test('many sessions in one month say whether the centre moved, though they have 
     { id: 'two', name: 'New pistol' },
   ]
   await open(page, sessions, { version: 6, weapons })
-  await row(page).click()
+  await goTo(page, 'Statistics')
   await expect(page.getByText('Several weapons: choose one')).toBeVisible()
   await page.getByRole('combobox', { name: 'Weapon' }).selectOption('Old pistol')
   await expect(page.getByText('Last 7 sessions')).toBeVisible()
@@ -184,7 +182,7 @@ test('who never enters a distance gets to the results and reads what is missing'
     return { id: `d${n}`, date: daysAgo(n), groups: [group] }
   })
   await open(page, sessions, { version: 6 })
-  await row(page).click()
+  await goTo(page, 'Statistics')
   await expect(page.getByText('Left out until their distance or target face is set: 2 groups')).toBeVisible()
 })
 
@@ -205,8 +203,10 @@ test('a sum so far says so also in a discipline without a number of shots, in th
     page,
     [1, 2, 3].map((n) => ({ id: `s${n}`, date: `2026-0${n}-06`, groups: n < 3 ? groups : [...groups, target(3, {})] })),
   )
-  await row(page).click()
-  await expect(page.getByRole('row', { name: /Five Targets/ })).toContainText('Sum so far from 2 of 3 targets')
+  await goTo(page, 'Statistics')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Five Targets' })).toContainText(
+    'Sum so far from 2 of 3 targets',
+  )
   await page.getByRole('link', { name: /Five Targets/ }).click()
   const picker = page.getByRole('slider', { name: 'Session in the chart' })
   await expect(picker).toHaveAttribute('aria-valuetext', /^6 March 2026: .* · Sum so far from 2 of 3 targets$/)
@@ -415,13 +415,13 @@ test('the paper has every result, also those the screen leaves out at first, and
 
   await page.emulateMedia({ media: 'screen' })
   await page.goto('./#/sessions/results')
-  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/#\/stats$/)
+  await expect(page.getByRole('heading', { name: 'Statistics', level: 1, exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await page.emulateMedia({ media: 'print' })
   await expect(page.getByText('Not a certificate.')).toBeVisible()
-  const overview = page.getByRole('region', { name: 'By discipline' })
-  await expect(overview).toContainText('Großkaliberpistole .38')
-  // what scrolls would end with the page
-  await expect(overview).toHaveCSS('overflow-x', 'visible')
+  await expect(page.getByRole('list', { name: 'Disciplines' })).toContainText('Großkaliberpistole .38')
+  // the period in words
+  await expect(page.getByText(/^(Last 12 months|5 years|Decade|All)$/).filter({ visible: true })).toBeVisible()
 })

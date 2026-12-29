@@ -41,12 +41,13 @@ export const dayWords = (day: string, language: string): string =>
 
 const monthFormats = new Map<string, Intl.DateTimeFormat>()
 
-/** The month `index` (0 for January) by name in `language`. */
-export function monthText(index: number, language: string): string {
-  let format = monthFormats.get(language)
+/** The month `index` (0 for January) by name in `language`, or "narrow" by its first letter. */
+export function monthText(index: number, language: string, month: 'long' | 'narrow' = 'long'): string {
+  const key = `${language} ${month}`
+  let format = monthFormats.get(key)
   if (!format) {
-    format = new Intl.DateTimeFormat(localeOf(language), { month: 'long', timeZone: 'UTC' })
-    monthFormats.set(language, format)
+    format = new Intl.DateTimeFormat(localeOf(language), { month, timeZone: 'UTC' })
+    monthFormats.set(key, format)
   }
   return format.format(Date.UTC(2026, index, 1))
 }

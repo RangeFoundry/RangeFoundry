@@ -30,7 +30,7 @@ export const data: Guide = {
     points: [
       '**Offline?** Nach deinem ersten Besuch öffnet sich Shotbook auch ohne Verbindung. Die Lochsuche für Fotos wird einmal geladen: von selbst kurz nach dem Öffnen von Shotbook oder mit deinem ersten Foto.',
       '**Willst du jemandem ein Ergebnis zeigen,** öffne die Gruppe, tippe oben auf ⋮ und dann auf {result.picture}.',
-      '**Auf Papier oder als PDF:** Öffne eine Sitzung, eine Gruppe, einen Vergleich oder die Ergebnisse und tippe auf {print}. Bei einer Sitzung oder Gruppe kann es im Menü ⋮ stehen. Im Druckfenster kannst du auch ein PDF sichern. Shotbook auf dem Home-Bildschirm eines iPhones oder iPads kann nicht drucken. Sichere dort eine Datei, öffne sie in Safari oder am Computer und drucke von da.',
+      '**Auf Papier oder als PDF:** Öffne eine Sitzung, eine Gruppe, einen Vergleich oder {nav.stats} und tippe auf {print}. Bei einer Sitzung oder Gruppe kann es im Menü ⋮ stehen. Im Druckfenster kannst du auch ein PDF sichern. Shotbook auf dem Home-Bildschirm eines iPhones oder iPads kann nicht drucken. Sichere dort eine Datei, öffne sie in Safari oder am Computer und drucke von da.',
       '**Fotos sind nicht in der Datei.** Sie bleiben auf dem Gerät, auf dem du sie gemacht hast.',
       '**Eine ältere Version von Shotbook** ersetzt alle ihre Sitzungen, auch wenn die Datei nur eine enthält. Aktualisiere Shotbook dort vorher.',
     ],

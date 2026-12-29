@@ -1,6 +1,5 @@
-/** What the hits of a group are placed on, and whether the results may have something without a discipline. */
+/** What the hits of a group are placed on. */
 import { distanceOf, type Group, type Point, type Session } from '@rangefoundry/session-model'
-import { smallSampleShots } from './stats.ts'
 
 /** Where the hits of a group lie: on its face, or without a `faceId` around its point of aim. */
 export interface HitPlace {
@@ -32,13 +31,4 @@ export function spotNames(): (place: HitPlace) => { spot: string; distance: numb
     }
     return { spot: `${faceId} ${distance}`, distance }
   }
-}
-
-/** Whether the results may have something of the groups of `sessions` without a discipline: from two sessions with shots on, or `smallSampleShots` of one session with a cartridge and a distance, the least of a size. Generous, as the first screen has no catalogue: the page tells what is missing. */
-export function hasFreeResults(sessions: readonly Session[]): boolean {
-  const free = sessions
-    .map((s) => s.groups.filter((g) => g.disciplineId === undefined && g.shots.length > 0))
-    .filter((groups) => groups.length > 0)
-  const sized = free.flat().filter((g) => g.cartridgeId !== undefined && g.distance !== undefined)
-  return free.length > 1 || sized.reduce((n, g) => n + g.shots.length, 0) >= smallSampleShots
 }

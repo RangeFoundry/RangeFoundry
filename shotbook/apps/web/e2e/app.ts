@@ -333,13 +333,20 @@ export async function pick(
   await expect(sheet).toBeHidden()
 }
 
-/** Clicks the bottom bar on a phone, the rail on a desktop. */
-export async function goTo(page: Page, place: 'Sessions' | 'Compare' | 'Library' | 'Settings'): Promise<void> {
-  await page
-    .getByRole('navigation', { name: 'Places' })
-    .filter({ visible: true })
-    .getByRole('link', { name: place })
-    .click()
+/** Clicks the bottom bar on a phone, the rail on a desktop; Compare is a button of the statistics. */
+export async function goTo(
+  page: Page,
+  place: 'Sessions' | 'Statistics' | 'Compare' | 'Library' | 'Settings',
+): Promise<void> {
+  if (place === 'Compare') {
+    await goTo(page, 'Statistics')
+    await page.getByRole('main').getByRole('link', { name: place, exact: true }).click()
+  } else
+    await page
+      .getByRole('navigation', { name: 'Places' })
+      .filter({ visible: true })
+      .getByRole('link', { name: place })
+      .click()
   await expect(page.getByRole('heading', { name: place, level: 1 })).toBeVisible()
 }
 

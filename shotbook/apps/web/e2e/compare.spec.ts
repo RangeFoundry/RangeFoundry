@@ -351,7 +351,7 @@ test('Back and reload keep the picks, and one Back leaves the screen', async ({ 
   await expect(older).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'B − A' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Statistics', level: 1 })).toBeVisible()
 })
 
 test('sessions are kept in the address too', async ({ page }, info) => {
@@ -598,7 +598,7 @@ test('Back closes the sheet and keeps the picks', async ({ page }, info) => {
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Change selection' })).toBeFocused()
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Statistics', level: 1 })).toBeVisible()
 })
 
 test('Back closes the sheet too after an address typed into the open app', async ({ page }, info) => {

@@ -3,7 +3,6 @@ import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
 import { dropSecond, SessionList, tapOf, useText } from '@rangefoundry/range-ui'
 import { isEmptyFile, type Session, today } from '@rangefoundry/session-model'
-import { hasFreeResults } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   type ComponentProps,
@@ -124,30 +123,6 @@ const Cards = memo(function Cards(props: {
   return <SessionList sessions={sessions} found={found} months={months} {...late} />
 })
 
-/** The way to the results over time. */
-function ResultsCard(): ReactElement {
-  const t = useText()
-  return (
-    <Paper
-      withBorder
-      radius="md"
-      component="a"
-      className="session-card"
-      href="#/sessions/results"
-      p="sm"
-      my="md"
-      display="block"
-      td="none"
-      c="inherit"
-    >
-      <Text fw={700}>{t('results.title')} ›</Text>
-      <Text size="sm" c="dimmed">
-        {t('results.row')}
-      </Text>
-    </Paper>
-  )
-}
-
 /** Under the title, when the actions did not load. */
 function ActionsFailed({ parts }: { parts: ListActions }): ReactElement | false {
   const t = useText()
@@ -169,10 +144,6 @@ function List({ parts }: { parts: ListActions }): ReactElement {
   const t = useText()
   const { sessions } = useBook().file
   const { isLong, failed, query, setQuery, found, counted } = useSessionSearch(sessions)
-  const hasResults = useMemo(
-    () => sessions.some((s) => s.groups.some((g) => g.disciplineId)) || hasFreeResults(sessions),
-    [sessions],
-  )
   const field = useRef<HTMLInputElement>(null)
   // the search may come after the user went on to a card: hidden with it, the focus would be lost
   useLayoutEffect(() => {
@@ -184,7 +155,6 @@ function List({ parts }: { parts: ListActions }): ReactElement {
     <>
       <PrintButton of={{ sessions: found, query: counted ? query : '' }} />
       <ListCards parts={parts} />
-      {hasResults && <ResultsCard />}
       {isLong && failed && <NotLoaded sayKept>{t('sessions.searchNotLoaded')}</NotLoaded>}
       {isLong && !failed && (
         <>

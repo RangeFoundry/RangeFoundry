@@ -62,21 +62,8 @@ test('seven sessions have no search and no months', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
 })
 
-test('the way to the results shows from the first session with a discipline, above the search', async ({ page }) => {
-  await openSessions(page, 1)
-  const results = page.getByRole('link', { name: /^Results/ })
-  await expect(results).toHaveCount(0)
-  const air = 'issf-10m-air-rifle'
-  const group = { id: 'g', name: '', aim: { x: 0, y: 0 }, distance: 10, faceId: air, disciplineId: air }
-  const scored = { id: 'scored', date: '2026-12-24', groups: [{ ...group, shots: shots(0.001) }] }
-  await openList(page, [...sessions(8), scored])
-  const [above, below] = [await results.boundingBox(), await search(page).boundingBox()]
-  expect(above?.y).toBeLessThan(below?.y ?? 0)
-})
-
 test('on a phone the other actions are in a menu, and the first session is near the top', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', 'there they are buttons in one row')
-  // two would have results, with the way to them above the list
   await openSessions(page, 1)
   // Back closes a sheet only where the app has a screen before it
   await goTo(page, 'Settings')
