@@ -11,6 +11,7 @@ import {
   hasBulls,
   PaperTarget,
   paperView,
+  RingBars,
   ringTexts,
   scoreWords,
   shown,
@@ -84,7 +85,7 @@ function useMainValue(): (result: GroupResult) => MainValue | undefined {
 function Values({ group, result, more }: OfGroup & { more: ReactNode }): ReactElement {
   const t = useText()
   const { display } = useSettings()
-  const { stats, countsTenths, open } = result
+  const { stats, countsTenths, open, bars } = result
   // on screen the words for these ask for a value
   const asks = result.score && 'issue' in result.score && !['no-rings', 'ring-marks'].includes(result.score.issue.code)
   const score = asks ? undefined : result.score
@@ -92,6 +93,7 @@ function Values({ group, result, more }: OfGroup & { more: ReactNode }): ReactEl
     <div className="print-values">
       {shotsFired(group) === 0 && !group.velocities?.length && <Text size="sm">{t('shots.none')}</Text>}
       {shotsFired(group) > 0 && <GroupStats {...{ stats, score, countsTenths, open, display }} />}
+      {bars && <RingBars of={bars} label={t('stat.score')} />}
       {more}
     </div>
   )
@@ -273,7 +275,7 @@ function Meaning({ stats }: Pick<GroupResult, 'stats'>): ReactElement | null {
 }
 
 /** How wide the pictures get, mm: as wide as they may be where all of it stays on one page of the paper with the least room, that of a phone; the shots and the velocities need theirs first. Beside two small ones there is room for `MoreValues`: `isBeside`. */
-function pictureSize({ group, session, hasPhoto, high }: OfPage & { high: number }) {
+function pictureSize({ group, session, hasPhoto, high, hasBars }: OfPage & { high: number; hasBars: boolean }) {
   const { shots, velocities = [] } = group
   const speeds = Math.ceil(velocities.length / speedsAcross)
   const below = [
@@ -283,6 +285,7 @@ function pictureSize({ group, session, hasPhoto, high }: OfPage & { high: number
     // with a weapon or ammunition the setup may need another line
     group.weaponId === undefined ? 0 : row,
     group.ammunitionId === undefined ? 0 : row,
+    hasPhoto && hasBars ? 16 : 0,
   ].reduce((sum, mm) => sum + mm, 0)
   const room = leastPage - below
   // beside them the head, the setup and what the values mean; two pictures have the values below them too
@@ -340,6 +343,7 @@ export function GroupPages(props: {
     group,
     hasPhoto: photo !== undefined,
     high: table.tables[0]?.length ?? 0,
+    hasBars: result.bars !== undefined,
   })
   const hasSpeeds = (group.velocities?.length ?? 0) > 0
   const more = <MoreValues {...{ group, result }} />

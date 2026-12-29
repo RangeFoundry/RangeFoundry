@@ -141,6 +141,10 @@
     white-space: pre-wrap;
   }
 
+  .print-sheet .ring-bar {
+    background: #666;
+  }
+
   .paper-target {
     outline: 0.4pt solid #000;
   }

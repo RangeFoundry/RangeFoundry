@@ -37,7 +37,7 @@ export const first: Guide = {
     {
       text: 'Tryck på {photo.addShots 5}.',
       note: 'På din knapp står ditt eget antal. Tryck ovanför på avståndet du sköt på. När du sparar bekräftas tavlan och de andra värdena som står där. Är något fel? Tryck på {photo.changeValues}.',
-      see: 'din träffbild, med ett nummer vid varje skott.',
+      see: 'din träffbild, med värdet eller numret på varje skott.',
       pictures: [{ name: 'save' }],
     },
     {

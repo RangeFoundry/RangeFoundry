@@ -4,6 +4,7 @@ import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import {
   dropNext,
+  type Room,
   shown,
   tapOf,
   UndoButtons,
@@ -40,7 +41,7 @@ import { smallSampleShots } from '@rangefoundry/session-stats'
 import { addEnglish, enHoles, type Translate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { type MouseEvent, type ReactElement, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type MouseEvent, type ReactElement, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { BatchNav } from './BatchNav.tsx'
 import { BatchSetup } from './BatchSetup.tsx'
@@ -82,6 +83,7 @@ import { ShareSheet } from './share/ShareSheet.tsx'
 import { useMoveText } from './sight.ts'
 import { useNoSingleText, useStages } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
+import { TargetLine } from './TargetLine.tsx'
 import { faceOf, LookChips, TargetPanel, toolKeys, useOnPhoto } from './TargetPanel.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
 import { wrapping } from './ui.tsx'
@@ -612,11 +614,13 @@ function Replaces({ group, hasPhoto }: { group: Group; hasPhoto: boolean }): Rea
 function Pinned({ s }: { s: ScreenState }): ReactElement {
   const { session, group, open, set, result } = s
   const { suggested } = s.suggest
-  const { stats, score, tally, countsTenths: tenths, open: openPoints } = result
+  const { stats, score, tally, bars, countsTenths: tenths, open: openPoints } = result
   const t = useText()
   return (
     <PinnedStats
-      {...{ stats, score, tally, countsTenths: tenths }}
+      {...{ stats, score, countsTenths: tenths }}
+      // the bars under the target say it
+      tally={bars ? undefined : tally}
       isDraft={open.isOpen}
       sizesMissing={open.marks?.checkScale && <CheckScale />}
       scoreMissing={
@@ -734,28 +738,61 @@ function ChangeHoles({ onClick }: { onClick: (e: MouseEvent) => void }): ReactEl
   )
 }
 
+/** The shot that is picked out or the ring that is lit, one at a time, and the line under the target that says it. */
+function useTargetLine({ group, editing, result }: ScreenState, change: ReactNode) {
+  const { bars, scores, countsTenths: tenths } = result
+  const [selected, select] = useSelected(group.shots)
+  const [litName, setLit] = useState<string>()
+  const [room, onRoom] = useState<Room | 'sheet'>()
+  const lit = bars?.find((ring) => ring.name === litName && ring.holes > 0)
+  const onSelectShot = (index: number | undefined) => {
+    if (index !== undefined) setLit(undefined)
+    select(index)
+  }
+  const onLight = (name: string | undefined) => {
+    select(undefined)
+    setLit(name)
+  }
+  const line = !editing.isEditing && group.shots.length > 0 && (
+    <TargetLine {...{ group, scores, bars, lit, onLight, room, selected, onSelectShot }} countsTenths={tenths} />
+  )
+  const { side, low } = useGroupLayout()
+  // on a low screen the bars would push it out of view
+  const isAbove = low && line !== false
+  const beside = side && (
+    <>
+      {isAbove && <div className="change-above">{change}</div>}
+      {line}
+    </>
+  )
+  return { selected, onSelectShot, lit, onRoom, under: !side && line, beside, isAbove }
+}
+
 /** The target with the ways to look at it and to change its holes; the list of the shots goes with it. */
 function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType<typeof useStartPhoto> | undefined) {
   const { session, group, own, open, undo, edit, kept, editing, look, overlays, result } = s
   const { isEditing, isBare, isAlone } = editing
   const { side } = useGroupLayout()
   const picking = usePicked(group.shots)
-  const [selected, onSelectShot] = useSelected(group.shots)
+  const change = isEditing ? undefined : <ChangeHoles onClick={editing.start} />
+  const { selected, onSelectShot, lit, onRoom, under, beside, isAbove } = useTargetLine(s, change)
   const { stats, scores } = result
   const ofShots = { group, edit, photo: kept.photo, scores, countsTenths: result.countsTenths, selected, onSelectShot }
-  const change = isEditing ? undefined : <ChangeHoles onClick={editing.start} />
   return {
     target: (
       <div className="group-left">
         {isAlone && <HolesLine {...{ session, group, result }} />}
         <TargetPanel
           {...ofShots}
-          {...{ look, isEditing, stats, overlays }}
+          {...{ look, isEditing, stats, overlays, lit }}
+          hole={result.hole}
+          onRoom={onRoom}
           onOpenShot={picking.pick}
           onEndEditing={() => editing.end()}
         />
+        {under}
         <LookChips
-          {...{ session, group, stats, overlays, look, isEditing }}
+          {...{ group, stats, overlays, look, isEditing }}
           scored={scores !== undefined}
           hasPhoto={kept.photo !== undefined}
           // beside the target it stands over the list of the shots
@@ -778,7 +815,9 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
         {onNext && <PhotoDrop many onPhotos={onNext} />}
       </div>
     ),
-    list: <ShotList {...ofShots} session={session} picking={picking} change={side && change} />,
+    /** Beside the target where there is room. */
+    line: beside,
+    list: <ShotList {...ofShots} session={session} picking={picking} change={side && !isAbove && change} />,
   }
 }
 
@@ -934,9 +973,10 @@ const newPhotoOf = ({ group, kept, undo, open }: ScreenState) => ({
 })
 
 /** What stands in the column of the target, in the order of the screen: first the photo to check, or the values over the target. */
-const Main = ({ s, place }: { s: ScreenState; place: ReactElement }): ReactElement => (
+const Main = ({ s, place, line }: { s: ScreenState; place: ReactElement; line: ReactNode }): ReactElement => (
   <>
     {!s.open.isOpen && <Values s={s} />}
+    {!s.open.isOpen && line}
     {place}
     <GroupTop s={s} />
   </>
@@ -962,7 +1002,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const startNext = useStartPhoto(session.id)
   // those chosen already come first
   const goesOn = toCheck === 0 && isDone(s)
-  const { target, list } = useTargetParts(s, notice, goesOn ? startNext : undefined)
+  const { target, line, list } = useTargetParts(s, notice, goesOn ? startNext : undefined)
   const next = goesOn && !s.editing.isEditing ? <NextSteps sessionId={session.id} onNext={startNext} /> : undefined
   const print = useGroupPrint(s)
   const place = isOpen ? (
@@ -988,7 +1028,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
       />
       <div className="group-grid" data-side={flag(side)} data-alone={flag(isAlone)}>
         {side && <GroupNav session={session} groupId={group.id} />}
-        <Main s={s} place={place} />
+        <Main s={s} place={place} line={line} />
         <Stack className="group-rest" gap="xs">
           <Typed s={s} notice={notice} />
           {!isOpen && list}

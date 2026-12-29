@@ -9,6 +9,14 @@ const typing = 'textarea, select, input:not([type="radio"]):not([type="checkbox"
 export const isBrowserKey = (e: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey'>): boolean =>
   e.altKey || e.ctrlKey || e.metaKey
 
+/** The place in a row that a key takes the focus to from that at `i`; undefined for another key. */
+export function goneTo(key: string, i: number): number | undefined {
+  if (key === 'Home') return 0
+  if (key === 'End') return Number.POSITIVE_INFINITY
+  if (!key.startsWith('Arrow')) return undefined
+  return key === 'ArrowRight' || key === 'ArrowDown' ? i + 1 : i - 1
+}
+
 /** A key handler for `items`, which stays out of text fields and open sheets, but for the one it was set in. */
 export const onKeys =
   (items: HotkeyItem[]) =>

@@ -37,7 +37,7 @@ export const first: Guide = {
     {
       text: 'Stuknij {photo.addShots 5}.',
       note: 'Na przycisku zobaczysz swoją liczbę strzałów. Nad nim stuknij odległość, z której strzelasz. Zapis potwierdza tarczę i inne wartości, które tam widać. Coś się nie zgadza? Stuknij {photo.changeValues}.',
-      see: 'swoją grupę z numerem przy każdym strzale.',
+      see: 'swoją grupę z wartością lub numerem na każdym strzale.',
       pictures: [{ name: 'save' }],
     },
     {

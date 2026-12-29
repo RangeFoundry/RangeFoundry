@@ -163,12 +163,45 @@ export function ringTexts(shot: ShotScore, countsTenths: boolean, d: Display): R
 /** Up to so many shots are written one by one. */
 const mostListed = 10
 
+/** How many shots scored a ring, with X the inner tens. */
+export interface RingCount {
+  name: string
+  value: number
+  x: boolean
+  n: number
+  /** So many of them have a hole on the target: the others missed it. */
+  holes: number
+}
+
+/** How many of `shots` scored each ring, from the best to the worst that was hit, with those of the face's `rings` between them that none hit; last those that scored 0. `misses` of them have no hole. Nothing of so few that they are written one by one. */
+export function ringCounts(
+  shots: readonly ShotScore[],
+  rings: readonly number[],
+  d: Display,
+  misses = 0,
+): readonly RingCount[] | undefined {
+  if (shots.length <= mostListed) return undefined
+  const hit = shots.map((s) => s.value).filter((v) => v > 0)
+  const [worst, best] = [Math.min(...hit), Math.max(...hit)]
+  const between = [...new Set([...hit, ...rings.filter((v) => v > worst && v < best)])].toSorted((a, b) => b - a)
+  const countOf = (value: number, x: boolean) => {
+    const { length: n } = shots.filter((s) => s.value === value && isX(s) === x)
+    const name = `${scoreText(value, d)}${x ? '\u00a0X' : ''}`
+    return { name, value, x, n, holes: value === 0 ? n - misses : n }
+  }
+  const inner = shots.some(isX) ? [countOf(10, true)] : []
+  const missed = countOf(0, false)
+  return [...inner, ...between.map((v) => countOf(v, false)), ...(missed.n > 0 ? [missed] : [])]
+}
+
 /** What the shots of a score scored, the highest first, in one line: "10 · 9 · 9" of a few, "5×10 X · 9×10 · 18×9 · 1×0" of more, with X the inner tens; nothing of a single one, which is the score. */
 export function tallyText(shots: readonly ShotScore[], countsTenths: boolean, d: Display): string | undefined {
   if (shots.length < 2) return undefined
   if (shots.length <= mostListed) return shots.map((s) => ringTexts(s, countsTenths, d).counted).join(' · ')
-  const nameOf = (s: ShotScore) => `${scoreText(s.value, d)}${isX(s) ? '\u00a0X' : ''}`
-  return [...Map.groupBy(shots, nameOf)].map(([name, of]) => `${of.length}×${name}`).join(' · ')
+  return ringCounts(shots, [], d)
+    ?.filter((ring) => ring.n > 0)
+    .map(({ name, n }) => `${n}×${name}`)
+    .join(' · ')
 }
 
 /** The value of `text` typed in `language` with either decimal mark, or undefined when it is empty, no number or ambiguous (`twoReadings`). */

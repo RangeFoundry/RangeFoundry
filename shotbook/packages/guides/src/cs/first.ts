@@ -37,7 +37,7 @@ export const first: Guide = {
     {
       text: 'Klepněte na {photo.addShots 5}.',
       note: 'Na tlačítku uvidíte svůj počet ran. Nad ním klepněte na vzdálenost, ze které jste stříleli. Uložením potvrdíte terč a ostatní hodnoty, které tam jsou. Není něco správně? Klepněte na {photo.changeValues}.',
-      see: 'svou skupinu s číslem u každé rány.',
+      see: 'svou skupinu s hodnotou nebo číslem na každé ráně.',
       pictures: [{ name: 'save' }],
     },
     {

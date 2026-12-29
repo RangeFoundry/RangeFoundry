@@ -1,8 +1,8 @@
 import type { DisciplineResult, StageResult } from '@rangefoundry/session-stats'
 import { si } from '@rangefoundry/units'
-import { screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
-import { SessionResult, tallyText } from '../src/index.ts'
+import { fireEvent, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+import { RingBars, ringCounts, SessionResult, tallyText } from '../src/index.ts'
 import { metric, render } from './render.tsx'
 
 const rings = (sum: number) => ({ rings: sum, tenths: undefined, countsTenths: false })
@@ -115,6 +115,7 @@ it('shows groups without a discipline as one sum, with no state', () => {
   )
 })
 
+const nine = () => screen.getByRole('button', { name: 'Ring 9: 8 shots' })
 const shots = (n: number, value: number, innerTen = false) => Array.from({ length: n }, () => ({ value, innerTen }))
 
 it('counts the inner tens apart, of few shots and of many, and not the inner ring of a face without a 10', () => {
@@ -122,4 +123,31 @@ it('counts the inner tens apart, of few shots and of many, and not the inner rin
   expect(line(shots(2, 10, true), shots(1, 10), shots(1, 9))).toBe('10 X · 10 X · 10 · 9')
   expect(line(shots(2, 10, true), shots(3, 10), shots(6, 9))).toBe('2×10 X · 3×10 · 6×9')
   expect(line(shots(4, 5, true), shots(7, 5))).toBe('11×5')
+})
+
+it('counts each ring from the best to the worst that was hit, with the empty ones between, and lights one', () => {
+  const of = ringCounts(
+    [...shots(2, 10, true), ...shots(8, 9), ...shots(1, 0), ...shots(1, 6)],
+    [10, 9, 8, 7, 6, 5],
+    metric,
+    1,
+  )
+  if (!of) throw new Error('no bars')
+  expect(of.map(({ name, n }) => `${n}×${name}`)).toEqual(['2×10\u00a0X', '0×10', '8×9', '0×8', '0×7', '1×6', '1×0'])
+  expect(ringCounts(shots(10, 9), [10, 9], metric)).toBeUndefined()
+  const onLight = vi.fn<(name: string | undefined) => void>()
+  const { rerender } = render(<RingBars of={of} label="Score" onLight={onLight} />)
+  expect(screen.getByRole('button', { name: /^Ring 10/ }).textContent).toBe('X 2')
+  // that of the miss has nothing to light
+  expect(screen.getAllByRole('button')).toHaveLength(3)
+  fireEvent.click(nine())
+  expect(onLight).toHaveBeenLastCalledWith('9')
+  rerender(<RingBars of={of} label="Score" lit="9" onLight={onLight} />)
+  expect(nine().getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(nine())
+  expect(onLight).toHaveBeenLastCalledWith(undefined)
+  // one tab stop, and the arrows from there
+  fireEvent.keyDown(screen.getByRole('button', { name: /^Ring 10/ }), { key: 'ArrowRight' })
+  expect(document.activeElement).toBe(nine())
+  expect(nine().tabIndex).toBe(0)
 })

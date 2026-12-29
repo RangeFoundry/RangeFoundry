@@ -1,8 +1,10 @@
 /** The target of a group with its result: a tap picks out a shot; while its holes are changed, their editor stands in its place. */
-import { Button, Group, Popover, Text } from '@mantine/core'
+import { Button, Group, Popover } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import {
   hasBulls,
+  type RingCount,
+  type Room,
   Sheet,
   TargetOptions,
   TargetView,
@@ -11,19 +13,17 @@ import {
   useWindow,
   WholeTargetButton,
 } from '@rangefoundry/range-ui'
-import { type Session, type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
-import { type GroupStats, type RingScore, resultKey, sessionResults } from '@rangefoundry/session-stats'
+import { type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
+import type { GroupStats, RingScore } from '@rangefoundry/session-stats'
 import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useState } from 'react'
-import { useBook } from './book.tsx'
+import { flushSync } from 'react-dom'
 import { useTargetFaces } from './catalog.ts'
 import { EditHoles } from './LazyPhotoEntry.tsx'
 import { useGroupLayout } from './layout.ts'
 import type { Overlays } from './overlays.ts'
 import type { PhotoOfGroup } from './photos.ts'
-import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { readStored, writeStored } from './stored.ts'
-import { AnchorLink } from './ui.tsx'
 import type { Change } from './undo.tsx'
 
 /** The face with `id`; undefined without one, or while the `faces` load. */
@@ -108,13 +108,18 @@ export interface TargetPanelProps {
   scores: readonly RingScore[] | undefined
   /** The discipline counts tenths, not whole rings. */
   countsTenths: boolean
+  /** The diameter of a hole that does not say its own, m. */
+  hole: number | undefined
+  /** The ring whose shots stand out. */
+  lit: RingCount | undefined
+  /** How many scores or numbers have room on the target. */
+  onRoom: (room: Room | 'sheet' | undefined) => void
   /** The index of the shot that is picked out. */
   selected: number | undefined
   onSelectShot: (index: number | undefined) => void
 }
 
 interface ShownOnTarget {
-  session: Session
   group: ShotGroup
   stats: GroupStats
   overlays: Overlays
@@ -181,13 +186,14 @@ function InSheet({ children, change, ...props }: OnTargetProps): ReactElement {
   const [from, setFrom] = useState<number>()
   const [below, setBelow] = useState(0)
   return (
-    <Group className="look-chips">
+    <Group className="look-chips" data-open={from !== undefined || undefined}>
       {children}
       <Button
         variant="default"
         aria-haspopup="dialog"
         onClick={() => {
-          setFrom(window.scrollY)
+          // the page makes room for it first
+          flushSync(() => setFrom(window.scrollY))
           // the sheet covers what is below the target
           const target = document.querySelector('.group-target')
           target?.scrollIntoView({ block: 'start' })
@@ -215,36 +221,11 @@ function InSheet({ children, change, ...props }: OnTargetProps): ReactElement {
   )
 }
 
-/** The way to the results of the discipline of `group`, with all its shots. */
-function AllResults({ session, group }: Pick<ShownOnTarget, 'session' | 'group'>): ReactElement | null {
-  const t = useText()
-  const { file } = useBook()
-  const records = useScoring()
-  if (group.disciplineId === undefined) return null
-  // that of a stage has the page of the whole beside it
-  const result = sessionResults(file, session, records).results.find(
-    (r) => r.stageOf === undefined && r.groups.some((g) => g.id === group.id),
-  )
-  const key = result && resultKey(result)
-  return key === undefined ? null : (
-    <Text size="sm" className="link-line">
-      <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: key }}>
-        {t('results.over')}
-      </AnchorLink>
-    </Text>
-  )
-}
-
 /** The values that a tap draws on the target. */
-function Overlaid({ session, group, stats, overlays, scored }: ShownOnTarget): ReactElement {
+function Overlaid({ group, stats, overlays, scored }: ShownOnTarget): ReactElement {
   const { display } = useSettings()
   const face = faceOf(shotFaceId(group), useTargetFaces())
-  return (
-    <>
-      <TargetOptions {...overlays} {...{ stats, display, scored }} sheet={hasBulls(face)} />
-      <AllResults {...{ session, group }} />
-    </>
-  )
+  return <TargetOptions {...overlays} {...{ stats, display, scored }} sheet={hasBulls(face)} />
 }
 
 /** Escape lets go of the mark, or ends the change of the holes, also from a control of the target, or of the open photo, that stands elsewhere. */
@@ -280,6 +261,9 @@ export function TargetPanel(props: TargetPanelProps): ReactElement {
           zoom={look.zoom}
           scores={scores}
           countsTenths={countsTenths}
+          hole={props.hole}
+          lit={props.lit}
+          onRoom={props.onRoom}
           selected={props.selected}
           onSelectShot={props.onSelectShot}
           onOpenShot={(index) => {
