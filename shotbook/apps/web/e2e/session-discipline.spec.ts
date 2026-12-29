@@ -48,24 +48,35 @@ test('four precision and two rapid fire targets suggest their discipline, which 
   await expect(score).toHaveText(scoreBefore ?? '')
 })
 
-test('a target with its own cartridge keeps it when the one for all is cleared and set again in one visit', async ({
+test('a target with its own cartridge keeps it when the one for all is set, cleared and set again in one visit', async ({
   page,
 }, info) => {
-  await openSession(page, info, [group(1, 25, { cartridgeId }), group(2, 25, { cartridgeId: '45-auto' })])
+  const own = group(3, 25, { cartridgeId: '45-auto' })
+  await openSession(page, info, [group(1, 25, { cartridgeId }), group(2, 25, { cartridgeId }), own])
   const shared = page.getByRole('button', { name: /^For all groups / })
-  await expect(shared).toHaveText(/38\sSpecial\s· 25\sm/)
+  // not all have it: each says its own
+  await expect(shared).toHaveText(/^For all groups 25\sm/)
+  const targets = page.getByRole('region', { name: 'Groups' })
+  await expect(targets).toHaveText(/Group\s1.*38\sSpecial.*Group\s2.*38\sSpecial.*Group\s3.*45\sAuto/)
   await openDetails(page, 'shared')
   const cartridge = page.getByRole('button', { name: /^Cartridge / })
+  // the field has what another one replaces
+  await expect(cartridge).toHaveText(/38\sSpecial/)
+  const pick = async (query: string) => {
+    await cartridge.click()
+    await page.getByRole('searchbox', { name: 'Search cartridge' }).fill(query)
+    await page.getByRole('searchbox', { name: 'Search cartridge' }).press('Enter')
+  }
+  await pick('357 magnum')
+  await expect(cartridge).toHaveText(/357\sMagnum/)
   await cartridge.click()
   await readQuestion(page)
   await page.getByRole('dialog', { name: 'Cartridge' }).getByRole('button', { name: 'Remove choice' }).click()
-  await expect(cartridge).not.toHaveText(/38\sSpecial/)
-  await cartridge.click()
-  await page.getByRole('searchbox', { name: 'Search cartridge' }).fill('44 rem mag')
-  await page.getByRole('searchbox', { name: 'Search cartridge' }).press('Enter')
+  await expect(cartridge).not.toHaveText(/357\sMagnum/)
+  await pick('44 rem mag')
   await expect(cartridge).toHaveText(/44\sRem/)
   await closeDetails(page)
-  await expect(page.getByRole('region', { name: 'Groups' })).toHaveText(/Group\s2.*45\sAuto/)
+  await expect(page.getByRole('region', { name: 'Groups' })).toHaveText(/44\sRem.*44\sRem.*Group\s3.*45\sAuto/)
 })
 
 test('a target that goes with no discipline of the others is named, and the list starts with those of the others', async ({

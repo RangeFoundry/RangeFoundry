@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import {
+  closeDetails,
   closeSetup,
   goToGroup,
   openDetails,
@@ -28,19 +29,21 @@ test('ammunition is named as it was searched for, goes with its Undo and comes b
   await expect.poll(stored).toEqual({ version: 5 })
   await openSetup(page)
   await field(page).click()
-  await page.getByRole('searchbox').fill('Club match')
-  await page.getByRole('button', { name: 'New ammunition' }).click()
-  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Club match')
+  await page.getByRole('searchbox').fill('My club mix')
+  // nothing found: the name is offered, once
+  await expect(page.getByRole('button', { name: 'New ammunition' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Create “My club mix”' }).click()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('My club mix')
   await page.getByRole('button', { name: 'Save ammunition' }).click()
-  await expect(field(page)).toContainText('Club match')
+  await expect(field(page)).toContainText('My club mix')
   await expect(field(page)).toBeFocused()
-  await expect.poll(stored).toEqual({ version: 8, ammunition: ['Club match'] })
+  await expect.poll(stored).toEqual({ version: 8, ammunition: ['My club mix'] })
   await closeSetup(page)
 
   await page.getByRole('button', { name: /^Undo/ }).first().click()
   await expect.poll(stored).toEqual({ version: 5 })
   await page.getByRole('button', { name: /^Redo/ }).first().click()
-  await expect.poll(stored).toEqual({ version: 8, ammunition: ['Club match'] })
+  await expect.poll(stored).toEqual({ version: 8, ammunition: ['My club mix'] })
 })
 
 test('a load that was shot asks what its change is, is compared by it, and stays out of the file of a session', async ({
@@ -395,18 +398,28 @@ test('an own one is copied from the list, that of the cartridge first, and no en
   ])
 })
 
-test('for all groups the list starts with what fits the cartridge shown', async ({ page }, info) => {
-  const groups = ['9-mm-luger', '9-mm-luger', '308-win'].map((cartridgeId, i) => ({
+test('for all groups the list starts with what fits the cartridge shown, and has the rest last', async ({
+  page,
+}, info) => {
+  const load = { kind: 'load', cartridgeId: '308-win' }
+  const ammunition = [
+    { ...load, id: 'rifle', name: 'rifle' },
+    { id: 'unsaid', name: 'unsaid', kind: 'load' },
+    { ...load, id: 'unused', name: 'unused rifle' },
+    { ...load, id: 'pistol', name: 'pistol', cartridgeId: '9-mm-luger' },
+  ]
+  const groups = ['unsaid', 'unsaid', 'rifle'].map((ammunitionId, i) => ({
+    ammunitionId,
     id: String(i),
     name: String(i),
     aim: { x: 0, y: 0 },
     shots: [],
-    cartridgeId,
+    cartridgeId: '9-mm-luger',
   }))
   // the next group would get the cartridge of the last one
   const sessions = [{ id: 's', date: '2026-11-14', cartridgeId: '308-win', groups }]
   const path = info.outputPath('shared.shotbook.json')
-  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 8, sessions }))
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 8, ammunition, sessions }))
   await start(page)
   await openFile(page, path)
   await expect.poll(() => storedText(page)).toContain('2026-11-14')
@@ -416,6 +429,19 @@ test('for all groups the list starts with what fits the cartridge shown', async 
   await field(page).click()
   const list = page.getByRole('dialog', { name: 'Ammunition', exact: true })
   await expect(list.getByRole('region', { name: /^Fits/ })).toHaveAccessibleName('Fits 9 mm Luger')
+  const rows = (name: string) => list.getByRole('region', { name, exact: true }).getByRole('listitem')
+  await expect(rows('Recent')).toHaveText([/^unsaid/])
+  await expect(rows('My ammunition')).toHaveText([/^pistol/])
+  await expect(rows('Other cartridges')).toHaveText([/^rifle/, /^unused rifle/])
+  await page.keyboard.press('Escape')
+  await closeDetails(page)
+
+  // the one chosen is on top, though it is for another cartridge
+  await goToGroupOf(page, '2')
+  await openSetup(page)
+  await field(page).click()
+  await expect(rows('Recent')).toHaveText([/^rifle/, /^unsaid/])
+  await expect(rows('Other cartridges')).toHaveText([/^unused rifle/])
 })
 
 test('a new entry finds pellets before a kind is chosen, and takes the kind of the pick', async ({ page }) => {
@@ -497,7 +523,7 @@ test.describe('before the lists are on the device', () => {
     await field(page).click()
     await expect(page.getByText('The list could not be loaded.')).toBeVisible()
     await page.getByRole('searchbox').fill('Club match')
-    await page.getByRole('button', { name: 'New ammunition' }).click()
+    await page.getByRole('button', { name: 'Create “Club match”' }).click()
     const form = page.getByRole('dialog', { name: 'New ammunition' })
     await form.getByRole('combobox', { name: 'Kind' }).selectOption('Own load')
     await form.getByRole('combobox', { name: 'Bullet', exact: true }).fill('My own bullet')

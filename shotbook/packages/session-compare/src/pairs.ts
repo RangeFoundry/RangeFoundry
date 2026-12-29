@@ -142,19 +142,22 @@ export function pairsOf(
   })
 }
 
-/** What goes with one of `items`, for the first reason that gives any, in the order of `items`, and as {@link pairsOf} none of another kind. */
+/** What goes with one of `items`: the other groups of its session, whatever they were shot with, and of other sessions those of the first reason that gives any, as {@link pairsOf} none of another kind; both in the order of `items`. */
 export function partnersOf(
   id: string,
   items: readonly CompareItem[],
   disciplines: readonly Discipline[] = [],
   faces: readonly TargetFace[] = [],
-): { reason: Pair['reason']; items: CompareItem[] } | undefined {
+): { inSession: CompareItem[]; elsewhere?: { reason: Pair['reason']; items: CompareItem[] } | undefined } {
+  const sessionId = items.find((i) => i.id === id)?.session.id
+  const inSession = items.filter((i) => i.session.id === sessionId && i.id !== id)
   const firearmOf = firearms(items, disciplines, faces)
   const setups = items.flatMap((item) => setupOf(item, firearmOf))
   const own = setups.find((s) => s.item.id === id)
-  if (!own) return undefined
-  const others = setups.filter((s) => s !== own && !isOtherKind(own, s))
-  return reasons
+  if (!own) return { inSession }
+  const others = setups.filter((s) => !isOneSession(own, s) && !isOtherKind(own, s))
+  const elsewhere = reasons
     .map((reason) => ({ reason, items: others.filter((s) => fits[reason](own, s)).map((s) => s.item) }))
     .find((of) => of.items.length > 0)
+  return { inSession, elsewhere }
 }

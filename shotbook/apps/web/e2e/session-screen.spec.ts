@@ -591,7 +591,8 @@ test('a new group is offered the distance of the session, also after one with it
   await expect(setup.getByRole('button', { name: /^Distance/ })).toHaveText('Distance 50 m, this target only')
   await closeSetup(page)
   await page.getByRole('navigation', { name: 'Groups' }).getByRole('link', { name: 'All' }).click()
-  await expect(row).toHaveText(/^For all groups 308\sWin\.\s· 300\sm/)
+  // the cartridge of the new one is only suggested, so not all have it
+  await expect(row).toHaveText(/^For all groups 300\sm/)
   await addGroup(page)
   await openSetup(page)
   await expect(setup.getByRole('button', { name: /^Cartridge/ })).toHaveText(/^Cartridge 308 Win\. /)

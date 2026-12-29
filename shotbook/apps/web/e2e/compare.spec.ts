@@ -14,6 +14,7 @@ import {
   start,
   withoutPickers,
 } from './app.ts'
+import { openSession } from './one-session.ts'
 
 const day = (i: number) => new Date(Date.UTC(2026, 11, 6 - 7 * i)).toISOString().slice(0, 10)
 /** On the steps of typed places: others are taken for measured ones, whose sizes are shown coarser. */
@@ -450,6 +451,7 @@ test('the list finds a group by its cartridge, place and date, and takes four', 
   await expect(boxes.nth(4)).toBeDisabled()
   await search.fill('nowhere')
   await expect(sheet.getByText('Nothing found')).toBeVisible()
+  await expect(sheet.getByRole('button', { name: 'Clear search' })).toBeVisible()
   await sheet.getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(sheet.getByText('0 of 4 picked')).toBeVisible()
 })
@@ -482,11 +484,34 @@ test('a pick is removed with its button, and what goes with the other is one tap
   await expect(page.getByRole('button', { name: 'Remove Group 2' })).toBeVisible()
   // the focus moves to what stays
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
-  const offers = page.getByRole('region', { name: 'Compare right away' })
+  const offers = page.getByRole('region', { name: 'From other sessions' })
   await expect(offers.getByText('Same cartridge, target face and distance')).toBeVisible()
   await offers.getByRole('button').first().click()
   await expect(page.getByRole('button', { name: 'Remove A: Group 2' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'B − A' })).toBeVisible()
+})
+
+test('of its session five groups are offered, each with what tells it from the pick, and the list has all', async ({
+  page,
+}, info) => {
+  const groups = [1, 2, 3, 4, 5, 6, 7, 8].map((n) =>
+    groupOf(n, { distance: 100, cartridgeId: n === 3 ? '6-5-creedmoor' : '308-win' }),
+  )
+  await openSession(page, info, groups)
+  await page.goto(address('s/g1'))
+  const offers = page.getByRole('region', { name: 'From this session' }).getByRole('button')
+  await expect(offers).toHaveText([
+    /^Group 2 +›$/,
+    /^Group 3 6[.,]5\sCreedmoor +›$/,
+    /^Group 4/,
+    /^Group 5/,
+    /^Group 6/,
+  ])
+  const sheet = await pickList(page)
+  await expect(sheet.getByRole('checkbox')).toHaveCount(8)
+  await sheet.getByRole('checkbox', { name: /Group 8/ }).check()
+  await sheet.getByRole('button', { name: 'Compare', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Remove B: Group 8' })).toBeVisible()
 })
 
 test('a session is compared with an earlier one of its discipline in one tap, the older as A', async ({
