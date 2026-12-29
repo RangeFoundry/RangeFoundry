@@ -1,5 +1,5 @@
 /** A discipline of the user's own: made in the Library, then chosen, scored and carried along like one of the catalogue. */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { goTo, openFile, readQuestion, saveFile, sideways, start } from './app.ts'
 import { expectAxe } from './photo-screen.ts'
@@ -86,6 +86,30 @@ test('an own discipline is made, chosen and scored, and its sessions follow a ch
   expect(saved.version).toBe(7)
   expect(saved.disciplines).toMatchObject([{ name: 'Club evening', stages: [{ shots: 3 }], retired: true }])
   expect(saved.sessions[0].groups).toMatchObject([{ distance: 25, shots: [{}, {}, {}] }])
+})
+
+test('an own discipline shot only as a stage of a match has the session of the match on its page', async ({
+  page,
+}, info) => {
+  const path = info.outputPath('match.shotbook.json')
+  const faceId = 'issf-25m-precision-50m-pistol'
+  const stage = { faceId, distance: 25, shots: 3 }
+  const { sessions } = JSON.parse(readFileSync(threeShots(path), 'utf8'))
+  const [{ groups }] = sessions
+  const match = { ...sessions[0], groups: [{ ...groups[0], disciplineId: 'match' }] }
+  const disciplines = [
+    { id: 'evening', name: 'Club evening', stages: [stage] },
+    { id: 'match', name: 'Club match', stages: [{ ...stage, alsoScoredAs: 'evening' }] },
+  ]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 7, disciplines, sessions: [match] }))
+  await start(page)
+  await openFile(page, path)
+  await expect(page.getByRole('link', { name: /14 November 2026/ })).toBeVisible()
+  await page.goto('./#/library/disciplines/evening')
+  const rows = page.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('From Club match')
+  await expect(rows).toContainText('27 of 30')
 })
 
 test('a form with input asks before it is left, and the arrows change the order of the stages', async ({ page }) => {
