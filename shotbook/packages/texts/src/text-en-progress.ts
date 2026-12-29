@@ -72,6 +72,4 @@ export const enProgress = {
   'results.beforeLine': '{n} before: {mean}',
   'results.averageLine': 'average: {mean}',
   'results.own': 'The shooter’s own entries. Not a certificate.',
-  'results.empty': 'No results in this discipline yet.',
-  'results.toSessions': 'Go to sessions',
 } as const

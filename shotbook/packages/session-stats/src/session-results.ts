@@ -214,12 +214,12 @@ export const distanceAmong = (distances: readonly number[], distance: number | u
         .filter((m) => Math.abs(m - distance) <= m / 10)
         .toSorted((a, b) => Math.abs(a - distance) - Math.abs(b - distance))[0]
 
-/** Which choice of distance or class of `discipline` a target is of: that of its face, and of several on one face the one nearest the `distance` it is shot at, without any the first. */
-function choiceOf(
+/** Which choice of distance or class of `discipline` a target is of: that of its face, and of several on one face the one nearest the `distance` it is shot at, without any the first. Undefined where the target is none of its own. */
+export function choiceOf(
   { faceId, distance }: { faceId?: string | undefined; distance?: Group['distance'] | undefined },
   discipline: ScoredDiscipline,
   faces: readonly ScoredFace[],
-) {
+): number | undefined {
   const on = faceId === undefined ? undefined : faceOn(faceId, discipline, faces)
   const its = discipline.targets.filter((t) => t.faceId === on)
   const away = (t: Target) => Math.abs((stageDistance(t, faces) ?? 0) - (distance ?? 0))

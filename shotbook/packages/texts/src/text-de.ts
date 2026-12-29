@@ -267,8 +267,6 @@ export const de: Texts = {
   'results.beforeLine': '{n} davor: {mean}',
   'results.averageLine': 'Durchschnitt: {mean}',
   'results.own': 'Selbst eingetragen. Keine Bescheinigung.',
-  'results.empty': 'Noch keine Ergebnisse in dieser Disziplin.',
-  'results.toSessions': 'Zu den Sitzungen',
   'results.over': 'Ergebnisse im Verlauf',
   'sessions.searchNotLoaded': 'Die Suche konnte nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   'sessions.actionsNotLoaded':
@@ -931,6 +929,7 @@ export const de: Texts = {
   'discipline.edit': 'Disziplin ändern',
   'discipline.save': 'Disziplin speichern',
   'discipline.template': 'Als Vorlage nehmen',
+  'discipline.details': 'Angaben',
   'discipline.fromTemplate': 'Vorlage wählen',
   'discipline.copied': 'Kopie von {name}. Das Original bleibt, wie es ist.',
   'discipline.copyName': '{name} (Kopie)',

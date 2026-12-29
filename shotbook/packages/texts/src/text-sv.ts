@@ -259,8 +259,6 @@ export const sv: Texts = {
   'results.beforeLine': '{n} före: {mean}',
   'results.averageLine': 'medelvärde: {mean}',
   'results.own': 'Skyttens egna anteckningar. Inget intyg.',
-  'results.empty': 'Inga resultat i den här grenen än.',
-  'results.toSessions': 'Till passen',
   'results.over': 'Resultat över tid',
   'sessions.searchNotLoaded': 'Sökningen kunde inte läsas in. Kontrollera anslutningen och läs in appen igen.',
   'sessions.actionsNotLoaded':
@@ -903,6 +901,7 @@ export const sv: Texts = {
   'discipline.edit': 'Ändra grenen',
   'discipline.save': 'Spara grenen',
   'discipline.template': 'Använd som mall',
+  'discipline.details': 'Uppgifter',
   'discipline.fromTemplate': 'Välj en mall',
   'discipline.copied': 'Kopia av {name}. Originalet förblir som det är.',
   'discipline.copyName': '{name} (kopia)',
