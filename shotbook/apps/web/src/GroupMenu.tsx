@@ -1,13 +1,7 @@
-/** The menu of a group: to go to its session with all groups, to compare it, to make a picture of its result, to print it, to rename it or its session, to add one without a photo, to remove its photo, and to delete it. */
+/** The menu of a group: to go to its session where no button leads there, to compare it, to make a picture of its result, to print it, to rename it, to add one without a photo, to remove its photo, and to delete it. */
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
-import {
-  maxNameLength,
-  type Session,
-  type Group as ShotGroup,
-  withField,
-  withSession,
-} from '@rangefoundry/session-model'
+import { maxNameLength, type Session, type Group as ShotGroup, withSession } from '@rangefoundry/session-model'
 import { useNavigate } from '@tanstack/react-router'
 import { type ComponentProps, type ReactElement, useRef, useState } from 'react'
 import { type Action, ActionMenu } from './ActionMenu.tsx'
@@ -52,7 +46,6 @@ function RenameSheet(props: {
 export interface GroupMenuProps {
   session: Session
   group: ShotGroup
-  change: Change<Session>
   edit: Change<ShotGroup>
   /** None without a photo. */
   onRemovePhoto: (() => void) | undefined
@@ -64,18 +57,20 @@ export interface GroupMenuProps {
   newPhoto: Pick<ComponentProps<typeof NewPhoto>, 'says' | 'onNew'> | undefined
   /** It is in the file, and no photo is open. */
   canMove: boolean
+  /** The screen has a button to the session. */
+  hasWayBack: boolean
   /** It is in no file yet, and there is nothing to delete; or photos chosen with it are still to check, and the way out would lose them. */
   stays: boolean
 }
 
 /** What the menu opens. */
-type Asked = 'picture' | 'photo' | 'rename' | 'session' | 'move' | 'delete'
+type Asked = 'picture' | 'photo' | 'rename' | 'move' | 'delete'
 
 const camera =
   'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 9a4 4 0 1 0 0 8a4 4 0 0 0 0-8'
 
 function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Action[] {
-  const { session, group, onRemovePhoto, picture, print, newPhoto, canMove, stays } = props
+  const { session, group, onRemovePhoto, picture, print, newPhoto, canMove, hasWayBack, stays } = props
   const t = useText()
   const addGroup = useAddGroup(session)
   const navigate = useNavigate()
@@ -83,11 +78,15 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
     ...(stays
       ? []
       : [
-          {
-            label: t('session.show'),
-            icon: <Icon d="M4 6h16M4 12h16M4 18h16" size={20} />,
-            run: () => void navigate({ to: '/sessions/$sessionId', params: { sessionId: session.id } }),
-          },
+          ...(hasWayBack
+            ? []
+            : [
+                {
+                  label: t('session.show'),
+                  icon: <Icon d="M4 6h16M4 12h16M4 18h16" size={20} />,
+                  run: () => void navigate({ to: '/sessions/$sessionId', params: { sessionId: session.id } }),
+                },
+              ]),
           {
             label: t('compare.this'),
             icon: <Icon d="M4 4h7v16H4zM13 4h7v16h-7z" size={20} />,
@@ -108,11 +107,6 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
       label: t('group.rename'),
       icon: <Icon d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" size={20} />,
       run: () => setOpen('rename'),
-    },
-    {
-      label: t('session.rename'),
-      icon: <Icon d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3" size={20} />,
-      run: () => setOpen('session'),
     },
     ...(newPhoto
       ? [
@@ -155,7 +149,7 @@ function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Act
 }
 
 export function GroupMenu(props: GroupMenuProps): ReactElement {
-  const { session, group, change, edit, picture } = props
+  const { session, group, edit, picture } = props
   const t = useText()
   const { id: sessionId } = session
   const { update } = useBook()
@@ -205,14 +199,6 @@ export function GroupMenu(props: GroupMenuProps): ReactElement {
         value={group.name}
         onChange={(value) => edit((g) => ({ ...g, name: value }), { field: 'name' })}
         opened={open === 'rename'}
-        onClose={close}
-      />
-      <RenameSheet
-        title={t('session.rename')}
-        label={t('session.name')}
-        value={session.name}
-        onChange={(value) => change((s) => withField(s, 'name', value), { field: 'session name' })}
-        opened={open === 'session'}
         onClose={close}
       />
       <Confirm

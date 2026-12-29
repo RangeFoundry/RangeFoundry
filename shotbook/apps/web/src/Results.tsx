@@ -45,6 +45,7 @@ import { chartText, ProgressChart } from './ProgressChart.tsx'
 import { PrintButton } from './print.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
+import { useDisciplinesOf } from './shot-disciplines.ts'
 import { AnchorLink, PageHead, PrintButton as PrintRecordButton } from './ui.tsx'
 
 addEnglish(enProgress)
@@ -646,15 +647,16 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
 
 /** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; and the sessions in it without one. */
 function useOfDiscipline(results: Results | null, id: string) {
+  const idsOf = useDisciplinesOf()
   return useMemo(() => {
     const programmes = [...(results?.by.values() ?? [])].filter(([last]) => last?.disciplineId === id)
     const scored = new Set(programmes.flat().map((r) => r.session))
     const open = (results?.file.sessions ?? []).flatMap((session): Shot[] => {
-      const groups = session.groups.filter((g) => g.disciplineId === id && shotsFired(g) > 0)
+      const groups = session.groups.filter((g) => shotsFired(g) > 0 && idsOf(g).includes(id))
       return groups.length > 0 && !scored.has(session) ? [{ session, groups }] : []
     })
     return { programmes, open }
-  }, [results, id])
+  }, [results, id, idsOf])
 }
 
 /** The results `every` of a discipline, the sessions `open` without one, and where the hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */

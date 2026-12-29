@@ -716,6 +716,8 @@ export const de: Texts = {
   'library.overall': 'Gesamt',
   'library.federation': 'Verband',
   'library.yours': 'Deine',
+  'library.lastUsed': 'zuletzt {date}',
+  'library.unused': 'Noch nicht benutzt',
   'library.all': 'Alle {n}',
   'library.add': 'Eigene anlegen',
   'library.federations': 'Verbände',
@@ -1203,7 +1205,7 @@ export const de: Texts = {
   'photo.stays': 'Alles andere bleibt.',
   'photo.replaceWith': { one: 'Durch {n} Schuss ersetzen', other: 'Durch {n} Schüsse ersetzen' },
   'photo.keepOld': 'Altes Foto behalten',
-  'photo.keepOldShots': 'Alte Schüsse behalten',
+  'photo.keepOldShots': 'Alte behalten',
   'photo.notDeleted':
     'Der Browser hat die Fotos nicht gelöscht. Ein Foto von dem, was du gelöscht hast, liegt vielleicht noch auf diesem Gerät. Versuche „Alle Fotos löschen“ in den Einstellungen.',
   'photo.privacy':

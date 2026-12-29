@@ -216,7 +216,6 @@ export async function groupAction(
     | 'Result as picture'
     | 'Print'
     | 'Rename group'
-    | 'Rename session'
     | 'New photo'
     | 'Add group'
     | 'Move to another session'
@@ -225,6 +224,9 @@ export async function groupAction(
 ): Promise<void> {
   // the screen of the session has a menu of that name too, and is there until the one of the group is
   await expect(page.getByRole('heading', { name: / Group /, level: 1 })).toBeVisible()
+  // the menu has the way to the session only where no button leads there
+  const button = page.getByRole('link', { name: 'To the session', exact: true })
+  if (action === 'Show session' && (await button.isVisible())) return button.click()
   await page.getByRole('button', { name: /^Actions: / }).click()
   await page.getByRole('dialog').getByRole('button', { name: action }).click()
 }

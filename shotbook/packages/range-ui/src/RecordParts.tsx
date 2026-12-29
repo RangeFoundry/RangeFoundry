@@ -9,10 +9,10 @@ export type RecordKind = 'cartridges' | 'faces' | 'disciplines' | 'federations'
 /** A link to the page of a record, drawn by the app, which knows its addresses. */
 export type RecordLink = (kind: RecordKind, record: { id: string; name: string }) => ReactNode
 
-/** Records under each other: the name as a link, which takes a tap on the whole row, and one line of facts. */
+/** Records under each other: the name as a link, which takes a tap on the whole row, and one line of facts, with one of its `use` below. */
 export function RecordRows(props: {
   label: string
-  rows: readonly { id: string; name: ReactNode; facts?: string | undefined }[]
+  rows: readonly { id: string; name: ReactNode; facts?: string | undefined; use?: string | undefined }[]
 }): ReactElement {
   return (
     <Stack component="ul" gap={0} p={0} m={0} style={{ listStyle: 'none' }} aria-label={props.label}>
@@ -30,6 +30,7 @@ export function RecordRows(props: {
               {unbroken(r.facts)}
             </Text>
           )}
+          {r.use && <Text size="sm">{unbroken(r.use)}</Text>}
         </Box>
       ))}
     </Stack>

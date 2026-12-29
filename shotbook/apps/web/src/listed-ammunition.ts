@@ -1,7 +1,7 @@
 /** The factory ammunition of the app: a group refers to it by its id, and one of the user's own may be copied from it. */
 import { findById } from '@rangefoundry/range-catalog'
 import { type Choice, type ChoiceSection, useText } from '@rangefoundry/range-ui'
-import { isListedId, type OwnAmmunition } from '@rangefoundry/session-model'
+import { isListedId, newestFirst, type OwnAmmunition, type ShotbookFile } from '@rangefoundry/session-model'
 import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
 import { useMemo } from 'react'
 import { useAmmunitionLine } from './ammunition-text.ts'
@@ -17,6 +17,28 @@ export const findListed = <T extends Pick<ListedAmmunition, 'id' | 'formerIds'>>
   records: readonly T[],
   id: string,
 ): T | undefined => findById(records, id) ?? records.find((a) => a.formerIds?.includes(id))
+
+/** `file` with one id for each ammunition of the list, where some of its sessions name one by an id it had before: `kept`, else the one of the newest session. */
+export function withOneId(
+  file: ShotbookFile,
+  records: readonly Pick<ListedAmmunition, 'id' | 'formerIds'>[],
+  kept?: string,
+): ShotbookFile {
+  const named = newestFirst(file).flatMap((s) => [...s.groups, s].flatMap((x) => x.ammunitionId ?? []))
+  const [first, idOf] = [new Map<string, string>(), new Map<string, string>()]
+  for (const id of new Set([...(kept === undefined ? [] : [kept]), ...named].filter(isListedId))) {
+    const now = findListed(records, id)?.id ?? id
+    const one = first.get(now) ?? id
+    first.set(now, one)
+    if (one !== id) idOf.set(id, one)
+  }
+  if (idOf.size === 0) return file
+  const renamed = <T extends { ammunitionId?: string }>(x: T): T => {
+    const ammunitionId = idOf.get(x.ammunitionId ?? '')
+    return ammunitionId === undefined ? x : { ...x, ammunitionId }
+  }
+  return { ...file, sessions: file.sessions.map((s) => ({ ...renamed(s), groups: s.groups.map(renamed) })) }
+}
 
 /** What the list says now of `id`, where that is one of the list; `isLoading` also when it did not load. */
 export function useListedAmmunition(id: string): { listed: ListedAmmunition | undefined; isLoading: boolean } {

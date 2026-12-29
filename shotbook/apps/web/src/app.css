@@ -911,23 +911,57 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   flex-wrap: wrap;
 }
 
-/* one line, so the photo keeps its room: a long name loses its start, as its end tells the files apart */
-.which-photo > .file-name {
+/* one line, so the photo keeps its room */
+.photo-name {
+  display: flex;
   flex: 1 1 4em;
   min-width: 0;
   overflow: hidden;
+  white-space: pre;
+}
+
+.photo-name > :last-child,
+.group-title-line:has(.which-photo) > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* a long name loses its start, as its end tells the files apart */
+.photo-name > .file-name {
   direction: rtl;
   text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+/* which of the photos it is stays whole: first the name of the photo gives way, then that of the session */
+.group-title-line:has(.which-photo) {
+  display: flex;
 }
 
 .group-title-line .which-photo {
-  display: inline;
+  display: contents;
+}
+
+.group-title-line .which-photo > :first-child {
+  flex: none;
 }
 
 .group-title-line .which-photo::before {
-  content: "· ";
+  content: " · ";
+  flex: none;
+  white-space: pre;
+}
+
+.group-title-line .photo-name {
+  container-type: inline-size;
+  flex: 1 1 0;
+}
+
+/* no room for a part of it that says something: a screen reader still has it */
+@container (max-width: 3em) {
+  .photo-name > * {
+    opacity: 0;
+  }
 }
 
 .back-to {
@@ -953,6 +987,10 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   .group-title-line {
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+
+  .group-title-line:has(.which-photo) {
+    flex-wrap: wrap;
   }
 }
 
@@ -1047,7 +1085,16 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   margin-bottom: 0.5rem;
 }
 
-/* what was just done, and the way to change it */
+/* at the end of the row, also where it takes one of its own */
+.look-chips > #change-holes {
+  margin-inline-start: auto;
+}
+
+.saved-line:not(:has(.notice, .mantine-Button-root)) {
+  margin-bottom: 0;
+}
+
+/* what was just done */
 .saved-line {
   display: flex;
   flex-wrap: wrap;
@@ -1146,8 +1193,19 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   flex: 1 1 0;
 }
 
+.next-bar > .restore {
+  flex: 0 1 auto;
+  min-width: min-content;
+}
+
+/* the bar has it in its place; a sheet over both keeps its own */
+:root:has(.restore) .saved-line > .undo-line button {
+  display: none;
+}
+
 /* two lines of large text have room in the bar */
-.next-bar .mantine-Button-root {
+.next-bar .mantine-Button-root,
+.page-head-tight a.mantine-Button-root {
   /* a link does not centre its words by itself */
   display: flex;
   align-items: center;
@@ -1163,6 +1221,8 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 
 .photo-check-bar {
   row-gap: 6px;
+  height: auto;
+  min-height: calc(var(--action-bar) + env(safe-area-inset-bottom, 0px));
 }
 
 .photo-needs {
@@ -2460,12 +2520,8 @@ g:focus:not(:focus-visible) {
   padding-inline: 0.5rem !important;
 }
 
-/* all four in one row on the smallest phones, also held sideways, in two lines if they must */
+/* in one row on the smallest phones, also held sideways, in two lines if they must; one that does not fit so wraps */
 @media (max-width: 23em), (min-width: 35em) and (max-width: 42em) and (max-height: 31.25em) {
-  .photo-check-view .mantine-Group-root {
-    flex-wrap: nowrap;
-  }
-
   .photo-check-view .mantine-Button-root {
     height: auto;
     min-height: 44px;
@@ -2474,7 +2530,9 @@ g:focus:not(:focus-visible) {
 
   /* never narrower than its longest word */
   .photo-check-view .mantine-Button-root:not([aria-label]) {
+    flex: 1 1 min-content;
     min-width: min-content;
+    max-width: max-content;
   }
 
   .photo-check-view .mantine-Button-label {

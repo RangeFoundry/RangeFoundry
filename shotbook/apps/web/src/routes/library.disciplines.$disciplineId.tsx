@@ -22,8 +22,7 @@ import {
   unbroken,
   useText,
 } from '@rangefoundry/range-ui'
-import { shotsFired } from '@rangefoundry/session-model'
-import { resultsByDiscipline } from '@rangefoundry/session-stats'
+import { usesOf } from '@rangefoundry/session-stats'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
@@ -32,8 +31,8 @@ import { useCartridgeRules, useCartridges, useCatalogue, useDisciplines, useTarg
 import { latePart } from '../late.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnDisciplineActions } from '../OwnDisciplineActions.tsx'
-import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
+import { useDisciplinesOf } from '../shot-disciplines.ts'
 import { ButtonLink, NotLoaded } from '../ui.tsx'
 
 export const Route = createFileRoute('/library/disciplines/$disciplineId')({
@@ -99,13 +98,8 @@ function Cartridges({ discipline }: { discipline: Discipline }): ReactElement {
 /** Whether the user has shot the discipline `id`, also as a stage of another. */
 function useIsShot(id: string): boolean {
   const { file } = useBook()
-  const { faces, disciplines, cartridges } = useScoring()
-  return useMemo(
-    () =>
-      file.sessions.some((s) => s.groups.some((g) => g.disciplineId === id && shotsFired(g) > 0)) ||
-      [...resultsByDiscipline(file, { faces, disciplines, cartridges }).values()].some(([r]) => r?.disciplineId === id),
-    [file, id, faces, disciplines, cartridges],
-  )
+  const idsOf = useDisciplinesOf()
+  return useMemo(() => usesOf(file.sessions, idsOf).has(id), [file, idsOf, id])
 }
 
 /** Under the title: which discipline it is, and the way past the results to what the catalogue says. */

@@ -764,6 +764,8 @@ export const pl: Texts = {
   'library.overall': 'Całość',
   'library.federation': 'Związek',
   'library.yours': 'Twoje',
+  'library.lastUsed': 'ostatnio {date}',
+  'library.unused': 'Jeszcze nieużywane',
   'library.all': 'Wszystkie: {n}',
   'library.add': 'Dodaj własną',
   'library.federations': 'Związki',
@@ -1268,7 +1270,7 @@ export const pl: Texts = {
     other: 'Zastąp {n} strzału',
   },
   'photo.keepOld': 'Zachowaj stare zdjęcie',
-  'photo.keepOldShots': 'Zachowaj stare strzały',
+  'photo.keepOldShots': 'Zachowaj stare',
   'photo.notDeleted':
     'Przeglądarka nie usunęła zdjęć. Zdjęcie tego, co usunięto, może nadal być na tym urządzeniu. Spróbuj „Usuń wszystkie zdjęcia” w ustawieniach.',
   'photo.privacy':

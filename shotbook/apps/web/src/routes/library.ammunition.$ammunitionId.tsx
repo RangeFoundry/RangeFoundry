@@ -10,12 +10,12 @@ import {
   ownAmmunition,
 } from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
-import type { ReactElement, ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useMemo } from 'react'
 import { weightLabel } from '../ammunition-text.ts'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
-import { useListedAmmunition } from '../listed-ammunition.ts'
+import { useListedAmmunition, withOneId } from '../listed-ammunition.ts'
 import { useSizeText } from '../load-text.ts'
 import { ListedAmmunitionActions, OwnAmmunitionActions } from '../OwnAmmunitionSheet.tsx'
 import { OwnHits } from '../OwnHits.tsx'
@@ -59,11 +59,16 @@ function AmmunitionScreen(): ReactElement {
   const t = useText()
   const { ammunitionId } = Route.useParams()
   const book = useBook()
-  const { file, ready } = book
+  const { ready } = book
   const { language } = useSettings().display
   const cartridges = useCartridges()
   const knownOf = useAmmunitionFacts()
   const { listed, isLoading } = useListedAmmunition(ammunitionId)
+  // with what was shot of it under an id it had before
+  const file = useMemo(
+    () => withOneId(book.file, listed ? [listed] : [], ammunitionId),
+    [book.file, listed, ammunitionId],
+  )
   // before the list has loaded, and once it has no such one, by what the file says
   const ofList = listed ? { ...listed, id: ammunitionId } : ammunitionOf(file, { ammunitionId })
   const record: Shown | undefined = isListedId(ammunitionId)
@@ -93,6 +98,7 @@ function AmmunitionScreen(): ReactElement {
         print={(own) => ({
           own,
           usedAs: 'ammunitionId',
+          file,
           // on paper a name leads nowhere
           facts: factsOf(own, (_, { name }) => name),
           whole: own.cartridgeId === undefined || cartridges !== undefined,
@@ -102,7 +108,7 @@ function AmmunitionScreen(): ReactElement {
           <>
             {factsOf(own, recordLink)}
             {isListedId(own.id) ? <ListedAmmunitionActions listed={own} /> : <OwnAmmunitionActions ammunition={own} />}
-            <OwnHits of="ammunitionId" id={own.id} />
+            <OwnHits of="ammunitionId" id={own.id} file={file} />
             <SessionRows
               sessions={newestFirst(file).filter((s) => s.groups.some((g) => g.ammunitionId === own.id))}
               none={t('weapon.noSessions')}

@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 import { DetailsRow } from './SessionDetails.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
 import { useSetupMarks } from './setup-marks.tsx'
-import { useSetupText } from './setup-text.ts'
+import { useGroupLine } from './setup-text.ts'
 import { useDistanceText, useFollows } from './stages.ts'
 
 export function GroupSetup(
@@ -14,7 +14,7 @@ export function GroupSetup(
   const { session, group, suggested, from, change, hasDiscipline, isSaved } = props
   const { disciplineId, ...others } = group
   const t = useText()
-  const textOf = useSetupText()
+  const textOf = useGroupLine()
   // one line has no room to say that it is the one of the session
   const follows = useFollows()(session, group)
   const inWords = useDistanceText()(session, group)

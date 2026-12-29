@@ -95,6 +95,10 @@ test('a target entered from a group scores it, and an edit or a delete leaves th
   await save(page)
   await expect(page.getByRole('heading', { name: 'Club target 2', level: 1 })).toBeVisible()
   await expect(page.getByRole('row', { name: '10 10.00 mm' })).toBeVisible()
+  // the edited one has another id, and is still the one that was shot on
+  await goTo(page, 'Library')
+  await page.getByRole('tab', { name: 'Target faces' }).click()
+  await expect(yours.getByRole('listitem')).toHaveText(/^Club target 2.*1\ssession\s· 3\sshots\s· last /)
 
   await goTo(page, 'Sessions')
   await openGroup(page)

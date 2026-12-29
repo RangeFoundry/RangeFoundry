@@ -33,6 +33,8 @@ export interface ListKind<T extends Listed> {
   sorts: readonly { value: string; text: string; compare: (a: T, b: T) => number }[]
   /** The line under the name. */
   facts: (record: T) => string
+  /** How much the user has used one of `yours`: a line of its own below that one. */
+  use?: (record: T) => string | undefined
   /** On paper, columns in place of that line: their heads, and what `of` a record stands in them. */
   columns?: { heads: string[]; of: (record: T) => string[] }
 }
@@ -93,10 +95,10 @@ export function foundRows<T extends Listed>(kind: ListKind<T>, state: ListState,
     return on.length > 0 && `${label}: ${on.map((v) => text?.(v) ?? v).join(', ')}`
   })
   return {
-    rows: rows.map((r) => ({
+    rows: rows.map((r, i) => ({
       id: r.id,
       name: r.name,
-      cells: kind.columns?.of(r) ?? [kind.facts(r)],
+      cells: kind.columns?.of(r) ?? [[kind.facts(r), i < mine && kind.use?.(r)].filter(Boolean).join(' · ')],
     })),
     heads: kind.columns?.heads ?? [],
     words: [
@@ -374,6 +376,14 @@ function FilterSheet(props: {
   )
 }
 
+/** What the list shows of `record`; of one of the user's also how much they used it. */
+const rowOf = <T extends Listed>(kind: ListKind<T>, record: T, link: (record: T) => ReactNode, isTheirs: boolean) => ({
+  id: record.id,
+  name: link(record),
+  facts: kind.facts(record),
+  use: isTheirs ? kind.use?.(record) : undefined,
+})
+
 /** A searchable, filtered and sorted list of records, 50 to a page: the filters and the order beside it on a desktop, in a sheet on a phone. */
 export function RecordList<T extends Listed>(props: {
   kind: ListKind<T>
@@ -393,7 +403,7 @@ export function RecordList<T extends Listed>(props: {
   const pages = Math.max(1, Math.ceil(rows.length / pageSize))
   const page = Math.min(state.page, pages)
   const from = (page - 1) * pageSize
-  const shown = rows.slice(from, from + pageSize).map((r) => ({ id: r.id, name: link(r), facts: kind.facts(r) }))
+  const shown = rows.slice(from, from + pageSize).map((r, i) => rowOf(kind, r, link, from + i < mine))
   const yours = shown.slice(0, Math.max(0, mine - from))
   const isStart = yours.length > 0 || (page === 1 && rows.length === kind.records.length)
   const set = (change: Partial<ListState>, typing = false) => onChange({ ...state, page: 1, ...change }, typing)
