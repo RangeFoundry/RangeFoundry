@@ -54,6 +54,8 @@ export interface PhotoMark extends PhotoPoint {
   times?: number | undefined
   /** A pointer goes through it to the photo, unless it is selected: a hole may lie under it. */
   through?: boolean
+  /** Its number, on a sign up left of it that a pointer can take too, and drags at once. */
+  badge?: string
 }
 
 export interface PhotoViewProps {
@@ -214,9 +216,35 @@ function pointIn(svg: SVGSVGElement | null, view: PhotoWindow, p: Pointer): { k:
   return { k, point: { x: view.x + (p.x - (area?.left ?? 0)) * k, y: view.y + (p.y - (area?.top ?? 0)) * k } }
 }
 
+/** How far the sign of a mark's number stands from it, how large it is, and how near a pointer takes it: a 44 px target. Screen px. */
+const badge = { off: 26, r: 12, reach: 22 }
+/** The ways the sign can stand, the usual one first: up left, then around the mark. */
+const badgeWays = [5, 7, 3, 1, 4, 6, 0, 2].map((eighth) => (eighth * Math.PI) / 4)
+
+/** Where the sign of the number of `m` stands: up left of it, or where it covers no other mark and stays on the photo; else where the most room is. */
+function badgeOf(m: PhotoMark, { marks, size }: Pick<GestureProps, 'marks' | 'size'>, k: number): PhotoPoint {
+  const spots = badgeWays.map((way) => {
+    const at = { x: m.x + badge.off * k * Math.cos(way), y: m.y + badge.off * k * Math.sin(way) }
+    const others = marks.filter((o) => o.id !== m.id).map((o) => Math.hypot(o.x - at.x, o.y - at.y) - o.r)
+    return { at, room: Math.min(...others, at.x, at.y, size.width - at.x, size.height - at.y) }
+  })
+  const free = spots.find(({ room }) => room >= (badge.r + 1) * k)
+  return (free ?? spots.reduce((best, spot) => (spot.room > best.room ? spot : best))).at
+}
+
 /** The marks that a pointer can take: the selected one always, as a tap on it lets go of it. */
 const takable = ({ marks, selected }: Pick<GestureProps, 'marks' | 'selected'>) =>
   marks.filter((m) => !m.through || m.id === selected)
+
+/** The mark whose number lies at `p`, the nearest one. */
+function badgeAt(props: GestureProps, p: PhotoPoint, k: number): PhotoMark | undefined {
+  return takable(props)
+    .filter((m) => m.badge !== undefined)
+    .map((m) => ({ m, at: badgeOf(m, props, k) }))
+    .map(({ m, at }) => ({ m, far: Math.hypot(at.x - p.x, at.y - p.y) }))
+    .filter(({ far }) => far <= badge.reach * k)
+    .toSorted((a, b) => a.far - b.far)[0]?.m
+}
 
 /** A tap at `p`, on `mark` or beside every mark. */
 function tapped(props: GestureProps, mark: PhotoMark | undefined, p: PhotoPoint, beside?: PhotoPoint): void {
@@ -259,7 +287,7 @@ function begin(e: PointerEvent<SVGSVGElement>, props: GestureProps): Gesture {
     k,
     from: point,
     to: point,
-    grab: onOwn && (!on || on.id === selected) ? own : undefined,
+    grab: badgeAt(props, point, k) ?? (onOwn && (!on || on.id === selected) ? own : undefined),
     // a second finger of the page, the first beside the photo
     moved: !e.isPrimary,
     held: false,
@@ -346,7 +374,7 @@ function crossedMark(
 function tappedAt(props: GestureProps, under: ReturnType<typeof pointIn>, byFinger: boolean): void {
   const { k, point } = under
   const p = onPhotoArea(point, props.size)
-  const on = crossedMark(props, point, drawnR)
+  const on = badgeAt(props, point, k) ?? crossedMark(props, point, drawnR)
   if (on || !byFinger || props.tapMoves) return tapped(props, on, p)
   tapped(
     props,
@@ -584,6 +612,16 @@ function Selected({ r, ring }: { r: number; ring: number }): ReactElement {
   )
 }
 
+/** The number of a mark, `x`, `y` from it. */
+const Badge = ({ x, y, k, children }: PhotoPoint & { k: number; children: string }): ReactElement => (
+  <g transform={`translate(${x} ${y}) scale(${k})`}>
+    <circle r={badge.r} fill="var(--mantine-color-blue-7)" stroke="#fff" strokeWidth={2} />
+    <text y={5} textAnchor="middle" fontSize={14} fontWeight={700} fill="#fff">
+      {children}
+    </text>
+  </g>
+)
+
 /** The ring of the keyboard focus, `r` around a mark: the browser's own would grow with the zoom and hide the marks beside it. */
 function FocusRing({ r }: { r: number }): ReactElement {
   const ring = { r, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
@@ -603,6 +641,10 @@ function Mark(props: {
   selected: boolean
   /** The radius of a ring around the frame of a small selected mark, photo px; 0 for none. */
   ring: number
+  /** Photo px per screen px. */
+  k: number
+  /** Where the sign of its number stands, from it. */
+  sign: PhotoPoint | undefined
   onSelect: () => void
   /** The focus goes `by` so many marks on. */
   onGo: (by: number) => void
@@ -656,6 +698,11 @@ function Mark(props: {
       {selected && <Selected r={r} ring={props.ring} />}
       <circle r={r} fill="transparent" />
       <MarkShape look={m.look} r={r} />
+      {m.badge !== undefined && props.sign && (
+        <Badge {...props.sign} k={props.k}>
+          {m.badge}
+        </Badge>
+      )}
       {/* clear of the frame of a selected one */}
       {byKey && <FocusRing r={(selected ? r * 2.5 : r) + view.w * 0.015} />}
     </g>
@@ -842,6 +889,7 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
       area={ref}
       coarse={coarse}
       ring={coarse && width > 0 ? ringR / width : 0}
+      pixel={1 / (width || 360)}
       marks={props.marks.map((m) => ({ ...m, ...moved(m, left, top) }))}
       onSelect={(id, beside) => props.onSelect(id, beside && markable(beside))}
       onPlace={(p) => {
@@ -855,6 +903,7 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
 
 interface MarksProps extends Pick<GestureProps, 'size' | 'marks' | 'selected' | 'view' | 'setView'> {
   ring: number
+  pixel: number
   step: number | undefined
   onSelect: PhotoViewProps['onSelect']
   onMove: PhotoViewProps['onMove']
@@ -869,6 +918,7 @@ function Marks(props: MarksProps): ReactElement {
   const { size, marks, selected, view, setView, onSelect, onMove, onDelete, onGo } = props
   const [last, setLast] = useState<string>()
   const stop = marks.find((m) => m.id === last) ?? marks[0]
+  const k = props.pixel * view.w
   return (
     <>
       {marks.map((m, i) => (
@@ -879,6 +929,8 @@ function Marks(props: MarksProps): ReactElement {
           step={props.step ?? view.w / 400}
           selected={m.id === selected}
           ring={m.id === selected ? props.ring * view.w : 0}
+          k={k}
+          sign={m.badge === undefined ? undefined : moved(badgeOf(m, props, k), -m.x, -m.y)}
           onSelect={() => onSelect(m.id === selected ? undefined : m.id)}
           onGo={(by) => {
             const to = marks[Math.min(Math.max(i + by, 0), marks.length - 1)]
@@ -907,6 +959,8 @@ interface FrameProps extends PhotoViewProps, Pick<GestureProps, 'coarse'> {
   area: Ref<HTMLDivElement>
   /** The radius of the ring of the selected mark, as a share of the width in view. */
   ring: number
+  /** A screen px, as such a share. */
+  pixel: number
 }
 
 /** Deletes marks, and takes the focus of one that goes. */
@@ -984,6 +1038,7 @@ function InFrame(props: FrameProps): ReactElement {
           <Marks
             {...{ size, marks: shown, selected, view, setView, onSelect, onMove, onDelete, hint }}
             ring={props.ring}
+            pixel={props.pixel}
             step={props.step}
             onGo={(id) => focusMark(svg.current, id)}
           />

@@ -53,7 +53,7 @@ it.each([
     { x: 150, y: 120 },
     { x: 260, y: 200 },
   ]
-  const straight = straightened(photo(400, 300, dots), toTarget, 1000, 2000)
+  const straight = straightened(photo(400, 300, dots), toTarget, { pxPerM: 1000, longest: 2000 })
   for (const dot of dots) {
     const shot = applyMatrix(toTarget, dot)
     const dark = darkAt(straight, shot, 0.012)
@@ -62,9 +62,9 @@ it.each([
 })
 
 it('is at most as long as asked, and no finer than the photo', () => {
-  const small = straightened(photo(400, 300, []), upright, 1000, 200)
+  const small = straightened(photo(400, 300, []), upright, { pxPerM: 1000, longest: 200 })
   expect([small.image.width, small.image.height]).toEqual([200, 150])
-  const full = straightened(photo(400, 300, []), upright, 1000, 2000)
+  const full = straightened(photo(400, 300, []), upright, { pxPerM: 1000, longest: 2000 })
   expect([full.image.width, full.image.height]).toEqual([400, 300])
   expect(full.left).toBeCloseTo(-0.2)
   expect(full.top).toBeCloseTo(0.15)
@@ -72,10 +72,22 @@ it('is at most as long as asked, and no finer than the photo', () => {
   expect(full.height).toBeCloseTo(0.3)
 })
 
+it('gives a part of the target as the whole one has it, and nothing beside the photo', () => {
+  const dot = { x: 260, y: 200 }
+  const shot = applyMatrix(upright, dot)
+  const area = { left: shot.x - 0.03, right: shot.x + 0.03, bottom: shot.y - 0.02, top: shot.y + 0.02 }
+  const part = straightened(photo(400, 300, [dot]), upright, { pxPerM: 1000, longest: 2000, area })
+  expect([part.image.width, part.image.height]).toEqual([60, 40])
+  const dark = darkAt(part, shot, 0.012)
+  expect(Math.hypot(dark.x - shot.x, dark.y - shot.y)).toBeLessThan(0.0006)
+  const wide = straightened(photo(400, 300, []), upright, { pxPerM: 1000, longest: 2000, area: { ...area, right: 9 } })
+  expect(wide.left + wide.width).toBeCloseTo(0.2)
+})
+
 it('ends before the horizon of a photo taken at a flat angle', () => {
   // the horizon is the row y = 100 of the photo
   const flat: Matrix = [1, 0, -200, 0, 0, 100, 0, 0.01, -1]
-  const straight = straightened(photo(400, 300, []), flat, 1, 2000)
+  const straight = straightened(photo(400, 300, []), flat, { pxPerM: 1, longest: 2000 })
   expect(Number.isFinite(straight.width) && Number.isFinite(straight.height)).toBe(true)
   expect(straight.height).toBeLessThanOrEqual(800)
   // the near edge is the narrow one: what lies beside it is not on the photo

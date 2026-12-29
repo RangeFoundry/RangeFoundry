@@ -21,8 +21,16 @@ const at = (d: Uint8ClampedArray, i: number) => d[i] as number
 /** The third homogeneous coordinate: its sign changes at the horizon of a tilted photo. */
 const depth = (m: Matrix, p: Point) => (m[6] ?? 0) * p.x + (m[7] ?? 0) * p.y + (m[8] ?? 1)
 
+/** A part of the target, m. */
+interface Area {
+  left: number
+  right: number
+  bottom: number
+  top: number
+}
+
 /** The part of the target the photo shows, m; no farther from its middle than the photo is long, where a tilted one runs towards the horizon. */
-function shownArea(image: RgbaImage, toTarget: Matrix, pxPerM: number) {
+function shownArea(image: RgbaImage, toTarget: Matrix, pxPerM: number): Area {
   const { width: w, height: h } = image
   const centre = { x: w / 2, y: h / 2 }
   const middle = applyMatrix(toTarget, centre)
@@ -72,9 +80,22 @@ function onPhoto({ width, height }: RgbaImage, toTarget: Matrix): (p: Point) => 
   return (p) => p.x >= 0 && p.y >= 0 && p.x <= width && p.y <= height && Math.sign(depth(toTarget, p)) === side
 }
 
-/** `image` seen square on: `toTarget` takes its px (y down) to target m (y up). At most `longest` px on a side, and no finer than the photo. */
-export function straightened(image: RgbaImage, toTarget: Matrix, pxPerM: number, longest: number): StraightPhoto {
-  const area = shownArea(image, toTarget, pxPerM)
+/** What `a` and `b` share. */
+const shared = (a: Area, b: Area): Area => ({
+  left: Math.max(a.left, b.left),
+  right: Math.min(a.right, b.right),
+  bottom: Math.max(a.bottom, b.bottom),
+  top: Math.min(a.top, b.top),
+})
+
+/** `image` seen square on: `toTarget` takes its px (y down) to target m (y up). At most `longest` px on a side, and no finer than the photo; with `area` only that part of the target. */
+export function straightened(
+  image: RgbaImage,
+  toTarget: Matrix,
+  { pxPerM, longest, area: wanted }: { pxPerM: number; longest: number; area?: Area | undefined },
+): StraightPhoto {
+  const all = shownArea(image, toTarget, pxPerM)
+  const area = wanted ? shared(all, wanted) : all
   const [wide, high] = [area.right - area.left, area.top - area.bottom]
   const toImage = inv3(toTarget)
   if (!toImage || !(wide > 0) || !(high > 0)) throw new Error('The scale of the photo cannot be turned back.')
