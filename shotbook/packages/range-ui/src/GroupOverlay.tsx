@@ -1,11 +1,12 @@
 /** The values of a group drawn on its target: lines, circles and ellipses under the shots, and texts beside them. No part of it takes a tap. */
 import type { Shot } from '@rangefoundry/session-model'
-import { type GroupEllipse, type GroupShape, type GroupStats, timesAt } from '@rangefoundry/session-stats'
+import type { GroupEllipse, GroupShape, GroupStats } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { View } from '@rangefoundry/svg-drawings/target'
-import { Fragment, type ReactElement, type ReactNode, type SVGAttributes, useId } from 'react'
+import { type ReactElement, type ReactNode, type SVGAttributes, useId } from 'react'
 import { aboutText, type Display, forSizes, shown } from './format.ts'
 import { around, type Label, linesOf, type Mark, placed, textBox } from './label-places.ts'
+import { Digits, type Plate, Times } from './Plates.tsx'
 import { useText } from './text.ts'
 
 /** What can be shown on the target, in the order of the switches. */
@@ -25,8 +26,8 @@ export const overlayKeys = [
 ] as const
 export type OverlayKey = (typeof overlayKeys)[number]
 
-/** On until the user chooses. */
-export const defaultOverlays: readonly OverlayKey[] = ['numbers', 'aim', 'offset', 'extremeSpread']
+/** On until the user chooses; a shot without a score shows its number. */
+export const defaultOverlays: readonly OverlayKey[] = ['values', 'aim', 'offset', 'extremeSpread']
 
 type LineKey = Exclude<OverlayKey, 'density' | 'numbers' | 'values' | 'aim'>
 /** Each line has a colour and a pattern of its own, so that the colour is never needed; at least 4.5:1 on its white edge. */
@@ -204,9 +205,6 @@ export function GroupLines(props: GroupOverlayProps & { shots: readonly Shot[] }
     </g>
   )
 }
-
-/** Up to so many shots have a number; more would fill the target. */
-const mostNumbers = 30
 
 /** Where a text of the size `of` may stand. */
 type Spots = (of: { text: string; size: number }) => Label['spots']
@@ -388,37 +386,44 @@ function textsOf({ stats, show, bull, view }: GroupOverlayProps, size: number, d
   ]
 }
 
-/** How much larger than its letters the frame of a number is. */
-const framed = 1.4
+/** The number and the score of the shot that is picked out, in a frame over the ring around it, or under that at the upper edge. */
+interface Framed {
+  text: string
+  x: number
+  y: number
+  w: number
+  h: number
+}
 
-/** Behind the number and the score of the shot that is picked out. */
-const Frame = ({ at, box: { w, h } }: { at: Drawn; box: { w: number; h: number } }): ReactElement => (
-  <rect
-    data-picked-frame
-    x={at.x - w / 2}
-    y={at.y - h / 2}
-    width={w}
-    height={h}
-    rx={h / 6}
-    fill="#fff"
-    stroke="var(--mantine-color-orange-9)"
-    strokeWidth={2}
-    vectorEffect="non-scaling-stroke"
-  />
-)
+function framedAt(text: string, { x, y, r }: { x: number; y: number; r: number }, view: View, px: number): Framed {
+  const [w, h] = [textBox(text, 15 * px).w + 10 * px, 24 * px]
+  const [left, top] = [view.cx - view.w / 2, -view.cy - view.h / 2]
+  const over = y - r - h / 2 - 3 * px
+  return {
+    text,
+    x: Math.min(Math.max(x, left + w / 2 + px), left + view.w - w / 2 - px),
+    y: over - h / 2 < top ? y + r + h / 2 + 3 * px : over,
+    w,
+    h,
+  }
+}
 
 interface GroupTextsProps extends GroupOverlayProps {
   display: Display
+  /** What one px of the screen is on the target, mm. */
+  px: number
   /** The least height of the letters that can be read, mm. */
   leastSize: number
   /** The marks on the target, in the order of the shots: middle and radius, mm, y down. */
   marks: readonly { x: number; y: number; r: number }[]
   /** Where the point of aim is, when it is drawn. */
   aim: { x: number; y: number; r: number } | undefined
-  /** What each shot scored, for `values`. */
-  values: readonly string[] | undefined
-  /** The shot that is picked out: its number stands in a frame, with its score. */
-  picked: { index: number; score: string | undefined } | undefined
+  /** Those that show, each with its digits, and how many shots lie on one place. */
+  plates: readonly { plate: Plate; text: string }[]
+  /** The values of the rings, which stand only where nothing else does. */
+  rings: readonly Label[]
+  /** The shot that is picked out, and the circle around it. */
+  picked: { text: string; around: { x: number; y: number; r: number } } | undefined
   /** The text of a line in the drawing. */
   letters: (props: {
     x: number
@@ -430,59 +435,29 @@ interface GroupTextsProps extends GroupOverlayProps {
   }) => ReactElement
 }
 
-/** `text` of a shot with how many lie on its place, where that is more than itself. */
-export const withTimes = (text: string, n = 1): string => {
-  if (n < 2) return text
-  return text ? `${text} (×${n})` : `×${n}`
-}
-
-/** How far from a shot its number may stand, in letter heights. */
-const gaps = [0.05, 0.5, 1.2, 2, 3, 4]
-
-/** The numbers of the shots, or what they scored; that of the one picked out first, so that it has the best place, and with room for its frame. Shots on one place have one text that says how many, in any case. */
-function numbersOf({ show, view, marks, leastSize, values, picked }: GroupTextsProps): Label[] {
-  const isMany = marks.length > mostNumbers
-  const few = marks.length <= 10 ? 0.08 : 0.06
-  const size = Math.max(view.r * (isMany ? 0.04 : few), leastSize)
-  const numberOf = (i: number, text: string, high = size): Label[] => {
-    const from = marks[i]
-    const spots = from && around(from, { text, size: high }, gaps)
-    return spots ? [{ key: `n${i}`, text, size: high, from, spots }] : []
-  }
-  const times = timesAt(marks)
-  const at = picked && marks[picked.index]
-  const isPicked = (m: { x: number; y: number }) => m.x === at?.x && m.y === at.y
-  const first = picked ? [picked.index + 1, picked.score].filter(Boolean).join(' · ') : ''
-  const numbers = show.includes('numbers') ? marks.map((_, i) => `${i + 1}`) : []
-  const texts = show.includes('values') && values ? values : numbers
-  const others = marks.flatMap((m, i) => {
-    const [text, n = 0] = [isMany ? '' : (texts[i] ?? ''), times[i]]
-    if (isPicked(m) || n === 0 || (n === 1 && !text)) return []
-    return numberOf(i, withTimes(text, n)).map((label) => ({ ...label, always: n > 1 }))
-  })
-  return [
-    ...(picked
-      ? numberOf(picked.index, withTimes(first, marks.filter(isPicked).length), size * framed).map((l) => ({
-          ...l,
-          always: true,
-        }))
-      : []),
-    ...others,
-  ]
-}
-
-/** The numbers of the shots and the texts of the lines, over all marks: none lies on a hole or on another text. */
+/** The digits on the plates and the texts of the lines, over all marks: no text of a line lies on a hole, a plate or another text. */
 export function GroupTexts(props: GroupTextsProps): ReactElement | null {
-  const { stats, show, bull, view, display, leastSize, marks, aim, letters: Letters } = props
+  const { stats, show, bull, view, display, px, leastSize, marks, aim, plates, rings, letters: Letters } = props
   const t = useText()
-  const numbers = numbersOf(props)
   const texts = textsOf({ stats, show, bull, view }, Math.max(view.r * 0.065, leastSize), display, t)
   const centre = stats?.shape && show.includes('offset') && drawnFrom(bull)(stats.shape.centre)
+  const frame = props.picked && framedAt(props.picked.text, props.picked.around, view, px)
   // half a line of 2.25 px, where the least letters are 11 px high
   const half = leastSize / 9
   const arm = view.r * 0.08
   const taken = [
     ...marks,
+    ...plates.flatMap(({ plate: { x, y, r } }) => (r === undefined ? [] : [{ x, y, r: r + px }])),
+    ...(frame
+      ? [
+          {
+            x: frame.x - (frame.w - frame.h) / 2,
+            y: frame.y,
+            r: frame.h / 2,
+            to: { x: frame.x + (frame.w - frame.h) / 2, y: frame.y },
+          },
+        ]
+      : []),
     ...(aim
       ? [
           aim,
@@ -500,39 +475,46 @@ export function GroupTexts(props: GroupTextsProps): ReactElement | null {
     ...lineMarks(props, half),
   ]
   const area = { x: view.cx - view.w / 2, y: -view.cy - view.h / 2, w: view.w, h: view.h }
-  const all = placed([...numbers, ...texts], taken, area)
-  if (all.length === 0) return null
-  const line = { vectorEffect: 'non-scaling-stroke' as const }
+  const all = placed([...texts, ...rings], taken, area)
+  // the letters stand on their base line, about a third of their height under the middle
+  const lettering = (isRing: boolean) =>
+    all
+      .filter((l) => rings.some((ring) => ring.key === l.key) === isRing)
+      .map(({ key, text, at, size, colour }) => (
+        <Letters key={key} anchor="middle" x={at.x} y={at.y + size * 0.36} size={size} colour={colour}>
+          {text}
+        </Letters>
+      ))
   return (
     <g aria-hidden="true" pointerEvents="none">
-      {all.map(
-        ({ key, line: l }) =>
-          l && (
-            <g key={key}>
-              <line x1={l.x} y1={l.y} x2={l.to.x} y2={l.to.y} stroke="#fff" strokeWidth={3.5} {...line} />
-              <line x1={l.x} y1={l.y} x2={l.to.x} y2={l.to.y} stroke="#212529" strokeWidth={1.25} {...line} />
-            </g>
-          ),
-      )}
-      {[true, false].map((isNumber) => (
-        <g key={`${isNumber}`} {...(isNumber ? { 'data-numbers': true } : { 'data-values': true })}>
-          {all
-            .filter((l) => (l.from !== undefined) === isNumber)
-            .map(({ key, text, at, size: high, colour }) => {
-              const isPicked = key === `n${props.picked?.index}`
-              const letters = isPicked ? high / framed : high
-              return (
-                <Fragment key={key}>
-                  {isPicked && <Frame at={at} box={textBox(text, high)} />}
-                  {/* the letters stand on their base line, about a third of their height under the middle */}
-                  <Letters anchor="middle" x={at.x} y={at.y + letters * 0.36} size={letters} colour={colour}>
-                    {text}
-                  </Letters>
-                </Fragment>
-              )
-            })}
-        </g>
+      <g data-numbers>
+        {plates.map(({ plate, text }) => (
+          <Digits key={plate.index} of={plate} text={text} />
+        ))}
+      </g>
+      {plates.map(({ plate }) => (
+        <Times key={plate.index} of={plate} mark={marks[plate.index]?.r ?? 0} px={px} />
       ))}
+      <g data-rings>{lettering(true)}</g>
+      <g data-values>{lettering(false)}</g>
+      {frame && (
+        <>
+          <rect
+            data-picked-frame
+            x={frame.x - frame.w / 2}
+            y={frame.y - frame.h / 2}
+            width={frame.w}
+            height={frame.h}
+            rx={5 * px}
+            fill="#fff"
+            stroke="var(--mantine-color-orange-9)"
+            strokeWidth={2 * px}
+          />
+          <Letters anchor="middle" x={frame.x} y={frame.y + 5.4 * px} size={15 * px}>
+            {frame.text}
+          </Letters>
+        </>
+      )}
     </g>
   )
 }

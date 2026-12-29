@@ -165,13 +165,15 @@ for (const engine of ['', ' @webkit'])
     for (const { x, y, r, line } of rings) {
       const onRing = turns.map((a) => at(x + r * Math.cos(a), y + r * Math.sin(a)))
       expect(onRing.filter((c) => c.b > c.r + 60).length).toBeGreaterThanOrEqual(10)
-      // from the ring to the black around the light hole, 60 px from its middle; a number covers a part of it
+      // the ring lies on the edge of the hole: light inside, and black right outside of it; a plate covers a part
+      const inside = turns.map((a) => at(x + (r - 2 * line) * Math.cos(a), y + (r - 2 * line) * Math.sin(a)))
+      expect(inside.filter((c) => c.r > 110).length).toBeGreaterThanOrEqual(11)
       const edges = turns.map((a) => {
         let reach = r + 3 * line
         while (reach < 200 && at(x + reach * Math.cos(a), y + reach * Math.sin(a)).r > 110) reach++
         return reach
       })
-      expect(edges.filter((reach) => reach > 40 && reach < 80).length).toBeGreaterThanOrEqual(11)
+      expect(edges.filter((reach) => reach < r + 4.5 * line).length).toBeGreaterThanOrEqual(11)
     }
     // the three labels, the three values, the tenths beside the angle, the setup, the date, the maker
     const lines = await linesIn(onPhoto, end)
@@ -227,7 +229,7 @@ for (const { name, faceId, shots, words, colours, view, aims } of [
     ],
     words: 'Shots: 2. Extreme spread: 41.23 mm. Under 5 shots: sizes are rough. 14 November 2026.',
     colours: [],
-    view: '-38 -43 56 56',
+    view: '-32.4 -37.4 44.8 44.8',
     aims: 1,
   },
 ])
@@ -236,7 +238,8 @@ for (const { name, faceId, shots, words, colours, view, aims } of [
     await openPicture(page)
     await expect(picture(page)).toHaveAttribute('alt', words)
     const drawing = sheet(page).locator('svg[role="group"]')
-    await expect(drawing).toHaveAttribute('viewBox', view)
+    const box = async () => (await drawing.getAttribute('viewBox'))?.split(' ').map((n) => +Number(n).toFixed(2))
+    await expect.poll(box).toEqual(view.split(' ').map(Number))
     await expect(drawing.locator('[aria-label="Point of aim"]')).toHaveCount(aims)
     const light = await pixelsOf(await save(page))
     for (const { x, y, blue } of colours) {

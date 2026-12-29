@@ -26,6 +26,7 @@ import {
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useEffect,
   useEffectEvent,
   useId,
   useLayoutEffect,
@@ -33,10 +34,12 @@ import {
   useState,
 } from 'react'
 import { type Overlay, OverlayCircles, OverlayValues, overlayColours, reachOf } from './CompareOverlay.tsx'
-import { bullName, type Display, ringTexts, scoreTexts, shownPlace } from './format.ts'
+import { bullName, type Display, isX, type RingCount, ringTexts, scoreText, shownPlace } from './format.ts'
 import { GroupLines, GroupTexts, type OverlayKey } from './GroupOverlay.tsx'
-import { isBrowserKey } from './keys.ts'
+import { goneTo, isBrowserKey } from './keys.ts'
+import { markOf, type Plate, PlateShape, photoLine, type Room, ringValues, usePlates } from './Plates.tsx'
 import { nearest, type PhotoWindow, panned, pinched, showing, windowHeight } from './photo-window.ts'
+import { leastOf } from './plate-places.ts'
 import { useTaps } from './second-tap.ts'
 import { Trail } from './Trail.tsx'
 import { useText } from './text.ts'
@@ -79,6 +82,14 @@ export interface TargetViewProps {
   /** The ring score of each shot, which the one that is picked out shows, and with `values` in `show` each; `countsTenths` as its discipline counts. */
   scores?: readonly RingScore[] | undefined
   countsTenths?: boolean
+  /** The diameter of a hole that does not say its own, m. */
+  hole?: number | undefined
+  /** The ring whose shots stand out. */
+  lit?: Pick<RingCount, 'value' | 'x'> | undefined
+  /** How many scores or numbers have room: none where none are wanted, and `sheet` while a tap goes to a bull. */
+  onRoom?: (room: Room | 'sheet' | undefined) => void
+  /** Without the scores or numbers unless all have room. */
+  allOrNone?: boolean
   /** The shot that is picked out. */
   selected?: number | undefined
   /** A tap in `look`, or the keys, picked out a shot; none after a tap beside all. */
@@ -275,6 +286,14 @@ interface ShotMarkProps {
   byPointer: () => boolean
   /** On a photo the mark is a ring, so that the hole shows. */
   ring: boolean
+  /** The radius of its mark, mm. */
+  mark: number
+  /** What one px of the screen is on the target, mm. */
+  px: number
+  /** Its plate, where that lies over the hole. */
+  plate: Plate | undefined
+  /** Whether it stands out among the others, or they do; without it none does. */
+  lit: boolean | undefined
   /** The shot that Tab goes to. */
   tabStop: boolean
   onFocus: (by: Focus) => void
@@ -331,6 +350,9 @@ export function ShotCut(props: { photo: TargetPhoto; shot: Shot; hole: number })
   )
 }
 
+/** The same on a light page and on a dark one: the target is paper. */
+const holeBlue = '#1971c2'
+
 /** For the paper, where a small drawing makes its letters larger. */
 const sized = (size: number): CSSProperties & { '--size': string } => ({ '--size': `${size}px` })
 
@@ -365,34 +387,54 @@ export const Lettering = (props: {
   </text>
 )
 
-/** The radius of the mark of a shot in a view with half its side `r`, mm. */
-const markOf = (s: Shot, r: number) => Math.max(r * 0.025, ((s.holeDiameter ?? 0) * 1000) / 2)
+type ShotShapeProps = Pick<ShotMarkProps, 'shot' | 'mark' | 'ring' | 'plate' | 'lit' | 'px'> & {
+  /** Half the side of the view, mm. */
+  r: number
+  on: boolean
+}
 
-/** The drawing of a shot in a view with half its side `r`, mm. */
-function ShotShape(props: { shot: Shot; r: number; ring: boolean; on: boolean }): ReactElement {
-  const { shot: s, r, ring, on } = props
-  const p = mm(s)
-  const mark = markOf(s, r)
-  const colour = `var(--mantine-color-${on ? 'orange' : 'blue'}-filled)`
+/** A hole larger than its plate, or without one: with a white edge, so that one over the other shows; dashed where it does not count, and with a ring where it is lit. */
+function OpenHole({ shot: s, mark, plate, lit, px, on }: ShotShapeProps): ReactElement {
+  const { x, y } = drawn(s)
+  const at = { cx: x, cy: y }
+  const edge = s.excluded
+    ? { fill: '#fff', stroke: holeBlue, strokeWidth: 1.6, strokeDasharray: '3 2' }
+    : { fill: holeBlue, stroke: '#fff', strokeWidth: 1 }
+  return (
+    <>
+      {lit && !plate && (
+        <>
+          <circle {...at} r={mark + 3.1 * px} fill="#fff" />
+          <circle {...at} r={mark + 2.1 * px} fill="var(--mantine-color-orange-8)" data-lit />
+        </>
+      )}
+      <circle
+        {...at}
+        r={mark}
+        {...edge}
+        {...(on && { stroke: 'var(--mantine-color-orange-filled)', strokeWidth: 3 })}
+        vectorEffect="non-scaling-stroke"
+      />
+    </>
+  )
+}
+
+/** The drawing of a shot: under its digits a hole smaller than its plate is a lighter core of that. */
+function ShotShape(props: ShotShapeProps): ReactElement {
+  const { shot: s, r, mark, ring, plate, lit = false, on } = props
+  const { x, y } = drawn(s)
+  if (plate?.r !== undefined && plate.r >= mark)
+    return <circle cx={x} cy={y} r={mark} fill={s.excluded ? '#6c757d' : holeBlue} data-core />
+  const colour = `var(--mantine-color-${on || lit ? 'orange' : 'blue'}-filled)`
+  const dot = ring || s.excluded ? 'var(--mantine-color-blue-filled)' : '#fff'
   return (
     <>
       {ring ? (
-        <PhotoRing x={p.x} y={-p.y} r={mark} line={Math.min(mark * 0.25, r * 0.015)} shot={s} colour={colour} />
+        <PhotoRing x={x} y={y} r={mark} line={photoLine(mark, r)} shot={s} colour={colour} />
       ) : (
-        <circle
-          cx={p.x}
-          cy={-p.y}
-          r={mark}
-          fill={s.excluded ? 'none' : 'var(--mantine-color-blue-filled)'}
-          stroke={colour}
-          strokeWidth={on ? 3 : 1.5}
-          strokeDasharray={s.excluded ? '3 2' : undefined}
-          vectorEffect="non-scaling-stroke"
-        />
+        <OpenHole {...props} />
       )}
-      {s.coldBore && (
-        <circle cx={p.x} cy={-p.y} r={mark * 0.4} fill={ring ? 'var(--mantine-color-blue-filled)' : '#fff'} />
-      )}
+      {s.coldBore && !plate && <circle cx={x} cy={y} r={mark * 0.4} fill={dot} />}
     </>
   )
 }
@@ -402,9 +444,15 @@ type Focus = 'key' | 'pointer' | undefined
 const focusOf = (e: { currentTarget: Element }): Focus =>
   e.currentTarget.matches(':focus-visible') ? 'key' : 'pointer'
 
-/** The ring of the keyboard focus, around a mark of radius `mark` and clear of it, mm: the browser's own would scale with the drawing and hide the mark. */
-function FocusRing({ x, y, mark, r }: { x: number; y: number; mark: number; r: number }): ReactElement {
-  const ring = { cx: x, cy: y, r: mark + r * 0.04, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
+/** The circle around the mark of a shot or its plate, clear of it, mm. */
+function aroundShot(shot: Shot, mark: number, plate: Plate | undefined, px: number) {
+  const { x, y } = plate?.r !== undefined && plate.r >= mark ? plate : drawn(shot)
+  return { x, y, r: Math.max(mark, plate?.r ?? 0) + 5 * px }
+}
+
+/** The ring of the keyboard focus, the browser's own would scale with the drawing and hide the mark. */
+function FocusRing({ x, y, r }: { x: number; y: number; r: number }): ReactElement {
+  const ring = { cx: x, cy: y, r, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
   return (
     <g data-key-focus pointerEvents="none">
       <circle {...ring} stroke="#fff" strokeWidth={5} />
@@ -414,22 +462,14 @@ function FocusRing({ x, y, mark, r }: { x: number; y: number; mark: number; r: n
 }
 
 /** The ring around the shot that is picked out: larger than any other, so that its colour is not needed. */
-function PickedRing({ x, y, mark, r }: { x: number; y: number; mark: number; r: number }): ReactElement {
-  const ring = { cx: x, cy: y, r: mark + r * 0.045, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
+function PickedRing({ x, y, r }: { x: number; y: number; r: number }): ReactElement {
+  const ring = { cx: x, cy: y, r, fill: 'none', vectorEffect: 'non-scaling-stroke' as const }
   return (
     <g data-picked pointerEvents="none">
       <circle {...ring} stroke="#fff" strokeWidth={7} />
       <circle {...ring} stroke="var(--mantine-color-orange-9)" strokeWidth={3.5} />
     </g>
   )
-}
-
-/** The shot or the bull that a key takes the focus to from the one at `i`; undefined for another key. */
-function goneTo(key: string, i: number): number | undefined {
-  if (key === 'Home') return 0
-  if (key === 'End') return Number.POSITIVE_INFINITY
-  if (!key.startsWith('Arrow')) return undefined
-  return key === 'ArrowRight' || key === 'ArrowDown' ? i + 1 : i - 1
 }
 
 /** What to say of a shot at `i`: its place, how many lie there, its score and its flags. */
@@ -451,7 +491,7 @@ export function shotLabel(
 
 /** One shot: a focusable button when the target is interactive, drawn as selected while it has the focus; arrows, Home and End go to another shot, Enter opens it; taps are the target's, which picks the nearest shot. */
 function ShotMark(props: ShotMarkProps): ReactElement {
-  const { shot: s, index: i, view, interactive, ring } = props
+  const { shot: s, index: i, view, interactive, mark, plate, lit, px } = props
   const tabIndex = props.tabStop ? 0 : -1
   const t = useText()
   const [focused, setFocused] = useState<Focus>()
@@ -472,6 +512,7 @@ function ShotMark(props: ShotMarkProps): ReactElement {
       aria-label={shotLabel(props, t)}
       data-shot={i}
       style={{ outline: 'none' }}
+      opacity={lit === false ? 0.35 : undefined}
       onKeyDown={(e) => interactive && keys(e)}
       onFocus={(e) => {
         const by = props.byPointer() ? 'pointer' : focusOf(e)
@@ -480,9 +521,9 @@ function ShotMark(props: ShotMarkProps): ReactElement {
       }}
       onBlur={() => setFocused(undefined)}
     >
-      <ShotShape shot={s} r={view.r} ring={ring} on={focused !== undefined} />
-      {props.picked && focused !== 'key' && <PickedRing x={mm(s).x} y={-mm(s).y} mark={markOf(s, view.r)} r={view.r} />}
-      {focused === 'key' && <FocusRing x={mm(s).x} y={-mm(s).y} mark={markOf(s, view.r)} r={view.r} />}
+      <ShotShape {...props} r={view.r} on={focused !== undefined} />
+      {props.picked && focused !== 'key' && <PickedRing {...aroundShot(s, mark, plate, px)} />}
+      {focused === 'key' && <FocusRing {...aroundShot(s, mark, plate, px)} />}
     </g>
   )
 }
@@ -727,7 +768,7 @@ export const hasBulls = (face: TargetFace | undefined): boolean => (face?.bulls?
 
 /** What part of the target shows: the shots as they were when the view went to them, so that a new one moves nothing (`fit`), or one bull (`near`); with none of these the whole target. Two fingers enlarge a `part` of it. */
 interface Zoomed {
-  fit?: readonly Point[] | undefined
+  fit?: readonly (Point & Pick<Shot, 'holeDiameter'>)[] | undefined
   near?: { face: TargetFace; bull: NamedBull } | undefined
   part?: { face: TargetFace | undefined; at: PhotoWindow } | undefined
 }
@@ -851,13 +892,17 @@ export function scoreWords(
 
 /** The shots as buttons, one of them in the tab order: the last one that had the focus. */
 function ShotMarks(
-  props: TargetViewProps & {
+  props: Omit<TargetViewProps, 'lit'> & {
     taps: ReturnType<typeof useShotTaps>
     view: View
     follow: (p: Point) => void
+    marks: readonly { r: number }[]
+    plates: readonly Plate[]
+    lit: (index: number) => boolean | undefined
+    px: number
   },
 ): ReactElement {
-  const { face, photo, shots = [], display, mode = 'view', taps, view, follow } = props
+  const { face, photo, shots = [], display, mode = 'view', taps, view, follow, marks, plates, px } = props
   const t = useText()
   const [last, setLast] = useState(0)
   const times = timesAt(shots)
@@ -874,6 +919,10 @@ function ShotMarks(
           display={display}
           interactive={mode !== 'view'}
           picked={props.selected === index}
+          mark={marks[index]?.r ?? 0}
+          px={px}
+          plate={photo ? undefined : plates.find((p) => p.r !== undefined && isOnPlace(p.shot, shot))}
+          lit={props.lit(index)}
           score={scoreWords(props, index, t)}
           times={times[index] ?? 0}
           byPointer={taps.byPointer}
@@ -893,25 +942,44 @@ function ShotMarks(
   )
 }
 
-/** The least height of the letters of the values and the numbers, px. */
+const isOnPlace = (a: Point & Pick<Shot, 'excluded'>, b: Point & Pick<Shot, 'excluded'>) =>
+  a.x === b.x && a.y === b.y && !a.excluded === !b.excluded
+
+/** The least height of the letters of the values, px. */
 const leastLetters = 11
 
-/** That height in mm of the `view`, as large as `svg` is on the screen now. */
+/** That height and one px in mm of the `view`, as large as `svg` is on the screen now; before it is laid out a px is that of a phone. */
 function useLeastSize(svg: RefObject<SVGSVGElement | null>, view: View) {
   const [measured, { width }] = useResizeObserver()
   const ref = useMergedRef<SVGSVGElement>(svg, measured)
-  return { ref, leastSize: width > 0 ? (leastLetters * view.w) / width : 0 }
+  return { ref, leastSize: width > 0 ? (leastLetters * view.w) / width : 0, px: view.w / (width || 358) }
 }
 
 const middle: Point = { x: si(0), y: si(0) }
 
 /** `points` without those of a damaged file so far off that a view of them all would show none. */
-export const onSheet = (points: readonly Point[]): Point[] =>
+export const onSheet = <P extends Point>(points: readonly P[]): P[] =>
   points.filter((p) => Math.max(Math.abs(p.x), Math.abs(p.y)) <= farthestTyped)
+
+/** The ends of the hole of a shot, of the diameter `hole` where it does not say its own, m. */
+export const edgesOf = (s: Point & Pick<Shot, 'holeDiameter'>, hole = 0): Point[] => {
+  const r = (s.holeDiameter ?? hole) / 2
+  return [-r, r].map((d) => ({ x: si(s.x + d), y: si(s.y + d) }))
+}
+
+/** How much larger than its shots the view of them is: about 15 px at each edge of a phone, for the plates. */
+const roomAround = 1.12
 
 /** The view before two fingers enlarge a part of it: the face, or with `fit` and in a comparison all that is drawn. */
 export function baseOf(props: TargetViewProps, bull: NamedBull | undefined, fit: Zoomed['fit']): View {
   const { shots = [], overlays = [], aim, mode = 'view' } = props
+  if (fit && overlays.length === 0)
+    return viewOf(
+      partOf(props, bull, mode !== 'view'),
+      onSheet(fit).flatMap((s) => edgesOf(s, props.hole)),
+      true,
+      roomAround,
+    )
   const points = fit ?? [...shots, ...overlays.flatMap((o) => o.shots), ...reachOf(overlays), ...(aim ? [aim] : [])]
   return viewOf(partOf(props, bull, mode !== 'view'), onSheet(points), fit !== undefined || overlays.length > 0)
 }
@@ -920,17 +988,89 @@ export function baseOf(props: TargetViewProps, bull: NamedBull | undefined, fit:
 export const shotsOutside = (props: TargetViewProps): number =>
   outsideOf(baseOf(props, undefined, props.zoom?.zoomed.fit), props.shots ?? [])
 
-/** The number of the shot that is picked out, with its score where it has one. */
-function pickedOf({ selected, scores, countsTenths = false, display }: TargetViewProps) {
-  const score = selected === undefined ? undefined : scores?.[selected]
-  return selected === undefined
-    ? undefined
-    : { index: selected, score: score && ringTexts(score, countsTenths, display).counted }
+/** The number of the shot that is picked out, with its score where it has one, and how many lie there where that is more than itself. */
+function pickedText(props: TargetViewProps): string | undefined {
+  const { selected = -1, scores, countsTenths = false, display, shots = [] } = props
+  const [shot, score] = [shots[selected], scores?.[selected]]
+  if (!shot) return undefined
+  const text = [selected + 1, score && ringTexts(score, countsTenths, display).counted].filter(Boolean).join(' · ')
+  const n = shots.filter((s) => s.x === shot.x && s.y === shot.y).length
+  return n > 1 ? `${text} (×${n})` : text
 }
 
-/** What each shot scored, as its discipline counts. */
-const valuesOf = ({ scores, countsTenths = false, display }: TargetViewProps) =>
-  scores?.map((s) => scoreTexts({ rings: s.value, tenths: s.decimal, countsTenths }, display).counted)
+interface PlateTexts {
+  of: Room['of']
+  texts: readonly string[]
+}
+
+/** What stands on the plates of the shots, the score or the number; nothing without either. Tenths have room only where none has four signs. */
+function textsOn({
+  show = plain,
+  scores,
+  shots = [],
+  countsTenths = false,
+  display,
+}: TargetViewProps): PlateTexts | undefined {
+  if (show.includes('values') && scores) {
+    const whole = scores.map((s) => (isX(s) ? 'X' : scoreText(s.value, display)))
+    const tenths = scores.map((s) => scoreText(s.decimal ?? s.value, display, s.decimal !== undefined))
+    const fits = countsTenths && tenths.every((text) => text.length <= 3)
+    return { of: 'values', texts: fits ? tenths : whole }
+  }
+  return show.includes('numbers') ? { of: 'numbers', texts: shots.map((_, i) => `${i + 1}`) } : undefined
+}
+
+/** Whether the shot at an index is one of those that `lit` names: those that count and scored that ring. */
+function litOf({ lit, shots = [], scores, face }: TargetViewProps): (index: number) => boolean | undefined {
+  if (!lit) return () => undefined
+  return (i) => {
+    const [shot, score] = [shots[i], scores?.[i]]
+    if (!shot || !score || shot.excluded || (face && bullOf(face, shot)?.sighter)) return false
+    return score.value === lit.value && isX(score) === lit.x
+  }
+}
+
+const sumOf = (plates: readonly Plate[]) => plates.reduce((n, p) => n + p.times, 0)
+
+/** The plates of the shots with their texts, and what to say of their room. On a whole sheet of several bulls there are none. */
+function useShotPlates(
+  props: TargetViewProps,
+  at: { view: View; base: View; px: number; bull: NamedBull | undefined },
+) {
+  const { shots = none, hole, face, photo, onRoom, allOrNone = false } = props
+  const isSheet = hasBulls(face) && !at.bull
+  const wanted = isSheet ? undefined : textsOn(props)
+  const { view, base, px, bull } = at
+  const stacks = usePlates({
+    shots,
+    hole,
+    face,
+    view,
+    base,
+    px,
+    onPhoto: photo !== undefined,
+    bull: bull?.index,
+    isWanted: wanted !== undefined,
+  })
+  const [all, shown] = [sumOf(stacks), sumOf(stacks.filter((p) => p.r !== undefined))]
+  const isLeft = allOrNone ? shown < all : stacks.filter((p) => p.r !== undefined).length < leastOf(stacks.length)
+  const plates = isLeft ? stacks.map((p) => ({ ...p, r: undefined })) : stacks
+  const of = wanted?.of
+  const tell = useEffectEvent(() => {
+    if (isSheet) onRoom?.('sheet')
+    else onRoom?.(of && { of, shown: isLeft ? 0 : shown, all })
+  })
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- it says it again when one of these changes
+  useEffect(() => tell(), [of, isSheet, isLeft, shown, all])
+  return {
+    plates: isSheet ? [] : plates,
+    texts: wanted?.texts ?? [],
+    /** No score and no number stands on the target. */
+    isBare: !isSheet && all > 0 && !plates.some((p) => p.r !== undefined),
+  }
+}
+
+const none: readonly Shot[] = []
 
 /** What to draw of the group. On a sheet of several bulls it is laid over the `bull` that is shown: there is no place for it on the whole sheet. */
 function groupIn({ show = plain, stats, face, aim }: TargetViewProps, bull: NamedBull | undefined) {
@@ -939,6 +1079,76 @@ function groupIn({ show = plain, stats, face, aim }: TargetViewProps, bull: Name
     shownAim: show.includes('aim') ? aim : undefined,
     group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show },
   }
+}
+
+interface ShotsProps {
+  of: TargetViewProps
+  zoom: ReturnType<typeof useZoom>
+  taps: ReturnType<typeof useShotTaps>
+  px: number
+  leastSize: number
+  group: ReturnType<typeof groupIn>['group']
+  shownAim: Point | undefined
+}
+
+/** The frame of the shot that is picked out: what it says, and what it stands at. */
+function pickedIn(props: ShotsProps, plate: Plate | undefined, mark: number) {
+  const { of, px } = props
+  const { selected, shots = [], photo } = of
+  const [shot, text] = [selected === undefined ? undefined : shots[selected], pickedText(of)]
+  return shot && text !== undefined
+    ? { text, around: aroundShot(shot, mark, photo ? undefined : plate, px) }
+    : undefined
+}
+
+/** The shots with their plates and all texts. A hole lies on its plate, or where it is larger under it. */
+function Shots(shotsProps: ShotsProps): ReactElement {
+  const { of: props, zoom, taps, px, leastSize, group, shownAim } = shotsProps
+  const { shots = [], face, photo } = props
+  const { view, follow } = zoom
+  const { plates, texts, isBare } = useShotPlates(props, { view, base: zoom.base, px, bull: zoom.bull })
+  const marks = shots.map((shot) => ({
+    ...drawn(shot),
+    r: markOf(shot, props.hole, { least: 2.5 * px, unknown: view.r * 0.025 }),
+  }))
+  const isLit = litOf(props)
+  const shownPlates = plates.filter((p) => isLit(p.index) !== false)
+  const picked = props.selected === undefined ? undefined : shots[props.selected]
+  const pickedOn = picked && plates.find((p) => isOnPlace(p.shot, picked))
+  const isOver = (p: Plate) => photo !== undefined || (marks[p.index]?.r ?? 0) > (p.r ?? 0)
+  const platesOf = (over: boolean) => (
+    <g pointerEvents="none">
+      {shownPlates.map(
+        (p) =>
+          isOver(p) === over && <PlateShape key={p.index} of={p} px={px} lit={!photo && isLit(p.index) === true} />,
+      )}
+    </g>
+  )
+  const showShot = useEffectEvent((p: Point) => follow(p))
+  // one picked out elsewhere may lie on another bull, or beside the part that shows
+  useEffect(() => {
+    if (picked) showShot(picked)
+  }, [picked])
+  return (
+    <>
+      {platesOf(false)}
+      <ShotMarks {...props} {...{ taps, view, follow, marks, plates, px }} lit={isLit} />
+      {platesOf(true)}
+      <GroupTexts
+        {...group}
+        {...{ view, px, leastSize }}
+        display={props.display}
+        marks={marks.map((m) => ({ ...m, r: m.r + view.r * 0.015 }))}
+        aim={shownAim && { ...drawn(shownAim), r: view.r * 0.05 }}
+        plates={shownPlates
+          // the frame says how many lie there
+          .map((p) => ({ plate: p === pickedOn ? { ...p, times: 1 } : p, text: texts[p.index] ?? '' }))}
+        rings={face && !photo && isBare ? ringValues(face, 11 * px, 15 * px) : []}
+        picked={pickedIn(shotsProps, pickedOn, marks[props.selected ?? 0]?.r ?? 0)}
+        letters={Lettering}
+      />
+    </>
+  )
 }
 
 /** A target face (or a plain grid) with shots, aim point and compare overlays; a tap picks out a shot; two fingers enlarge a part. On a whole sheet of several bulls a tap first zooms to the bull it is on. */
@@ -951,11 +1161,11 @@ export function TargetView(props: TargetViewProps): ReactElement {
   const own = useTargetZoom([], face)
   const held = props.zoom ?? own
   const zoom = useZoom(props, held, baseWith)
-  const { view, follow } = zoom
+  const { view } = zoom
   const taps = useShotTaps(props, view, zoom.toBull)
   const { svg } = taps
   const [loaded, onLoad] = useState<string>()
-  const { ref, leastSize } = useLeastSize(svg, view)
+  const { ref, leastSize, px } = useLeastSize(svg, view)
   const { shownAim, group } = groupIn(props, zoom.bull)
   const behind = { face, photo, view, loaded, onLoad, display: props.display, angleAt, leastSize }
   usePinch(svg, interactive, {
@@ -993,25 +1203,15 @@ export function TargetView(props: TargetViewProps): ReactElement {
         {props.trail && <Trail centres={props.trail} r={view.r * 0.022} />}
         {face && zoom.isSheet && <Bulls face={face} view={view} shown={zoom.bull} onShow={zoom.showBull} />}
         {shownAim && <Cross p={mm(shownAim)} r={view.r} label={t('target.aim')} />}
-        <ShotMarks {...props} taps={taps} view={view} follow={follow} />
-        <GroupTexts
-          {...group}
-          view={view}
-          display={props.display}
-          leastSize={leastSize}
-          marks={shots.map((shot) => ({ ...drawn(shot), r: markOf(shot, view.r) + view.r * 0.015 }))}
-          aim={shownAim && { ...drawn(shownAim), r: view.r * 0.05 }}
-          values={valuesOf(props)}
-          picked={pickedOf(props)}
-          letters={Lettering}
-        />
+        <Shots of={props} {...{ zoom, taps, px, leastSize, group }} shownAim={shownAim} />
       </svg>
       {interactive && <KeysHint id={hint} hasShots={shots.length > 0} isSheet={zoom.isSheet} />}
       <Controls
         // the other bulls of a sheet are one tap away, and so is what a pinch left out
         outside={outsideOf(baseWith(held.zoomed.fit), all)}
         onShowAll={() => held.toShots([...all, ...(aim ? [aim] : [])])}
-        tapZooms={zoom.tapZooms}
+        // where the screen has a line for it, that says so
+        tapZooms={zoom.tapZooms && !props.onRoom}
         {...{ overlays, noLegend: props.noLegend }}
         tools={props.tools}
       />

@@ -685,7 +685,8 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 
 /* the target as high as the screen leaves it: all else on the first screen is about so high */
 .group-grid {
-  --target-height: max(13rem, calc(100dvh - 33rem));
+  /* as wide as the page on a phone, and no higher than what the header leaves of a low one */
+  --target-height: max(13rem, min(100vw - 2rem, 100dvh - 14rem), calc(100dvh - 33rem));
   /* on a phone the photo comes first: the title stands over it, and what is asked under it is in view too */
   --over-photo: 28.5rem;
 }
@@ -1074,6 +1075,89 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 /* clear of the header and the strip */
 .group-target {
   scroll-margin-top: max(-5.25rem, -15dvh);
+}
+
+/* the sheet is open: all of the target stands between it and the header, and the strip is out of its way */
+.group-grid:has(.look-chips[data-open]) {
+  .stats-strip {
+    position: static;
+  }
+
+  .group-target {
+    scroll-margin-top: calc(0.5rem - min(8.5rem, 25dvh));
+  }
+}
+
+/* what the target says, two lines high so that nothing below it jumps */
+.target-line {
+  margin-bottom: 0.5rem;
+}
+
+.target-line-words {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: max(44px, 2.8 * var(--mantine-font-size-sm));
+}
+
+.target-line-words > [role="status"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.target-line-words > button {
+  flex: none;
+  border-radius: 50%;
+}
+
+/* how many shots scored each ring: the count over its bar, the ring below */
+.ring-bars {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* nothing to tap, and the groups below want the room */
+.ring-bars[role="img"] {
+  --bar-height: 1rem;
+}
+
+.ring-bars > * {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 3rem;
+  min-height: 44px;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: nowrap;
+}
+
+.ring-bar {
+  width: calc(100% - 4px);
+  height: max(2px, var(--bar-height, 2.25rem) * var(--part));
+  background: var(--mantine-color-blue-filled);
+  border-radius: 2px 2px 0 0;
+  print-color-adjust: exact;
+}
+
+.ring-bars[data-some-lit] > :not([aria-pressed="true"]) .ring-bar {
+  opacity: 0.35;
+}
+
+.ring-bars > [aria-pressed="true"] {
+  font-weight: 700;
+
+  .ring-bar {
+    background: var(--mantine-color-orange-8);
+  }
 }
 
 /* the ways to look at the target, under it: they cover no hole */

@@ -60,13 +60,16 @@ async function overlap(a: Locator, b: Locator): Promise<boolean> {
   return p.x < q.right - 1 && q.x < p.right - 1 && p.y < q.bottom - 1 && q.y < p.bottom - 1
 }
 
-test('a phone of 390 × 760 shows the values, the target and the ways on without scrolling', async ({ page }, info) => {
+test('a phone of 390 × 760 shows the values, all of the target as wide as the page and the way on without scrolling', async ({
+  page,
+}, info) => {
   test.skip(info.project.name === 'desktop', 'a phone')
   await page.setViewportSize({ width: 390, height: 760 })
   await openGroup(page, info)
   const { y: end } = await boxOf(page.locator('.next-bar'))
-  for (const part of [target(page), whole(page), page.getByRole('button', { name: 'Change holes' })])
+  for (const part of [target(page), page.locator('.target-line')])
     expect((await boxOf(part)).bottom).toBeLessThanOrEqual(end)
+  expect((await boxOf(target(page))).width).toBeCloseTo(358, 0)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
@@ -202,19 +205,20 @@ test('a group with shots opens on its result, all in view; a value is drawn by o
   const shot = await boxOf(page.getByRole('button', { name: /^Shot 1:?/ }))
   if (phone) expect(shot.bottom).toBeLessThan(switches.y)
   else expect(shot.right).toBeLessThan(switches.x)
-  // beside a shot stands its number or what it scored
-  const beside = () => target(page).locator('[data-numbers] text').allTextContents()
-  await expect.poll(beside).toEqual(['1', '2', '3'])
-  await page.getByRole('checkbox', { name: 'Shot scores' }).click()
-  await expect(page.getByRole('checkbox', { name: 'Shot numbers' })).not.toBeChecked()
+  // on a hole stands what it scored, or its number
+  const onHoles = () => target(page).locator('[data-numbers] text').allTextContents()
   const scores = await target(page)
     .locator('[data-shot]')
     .evaluateAll((all) => all.map((e) => /Score (\d+)/.exec(e.getAttribute('aria-label') ?? '')?.[1]))
   expect(scores).toHaveLength(3)
-  await expect.poll(beside).toEqual(scores)
+  await expect.poll(onHoles).toEqual(scores)
+  // the input of a segment is hidden under its label
+  await page.getByText('Numbers', { exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'Ring values' })).not.toBeChecked()
+  await expect.poll(onHoles).toEqual(['1', '2', '3'])
   await page.reload()
   await expect.poll(() => drawn(page)).toEqual(['cep', 'offset'])
-  await expect.poll(beside).toEqual(scores)
+  await expect.poll(onHoles).toEqual(['1', '2', '3'])
 })
 
 test('a tap picks out a shot on the target and in the list; a flyer stays, and counts in no value', async ({
@@ -520,10 +524,52 @@ test('on a small phone the texts can be read, and the switches leave the group i
   await expect.poll(least).toBeGreaterThanOrEqual(10.9)
   await page.getByRole('button', { name: 'View', exact: true }).click()
   await readQuestion(page)
-  for (const name of [/^1 SD/, /^Density/]) await page.getByRole('checkbox', { name }).click()
+  await page.getByRole('checkbox', { name: /^Density/ }).click()
+  await page.getByRole('button', { name: 'More lines' }).click()
+  await page.getByRole('checkbox', { name: /^1 SD/ }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByText(/39/).first()).toBeAttached()
   await expect.poll(async () => (await boxOf(sheet)).y).toBeGreaterThanOrEqual((await boxOf(target(page))).bottom - 1)
+})
+
+test('a bar lights the shots of its ring, and the arrows go from shot to shot', async ({ page }, info) => {
+  const path = info.outputPath('many.shotbook.json')
+  // twelve on a line from the centre outwards, over five rings
+  const row = Array.from({ length: 12 }, (_, i) => ({ x: i * 0.0033, y: 0 }))
+  const groups = [group('1', { ...setup, shots: row })]
+  writeFileSync(
+    path,
+    JSON.stringify({ format: 'shotbook', version: 4, sessions: [{ id: 's', date: '2026-11-14', groups }] }),
+  )
+  await start(page)
+  await openFile(page, path)
+  await page.getByRole('link', { name: /14 November 2026/ }).click()
+  await goToGroup(page, 'Group 1')
+  const bars = page.locator('.target-line').getByRole('button', { name: /^Ring / })
+  const lit = target(page).locator('[data-shot]:not([opacity])')
+  await expect(lit).toHaveCount(12)
+  const names = await bars.evaluateAll((all) => all.map((e) => e.getAttribute('aria-label') ?? ''))
+  const counts = names.map((name) => Number(/: (\d+) shots?$/.exec(name)?.[1]))
+  expect(counts.reduce((sum, n) => sum + n, 0)).toBe(12)
+  const line = page.locator('.target-line').getByRole('status')
+  for (const [i, n] of counts.entries()) {
+    await bars.nth(i).click()
+    await expect(lit).toHaveCount(n)
+    await expect(line).toContainText(names[i] ?? '-')
+  }
+  await page.keyboard.press('Escape')
+  await expect(lit).toHaveCount(12)
+  await expect(line).toHaveText('Tap a hole or a bar.')
+
+  await bars.first().click()
+  await target(page).locator('[data-shot="11"]').click()
+  await expect(lit).toHaveCount(12)
+  await expect(line).toHaveText(/^Shot 12: \d/)
+  // round at the end
+  await page.getByRole('button', { name: 'Next shot' }).click()
+  await expect(line).toHaveText(/^Shot 1: 10/)
+  await page.getByRole('button', { name: 'Previous shot' }).click()
+  await expect(line).toHaveText(/^Shot 12: \d/)
 })
 
 test('no value in All values is broken, in the narrow column of a wide screen too', async ({ page }, info) => {

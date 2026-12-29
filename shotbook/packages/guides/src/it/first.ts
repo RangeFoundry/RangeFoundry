@@ -37,7 +37,7 @@ export const first: Guide = {
     {
       text: 'Tocca {photo.addShots 5}.',
       note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Sopra, tocca la distanza da cui hai sparato. Salvando confermi il bersaglio e gli altri valori che trovi lì. Qualcosa non va? Tocca {photo.changeValues}.',
-      see: 'la tua rosata, con un numero accanto a ogni colpo.',
+      see: 'la tua rosata, con il valore o il numero su ogni colpo.',
       pictures: [{ name: 'save' }],
     },
     {
