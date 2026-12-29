@@ -169,9 +169,11 @@ const Photo = (props: {
 }): ReactElement => {
   const { photo, loaded, onLoad, onError } = props
   const image = useRef<SVGImageElement>(null)
-  // one the browser has already can load before React listens to it, which React makes good for <img> only: asked for again
+  // one the browser has already can load before React listens to it, which React makes good for <img> only: asked for again. WebKit does that only once the `href` was gone
   const askAgain = useEffectEvent((src: string) => {
-    if (!loaded) image.current?.setAttribute('href', src)
+    if (loaded) return
+    image.current?.removeAttribute('href')
+    image.current?.setAttribute('href', src)
   })
   useLayoutEffect(() => askAgain(photo.src), [photo.src])
   return (

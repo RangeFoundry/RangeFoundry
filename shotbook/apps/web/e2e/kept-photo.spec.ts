@@ -218,6 +218,13 @@ test('every shot lies on its hole on a photo taken at an angle; the way of looki
   await expect(picture(page)).toHaveCount(0)
 })
 
+test('the photo stays behind the shots while the holes are changed @webkit', async ({ page }) => {
+  await shootPhoto(page)
+  await expect(picture(page)).toBeVisible()
+  await changeHoles(page)
+  await expect(picture(page)).toBeVisible()
+})
+
 test('a group opens on its photo, and on the drawing in the same size while the photo cannot be read', async ({
   page,
 }, info) => {
