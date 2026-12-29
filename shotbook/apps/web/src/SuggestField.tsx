@@ -36,7 +36,11 @@ function SuggestField(
 ): ReactElement {
   const { label, value, onChange, choices = [], isFailed, onFocus, onPick, onTyped } = props
   const t = useText()
-  const found = useMemo(() => search(choices, value, (c) => c.near ?? 0).slice(0, most), [choices, value])
+  const found = useMemo(
+    // one letter is in most names: it finds nothing of use, and slowly
+    () => (value.trim().length < 2 ? [] : search(choices, value, (c) => c.near ?? 0).slice(0, most)),
+    [choices, value],
+  )
   return (
     <Box>
       <Autocomplete

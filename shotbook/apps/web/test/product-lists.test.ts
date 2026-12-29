@@ -1,12 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { loadCartridges, search } from '@rangefoundry/range-catalog'
+import { findById, loadCartridges, search } from '@rangefoundry/range-catalog'
 import { maxNameLength, type ShotbookFile } from '@rangefoundry/session-model'
 import { conversions, si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import { withOneId } from '../src/listed-ammunition.ts'
 import { gunTypes, loadListedGuns } from '../src/listed-guns.ts'
-import { type ListedBullet, loadListedAmmunition, loadListedBullets, stepsFrom } from '../src/product-lists.ts'
+import {
+  type ListedBullet,
+  loadListedAmmunition,
+  loadListedBullets,
+  loadListedCases,
+  loadListedOptics,
+  loadListedPrimers,
+  stepsFrom,
+} from '../src/product-lists.ts'
 
 interface Click {
   click: number
@@ -154,6 +162,17 @@ it('gives no diopter or iron sight a click, and each other click as an angle a s
   expect(clicks.filter((c) => !isAngle(c.click) || !isAngle(c.across ?? c.click) || !units.includes(c.unit))).toEqual(
     [],
   )
+})
+
+it('names primers, cases and optics with their maker, and keeps what the lists say of them', async () => {
+  const [primers, cases, optics] = [await loadListedPrimers(), await loadListedCases(), await loadListedOptics()]
+  const named = [...primers, ...cases, ...optics]
+  expect(named).toHaveLength(['primers', 'cases', 'headStamps', 'optics'].flatMap(rowsOf).length)
+  expect(named.filter((p) => !p.maker || !p.name.startsWith(p.maker) || p.name !== p.name.trim())).toEqual([])
+  expect(findById(primers, 'alcan-large-rifle-magnum')).toMatchObject({ size: 'large-rifle', kind: 'magnum' })
+  expect(findById(cases, 'adg-28-nosler')).toMatchObject({ name: 'ADG', cartridgeIds: ['28-nosler'] })
+  expect(findById(cases, 'head-stamp-lake-city')?.cartridgeIds).toBeUndefined()
+  expect(optics.filter((o) => (o.clicks?.length ?? 0) > 1).length).toBeGreaterThan(0)
 })
 
 it('offers a bullet without a diameter after those that fit, and before those of another calibre', async () => {
