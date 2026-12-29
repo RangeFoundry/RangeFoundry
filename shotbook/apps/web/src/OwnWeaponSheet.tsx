@@ -1,5 +1,5 @@
 /** Entering, changing and deleting a weapon of the user's own. */
-import { Box, Button, Group, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Box, Button, Group, Stack, Textarea, TextInput } from '@mantine/core'
 import { CatalogPicker, Sheet, useText } from '@rangefoundry/range-ui'
 import {
   maxNameLength,
@@ -341,7 +341,6 @@ export function OwnWeaponActions({ weapon }: { weapon: OwnWeapon }): ReactElemen
   const [deleting, setDeleting] = useState(false)
   return (
     <>
-      <Text mb="md">{t('weapon.kept')}</Text>
       <Group gap="xs">
         <Button className="words-wrap" variant="default" onClick={() => setEditing(true)}>
           {t('weapon.edit')}

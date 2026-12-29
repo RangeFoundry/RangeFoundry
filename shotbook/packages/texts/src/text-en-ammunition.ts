@@ -26,7 +26,7 @@ export const enAmmunition = {
   'ammunition.listed':
     'This entry is from the list and cannot be changed. You note its lot in the session, under the ammunition. For another value, make your own from it.',
   'ammunition.copy': 'Make my own from it',
-  'ammunition.kept': 'You entered this ammunition. It stays on this device and goes into the files you save.',
+  'ammunition.isOwn': 'Own ammunition',
   'ammunition.delete.title': 'Delete this ammunition?',
   'ammunition.delete.text': 'You can no longer choose it. Groups shot with it keep its name.',
   'ammunition.deleted': 'Ammunition deleted.',

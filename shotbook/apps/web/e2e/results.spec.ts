@@ -56,8 +56,13 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(main).toContainText('Best: 400 of 400')
 
   await expect(main.getByRole('heading', { name: 'Where the hits lie' })).toBeVisible()
-  await expect(main).toContainText('290×10\u00a0X · 55×8 · 55×6')
-  await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(2)
+  // one target at a time
+  const faces = main.getByRole('combobox', { name: 'Target', exact: true })
+  await expect(faces.locator('option')).toHaveCount(2)
+  await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(1)
+  await faces.selectOption({ index: 1 })
+  await expect(main.getByRole('group', { name: /^25m Rapid-Fire/ })).toBeVisible()
+  await expect(main).toContainText('10 sessions · 200 shots')
 
   // the newest is picked, a tap picks the nearest, and the arrows go on from there
   const picker = main.getByRole('slider', { name: 'Session in the chart' })

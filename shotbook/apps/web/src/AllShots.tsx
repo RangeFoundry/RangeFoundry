@@ -1,5 +1,5 @@
 /** Where the hits lie over time: the shots of several sessions on their target, how close together, and how their centre went. */
-import { NativeSelect, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { NativeSelect, Stack, Text, Title } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import {
@@ -70,8 +70,10 @@ function OnFace(props: {
   records: ScoringRecords
   face: TargetFace | undefined
   name: string
+  /** The field above it says the name. */
+  isChoice: boolean
 }): ReactElement {
-  const { placed, records, face, name } = props
+  const { placed, records, face, name, isChoice } = props
   const t = useText()
   const { display } = useSettings()
   const of = useMemo(() => hitPosition(placed, records), [placed, records])
@@ -84,7 +86,9 @@ function OnFace(props: {
   const days = [...new Set([sessions.at(-1), sessions[0]].flatMap((s) => s?.date ?? []))]
   return (
     <div>
-      <Text fw={700}>{unbroken(name)}</Text>
+      <Text fw={700} hidden={isChoice}>
+        {unbroken(name)}
+      </Text>
       <Text size="sm" mb={4}>
         {[
           t('results.sessions', { n: sessions.length }),
@@ -134,17 +138,11 @@ function Scores(props: { of: readonly PlacedGroup[]; records: ScoringRecords }):
   return <Tally of={isAll ? tallyText(scores, inTenths, display) : undefined} />
 }
 
-/** So many targets stand side by side; of more one is chosen. */
-const mostBeside = 2
-
-/** Which of the groups `of` show: those of the `picked` spot, where there are more than fit beside each other. */
-function shownOf(of: readonly PlacedGroup[], picked: string) {
-  const spots = spotsOf(of).flatMap(([first]) => first ?? [])
-  const isChoice = spots.length > mostBeside
-  const one = spots.find((p) => p.spot === picked) ?? spots[0]
-  const shows = isChoice ? spots.filter((p) => p === one) : spots
-  const by = Map.groupBy(of, (p) => p.spot)
-  return { choices: isChoice ? spots : [], one, drawn: shows.map((p) => ({ p, placed: by.get(p.spot) ?? [] })) }
+/** The groups of each target with hits of two sessions, that with most hits first. */
+const byHits = (of: readonly PlacedGroup[], records: ScoringRecords): PlacedGroup[][] => {
+  const hitsOn = (placed: readonly PlacedGroup[]) =>
+    placed.reduce((n, p) => n + (statsOf(p.group, records).shape?.shots.length ?? 0), 0)
+  return spotsOf(of).toSorted((a, b) => hitsOn(b) - hitsOn(a))
 }
 
 /** How many groups are `left` out, and how the pictures are read, unless there `isNone`. */
@@ -166,7 +164,7 @@ function Notes({ left, isNone }: { left: number; isNone: boolean }): ReactElemen
   )
 }
 
-/** The hits of the groups `of`, newest first, by their target. Nothing without two sessions on one: a single one has its shots on its own page. Where nothing is drawn for want of `open` groups, it says what they wait for. */
+/** The hits of the groups `of`, newest first, on one target, that with most hits until another is chosen. Nothing without two sessions on one: a single one has its shots on its own page. Where nothing is drawn for want of `open` groups, it says what they wait for. */
 export function AllShots(props: {
   of: readonly PlacedGroup[]
   /** Those left out until their distance or their face is known. */
@@ -186,39 +184,40 @@ export function AllShots(props: {
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
   const [picked, setPicked] = useState('')
-  const { choices, one, drawn } = useMemo(() => shownOf(of, picked), [of, picked])
-  const all = useMemo(() => drawn.flatMap((d) => d.placed), [drawn])
-  const isNone = drawn.length === 0
+  const spots = useMemo(() => byHits(of, records), [of, records])
+  const placed = spots.find(([p]) => p?.spot === picked) ?? spots[0]
+  const [one] = placed ?? []
+  const isChoice = spots.length > 1
   const sessions = new Set([...of, ...open].map((p) => p.session))
-  if (isNone && (open.length === 0 || sessions.size < 2)) return null
+  if (!placed && (open.length === 0 || sessions.size < 2)) return null
   return (
-    <Stack component="section" gap="xs" maw={drawn.length > 1 ? 960 : 480}>
+    <Stack component="section" gap="xs" maw={480}>
       <Title order={2} size="h4">
         {props.title ?? t('position.title')}
       </Title>
-      {choices.length > 0 && (
+      {isChoice && (
         <NativeSelect
-          label={t('setup.face')}
+          className="hits-target"
+          label={t('position.target')}
           value={one?.spot}
           onChange={(e) => setPicked(e.currentTarget.value)}
-          data={choices.map((p) => ({ value: p.spot, label: nameOf(p) }))}
+          data={spots.flatMap(([p]) => (p ? [{ value: p.spot, label: unbroken(nameOf(p)) }] : []))}
           maw="100%"
           style={{ alignSelf: 'start' }}
         />
       )}
-      <Scores of={all} records={records} />
-      <SimpleGrid cols={{ base: 1, sm: Math.max(drawn.length, 1) }}>
-        {drawn.map(({ p, placed }) => (
+      {placed && one && (
+        <>
+          <Scores of={placed} records={records} />
           <OnFace
-            key={p.spot}
-            placed={placed}
-            records={records}
-            face={p.faceId === undefined ? undefined : findById(faces, p.faceId)}
-            name={nameOf(p)}
+            key={one.spot}
+            {...{ placed, records, isChoice }}
+            face={one.faceId === undefined ? undefined : findById(faces, one.faceId)}
+            name={nameOf(one)}
           />
-        ))}
-      </SimpleGrid>
-      <Notes left={open.length} isNone={isNone} />
+        </>
+      )}
+      <Notes left={open.length} isNone={!placed} />
     </Stack>
   )
 }

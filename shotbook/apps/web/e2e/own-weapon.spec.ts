@@ -201,6 +201,36 @@ test('the weapon shot last stands first, and those never used last, by name', as
   ])
 })
 
+test('a deleted weapon keeps the page of what was shot with it, and there is nothing to change on it', async ({
+  page,
+}, info) => {
+  const path = info.outputPath('deleted.shotbook.json')
+  const weapons = [{ id: 'gone', name: 'Old pistol', retired: true }]
+  const velocities = { ...shotWith('2026-12-14', 'gone').groups[0], shots: [], velocities: [{ velocity: 300 }] }
+  const sessions = [
+    shotWith('2026-12-13', 'gone'),
+    shotWith('2026-11-14', 'gone'),
+    { id: 'v', date: '2026-12-14', groups: [velocities] },
+  ]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 6, weapons, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('Old pistol')
+  await page.goto('./#/stats')
+  await page.getByRole('list', { name: 'Weapons' }).getByRole('link', { name: 'Old pistol' }).click()
+  const main = page.getByRole('main')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Old pistol')
+  await expect(main).toContainText(/Sessions2Shots4Last13\sDec\s2026/)
+  await expect(main.getByRole('list', { name: 'Sessions' }).getByRole('listitem')).toHaveText([
+    /^14 December 2026.*0\sshots$/,
+    /^13 December 2026.*2\sshots$/,
+    /^14 November 2026.*2\sshots$/,
+  ])
+  await expect(main.getByRole('table', { name: 'Old pistol' })).toContainText('Shots in all4')
+  await expect(main.getByRole('button', { name: 'Edit weapon' })).toHaveCount(0)
+  await expectAxe(page)
+})
+
 test('a weapon of the user with the id of a listed gun is picked as it is', async ({ page }, info) => {
   const path = info.outputPath('same-id.shotbook.json')
   const weapons = [{ id: 'walther-ssp', name: 'My old one' }]

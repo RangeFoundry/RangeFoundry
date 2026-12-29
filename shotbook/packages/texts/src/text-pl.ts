@@ -250,6 +250,8 @@ export const pl: Texts = {
   'cartridge.all': 'Wszystkie naboje',
   'cartridge.alone':
     'Punkty: tylko treningi, w których strzelano wyłącznie tym nabojem. Wszystko inne: wszystkie jego grupy.',
+  'stats.alone':
+    'Punkty: tylko treningi, w których strzelano wyłącznie z tym wyborem. Wszystko inne: wszystkie jego grupy.',
   'results.allSessions': 'Dotyczy wszystkich treningów, nie tylko tego okresu.',
   'results.onlyUnfiltered': 'Czy robisz postępy, widać tu tylko bez filtra.',
   'stats.noTests': 'Drabinki ładunków i testy amunicji nie liczą się tutaj.',
@@ -258,6 +260,7 @@ export const pl: Texts = {
   'stats.allAmmunition': 'Cała twoja amunicja',
   'stats.none': 'Tutaj zobaczysz, ile i jak strzelasz, gdy tylko trening będzie miał strzały.',
   'position.title': 'Położenie trafień',
+  'position.target': 'Tarcza',
   'position.session': 'Punkty: środek każdego treningu, starsze bledsze, ostatni większy.',
   'position.month': 'Punkty: środek każdego miesiąca, starsze bledsze, ostatni większy.',
   'position.quarter': 'Punkty: środek każdego kwartału, starsze bledsze, ostatni większy.',
@@ -906,8 +909,7 @@ export const pl: Texts = {
   'sight.down': '{by} w dół',
   'weapon.unknown': 'Tej broni nie ma na twojej liście.',
   'weapon.copy': 'Dodaj do mojej broni',
-  'weapon.kept': 'To broń wpisana przez ciebie. Zostaje na tym urządzeniu i trafia do zapisywanych plików.',
-  'weapon.noSessions': 'Nic jeszcze z niej nie wystrzelono.',
+  'weapon.isOwn': 'Własna broń',
   'weapon.delete.title': 'Usunąć tę broń?',
   'weapon.delete.text': 'Nie będzie można jej już wybrać. Grupy z niej wystrzelone zachowają jej nazwę.',
   'weapon.deleted': 'Usunięto broń.',
@@ -943,7 +945,7 @@ export const pl: Texts = {
   'ammunition.listed':
     'Ta pozycja pochodzi z listy i nie można jej zmienić. Partię zapisujesz w treningu, pod amunicją. Aby mieć inną wartość, utwórz na jej podstawie własną.',
   'ammunition.copy': 'Utwórz własną na jej podstawie',
-  'ammunition.kept': 'To amunicja wpisana przez ciebie. Zostaje na tym urządzeniu i trafia do zapisywanych plików.',
+  'ammunition.isOwn': 'Własna amunicja',
   'ammunition.delete.title': 'Usunąć tę amunicję?',
   'ammunition.delete.text': 'Nie będzie można jej już wybrać. Grupy nią wystrzelone zachowają jej nazwę.',
   'ammunition.deleted': 'Usunięto amunicję.',

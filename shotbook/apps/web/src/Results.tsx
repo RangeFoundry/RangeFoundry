@@ -42,6 +42,7 @@ import { LeftOut, useIdsOf, useStatsFilter } from './StatsFilter.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import type { StatsAddress } from './stats-address.ts'
+import { UsedWithBoth } from './UsedWith.tsx'
 import { AnchorLink, PrintButton as PrintRecordButton } from './ui.tsx'
 
 addEnglish(enProgress)
@@ -162,7 +163,7 @@ function Statement({
 }
 
 /** A result that stands as it is: a sum so far is not shown like one. */
-const isDone = ({ state, waiting, cartridgeOpen }: PastResult) =>
+export const isDone = ({ state, waiting, cartridgeOpen }: PastResult) =>
   !cartridgeOpen && waiting === 0 && (state === undefined || state === 'complete')
 
 /** A number with what it is above it and what goes with it below. */
@@ -337,10 +338,10 @@ function InTime(props: {
           {t('results.chartFrom', { n: chartFrom })}
         </Text>
       ) : (
-        <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />
+        <ProgressChart points={points.toReversed()} {...{ progress, display, isNarrowed, onPaper }} />
       )}
       {all.counted >= chartFrom &&
-        (isNarrowed ? (
+        (isNarrowed && all.compared ? (
           <Text size="sm" c="dimmed">
             {t('results.onlyUnfiltered')}
           </Text>
@@ -543,7 +544,7 @@ function SessionList(props: {
   const { shots, own, progress, variant, results, all, onAll } = props
   const t = useText()
   return (
-    <Stack gap="sm" className="results-sessions">
+    <Stack gap="sm">
       {shots.length > 0 && (
         <ResultRows {...results} {...{ own, progress, variant }} of={all ? shots : shots.slice(0, firstShown)} />
       )}
@@ -635,8 +636,8 @@ export function DisciplineResults(props: {
   }, [results, idsOf, id, choice])
   // from the catalogue it has everything
   const period = address.period ?? 'all'
-  const filter = useStatsFilter({ of: file, idsOf, own: 'discipline', period, address, onChange })
-  const { groups, sessions, words, isNarrowed } = filter
+  const filter = useStatsFilter({ of: file, idsOf, own: { kind: 'discipline', id }, period, address, onChange })
+  const { groups, sessions, words, isNarrowed, linkTo } = filter
   const hits = useMemo(() => placed.filter((p) => groups.has(p.group)), [placed, groups])
   if (!results || !its) return <CatalogueLoading />
   const { programmes, every } = its
@@ -652,6 +653,7 @@ export function DisciplineResults(props: {
   const variant = variants.find((v) => v.value === `${last?.choice}`)?.label
   const list = { shots, own, progress, variant, results, all, onAll: setAll }
   const sum = <Sum of={sessions} />
+  const usedWith = <UsedWithBoth {...{ sessions, linkTo, idsOf }} />
   return (
     <>
       {head && createPortal(<PrintBoth of={paper} discipline={discipline} />, head)}
@@ -665,6 +667,7 @@ export function DisciplineResults(props: {
       {every.length === 0 && (
         <Stack gap="sm">
           {sum}
+          {usedWith}
           <SessionList {...list} />
         </Stack>
       )}
@@ -680,7 +683,10 @@ export function DisciplineResults(props: {
             <Stages progress={progress} records={results.records} />
             <AllShots of={hits} records={results.records} faces={results.records.faces} />
           </Stack>
-          <SessionList {...list} />
+          <Stack gap="xl" className="results-sessions">
+            {usedWith}
+            <SessionList {...list} />
+          </Stack>
         </div>
       )}
     </>

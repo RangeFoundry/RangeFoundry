@@ -1,75 +1,140 @@
-/** What was shot with one weapon or one ammunition of the user, in any discipline and without one: how much, where the hits lie, and the sessions. */
-import { Box, Text } from '@mantine/core'
-import { useText } from '@rangefoundry/range-ui'
-import { newestFirst, type Group as ShotOnce, shotsFired } from '@rangefoundry/session-model'
-import { cutTo, placedGroups } from '@rangefoundry/session-stats'
-import { type ReactElement, useMemo } from 'react'
+/** The page of one weapon or one ammunition: what was shot with it, in any discipline and without one, and then what is known of it. */
+import { Stack } from '@mantine/core'
+import { newestFirst, type Session, type Group as ShotOnce, shotsFired } from '@rangefoundry/session-model'
+import { cutTo, filterKinds, placedGroups } from '@rangefoundry/session-stats'
+import { type ReactElement, type ReactNode, useMemo } from 'react'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
+import { CatalogueLoading } from './CatalogueState.tsx'
+import { useDetails } from './DetailsLine.tsx'
 import { useIdNow } from './listed-ammunition.ts'
 import { inPeriod } from './period.ts'
+import { Disciplines, Figures, rowsOf, Sizes } from './RecordStats.tsx'
+import { useResults } from './Results.tsx'
 import { SessionRows } from './SessionRows.tsx'
 import { useIdsOf, useStatsFilter } from './StatsFilter.tsx'
-import { useScoring } from './scoring.ts'
 import type { StatsAddress } from './stats-address.ts'
-import { usedText } from './weapon-use.ts'
+import { UsedWith } from './UsedWith.tsx'
 
-export function OwnStats(props: {
-  of: 'weapon' | 'ammunition'
-  id: string
-  address: StatsAddress
-  onChange: (address: StatsAddress) => void
-}): ReactElement {
-  const { of: kind, address, onChange } = props
-  const t = useText()
+/** A session, and how many of its shots are of the page and left by its filter. */
+export interface OwnSession {
+  session: Session
+  shots: number
+}
+
+/** What was shot with the weapon or the ammunition `id`, in the period and under the filters of the `address`. */
+export function useOwnStats(
+  kind: 'weapon' | 'ammunition',
+  props: { id: string; address: StatsAddress; onChange: (address: StatsAddress) => void },
+) {
+  const { address, onChange } = props
   const { file } = useBook()
   const idNow = useIdNow()
   const idsOf = useIdsOf()
-  const { faces, disciplines, cartridges } = useScoring()
+  const results = useResults()
   const id = idNow(props.id)
   const its = useMemo(() => (g: ShotOnce) => idsOf[kind](g).includes(id), [idsOf, kind, id])
-  const of = useMemo(() => cutTo(newestFirst(file), its), [file, its])
+  const all = useMemo(() => newestFirst(file), [file])
+  const of = useMemo(() => cutTo(all, its), [all, its])
   // from the catalogue it has everything
   const period = address.period ?? 'all'
-  const filter = useStatsFilter({ of, idsOf, own: kind, period, address, onChange })
-  const { sessions, groups, day } = filter
+  const filter = useStatsFilter({ of, idsOf, own: { kind, id }, period, address, onChange })
   const takes = (g: ShotOnce) => its(g) && filter.takes(g)
   // also those with velocities alone
-  const listed = inPeriod(newestFirst(file), period, day).filter((s) => s.groups.some(takes))
-  const records = useMemo(
-    () => faces && disciplines && cartridges && { faces, disciplines, cartridges },
-    [faces, disciplines, cartridges],
+  const listed = inPeriod(all, period, filter.day)
+    .filter((s) => s.groups.some(takes))
+    .map(
+      (session): OwnSession => ({
+        session,
+        shots: session.groups.reduce((n, g) => n + (takes(g) ? shotsFired(g) : 0), 0),
+      }),
+    )
+  const isUsed = file.sessions.some((s) => s.groups.some(its))
+  return {
+    kind,
+    idsOf,
+    results,
+    filter,
+    isUsed,
+    /** In all sessions, whatever the filter leaves. */
+    shotsInAll: of.flatMap((s) => s.groups).reduce((n, g) => n + shotsFired(g), 0),
+    /** What the printed page has of it. */
+    printed: { listed, words: isUsed ? filter.words : undefined },
+    /** Whether the names of the filters are there. */
+    isNamed: results !== null || !filterKinds.some((k) => address[k]),
+  }
+}
+
+type OwnStats = ReturnType<typeof useOwnStats>
+
+/** Under the filter: how much, how well, where the hits lie, what else was used and when. A block without anything is left out. */
+function Shown({ of }: { of: OwnStats }): ReactElement {
+  const { kind, idsOf, results, filter, printed } = of
+  const { file } = useBook()
+  const { sessions, groups, chosen, linkTo } = filter
+  const rows = useMemo(
+    () => (results ? rowsOf(results, { sessions, groups, chosen }, idsOf) : []),
+    [results, sessions, groups, chosen, idsOf],
   )
   const hits = useMemo(
-    () => records && placedGroups(file.sessions, records, (g) => groups.has(g)),
-    [file, records, groups],
+    () => results && placedGroups(file.sessions, results.records, (g) => groups.has(g)),
+    [file, results, groups],
   )
-  const shotsOf = (these: readonly ShotOnce[]) => these.reduce((n, g) => n + (takes(g) ? shotsFired(g) : 0), 0)
+  const hasShots = sessions.length > 0
   return (
-    <Box mt="lg">
-      {filter.bar}
-      {(listed.length === 0 && filter.nothing) || (
-        <>
-          {sessions[0] && (
-            <Text>
-              {usedText(
-                {
-                  sessions: sessions.length,
-                  shots: sessions.reduce((n, s) => n + shotsOf(s.groups), 0),
-                  last: sessions[0].date,
-                },
-                t,
-              )}
-            </Text>
+    <div className={hasShots ? 'results-grid' : undefined}>
+      {hasShots && (
+        <Stack gap="xl">
+          <Figures sessions={sessions} />
+          {!results && <CatalogueLoading />}
+          {results && rows.length > 0 && <Disciplines {...{ rows, results }} left={filter} />}
+          {results && <Sizes sessions={sessions} records={results.records} />}
+          {results && hits && (
+            <AllShots
+              of={hits.placed}
+              open={hits.open}
+              records={results.records}
+              faces={results.records.faces}
+              byDistance
+            />
           )}
-          {records && hits && (
-            <Box mt="lg">
-              <AllShots of={hits.placed} open={hits.open} records={records} faces={records.faces} byDistance />
-            </Box>
-          )}
-          <SessionRows sessions={listed} none={t('weapon.noSessions')} shots={(s) => shotsOf(s.groups)} />
-        </>
+        </Stack>
       )}
-    </Box>
+      <Stack gap="xl" className="results-sessions">
+        <UsedWith kind={kind === 'weapon' ? 'ammunition' : 'weapon'} {...{ sessions, linkTo, idsOf }} />
+        <SessionRows sessions={printed.listed} rows={rows} />
+      </Stack>
+    </div>
+  )
+}
+
+/** The page under its title. One never used has only its `facts` and its `actions`. */
+export function OwnRecord(props: {
+  stats: OwnStats
+  /** What it is, right under the title. */
+  line: readonly (string | undefined)[]
+  facts: ReactElement
+  /** None for one that is deleted. */
+  actions: ReactNode
+}): ReactElement {
+  const { stats, line, facts, actions } = props
+  const { filter, printed, isUsed } = stats
+  const details = useDetails()
+  if (!isUsed)
+    return (
+      <>
+        {facts}
+        {actions}
+      </>
+    )
+  return (
+    <>
+      {details.line(line)}
+      {filter.bar}
+      {(printed.listed.length === 0 && filter.nothing) || <Shown of={stats} />}
+      {details.heading}
+      {facts}
+      {actions}
+    </>
   )
 }

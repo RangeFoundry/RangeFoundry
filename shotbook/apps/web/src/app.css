@@ -327,8 +327,9 @@ a.words-wrap {
   max-width: 100%;
 }
 
-/* the longest period is whole on a small phone with large text: it goes on in a second line */
-.stats-filter .mantine-Group-root > .mantine-NativeSelect-root .mantine-NativeSelect-input {
+/* the longest period, and a target with its distance, are whole on a small phone with large text: they go on in a second line */
+.stats-filter .mantine-Group-root > .mantine-NativeSelect-root .mantine-NativeSelect-input,
+.hits-target .mantine-NativeSelect-input {
   height: auto;
   min-height: var(--input-height);
   padding-block: 0.25rem;

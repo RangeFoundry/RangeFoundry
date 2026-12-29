@@ -1,43 +1,64 @@
-import { Text, Title } from '@mantine/core'
-import { dayText, formatNumber } from '@rangefoundry/locale-format'
-import { RecordRows, useMoreRows, useText } from '@rangefoundry/range-ui'
-import { type Session, shownName } from '@rangefoundry/session-model'
+import { Text } from '@mantine/core'
+import { dayText } from '@rangefoundry/locale-format'
+import { outOf, RecordRows, stateText, unbroken, useText } from '@rangefoundry/range-ui'
+import { shotsFired, shownName } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
+import type { OwnSession } from './OwnStats.tsx'
+import type { Row } from './RecordStats.tsx'
+import { isDone } from './Results.tsx'
 import { useSettings } from './settings.tsx'
+import { Part, useFirst } from './UsedWith.tsx'
 import { AnchorLink } from './ui.tsx'
 
-/** The sessions with something of the user's own, on its page: `none` without any, else each with its `shots`; only those with some are counted. */
-export function SessionRows(props: {
-  sessions: readonly Session[]
-  none: string
-  shots: (session: Session) => number
-}): ReactElement {
-  const { sessions, none, shots } = props
+/** The sessions with a weapon or an ammunition, each with its result where one in `rows` is all that was shot with it there, else with its shots. */
+export function SessionRows(props: { sessions: readonly OwnSession[]; rows: readonly Row[] }): ReactElement {
+  const { sessions, rows } = props
   const t = useText()
   const { display } = useSettings()
-  const [shown, end] = useMoreRows(sessions.length)
+  const [shown, button] = useFirst(sessions)
+  const resultOf = ({ session, shots }: OwnSession) =>
+    rows
+      .flatMap((row) => row.shots)
+      .find(
+        (s) =>
+          s.session === session &&
+          s.result?.stageOf === undefined &&
+          s.result?.groups.reduce((n, g) => n + shotsFired(g), 0) === shots,
+      )?.result
+  const title = t('nav.sessions')
   return (
-    <>
-      <Title order={2} size="h4" mt="lg" mb="xs">
-        {t('nav.sessions')} ({formatNumber(sessions.filter((s) => shots(s) > 0).length, 0, display.language)})
-      </Title>
-      {sessions.length === 0 && <Text>{none}</Text>}
+    <Part title={title}>
       <RecordRows
-        label={t('nav.sessions')}
-        rows={sessions.slice(0, shown).map((s) => {
-          const [day, name] = [dayText(s.date, display.language), shownName(s)]
+        label={title}
+        rows={shown.map((own) => {
+          const { session, shots } = own
+          const [day, name] = [dayText(session.date, display.language), shownName(session)]
+          const result = resultOf(own)
+          const isSet = result !== undefined && isDone(result)
           return {
-            id: s.id,
+            id: session.id,
             name: (
-              <AnchorLink to="/sessions/$sessionId" params={{ sessionId: s.id }}>
+              <AnchorLink to="/sessions/$sessionId" params={{ sessionId: session.id }}>
                 {name ?? day}
               </AnchorLink>
             ),
-            facts: [name && day, s.place, t('count.shots', { n: shots(s) })].filter(Boolean).join(' · '),
+            facts: [name && day, session.place].filter(Boolean).join(' · '),
+            value: (
+              <>
+                <Text {...(isSet ? { fw: 700 } : { c: 'dimmed' })}>
+                  {unbroken((result && outOf(result, display, t)) ?? t('count.shots', { n: shots }))}
+                </Text>
+                {result && !isSet && (
+                  <Text size="sm" c="dimmed">
+                    {stateText(result, t)}
+                  </Text>
+                )}
+              </>
+            ),
           }
         })}
       />
-      {end}
-    </>
+      {button}
+    </Part>
   )
 }
