@@ -121,6 +121,8 @@ export const pl: Texts = {
   'stored.lost': 'Zapisana kopia zostanie usunięta z tego urządzenia. Najpierw ją pobierz, jeśli może się przydać.',
   'stored.lostWithSessions':
     'Zapisana kopia i treningi utworzone od tego czasu zostaną usunięte z tego urządzenia. Najpierw pobierz kopię, jeśli może się przydać.',
+  'store.before': 'Pobierz kopię sprzed aktualizacji ({date})',
+  'store.before.lost': 'Usunięta zostanie też kopia sprzed aktualizacji.',
 
   'file.open': 'Otwórz plik',
   'file.save': 'Zapisz plik',

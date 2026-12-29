@@ -11,7 +11,7 @@ import { sv } from './privacy-sv.ts'
 import type { Language } from './text.ts'
 
 /** Raise it with any change of what the policy says. */
-export const privacyDate = '2026-12-28'
+export const privacyDate = '2026-12-29'
 
 /** The data protection authority for who runs this copy of the app, named the same in every language. */
 export const authority =

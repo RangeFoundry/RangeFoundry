@@ -7,6 +7,7 @@ import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { type Book, type OpenAnswer, type SameSessions, useBook } from './book.tsx'
 import { useLoadChangeText } from './load-text.ts'
+import { KeptLost } from './SaveNotices.tsx'
 import { useSettings } from './settings.tsx'
 import { Confirm, Question } from './ui.tsx'
 
@@ -112,6 +113,7 @@ export function OpenQuestion(): ReactElement {
       text={
         <>
           {unreadable === undefined ? text : t(storedText)}
+          {unreadable !== undefined && <KeptLost />}
           {/* the page behind the question says it too, but is hidden from screen readers */}
           <Text span display="block" mt="xs" fw={700} role="status">
             {saving ? t('save.saving') : saved || started || error}

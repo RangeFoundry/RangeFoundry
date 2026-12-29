@@ -117,6 +117,8 @@ export const de: Texts = {
     'Die gespeicherte Kopie wird von diesem Gerät gelöscht. Lade sie vorher herunter, wenn du sie noch brauchen könntest.',
   'stored.lostWithSessions':
     'Die gespeicherte Kopie und die Sitzungen, die du seitdem angelegt hast, werden von diesem Gerät gelöscht. Lade die Kopie vorher herunter, wenn du sie noch brauchen könntest.',
+  'store.before': 'Stand vor dem Update vom {date} herunterladen',
+  'store.before.lost': 'Auch der Stand vor dem Update wird gelöscht.',
 
   'file.open': 'Datei öffnen',
   'file.save': 'Datei speichern',

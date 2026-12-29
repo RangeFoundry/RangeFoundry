@@ -30,6 +30,7 @@ import { searchesOffline } from '../photo/files.ts'
 import { modelMb } from '../photo/Veil.tsx'
 import { sayNotDeleted } from '../photo-failure.ts'
 import { deleteAllPhotos, photosUsed } from '../photos.ts'
+import { KeptDownload } from '../SaveNotices.tsx'
 import { useSettings } from '../settings.tsx'
 import { sourceUrl } from '../settings-late.ts'
 import { offersSharing, sharing } from '../share/index.ts'
@@ -244,9 +245,12 @@ function SettingsScreen(): ReactElement {
         <LegalLinks />
       </Paper>
       <Stack gap={4}>
-        <Text size="sm" c="dimmed">
-          {t('settings.privacy')}
-        </Text>
+        <Box>
+          <Text size="sm" c="dimmed" mb={4}>
+            {t('settings.privacy')}
+          </Text>
+          <KeptDownload />
+        </Box>
         <Text size="sm" c="dimmed">
           {t('settings.licence')}
         </Text>

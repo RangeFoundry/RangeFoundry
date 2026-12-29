@@ -116,6 +116,8 @@ export const cs: Texts = {
   'stored.lost': 'Uložená kopie bude z tohoto zařízení smazána. Pokud ji můžete potřebovat, nejdřív ji stáhněte.',
   'stored.lostWithSessions':
     'Uložená kopie i střelby vytvořené od té doby budou z tohoto zařízení smazány. Pokud kopii můžete potřebovat, nejdřív ji stáhněte.',
+  'store.before': 'Stáhnout kopii z doby před aktualizací ({date})',
+  'store.before.lost': 'Smaže se i kopie z doby před aktualizací.',
 
   'file.open': 'Otevřít soubor',
   'file.save': 'Uložit soubor',

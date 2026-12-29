@@ -117,6 +117,8 @@ export const fr: Texts = {
     'La copie enregistrée est supprimée de cet appareil. Téléchargez-la d’abord si vous pouvez en avoir besoin.',
   'stored.lostWithSessions':
     'La copie enregistrée et les séances créées depuis sont supprimées de cet appareil. Téléchargez d’abord la copie si vous pouvez en avoir besoin.',
+  'store.before': 'Télécharger la copie d’avant la mise à jour du {date}',
+  'store.before.lost': 'La copie d’avant la mise à jour est supprimée aussi.',
 
   'file.open': 'Ouvrir un fichier',
   'file.save': 'Enregistrer',

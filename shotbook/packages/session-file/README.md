@@ -43,6 +43,11 @@ The current version is 9. Older files open as version 9. A file is written in th
 - `notes` of a group or a shot, which version 5 could hold, are dropped.
 - Before version 4, a group was shot with what its session said, so it gets those values.
 - For a new version, add a step to `upgrades` in `src/migrate.ts`.
+- A file of which reading keeps fewer sessions, groups, shots, velocities or entries of the user's own than it holds is refused like a damaged one, so no fault in a step can cost data.
+
+## The copy from before an update
+
+The first save of an app with a higher `fileVersion` than the last one keeps the text it replaces, in the same transaction. `kept` of the autosave store gives it with its day. The first save after 30 days deletes it, and so does a save over a copy that could not be read. Where there is no room for both, only the new text is stored.
 
 ## CSV
 

@@ -114,6 +114,8 @@ export const it: Texts = {
   'stored.lost': 'La copia salvata viene eliminata da questo dispositivo. Scaricala prima, se potrebbe servirti.',
   'stored.lostWithSessions':
     'La copia salvata e le sessioni create da allora vengono eliminate da questo dispositivo. Scarica prima la copia, se potrebbe servirti.',
+  'store.before': 'Scarica la copia precedente all’aggiornamento del {date}',
+  'store.before.lost': 'Viene eliminata anche la copia precedente all’aggiornamento.',
 
   'file.open': 'Apri file',
   'file.save': 'Salva file',

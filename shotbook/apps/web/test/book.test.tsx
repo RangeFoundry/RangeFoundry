@@ -41,6 +41,7 @@ function storeWith(stored: ShotbookFile | Error | undefined, old?: OldFile) {
     ),
     save: vi.fn<AutosaveStore['save']>(() => Promise.resolve()),
     changedElsewhere: vi.fn<AutosaveStore['changedElsewhere']>(() => Promise.resolve(false)),
+    kept: vi.fn<AutosaveStore['kept']>(() => Promise.resolve(undefined)),
     clear: vi.fn<AutosaveStore['clear']>(() => Promise.resolve()),
   }
 }

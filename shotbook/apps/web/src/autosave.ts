@@ -80,6 +80,7 @@ interface Autosave {
   /** The same, while that save has the file as it is now. */
   heldAt: Date | undefined
   loaded: Saver['loaded']
+  kept: AutosaveStore['kept']
   /** Says before the first save that it will fail with `error`. */
   willFail: (error: unknown) => void
 }
@@ -166,6 +167,7 @@ export function useAutosave(store: AutosaveStore, file: ShotbookFile, on: boolea
     storedAt,
     heldAt: held === file ? storedAt : undefined,
     loaded: saver.loaded,
+    kept: store.kept,
     willFail: setError,
   }
 }

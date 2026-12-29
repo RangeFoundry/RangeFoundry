@@ -82,6 +82,8 @@ export interface Book {
   unreadable?: string | undefined
   /** That copy is of a newer version than this app reads. */
   isStoredNewer?: boolean | undefined
+  /** The stored copy from before the last update, while there is one. */
+  kept: AutosaveStore['kept']
   /** The opened file or stored copy, when this app does not keep all of it: nothing is written until the user goes on. */
   old?: (OldFile & { name: string }) | undefined
   /** The user goes on without what `old` loses. */

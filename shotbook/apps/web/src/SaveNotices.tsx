@@ -1,8 +1,9 @@
 /** What the user has to know about where the work is kept, on every screen. */
 import { Alert, Box, Button, Group, List, Popover, Stack, Text, VisuallyHidden } from '@mantine/core'
-import { dateTimeText } from '@rangefoundry/locale-format'
+import { dateTimeText, dayText } from '@rangefoundry/locale-format'
 import { useText } from '@rangefoundry/range-ui'
-import { isEmptyFile } from '@rangefoundry/session-model'
+import type { KeptCopy } from '@rangefoundry/session-file'
+import { isEmptyFile, today } from '@rangefoundry/session-model'
 import type { TextKey } from '@rangefoundry/shotbook-texts'
 import { lazy, type ReactElement, Suspense, useEffect, useState } from 'react'
 import { useBook } from './book.tsx'
@@ -175,6 +176,35 @@ const Details = ({ text }: { text: string | undefined }): ReactElement | null =>
     </Text>
   )
 
+/** The copy from before the last update, once it is read; undefined where there is none. */
+function useKept(): KeptCopy | undefined {
+  const { kept } = useBook()
+  const [copy, setCopy] = useState<KeptCopy>()
+  useEffect(() => {
+    kept().then(setCopy, (e: unknown) => console.error(e))
+  }, [kept])
+  return copy
+}
+
+/** Downloads the copy from before the last update; nothing where there is none. */
+export function KeptDownload(): ReactElement | null {
+  const t = useText()
+  const copy = useKept()
+  if (!copy) return null
+  const day = today(copy.at)
+  return (
+    <Button {...wrapping} variant="default" onClick={() => download(copy.text, `before-update-${day}.shotbook.json`)}>
+      {t('store.before', { date: dayText(day, t.language) })}
+    </Button>
+  )
+}
+
+/** In a question that deletes an unreadable copy: the one from before the last update goes with it. */
+export function KeptLost(): ReactElement | null {
+  const t = useText()
+  return useKept() ? <> {t('store.before.lost')}</> : null
+}
+
 /** The stored copy could not be read: say why, and offer what gets the user on; nothing is overwritten until they confirm. */
 function LoadProblems({ problems, onReload }: { problems: readonly string[]; onReload: () => void }): ReactElement {
   const t = useText()
@@ -202,6 +232,7 @@ function LoadProblems({ problems, onReload }: { problems: readonly string[]; onR
             <Button {...wrapping} variant="default" onClick={() => download(unreadable, 'unreadable-sessions.json')}>
               {t('stored.download')}
             </Button>
+            <KeptDownload />
             <Button {...wrapping} variant="default" onClick={() => void open()}>
               {t('stored.openOther')}
             </Button>
@@ -217,6 +248,7 @@ function LoadProblems({ problems, onReload }: { problems: readonly string[]; onR
         text={
           <>
             {t(file.sessions.length > 0 ? 'stored.lostWithSessions' : 'stored.lost')}
+            <KeptLost />
             <Suspense>
               <PhotosStay onLeave={() => setConfirm(false)} />
             </Suspense>

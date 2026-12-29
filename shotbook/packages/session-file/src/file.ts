@@ -1,4 +1,10 @@
-import { inOldestVersion, maxNameLength, type ShotbookFile, shotbookFileSchema } from '@rangefoundry/session-model'
+import {
+  inOldestVersion,
+  isListedId,
+  maxNameLength,
+  type ShotbookFile,
+  shotbookFileSchema,
+} from '@rangefoundry/session-model'
 import { message } from '@rangefoundry/shotbook-texts'
 import { ShotbookFileError } from './error.ts'
 import { isRecord, migrate } from './migrate.ts'
@@ -59,11 +65,37 @@ function validate(data: unknown): ShotbookFile {
   throw new ShotbookFileError([message('file.badField')], undefined, details)
 }
 
-/** What reading `data`, parsed JSON of any version, loses. */
-function lossesOf(data: unknown): Loss[] {
-  const groups = listIn(data, 'sessions').flatMap((session) => listIn(session, 'groups'))
+const isOfList = (a: unknown) => isRecord(a) && typeof a['id'] === 'string' && isListedId(a['id'])
+
+/** How many entries of each kind `data`, parsed JSON of any version, holds, deleted ones too; ammunition of the list is left out, as reading may make it the user's own. */
+function countsOf(data: unknown) {
+  const sessions = listIn(data, 'sessions')
+  const groups = sessions.flatMap((session) => listIn(session, 'groups'))
   const shots = groups.flatMap((group) => listIn(group, 'shots'))
-  return shots.some((shot) => isRecord(shot) && 'velocity' in shot) ? ['shotVelocities'] : []
+  const shotVelocities = shots.filter((shot) => isRecord(shot) && 'velocity' in shot).length
+  return {
+    shotVelocities,
+    kept: {
+      sessions: sessions.length,
+      groups: groups.length,
+      shots: shots.length,
+      velocities: shotVelocities + groups.flatMap((group) => listIn(group, 'velocities')).length,
+      faces: listIn(data, 'faces').length,
+      weapons: listIn(data, 'weapons').length,
+      ammunition: listIn(data, 'ammunition').filter((a) => !isOfList(a)).length,
+      disciplines: listIn(data, 'disciplines').length,
+    },
+  }
+}
+
+/** Throws a {@link ShotbookFileError} where `file` holds fewer entries of a kind than were `stored`: a fault of the app, and the next save would make the loss final. */
+function checkComplete(stored: ReturnType<typeof countsOf>['kept'], file: ShotbookFile): void {
+  const read: Readonly<Record<string, number>> = countsOf(file).kept
+  const details = Object.entries(stored).flatMap(([kind, n]) => {
+    const found = read[kind] ?? 0
+    return found < n ? `${kind}: ${n} stored, ${found} read` : []
+  })
+  if (details.length > 0) throw new ShotbookFileError([message('file.badField')], undefined, details)
 }
 
 /** Reads the text of a file of any earlier version, and tells what that loses; `data` is the text as it was stored. Throws a {@link ShotbookFileError} with every problem found. */
@@ -77,8 +109,9 @@ export function readShotbook(text: string, data: OldFile['data'] = text): ReadFi
     throw new ShotbookFileError([message('file.notShotbook')])
   }
   const file = validate(migrate(parsed))
-  const losses = lossesOf(parsed)
-  return losses.length > 0 ? { file, old: { data, losses } } : { file }
+  const { shotVelocities, kept } = countsOf(parsed)
+  checkComplete(kept, file)
+  return shotVelocities > 0 ? { file, old: { data, losses: ['shotVelocities'] } } : { file }
 }
 
 /** The file {@link readShotbook} reads from `text`. */

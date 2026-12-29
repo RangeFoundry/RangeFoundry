@@ -1,8 +1,14 @@
 import { readFileSync } from 'node:fs'
-import { emptyShotbookFile } from '@rangefoundry/session-model'
+import { emptyShotbookFile, fileVersion } from '@rangefoundry/session-model'
 import { deleteDB, openDB } from 'idb'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ChangedElsewhereError, indexedDbAutosave, parseShotbook, ShotbookFileError } from '../src/index.ts'
+import { migrate } from '../src/migrate.ts'
+
+vi.mock('../src/migrate.ts', async (original) => {
+  const real = await original<typeof import('../src/migrate.ts')>()
+  return { ...real, migrate: vi.fn<typeof real.migrate>(real.migrate) }
+})
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -182,4 +188,128 @@ it('gives an old stored copy unchanged with what this app does not keep of it, u
   await expect(store.load()).resolves.toEqual({ file, old })
   await store.save(file)
   await expect(store.load()).resolves.toEqual({ file })
+})
+
+const v5 = readFileSync(new URL('./fixtures/v5.shotbook.json', import.meta.url), 'utf8')
+const day = 24 * 60 * 60 * 1000
+
+/** What the database `name` holds under each key, after each of `entries` was put there. */
+async function entriesOf(name: string, entries: Record<string, unknown> = {}) {
+  const db = await openDB(name, 1, { upgrade: (database) => database.createObjectStore('files') })
+  for (const [key, value] of Object.entries(entries)) await db.put('files', value, key)
+  const [current, before, beforeOf] = await Promise.all(
+    ['current', 'before', 'beforeOf'].map((k) => db.get('files', k)),
+  )
+  db.close()
+  return { current, before, beforeOf }
+}
+
+/** The browser has no room for the values under `keys`; the number of times a save was tried. */
+function full(...keys: string[]) {
+  const put = Reflect.get(IDBObjectStore.prototype, 'put')
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+    if (typeof key === 'string' && keys.includes(key)) throw new DOMException('Quota exceeded.', 'QuotaExceededError')
+    return put.call(this, value, key)
+  })
+  const opened = vi.spyOn(IDBDatabase.prototype, 'transaction')
+  return () => opened.mock.calls.filter(([, mode]) => mode === 'readwrite').length
+}
+
+it('keeps the text from before an update at the first save after it, and leaves it alone at the next ones', async () => {
+  await entriesOf('update', { current: v5, before: 'older', beforeOf: { app: fileVersion - 1, at: 1 } })
+  const store = indexedDbAutosave('update')
+  const loaded = await store.load()
+  const at = Date.now()
+  const now = vi.spyOn(Date, 'now').mockReturnValue(at)
+  // written as version 5 again, so only the number of the app tells that it is a newer one
+  const renamed = (name: string) => ({
+    ...emptyShotbookFile(),
+    ...loaded?.file,
+    sessions: [{ ...file.sessions[0], name }],
+  })
+  for (const [i, name] of ['a', 'b', 'c'].entries()) {
+    now.mockReturnValue(at + i * day)
+    await store.save(parseShotbook(JSON.stringify(renamed(name))))
+  }
+  const { current, before, beforeOf } = await entriesOf('update')
+  expect(JSON.parse(current)).toMatchObject({ version: 5, sessions: [{ name: 'c' }] })
+  expect(before).toBe(v5)
+  expect(beforeOf).toEqual({ app: fileVersion, at })
+  await expect(store.kept()).resolves.toEqual({ text: v5, at: new Date(at) })
+})
+
+it("keeps no copy of the user's own first text", async () => {
+  const store = indexedDbAutosave('new')
+  await store.save(file)
+  await store.save(emptyShotbookFile())
+  await expect(entriesOf('new')).resolves.toMatchObject({ before: undefined, beforeOf: { app: fileVersion } })
+  await expect(store.kept()).resolves.toBeUndefined()
+})
+
+it('stores the new work without the copy from before where there is no room for both', async () => {
+  await entriesOf('full', { current: v5 })
+  const store = indexedDbAutosave('full')
+  await store.load()
+  const saves = full('before')
+  await store.save(file)
+  expect(saves()).toBe(2)
+  const { current, before, beforeOf } = await entriesOf('full')
+  expect(parseShotbook(current)).toEqual(file)
+  expect([before, beforeOf]).toEqual([undefined, { app: fileVersion, at: expect.any(Number) }])
+})
+
+it('leaves the old text where there is no room at all', async () => {
+  await entriesOf('fuller', { current: v5 })
+  const store = indexedDbAutosave('fuller')
+  await store.load()
+  full('before', 'current')
+  await expect(store.save(file)).rejects.toMatchObject({ name: 'QuotaExceededError' })
+  expect((await entriesOf('fuller')).current).toBe(v5)
+})
+
+it('does not read a copy of which a step loses a shot', async () => {
+  await entriesOf('lossy', { current: v5 })
+  const store = indexedDbAutosave('lossy')
+  vi.mocked(migrate).mockImplementationOnce((data) => {
+    const lossy = structuredClone(data) as { sessions: { groups: { shots: unknown[] }[] }[] }
+    lossy.sessions[0]?.groups[0]?.shots.pop()
+    return { ...lossy, version: fileVersion }
+  })
+  await expect(store.load()).rejects.toMatchObject({ text: v5, details: ['shots: 4 stored, 3 read'] })
+  await expect(entriesOf('lossy')).resolves.toEqual({ current: v5, before: undefined, beforeOf: undefined })
+})
+
+it('reads a healthy copy with deleted entries nobody uses, a weapon that is none, and ammunition of the list that becomes own', async () => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/v9.shotbook.json', import.meta.url), 'utf8'))
+  data.weapons.push({ id: 'w3', name: 'Unused', retired: true })
+  data.disciplines.push({ ...data.disciplines[1], id: 'd3' })
+  data.ammunition.push({ id: 'a4', name: 'Unused', kind: 'factory', retired: true })
+  data.ammunition.push({ id: 'list:other', name: 'Other', kind: 'factory', lot: '7' })
+  data.sessions[1].weaponId = 'gone'
+  await entriesOf('healthy', { current: JSON.stringify(data) })
+  const loaded = await indexedDbAutosave('healthy').load()
+  expect(loaded?.file.weapons).toHaveLength(3)
+  expect(loaded?.file.ammunition).toHaveLength(6)
+})
+
+it('deletes the copy from before once the user gave up a copy that could not be read', async () => {
+  await entriesOf('gone', { current: '{}', before: v5, beforeOf: { app: fileVersion, at: Date.now() } })
+  const store = indexedDbAutosave('gone')
+  await expect(store.load()).rejects.toBeInstanceOf(ShotbookFileError)
+  await expect(store.kept()).resolves.toMatchObject({ text: v5 })
+  await store.save(emptyShotbookFile())
+  await store.save(file)
+  await expect(entriesOf('gone')).resolves.toMatchObject({ before: undefined, beforeOf: { app: fileVersion } })
+})
+
+it('deletes the copy from before at the first save after 30 days', async () => {
+  for (const [name, days, left] of [
+    ['days-29', 29, v5],
+    ['days-31', 31, undefined],
+  ] as const) {
+    const beforeOf = { app: fileVersion, at: Date.now() - days * day }
+    await entriesOf(name, { before: v5, beforeOf })
+    await indexedDbAutosave(name).save(file)
+    await expect(entriesOf(name)).resolves.toMatchObject({ before: left, beforeOf })
+  }
 })

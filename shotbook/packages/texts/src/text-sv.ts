@@ -113,6 +113,8 @@ export const sv: Texts = {
   'stored.lost': 'Den sparade kopian tas bort från den här enheten. Ladda ner den först om du kan behöva den.',
   'stored.lostWithSessions':
     'Den sparade kopian och de pass du har gjort sedan dess tas bort från den här enheten. Ladda ner kopian först om du kan behöva den.',
+  'store.before': 'Ladda ner kopian från före uppdateringen den {date}',
+  'store.before.lost': 'Kopian från före uppdateringen tas också bort.',
 
   'file.open': 'Öppna fil',
   'file.save': 'Spara fil',

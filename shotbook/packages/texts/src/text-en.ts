@@ -112,6 +112,8 @@ export const en = {
   'stored.lost': 'The stored copy is deleted from this device. Download the stored copy first if you may need it.',
   'stored.lostWithSessions':
     'The stored copy and the sessions you made since are deleted from this device. Download the stored copy first if you may need it.',
+  'store.before': 'Download the copy from before the update of {date}',
+  'store.before.lost': 'The copy from before the update is deleted too.',
 
   'file.open': 'Open file',
   'file.save': 'Save file',

@@ -113,6 +113,8 @@ export const es: Texts = {
   'stored.lost': 'La copia guardada se elimina de este dispositivo. Descárgala antes si puedes necesitarla.',
   'stored.lostWithSessions':
     'La copia guardada y las sesiones que has creado desde entonces se eliminan de este dispositivo. Descarga antes la copia si puedes necesitarla.',
+  'store.before': 'Descargar la copia anterior a la actualización del {date}',
+  'store.before.lost': 'También se elimina la copia anterior a la actualización.',
 
   'file.open': 'Abrir archivo',
   'file.save': 'Guardar archivo',
