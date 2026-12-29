@@ -106,8 +106,10 @@ const isPlain = (text: string) => !/\p{L}{3}/u.test(text.replaceAll(/(?<!\p{L})(
 /** A check of one text: from the language's file, whose placeholder values are checked too, or data. */
 function checkerOf(texts: Texts, language: Language): (text: string) => boolean {
   const patterns = patternsOf(texts, language)
-  const months = Array.from({ length: 12 }, (_, m) =>
-    new Date(2026, m, 1).toLocaleDateString(language, { day: 'numeric', month: 'long' }).replace(/^1\.? /, ''),
+  const months = (['long', 'short'] as const).flatMap((month) =>
+    Array.from({ length: 12 }, (_, m) =>
+      new Date(2026, m, 1).toLocaleDateString(language, { day: 'numeric', month }).replace(/^1\.? /, ''),
+    ),
   )
   const { labels, guides: ofLanguage } = guides[language]
   const country = new Intl.DisplayNames([language], { type: 'region' })
@@ -234,7 +236,7 @@ async function closeDialog({ page }: Walk): Promise<void> {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 
-const place = ({ page, t }: Walk, key: 'nav.settings' | 'nav.guide' | 'nav.library' | 'nav.compare' | 'nav.sessions') =>
+const place = ({ page, t }: Walk, key: 'nav.settings' | 'nav.guide' | 'nav.library' | 'nav.stats' | 'nav.sessions') =>
   page
     .getByRole('navigation', { name: t('nav.places') })
     .filter({ visible: true })
@@ -616,7 +618,7 @@ async function otherPlaces(walk: Walk): Promise<void> {
   await place(walk, 'nav.guide')
   await expect(page.getByRole('heading', { name: t('guide.title'), level: 1 })).toBeVisible()
   await check('guide')
-  for (const key of ['nav.library', 'nav.compare', 'nav.sessions'] as const) {
+  for (const key of ['nav.library', 'nav.stats', 'nav.sessions'] as const) {
     await place(walk, key)
     await expect(page.getByRole('heading', { name: t(key), level: 1 })).toBeVisible()
     await check(key)

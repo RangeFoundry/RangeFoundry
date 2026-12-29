@@ -1,12 +1,10 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { ResultsPage } from '../Results.tsx'
 
-/** The results over all disciplines; those of one, `id` or `id~choice`, stand on its own page. */
+/** Where the results stood before: over all disciplines, now the statistics, and of one, `id` or `id~choice`, now on its own page. */
 export const Route = createFileRoute('/sessions/results/{-$disciplineId}')({
-  component: ResultsPage,
   beforeLoad: ({ params }) => {
     const [disciplineId, choice] = params.disciplineId?.split('~') ?? []
-    if (disciplineId === undefined) return
+    if (disciplineId === undefined) throw redirect({ to: '/stats', replace: true })
     throw redirect({
       to: '/library/disciplines/$disciplineId',
       params: { disciplineId },

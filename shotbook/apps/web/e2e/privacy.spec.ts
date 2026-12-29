@@ -11,7 +11,7 @@ test('the app sets no cookie and asks no other server, also with a photo', async
   context.on('request', (r) => asked.add(new URL(r.url()).origin))
   await start(page)
   await page.evaluate(() => navigator.serviceWorker.ready)
-  for (const place of ['Compare', 'Library', 'Settings', 'Sessions'] as const) await goTo(page, place)
+  for (const place of ['Statistics', 'Library', 'Settings', 'Sessions'] as const) await goTo(page, place)
   for (const path of ['guide/photo', 'licenses', 'library/faces/issf-50m-rifle']) {
     await page.goto(`./#/${path}`)
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()

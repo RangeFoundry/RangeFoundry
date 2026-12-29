@@ -32,13 +32,10 @@ import {
 } from '@rangefoundry/session-stats'
 import { addEnglish, enProgress } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
-import { inPeriod, isPeriod, nearestPeriod, type Period, periodsFor } from './period.ts'
+import { inPeriod, isPeriod, nearestPeriod, type Period, periodsFor, useStoredPeriod } from './period.ts'
 import { useSettings } from './settings.tsx'
-import { readStored, writeStored } from './stored.ts'
 
 addEnglish(enProgress)
-
-const periodKey = 'shotbook.period'
 
 /** One bull of a sheet of several, on which the shots of all of them are drawn. */
 const oneBull = ({ bulls: _, paper: __, ...face }: TargetFace): TargetFace => face
@@ -162,13 +159,17 @@ function shownOf(of: readonly PlacedGroup[], picked: string, wanted: Period, day
   }
 }
 
-/** The period chosen last on this device, or a year. */
-function storedPeriod(): Period {
-  const stored = readStored(periodKey)
-  return isPeriod(stored) ? stored : 'year'
+/** What of the groups `of` shows by what is chosen; `isCut`: those of any day, with no choice of a period. */
+function useShown(of: readonly PlacedGroup[], day: string, isCut = false) {
+  const [picked, setPicked] = useState('')
+  const [stored, setPeriod] = useStoredPeriod()
+  const wanted = isCut ? 'all' : stored
+  const shows = useMemo(() => shownOf(of, picked, wanted, day), [of, picked, wanted, day])
+  return { ...shows, ...(isCut && { offered: [], period: wanted }), setPicked, setPeriod }
 }
 
-function PeriodSelect(props: {
+/** The way to choose a period. */
+export function PeriodSelect(props: {
   of: Period
   offered: readonly Period[]
   onPick: (period: Period) => void
@@ -217,6 +218,8 @@ export function AllShots(props: {
   faces: readonly TargetFace[]
   /** The groups are of several distances, which stand beside the names of the targets. */
   byDistance?: boolean
+  /** The groups are those of the period that the page has chosen, so there is none to choose here. */
+  isCut?: boolean
   /** What else narrows `of`, beside the period. */
   filters?: ReactNode
 }): ReactElement | null {
@@ -227,13 +230,8 @@ export function AllShots(props: {
     const name = faceId === undefined ? t('position.aim') : (findById(faces, faceId)?.name ?? faceId)
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
-  const [picked, setPicked] = useState('')
-  const [wanted, setWanted] = useState(storedPeriod)
   const day = today()
-  const { choices, one, offered, period, drawn } = useMemo(
-    () => shownOf(of, picked, wanted, day),
-    [of, picked, wanted, day],
-  )
+  const { choices, one, offered, period, drawn, setPicked, setPeriod } = useShown(of, day, props.isCut)
   const all = useMemo(() => drawn.flatMap((d) => d.placed), [drawn])
   const isNone = drawn.length === 0
   const sessions = new Set([...of, ...open].map((p) => p.session))
@@ -246,16 +244,7 @@ export function AllShots(props: {
       </Title>
       {(offered.length > 1 || choices.length > 0 || filters) && (
         <Group gap="sm" align="end">
-          {offered.length > 1 && (
-            <PeriodSelect
-              of={period}
-              offered={offered}
-              onPick={(p) => {
-                setWanted(p)
-                writeStored(periodKey, p)
-              }}
-            />
-          )}
+          {offered.length > 1 && <PeriodSelect of={period} offered={offered} onPick={setPeriod} />}
           {choices.length > 0 && (
             <NativeSelect
               label={t('setup.face')}

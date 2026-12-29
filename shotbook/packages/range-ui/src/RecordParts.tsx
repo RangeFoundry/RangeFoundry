@@ -1,5 +1,5 @@
 /** Pieces the lists and the pages of the catalogue share. */
-import { Anchor, type AnchorProps, Box, Stack, Table, Text } from '@mantine/core'
+import { Anchor, type AnchorProps, Box, Flex, Stack, Table, Text } from '@mantine/core'
 import type { ReactElement, ReactNode } from 'react'
 import { unbroken } from './format.ts'
 import { useText } from './text.ts'
@@ -9,10 +9,16 @@ export type RecordKind = 'cartridges' | 'faces' | 'disciplines' | 'federations'
 /** A link to the page of a record, drawn by the app, which knows its addresses. */
 export type RecordLink = (kind: RecordKind, record: { id: string; name: string }) => ReactNode
 
-/** Records under each other: the name as a link, which takes a tap on the whole row, and one line of facts, with one of its `use` below. */
+/** Records under each other: the name as a link, which takes a tap on the whole row, and one line of facts, with one of its `use` below, and at the right its `value`, which goes below them where there is no room. */
 export function RecordRows(props: {
   label: string
-  rows: readonly { id: string; name: ReactNode; facts?: string | undefined; use?: string | undefined }[]
+  rows: readonly {
+    id: string
+    name: ReactNode
+    facts?: string | undefined
+    use?: string | undefined
+    value?: ReactNode
+  }[]
 }): ReactElement {
   return (
     <Stack component="ul" gap={0} p={0} m={0} style={{ listStyle: 'none' }} aria-label={props.label}>
@@ -24,13 +30,22 @@ export function RecordRows(props: {
           py={6}
           style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}
         >
-          <Text py={4}>{r.name}</Text>
-          {r.facts && (
-            <Text size="sm" c="dimmed">
-              {unbroken(r.facts)}
-            </Text>
-          )}
-          {r.use && <Text size="sm">{unbroken(r.use)}</Text>}
+          <Flex justify="space-between" align="center" columnGap="md" wrap="wrap">
+            <Box flex="1 1 9rem" miw={0} style={{ overflowWrap: 'break-word' }}>
+              <Text py={4}>{r.name}</Text>
+              {r.facts && (
+                <Text size="sm" c="dimmed">
+                  {unbroken(r.facts)}
+                </Text>
+              )}
+              {r.use && <Text size="sm">{unbroken(r.use)}</Text>}
+            </Box>
+            {r.value && (
+              <Box ta="right" ml="auto" maw="100%" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {r.value}
+              </Box>
+            )}
+          </Flex>
         </Box>
       ))}
     </Stack>

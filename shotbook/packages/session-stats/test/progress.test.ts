@@ -195,12 +195,14 @@ it('lists the results by discipline, the last shot first, and a Kombi under its 
 
 it('pools the groups without a discipline by cartridge and distance', () => {
   const far = { distance: mm(100_000) }
-  const file = fileOf(
+  const { sessions } = fileOf(
     ['2026-12-01', two(5), two(5, far)],
     ['2026-12-02', two(5), two(2, { cartridgeId: '308-winchester' })],
     ['2026-12-03', two(5, { disciplineId: dsb })],
   )
-  expect(sizesByCartridge(file, records)).toMatchObject([
+  // its loads are none to pool
+  const ladder = fileOf(['2026-12-04', two(5)]).sessions.map((s): Session => ({ ...s, test: 'ladder' }))
+  expect(sizesByCartridge([...sessions, ...ladder], records)).toMatchObject([
     { cartridgeId: '38-special', distance: 25, sessions: 2, pooled: { shotCount: 20 } },
     { cartridgeId: '38-special', distance: 100, sessions: 1, pooled: { shotCount: 10 } },
   ])

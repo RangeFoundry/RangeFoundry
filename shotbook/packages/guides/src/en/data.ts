@@ -30,7 +30,7 @@ export const data: Guide = {
     points: [
       '**Offline?** After your first visit, Shotbook opens without a connection. The hole search for photos loads once: by itself soon after Shotbook opens, or with your first photo.',
       '**To show somebody a result,** open the group, tap ⋮ at the top and then {result.picture}.',
-      '**On paper or as a PDF:** open a session, a group, a comparison or the results and tap {print}. For a session or a group, it can be in the ⋮ menu. The print window can also save a PDF. Shotbook on the Home Screen of an iPhone or iPad cannot print. Save a file there, open it in Safari or on a computer, and print from there.',
+      '**On paper or as a PDF:** open a session, a group, a comparison or {nav.stats} and tap {print}. For a session or a group, it can be in the ⋮ menu. The print window can also save a PDF. Shotbook on the Home Screen of an iPhone or iPad cannot print. Save a file there, open it in Safari or on a computer, and print from there.',
       '**Photos are not in the file.** They stay on the device where you took them.',
       '**An older Shotbook** replaces all its sessions, even with a file of one session. Update it first.',
     ],
