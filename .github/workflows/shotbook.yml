@@ -105,8 +105,21 @@ jobs:
           npm install -g "$(node -p "require('./package.json').packageManager")"
           pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm run build
+      # under a minute, but at times the first mirror of the runner sends the 140 MB of system packages at 40 kB/s, which no
+      # timeout of apt ends
       - name: Install Chromium and WebKit
-        run: pnpm --filter @rangefoundry/shotbook exec playwright install --with-deps chromium webkit
+        run: |
+          for try in 1 2 3; do
+            timeout --kill-after=10s 5m pnpm --filter @rangefoundry/shotbook exec playwright install --with-deps chromium webkit && exit 0
+            echo "::warning::Try $try of 3 to install the browsers failed or took over 5 minutes"
+            # they run as root, outlive the try and hold the lock
+            while sudo pkill -x 'apt-get|dpkg'; do sleep 1; done
+            sudo dpkg --configure -a || true
+            # the next try takes the other mirrors of the list, and keeps what is downloaded
+            sudo sed -i /azure/d /etc/apt/apt-mirrors.txt
+          done
+          echo "::error::The browsers could not be installed in 3 tries"
+          exit 1
       # the runner's own is DejaVu Sans, far wider than the font of any phone; for system-ui both browsers ask for sans-serif
       - name: Make Roboto, the font of Android, the system font
         run: |
