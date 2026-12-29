@@ -11,6 +11,7 @@ extend-exclude = [
   "pnpm-lock.yaml",
   # license texts of others, word for word
   "packages/license-notices/texts/**/*.txt",
+  "LICENSES/LicenseRef-Licence-Ouverte-1.0.txt",
   # texts and shooting terms in other languages; the English file is checked
   "packages/texts/glossary/",
   "packages/texts/src/text-??.ts",
