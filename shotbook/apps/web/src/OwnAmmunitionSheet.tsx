@@ -24,7 +24,7 @@ import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useAmmunitionList } from './listed-ammunition.ts'
 import { useAmmunitionUnits } from './load-text.ts'
-import type { ListedAmmunition } from './product-lists.ts'
+import type { AmmunitionValues } from './product-lists.ts'
 import { BulletField, PowderField } from './SuggestField.tsx'
 import { Confirm, Question, wrapping } from './ui.tsx'
 
@@ -44,10 +44,10 @@ type Values = { [K in keyof (Omit<OwnAmmunition, 'id' | 'load'> & Load)]: (OwnAm
 }
 
 /** The values a list may say. */
-type Copied = Pick<Values, 'name' | 'kind' | 'cartridgeId' | 'bullet' | 'bulletWeight' | 'headSize'>
+type Copied = Pick<Values, keyof AmmunitionValues>
 
 /** All that `listed` says, and what it leaves open. */
-const copiedOf = ({ name, kind, cartridgeId, bullet, bulletWeight, headSize }: ListedAmmunition): Copied => ({
+const copiedOf = ({ name, kind, cartridgeId, bullet, bulletWeight, headSize }: AmmunitionValues): Copied => ({
   name,
   kind,
   cartridgeId,
@@ -89,7 +89,7 @@ const isOther = ({ load, ...before }: OwnAmmunition, next: Omit<OwnAmmunition, '
 interface FormProps {
   ammunition: OwnAmmunition | undefined
   name: string
-  listed: ListedAmmunition | undefined
+  listed: AmmunitionValues | undefined
   /** The cartridge the lists go by while none is set. */
   likely: string | undefined
   onTyped: () => void
@@ -352,7 +352,7 @@ export function OwnAmmunitionSheet(props: {
   /** What a new one is called at first. */
   name?: string
   /** What a new one is copied from. */
-  listed?: ListedAmmunition | undefined
+  listed?: AmmunitionValues | undefined
   /** The cartridge it is most likely of: the lists show what fits it first. */
   likely?: string | undefined
   onSaved?: (ammunition: OwnAmmunition) => void
@@ -425,6 +425,27 @@ export function OwnAmmunitionSheet(props: {
         action={t('velocities.discard.action')}
         onConfirm={close}
         onClose={() => setAsking(false)}
+      />
+    </>
+  )
+}
+
+/** Below what is known of `listed`, ammunition of the list: what it is, and the way to one of the user's own. */
+export function ListedAmmunitionActions({ listed }: { listed: AmmunitionValues }): ReactElement {
+  const t = useText()
+  const navigate = useNavigate()
+  const [copying, setCopying] = useState(false)
+  return (
+    <>
+      <Text mb="md">{t('ammunition.listed')}</Text>
+      <Button className="words-wrap" variant="default" onClick={() => setCopying(true)}>
+        {t('ammunition.copy')}
+      </Button>
+      <OwnAmmunitionSheet
+        opened={copying}
+        onClose={() => setCopying(false)}
+        listed={listed}
+        onSaved={({ id }) => void navigate({ to: '/library/ammunition/$ammunitionId', params: { ammunitionId: id } })}
       />
     </>
   )

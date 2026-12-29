@@ -77,11 +77,11 @@ function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean | 
   }
 }
 
-/** {@link recordsHook} for records that load once `ask` is called; until they are there each call tries again. */
+/** {@link recordsHook} for records that load once `ask` is called, or `atOnce`; until they are there each call tries again. */
 export function askedRecordsHook<T>(load: () => Promise<readonly T[]>) {
   const useRecords = recordsHook(load)
-  return function useAsked(): { records: readonly T[] | undefined; ask: () => void } {
-    const [asked, setAsked] = useState(0)
+  return function useAsked(atOnce = false): { records: readonly T[] | undefined; ask: () => void } {
+    const [asked, setAsked] = useState(Number(atOnce))
     const records = useRecords(asked)
     return {
       records,

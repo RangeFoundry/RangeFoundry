@@ -798,6 +798,7 @@ export const sv: Texts = {
   'gun.shotgun': 'Hagelgevär',
   'list.choose': 'Välj ur listan',
   'list.failed': 'Listan kunde inte laddas. Du kan skriva in allt själv.',
+  'list.maker': 'Tillverkare',
   'list.clash.title': 'Ersätta det du har skrivit?',
   'list.clash': 'Listan säger något annat än du. ”{keep}” låter det du har angett stå kvar och tar resten från listan.',
   'sight.move': 'Flytta träffarna: {way}',
@@ -808,9 +809,8 @@ export const sv: Texts = {
   'sight.right': '{by} åt höger',
   'sight.up': '{by} uppåt',
   'sight.down': '{by} nedåt',
-  'weapon.none':
-    'Inga vapen än. Du kan använda Shotbook utan: ett vapen hjälper dig att hitta pass och jämföra resultat.',
   'weapon.unknown': 'Det här vapnet finns inte i din lista.',
+  'weapon.copy': 'Lägg till bland mina vapen',
   'weapon.kept': 'Det här vapnet har du skrivit in. Det stannar på den här enheten och följer med i filerna du sparar.',
   'weapon.noSessions': 'Inget skjutet med det än.',
   'weapon.delete.title': 'Ta bort det här vapnet?',
@@ -841,9 +841,10 @@ export const sv: Texts = {
   'ammunition.case': 'Hylsa',
   'ammunition.lot': 'Parti',
   'ammunition.unchecked': 'Shotbook sparar det du skriver och kontrollerar det inte.',
-  'ammunition.none':
-    'Ingen ammunition än. Shotbook fungerar även utan: med ammunition hittar du lättare pass och kan jämföra resultat.',
   'ammunition.unknown': 'Den här ammunitionen finns inte i din lista.',
+  'ammunition.listed':
+    'Den här posten är ur listan och kan inte ändras. Skapa en egen av den om du vill anteckna parti eller ändra ett värde.',
+  'ammunition.copy': 'Skapa en egen av den',
   'ammunition.kept':
     'Den här ammunitionen har du skrivit in. Den stannar på den här enheten och följer med i filerna du sparar.',
   'ammunition.delete.title': 'Ta bort den här ammunitionen?',

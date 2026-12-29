@@ -1,6 +1,6 @@
 /** What a group is shot with, what to suggest for it, and what was used lately. */
 import type { Group, Session, ShotbookFile } from './model.ts'
-import { firedIn, ownAmmunition } from './own-ammunition.ts'
+import { firedIn, suggestibleAmmunition } from './own-ammunition.ts'
 import { currentFaceId } from './own-face.ts'
 import { ownWeapons } from './own-weapon.ts'
 
@@ -178,7 +178,7 @@ export function suggestionsFor(
       distance,
       disciplineId: shot?.hidden ? undefined : disciplineId,
       weaponId: stillOwn(ownWeapons(file), weaponId),
-      ammunitionId: stillOwn(ownAmmunition(file), ammunitionId),
+      ammunitionId: stillOwn(suggestibleAmmunition(file), ammunitionId),
     },
   )
 }

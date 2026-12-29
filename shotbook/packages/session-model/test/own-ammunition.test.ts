@@ -2,8 +2,11 @@ import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import {
   differingAmmunition,
+  inOldestVersion,
+  listedId,
   newGroup,
   type OwnAmmunition,
+  ownAmmunition,
   type Session,
   type ShotbookFile,
   suggestionSources,
@@ -61,4 +64,20 @@ it('a load passed on later fills what is missing here and overwrites nothing', (
   expect(joined.ammunition).toEqual([{ ...whole, load: { ...load, primer: 'Z' } }])
   expect(differingAmmunition(here, file({ ...own, load: other }))).toEqual([whole])
   expect(differingAmmunition(here, file({ ...own, load: { baseToOgive: other.baseToOgive } }))).toEqual([whole])
+})
+
+it('ammunition of the list is suggested for the next group, is nobody’s own, and goes with its last group', () => {
+  const listed: OwnAmmunition = { id: listedId('x'), name: 'Factory', kind: 'factory', cartridgeId: 'c', retired: true }
+  const next = newGroup('n', 'N')
+  const session: Session = {
+    id: 's',
+    date: '2026-12-29',
+    ammunitionId: listed.id,
+    groups: [{ ...newGroup('g', 'G'), ammunitionId: listed.id }, next],
+  }
+  const used = withOwnAmmunition({ format: 'shotbook', version: 8, sessions: [session] }, listed)
+  expect(suggestionsFor(used, session, next)).toMatchObject({ ammunitionId: listed.id })
+  expect(ownAmmunition(used)).toEqual([])
+  expect(inOldestVersion(used)).toMatchObject({ version: 8, ammunition: [listed] })
+  expect(inOldestVersion({ ...used, sessions: [] })).not.toHaveProperty('ammunition')
 })

@@ -22,9 +22,10 @@ export const enAmmunition = {
   'ammunition.case': 'Case',
   'ammunition.lot': 'Lot',
   'ammunition.unchecked': 'Shotbook stores what you type and does not check it.',
-  'ammunition.none':
-    'No ammunition yet. You can use Shotbook without it: ammunition helps you to find sessions and to compare results.',
   'ammunition.unknown': 'This ammunition is not in your list.',
+  'ammunition.listed':
+    'This entry is from the list and cannot be changed. To note a lot or change a value, make your own from it.',
+  'ammunition.copy': 'Make my own from it',
   'ammunition.kept': 'You entered this ammunition. It stays on this device and goes into the files you save.',
   'ammunition.delete.title': 'Delete this ammunition?',
   'ammunition.delete.text': 'You can no longer choose it. Groups shot with it keep its name.',

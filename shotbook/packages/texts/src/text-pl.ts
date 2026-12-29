@@ -868,6 +868,7 @@ export const pl: Texts = {
   'gun.shotgun': 'Strzelba',
   'list.choose': 'Wybierz z listy',
   'list.failed': 'Nie udało się wczytać listy. Wszystko możesz wpisać samodzielnie.',
+  'list.maker': 'Producent',
   'list.clash.title': 'Zastąpić to, co wpisano?',
   'list.clash': 'Na liście jest coś innego niż u ciebie. „{keep}” zostawi to, co wpisano, a resztę weźmie z listy.',
   'sight.move': 'Przesuń trafienia: {way}',
@@ -878,9 +879,8 @@ export const pl: Texts = {
   'sight.right': '{by} w prawo',
   'sight.up': '{by} w górę',
   'sight.down': '{by} w dół',
-  'weapon.none':
-    'Nie ma jeszcze żadnej broni. Shotbook działa też bez niej: broń pomaga znaleźć treningi i porównać wyniki.',
   'weapon.unknown': 'Tej broni nie ma na twojej liście.',
+  'weapon.copy': 'Dodaj do mojej broni',
   'weapon.kept': 'To broń wpisana przez ciebie. Zostaje na tym urządzeniu i trafia do zapisywanych plików.',
   'weapon.noSessions': 'Nic jeszcze z niej nie wystrzelono.',
   'weapon.delete.title': 'Usunąć tę broń?',
@@ -912,9 +912,10 @@ export const pl: Texts = {
   'ammunition.case': 'Łuska',
   'ammunition.lot': 'Partia',
   'ammunition.unchecked': 'Shotbook zapisuje to, co wpiszesz, i tego nie sprawdza.',
-  'ammunition.none':
-    'Nie ma jeszcze amunicji. Shotbook działa też bez niej: amunicja pomaga znaleźć treningi i porównać wyniki.',
   'ammunition.unknown': 'Tej amunicji nie ma na twojej liście.',
+  'ammunition.listed':
+    'Ta pozycja pochodzi z listy i nie można jej zmienić. Aby zapisać partię lub zmienić wartość, utwórz na jej podstawie własną.',
+  'ammunition.copy': 'Utwórz własną na jej podstawie',
   'ammunition.kept': 'To amunicja wpisana przez ciebie. Zostaje na tym urządzeniu i trafia do zapisywanych plików.',
   'ammunition.delete.title': 'Usunąć tę amunicję?',
   'ammunition.delete.text': 'Nie będzie można jej już wybrać. Grupy nią wystrzelone zachowają jej nazwę.',

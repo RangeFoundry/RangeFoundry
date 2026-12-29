@@ -24,6 +24,7 @@ export const enWeapon = {
   'gun.shotgun': 'Shotgun',
   'list.choose': 'Choose from the list',
   'list.failed': 'The list could not be loaded. You can enter everything yourself.',
+  'list.maker': 'Maker',
   'list.clash.title': 'Replace what you entered?',
   'list.clash':
     'The list says something else than you. “{keep}” leaves what you entered as it is and takes the rest from the list.',
@@ -34,9 +35,8 @@ export const enWeapon = {
   'sight.right': '{by} right',
   'sight.up': '{by} up',
   'sight.down': '{by} down',
-  'weapon.none':
-    'No weapons yet. You can use Shotbook without one: a weapon helps you to find sessions and to compare results.',
   'weapon.unknown': 'This weapon is not in your list.',
+  'weapon.copy': 'Add as my weapon',
   'weapon.kept': 'You entered this weapon. It stays on this device and goes into the files you save.',
   'weapon.noSessions': 'Nothing shot with it yet.',
   'weapon.delete.title': 'Delete this weapon?',

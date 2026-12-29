@@ -28,15 +28,15 @@ It does not merge the sessions of two files. `oneSession` takes along the user's
 
 The current version is 8. Older files open as version 8. A file is written in the oldest version that has all it holds, so that older apps read it: without ammunition and without the barrel length and variant of a weapon as version 7, without disciplines too as version 6, without weapons and misses too as version 5. Of a newer version they say that the file is newer, and leave it as it is.
 
-| Version | Added                                                                                                                                           |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2       | `velocities` of a group                                                                                                                         |
-| 3       | `name` of a session                                                                                                                             |
-| 4       | Cartridge, discipline and distance of each group, `suggestedFaceId`, `leftOpen` (values the user cleared)                                       |
-| 5       | `faces`, the target faces the user entered                                                                                                      |
-| 6       | `weapons`, those the user entered; `weaponId` of a session and a group; `misses` of a group                                                     |
-| 7       | `disciplines`, those the user entered                                                                                                           |
-| 8       | `ammunition`, that the user entered; `ammunitionId` of a session and a group; `loadChange` of a group; `barrelLength` and `variant` of a weapon |
+| Version | Added                                                                                                                                                                                                                                         |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2       | `velocities` of a group                                                                                                                                                                                                                       |
+| 3       | `name` of a session                                                                                                                                                                                                                           |
+| 4       | Cartridge, discipline and distance of each group, `suggestedFaceId`, `leftOpen` (values the user cleared)                                                                                                                                     |
+| 5       | `faces`, the target faces the user entered                                                                                                                                                                                                    |
+| 6       | `weapons`, those the user entered; `weaponId` of a session and a group; `misses` of a group                                                                                                                                                   |
+| 7       | `disciplines`, those the user entered                                                                                                                                                                                                         |
+| 8       | `ammunition`, that the user entered or that comes from the list of the app, whose `id` starts with `list:` and which is `retired`; `ammunitionId` of a session and a group; `loadChange` of a group; `barrelLength` and `variant` of a weapon |
 
 - Velocities on shots move to the list of the group. `readShotbook` then names `shotVelocities` in `losses` and returns the old data in `old`, so the app can offer it before it writes.
 - `notes` of a group or a shot, which version 5 could hold, are dropped.

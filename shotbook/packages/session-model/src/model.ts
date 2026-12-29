@@ -147,8 +147,9 @@ export interface Load {
   case?: string
 }
 
-/** Ammunition the user entered. */
+/** Ammunition the user entered, or factory ammunition of the list of the app that a group was shot with. */
 export interface OwnAmmunition {
+  /** Of the list where `isListedId` says so. */
   id: string
   name: string
   /** Bought, a pellet of an air gun, or loaded by the user. */
@@ -164,7 +165,7 @@ export interface OwnAmmunition {
   notes?: string
   /** Only of a `load`. */
   load?: Load
-  /** Deleted: kept for the groups shot with it, and no longer offered. */
+  /** Deleted, or of the list: kept for the groups shot with it, and not offered as one of the user's own. */
   retired?: true
 }
 

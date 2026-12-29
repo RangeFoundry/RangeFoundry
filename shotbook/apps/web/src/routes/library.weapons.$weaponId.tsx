@@ -1,12 +1,13 @@
 import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
-import { newestFirst, type OwnWeapon, ownWeapons } from '@rangefoundry/session-model'
+import { isListedId, newestFirst, type OwnWeapon, ownWeapons } from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { amountText, lengthUnits } from '../amounts.ts'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
+import { GunPage } from '../GunPage.tsx'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnHits } from '../OwnHits.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
@@ -18,8 +19,12 @@ import { shotsWith } from '../weapon-use.ts'
 export const Route = createFileRoute('/library/weapons/$weaponId')({ component: WeaponScreen })
 
 function WeaponScreen(): ReactElement {
-  const t = useText()
   const { weaponId } = Route.useParams()
+  return isListedId(weaponId) ? <GunPage id={weaponId} /> : <OwnWeaponPage id={weaponId} />
+}
+
+function OwnWeaponPage({ id }: { id: string }): ReactElement {
+  const t = useText()
   const { file, ready } = useBook()
   const { display } = useSettings()
   const cartridges = useCartridges()
@@ -50,7 +55,7 @@ function WeaponScreen(): ReactElement {
     <RecordPage
       kind="weapons"
       loaded={ready}
-      record={ownWeapons(file).find((w) => w.id === weaponId)}
+      record={ownWeapons(file).find((w) => w.id === id)}
       unknown={t('weapon.unknown')}
       print={(weapon) => ({
         own: weapon,

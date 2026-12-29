@@ -7,8 +7,21 @@ export const ammunitionKinds = ['factory', 'pellet', 'load'] as const
 
 type Ammunition = Pick<ShotbookFile, 'ammunition'>
 
-/** The ammunition to offer. */
-export const ownAmmunition = ({ ammunition = [] }: Ammunition): OwnAmmunition[] => ammunition.filter((a) => !a.retired)
+const listPrefix = 'list:'
+
+/** The id in a file of what the lists of the app call `id`: none of the user's own starts like it. */
+export const listedId = (id: string): string => `${listPrefix}${id}`
+
+/** Whether `id` is one of the lists of the app. Factory ammunition under such an id is no entry of the user's own: a file keeps it `retired`, with the values it had when it was picked, for the groups shot with it. */
+export const isListedId = (id: string): boolean => id.startsWith(listPrefix)
+
+/** The ammunition of the user's own to offer. */
+export const ownAmmunition = ({ ammunition = [] }: Ammunition): OwnAmmunition[] =>
+  ammunition.filter((a) => !a.retired && !isListedId(a.id))
+
+/** The ammunition to suggest for the next group: all but what the user has deleted. */
+export const suggestibleAmmunition = ({ ammunition = [] }: Ammunition): OwnAmmunition[] =>
+  ammunition.filter((a) => !a.retired || isListedId(a.id))
 
 /** The ammunition set on a group or a session, also a deleted one. */
 export const ammunitionOf = (

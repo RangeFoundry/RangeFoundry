@@ -853,6 +853,7 @@ export const cs: Texts = {
   'gun.shotgun': 'Brokovnice',
   'list.choose': 'Vybrat ze seznamu',
   'list.failed': 'Seznam se nepodařilo načíst. Vše můžete zadat sami.',
+  'list.maker': 'Výrobce',
   'list.clash.title': 'Nahradit, co jste zadali?',
   'list.clash': 'V seznamu je něco jiného než u vás. „{keep}“ ponechá, co jste zadali, a zbytek vezme ze seznamu.',
   'sight.move': 'Posunout zásahy: {way}',
@@ -863,9 +864,8 @@ export const cs: Texts = {
   'sight.right': '{by} doprava',
   'sight.up': '{by} nahoru',
   'sight.down': '{by} dolů',
-  'weapon.none':
-    'Zatím žádné zbraně. Shotbook můžete používat i bez nich: zbraň vám pomůže najít střelby a porovnat výsledky.',
   'weapon.unknown': 'Tato zbraň není ve vašem seznamu.',
+  'weapon.copy': 'Přidat do mých zbraní',
   'weapon.kept': 'Tuto zbraň jste zadali vy. Zůstává v tomto zařízení a ukládá se do vašich souborů.',
   'weapon.noSessions': 'Zatím z ní nic nebylo vystřeleno.',
   'weapon.delete.title': 'Smazat tuto zbraň?',
@@ -897,9 +897,10 @@ export const cs: Texts = {
   'ammunition.case': 'Nábojnice',
   'ammunition.lot': 'Šarže',
   'ammunition.unchecked': 'Shotbook ukládá, co zadáte, a nekontroluje to.',
-  'ammunition.none':
-    'Zatím žádné střelivo. Shotbook funguje i bez něj: střelivo pomáhá najít střelby a porovnat výsledky.',
   'ammunition.unknown': 'Toto střelivo není ve vašem seznamu.',
+  'ammunition.listed':
+    'Tato položka je ze seznamu a nelze ji změnit. Chcete-li zapsat šarži nebo změnit hodnotu, vytvořte si z ní vlastní.',
+  'ammunition.copy': 'Vytvořit z ní vlastní',
   'ammunition.kept': 'Toto střelivo jste zadali vy. Zůstává v tomto zařízení a ukládá se do vašich souborů.',
   'ammunition.delete.title': 'Smazat toto střelivo?',
   'ammunition.delete.text': 'Už ho nepůjde vybrat. Skupiny jím střílené si nechají jeho název.',

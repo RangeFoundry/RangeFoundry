@@ -2,6 +2,7 @@
 import {
   emptyShotbookFile,
   facesSince,
+  isListedId,
   type OwnAmmunition,
   type Session,
   type ShotbookFile,
@@ -54,7 +55,11 @@ export function oneSession(
     .filter((f) => used.has(f.id) || linked.has(f.id))
     .map(({ retired, ...face }) => (retired?.next !== undefined && linked.has(face.id) ? { ...face, retired } : face))
   const fired = weapons.filter((w) => used.has(w.id)).map(({ retired: _, notes: __, ...weapon }) => weapon)
-  const loaded = ammunitionIn(file, session).map(({ retired: _, ...a }) => (withLoads ? a : withoutLoad(a)))
+  const loaded = ammunitionIn(file, session).map(({ retired, ...a }) => ({
+    ...(withLoads ? a : withoutLoad(a)),
+    // that of the list is nobody's own
+    ...(retired && isListedId(a.id) && { retired }),
+  }))
   return {
     ...emptyShotbookFile(),
     sessions: [passedOn(session, withLoads)],

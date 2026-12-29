@@ -7,7 +7,6 @@ import {
   isFromBefore,
   type OwnAmmunition,
   offered,
-  ownAmmunition,
   ownWeapons,
   type Session,
   type Setup,
@@ -15,6 +14,7 @@ import {
   type SuggestedDiscipline,
   setupKeys,
   shotFaceId,
+  suggestibleAmmunition,
   suggestionsFor,
   withGroupSetup,
   withPhotoFace,
@@ -57,7 +57,7 @@ function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): 
   const { distance, weaponId, ammunitionId } = session
   const cartridgeId = saidCartridge(session, group, catalog)
   const bullet = findById(catalog.cartridges, cartridgeId ?? '')?.bulletDiameter?.value
-  const own = ownAmmunition(catalog).find((a) => a.id === ammunitionId)
+  const own = suggestibleAmmunition(catalog).find((a) => a.id === ammunitionId)
   const isOther = seen.bullet !== undefined && bullet !== undefined && isAnother(seen.bullet, bullet / 1000)
   return {
     ...(cartridgeId !== undefined && !isOther && { cartridgeId }),
@@ -251,7 +251,7 @@ export function withPhotoGaps(
       key !== 'faceId' &&
       !(key === 'distance' && hasStages) &&
       !(key === 'weaponId' && ownWeapons(file).length === 0) &&
-      !(key === 'ammunitionId' && ownAmmunition(file).length === 0) &&
+      !(key === 'ammunitionId' && suggestibleAmmunition(file).length === 0) &&
       group[key] === undefined &&
       (suggested[key] === undefined || (next[key] !== undefined && next[key] !== suggested[key])),
   )

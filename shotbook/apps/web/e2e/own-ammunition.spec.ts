@@ -175,7 +175,90 @@ test('a changed charge outlives a look at the length, and stays off paper', asyn
   await expect.poll(() => storedText(page)).not.toContain('loadChange')
 })
 
-test('factory ammunition of the list is copied, that of the cartridge first, and no entry is replaced unasked', async ({
+test('factory ammunition of the list is referred to: the same one in two groups is one, and none of the own', async ({
+  page,
+}, info) => {
+  const groups = ['g', 'h'].map((id) => ({
+    id,
+    name: id,
+    aim: { x: 0, y: 0 },
+    shots: [{ x: 0, y: 0 }],
+    cartridgeId: '9-mm-luger',
+  }))
+  const path = info.outputPath('listed.shotbook.json')
+  const sessions = [{ id: 's', date: '2026-11-14', place: 'Range', groups }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 8, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('2026-11-14')
+  const list = page.getByRole('dialog', { name: 'Ammunition', exact: true })
+  for (const id of ['g', 'h']) {
+    await goToGroupOf(page, id)
+    await openSetup(page)
+    await field(page).click()
+    await list.getByRole('searchbox').fill('124 GECO hexa-gon 9mm')
+    await expect(list.getByRole('listitem').first()).toContainText('GECO Hexagon')
+    await list.getByRole('searchbox').press('Enter')
+    // no form, and the same press does not open the list again
+    await expect(page.getByRole('dialog', { name: 'New ammunition' })).toHaveCount(0)
+    await expect(field(page)).toContainText('GECO Hexagon')
+    await expect(field(page)).toBeFocused()
+    await closeSetup(page)
+  }
+  const id = 'list:geco-hexagon-pistol-9-mm-luger-8035mg-jhp'
+  const stored = async () => JSON.parse(await storedText(page))
+  await expect.poll(async () => (await stored()).sessions[0].groups[1].ammunitionId).toBe(id)
+  expect((await stored()).sessions[0].groups[0].ammunitionId).toBe(id)
+  expect((await stored()).ammunition).toEqual([
+    {
+      id,
+      name: 'GECO Hexagon',
+      kind: 'factory',
+      cartridgeId: '9-mm-luger',
+      bullet: 'JHP',
+      bulletWeight: expect.closeTo(124 * 6.479891e-5, 12),
+      retired: true,
+    },
+  ])
+
+  // its page is found in the Library, has both groups, and makes an own one that leaves them as they are
+  await page.goto('./#/library?kind=ammunition')
+  await expect(page.getByRole('heading', { name: 'Yours' })).toHaveCount(0)
+  await page.getByRole('textbox', { name: /Ammunition/ }).fill('geco hexagon 124 9mm')
+  await page.getByRole('link', { name: 'GECO Hexagon' }).first().click()
+  const main = page.getByRole('main')
+  await expect(main.getByRole('table', { name: 'GECO Hexagon' })).toContainText('MakerGECO')
+  await expect(main.getByRole('table', { name: 'GECO Hexagon' })).toContainText('Shots2')
+  await expect(main.getByRole('link', { name: /14 November 2026|Range/ })).toBeVisible()
+  await expect(main.getByRole('button', { name: 'Edit ammunition' })).toHaveCount(0)
+  await main.getByRole('button', { name: 'Make my own from it' }).click()
+  await readQuestion(page)
+  await page.getByRole('textbox', { name: 'Name' }).fill('My lot')
+  await page.getByRole('button', { name: 'Save ammunition' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My lot')
+  await expect.poll(async () => (await stored()).ammunition.length).toBe(2)
+  expect((await stored()).sessions[0].groups[0].ammunitionId).toBe(id)
+  await page.goto('./#/library?kind=ammunition')
+  await expect(page.getByRole('list', { name: 'Yours' }).getByRole('listitem')).toHaveText(/^My lot/)
+})
+
+test('one of the list that is gone from it, or whose list did not load, reads by what the file says', async ({
+  page,
+}, info) => {
+  const own = { id: 'list:gone', name: 'Old match', kind: 'factory', bullet: 'HP', retired: true }
+  const groups = [{ id: 'g', name: 'g', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], ammunitionId: own.id }]
+  const path = info.outputPath('gone.shotbook.json')
+  const sessions = [{ id: 's', date: '2026-11-14', groups }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 8, ammunition: [own], sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('Old match')
+  await page.goto('./#/library/ammunition/list:gone')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Old match')
+  await expect(page.getByRole('table', { name: 'Old match' })).toContainText('BulletHP')
+})
+
+test('an own one is copied from the list, that of the cartridge first, and no entry is replaced unasked', async ({
   page,
 }) => {
   await start(page)
@@ -190,19 +273,11 @@ test('factory ammunition of the list is copied, that of the cartridge first, and
   await expect(list.getByRole('button', { name: 'New ammunition' })).toBeInViewport()
   await list.getByRole('searchbox').fill('geco')
   await expect(list.getByRole('listitem').first()).toContainText('9 mm Luger')
-  await list.getByRole('searchbox').fill('124 GECO hexa-gon 9mm')
-  await list.getByRole('searchbox').press('Enter')
-  // the same press does not open the list again
-  await expect(list).toHaveCount(0)
-
+  await list.getByRole('searchbox').fill('')
+  await list.getByRole('button', { name: 'New ammunition' }).click()
   const form = page.getByRole('dialog', { name: 'New ammunition' })
   const name = form.getByRole('textbox', { name: 'Name' })
   const weight = form.getByRole('textbox', { name: 'Bullet weight' })
-  await expect(name).toHaveValue('GECO Hexagon')
-  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('9 mm Luger')
-  await expect(form.getByRole('textbox', { name: 'Bullet', exact: true })).toHaveValue('JHP')
-  await expect(weight).toHaveValue('124')
-
   // what came from the list goes for the next choice, what was typed stays unless the user says so
   const choose = async (query: string) => {
     // the sheet drops a tap while it still comes in
@@ -213,6 +288,11 @@ test('factory ammunition of the list is copied, that of the cartridge first, and
     await factory.getByRole('searchbox').fill(query)
     await factory.getByRole('listitem').first().getByRole('button').click()
   }
+  await choose('124 GECO hexa-gon 9mm')
+  await expect(name).toHaveValue('GECO Hexagon')
+  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('9 mm Luger')
+  await expect(form.getByRole('textbox', { name: 'Bullet', exact: true })).toHaveValue('JHP')
+  await expect(weight).toHaveValue('124')
   await choose('eley tenex pistol')
   await expect(name).toHaveValue('ELEY Tenex Pistol')
   await expect(weight).toHaveValue('40')

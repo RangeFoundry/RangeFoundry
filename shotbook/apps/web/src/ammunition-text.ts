@@ -34,11 +34,14 @@ export function useAmmunitionLine(): (ammunition: Omit<OwnAmmunition, 'id'>) => 
 export function useAmmunitionText(): (ammunition: OwnAmmunition) => string {
   const { file } = useBook()
   const lineOf = useAmmunitionLine()
-  return (own) => {
-    const line = lineOf(own)
-    const isDouble = ownAmmunition(file).some((a) => a.id !== own.id && a.name === own.name && lineOf(a) === line)
-    return isDouble ? joined([line, own.load?.primer, own.load?.case]) : line
-  }
+  return useCallback(
+    (own) => {
+      const line = lineOf(own)
+      const isDouble = ownAmmunition(file).some((a) => a.id !== own.id && a.name === own.name && lineOf(a) === line)
+      return isDouble ? joined([line, own.load?.primer, own.load?.case]) : line
+    },
+    [file, lineOf],
+  )
 }
 
 export const weightLabel = (kind: OwnAmmunition['kind']) =>

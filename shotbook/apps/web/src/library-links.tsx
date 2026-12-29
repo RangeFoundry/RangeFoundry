@@ -1,5 +1,5 @@
 /** Links between the lists and the pages of the Library. */
-import { type RecordKind, type RecordLink, useText } from '@rangefoundry/range-ui'
+import { type RecordKind, useText } from '@rangefoundry/range-ui'
 import type { ReactElement, ReactNode } from 'react'
 import { CatalogueLoading } from './CatalogueState.tsx'
 import { addressOf, type LibraryKind, listBefore } from './library-address.ts'
@@ -7,7 +7,7 @@ import type { PrintablePage } from './PrintPages.tsx'
 import { AnchorLink, PageHead, PrintButton } from './ui.tsx'
 
 /** The page of a record. */
-export const recordLink: RecordLink = (kind, { id, name }) => {
+export const recordLink = (kind: LibraryKind, { id, name }: { id: string; name: string }): ReactElement => {
   if (kind === 'cartridges')
     return (
       <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: id }}>
@@ -23,6 +23,18 @@ export const recordLink: RecordLink = (kind, { id, name }) => {
   if (kind === 'disciplines')
     return (
       <AnchorLink to="/library/disciplines/$disciplineId" params={{ disciplineId: id }}>
+        {name}
+      </AnchorLink>
+    )
+  if (kind === 'weapons')
+    return (
+      <AnchorLink to="/library/weapons/$weaponId" params={{ weaponId: id }}>
+        {name}
+      </AnchorLink>
+    )
+  if (kind === 'ammunition')
+    return (
+      <AnchorLink to="/library/ammunition/$ammunitionId" params={{ ammunitionId: id }}>
         {name}
       </AnchorLink>
     )

@@ -819,6 +819,7 @@ export const fr: Texts = {
   'gun.shotgun': 'Fusil de chasse',
   'list.choose': 'Choisir dans la liste',
   'list.failed': 'La liste n’a pas pu être chargée. Vous pouvez tout saisir vous-même.',
+  'list.maker': 'Fabricant',
   'list.clash.title': 'Remplacer votre saisie ?',
   'list.clash':
     'La liste indique autre chose que vous. « {keep} » conserve ce que vous avez saisi et prend le reste dans la liste.',
@@ -830,9 +831,8 @@ export const fr: Texts = {
   'sight.right': '{by} à droite',
   'sight.up': '{by} vers le haut',
   'sight.down': '{by} vers le bas',
-  'weapon.none':
-    'Pas encore d’armes. Shotbook s’utilise aussi sans : une arme vous aide à retrouver des séances et à comparer des résultats.',
   'weapon.unknown': 'Cette arme n’est pas dans votre liste.',
+  'weapon.copy': 'Ajouter à mes armes',
   'weapon.kept':
     'Vous avez saisi cette arme. Elle reste sur cet appareil et va dans les fichiers que vous enregistrez.',
   'weapon.noSessions': 'Rien n’a encore été tiré avec elle.',
@@ -865,9 +865,10 @@ export const fr: Texts = {
   'ammunition.case': 'Étui',
   'ammunition.lot': 'Lot',
   'ammunition.unchecked': 'Shotbook enregistre ce que vous saisissez et ne le vérifie pas.',
-  'ammunition.none':
-    'Pas encore de munition. Shotbook fonctionne aussi sans : une munition aide à retrouver des séances et à comparer des résultats.',
   'ammunition.unknown': 'Cette munition n’est pas dans votre liste.',
+  'ammunition.listed':
+    'Cette entrée vient de la liste et ne peut pas être modifiée. Pour noter un lot ou changer une valeur, créez la vôtre à partir d’elle.',
+  'ammunition.copy': 'Créer la mienne à partir d’elle',
   'ammunition.kept':
     'Vous avez saisi cette munition. Elle reste sur cet appareil et va dans les fichiers que vous enregistrez.',
   'ammunition.delete.title': 'Supprimer cette munition ?',

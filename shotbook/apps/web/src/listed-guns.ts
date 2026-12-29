@@ -1,11 +1,12 @@
 /** The guns to copy into weapons of the user's own (lists/guns/README.md), for the pickers that offer them. */
 import { plainNumber } from '@rangefoundry/locale-format'
-import { type Choice, type Display, rounded, unbroken, useText } from '@rangefoundry/range-ui'
-import type { OwnWeapon } from '@rangefoundry/session-model'
+import { type Display, rounded, unbroken, useText } from '@rangefoundry/range-ui'
+import { listedId, type OwnWeapon } from '@rangefoundry/session-model'
 import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
 import { conversions, si } from '@rangefoundry/units'
 import { useMemo } from 'react'
 import { askedRecordsHook, useCatalogueFailed } from './catalog.ts'
+import type { ProductChoice } from './listed-ammunition.ts'
 import { byName, type Listed, listedOf } from './product-lists.ts'
 
 addEnglish(enWeapon)
@@ -48,6 +49,7 @@ export async function loadListedGuns(): Promise<readonly ListedGun[]> {
   return guns
     .map((gun) => ({
       ...listedOf(gun, makersById),
+      id: listedId(gun.id),
       type: gunTypes.find((type) => type === gun.type),
       isCommon: gun.common ?? false,
       variants: variants.get(gun.id) ?? [],
@@ -57,27 +59,28 @@ export async function loadListedGuns(): Promise<readonly ListedGun[]> {
 
 const useListed = askedRecordsHook(loadListedGuns)
 
-/** The list as a picker takes it; it loads once the picker opens. */
-export function useGunList(): {
-  choices: readonly Choice[]
+/** The list as a picker takes it; it loads once the picker opens, or `atOnce`. */
+export function useGunList(atOnce = false): {
+  choices: readonly ProductChoice[]
   /** Why the list is not there. */
   note: string | undefined
   onOpen: () => void
   find: (id: string | undefined) => ListedGun | undefined
 } {
   const t = useText()
-  const { records, ask } = useListed()
+  const { records, ask } = useListed(atOnce)
   const isFailed = useCatalogueFailed(loadListedGuns)
   const choices = useMemo(
     () =>
       (records ?? []).map(
-        ({ id, name, aliases, type, isCommon }): Choice => ({
-          id,
-          name,
-          aliases,
-          detail: type && t(`gun.${type}`),
+        (gun): ProductChoice => ({
+          id: gun.id,
+          name: gun.name,
+          aliases: gun.aliases,
+          detail: gun.type && t(`gun.${gun.type}`),
           opensForm: true,
-          ...(isCommon && { common: 1 }),
+          ...(gun.isCommon && { common: 1 }),
+          cartridgeIds: anyVariant(gun).cartridgeIds ?? [],
         }),
       ),
     [records, t],
