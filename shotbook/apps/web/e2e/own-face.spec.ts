@@ -104,6 +104,8 @@ test('a target entered from a group scores it, and an edit or a delete leaves th
   await face(page).click()
   const ownOnes = page.getByRole('region', { name: 'Your own targets' })
   await expect(ownOnes.getByRole('listitem')).toHaveCount(1)
+  // the picker drops a tap that follows the one that opened it
+  await readQuestion(page)
   await ownOnes.getByRole('button', { name: /^Club target 2/ }).click()
   await keepPlaces(page)
   await expect(face(page)).toHaveText(/Club target 2$/)
