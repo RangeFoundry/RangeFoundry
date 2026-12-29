@@ -1209,7 +1209,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   flex: 1 1 0;
 }
 
-.next-bar > .restore {
+.next-bar > :is(.restore, .mantine-Group-root) {
   flex: 0 1 auto;
   min-width: min-content;
 }
@@ -2442,6 +2442,114 @@ g:focus:not(:focus-visible) {
 /* with its tools it is higher than some windows */
 .group-grid[data-side] > .group-left:has(.photo-check-area) {
   position: static;
+}
+
+/* on a phone the target has the page to itself while its holes are changed; the rest stays mounted, as the sheet of a hole belongs to the list */
+.page-head-tight:has(+ .group-grid[data-alone]),
+.group-grid[data-alone] > :not(.group-left) {
+  display: none;
+}
+
+/* what is left under the bars, less the line above and the tools of a hole below; on the smallest phone their first row. Large text makes the target no higher, which would leave a finger no room to scroll beside it */
+.group-grid[data-alone] > .group-left {
+  --below: 0rem;
+  --target-height: max(
+    min(16.5rem, 264px),
+    calc(
+      100dvh -
+      var(--app-shell-header-height, 0px) -
+      var(--app-shell-footer-height, 0px) -
+      var(--action-bar, 0px) -
+      env(safe-area-inset-bottom, 0px) -
+      12rem -
+      var(--below)
+    )
+  );
+}
+
+/* the photo or the drawing */
+.group-grid[data-alone] > .group-left:has(> .look-chips) {
+  --below: 3.25rem;
+}
+
+/* what was deleted takes the room of the tools it had */
+.group-grid[data-alone] .group-left:has(> .saved-line .notice) .photo-check-panel {
+  min-height: 6rem;
+}
+
+/* a small phone: the button comes before its words, which wait while what was deleted is said, so that both are in view */
+@media (max-width: 24em) {
+  .group-grid[data-alone] .photo-check-panel .mantine-Group-root > [role="status"] {
+    order: 1;
+  }
+
+  .group-grid[data-alone] .group-left:has(> .saved-line .notice) .photo-check-panel:has([aria-pressed="false"]) {
+    min-height: 0;
+  }
+
+  .group-grid[data-alone]
+    .group-left:has(> .saved-line .notice)
+    .mantine-Group-root:has(> [aria-pressed="false"])
+    > [role="status"] {
+    display: none;
+  }
+}
+
+/* the name ends in dots before a number does */
+.holes-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--mantine-spacing-xs);
+  align-items: baseline;
+  margin-bottom: 0.25rem;
+}
+
+.holes-line > h1 {
+  flex: 1 1 4rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* held sideways: the target in the full height, the line and the tools beside it */
+.group-grid[data-alone][data-side] {
+  display: block;
+}
+
+.group-grid[data-alone][data-side] > .group-left {
+  --target-height: max(
+    9rem,
+    calc(100dvh - var(--app-shell-header-height, 0px) - var(--app-shell-footer-height, 0px) - 2rem)
+  );
+  display: grid;
+  grid-template-rows: repeat(5, auto) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.75rem;
+}
+
+.group-grid[data-alone][data-side] :is(.group-target, .photo-check-group > div) {
+  display: contents;
+}
+
+.group-grid[data-alone][data-side] :is(.group-left > *, .photo-check-panel) {
+  grid-column: 2;
+}
+
+.group-grid[data-alone][data-side] .photo-check-area {
+  position: sticky;
+  top: calc(var(--app-shell-header-height) + 0.5rem);
+  grid-row: 1 / span 6;
+  grid-column: 1;
+  align-self: start;
+}
+
+.group-grid[data-alone][data-side] .photo-check-panel {
+  margin-bottom: 0.5rem;
+}
+
+.saved-line > .next-bar {
+  flex: 1 1 100%;
 }
 
 /* so much comes here with the end of the first search */

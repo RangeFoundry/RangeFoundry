@@ -6,6 +6,7 @@ import {
   dropNext,
   shown,
   tapOf,
+  UndoButtons,
   unbroken,
   useSecondTap,
   useTargetZoom,
@@ -36,7 +37,7 @@ import {
   withSetupAt,
 } from '@rangefoundry/session-model'
 import { smallSampleShots } from '@rangefoundry/session-stats'
-import { addEnglish, enHoles } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enHoles, type Translate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { type MouseEvent, type ReactElement, useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -52,7 +53,7 @@ import { usePicked } from './EntryList.tsx'
 import { AfterExample, ExampleTop } from './ExampleParts.tsx'
 import { useAgain, useFaceChange } from './face-change.tsx'
 import { focusSetup, focusTitle } from './focus-title.ts'
-import { GroupHead } from './GroupHead.tsx'
+import { GroupHead, HolesLine } from './GroupHead.tsx'
 import { GroupNav } from './GroupNav.tsx'
 import { GroupSetup } from './GroupSetup.tsx'
 import { AllValues, PinnedStats } from './GroupValues.tsx'
@@ -277,8 +278,35 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
   }
 }
 
+/** On a phone all but the target and its tools is hidden from the button that starts the change until the change `ends`; then the page stands where it stood. */
+function useAlone(ends: boolean) {
+  const [from, setFrom] = useState<{ y: number; width: number }>()
+  if (from && ends) setFrom(undefined)
+  const { side, low } = useGroupLayout()
+  const isPhone = !side || low
+  const isAlone = isPhone && from !== undefined
+  return {
+    isAlone,
+    /** Runs `start`, and hides the rest of the page with it. */
+    begin: (start: () => void) => {
+      const now = { y: window.scrollY, width: window.innerWidth }
+      flushSync(() => {
+        setFrom(now)
+        start()
+      })
+      if (isPhone) window.scrollTo(0, 0)
+    },
+    goBack: (button: HTMLElement | null) => {
+      if (!isAlone) return
+      if (from.width === window.innerWidth) window.scrollTo(0, from.y)
+      // a turned phone has the button elsewhere
+      else button?.scrollIntoView({ block: 'nearest' })
+    },
+  }
+}
+
 /** Whether the holes are being changed: a group that has nothing starts so, and `isBare` until it has something to come back to. */
-function useEditing({ shots, misses = 0 }: Group, hasPhoto: boolean) {
+function useEditing({ shots, misses = 0 }: Group, hasPhoto: boolean, isOpen: boolean) {
   const [isEditing, setEditing] = useState(false)
   /** What there was as it was last only looked at: once Undo brings that back, it is looked at again. */
   const [seen, setSeen] = useState<{ shots: typeof shots; misses: number; hasPhoto: boolean }>()
@@ -287,19 +315,26 @@ function useEditing({ shots, misses = 0 }: Group, hasPhoto: boolean) {
   if (isBare && !isEditing) setEditing(true)
   else if (!isBare && isEditing && isSeen) setEditing(false)
   else if (!isBare && !isEditing && !isSeen) setSeen({ shots, misses, hasPhoto })
+  // a group that opens ready for its first hole, or has none left, keeps the whole page
+  const { isAlone, begin, goBack } = useAlone([isBare, isOpen, !isEditing].some(Boolean))
   return {
     isEditing,
     isBare,
+    isAlone,
     /** With the focus on what comes next: the button that was pressed is gone. */
     start: (e: MouseEvent) => {
       dropNext(tapOf(e))
-      setSeen(undefined)
-      setEditing(true)
+      begin(() => {
+        setSeen(undefined)
+        setEditing(true)
+      })
     },
     end: (e?: MouseEvent) => {
       dropNext(e && tapOf(e))
       flushSync(() => setEditing(false))
-      document.getElementById('change-holes')?.focus({ preventScroll: true })
+      const button = document.getElementById('change-holes')
+      goBack(button)
+      button?.focus({ preventScroll: true })
     },
     /** A photo has given the holes. */
     stop: () => setEditing(false),
@@ -368,7 +403,7 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
   const { change } = undo
   const edit: Change<Group> = (next, kind) => change((s) => inGroup(s, group.id, next), kind)
   const kept = useKeptPhoto(session, group, undo.changedOutside)
-  const editing = useEditing(group, kept.photo !== undefined)
+  const editing = useEditing(group, kept.photo !== undefined, open.isOpen)
   const [onPhoto, setOnPhoto] = useOnPhoto()
   const zoom = useTargetZoom(group.shots, faceOf(shotFaceId(group), useTargetFaces()))
   const suggest = useSuggested(session, group, open.isOpen)
@@ -702,9 +737,8 @@ function ChangeHoles({ onClick }: { onClick: (e: MouseEvent) => void }): ReactEl
 /** The target with the ways to look at it and to change its holes; the list of the shots goes with it. */
 function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType<typeof useStartPhoto> | undefined) {
   const { session, group, own, open, undo, edit, kept, editing, look, overlays, result } = s
-  const { isEditing, isBare } = editing
+  const { isEditing, isBare, isAlone } = editing
   const { side } = useGroupLayout()
-  const t = useText()
   const picking = usePicked(group.shots)
   const [selected, onSelectShot] = useSelected(group.shots)
   const { stats, scores } = result
@@ -713,6 +747,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
   return {
     target: (
       <div className="group-left">
+        {isAlone && <HolesLine {...{ session, group, result }} />}
         <TargetPanel
           {...ofShots}
           {...{ look, isEditing, stats, overlays }}
@@ -728,7 +763,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
         />
         <div className="saved-line">
           {notice}
-          {side && isEditing && !isBare && <Button onClick={editing.end}>{t('done')}</Button>}
+          {side && <EndBeside s={s} />}
         </div>
         {own?.isExample && side && !isEditing && <AfterExample onDone={open.close} />}
         {isBare && !own?.isExample && (
@@ -812,15 +847,15 @@ function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactEl
 }
 
 /** Takes back what was just deleted, in place of the button of the notice, which the bar could cover. */
-function Restore({ undo }: Pick<ScreenState, 'undo'>): ReactElement | null {
-  const t = useText()
-  const { notice, undoNotice } = undo
-  if (notice?.action !== t('undo.delete')) return null
+function restoreOf({ notice, undoNotice }: ScreenState['undo'], t: Translate): ReactElement | undefined {
+  if (notice?.action !== t('undo.delete')) return undefined
   return (
     <Button
       className="restore"
       variant="default"
-      onClick={() => {
+      onClick={(e) => {
+        // what comes to its place would take the second tap
+        dropNext(tapOf(e))
         notice.focus()
         undoNotice()
       }}
@@ -830,24 +865,37 @@ function Restore({ undo }: Pick<ScreenState, 'undo'>): ReactElement | null {
   )
 }
 
+/** What ends the change of the holes, and beside it the way to take back what was just deleted, or while all else is hidden any step. */
+function EndBar({ s, className = 'next-bar' }: { s: ScreenState; className?: string }): ReactElement {
+  const { undo, editing } = s
+  const t = useText()
+  const restore = restoreOf(undo, t)
+  return (
+    <div className={className} role="presentation" onKeyDown={toolKeys}>
+      {editing.isAlone ? <UndoButtons history={undo} instead={restore} /> : restore}
+      <Button onClick={editing.end}>{t('done')}</Button>
+    </div>
+  )
+}
+
+/** The same beside the target. */
+function EndBeside({ s }: { s: ScreenState }): ReactElement | null {
+  const { isEditing, isBare, isAlone, end } = s.editing
+  const t = useText()
+  if (!isEditing || isBare) return null
+  return isAlone ? <EndBar s={s} /> : <Button onClick={end}>{t('done')}</Button>
+}
+
 /** Over the bottom bar of a phone: what ends the change of the holes, else what comes next. */
 function BottomBar({ s, next }: { s: ScreenState; next: ReactElement | undefined }): ReactElement | null {
   const { own, open, editing } = s
-  const t = useText()
+  const bar = 'action-bar next-bar'
   if (open.isOpen) return null
-  const ends = editing.isEditing && !editing.isBare
-  if (own?.isExample && !ends) return <AfterExample inBar onDone={open.close} />
-  const button = ends ? (
-    <>
-      <Restore undo={s.undo} />
-      <Button onClick={editing.end}>{t('done')}</Button>
-    </>
-  ) : (
-    next
-  )
-  return button ? (
-    <div className="action-bar next-bar" role="presentation" onKeyDown={toolKeys}>
-      {button}
+  if (editing.isEditing && !editing.isBare) return <EndBar s={s} className={bar} />
+  if (own?.isExample) return <AfterExample inBar onDone={open.close} />
+  return next ? (
+    <div className={bar} role="presentation" onKeyDown={toolKeys}>
+      {next}
     </div>
   ) : null
 }
@@ -894,9 +942,13 @@ const Main = ({ s, place }: { s: ScreenState; place: ReactElement }): ReactEleme
   </>
 )
 
+/** For an attribute that is there or not. */
+const flag = (on: boolean) => on || undefined
+
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
   const { session, group, own, open, undo, edit, kept, question } = s
+  const { isAlone } = s.editing
   const { side } = useGroupLayout()
   const [{ offer, saved }, setThen] = useState<Then>({})
   const goOn = useEffectEvent((left: LeftAt) => s.next(left, false))
@@ -932,8 +984,9 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         next={side && next}
         hasWayBack={next !== undefined}
         newPhoto={goesOn ? newPhotoOf(s) : undefined}
+        isAlone={isAlone}
       />
-      <div className="group-grid" data-side={side || undefined}>
+      <div className="group-grid" data-side={flag(side)} data-alone={flag(isAlone)}>
         {side && <GroupNav session={session} groupId={group.id} />}
         <Main s={s} place={place} />
         <Stack className="group-rest" gap="xs">

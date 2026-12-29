@@ -13,6 +13,7 @@ import {
   openValues,
   pick,
   saveFile,
+  showAll,
   start,
   startAtSession,
 } from './app.ts'
@@ -32,6 +33,7 @@ const screens: [string, (page: Page) => Promise<void>][] = [
   [
     'photo',
     async (page) => {
+      await showAll(page)
       await newPhoto(page)
       const chooser = page.waitForEvent('filechooser')
       await page.getByRole('button', { name: 'Choose photo' }).click()

@@ -134,14 +134,13 @@ export function EditHoles(props: EditHolesProps): ReactElement {
   const picked = marks.findIndex((m) => m.id === selected)
   return (
     <div className="photo-check-group" role="group" aria-label={t('holes.change')}>
-      <div role="presentation" onFocus={onFocus} {...useOncePressed()}>
-        <div
-          className="photo-check-area"
-          ref={area}
-          tabIndex={-1}
-          role="presentation"
-          onKeyDown={onKeys([['Escape', () => (selected === undefined && !tap ? onEnd() : setSelected(undefined))]])}
-        >
+      <div
+        role="presentation"
+        onFocus={onFocus}
+        {...useOncePressed()}
+        onKeyDown={onKeys([['Escape', () => (selected === undefined && !tap ? onEnd() : setSelected(undefined))]])}
+      >
+        <div className="photo-check-area" ref={area} tabIndex={-1} role="presentation">
           <div className="photo-check-view">
             <ShotEditor
               label={t(isAim ? 'target.label.aim' : 'target.label.place')}

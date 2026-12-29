@@ -26,6 +26,7 @@ import {
   replaceWith,
   saveFile,
   sessionAction,
+  showAll,
   sideways,
   start,
   startSession,
@@ -274,6 +275,7 @@ test('a group opens on its photo, and on the drawing in the same size while the 
   await changeHoles(page)
   await target(page).click({ position: { x: 20, y: 20 } })
   await expect(shots(page)).toHaveCount(7)
+  await showAll(page)
   await removePhoto(page)
   await expect(picture(page)).toHaveCount(0)
 })
@@ -320,6 +322,7 @@ test('each shot of the list shows its own place on the photo, also once it moved
   await changeHoles(page)
   // 10 mm to the side, off its hole
   for (let n = 0; n < 10; n++) await shots(page).first().press('Alt+Shift+ArrowRight')
+  await showAll(page)
   const [moved, ...others] = await middles()
   expect(moved).toBeLessThan(90)
   for (const light of others) expect(light).toBeGreaterThan(170)

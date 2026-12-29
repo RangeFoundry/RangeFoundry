@@ -1,12 +1,14 @@
 /** The head of the group screen: the way back, the session and the group, Undo and the menu. */
-import { Group, Title, VisuallyHidden } from '@mantine/core'
+import { Group, Text, Title, VisuallyHidden } from '@mantine/core'
 import { dayText, localeOf } from '@rangefoundry/locale-format'
-import { UndoButtons, useText } from '@rangefoundry/range-ui'
+import { forSizes, scoreWords, shown, UndoButtons, unbroken, useText } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shownName } from '@rangefoundry/session-model'
-import { type ReactElement, type ReactNode, useState } from 'react'
+import { countedShots } from '@rangefoundry/session-stats'
+import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
 import type { Action } from './ActionMenu.tsx'
 import { GroupMenu, type GroupMenuProps } from './GroupMenu.tsx'
 import { GroupNav } from './GroupNav.tsx'
+import type { GroupResult } from './group-result.ts'
 import { useGroupLayout } from './layout.ts'
 import { useSettings } from './settings.tsx'
 import { toolKeys } from './TargetPanel.tsx'
@@ -37,6 +39,9 @@ function WhichPhoto({ own: { at = 0, taken, start } }: { own: Unsaved }): ReactE
     </span>
   )
 }
+
+const titleOf = (session: Session, language: Parameters<typeof dayText>[1]) =>
+  shownName(session) ?? dayText(session.date, language)
 
 /** The session and its group: in two lines, or in one where the strip below names the group. */
 function GroupTitle(props: {
@@ -80,6 +85,42 @@ function GroupTitle(props: {
   )
 }
 
+/** Over the target while the rest of the page is hidden: the group, and what its holes give. No live region: a dragged hole would talk without end. */
+export function HolesLine(props: {
+  session: Session
+  group: ShotGroup
+  result: Pick<GroupResult, 'stats' | 'score' | 'countsTenths'>
+}): ReactElement {
+  const { session, group, result } = props
+  const { stats, score } = result
+  const t = useText()
+  const { display } = useSettings()
+  const { extremeSpread: size, measured } = stats
+  const values = [
+    score && !('issue' in score) && ([t('stat.score'), scoreWords(score, result, display, t).counted] as const),
+    size && ([t('stat.extremeSpread'), shown('length', forSizes(display, measured), size.length)] as const),
+  ].filter((v) => v !== undefined && v !== false)
+  return (
+    <div className="holes-line">
+      <Title order={1} size="sm" tabIndex={-1}>
+        <VisuallyHidden component="span">{titleOf(session, display.language)}</VisuallyHidden>{' '}
+        {group.name || t('group.unnamed')}
+      </Title>
+      <Text size="sm">
+        {values.map(([name, value]) => (
+          <Fragment key={name}>
+            <VisuallyHidden component="span">{name} </VisuallyHidden>
+            {unbroken(value)}
+            <span aria-hidden> · </span>
+            <VisuallyHidden component="span">, </VisuallyHidden>
+          </Fragment>
+        ))}
+        {unbroken(t('count.shots', { n: countedShots(stats) }))}
+      </Text>
+    </div>
+  )
+}
+
 interface HeadProps {
   session: Session
   group: ShotGroup
@@ -101,6 +142,8 @@ interface HeadProps {
   /** The screen has a button to the session. */
   hasWayBack: boolean
   newPhoto: GroupMenuProps['newPhoto']
+  /** The holes are changed, and all else is hidden: Undo stands beside Done. */
+  isAlone: boolean
 }
 
 /** What leads to the other photos chosen, or on a phone to the other groups: it stands beside the buttons, so the target loses no room to it. An open photo waits to be saved before another group is shown. */
@@ -113,9 +156,9 @@ function stripOf({ session, group, photos, own, isOpen }: HeadProps, side: boole
 /** Undo and Redo; an open photo gets their room until there is a step, and then they stay. */
 function Steps({ undo, isOpen }: Pick<HeadProps, 'undo' | 'isOpen'>): ReactElement | false {
   const isNeeded = !isOpen || undo.canUndo || undo.canRedo
-  const [shown, setShown] = useState({ isOpen, is: isNeeded })
-  if (shown.isOpen !== isOpen || (isNeeded && !shown.is)) setShown({ isOpen, is: isNeeded })
-  return shown.is && <UndoButtons history={undo} />
+  const [last, setLast] = useState({ isOpen, is: isNeeded })
+  if (last.isOpen !== isOpen || (isNeeded && !last.is)) setLast({ isOpen, is: isNeeded })
+  return last.is && <UndoButtons history={undo} />
 }
 
 export function GroupHead(props: HeadProps): ReactElement {
@@ -123,7 +166,7 @@ export function GroupHead(props: HeadProps): ReactElement {
   const t = useText()
   const { display } = useSettings()
   const { side, low } = useGroupLayout()
-  const title = shownName(session) ?? dayText(session.date, display.language)
+  const title = titleOf(session, display.language)
   const name = group.name || t('group.unnamed')
   const from = t('nav.sessions')
   const back = (
@@ -154,7 +197,7 @@ export function GroupHead(props: HeadProps): ReactElement {
           <Group gap="xs" wrap="nowrap" onKeyDown={toolKeys}>
             {next}
             <Group gap={4} wrap="nowrap">
-              <Steps undo={undo} isOpen={isOpen} />
+              {!props.isAlone && <Steps undo={undo} isOpen={isOpen} />}
               {!own?.isExample && (
                 <GroupMenu
                   {...{ session, group, edit }}

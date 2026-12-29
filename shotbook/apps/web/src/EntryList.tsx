@@ -105,6 +105,13 @@ function EntrySheet<T extends Shot | Reading>(props: {
   )
 }
 
+/** Focuses `to`, or the target where a phone hides the list while the holes are changed. */
+const focusOn = (to: HTMLElement | null) => {
+  to?.focus({ preventScroll: true })
+  if (document.activeElement !== to)
+    document.querySelector<SVGElement>('[data-alone] svg[role="group"]')?.focus({ preventScroll: true })
+}
+
 /** A heading and its list of entries; a row opens its sheet. */
 export function EntryList<T extends Shot | Reading>(props: {
   title: string
@@ -123,12 +130,11 @@ export function EntryList<T extends Shot | Reading>(props: {
   const { picked } = picking
   const area = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const focusHeading = () => heading.current?.focus({ preventScroll: true })
+  const focusHeading = () => focusOn(heading.current)
   /** The button of the row at `index`, or the heading when the row is gone. */
   const focusRow = (index: number) => {
     const button = area.current?.querySelector<HTMLElement>(`[aria-label="${t(`${kind}.edit`, { n: index + 1 })}"]`)
-    if (button) button.focus({ preventScroll: true })
-    else focusHeading()
+    focusOn(button ?? heading.current)
   }
   return (
     <Box ref={area} data-list={kind}>
