@@ -435,10 +435,11 @@ export const ownDisciplineSchema: z.ZodType<OwnDiscipline> = z
       ctx.addIssue({ code: 'custom', message: 'expected at most one that counts twice', path: ['stages'] })
   })
 
-/** An id for `entry` that the same one always gets, as a file may be read again. */
+/** An id for `entry` that the same one always gets, as a file may be read again, and no other: FNV-1a of 128 bits, as with 32 two lots got the same one. */
 function ownIdFor(entry: OwnAmmunition): string {
-  let hash = 0
-  for (const c of JSON.stringify(entry)) hash = (Math.imul(hash, 31) + (c.codePointAt(0) ?? 0)) >>> 0
+  let hash = 0x6c62272e07bb014262b821756295c58dn
+  for (const c of JSON.stringify(entry))
+    hash = BigInt.asUintN(128, (hash ^ BigInt(c.codePointAt(0) ?? 0)) * 0x1000000000000000000013bn)
   return `own-${entry.id}-${hash.toString(36)}`
 }
 

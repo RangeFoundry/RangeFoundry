@@ -561,7 +561,7 @@ const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChan
     (s, key) => (key in values ? withShared(s, key, values[key], opened) : s),
     withSetup(at, rest),
   )
-  return values.lot ? withLot(next, values.lot, opened) : next
+  return values.lot ? withLot(next, values, opened) : next
 }
 
 /** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */

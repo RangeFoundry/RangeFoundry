@@ -55,7 +55,7 @@ export function useOwnChoice(
         (s) => {
           if (!group) {
             const shared = withShared(s, key, id, opened)
-            return lot ? withLot(shared, lot, opened) : shared
+            return lot ? withLot(shared, { ammunitionId: id, lot }, opened) : shared
           }
           const next = withSetupAt(s, group.id, { [key]: id, ...(lot && { lot }) })
           if ((made ?? of(id))?.cartridgeId === undefined) return next

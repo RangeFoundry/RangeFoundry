@@ -48,6 +48,12 @@ async function expectSetup(page: Page, name: RegExp, text: RegExp): Promise<void
   await closeSetup(page)
 }
 
+async function expectLot(page: Page, lot: string): Promise<void> {
+  await openSetup(page)
+  await expect(page.getByRole('combobox', { name: 'Lot' })).toHaveValue(lot)
+  await closeSetup(page)
+}
+
 /** Types the distance, m. */
 async function setDistance(page: Page, m: string): Promise<void> {
   await openSetup(page)
@@ -57,6 +63,24 @@ async function setDistance(page: Page, m: string): Promise<void> {
   await sheet.getByRole('textbox', { name: 'Another distance (m)' }).fill(m)
   await page.keyboard.press('Enter')
   await expect(sheet).toHaveCount(0)
+  await closeSetup(page)
+}
+
+/** Types the lot of the factory ammunition, which is picked first where there is none. */
+async function setLot(page: Page, lot: string): Promise<void> {
+  await openSetup(page)
+  await readQuestion(page)
+  const field = page.getByRole('combobox', { name: 'Lot' })
+  if (!(await field.isVisible())) {
+    await setup(page, /^Ammunition/).click()
+    const list = page.getByRole('dialog', { name: 'Ammunition', exact: true })
+    await list.getByRole('searchbox').fill('geco')
+    await list.getByRole('listitem').first().getByRole('button').click()
+    await expect(list).toHaveCount(0)
+  }
+  await field.fill(lot)
+  await expect(field).toHaveValue(lot)
+  await page.keyboard.press('Tab')
   await closeSetup(page)
 }
 
@@ -98,6 +122,7 @@ test('a photo measured by the wrong face is measured again by the right one, as 
     await editor.getByRole('button', { name: 'Done' }).click()
     await expect(editor).toBeHidden()
   }
+  await setLot(page, 'L1')
   const before = await saved(page)
   expect(right(before)).toBe(0)
   const strip = page.getByRole('region', { name: 'Pinned statistics' })
@@ -123,6 +148,7 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   await expect(counted).toBeVisible()
   // only the face waits: what else is set meanwhile is kept
   await setDistance(page, '77')
+  await setLot(page, 'L2')
   await page
     .getByRole('group', { name: 'Check the holes' })
     .getByRole('button', { name: /^(Cancel|Keep old)/ })
@@ -130,13 +156,17 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   await expect(photo(page)).toHaveCount(0)
   expect(await saved(page)).toEqual(before)
   await expectSetup(page, /^Distance/, /77 m/)
+  await expectSetup(page, /^Ammunition/, /GECO/)
+  await expectLot(page, 'L2')
 
   await setFace(page, '50m rifle')
   await readQuestion(page)
   await question(page).getByRole('button', { name: 'Measure again on the photo' }).click()
   await searched(page)
+  await setLot(page, '')
   await pressAdd(page)
   await expect(photo(page)).toHaveCount(0)
+  await expectLot(page, '')
   const after = await saved(page)
   expect(after.face).toBe('issf-50m-rifle')
   expect(after.shots).toHaveLength(before.shots.length)

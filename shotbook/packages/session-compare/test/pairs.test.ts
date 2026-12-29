@@ -135,7 +135,7 @@ it('offers no pair of two weapons as one setup, and one weapon with other ammuni
   // one of the list, of two lots
   const listed = { weaponId: 'w', ammunitionId: 'list:m', lot: 'A' }
   expect(two(listed, { ...listed, lot: 'B' })).toEqual(['otherAmmunition'])
-  expect(two(listed, listed)).toEqual(['sameSetup'])
+  expect(two(listed, { ...listed, lot: 'a ' })).toEqual(['sameSetup'])
 })
 
 it('partners of one group are those of the first reason that has any, the newest first', () => {

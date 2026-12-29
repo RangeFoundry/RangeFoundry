@@ -7,6 +7,7 @@ import {
   lotsOf,
   newGroup,
   type OwnAmmunition,
+  offered,
   ownAmmunition,
   type Session,
   type ShotbookFile,
@@ -51,8 +52,14 @@ it('a changed load goes with its ammunition, and Undo brings both back', () => {
     ...noted,
     groups: ['L7', 'X', 'L7'].map((lot, i) => ({ ...newGroup(`${i}`, ''), ammunitionId: id, lot })),
   }
-  const all = withLot(withLot(apart, 'M', apart), 'M8', apart)
+  const lotted = (from: Session, lot: string) => withLot(from, { ammunitionId: id, lot }, apart)
+  const all = lotted(lotted(apart, 'M'), 'M8')
   expect([all, ...all.groups].map((x) => x.lot)).toEqual(['M8', 'M8', 'X', 'M8'])
+  // that of other ammunition is offered with it or not at all, and never set on this one
+  const foreign = { weaponId: 'w', ammunitionId: listedId('b'), lot: 'B9' }
+  expect(offered(foreign, { leftOpen: ['weaponId'] })).toEqual({ ammunitionId: foreign.ammunitionId, lot: 'B9' })
+  expect(offered(foreign, { leftOpen: ['ammunitionId'] })).toEqual({ weaponId: 'w' })
+  expect(withLot(apart, foreign)).toBe(apart)
 })
 
 it('ammunition says its cartridge, and is suggested until it is deleted', () => {

@@ -81,8 +81,8 @@ function recordsHook<T>(load: () => Promise<readonly T[]>): (wanted?: boolean | 
 export function askedRecordsHook<T>(load: () => Promise<readonly T[]>) {
   const useRecords = recordsHook(load)
   return function useAsked(atOnce = false): { records: readonly T[] | undefined; ask: () => void } {
-    const [asked, setAsked] = useState(Number(atOnce))
-    const records = useRecords(asked)
+    const [asked, setAsked] = useState(0)
+    const records = useRecords(asked || atOnce)
     return {
       records,
       ask: () => {

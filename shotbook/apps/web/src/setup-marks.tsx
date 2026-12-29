@@ -1,7 +1,7 @@
 /** Says that suggested values are not set yet, and where they come from. */
 import { Text, VisuallyHidden } from '@mantine/core'
 import { unbroken, useText } from '@rangefoundry/range-ui'
-import { type SetupKey, setupKeys, withSetup } from '@rangefoundry/session-model'
+import { partOf, type SetupKey, setupKeys, withSetup } from '@rangefoundry/session-model'
 import type { ReactElement, ReactNode } from 'react'
 import { useSetupText } from './setup-text.ts'
 import type { Sources, Suggested } from './suggestions.ts'
@@ -36,12 +36,7 @@ export function useSetupMarks(): (of: Suggested, isAlone: boolean) => ReactNode 
         {t('setup.suggestions')}
         {[...sources].map(([source, keys]) => (
           <Text key={source} component="span" display="block" size="sm" fw={400} lh={1.35}>
-            {unbroken(
-              textOf(
-                withSetup({}, { ...Object.fromEntries(keys.map((key) => [key, suggested[key]])), lot: suggested.lot }),
-              ),
-            )}{' '}
-            <Quiet>{t(`setup.from.${source}`)}</Quiet>
+            {unbroken(textOf(withSetup({}, partOf(suggested, keys))))} <Quiet>{t(`setup.from.${source}`)}</Quiet>
           </Text>
         ))}
       </>

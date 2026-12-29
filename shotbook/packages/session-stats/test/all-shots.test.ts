@@ -150,6 +150,9 @@ it('says of no shift where the sessions were shot with several weapons, ammuniti
   const right = [1, -2, 2, 0, -1, 31, 28, 32, 30, 29]
   expect(monthly(right, () => ({ weaponId: 'a' }))).toMatchObject({ moved: { n: 5 } })
   const loadChange = { charge: si<'mass'>(0.0028) }
+  expect(monthly(right, (i) => ({ weaponId: 'a', ammunitionId: 'list:a', lot: i < 5 ? 'A' : 'a ' }))).toMatchObject({
+    moved: { n: 5 },
+  })
   const [guns, loads, charges, rounds] = [
     monthly(right, (i) => ({ weaponId: half(i) })),
     monthly(right, (i) => ({ weaponId: 'a', ammunitionId: half(i) })),

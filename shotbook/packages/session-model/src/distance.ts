@@ -1,6 +1,6 @@
 /** The setup a session says for all: its distance, which its targets follow unless they have their own, and what its next target is offered. */
 import type { Group, Session } from './model.ts'
-import { type Setup, withGroupSetup, withSetup } from './setup.ts'
+import { partOf, plainText, type Setup, type SetupChange, withGroupSetup, withSetup } from './setup.ts'
 
 /** The value of `key` that most of `groups` have. */
 function mostUsed<K extends keyof Setup>(groups: readonly Group[], key: K): NonNullable<Setup[K]> | undefined {
@@ -63,7 +63,8 @@ function takingLot(session: Session, opened: Session): { ammunitionId: string | 
   const ammunitionId = sharedOf(going, 'ammunitionId')
   const before = opened.groups.filter((g) => g.ammunitionId === ammunitionId)
   const shared = sharedOf({ ...opened, groups: before }, 'lot')
-  const hadOwn = (id: string) => before.some((g) => g.id === id && g.lot !== undefined && g.lot !== shared)
+  const hadOwn = (id: string) =>
+    before.some((g) => g.id === id && g.lot !== undefined && plainText(g.lot) !== plainText(shared))
   return { ammunitionId, groups: going.groups.filter((g) => g.ammunitionId === ammunitionId && !hadOwn(g.id)) }
 }
 
@@ -76,14 +77,13 @@ export function sharedAmmunition(
   return { ammunitionId, lot: sharedOf({ ...session, groups }, 'lot') }
 }
 
-/** `session` with `lot` for its ammunition of the list, and all its groups with that but those that have another lot, or had when it was `opened`. */
-export function withLot(session: Session, lot: string | undefined, opened: Session = session): Session {
+/** `session` with the lot of `values` where it has their ammunition, one of the list, and all its groups with that but those that have another lot, or had when it was `opened`. */
+export function withLot(session: Session, values: SetupChange, opened: Session = session): Session {
   const { ammunitionId, groups } = takingLot(session, opened)
-  if (ammunitionId === undefined) return session
-  const values = { ammunitionId, lot }
+  if (ammunitionId === undefined || ammunitionId !== values.ammunitionId) return session
   return {
-    ...(session.ammunitionId === ammunitionId ? withSetup(session, values) : session),
-    groups: session.groups.map((g) => (groups.includes(g) ? withGroupSetup(g, values) : g)),
+    ...(session.ammunitionId === ammunitionId ? withSetup(session, partOf(values, ['ammunitionId'])) : session),
+    groups: session.groups.map((g) => (groups.includes(g) ? withGroupSetup(g, partOf(values, ['ammunitionId'])) : g)),
   }
 }
 
@@ -157,7 +157,7 @@ function withGiven(group: Group, { groupId, before, values }: Given, several: bo
       !(key === 'distance' && several),
   )
   if (keys.length === 0) return group
-  return withGroupSetup(group, { ...Object.fromEntries(keys.map((key) => [key, values[key]])), lot: values.lot })
+  return withGroupSetup(group, partOf(values, keys))
 }
 
 /** `values` with the lot that `group` has of the ammunition among them: it is typed after that is chosen. */

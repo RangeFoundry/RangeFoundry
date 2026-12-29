@@ -216,12 +216,25 @@ export function suggestionSources(
 
 /** The part of `suggested` to offer: all but what `group` has left open. */
 export function offered(suggested: Setup, group?: Pick<Group, 'leftOpen'>): Setup {
-  const rest = { ...suggested }
-  for (const key of group?.leftOpen ?? []) delete rest[key]
-  return rest
+  return withSetup(
+    {},
+    partOf(
+      suggested,
+      setupKeys.filter((key) => !group?.leftOpen?.includes(key)),
+    ),
+  )
 }
 
 export type SetupChange = { [K in keyof Setup]?: Setup[K] | undefined }
+
+/** What `setup` says for `keys`, undefined where it says nothing. The lot comes with its ammunition, and never without: who takes a part of a setup takes it here. */
+export const partOf = (setup: SetupChange, keys: readonly SetupKey[]): SetupChange => ({
+  ...Object.fromEntries(keys.map((key) => [key, setup[key]])),
+  ...(keys.includes('ammunitionId') && { lot: setup.lot }),
+})
+
+/** A text as it is compared, such as a lot: capitals and spaces around it make no other one. */
+export const plainText = (text: string | undefined): string | undefined => text?.trim().toLowerCase()
 
 /** What a session says for its groups; the face is that of each group alone. */
 const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId, ammunitionId, lot }: Setup): SetupChange => ({

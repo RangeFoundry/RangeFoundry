@@ -14,8 +14,10 @@ export function LotField(props: Pick<OwnPickerProps, 'place' | 'opened' | 'chang
   const { file } = useBook()
   const { ammunitionId = '', lot: value = '' } = group ?? sharedIn(session, opened)
   if (!isListedId(ammunitionId)) return null
-  const set = (lot: string) =>
-    change((s) => (group ? withSetupAt(s, group.id, { ammunitionId, lot }) : withLot(s, lot, opened)), { field: 'lot' })
+  const set = (lot: string) => {
+    const values = { ammunitionId, lot }
+    change((s) => (group ? withSetupAt(s, group.id, values) : withLot(s, values, opened)), { field: 'lot' })
+  }
   return (
     <Autocomplete
       label={t('ammunition.lot')}

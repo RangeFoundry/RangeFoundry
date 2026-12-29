@@ -238,8 +238,13 @@ it('is written as version 8 with ammunition, a changed load or the barrel of a w
     expect(JSON.parse(text).version).toBe(8)
     expect(parseShotbook(text)).toEqual(one)
   }
+})
 
-  // an app that does not know the list drops `retired`, and offers its entries as the user's own: one that got a lot is one
+it("keeps what an app that does not know the list made of its ammunition as the user's own, each lot apart", () => {
+  const file = parseShotbook(saved('v4'))
+  const [session] = file.sessions
+  if (!session) throw new Error('fixture')
+  // it drops `retired`, and offers the entries as the user's own: one that got a lot is one
   const shot = (id: string, ammunitionId = id) => ({
     ...session,
     id,
@@ -248,7 +253,7 @@ it('is written as version 8 with ammunition, a changed load or the barrel of a w
   })
   const plain = { id: 'list:plain', name: 'Match', kind: 'factory' }
   const noted = { ...plain, id: 'list:noted', lot: 'L7' }
-  const passedOn = { ...long, sessions: [plain, noted].map((a) => shot(a.id)), ammunition: [plain, noted] }
+  const passedOn = { ...file, sessions: [plain, noted].map((a) => shot(a.id)), ammunition: [plain, noted] }
   const opened = parseShotbook(JSON.stringify(passedOn))
   const id = opened.ammunition?.[1]?.id ?? ''
   expect(id).toMatch(/^own-/)
@@ -259,6 +264,13 @@ it('is written as version 8 with ammunition, a changed load or the barrel of a w
   expect(parseShotbook(serialiseShotbook(opened))).toEqual(opened)
   // and where that app has joined it with the file it came from
   expect(parseShotbook(JSON.stringify({ ...opened, ammunition: [...settled, noted] }))).toEqual(opened)
+  // each lot stays one of its own, also of two that a short hash takes for the same
+  const [one, two] = ['Aa', 'BB'].map((lot) => ({ ...noted, lot }))
+  const first = parseShotbook(JSON.stringify({ ...file, sessions: [shot(noted.id)], ammunition: [one] }))
+  const sessions = [...first.sessions, { ...shot(noted.id), id: 'later' }]
+  const joined = parseShotbook(JSON.stringify({ ...first, sessions, ammunition: [...(first.ammunition ?? []), two] }))
+  const lots = new Map(joined.ammunition?.map((a) => [a.id, a.lot]))
+  expect(joined.sessions.map((s) => lots.get(s.ammunitionId ?? ''))).toEqual(['Aa', 'BB'])
 })
 
 it('opens a session whose weapon is none of the file as one without a weapon', () => {
