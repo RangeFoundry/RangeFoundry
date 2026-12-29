@@ -1144,7 +1144,7 @@ export const pl: Texts = {
 
   'shared.none': 'Nie dotarło żadne zdjęcie',
   'shared.none.text':
-    'Aplikacja przyjmuje obraz do 50 MB. Możesz też otworzyć grupę i wybrać zdjęcie tam, w części Zdjęcie.',
+    'Aplikacja przyjmuje obraz do 50 MB. Możesz też otworzyć grupę i wybrać Nowe zdjęcie w jej menu, a w pustej grupie Wybierz zdjęcie.',
   'shared.title': 'Której grupy jest to zdjęcie?',
   'shared.several': 'Udostępnione pliki: {n}. Używany jest tylko ten: pozostałe udostępnij pojedynczo.',
   'shared.photo': 'Udostępnione zdjęcie',

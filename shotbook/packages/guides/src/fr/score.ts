@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook additionne vos points selon les règles de votre discipline. Ce n’est pas un résultat officiel.',
   steps: [
     {
-      text: 'Ouvrez un groupement avec des coups et touchez le cadre en haut.',
-      note: 'C’est celui avec {setup.cartridge}, {setup.face} et {setup.distance}. Sur un grand écran, chacun a son propre cadre : passez à {setup.discipline}.',
+      text: 'Ouvrez un groupement avec des coups et touchez {edit} à côté de {setup.label}, sous la cible.',
+      note: 'Sur un écran large, {setup.label} se trouve à droite de la cible.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -41,7 +41,7 @@ export const score: Guide = {
       '**Plusieurs visuels ?** Chacun a son centre et ses zones. Les coups sur un visuel d’essai et les coups exclus ne comptent ni pour le score ni pour le groupement.',
       '**Un coup hors cible ?** Dans la liste {shots.title}, sous les coups, touchez **+** à la ligne {shots.missed}. Il fait alors partie de vos coups et vaut 0 point.',
       '**Points entiers ou dixièmes ?** Le score se compte comme dans votre discipline, le plus souvent en points entiers. Si la cible permet aussi les dixièmes, leur total est écrit en petit à côté. Si votre discipline compte les dixièmes, vous ne voyez que ce total. Une mouche n’ajoute pas de point.',
-      '**Le score de toute une séance ?** Choisissez la {setup.discipline} une seule fois, en haut de la séance : elle vaut pour toutes ses cibles. Dessous, vous voyez le total et le maximum possible, chaque partie, et combien de coups manquent ou sont en trop. Tant que des cibles restent à confirmer, vous voyez le total provisoire et de combien de cibles il vient. Pour une épreuve combinée (Kombi), la partie précision a aussi son propre score.',
+      '**Le score de toute une séance ?** Choisissez la {setup.discipline} une seule fois, en haut de la séance : elle vaut pour toutes ses cibles. Vous y voyez le total et le maximum possible, chaque partie, et combien de coups manquent ou sont en trop. Tant que des cibles restent à confirmer, vous voyez le total provisoire et de combien de cibles il vient. Pour une épreuve combinée (Kombi), la partie précision a aussi son propre score.',
     ],
   },
   trouble: [

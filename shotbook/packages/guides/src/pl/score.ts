@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook sumuje Twoje punkty według zasad Twojej konkurencji. To nie jest oficjalny wynik.',
   steps: [
     {
-      text: 'Otwórz grupę ze strzałami i stuknij pole na górze.',
-      note: 'To pole z napisami {setup.cartridge}, {setup.face} i {setup.distance}. Na szerokim ekranie każda z tych wartości ma osobne pole: przejdź do pola {setup.discipline}.',
+      text: 'Otwórz grupę ze strzałami i stuknij {edit} przy polu {setup.label}, pod tarczą.',
+      note: 'Na szerokim ekranie pole {setup.label} jest po prawej stronie tarczy.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -45,7 +45,7 @@ export const score: Guide = {
       '**Kilka czarnych pól?** Każde ma własny środek i pierścienie. Strzały na polu próbnym i strzały wykluczone nie liczą się ani do wyniku, ani do grupy.',
       '**Strzał nie trafił w tarczę?** Na liście {shots.title}, pod strzałami, stuknij **+** przy {shots.missed}. Należy wtedy do Twoich strzałów i daje 0 punktów.',
       '**Pełne punkty czy dziesiętne?** Liczy się tak jak w Twojej konkurencji, najczęściej w pełnych punktach. Jeśli tarcza pozwala też na wartości dziesiętne, ich suma jest podana obok małym drukiem. Jeśli Twoja konkurencja liczy wartości dziesiętne, widzisz tylko tę sumę. Wewnętrzna dziesiątka nie dodaje punktów.',
-      '**Wynik całego treningu?** Ustaw pole {setup.discipline} raz, na górze treningu: dotyczy wszystkich jego tarcz. Pod nim widać sumę i najwyższy możliwy wynik, każdą część oraz ile strzałów brakuje lub jest za dużo. Dopóki jakieś tarcze czekają na potwierdzenie, widzisz wynik częściowy i liczbę tarcz, z których pochodzi. W konkurencji łączonej (Kombi) część precyzyjna ma też własny wynik.',
+      '**Wynik całego treningu?** Ustaw pole {setup.discipline} raz, na górze treningu: dotyczy wszystkich jego tarcz. Tam widać sumę i najwyższy możliwy wynik, każdą część oraz ile strzałów brakuje lub jest za dużo. Dopóki jakieś tarcze czekają na potwierdzenie, widzisz wynik częściowy i liczbę tarcz, z których pochodzi. W konkurencji łączonej (Kombi) część precyzyjna ma też własny wynik.',
     ],
   },
   trouble: [

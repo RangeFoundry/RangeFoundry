@@ -13,7 +13,7 @@ export const compare: Guide = {
       pictures: [{ name: 'note' }],
     },
     {
-      text: 'Indica la {setup.distance} arriba en las dos agrupaciones.',
+      text: 'Indica la {setup.distance} en las dos agrupaciones.',
       note: 'Sin ella, Shotbook no puede comparar sus tamaños.',
     },
     {
@@ -45,7 +45,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Hay muy pocos disparos para saberlo.** Sigue tirando con las dos. Varias agrupaciones cuentan juntas si cada configuración tiene su propia sesión: elige {nav.sessions} encima de la lista.',
-    '**Un tamaño no se compara.** La distancia de una agrupación falta o es solo una sugerencia. Indícala o confírmala arriba en esa agrupación. Encima de la tabla, Shotbook dice cuál es.',
+    '**Un tamaño no se compara.** La distancia de una agrupación falta o es solo una sugerencia. Indícala o confírmala en esa agrupación. Encima de la tabla, Shotbook dice cuál es.',
     '**No hay nada sombreado.** Aun así puede haber una diferencia pequeña. Más disparos pueden mostrarla.',
   ],
 }

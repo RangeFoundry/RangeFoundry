@@ -1125,7 +1125,8 @@ export const cs: Texts = {
   'settings.support': 'Podpořit projekt',
 
   'shared.none': 'Žádná fotka nepřišla',
-  'shared.none.text': 'Aplikace přijme obrázek do 50 MB. Můžete také otevřít skupinu a vybrat fotku tam, pod Fotka.',
+  'shared.none.text':
+    'Aplikace přijme obrázek do 50 MB. Můžete také otevřít skupinu a v její nabídce vybrat Nová fotka, v prázdné skupině Vybrat fotku.',
   'shared.title': 'Které skupiny je tato fotka?',
   'shared.several': 'Počet sdílených souborů: {n}. Použije se jen tento: ostatní sdílejte po jednom.',
   'shared.photo': 'Sdílená fotka',
