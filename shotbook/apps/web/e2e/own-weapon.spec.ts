@@ -1,6 +1,7 @@
 /** A weapon of the user's own, made where it is chosen. */
+import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { closeSetup, goToGroup, openSetup, readQuestion, start, startSession, storedText } from './app.ts'
+import { closeSetup, goToGroup, openFile, openSetup, readQuestion, start, startSession, storedText } from './app.ts'
 import { expectAxe } from './one-session.ts'
 
 const field = (page: Page) => page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Weapon/ })
@@ -146,4 +147,26 @@ test('a gun is asked for a cartridge its barrel leaves open, fills in inches, an
   await form.getByRole('button', { name: /^4″ · 102 mm/ }).press('Enter')
   await expect(name).toHaveValue('Colt King Cobra')
   await expect(barrel).toHaveValue('4')
+})
+
+test('a weapon of the user with the id of a listed gun is picked as it is', async ({ page }, info) => {
+  const path = info.outputPath('same-id.shotbook.json')
+  const weapons = [{ id: 'walther-ssp', name: 'My old one' }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 6, weapons, sessions: [] }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('My old one')
+  await startSession(page)
+  await goToGroup(page)
+  await openSetup(page)
+  await field(page).click()
+  const list = page.getByRole('dialog', { name: 'Weapon', exact: true })
+  // both are there
+  await list.getByRole('searchbox').fill('walther ssp')
+  await expect(list.getByRole('listitem').first()).toContainText('Walther SSP')
+  await list.getByRole('searchbox').fill('my old one')
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await list.getByRole('searchbox').press('Enter')
+  await expect(field(page)).toContainText('My old one')
+  await expect(page.getByRole('dialog', { name: 'New weapon' })).toHaveCount(0)
 })

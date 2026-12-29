@@ -1,7 +1,7 @@
 /** The guns to copy into weapons of the user's own (lists/guns/README.md), for the pickers that offer them. */
 import { plainNumber } from '@rangefoundry/locale-format'
 import { type Choice, type Display, rounded, unbroken, useText } from '@rangefoundry/range-ui'
-import type { OwnWeapon } from '@rangefoundry/session-model'
+import { listedId, type OwnWeapon } from '@rangefoundry/session-model'
 import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
 import { conversions, si } from '@rangefoundry/units'
 import { useMemo } from 'react'
@@ -48,6 +48,7 @@ export async function loadListedGuns(): Promise<readonly ListedGun[]> {
   return guns
     .map((gun) => ({
       ...listedOf(gun, makersById),
+      id: listedId(gun.id),
       type: gunTypes.find((type) => type === gun.type),
       isCommon: gun.common ?? false,
       variants: variants.get(gun.id) ?? [],
