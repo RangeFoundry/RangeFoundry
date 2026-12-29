@@ -232,8 +232,17 @@ export const fr: Texts = {
   'stats.byYear': 'Coups par an',
   'stats.dots':
     'Chaque discipline est à part. Points : vos derniers résultats complets, le plus récent à droite, chaque ligne avec sa propre échelle.',
-  'stats.dotsLater':
-    'Les points apparaissent ici à partir de trois séances complètes, les coups par mois à partir de deux mois.',
+  'stats.dotsLater': 'Les points apparaissent ici à partir de trois séances complètes.',
+  'stats.barsLater': 'Les coups par mois apparaissent ici à partir de deux mois.',
+  'stats.show': { one: 'Afficher {n} séance', other: 'Afficher {n} séances' },
+  'stats.onlyUsed': 'Seulement ce que vous avez utilisé. Entre parenthèses : les séances.',
+  'stats.nothing': 'Rien ne correspond',
+  'discipline.all': 'Toutes les disciplines',
+  'cartridge.all': 'Toutes les cartouches',
+  'cartridge.alone':
+    'Scores : seules les séances tirées uniquement avec cette cartouche. Tout le reste : tous ses groupements.',
+  'results.allSessions': 'Vaut pour toutes les séances, pas seulement pour la période.',
+  'results.onlyUnfiltered': 'Savoir si vous progressez n’est indiqué ici que sans filtre.',
   'stats.noTests': 'Les échelles de charge et les tests de munitions ne comptent pas ici.',
   'stats.few': 'peu de coups',
   'stats.allWeapons': 'Toutes vos armes',
@@ -852,8 +861,9 @@ export const fr: Texts = {
   'weapon.deleted': 'Arme supprimée.',
   'weapon.discard': 'Cette arme n’est pas encore enregistrée.',
   'weapon.all': 'Toutes les armes',
+  'stat.shotsInAll': 'Coups au total',
   'weapon.alone':
-    'Scores : seules les séances tirées uniquement avec cette arme. Position des impacts : tous ses groupements.',
+    'Scores : seules les séances tirées uniquement avec cette arme. Tout le reste : tous ses groupements.',
   'library.ammunition': 'Munition',
   'ammunition.add': 'Nouvelle munition',
   'ammunition.own': 'Mes munitions',
@@ -899,7 +909,7 @@ export const fr: Texts = {
   'ammunition.asLoaded': 'Comme la munition',
   'ammunition.all': 'Toutes les munitions',
   'ammunition.alone':
-    'Scores : seules les séances tirées uniquement avec cette munition. Position des impacts : tous ses groupements.',
+    'Scores : seules les séances tirées uniquement avec cette munition. Tout le reste : tous ses groupements.',
   'ammunition.passOn': 'Le fichier omet le chargement de votre munition, son lot et sa note.',
   'ammunition.passOn.with': 'Inclure le chargement, le lot et la note',
   'file.same.load': 'Remplacer supprime la charge notée ici pour un groupement : {what}',

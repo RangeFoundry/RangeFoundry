@@ -241,7 +241,7 @@ test('factory ammunition of the list is referred to: the same one in two groups 
   await page.getByRole('link', { name: 'GECO Hexagon' }).first().click()
   const main = page.getByRole('main')
   await expect(main.getByRole('table', { name: 'GECO Hexagon' })).toContainText('MakerGECO')
-  await expect(main.getByRole('table', { name: 'GECO Hexagon' })).toContainText('Shots2')
+  await expect(main.getByRole('table', { name: 'GECO Hexagon' })).toContainText('Shots in all2')
   await expect(main.getByRole('link', { name: /14 November 2026|Range/ })).toBeVisible()
   await expect(main.getByRole('button', { name: 'Edit ammunition' })).toHaveCount(0)
   await main.getByRole('button', { name: 'Make my own from it' }).click()

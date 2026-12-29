@@ -112,6 +112,57 @@ test('an own discipline shot only as a stage of a match has the session of the m
   await expect(rows).toContainText('27 of 30')
 })
 
+test.describe('without the worker, which would have the records', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('two copies of a match give the stage two results in a session, and it stays the filter while the records load', async ({
+    page,
+  }, info) => {
+    const path = info.outputPath('copies.shotbook.json')
+    const stage = { faceId: 'issf-25m-precision-50m-pistol', distance: 25, shots: 3 }
+    const { sessions } = JSON.parse(readFileSync(threeShots(path), 'utf8'))
+    const [{ groups }] = sessions
+    const copies = ['one', 'two']
+    const matches = {
+      ...sessions[0],
+      date: new Date().toISOString().slice(0, 10),
+      groups: copies.map((id) => ({ ...groups[0], id, name: id, disciplineId: id, weaponId: 'w' })),
+    }
+    // another period to choose
+    const older = { ...matches, id: 'older', date: '2020-01-05', groups: matches.groups.slice(0, 1) }
+    const disciplines = [
+      { id: 'evening', name: 'Club evening', stages: [stage] },
+      ...copies.map((id) => ({ id, name: `Match ${id}`, stages: [{ ...stage, alsoScoredAs: 'evening' }] })),
+    ]
+    const weapons = [{ id: 'w', name: 'Old pistol' }]
+    writeFileSync(
+      path,
+      JSON.stringify({ format: 'shotbook', version: 7, disciplines, weapons, sessions: [matches, older] }),
+    )
+    await start(page)
+    await openFile(page, path)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2)
+    await page.goto('./#/library/disciplines/evening')
+    const rows = page.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')
+    await expect(rows).toHaveCount(3)
+    await expect(rows.filter({ hasText: 'From Match one' })).toHaveCount(2)
+    await expect(rows.filter({ hasText: 'From Match two' })).toHaveCount(1)
+
+    const { promise: waits, resolve: load } = Promise.withResolvers<undefined>()
+    await page.route('**/assets/target-faces-*.js', async (route) => {
+      await waits
+      await route.continue()
+    })
+    await page.goto('./#/library/weapons/w?discipline=evening')
+    await page.reload()
+    await page.getByRole('combobox', { name: 'Period' }).selectOption('Week')
+    await expect(page).toHaveURL(/period=week/)
+    load(undefined)
+    await expect(page).toHaveURL(/discipline=evening/)
+    await expect(page.getByRole('main')).toContainText('1 session · 6 shots')
+  })
+})
+
 test('a form with input asks before it is left, and the arrows change the order of the stages', async ({ page }) => {
   await start(page)
   await page.goto('./#/library/design?from=dsb-25m-grosskaliber-38')

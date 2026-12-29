@@ -88,7 +88,21 @@ const freeTarget = (weaponId: string, x: number) => ({
   shots: Array.from({ length: 10 }, (_, i) => ({ x, y: i / 1000 })),
 })
 
-test('hits without a discipline have a way to them, by weapon and in a period that stays chosen', async ({ page }) => {
+/** The filter `name`: beside the others on a wide page, in a sheet on a phone. */
+async function choose(page: Page, name: string, option: string | RegExp): Promise<void> {
+  const select = page.getByRole('combobox', { name })
+  const button = page.getByRole('button', { name: /^Filters/ })
+  const isPhone = await button.isVisible()
+  if (isPhone) await button.click()
+  const value = await select.locator('option').filter({ hasText: option }).getAttribute('value')
+  await select.selectOption(value)
+  if (isPhone) await page.getByRole('button', { name: /^Show \d+ sessions?$/ }).click()
+}
+
+const hitsOf = (page: Page) =>
+  page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
+
+test('hits without a discipline follow the weapon and the period of the page, which stays chosen', async ({ page }) => {
   const sessions = [3, 5, 100, 120].map((n, i) => ({
     id: `f${n}`,
     date: daysAgo(n),
@@ -100,28 +114,35 @@ test('hits without a discipline have a way to them, by weapon and in a period th
   ]
   await open(page, sessions, { version: 6, weapons })
   await goTo(page, 'Statistics')
-  const hits = page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
+  const hits = hitsOf(page)
   const period = page.getByRole('combobox', { name: 'Period' })
-  await expect(hits.getByRole('combobox')).toHaveCount(1)
   await expect(period.locator('option')).toHaveText(['Week', '6 months', 'Last 12 months'])
   await expect(hits).toContainText('4 sessions · 60 shots')
   await expectAxe(page, 'hits without a discipline')
-  await hits.getByRole('combobox', { name: 'Weapon' }).selectOption('New pistol')
+  await choose(page, 'Weapon', 'New pistol (2)')
   await expect(hits).toContainText('2 sessions · 20 shots')
-  await hits.getByRole('combobox', { name: 'Weapon' }).selectOption('Old pistol')
+  await choose(page, 'Weapon', 'Old pistol (4)')
   await period.selectOption('Week')
   await expect(hits).toContainText('2 sessions · 20 shots')
 
-  await page.goto('./#/library/weapons/one')
+  // its page says what its row says
+  await page.getByRole('list', { name: 'Weapons' }).getByRole('link', { name: 'Old pistol' }).click()
   await expect(period).toHaveValue('week')
   await expect(hits).toContainText('2 sessions · 20 shots')
+  // from elsewhere it has everything, and the statistics keep their period
+  await page.goto('./#/library/weapons/one')
+  await expect(period).toHaveValue('all')
+  await expect(hits).toContainText('4 sessions · 40 shots')
+  await page.goto('./#/stats')
   await page.reload()
   await expect(period).toHaveValue('week')
 })
 
 const load = (id: string, primer: string) => ({ id, name: 'My load', kind: 'load', load: { primer } })
 
-test('hits are narrowed to one ammunition: without a discipline, of a weapon and on its own page', async ({ page }) => {
+test('ammunition of one name is told apart in the filter: of all, of a weapon and on its own page', async ({
+  page,
+}) => {
   const sessions = [3, 5, 7, 9].map((n) => ({
     id: `f${n}`,
     date: daysAgo(n),
@@ -134,19 +155,17 @@ test('hits are narrowed to one ammunition: without a discipline, of a weapon and
   const weapons = [{ id: 'one', name: 'Old pistol' }]
   await open(page, sessions, { version: 8, weapons, ammunition: [load('a', 'First'), load('b', 'Second')] })
   await goTo(page, 'Statistics')
-  const hits = page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
-  const filter = hits.getByRole('combobox', { name: 'Ammunition' })
+  const hits = hitsOf(page)
   for (const address of [undefined, './#/library/weapons/one']) {
     if (address) await page.goto(address)
     await expect(hits).toContainText('4 sessions · 80 shots')
-    // two of one name are told apart
-    await expect(filter.locator('option')).toHaveText(['All ammunition', 'My load (First)', 'My load (Second)'])
-    await filter.selectOption('My load (Second)')
+    await choose(page, 'Ammunition', 'My load (Second) (2)')
     await expect(hits).toContainText('2 sessions · 20 shots')
   }
   await page.goto('./#/library/ammunition/a')
   await expect(hits).toContainText('4 sessions · 40 shots')
-  await expect(filter).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Filters/ })).toBeHidden()
+  await expect(page.getByRole('combobox', { name: 'Ammunition' })).toHaveCount(0)
 })
 
 test('many sessions in one month say whether the centre moved, though they have no dots', async ({ page }) => {
@@ -162,7 +181,7 @@ test('many sessions in one month say whether the centre moved, though they have 
   await open(page, sessions, { version: 6, weapons })
   await goTo(page, 'Statistics')
   await expect(page.getByText('Several weapons: choose one')).toBeVisible()
-  await page.getByRole('combobox', { name: 'Weapon' }).selectOption('Old pistol')
+  await choose(page, 'Weapon', 'Old pistol')
   await expect(page.getByText('Last 7 sessions')).toBeVisible()
 })
 
@@ -200,6 +219,53 @@ test('a sum so far says so also in a discipline without a number of shots, in th
   await page.getByRole('link', { name: /Five Targets/ }).click()
   const picker = page.getByRole('slider', { name: 'Session in the chart' })
   await expect(picker).toHaveAttribute('aria-valuetext', /^6 March 2026: .* · Sum so far from 2 of 3 targets$/)
+})
+
+test('a filter goes along to the page of a discipline and back, and a result of two weapons is of neither', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'desktop', 'its filters are in the row')
+  // the last of twelve with another weapon on its second target
+  const sessions = Array.from({ length: 12 }, (_, i) => {
+    const { groups, ...of } = session(i + 1, i < 6 ? 10 + (i % 2) : i % 2)
+    const weaponId = (j: number) => (i === 11 && j === 1 ? 'b' : 'a')
+    return { ...of, date: daysAgo(100 - i), groups: groups.map((g, j) => ({ ...g, weaponId: weaponId(j) })) }
+  })
+  await open(page, sessions, { version: 6, weapons: ['a', 'b'].map((id) => ({ id, name: `Pistol ${id}` })) })
+  await goTo(page, 'Statistics')
+  const main = page.getByRole('main')
+  await choose(page, 'Weapon', 'Pistol a (12)')
+  const row = main.getByRole('list', { name: 'Disciplines' })
+  await expect(row).toContainText('12 sessions')
+  await expect(main).toContainText('Scores: only sessions shot with this weapon alone.')
+  await expectAxe(page, 'statistics with a filter')
+  await row.getByRole('link').click()
+
+  await expect(page).toHaveURL(/weapon=a/)
+  await expect(main).toContainText('12 sessions · 460 shots')
+  const rows = main.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')
+  await expect(rows).toHaveCount(12)
+  await expect(rows.first()).toContainText('20 shots')
+  await expect(main.getByRole('img', { name: 'Points of 11 sessions' })).toBeVisible()
+  await expect(main).toContainText('Whether you are getting better shows here only without a filter.')
+  await expect(main).not.toContainText('Higher than before.')
+  await page.getByRole('button', { name: 'Remove choice: Pistol a' }).click()
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeFocused()
+  await expect(main).toContainText('Higher than before.')
+
+  await main.getByRole('link', { name: 'Statistics' }).click()
+  await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible()
+  await expect(row).toContainText('12 sessions')
+  // the place in the bar starts without one
+  await goTo(page, 'Statistics')
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible()
+  // an unknown id is dropped, and what fits nothing has a way out
+  await page.goto('./#/stats?weapon=x')
+  await expect(row).toContainText('12 sessions')
+  await page.goto('./#/library/disciplines/dsb-25m-grosskaliber-38?weapon=b&period=week')
+  await expect(main).toContainText('Nothing matches')
+  await main.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(rows).toHaveCount(12)
 })
 
 const dayInJune = (i: number) => `2026-06-${String(i + 1).padStart(2, '0')}`
@@ -366,9 +432,12 @@ test('shots without a score stand with the choice of their target and their dist
   await page.goto('./#/library/disciplines/nra-international-standard-pistol?choice=2')
   await expect(rows).toHaveText([/^9 May/, /^5 May/, /^4 May/, /^3 May 2026.*40 shots/, /^2 May/])
   // the one with a result of the other weapon and the one without any have the shots of this one
-  await page.getByRole('combobox', { name: 'Weapon' }).selectOption('Pistol b')
+  await choose(page, 'Weapon', 'Pistol b')
   await expect(rows).toHaveText([/^5 May/, /^4 May 2026.*20 shots$/, /^3 May 2026.*20 shots$/])
+  // the filter stays for the other choice, which was never shot with that weapon
   await variant.selectOption({ index: 1 })
+  await expect(page.getByText('Nothing matches')).toBeVisible()
+  await page.getByRole('main').getByRole('button', { name: 'Clear filters' }).click()
   await expect(rows).toHaveText([/^9 May/, /^1 May/])
 
   await page.goto('./#/library/disciplines/nsra-light-sport-rifle?choice=1')

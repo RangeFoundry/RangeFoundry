@@ -1,5 +1,4 @@
 /** The time that the statistics and the hits over several sessions are looked at in, counted back from today. */
-import { type PlacedGroup, spotsOf } from '@rangefoundry/session-stats'
 import { useState } from 'react'
 import { readStored, writeStored } from './stored.ts'
 
@@ -26,9 +25,8 @@ export function useStoredPeriod(): [Period, (period: Period) => void] {
   ]
 }
 
-/** What has the day of its session. */
 interface Dated {
-  session: { date: string }
+  date: string
 }
 
 const months = { month: 1, months3: 3, months6: 6, year: 12, years5: 60, decade: 120 } as const
@@ -42,40 +40,28 @@ export function dayBefore(period: Exclude<Period, 'all'>, day: string): string {
   return `${pad(Math.floor(all / 12), 4)}-${pad((all % 12) + 1, 2)}${day.slice(7)}`
 }
 
-/** Those of `groups` shot in the `period` up to `day`; one dated later is only among all. */
-export function inPeriod<T extends Dated>(groups: readonly T[], period: Period, day: string): T[] {
-  if (period === 'all') return [...groups]
+/** Those of `sessions` in the `period` up to `day`; one dated later is only among all. */
+export function inPeriod<T extends Dated>(sessions: readonly T[], period: Period, day: string): T[] {
+  if (period === 'all') return [...sessions]
   const before = dayBefore(period, day)
-  return groups.filter(({ session: { date } }) => date > before && date <= day)
+  return sessions.filter(({ date }) => date > before && date <= day)
 }
 
-/** The periods in which there is something of `groups` that `says` anything, and more than in the next shorter one. */
-export function periodsWith<T extends Dated>(
-  groups: readonly T[],
-  day: string,
-  says: (its: readonly T[]) => boolean = (its) => its.length > 0,
-): Period[] {
+/** The periods with some of `sessions`, and more than in the next shorter one. */
+export function periodsWith(sessions: readonly Dated[], day: string): Period[] {
   let shorter = 0
   return periods.filter((period) => {
-    const its = inPeriod(groups, period, day)
-    if (its.length === shorter || !says(its)) return false
-    shorter = its.length
+    const { length } = inPeriod(sessions, period, day)
+    if (length === shorter) return false
+    shorter = length
     return true
   })
 }
 
-/** The periods that say something of the `placed` groups: two sessions on one spot. */
-export const periodsFor = (placed: readonly PlacedGroup[], day: string): Period[] =>
-  periodsWith(placed, day, (its) => spotsOf(its).length > 0)
-
-/** The `wanted` period, or the next longer one with some of `groups`; all without any. */
-export const periodHeld = (wanted: Period, groups: readonly Dated[], day: string): Period =>
-  periods.slice(periods.indexOf(wanted)).find((p) => inPeriod(groups, p, day).length > 0) ?? 'all'
+/** The `wanted` period, or the next longer one with some of `sessions`; all without any. */
+export const periodHeld = (wanted: Period, sessions: readonly Dated[], day: string): Period =>
+  periods.slice(periods.indexOf(wanted)).find((p) => inPeriod(sessions, p, day).length > 0) ?? 'all'
 
 /** `offered` with `period` among them, from the shortest to the longest. */
 export const withPeriod = (offered: readonly Period[], period: Period): Period[] =>
   periods.filter((p) => p === period || offered.includes(p))
-
-/** The one of the `offered` periods that shows what `wanted` does, else the next longer one. */
-export const nearestPeriod = (wanted: Period, offered: readonly Period[]): Period | undefined =>
-  offered.findLast((p) => periods.indexOf(p) <= periods.indexOf(wanted)) ?? offered[0]

@@ -1,25 +1,25 @@
 /** How much and how the user shoots, in one period: sessions and shots over time, their disciplines, weapons and ammunition. */
-import { Box, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Box, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { aboutText, forSizes, outOf, RecordRows, shown, soFar, unbroken, useText } from '@rangefoundry/range-ui'
 import {
-  ammunitionOf,
   isListedId,
-  newestOf,
+  newestFirst,
   ownAmmunition,
   ownWeapons,
   type Session,
-  type ShotbookFile,
-  type Group as ShotOnce,
   shotsFired,
   today,
-  weaponOf,
 } from '@rangefoundry/session-model'
 import {
   type BarStep,
   chartFrom,
+  cutTo,
+  type FilterKind,
   fewForEllipse,
+  filterKinds,
+  type IdsOf,
   type PastResult,
   placedGroups,
   progressOf,
@@ -28,25 +28,22 @@ import {
   sizesByCartridge,
   usesOf,
 } from '@rangefoundry/session-stats'
-import { addEnglish, enAmmunition, enProgress, enWeapon } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enProgress, enWeapon } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useEffect, useMemo } from 'react'
-import { PeriodSelect } from './AllShots.tsx'
-import { useAmmunitionText } from './ammunition-text.ts'
+import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { addressOf, keepList } from './library-address.ts'
+import { addressOf, keepStats } from './library-address.ts'
 import { recordLink } from './library-links.tsx'
-import { useAmmunitionList, withOneId } from './listed-ammunition.ts'
-import { FilteredHits } from './OwnHits.tsx'
-import { dayBefore, inPeriod, type Period, periodHeld, periodsWith, useStoredPeriod, withPeriod } from './period.ts'
-import { nameIn, nameOf, ofDiscipline, type Results, type Shot, shotIn, Tile, useResults } from './Results.tsx'
+import { dayBefore, type Period, periodHeld, useStoredPeriod } from './period.ts'
+import { nameIn, nameOf, ofDiscipline, type Results, type Shot, shownOf, Tile, useResults } from './Results.tsx'
 import { barsTitle, ShotsChart } from './ShotsChart.tsx'
+import { LeftOut, useIdsOf, useShotNames, useStatsFilter } from './StatsFilter.tsx'
 import { useSettings } from './settings.tsx'
-import { useDisciplinesOf } from './shot-disciplines.ts'
+import type { StatsAddress } from './stats-address.ts'
 import { AnchorLink, ButtonLink, PageHead, PrintButton } from './ui.tsx'
 import { usedText } from './weapon-use.ts'
 
-addEnglish(enAmmunition)
 addEnglish(enProgress)
 addEnglish(enWeapon)
 
@@ -63,28 +60,6 @@ const steps: Record<Period, BarStep> = {
   years5: 'year',
   decade: 'year',
   all: 'year',
-}
-
-/** The sessions with a shot, those of them in the period that holds, and the way to choose another. */
-function useInPeriod(file: ShotbookFile) {
-  const day = today()
-  const [wanted, setPeriod] = useStoredPeriod()
-  const held = useMemo(() => {
-    const all = newestOf(file.sessions.filter((s) => s.groups.some((g) => shotsFired(g) > 0))).map((session) => ({
-      session,
-    }))
-    const period = periodHeld(wanted, all, day)
-    const choices = periodsWith(all, day)
-    return {
-      day,
-      period,
-      sessions: inPeriod(all, period, day).map((s) => s.session),
-      isEmpty: all.length === 0,
-      // with one alone there is nothing to choose
-      offered: choices.length > 1 ? withPeriod(choices, period) : [],
-    }
-  }, [file, wanted, day])
-  return { ...held, setPeriod }
 }
 
 function Part({
@@ -114,8 +89,8 @@ function Part({
 /** Where the dot `i` lies, px. */
 const dotAt = (i: number) => 5 + i * 9
 
-/** The points per shot of `results`, newest first, one dot for each, the newest at the right with a ring; one point per shot at least from end to end. The row says the last one in words. */
-function Dots({ results }: { results: readonly PastResult[] }): ReactElement {
+/** The points per shot of `results`, newest first, one dot for each, the newest at the right, with a ring where it is the `last` one, which the row says in words; one point per shot at least from end to end. */
+function Dots({ results, last }: { results: readonly PastResult[]; last: PastResult }): ReactElement {
   const values = progressOf(results)
     .perShot.map((x) => x ?? 0)
     .toReversed()
@@ -132,14 +107,16 @@ function Dots({ results }: { results: readonly PastResult[] }): ReactElement {
       {values.map((value, i) => (
         <circle key={i} cx={dotAt(i)} cy={y(value)} r={2.5} fill="var(--mantine-color-anchor)" />
       ))}
-      <circle
-        cx={dotAt(values.length - 1)}
-        cy={y(values.at(-1) ?? 0)}
-        r={5}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-      />
+      {results[0] === last && (
+        <circle
+          cx={dotAt(values.length - 1)}
+          cy={y(values.at(-1) ?? 0)}
+          r={5}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+        />
+      )}
     </svg>
   )
 }
@@ -150,19 +127,22 @@ interface Row {
   id: string
   choice: number | undefined
   shots: readonly Shot[]
+  /** All its results, also those that are not shown. */
+  every: readonly PastResult[]
 }
 
-/** What the pages of the disciplines list, as far as it was shot in `sessions`; the one shot last comes first. */
-function rowsOf(results: Results, sessions: readonly Session[], idsOf: ReturnType<typeof useDisciplinesOf>): Row[] {
-  const isIn = new Set(sessions)
-  return [...usesOf(sessions, idsOf).keys()]
+/** What the pages of the disciplines list, as far as it is `left`; the one shot last comes first. Of a stage chosen only its own row: that of the match would count the stage alone. */
+function rowsOf(results: Results, left: Pick<Left['left'], 'sessions' | 'groups' | 'chosen'>, idsOf: IdsOf): Row[] {
+  const { discipline } = left.chosen
+  return [...usesOf(left.sessions, idsOf.discipline).keys()]
+    .filter((id) => discipline === undefined || id === discipline)
     .flatMap((id) => {
       const { programmes } = ofDiscipline(results, idsOf, id)
       const choices = programmes.length > 0 ? programmes.map(([r]) => r?.choice) : [undefined]
       return choices.map((choice): Row => {
-        const { every, open } = ofDiscipline(results, idsOf, id, choice)
-        const shots = shotIn(results.file, every, open).filter((s) => isIn.has(s.session))
-        return { key: resultKey({ disciplineId: id, choice }) ?? id, id, choice, shots }
+        const its = ofDiscipline(results, idsOf, id, choice)
+        const { shots } = shownOf(results, its, left.groups)
+        return { key: resultKey({ disciplineId: id, choice }) ?? id, id, choice, shots, every: its.every }
       })
     })
     .filter((row) => row.shots.length > 0)
@@ -195,12 +175,19 @@ function LastResult({ of }: { of: Row }): ReactElement | null {
           {note}
         </Text>
       ))}
-      {complete.length >= chartFrom && <Dots results={complete} />}
+      {complete.length >= chartFrom && <Dots results={complete} last={result} />}
     </>
   )
 }
 
-function Disciplines({ rows, results }: { rows: readonly Row[]; results: Results }): ReactElement {
+function Disciplines(props: {
+  rows: readonly Row[]
+  results: Results
+  left: ReturnType<typeof useLeft>
+  /** Bars by month would show with those of a second one. */
+  waitsForMonths: boolean
+}): ReactElement {
+  const { rows, results, left, waitsForMonths } = props
   const t = useText()
   const title = t('library.disciplines')
   const hasDots = rows.some((row) => completeOf(row).length >= chartFrom)
@@ -214,7 +201,7 @@ function Disciplines({ rows, results }: { rows: readonly Row[]; results: Results
             <AnchorLink
               to="/library/disciplines/$disciplineId"
               params={{ disciplineId: row.id }}
-              search={row.choice === undefined ? {} : { choice: row.choice }}
+              search={{ ...left.linkTo('discipline'), ...(row.choice !== undefined && { choice: row.choice }) }}
             >
               {unbroken(nameOf(row.key, results))}
             </AnchorLink>
@@ -228,8 +215,11 @@ function Disciplines({ rows, results }: { rows: readonly Row[]; results: Results
         }))}
       />
       <Text size="sm" c="dimmed" mt="xs">
-        {t(hasDots ? 'stats.dots' : 'stats.dotsLater')}
+        {hasDots
+          ? t('stats.dots')
+          : [t('stats.dotsLater'), waitsForMonths && t('stats.barsLater')].filter(Boolean).join(' ')}
       </Text>
+      <LeftOut kinds={left.mixedIn(rows.flatMap((row) => row.every))} />
     </Part>
   )
 }
@@ -278,78 +268,39 @@ function Sizes({
   )
 }
 
-const weaponIn = (g: ShotOnce) => [g.weaponId]
-const ammunitionIn = (g: ShotOnce) => [g.ammunitionId]
-
-/** The weapons or the ammunition used last in `sessions`, and the way to the list of all. */
-function LastUsed(props: {
-  kind: 'weapons' | 'ammunition'
-  sessions: readonly Session[]
-  /** Its name, whether it has a page, and what tells it from another of that name. */
-  recordOf: (id: string) => { name: string; isKept: boolean; detail?: string | undefined }
-}): ReactElement | null {
-  const { kind, sessions, recordOf } = props
+/** The weapons or the ammunition used last in what is `left`, and the way to the list of all. */
+function LastUsed({ kind, left, idsOf }: { kind: 'weapon' | 'ammunition' } & Left): ReactElement | null {
   const t = useText()
-  const uses = [...usesOf(sessions, kind === 'weapons' ? weaponIn : ammunitionIn)].slice(0, mostUsed)
+  const { file } = useBook()
+  const { nameOf: named, detailOf } = useShotNames()
+  const uses = [...usesOf(left.sessions, idsOf[kind])].slice(0, mostUsed)
   if (uses.length === 0) return null
-  const title = t(`library.${kind}`)
-  const all = uses.map(([id, use]) => ({ id, use, ...recordOf(id) }))
+  const list = kind === 'weapon' ? 'weapons' : 'ammunition'
+  const title = t(`library.${list}`)
+  const kept = kind === 'weapon' ? ownWeapons(file) : ownAmmunition(file)
+  const all = uses.map(([id, use]) => ({ id, use, name: named(kind, id) }))
   return (
     <Part title={title}>
       <RecordRows
         label={title}
-        rows={all.map(({ id, use, name, isKept, detail }) => ({
+        rows={all.map(({ id, use, name }) => ({
           id,
-          name: isKept ? recordLink(kind, { id, name }) : name,
-          facts: all.some((o) => o.id !== id && o.name === name) ? detail : undefined,
+          // a deleted one keeps its name and has no page
+          name:
+            isListedId(id) || kept.some((own) => own.id === id)
+              ? recordLink(list, { id, name }, left.linkTo(kind))
+              : name,
+          facts: kind === 'ammunition' && all.some((o) => o.id !== id && o.name === name) ? detailOf(id) : undefined,
           use: usedText(use, t),
         }))}
       />
       <Text className="link-line">
-        <AnchorLink to="/library" search={addressOf(kind)}>
-          {t(kind === 'weapons' ? 'stats.allWeapons' : 'stats.allAmmunition')}
+        <AnchorLink to="/library" search={addressOf(list)}>
+          {t(kind === 'weapon' ? 'stats.allWeapons' : 'stats.allAmmunition')}
           <span aria-hidden="true">{'\u00a0›'}</span>
         </AnchorLink>
       </Text>
     </Part>
-  )
-}
-
-/** The weapons and the ammunition used last in the sessions `of`, each ammunition of the list under one id, as the Library counts it. */
-function Used({ of }: { of: readonly Session[] }): ReactElement {
-  const book = useBook()
-  const textOf = useAmmunitionText()
-  const isListed = of.some((s) => s.groups.some((g) => g.ammunitionId !== undefined && isListedId(g.ammunitionId)))
-  const { choices } = useAmmunitionList(undefined, undefined, isListed)
-  const file = useMemo(() => withOneId(book.file, choices), [book.file, choices])
-  const sessions = useMemo(() => {
-    const ids = new Set(of.map((s) => s.id))
-    return file.sessions.filter((s) => ids.has(s.id))
-  }, [file, of])
-  return (
-    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xl">
-      <LastUsed
-        kind="weapons"
-        sessions={sessions}
-        recordOf={(id) => ({
-          name: weaponOf(file, { weaponId: id })?.name ?? id,
-          // a deleted one keeps its name and has no page
-          isKept: ownWeapons(file).some((w) => w.id === id),
-        })}
-      />
-      <LastUsed
-        kind="ammunition"
-        sessions={sessions}
-        recordOf={(id) => {
-          const own = ammunitionOf(file, { ammunitionId: id })
-          return {
-            name: own?.name ?? id,
-            isKept: isListedId(id) || ownAmmunition(file).some((a) => a.id === id),
-            detail: own && textOf(own),
-          }
-        }}
-      />
-    </SimpleGrid>
   )
 }
 
@@ -373,80 +324,113 @@ function Figures({ sessions }: { sessions: readonly Session[] }): ReactElement {
   )
 }
 
-/** Under the head: the period, and all that was shot in it. */
-function InPeriod({ results, of }: { results: Results | null; of: ReturnType<typeof useInPeriod> }): ReactElement {
-  const { day, period, sessions, offered, setPeriod } = of
+/** What is left of all sessions with a shot in the period that holds, and the search of a link to a page behind. */
+function useLeft(idsOf: IdsOf, address: StatsAddress, onChange: (address: StatsAddress) => void) {
+  const { file } = useBook()
+  const [stored, store] = useStoredPeriod()
+  const of = useMemo(() => cutTo(newestFirst(file), () => true), [file])
+  const period = periodHeld(address.period ?? stored, of, today())
+  const filter = useStatsFilter({
+    of,
+    idsOf,
+    period,
+    address,
+    onChange: (next) => {
+      if (next.period && next.period !== address.period) store(next.period)
+      onChange(next)
+    },
+  })
+  /** The page of a record of `kind` narrows by all but that. */
+  const linkTo = (kind: FilterKind): StatsAddress => {
+    const { [kind]: _, ...others } = filter.chosen
+    return { ...others, period }
+  }
+  return { ...filter, isEmpty: of.length === 0, linkTo }
+}
+
+interface Left {
+  left: ReturnType<typeof useLeft>
+  idsOf: IdsOf
+}
+
+/** Under the filter: all that is left. */
+function Shown({ results, left, idsOf }: Left & { results: Results | null }): ReactElement {
+  const { day, period, sessions } = left
   const t = useText()
-  const idsOf = useDisciplinesOf()
   const step = steps[period]
   const bars = useMemo(
     () => shotsOverTime(sessions, step, { after: period === 'all' ? undefined : dayBefore(period, day), day }),
     [sessions, step, period, day],
   )
-  const rows = useMemo(() => (results ? rowsOf(results, sessions, idsOf) : []), [results, sessions, idsOf])
+  const hasBars = bars.filter((b) => b.shots > 0).length > 1
+  const { groups, chosen } = left
+  const rows = useMemo(
+    () => (results ? rowsOf(results, { sessions, groups, chosen }, idsOf) : []),
+    [results, sessions, groups, chosen, idsOf],
+  )
   return (
-    <>
-      <Box className="paper-only" mb="md">
-        <Text>{t(`period.${period}`)}</Text>
-        <Text size="sm">{t('results.own')}</Text>
-      </Box>
-      {offered.length > 0 && (
-        <Group className="on-screen" mb="md">
-          <PeriodSelect of={period} offered={offered} onPick={setPeriod} />
-        </Group>
-      )}
-      <Stack gap="xl">
-        <div className={rows.length > 0 ? 'results-grid' : undefined}>
-          <Stack gap="lg">
-            <Figures sessions={sessions} />
-            {bars.filter((b) => b.shots > 0).length > 1 && (
-              <Part title={t(barsTitle(step))}>
-                <ShotsChart bars={bars} step={step} />
-              </Part>
-            )}
-          </Stack>
-          {results && rows.length > 0 && (
-            <div className="results-sessions">
-              <Disciplines rows={rows} results={results} />
-            </div>
+    <Stack gap="xl">
+      <div className={rows.length > 0 ? 'results-grid' : undefined}>
+        <Stack gap="lg">
+          <Figures sessions={sessions} />
+          {hasBars && (
+            <Part title={t(barsTitle(step))}>
+              <ShotsChart bars={bars} step={step} />
+            </Part>
           )}
-          {results && <Sizes sessions={sessions} records={results.records} />}
-        </div>
-        {results ? (
-          <>
-            <Used of={sessions} />
-            <FreeHits sessions={sessions} records={results.records} />
-          </>
-        ) : (
-          <CatalogueLoading />
+        </Stack>
+        {results && rows.length > 0 && (
+          <div className="results-sessions">
+            <Disciplines {...{ rows, results, left }} waitsForMonths={!hasBars && step === 'month'} />
+          </div>
         )}
-      </Stack>
-    </>
+        {results && <Sizes sessions={sessions} records={results.records} />}
+      </div>
+      {results ? (
+        <>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xl">
+            <LastUsed kind="weapon" {...{ left, idsOf }} />
+            <LastUsed kind="ammunition" {...{ left, idsOf }} />
+          </SimpleGrid>
+          <FreeHits left={left} records={results.records} />
+        </>
+      ) : (
+        <CatalogueLoading />
+      )}
+    </Stack>
   )
 }
 
 /** Where the hits without a discipline lie. */
-function FreeHits({ sessions, records }: { sessions: readonly Session[]; records: Results['records'] }): ReactElement {
+function FreeHits({ left, records }: Pick<Left, 'left'> & Pick<Results, 'records'>): ReactElement {
   const t = useText()
-  const free = useMemo(() => placedGroups(sessions, records, (g) => g.disciplineId === undefined), [sessions, records])
+  const { file } = useBook()
+  const { groups } = left
+  // of the whole sessions: a group may have its distance from the others
+  const { placed, open } = useMemo(
+    () => placedGroups(file.sessions, records, (g) => g.disciplineId === undefined && groups.has(g)),
+    [file, records, groups],
+  )
   return (
-    <FilteredHits
-      {...free}
+    <AllShots
+      of={placed}
+      open={open}
       records={records}
       faces={records.faces}
       byDistance
-      isCut
       title={`${t('session.noDiscipline')}: ${t('position.title')}`}
     />
   )
 }
 
-export function Statistics(): ReactElement {
+export function Statistics(props: { address: StatsAddress; onChange: (address: StatsAddress) => void }): ReactElement {
+  const { address, onChange } = props
   const t = useText()
   const { file } = useBook()
   const results = useResults()
-  const held = useInPeriod(file)
-  useEffect(() => keepList('stats'), [])
+  const idsOf = useIdsOf()
+  const left = useLeft(idsOf, address, onChange)
+  useEffect(() => keepStats(address), [address])
   const title = t('nav.stats')
   const heading = (
     <Title order={1} size="h2" tabIndex={-1} className="compare-title">
@@ -462,7 +446,7 @@ export function Statistics(): ReactElement {
       {t('compare.this')}
     </ButtonLink>
   )
-  if (held.isEmpty)
+  if (left.isEmpty)
     return (
       <>
         <PageHead title={title} heading={heading} actions={compare} />
@@ -484,7 +468,19 @@ export function Statistics(): ReactElement {
           </>
         }
       />
-      <InPeriod results={results} of={held} />
+      <Box className="paper-only" mb="md">
+        <Text>{left.words}</Text>
+        <Text size="sm">{t('results.own')}</Text>
+      </Box>
+      {results || !filterKinds.some((kind) => address[kind]) ? (
+        <>
+          {left.bar}
+          {left.nothing || <Shown {...{ results, left, idsOf }} />}
+        </>
+      ) : (
+        // what a filter names is known once the catalogue is there
+        <CatalogueLoading />
+      )}
     </>
   )
 }

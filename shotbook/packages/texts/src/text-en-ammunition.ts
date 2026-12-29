@@ -42,7 +42,7 @@ export const enAmmunition = {
   'ammunition.inGroup.what': 'What was different',
   'ammunition.asLoaded': 'As in the ammunition',
   'ammunition.all': 'All ammunition',
-  'ammunition.alone': 'Scores: only sessions shot with this ammunition alone. Where the hits lie: all its groups.',
+  'ammunition.alone': 'Scores: only sessions shot with this ammunition alone. Everything else: all its groups.',
   'ammunition.passOn': 'The file leaves out how your ammunition is loaded, its lot and its note.',
   'ammunition.passOn.with': 'Include load, lot and note',
   'file.same.load': 'Replacing removes the load noted here for a group: {what}',

@@ -236,7 +236,22 @@ export const pl: Texts = {
   'stats.byYear': 'Strzały według lat',
   'stats.dots':
     'Każda konkurencja jest osobno. Punkty: twoje ostatnie pełne wyniki, najnowszy po prawej, każdy wiersz z własną skalą.',
-  'stats.dotsLater': 'Punkty pojawiają się tu od trzech pełnych treningów, strzały według miesięcy od dwóch miesięcy.',
+  'stats.dotsLater': 'Punkty pojawiają się tu od trzech pełnych treningów.',
+  'stats.barsLater': 'Strzały według miesięcy pojawiają się tu od dwóch miesięcy.',
+  'stats.show': {
+    one: 'Pokaż {n} trening',
+    few: 'Pokaż {n} treningi',
+    many: 'Pokaż {n} treningów',
+    other: 'Pokaż {n} treningu',
+  },
+  'stats.onlyUsed': 'Tylko to, czego używasz. W nawiasach: treningi.',
+  'stats.nothing': 'Nic nie pasuje',
+  'discipline.all': 'Wszystkie konkurencje',
+  'cartridge.all': 'Wszystkie naboje',
+  'cartridge.alone':
+    'Punkty: tylko treningi, w których strzelano wyłącznie tym nabojem. Wszystko inne: wszystkie jego grupy.',
+  'results.allSessions': 'Dotyczy wszystkich treningów, nie tylko tego okresu.',
+  'results.onlyUnfiltered': 'Czy robisz postępy, widać tu tylko bez filtra.',
   'stats.noTests': 'Drabinki ładunków i testy amunicji nie liczą się tutaj.',
   'stats.few': 'mało strzałów',
   'stats.allWeapons': 'Cała twoja broń',
@@ -898,8 +913,9 @@ export const pl: Texts = {
   'weapon.deleted': 'Usunięto broń.',
   'weapon.discard': 'Ta broń nie jest jeszcze zapisana.',
   'weapon.all': 'Każda broń',
+  'stat.shotsInAll': 'Strzały łącznie',
   'weapon.alone':
-    'Punkty: tylko treningi, w których strzelano wyłącznie z tej broni. Położenie trafień: wszystkie jej grupy.',
+    'Punkty: tylko treningi, w których strzelano wyłącznie z tej broni. Wszystko inne: wszystkie jej grupy.',
   'library.ammunition': 'Amunicja',
   'ammunition.add': 'Nowa amunicja',
   'ammunition.own': 'Moja amunicja',
@@ -944,7 +960,7 @@ export const pl: Texts = {
   'ammunition.asLoaded': 'Jak w amunicji',
   'ammunition.all': 'Każda amunicja',
   'ammunition.alone':
-    'Punkty: tylko treningi, w których strzelano wyłącznie tą amunicją. Położenie trafień: wszystkie jej grupy.',
+    'Punkty: tylko treningi, w których strzelano wyłącznie tą amunicją. Wszystko inne: wszystkie jej grupy.',
   'ammunition.passOn': 'Plik pomija elaborację twojej amunicji, jej partię i notatkę.',
   'ammunition.passOn.with': 'Dołącz elaborację, partię i notatkę',
   'file.same.load': 'Zastąpienie usunie elaborację zapisaną tutaj przy grupie: {what}',

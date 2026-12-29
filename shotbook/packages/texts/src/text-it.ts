@@ -226,7 +226,17 @@ export const it: Texts = {
   'stats.byYear': 'Colpi all’anno',
   'stats.dots':
     'Ogni disciplina sta a sé. Punti: i tuoi ultimi risultati completi, il più recente a destra, ogni riga con la propria scala.',
-  'stats.dotsLater': 'I punti appaiono qui da tre sessioni complete, i colpi al mese da due mesi.',
+  'stats.dotsLater': 'I punti appaiono qui da tre sessioni complete.',
+  'stats.barsLater': 'I colpi al mese appaiono qui da due mesi.',
+  'stats.show': { one: 'Mostra {n} sessione', other: 'Mostra {n} sessioni' },
+  'stats.onlyUsed': 'Solo ciò che hai usato. Tra parentesi: le sessioni.',
+  'stats.nothing': 'Nessuna corrispondenza',
+  'discipline.all': 'Tutte le discipline',
+  'cartridge.all': 'Tutte le cartucce',
+  'cartridge.alone':
+    'Punteggi: solo le sessioni sparate soltanto con questa cartuccia. Tutto il resto: tutte le sue rosate.',
+  'results.allSessions': 'Vale per tutte le sessioni, non solo per il periodo.',
+  'results.onlyUnfiltered': 'Se stai migliorando è indicato qui solo senza filtro.',
   'stats.noTests': 'Le scale di carica e i test delle munizioni qui non contano.',
   'stats.few': 'pochi colpi',
   'stats.allWeapons': 'Tutte le tue armi',
@@ -841,8 +851,8 @@ export const it: Texts = {
   'weapon.deleted': 'Arma eliminata.',
   'weapon.discard': 'Questa arma non è ancora salvata.',
   'weapon.all': 'Tutte le armi',
-  'weapon.alone':
-    'Punteggi: solo le sessioni sparate soltanto con questa arma. Posizione dei colpi: tutte le sue rosate.',
+  'stat.shotsInAll': 'Colpi in totale',
+  'weapon.alone': 'Punteggi: solo le sessioni sparate soltanto con questa arma. Tutto il resto: tutte le sue rosate.',
   'library.ammunition': 'Munizioni',
   'ammunition.add': 'Nuove munizioni',
   'ammunition.own': 'Le mie munizioni',
@@ -887,7 +897,7 @@ export const it: Texts = {
   'ammunition.asLoaded': 'Come nelle munizioni',
   'ammunition.all': 'Tutte le munizioni',
   'ammunition.alone':
-    'Punteggi: solo le sessioni sparate soltanto con queste munizioni. Posizione dei colpi: tutte le loro rosate.',
+    'Punteggi: solo le sessioni sparate soltanto con queste munizioni. Tutto il resto: tutte le loro rosate.',
   'ammunition.passOn': 'Il file omette come sono caricate le tue munizioni, il lotto e la nota.',
   'ammunition.passOn.with': 'Includi carica, lotto e nota',
   'file.same.load': 'Sostituendo si perde la carica annotata qui per una rosata: {what}',
