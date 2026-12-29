@@ -16,6 +16,7 @@ import {
 } from '@rangefoundry/range-ui'
 import {
   ammunitionOf,
+  currentFaceId,
   type Group,
   isListedId,
   type OwnAmmunition,
@@ -124,7 +125,6 @@ function useNearFirst<T extends Listed & { federation: string }>(list: ListKind<
 }
 
 const cartridgeOf = (g: Group) => [g.cartridgeId]
-const faceOf = (g: Group) => [g.faceId]
 const weaponOf = (g: Group) => [g.weaponId]
 const ammunitionIdOf = (g: Group) => [g.ammunitionId]
 
@@ -141,7 +141,10 @@ function Faces(): ReactElement {
   const { display } = useSettings()
   const catalogue = useCatalogue()
   const list = useMemo(() => catalogue && faceList(catalogue, display, t), [catalogue, display, t])
-  return <List of="faces" list={useYours(useNearFirst(list), faceOf, useBook().file)} />
+  const { file } = useBook()
+  // an edit gives an own face another id, and its groups keep the one before
+  const faceOf = useCallback((g: Group) => [g.faceId && currentFaceId(file, g.faceId)], [file])
+  return <List of="faces" list={useYours(useNearFirst(list), faceOf, file)} />
 }
 
 /** The words of a button that adds one of the user's own: on a phone short, as the tab says what. */
