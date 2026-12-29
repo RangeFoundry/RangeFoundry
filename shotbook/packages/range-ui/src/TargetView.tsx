@@ -37,7 +37,7 @@ import { type Overlay, OverlayCircles, OverlayValues, overlayColours, reachOf } 
 import { bullName, type Display, isX, type RingCount, ringTexts, scoreText, shownPlace } from './format.ts'
 import { GroupLines, GroupTexts, type OverlayKey } from './GroupOverlay.tsx'
 import { goneTo, isBrowserKey } from './keys.ts'
-import { markOf, type Plate, PlateShape, photoLine, type Room, ringValues, usePlates } from './Plates.tsx'
+import { isOnPlace, markOf, type Plate, PlateShape, photoLine, type Room, ringValues, usePlates } from './Plates.tsx'
 import { nearest, type PhotoWindow, panned, pinched, showing, windowHeight } from './photo-window.ts'
 import { leastOf } from './plate-places.ts'
 import { useTaps } from './second-tap.ts'
@@ -941,9 +941,6 @@ function ShotMarks(
     </>
   )
 }
-
-const isOnPlace = (a: Point & Pick<Shot, 'excluded'>, b: Point & Pick<Shot, 'excluded'>) =>
-  a.x === b.x && a.y === b.y && !a.excluded === !b.excluded
 
 /** The least height of the letters of the values, px. */
 const leastLetters = 11

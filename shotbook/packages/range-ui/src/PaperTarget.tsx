@@ -5,8 +5,19 @@ import type { GroupStats } from '@rangefoundry/session-stats'
 import { printOf, type View, viewAt, viewOf } from '@rangefoundry/svg-drawings/target'
 import { type ReactElement, useCallback, useEffect, useRef } from 'react'
 import type { Display } from './format.ts'
-import { linesOf, type Mark, placed } from './label-places.ts'
-import { Digits, type Plate, PlateShape, ringValues, stacksOf, Times } from './Plates.tsx'
+import { type Area, linesOf, type Mark, placed } from './label-places.ts'
+import {
+  type Badge,
+  badgesOf,
+  Digits,
+  isOnPlace,
+  markOfBadge,
+  type Plate,
+  PlateShape,
+  ringValues,
+  stacksOf,
+  Times,
+} from './Plates.tsx'
 import { platesBeside, platesOver } from './plate-places.ts'
 import { drawn, edgesOf, Face, Grid, hasBulls, Lettering, onSheet, photoArea, type TargetPhoto } from './TargetView.tsx'
 
@@ -80,14 +91,6 @@ function Ring(props: { shot: Shot; r: number; mm: number; onPhoto: boolean; onPl
       {!onPhoto && !shot.excluded && <circle cx={x} cy={y} r={0.4 * mm} fill="#000" />}
     </g>
   )
-}
-
-/** A rectangle of the drawing, mm, y down. */
-interface Area {
-  x: number
-  y: number
-  w: number
-  h: number
 }
 
 type Shape = NonNullable<GroupStats['shape']>
@@ -197,10 +200,11 @@ function platesOf(
   })
 }
 
-/** The values of the rings, each where it covers none of `marks`, the shots, nor a sign. */
+/** The values of the rings, each where it covers none of `marks` nor a sign. */
 function ringsOf(props: {
   face: TargetFace
   signs: Shape | undefined
+  /** The shots, and how many lie on one place. */
   marks: readonly Mark[]
   area: Area
   mm: number
@@ -218,11 +222,11 @@ function ringsOf(props: {
 /** The plates with their numbers, or where none has room the values of the rings. */
 function Texts(props: {
   plates: readonly Plate[]
-  marks: readonly Mark[]
+  badges: readonly Badge[]
   rings: ReturnType<typeof ringsOf>
   mm: number
 }) {
-  const { plates, marks, rings, mm } = props
+  const { plates, badges, rings, mm } = props
   return (
     <>
       <g data-numbers>
@@ -230,8 +234,8 @@ function Texts(props: {
           <Digits key={p.index} of={p} text={`${p.index + 1}`} colour="#000" />
         ))}
       </g>
-      {plates.map((p) => (
-        <Times key={p.index} of={p} mark={marks[p.index]?.r ?? 0} px={px * mm} />
+      {badges.map((badge) => (
+        <Times key={badge.key} of={badge} px={px * mm} />
       ))}
       <g data-rings>
         {rings.map(({ key, text, at, size }) => (
@@ -270,7 +274,8 @@ export function PaperTarget(props: PaperTargetProps): ReactElement {
   const marks = shots.map((s) => ({ ...drawn(s), r: Math.max(radiusOf(s, hole), leastRadius * mm) }))
   const plates = platesOf(props, marks, area, mm)
   const hasPlates = plates.some((p) => p.r !== undefined)
-  const plated = (s: Shot) => plates.some((p) => p.r !== undefined && p.shot.x === s.x && p.shot.y === s.y)
+  const plated = (s: Shot) => plates.some((p) => p.r !== undefined && isOnPlace(p.shot, s))
+  const badges = badgesOf(plates, marks, area, px * mm)
   return (
     <div
       className="paper-target"
@@ -295,8 +300,12 @@ export function PaperTarget(props: PaperTargetProps): ReactElement {
           <Ring key={i} shot={shot} r={marks[i]?.r ?? 0} mm={mm} onPhoto={photo !== undefined} onPlate={plated(shot)} />
         ))}
         <Texts
-          {...{ plates, marks, mm }}
-          rings={face && !photo && !hasPlates && shots.length > 0 ? ringsOf({ face, signs, marks, area, mm }) : []}
+          {...{ plates, badges, mm }}
+          rings={
+            face && !photo && !hasPlates && shots.length > 0
+              ? ringsOf({ face, signs, marks: [...marks, ...badges.map(markOfBadge)], area, mm })
+              : []
+          }
         />
       </svg>
     </div>

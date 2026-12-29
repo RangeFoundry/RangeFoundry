@@ -69,7 +69,7 @@ function clearOf(r: number, [cos, sin]: [number, number], [a, b]: [number, numbe
   return a * cos + b * sin + Math.sqrt(Math.max(r ** 2 - (a * sin - b * cos) ** 2, 0))
 }
 
-interface Area {
+export interface Area {
   x: number
   y: number
   w: number
@@ -114,6 +114,20 @@ function isOn(b: Box, m: Mark): boolean {
   const dx = m.x - Math.min(Math.max(m.x, b.left), b.right)
   const dy = m.y - Math.min(Math.max(m.y, b.top), b.bottom)
   return Math.hypot(dx, dy) < m.r
+}
+
+/** The one of `spots` at which a box of `size` is on the fewest of `marks`, the first of them; one outside `view` only where all are. */
+export function clearestOf(
+  spots: readonly [Spot, ...Spot[]],
+  size: { w: number; h: number },
+  marks: readonly Mark[],
+  view: Area,
+): Spot {
+  const cost = (at: Spot) => {
+    const box = boxAt(at, size)
+    return marks.filter((m) => isOn(box, m)).length + (isInside(box, view) ? 0 : marks.length + 1)
+  }
+  return spots.reduce((a, b) => (cost(b) < cost(a) ? b : a))
 }
 
 /** How far the line `m` runs from `b`; 0 when it runs through it. */

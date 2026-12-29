@@ -5,7 +5,7 @@ import type { Shot } from '@rangefoundry/session-model'
 import { bullOf } from '@rangefoundry/session-stats'
 import type { View } from '@rangefoundry/svg-drawings/target'
 import { type ReactElement, useMemo } from 'react'
-import type { Label } from './label-places.ts'
+import { type Area, clearestOf, type Label, type Mark } from './label-places.ts'
 import { type Hole, type Plates, platesBeside, platesOver } from './plate-places.ts'
 
 /** How many of the shots have their score or their number on the target. */
@@ -19,6 +19,7 @@ export interface Room {
 interface Stack {
   /** The first of them. */
   index: number
+  /** One from a cold bore, if any of them is. */
   shot: Shot
   times: number
 }
@@ -31,11 +32,20 @@ export interface Plate extends Stack {
   r: number | undefined
 }
 
+const placeOf = (s: Shot) => [s.x, s.y, s.holeDiameter, s.excluded === true].join(' ')
+
+/** Whether two shots lie on one place and look the same, so that they have one plate. */
+export const isOnPlace = (a: Shot, b: Shot): boolean => placeOf(a) === placeOf(b)
+
 /** The shots of `shots` that are `among` those wanted, those on one place together. */
 export function stacksOf(shots: readonly Shot[], among: (shot: Shot) => boolean = () => true): Stack[] {
   const wanted = shots.flatMap((shot, index) => (among(shot) ? [{ shot, index }] : []))
-  const by = Map.groupBy(wanted, ({ shot: s }) => [s.x, s.y, s.holeDiameter, s.excluded === true].join(' '))
-  return [...by.values()].flatMap(([first, ...others]) => (first ? [{ ...first, times: others.length + 1 }] : []))
+  const by = Map.groupBy(wanted, ({ shot }) => placeOf(shot))
+  return [...by.values()].flatMap((all) => {
+    const [first] = all
+    const { shot } = all.find((s) => s.shot.coldBore) ?? first ?? {}
+    return first && shot ? [{ index: first.index, shot, times: all.length }] : []
+  })
 }
 
 /** The radius of the mark of a shot, mm: that of its hole, or of one of the diameter `hole`, m, but `least`; `unknown` without either. */
@@ -96,7 +106,9 @@ export function usePlates(props: PlatesProps): Plate[] {
     const [at, own] = [places?.at[i], holes[i]]
     const { x, y } = { x: stack.shot.x * 1000, y: stack.shot.y * -1000 }
     if (!places || !at || !own) return { ...stack, x, y, r: undefined }
-    return { ...stack, x: x + (at.x - own.x) * px, y: y + (at.y - own.y) * px, r: places.r * px }
+    // beside a hole, which keeps its size while two fingers move, the plate goes on touching it
+    const k = onPhoto ? (own.r * settled + places.r * px) / (own.r + places.r) : px
+    return { ...stack, x: x + (at.x - own.x) * k, y: y + (at.y - own.y) * k, r: places.r * px }
   })
 }
 
@@ -160,22 +172,57 @@ export function Digits({
   )
 }
 
-/** Up right of a plate, or of a hole of radius `mark` without one: how many shots lie there. */
-export function Times({ of, mark, px }: { of: Plate; mark: number; px: number }): ReactElement | null {
-  if (of.times < 2) return null
-  const text = `×${of.times}`
-  const r = of.r ?? mark
-  const [w, h] = [(7 + text.length * 7) * px, 15 * px]
-  const [x, y] = [of.x + r * 0.55, of.y - r - 6 * px]
-  return (
-    <g data-times>
-      <rect x={x} y={y} width={w} height={h} rx={h / 2} fill="#fff" stroke="#0b2f55" strokeWidth={px} />
-      <text textAnchor="middle" x={x + w / 2} y={y + h / 2 + 4.3 * px} fontSize={12 * px} fontWeight={700} fill="#000">
-        {text}
-      </text>
-    </g>
-  )
+/** How many shots lie on one place, in a frame around its middle, mm. */
+export interface Badge {
+  key: number
+  text: string
+  x: number
+  y: number
+  w: number
+  h: number
 }
+
+/** The badges of `plates` that stand for several shots: up right of the plate, or of a hole of `marks` without one, else where they are inside `area` and cover least. */
+export function badgesOf(plates: readonly Plate[], marks: readonly Mark[], area: Area, px: number): Badge[] {
+  const shown = plates.flatMap(({ index, x, y, r }) => (r === undefined ? [] : [{ index, x, y, r }]))
+  // a hole under a plate is covered already
+  const open = marks.filter((m) => !shown.some((p) => Math.hypot(p.x - m.x, p.y - m.y) < p.r))
+  const badges: Badge[] = []
+  for (const { index: key, times, x, y, r = marks[key]?.r ?? 0 } of plates) {
+    if (times < 2) continue
+    const text = `×${times}`
+    const [w, h] = [(7 + text.length * 7) * px, 15 * px]
+    const [aside, near, far] = [r * 0.55 + w / 2, r - 1.5 * px, r + h / 2 + px]
+    const most = area.x + area.w - w / 2 - px
+    const over = Math.max(Math.min(x, most), area.x + w / 2 + px)
+    const spots = [
+      { x: x + aside, y: y - near },
+      { x: x - aside, y: y - near },
+      { x: x + aside, y: y + near },
+      { x: x - aside, y: y + near },
+      { x: over, y: y - far },
+      { x: over, y: y + far },
+    ] as const
+    const taken = [...open, ...shown.filter((p) => p.index !== key), ...badges.map(markOfBadge)]
+    badges.push({ key, text, w, h, ...clearestOf(spots, { w: w + px, h: h + px }, taken, area) })
+  }
+  return badges
+}
+
+/** What a text stays clear of around a badge. */
+export const markOfBadge = ({ x, y, w, h }: Badge): Mark => {
+  const half = (w - h) / 2
+  return { x: x - half, y, r: h / 2, to: { x: x + half, y } }
+}
+
+export const Times = ({ of: { text, x, y, w, h }, px }: { of: Badge; px: number }): ReactElement => (
+  <g data-times>
+    <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={h / 2} fill="#fff" stroke="#0b2f55" strokeWidth={px} />
+    <text textAnchor="middle" x={x} y={y + 4.3 * px} fontSize={12 * px} fontWeight={700} fill="#000">
+      {text}
+    </text>
+  </g>
+)
 
 /** The value of each ring that is `least` wide, mm, in letters of the height `size`, where it may stand; none on a sheet of several bulls. */
 export function ringValues(face: TargetFace, size: number, least: number): Label[] {

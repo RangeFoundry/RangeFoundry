@@ -6,7 +6,7 @@ import type { View } from '@rangefoundry/svg-drawings/target'
 import { type ReactElement, type ReactNode, type SVGAttributes, useId } from 'react'
 import { aboutText, type Display, forSizes, shown } from './format.ts'
 import { around, type Label, linesOf, type Mark, placed, textBox } from './label-places.ts'
-import { Digits, type Plate, Times } from './Plates.tsx'
+import { badgesOf, Digits, markOfBadge, type Plate, Times } from './Plates.tsx'
 import { useText } from './text.ts'
 
 /** What can be shown on the target, in the order of the switches. */
@@ -435,6 +435,31 @@ interface GroupTextsProps extends GroupOverlayProps {
   }) => ReactElement
 }
 
+function PickedFrame({
+  of: { text, x, y, w, h },
+  px,
+  letters: Letters,
+}: Pick<GroupTextsProps, 'px' | 'letters'> & { of: Framed }): ReactElement {
+  return (
+    <>
+      <rect
+        data-picked-frame
+        x={x - w / 2}
+        y={y - h / 2}
+        width={w}
+        height={h}
+        rx={5 * px}
+        fill="#fff"
+        stroke="var(--mantine-color-orange-9)"
+        strokeWidth={2 * px}
+      />
+      <Letters anchor="middle" x={x} y={y + 5.4 * px} size={15 * px}>
+        {text}
+      </Letters>
+    </>
+  )
+}
+
 /** The digits on the plates and the texts of the lines, over all marks: no text of a line lies on a hole, a plate or another text. */
 export function GroupTexts(props: GroupTextsProps): ReactElement | null {
   const { stats, show, bull, view, display, px, leastSize, marks, aim, plates, rings, letters: Letters } = props
@@ -445,8 +470,16 @@ export function GroupTexts(props: GroupTextsProps): ReactElement | null {
   // half a line of 2.25 px, where the least letters are 11 px high
   const half = leastSize / 9
   const arm = view.r * 0.08
+  const area = { x: view.cx - view.w / 2, y: -view.cy - view.h / 2, w: view.w, h: view.h }
+  const badges = badgesOf(
+    plates.map((p) => p.plate),
+    marks,
+    area,
+    px,
+  )
   const taken = [
     ...marks,
+    ...badges.map(markOfBadge),
     ...plates.flatMap(({ plate: { x, y, r } }) => (r === undefined ? [] : [{ x, y, r: r + px }])),
     ...(frame
       ? [
@@ -474,7 +507,6 @@ export function GroupTexts(props: GroupTextsProps): ReactElement | null {
     ...(centre ? [{ ...centre, r: view.r * 0.045 }] : []),
     ...lineMarks(props, half),
   ]
-  const area = { x: view.cx - view.w / 2, y: -view.cy - view.h / 2, w: view.w, h: view.h }
   const all = placed([...texts, ...rings], taken, area)
   // the letters stand on their base line, about a third of their height under the middle
   const lettering = (isRing: boolean) =>
@@ -492,29 +524,12 @@ export function GroupTexts(props: GroupTextsProps): ReactElement | null {
           <Digits key={plate.index} of={plate} text={text} />
         ))}
       </g>
-      {plates.map(({ plate }) => (
-        <Times key={plate.index} of={plate} mark={marks[plate.index]?.r ?? 0} px={px} />
+      {badges.map((badge) => (
+        <Times key={badge.key} of={badge} px={px} />
       ))}
       <g data-rings>{lettering(true)}</g>
       <g data-values>{lettering(false)}</g>
-      {frame && (
-        <>
-          <rect
-            data-picked-frame
-            x={frame.x - frame.w / 2}
-            y={frame.y - frame.h / 2}
-            width={frame.w}
-            height={frame.h}
-            rx={5 * px}
-            fill="#fff"
-            stroke="var(--mantine-color-orange-9)"
-            strokeWidth={2 * px}
-          />
-          <Letters anchor="middle" x={frame.x} y={frame.y + 5.4 * px} size={15 * px}>
-            {frame.text}
-          </Letters>
-        </>
-      )}
+      {frame && <PickedFrame of={frame} px={px} letters={Letters} />}
     </g>
   )
 }
