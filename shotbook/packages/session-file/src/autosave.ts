@@ -39,7 +39,8 @@ interface AutosaveSchema extends DBSchema {
 type Files = IDBPObjectStore<AutosaveSchema, ['files'], 'files', 'readwrite'>
 
 const key = 'current'
-const keepBefore = 30 * 24 * 60 * 60 * 1000
+const hour = 60 * 60 * 1000
+const keepBefore = 30 * 24 * hour
 
 const textIn = (value: string | BeforeOf | undefined) => (typeof value === 'string' ? value : undefined)
 const beforeOfIn = (value: string | BeforeOf | undefined) => (typeof value === 'object' ? value : undefined)
@@ -55,7 +56,11 @@ interface Seen {
 
 /** Writes what the save that replaces `stored` changes of the copy from before: it goes where it may not take the room (`copies`), or is too old; `made` when that copy was, unless this is the first save of a newer app. */
 function renewBefore(store: Files, stored: string | undefined, made: number | undefined, copies: boolean) {
-  if (made !== undefined) return copies && Date.now() - made <= keepBefore ? [] : [store.delete('before')]
+  if (made !== undefined) {
+    const age = Date.now() - made
+    // from the future: the clock was ahead, and nobody knows how old the copy is; a clock set right by minutes is no reason
+    return copies && age <= keepBefore && age > -hour ? [] : [store.delete('before')]
+  }
   const text = stored === undefined ? [] : [copies ? store.put(stored, 'before') : store.delete('before')]
   return [...text, store.put({ app: fileVersion, at: Date.now() }, 'beforeOf')]
 }
@@ -75,13 +80,15 @@ async function write(d: IDBPDatabase<AutosaveSchema>, text: string, seen: Seen, 
   await Promise.all([store.put(text, key), ...renewBefore(store, stored, made, room && !isUnreadable), done])
 }
 
-/** As {@link write}: once more without that copy where the storage is full, as the new work is worth more than a second copy of the old. */
-async function writeInRoom(d: IDBPDatabase<AutosaveSchema>, text: string, seen: Seen): Promise<void> {
+type Connected = ReturnType<typeof connection<AutosaveSchema>>
+
+/** As {@link write}: once more without the copy from before where that fails, as the new work is worth more. A full device says so in many ways, so any error counts. */
+async function writeInRoom(connected: Connected, text: string, seen: Seen): Promise<void> {
   try {
-    await write(d, text, seen, true)
+    await connected((d) => write(d, text, seen, true))
   } catch (error) {
-    if (!isFull(error)) throw error
-    await write(d, text, seen, false)
+    if (error instanceof ChangedElsewhereError) throw error
+    await connected((d) => write(d, text, seen, false))
   }
 }
 
@@ -138,7 +145,7 @@ export function indexedDbAutosave(name = 'shotbook'): AutosaveStore {
       // no wait once it is loaded: the page may go away right after a change
       const { serialiseShotbook } = fileReader() ?? (await loadFileReader())
       const text = serialiseShotbook(file)
-      await connected((d) => writeInRoom(d, text, seen))
+      await writeInRoom(connected, text, seen)
       seen = { known: text, isUnreadable: false }
     },
     kept: () => connected(keptIn),

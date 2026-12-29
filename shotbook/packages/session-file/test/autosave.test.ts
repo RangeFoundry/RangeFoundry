@@ -204,11 +204,11 @@ async function entriesOf(name: string, entries: Record<string, unknown> = {}) {
   return { current, before, beforeOf }
 }
 
-/** The browser has no room for the values under `keys`; the number of times a save was tried. */
-function full(...keys: string[]) {
+/** The browser has no room for the values under `keys`, and says so with an error of this `name`; the number of times a save was tried. */
+function full(keys: string[], name = 'QuotaExceededError') {
   const put = Reflect.get(IDBObjectStore.prototype, 'put')
   vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
-    if (typeof key === 'string' && keys.includes(key)) throw new DOMException('Quota exceeded.', 'QuotaExceededError')
+    if (typeof key === 'string' && keys.includes(key)) throw new DOMException('No room.', name)
     return put.call(this, value, key)
   })
   const opened = vi.spyOn(IDBDatabase.prototype, 'transaction')
@@ -246,14 +246,19 @@ it("keeps no copy of the user's own first text", async () => {
   await expect(store.kept()).resolves.toBeUndefined()
 })
 
-it('stores the new work without the copy from before where there is no room for both', async () => {
-  await entriesOf('full', { current: v5 })
-  const store = indexedDbAutosave('full')
+// the second as Chromium says it when the disk itself is full; on such an error a new connection is tried first
+it.each([
+  ['QuotaExceededError', 2],
+  ['DataError', 3],
+])('stores the new work without the copy from before where there is no room for both: %s', async (error, tries) => {
+  const name = `full-${error}`
+  await entriesOf(name, { current: v5 })
+  const store = indexedDbAutosave(name)
   await store.load()
-  const saves = full('before')
+  const saves = full(['before'], error)
   await store.save(file)
-  expect(saves()).toBe(2)
-  const { current, before, beforeOf } = await entriesOf('full')
+  expect(saves()).toBe(tries)
+  const { current, before, beforeOf } = await entriesOf(name)
   expect(parseShotbook(current)).toEqual(file)
   expect([before, beforeOf]).toEqual([undefined, { app: fileVersion, at: expect.any(Number) }])
 })
@@ -262,7 +267,7 @@ it('leaves the old text where there is no room at all', async () => {
   await entriesOf('fuller', { current: v5 })
   const store = indexedDbAutosave('fuller')
   await store.load()
-  full('before', 'current')
+  full(['before', 'current'])
   await expect(store.save(file)).rejects.toMatchObject({ name: 'QuotaExceededError' })
   expect((await entriesOf('fuller')).current).toBe(v5)
 })
@@ -272,7 +277,7 @@ it('gives up the copy from before when a later save has no room, and only once t
   await entriesOf('later', { current: v5, before: v5, beforeOf })
   const store = indexedDbAutosave('later')
   await store.load()
-  const saves = full('current')
+  const saves = full(['current'])
   await expect(store.save(file)).rejects.toMatchObject({ name: 'QuotaExceededError' })
   expect(saves()).toBe(2)
   vi.restoreAllMocks()
@@ -300,6 +305,30 @@ it('does not read a copy of which a step loses a shot', async () => {
   await expect(entriesOf('lossy')).resolves.toEqual({ current: v5, before: undefined, beforeOf: undefined })
 })
 
+interface Lists {
+  sessions: { groups: { shots: unknown[]; velocities?: unknown[] }[] }[]
+  faces: unknown[]
+  weapons: unknown[]
+}
+
+it.each<[string, (data: Lists) => unknown[] | undefined]>([
+  ['sessions: 3 stored, 2 read', (data) => data.sessions],
+  ['groups: 5 stored, 4 read', (data) => data.sessions[1]?.groups],
+  ['velocities: 5 stored, 4 read', (data) => data.sessions[0]?.groups[0]?.velocities],
+  ['faces: 3 stored, 2 read', (data) => data.faces],
+  ['weapons: 2 stored, 1 read', (data) => data.weapons],
+])('does not read a file of which a step loses one entry: %s', (detail, listIn) => {
+  const data = JSON.parse(readFileSync(new URL('./fixtures/v9.shotbook.json', import.meta.url), 'utf8'))
+  // no shot and no velocity goes with it
+  data.sessions[1].groups.push({ id: 'empty', name: 'Empty', aim: { x: 0, y: 0 }, shots: [] })
+  vi.mocked(migrate).mockImplementationOnce((given) => {
+    const lossy = structuredClone(given) as Lists
+    listIn(lossy)?.pop()
+    return lossy
+  })
+  expect(() => parseShotbook(JSON.stringify(data))).toThrow(expect.objectContaining({ details: [detail] }))
+})
+
 it('reads a healthy copy with deleted entries nobody uses, a weapon that is none, and ammunition of the list that becomes own', async () => {
   const data = JSON.parse(readFileSync(new URL('./fixtures/v9.shotbook.json', import.meta.url), 'utf8'))
   data.weapons.push({ id: 'w3', name: 'Unused', retired: true })
@@ -311,6 +340,9 @@ it('reads a healthy copy with deleted entries nobody uses, a weapon that is none
   const loaded = await indexedDbAutosave('healthy').load()
   expect(loaded?.file.weapons).toHaveLength(3)
   expect(loaded?.file.ammunition).toHaveLength(6)
+  // the own entry is there already: reading makes one of the two
+  data.ammunition.push(loaded?.file.ammunition?.at(-1))
+  expect(parseShotbook(JSON.stringify(data)).ammunition).toHaveLength(6)
 })
 
 it('deletes the copy from before once the user gave up a copy that could not be read', async () => {
@@ -323,10 +355,12 @@ it('deletes the copy from before once the user gave up a copy that could not be 
   await expect(entriesOf('gone')).resolves.toMatchObject({ before: undefined, beforeOf: { app: fileVersion } })
 })
 
-it('deletes the copy from before at the first save after 30 days', async () => {
+it('deletes the copy from before at the first save after 30 days, and one of a clock that was ahead', async () => {
   for (const [name, days, left] of [
     ['days-29', 29, v5],
     ['days-31', 31, undefined],
+    ['minutes-ahead', -5 / (24 * 60), v5],
+    ['days-ahead', -20, undefined],
   ] as const) {
     const beforeOf = { app: fileVersion, at: Date.now() - days * day }
     await entriesOf(name, { before: v5, beforeOf })

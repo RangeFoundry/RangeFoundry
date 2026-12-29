@@ -47,7 +47,7 @@ The current version is 9. Older files open as version 9. A file is written in th
 
 ## The copy from before an update
 
-The first save of an app with a higher `fileVersion` than the last one keeps the text it replaces, in the same transaction. `kept` of the autosave store gives it with its day. The first save after 30 days deletes it, and so does a save over a copy that could not be read. Where there is no room for both, at that save or a later one, only the new text is stored.
+The first save of an app with a higher `fileVersion` than the last one keeps the text it replaces, in the same transaction. `kept` of the autosave store gives it with its day. The first save after 30 days deletes it, and so does a save over a copy that could not be read. A save that fails is tried once more without that copy, as a device may have no room for both.
 
 ## CSV
 
