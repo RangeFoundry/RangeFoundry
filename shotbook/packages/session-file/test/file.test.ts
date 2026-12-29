@@ -73,7 +73,7 @@ describe('the setup of a version 1 file', () => {
     data.sessions[1].groups.push({ ...data.sessions[1].groups[0], id: 'g2' })
     delete data.sessions[1].groups[1].distance
     second.groups[1].distance = 100
-    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 8 })
+    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 9 })
   })
 
   it('is written as the current version, so a value taken from a group does not come back from its session', () => {
@@ -128,7 +128,7 @@ it('opens a version 4 file with and without a face to confirm and values left op
 })
 
 it('opens a version 4 file unchanged as version 8', () => {
-  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 8 })
+  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 9 })
 })
 
 it('opens a file with notes of a session, a group and a shot: only that of the session stays, with all sessions, groups and shots', () => {
@@ -140,7 +140,7 @@ it('opens a file with notes of a session, a group and a shot: only that of the s
   group.notes = 'Warm barrel'
   group.shots[0].notes = 'Pulled'
   const file = parseShotbook(JSON.stringify(noted))
-  expect(file).toEqual({ ...kept, version: 8 })
+  expect(file).toEqual({ ...kept, version: 9 })
   expect(JSON.parse(serialiseShotbook(file))).toEqual(kept)
 })
 
@@ -303,8 +303,8 @@ describe('malformed files', () => {
     ['{"format":"shotbook","version":0,"sessions":[]}', noVersion],
     ['{"format":"shotbook","version":1.5,"sessions":[]}', noVersion],
     [
-      '{"format":"shotbook","version":9,"sessions":[]}',
-      'The file is version 9. This app reads up to 8. Reload Shotbook.',
+      '{"format":"shotbook","version":10,"sessions":[]}',
+      'The file is version 10. This app reads up to 9. Reload Shotbook.',
     ],
     [
       '{"format":"shotbook","version":1,"sessions":[null]}',

@@ -80,12 +80,12 @@ export type SetupValues = Record<SetupKey, string | undefined>
 /** `name`, or a sign for it while the records with the names are not there: until then it is an id. */
 const nameOf = (records: unknown, name: string | undefined) => (records ? name : name && '…')
 
-/** Gives what `group` was shot with in words, undefined where it is not given; without what it changed of its load, as paper is handed on. */
+/** Gives what `group` was shot with in words, undefined where it is not given; without its lot and what it changed of its load, as paper is handed on. */
 export function useGroupValues(): (session: Session, group: Group) => SetupValues {
   const [valuesOf, noSingle] = [useSetupValues(), useNoSingleText()]
   const { cartridges, faces, disciplines } = useScoring()
   return (session, group) => {
-    const { loadChange: _, ...set } = group
+    const { loadChange: _, lot: __, ...set } = group
     const values = valuesOf(set)
     return {
       cartridgeId: nameOf(cartridges, values.cartridgeId),

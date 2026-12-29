@@ -26,8 +26,9 @@ const sizeKeys = [
   'headSize',
 ] as const satisfies readonly (keyof Sizes)[]
 
-/** All that is known of the ammunition of `group`, with what the group changed of its load. */
-function loadedWith({ load, ...rest }: OwnAmmunition, { loadChange }: Group) {
+/** All that is known of the ammunition of `group`, with the lot the group has of it and what it changed of its load. */
+function loadedWith({ load, ...ammunition }: OwnAmmunition, { loadChange, lot }: Group) {
+  const rest = { ...ammunition, ...(lot !== undefined && { lot }) }
   if (!loadChange) return { ...rest, ...load }
   // another length than the one of the load takes its place
   const { overallLength: _, baseToOgive: __, ...unsized } = load ?? {}

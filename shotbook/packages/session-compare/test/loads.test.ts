@@ -23,9 +23,11 @@ function between(...of: (Partial<OwnAmmunition> & { group?: Partial<Group> })[])
     ...group,
   }))
   const sessions = [{ id: 's', date: '2026-01-01', groups }]
-  return loadDifference(itemsOf({ format: 'shotbook', version: 8, sessions, ammunition }, 'groups'), { ammunition })
+  return loadDifference(itemsOf({ format: 'shotbook', version: 9, sessions, ammunition }, 'groups'), { ammunition })
 }
 const load = (own: Load) => ({ load: { ...powder, ...own } })
+/** Of the list, whose lot the group has. */
+const lotOf = (lot: string) => ({ kind: 'factory' as const, group: { ammunitionId: '0', lot } })
 
 it('names the one value in which loads differ', () => {
   const sizes = [42, 42.3, 42.6].map((gr) => charge(gr).charge)
@@ -38,6 +40,8 @@ it('names the one value in which loads differ', () => {
     key: 'lot',
     texts: ['A', 'B'],
   })
+  expect(between(lotOf('A'), lotOf('B'))).toEqual({ key: 'lot', texts: ['A', 'B'] })
+  expect(between(lotOf('A'), lotOf('a '))).toBeUndefined()
 })
 
 it('names none where two differ, one lacks a value, the names may say more or the rest is not the same', () => {

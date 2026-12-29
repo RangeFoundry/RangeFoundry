@@ -11,9 +11,9 @@ import { type OwnPickerProps, sharedIn, useOwnChoice } from './use-own-choice.ts
 
 addEnglish(enAmmunition)
 
-/** The user's own ammunition, that used last first, then the list, and at the end the way to enter some; while none is set it says that none is needed. */
-export function AmmunitionPicker(props: OwnPickerProps): ReactElement {
-  const { place, change: _, opened, ...button } = props
+/** The user's own ammunition, that used last first, then the list, and at the end the way to enter some; `lot` is suggested with it; while none is set it says that none is needed. */
+export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefined }): ReactElement {
+  const { place, change: _, opened, lot, ...button } = props
   const t = useText()
   const { file, update } = useBook()
   const textOf = useAmmunitionText()
@@ -49,6 +49,7 @@ export function AmmunitionPicker(props: OwnPickerProps): ReactElement {
           update((f) => withOwnAmmunition(f, referred))
           pick(id, referred)
         }}
+        onConfirm={(id) => pick(id, undefined, lot)}
         records={[...kept, ...list.choices]}
         first={[{ title: t('setup.recent'), ids: used }, { title: t('ammunition.own'), ids: own }, list.fits]}
         note={list.note}

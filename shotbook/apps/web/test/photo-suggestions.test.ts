@@ -120,7 +120,7 @@ function from(seen: Seen, own: Partial<Group> = {}, before: Setup = {}) {
   const mine = { ...group, ...own }
   const shown = photoSuggestions(mine, now, seen, catalog)
   const all = photoSources(shown, mine, now, seen)
-  return Object.fromEntries(Object.keys(shown).map((key) => [key, all[key as keyof Setup]]))
+  return Object.fromEntries(Object.keys(shown).map((key) => [key, all[key as keyof typeof all]]))
 }
 
 it('says where each value beside a photo comes from', () => {
@@ -154,7 +154,7 @@ it('offers a face the user has cleared only where the photo of the group shows i
   expect(photoSuggestions(cleared, now, { faceId: precision }, catalog)).toEqual({ faceId: precision })
 })
 
-const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 8, sessions })
+const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 9, sessions })
 
 it('leaves open what the photo did not suggest once the shots are saved, and what an earlier group would say otherwise', () => {
   const photo: Group = { ...group, faceId: precision }

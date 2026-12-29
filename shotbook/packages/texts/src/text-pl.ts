@@ -914,7 +914,7 @@ export const pl: Texts = {
   'ammunition.unchecked': 'Shotbook zapisuje to, co wpiszesz, i tego nie sprawdza.',
   'ammunition.unknown': 'Tej amunicji nie ma na twojej liście.',
   'ammunition.listed':
-    'Ta pozycja pochodzi z listy i nie można jej zmienić. Aby zapisać partię lub zmienić wartość, utwórz na jej podstawie własną.',
+    'Ta pozycja pochodzi z listy i nie można jej zmienić. Partię zapisujesz w treningu, pod amunicją. Aby mieć inną wartość, utwórz na jej podstawie własną.',
   'ammunition.copy': 'Utwórz własną na jej podstawie',
   'ammunition.kept': 'To amunicja wpisana przez ciebie. Zostaje na tym urządzeniu i trafia do zapisywanych plików.',
   'ammunition.delete.title': 'Usunąć tę amunicję?',

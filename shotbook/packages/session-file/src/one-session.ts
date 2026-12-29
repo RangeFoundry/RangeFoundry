@@ -17,11 +17,17 @@ const withoutLoad = ({ load: _, lot: __, notes: ___, bullet, ...rest }: OwnAmmun
   ...(bullet !== undefined && rest.kind !== 'load' && { bullet }),
 })
 
-/** `session` as others get it: unless `withLoads`, without what its groups changed of a load. */
-const passedOn = (session: Session, withLoads: boolean): Session =>
-  !withLoads && session.groups.some((g) => g.loadChange !== undefined)
-    ? { ...session, groups: session.groups.map(({ loadChange: _, ...group }) => group) }
-    : session
+/** Whether `session` says a lot, or what a group changed of its load. */
+const saysLoads = (session: Session): boolean =>
+  [session, ...session.groups].some((x) => x.lot !== undefined) ||
+  session.groups.some((g) => g.loadChange !== undefined)
+
+/** `session` as others get it: unless `withLoads`, without the lots, and without what its groups changed of a load. */
+function passedOn(session: Session, withLoads: boolean): Session {
+  if (withLoads || !saysLoads(session)) return session
+  const { lot: _, ...rest } = session
+  return { ...rest, groups: session.groups.map(({ loadChange: __, lot: ___, ...group }) => group) }
+}
 
 /** The ammunition set on `session` or one of its groups. */
 const ammunitionIn = ({ ammunition = [] }: Pick<ShotbookFile, 'ammunition'>, session: Session): OwnAmmunition[] => {
@@ -31,7 +37,7 @@ const ammunitionIn = ({ ammunition = [] }: Pick<ShotbookFile, 'ammunition'>, ses
 
 /** Whether {@link oneSession} leaves something out of the ammunition of `session` unless it is told to keep it. */
 export const hidesLoads = (session: Session, file: Pick<ShotbookFile, 'ammunition'>): boolean =>
-  session.groups.some((g) => g.loadChange !== undefined) ||
+  saysLoads(session) ||
   ammunitionIn(file, session).some((a) => Object.keys(withoutLoad(a)).length < Object.keys(a).length)
 
 /** A file that holds only `session` and those of `faces`, `weapons`, `ammunition` and `disciplines`, the user's own, that it uses, with the faces of the disciplines; who opens it is offered each of them, but for a face edited since where a discipline has the new one. The note on a weapon stays with the user, and so do the load, the lot and the note of ammunition unless `withLoads`. */

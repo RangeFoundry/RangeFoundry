@@ -245,6 +245,7 @@ export const en = {
   'setup.cartridge': 'Cartridge',
   'setup.weapon': 'Weapon',
   'setup.ammunition': 'Ammunition',
+  'ammunition.lot': 'Lot',
   'setup.face': 'Target face',
   'setup.noFace': 'no target face',
   'setup.notGiven': 'not given',

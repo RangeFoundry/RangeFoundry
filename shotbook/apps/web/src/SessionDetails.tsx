@@ -224,12 +224,14 @@ export function SharedSetup(props: { session: Session; change: Change<Session>; 
   const t = useText()
   const textOf = useSetupText()
   const inWords = useSessionDistance()(session)
-  const { cartridgeId, weaponId, ammunitionId } = sharedIn(session)
+  const { cartridgeId, weaponId, ammunitionId, lot } = sharedIn(session)
   const disciplineId = leavesOut ? undefined : disciplineOf(session)
   return (
     <DetailsRow
       label={t('session.shared')}
-      value={unbroken(textOf(withSetup({}, { cartridgeId, weaponId, ammunitionId, disciplineId }), undefined, inWords))}
+      value={unbroken(
+        textOf(withSetup({}, { cartridgeId, weaponId, ammunitionId, lot, disciplineId }), undefined, inWords),
+      )}
       empty={[t('setup.cartridge'), t('setup.distance'), t('setup.weapon'), t('setup.ammunition')].join(', ')}
       twoLines
       action={t('edit')}

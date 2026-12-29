@@ -33,6 +33,7 @@ import {
   withAsked,
   withDiscipline,
   withDistance,
+  withLot,
   withSetup,
   withSetupAt,
   withShared,
@@ -57,6 +58,7 @@ import { useDraft } from './draft.tsx'
 import { type Place, useFits } from './fits.ts'
 import { focusTitle } from './focus-title.ts'
 import { LoadChangeRow } from './LoadChangeRow.tsx'
+import { LotField } from './LotField.tsx'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { useScoring } from './scoring.ts'
 import { useSaidByTargets } from './session-discipline.ts'
@@ -555,10 +557,11 @@ const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChan
   if (group) return withSetupAt(session, group.id, values)
   const { distance, ...rest } = values
   const at = distance === undefined ? session : withDistance(session, distance, undefined, opened)
-  return (['cartridgeId', 'weaponId', 'ammunitionId'] as const).reduce(
+  const next = (['cartridgeId', 'weaponId', 'ammunitionId'] as const).reduce(
     (s, key) => (key in values ? withShared(s, key, values[key], opened) : s),
     withSetup(at, rest),
   )
+  return values.lot ? withLot(next, values.lot, opened) : next
 }
 
 /** Whether `group` is to be asked for its face once `picked` is its discipline: a photo saved without one left it open, but not where the user has cleared it. */
@@ -645,7 +648,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'asksFace' | 'cartr
   )
 }
 
-/** The weapon and the ammunition, and what the group changed of its load. */
+/** The weapon and the ammunition, its lot where it is of the list, and what the group changed of its load. */
 function OwnPickers(
   props: SetupBarProps & { ofValue: (key: SetupKey) => Pick<ValueButtonProps, 'id' | 'mark'> },
 ): ReactElement {
@@ -654,7 +657,13 @@ function OwnPickers(
   return (
     <>
       <WeaponPicker {...parts} suggestion={suggested.weaponId} {...ofValue('weaponId')} />
-      <AmmunitionPicker {...parts} suggestion={suggested.ammunitionId} {...ofValue('ammunitionId')} />
+      <AmmunitionPicker
+        {...parts}
+        suggestion={suggested.ammunitionId}
+        lot={suggested.lot}
+        {...ofValue('ammunitionId')}
+      />
+      <LotField {...parts} />
       {group && <LoadChangeRow group={group} change={change} />}
     </>
   )

@@ -13,6 +13,7 @@ import {
   startSession,
   storedText,
 } from './app.ts'
+import { expectAxe } from './one-session.ts'
 
 const field = (page: Page) => page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Ammunition/ })
 
@@ -266,16 +267,50 @@ test('one of the list that is gone from it, or whose list did not load, reads by
   page,
 }, info) => {
   const own = { id: 'list:gone', name: 'Old match', kind: 'factory', bullet: 'HP', retired: true }
-  const groups = [{ id: 'g', name: 'g', aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], ammunitionId: own.id }]
+  const mine = { id: 'm', name: 'My match', kind: 'factory', lot: '5' }
+  const group = { aim: { x: 0, y: 0 }, shots: [{ x: 0, y: 0 }], ammunitionId: own.id }
+  const { ammunitionId: _, ...open } = group
+  const groups = [...['g', 'h'].map((id) => ({ ...group, id, name: id })), { ...open, id: 'i', name: 'i' }]
   const path = info.outputPath('gone.shotbook.json')
   const sessions = [{ id: 's', date: '2026-11-14', groups }]
-  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 8, ammunition: [own], sessions }))
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 8, ammunition: [own, mine], sessions }))
   await start(page)
   await openFile(page, path)
   await expect.poll(() => storedText(page)).toContain('Old match')
   await page.goto('./#/library/ammunition/list:gone')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Old match')
   await expect(page.getByRole('table', { name: 'Old match' })).toContainText('BulletHP')
+
+  // its lot is noted in the group, offered in the next one, and goes and comes back with it
+  const stored = async () => JSON.parse(await storedText(page))
+  const lot = page.getByRole('combobox', { name: 'Lot' })
+  await goToGroupOf(page, 'g')
+  await openSetup(page)
+  await lot.fill('L7')
+  await expect.poll(async () => (await stored()).version).toBe(9)
+  await closeSetup(page)
+  await goToGroupOf(page, 'h')
+  await openSetup(page)
+  await lot.click()
+  await page.getByRole('option', { name: 'L7' }).click()
+  await expect(lot).toHaveValue('L7')
+  await expectAxe(page)
+  await field(page).click()
+  await page.getByRole('listitem').filter({ hasText: 'My match' }).getByRole('button').click()
+  await expect(field(page)).toContainText('My match')
+  await expect(lot).toHaveCount(0)
+  await closeSetup(page)
+  await expect.poll(async () => (await stored()).sessions[0].groups[1].lot).toBeUndefined()
+  await page.getByRole('button', { name: /^Undo/ }).first().click()
+  await expect(page.getByRole('main')).toContainText(/Old match \(Lot L7\)/)
+  await expect.poll(async () => (await stored()).sessions[0].groups[1].lot).toBe('L7')
+  await goToGroupOf(page, 'i')
+  await expect(page.getByRole('main')).toContainText(/Old match \(Lot L7\)/)
+  await openSetup(page)
+  await page.getByRole('button', { name: 'Confirm Ammunition: Old match' }).click()
+  await expect(lot).toHaveValue('L7')
+  await page.goto('./#/library/ammunition/list:gone')
+  await expect(page.getByRole('table', { name: 'Old match' })).toContainText('LotL7')
 })
 
 test('an own one is copied from the list, that of the cartridge first, and no entry is replaced unasked', async ({

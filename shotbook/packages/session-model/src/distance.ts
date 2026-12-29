@@ -18,7 +18,7 @@ export const distanceOf = ({ distance, groups }: Session): Setup['distance'] => 
 type SharedId = 'cartridgeId' | 'weaponId' | 'ammunitionId'
 
 /** The cartridge, the weapon or the ammunition of `session`: what most of its groups have, none where more of them have none; without a group what it offers the first one. What it says itself is that of the last group. */
-export function sharedOf(session: Session, key: SharedId): string | undefined {
+export function sharedOf(session: Session, key: SharedId | 'lot'): string | undefined {
   const { groups } = session
   if (groups.length === 0) return session[key]
   const most = mostUsed(groups, key)
@@ -57,6 +57,36 @@ export function withShared(
   }
 }
 
+/** The ammunition of `session`, and the groups that take its lot: those that went with it when it was `opened`, and had no other lot of it then. */
+function takingLot(session: Session, opened: Session): { ammunitionId: string | undefined; groups: Group[] } {
+  const going = followingIn(session, opened, 'ammunitionId')
+  const ammunitionId = sharedOf(going, 'ammunitionId')
+  const before = opened.groups.filter((g) => g.ammunitionId === ammunitionId)
+  const shared = sharedOf({ ...opened, groups: before }, 'lot')
+  const hadOwn = (id: string) => before.some((g) => g.id === id && g.lot !== undefined && g.lot !== shared)
+  return { ammunitionId, groups: going.groups.filter((g) => g.ammunitionId === ammunitionId && !hadOwn(g.id)) }
+}
+
+/** The ammunition that `session` has for all its groups, and its lot, by those that went with it when it was `opened`. */
+export function sharedAmmunition(
+  session: Session,
+  opened: Session = session,
+): { ammunitionId: string | undefined; lot: string | undefined } {
+  const { ammunitionId, groups } = takingLot(session, opened)
+  return { ammunitionId, lot: sharedOf({ ...session, groups }, 'lot') }
+}
+
+/** `session` with `lot` for its ammunition of the list, and all its groups with that but those that have another lot, or had when it was `opened`. */
+export function withLot(session: Session, lot: string | undefined, opened: Session = session): Session {
+  const { ammunitionId, groups } = takingLot(session, opened)
+  if (ammunitionId === undefined) return session
+  const values = { ammunitionId, lot }
+  return {
+    ...(session.ammunitionId === ammunitionId ? withSetup(session, values) : session),
+    groups: session.groups.map((g) => (groups.includes(g) ? withGroupSetup(g, values) : g)),
+  }
+}
+
 /** `session` at the `distance`, with all its groups but those that have one of their own, or had when it was `opened`, or were shot at `several`. */
 export function withDistance(
   session: Session,
@@ -87,10 +117,14 @@ const nextKeys = ['cartridgeId', 'disciplineId', 'weaponId', 'ammunitionId'] as 
 export function withNextSetup(before: Session, after: Session): Session {
   const [was, now] = [before.groups.at(-1), after.groups.at(-1)]
   if (!was || !now || was.id !== now.id) return after
-  if (!(['distance', ...nextKeys] as const).some((key) => now[key] !== undefined && was[key] !== now[key])) return after
+  // a lot typed letter by letter is taken away again too
+  const isOtherLot = now.ammunitionId !== undefined && now.lot !== was.lot
+  const isGiven = (['distance', ...nextKeys] as const).some((key) => now[key] !== undefined && was[key] !== now[key])
+  if (!isGiven && !isOtherLot) return after
   const isOfAnother = (key: (typeof nextKeys)[number]) => after.groups.some((g) => g !== now && g[key] === after[key])
   const values = nextKeys.map((key) => [key, now[key] ?? (isOfAnother(key) ? undefined : after[key])])
-  return withSetup(after, { ...Object.fromEntries(values), distance: distanceAfter(before, after) })
+  const { lot } = now.ammunitionId === undefined ? after : now
+  return withSetup(after, { ...Object.fromEntries(values), lot, distance: distanceAfter(before, after) })
 }
 
 /** What one group was given that the others of its session may take over too. */
@@ -98,7 +132,7 @@ export interface Given {
   groupId: string
   /** The session before: what goes with it there takes the values over. */
   before: Session
-  values: Pick<Setup, SharedKey>
+  values: Pick<Setup, SharedKey | 'lot'>
 }
 
 const givenKeys = ['cartridgeId', 'weaponId', 'ammunitionId', 'distance'] as const
@@ -122,18 +156,24 @@ function withGiven(group: Group, { groupId, before, values }: Given, several: bo
       follows(before, key)(group) &&
       !(key === 'distance' && several),
   )
-  return keys.length > 0 ? withGroupSetup(group, Object.fromEntries(keys.map((key) => [key, values[key]]))) : group
+  if (keys.length === 0) return group
+  return withGroupSetup(group, { ...Object.fromEntries(keys.map((key) => [key, values[key]])), lot: values.lot })
 }
+
+/** `values` with the lot that `group` has of the ammunition among them: it is typed after that is chosen. */
+export const withLotOf = (group: Group, values: Given['values']): Given['values'] =>
+  withSetup({}, { ...values, lot: group.lot })
 
 /** `session` with `given` for its other groups too, and how many of them that changes: none once the first one has another value again. */
 export function withOthers(
   session: Session,
-  given: Given,
+  asked: Given,
   several: (group: Group) => boolean = () => false,
 ): { session: Session; n: number } {
-  const first = session.groups.find((g) => g.id === given.groupId)
-  if (!first || givenKeys.some((key) => key in given.values && first[key] !== given.values[key]))
+  const first = session.groups.find((g) => g.id === asked.groupId)
+  if (!first || givenKeys.some((key) => key in asked.values && first[key] !== asked.values[key]))
     return { session, n: 0 }
+  const given = { ...asked, values: withLotOf(first, asked.values) }
   const groups = session.groups.map((g) => withGiven(g, given, several(g)))
   const n = groups.filter((g, i) => g !== session.groups[i]).length
   const { distance, ...offered } = given.values

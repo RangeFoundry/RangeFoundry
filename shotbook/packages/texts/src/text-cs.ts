@@ -899,7 +899,7 @@ export const cs: Texts = {
   'ammunition.unchecked': 'Shotbook ukládá, co zadáte, a nekontroluje to.',
   'ammunition.unknown': 'Toto střelivo není ve vašem seznamu.',
   'ammunition.listed':
-    'Tato položka je ze seznamu a nelze ji změnit. Chcete-li zapsat šarži nebo změnit hodnotu, vytvořte si z ní vlastní.',
+    'Tato položka je ze seznamu a nelze ji změnit. Šarži zapíšete v podmínkách střelby pod střelivem. Chcete-li jinou hodnotu, vytvořte si z ní vlastní.',
   'ammunition.copy': 'Vytvořit z ní vlastní',
   'ammunition.kept': 'Toto střelivo jste zadali vy. Zůstává v tomto zařízení a ukládá se do vašich souborů.',
   'ammunition.delete.title': 'Smazat toto střelivo?',

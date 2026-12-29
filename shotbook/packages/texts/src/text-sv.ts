@@ -843,7 +843,7 @@ export const sv: Texts = {
   'ammunition.unchecked': 'Shotbook sparar det du skriver och kontrollerar det inte.',
   'ammunition.unknown': 'Den här ammunitionen finns inte i din lista.',
   'ammunition.listed':
-    'Den här posten är ur listan och kan inte ändras. Skapa en egen av den om du vill anteckna parti eller ändra ett värde.',
+    'Den här posten är ur listan och kan inte ändras. Partiet anger du i passet, under ammunitionen. Skapa en egen av den om du vill ha ett annat värde.',
   'ammunition.copy': 'Skapa en egen av den',
   'ammunition.kept':
     'Den här ammunitionen har du skrivit in. Den stannar på den här enheten och följer med i filerna du sparar.',

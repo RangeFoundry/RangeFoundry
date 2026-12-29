@@ -867,7 +867,7 @@ export const fr: Texts = {
   'ammunition.unchecked': 'Shotbook enregistre ce que vous saisissez et ne le vérifie pas.',
   'ammunition.unknown': 'Cette munition n’est pas dans votre liste.',
   'ammunition.listed':
-    'Cette entrée vient de la liste et ne peut pas être modifiée. Pour noter un lot ou changer une valeur, créez la vôtre à partir d’elle.',
+    'Cette entrée vient de la liste et ne peut pas être modifiée. Le lot se note dans la séance, sous la munition. Pour une autre valeur, créez la vôtre à partir d’elle.',
   'ammunition.copy': 'Créer la mienne à partir d’elle',
   'ammunition.kept':
     'Vous avez saisi cette munition. Elle reste sur cet appareil et va dans les fichiers que vous enregistrez.',

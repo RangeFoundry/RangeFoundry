@@ -52,9 +52,14 @@ const saidCartridge = (session: Session, group: Group, file: Own) =>
 const goesWith = ({ cartridgeId }: OwnAmmunition, fired: string | null | undefined): boolean =>
   cartridgeId === undefined || fired === undefined || cartridgeId === fired
 
+const withItsLot = (ammunitionId: string, lot: string | undefined): Setup => ({
+  ammunitionId,
+  ...(lot !== undefined && { lot }),
+})
+
 /** What the session says, but for a cartridge whose bullet makes other holes. */
 function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): Setup {
-  const { distance, weaponId, ammunitionId } = session
+  const { distance, weaponId, ammunitionId, lot } = session
   const cartridgeId = saidCartridge(session, group, catalog)
   const bullet = findById(catalog.cartridges, cartridgeId ?? '')?.bulletDiameter?.value
   const own = suggestibleAmmunition(catalog).find((a) => a.id === ammunitionId)
@@ -63,7 +68,7 @@ function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): 
     ...(cartridgeId !== undefined && !isOther && { cartridgeId }),
     ...(distance !== undefined && { distance }),
     ...(weaponId !== undefined && ownWeapons(catalog).some((w) => w.id === weaponId) && { weaponId }),
-    ...(own && goesWith(own, isOther ? null : (group.cartridgeId ?? cartridgeId)) && { ammunitionId: own.id }),
+    ...(own && goesWith(own, isOther ? null : (group.cartridgeId ?? cartridgeId)) && withItsLot(own.id, lot)),
   }
 }
 
@@ -221,11 +226,11 @@ export function withConfirmed(group: Group, confirmed: Setup): Group {
 }
 
 /** The weapon and the ammunition suggested, where the target `before` had them and the face `faceId`. */
-function sameOwn(before: Group | undefined, faceId: string | undefined, { weaponId, ammunitionId }: Setup): Setup {
+function sameOwn(before: Group | undefined, faceId: string | undefined, { weaponId, ammunitionId, lot }: Setup): Setup {
   if (before?.faceId !== faceId) return {}
   return {
     ...(weaponId !== undefined && before?.weaponId === weaponId && { weaponId }),
-    ...(ammunitionId !== undefined && before?.ammunitionId === ammunitionId && { ammunitionId }),
+    ...(ammunitionId !== undefined && before?.ammunitionId === ammunitionId && withItsLot(ammunitionId, lot)),
   }
 }
 

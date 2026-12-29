@@ -52,6 +52,8 @@ export interface Group {
   weaponId?: string
   /** One of the file's own `ammunition`. */
   ammunitionId?: string
+  /** The lot of its factory ammunition of the list; ammunition of the user's own has that itself, and a group with it has none. */
+  lot?: string
   /** What this group was loaded with in place of what its ammunition says. */
   loadChange?: LoadChange
   distance?: Si<'length'>
@@ -89,6 +91,8 @@ export interface Session {
   weaponId?: string
   /** One of the file's own `ammunition`. */
   ammunitionId?: string
+  /** The lot of its factory ammunition of the list, as in a group. */
+  lot?: string
   distance?: Si<'length'>
   conditions?: Conditions
   /** The one note of the session, for all its groups. */
@@ -295,6 +299,7 @@ export const groupSchema: z.ZodType<Group> = z
     cartridgeId: id.exactOptional(),
     weaponId: id.exactOptional(),
     ammunitionId: id.exactOptional(),
+    lot: z.string().exactOptional(),
     loadChange: loadChangeSchema.exactOptional(),
     distance: quantity('length', true).exactOptional(),
     leftOpen: z.array(z.enum(setupKeys)).exactOptional(),
@@ -323,6 +328,7 @@ export const sessionSchema: z.ZodType<Session> = z
     cartridgeId: id.exactOptional(),
     weaponId: id.exactOptional(),
     ammunitionId: id.exactOptional(),
+    lot: z.string().exactOptional(),
     distance: quantity('length', true).exactOptional(),
     conditions: conditionsSchema.exactOptional(),
     notes: z.string().exactOptional(),
@@ -457,14 +463,16 @@ function withListedSettled(file: ShotbookFile): ShotbookFile {
   }
 }
 
-/** `file` without the weapon or the ammunition of a session or a group that is none of its own: it names nothing, and only another program writes one. */
+/** `file` without the weapon or the ammunition of a session or a group that is none of its own, which names nothing, and without a lot beside anything but ammunition of the list: only another program writes one. */
 function withKnownOwn(file: ShotbookFile): ShotbookFile {
   const own = { weaponId: file.weapons, ammunitionId: file.ammunition }
   const checked = <T extends Group | Session>(item: T): T => {
     const unknown = (['weaponId', 'ammunitionId'] as const).filter(
       (key) => item[key] !== undefined && !own[key]?.some((o) => o.id === item[key]),
     )
-    return unknown.length === 0 ? item : withSetup(item, Object.fromEntries(unknown.map((key) => [key, undefined])))
+    return unknown.length === 0 && item.lot === undefined
+      ? item
+      : withSetup(item, Object.fromEntries(unknown.map((key) => [key, undefined])))
   }
   return { ...file, sessions: file.sessions.map((s) => ({ ...checked(s), groups: s.groups.map(checked) })) }
 }

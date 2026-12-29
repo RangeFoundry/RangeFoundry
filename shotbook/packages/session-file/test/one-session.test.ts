@@ -57,6 +57,16 @@ it('passes on ammunition without its load, lot and note, and says so, unless it 
   // that of the list of the app becomes nobody's own
   const listed = ownAmmunitionSchema.parse({ ...bought, id: 'list:b', retired: true })
   expect(oneSession({ ...session, ammunitionId: 'list:b' }, { ammunition: [listed] }).ammunition).toEqual([listed])
+  // and its lot stays with the user
+  const noted = {
+    ...session,
+    ammunitionId: 'list:b',
+    lot: '9',
+    groups: [{ ...group, ammunitionId: 'list:b', lot: '9' }],
+  }
+  expect(hidesLoads(noted, { ammunition: [listed] })).toBe(true)
+  expect(JSON.stringify(oneSession(noted, { ammunition: [listed] }))).not.toContain('"lot"')
+  expect(oneSession(noted, { ammunition: [listed] }, true).sessions).toEqual([noted])
 })
 
 it('the file of one session takes along the weapon it was shot with, without the note on it', () => {

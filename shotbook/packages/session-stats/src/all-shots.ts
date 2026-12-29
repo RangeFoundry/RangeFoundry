@@ -148,7 +148,8 @@ function severalIn(placed: readonly PlacedGroup[]): HitPosition['several'] {
     new Set(placed.flatMap((p) => of(p.group) ?? [])).size > 1
   if (isSeveral((g) => g.weaponId)) return 'weapons'
   if (isSeveral((g) => g.ammunitionId)) return 'ammunition'
-  if (isSeveral(loadOf)) return 'loads'
+  // there is no choice of one lot
+  if (isSeveral(loadOf) || isSeveral((g) => g.lot)) return 'loads'
   return isSeveral((g) => g.cartridgeId) ? 'cartridges' : undefined
 }
 

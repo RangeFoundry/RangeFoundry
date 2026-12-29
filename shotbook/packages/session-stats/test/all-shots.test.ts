@@ -32,7 +32,7 @@ const on = (faceId: string, right: readonly number[], over: Partial<Group> = {})
 })
 const day = (n: number, groups: Group[]): Session => ({ id: `s${n}`, date: `2026-12-0${n}`, groups })
 const resultsOf = (sessions: Session[]) =>
-  [...resultsByDiscipline({ format: 'shotbook', version: 8, sessions }, records).values()].flat()
+  [...resultsByDiscipline({ format: 'shotbook', version: 9, sessions }, records).values()].flat()
 /** The hits of `results` by their face, also those of a single session. */
 const shotsByFace = (results: readonly PastResult[]) =>
   [...Map.groupBy(placedResults(results, records), (p) => p.spot).values()].map((of) => ({

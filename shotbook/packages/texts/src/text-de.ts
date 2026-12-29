@@ -869,7 +869,7 @@ export const de: Texts = {
   'ammunition.unchecked': 'Shotbook speichert, was du eingibst, und prüft es nicht.',
   'ammunition.unknown': 'Diese Munition ist nicht in deiner Liste.',
   'ammunition.listed':
-    'Dieser Eintrag ist aus der Liste und lässt sich nicht ändern. Für ein Los oder einen anderen Wert leg daraus einen eigenen an.',
+    'Dieser Eintrag ist aus der Liste und lässt sich nicht ändern. Das Los trägst du in der Sitzung unter der Munition ein. Für einen anderen Wert leg daraus einen eigenen an.',
   'ammunition.copy': 'Eigenen daraus anlegen',
   'ammunition.kept':
     'Diese Munition hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',

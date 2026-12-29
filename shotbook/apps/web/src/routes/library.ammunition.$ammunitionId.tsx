@@ -1,7 +1,14 @@
 import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
-import { ammunitionOf, isListedId, newestFirst, type OwnAmmunition, ownAmmunition } from '@rangefoundry/session-model'
+import {
+  ammunitionOf,
+  isListedId,
+  lotsOf,
+  newestFirst,
+  type OwnAmmunition,
+  ownAmmunition,
+} from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { weightLabel } from '../ammunition-text.ts'
@@ -64,10 +71,15 @@ function AmmunitionScreen(): ReactElement {
     : ownAmmunition(file).find((a) => a.id === ammunitionId)
   const factsOf = (ammunition: Shown, link: RecordLink) => {
     const n = shotsWith(file.sessions, ammunition.id, 'ammunitionId')
+    // that of the list has those the sessions say
+    const lot = lotsOf(file, ammunition.id).join(', ')
     return (
       <Facts
         label={ammunition.name}
-        facts={[...knownOf(ammunition, link), [t('stat.shots'), formatNumber(n, 0, language)]]}
+        facts={[
+          ...knownOf({ ...ammunition, ...(lot && { lot }) }, link),
+          [t('stat.shots'), formatNumber(n, 0, language)],
+        ]}
       />
     )
   }

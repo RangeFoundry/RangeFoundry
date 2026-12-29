@@ -857,7 +857,7 @@ export const it: Texts = {
   'ammunition.unchecked': 'Shotbook salva ciò che inserisci e non lo controlla.',
   'ammunition.unknown': 'Queste munizioni non sono nel tuo elenco.',
   'ammunition.listed':
-    'Questa voce è dell’elenco e non si può modificare. Per annotare un lotto o cambiare un valore, creane una tua da questa.',
+    'Questa voce è dell’elenco e non si può modificare. Il lotto si annota nella sessione, sotto le munizioni. Per un altro valore, creane una tua da questa.',
   'ammunition.copy': 'Crea la mia da questa',
   'ammunition.kept': 'Hai inserito tu queste munizioni. Restano su questo dispositivo e vanno nei file che salvi.',
   'ammunition.delete.title': 'Eliminare queste munizioni?',

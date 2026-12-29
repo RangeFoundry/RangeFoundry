@@ -859,7 +859,7 @@ export const es: Texts = {
   'ammunition.unchecked': 'Shotbook guarda lo que escribes y no lo comprueba.',
   'ammunition.unknown': 'Esta munición no está en tu lista.',
   'ammunition.listed':
-    'Esta entrada es de la lista y no se puede cambiar. Para anotar un lote o cambiar un valor, crea la tuya a partir de ella.',
+    'Esta entrada es de la lista y no se puede cambiar. El lote se anota en la sesión, debajo de la munición. Para otro valor, crea la tuya a partir de ella.',
   'ammunition.copy': 'Crear la mía a partir de ella',
   'ammunition.kept':
     'Esta munición la has introducido tú. Se queda en este dispositivo y va en los archivos que guardas.',

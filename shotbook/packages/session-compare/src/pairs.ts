@@ -70,7 +70,7 @@ function setupOf(item: CompareItem, firearmOf: FirearmOf): Setup[] {
   )
   const all = [first, ...more]
   const weapons = new Set(all.map((g) => g.weaponId))
-  const ammunition = new Set(all.map(loadOf))
+  const ammunition = new Set(all.map((g) => (g.lot === undefined ? loadOf(g) : `${loadOf(g)} ${g.lot}`)))
   const firearm = onlyOf(all.map((g) => firearmOf(g)))
   return isOne ? [{ item, cartridgeId, faceId, distance, weapons, ammunition, firearm }] : []
 }

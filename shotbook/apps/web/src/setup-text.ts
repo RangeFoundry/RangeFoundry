@@ -1,11 +1,12 @@
 /** A setup in words. */
-import { shown } from '@rangefoundry/range-ui'
+import { shown, useText } from '@rangefoundry/range-ui'
 import {
   disciplineOf,
   type Group,
   type Session,
   type Setup,
   type SetupKey,
+  sharedAmmunition,
   sharedOf,
   withSetup,
 } from '@rangefoundry/session-model'
@@ -20,6 +21,7 @@ const nameOf = (records: readonly { id: string; name: string }[] | undefined, id
 
 /** Gives each value of a setup in words, undefined where it is not set. */
 export function useSetupValues(): (setup: Setup & Pick<Group, 'loadChange'>) => Record<SetupKey, string | undefined> {
+  const t = useText()
   const { display } = useSettings()
   const { weapons, ammunition } = useBook().file
   const changeText = useLoadChangeText()
@@ -31,8 +33,13 @@ export function useSetupValues(): (setup: Setup & Pick<Group, 'loadChange'>) => 
     disciplineId: nameOf(disciplines, s.disciplineId),
     weaponId: nameOf(weapons, s.weaponId),
     ammunitionId:
-      [nameOf(ammunition, s.ammunitionId), s.loadChange && `(${changeText(s.loadChange)})`].filter(Boolean).join(' ') ||
-      undefined,
+      [
+        nameOf(ammunition, s.ammunitionId),
+        s.lot && `(${t('ammunition.lot')} ${s.lot})`,
+        s.loadChange && `(${changeText(s.loadChange)})`,
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined,
   })
 }
 
@@ -58,11 +65,13 @@ export function useGroupText(): (session: Session, group: Group) => string {
   return (session, group) => {
     const isSaid = (key: SetupKey, shared: string | undefined) =>
       group[key] === shared && session.groups.every((g) => g[key] !== undefined)
+    const shared = sharedAmmunition(session)
     const own = {
       ...(isSaid('cartridgeId', sharedOf(session, 'cartridgeId')) && { cartridgeId: undefined }),
       ...(isSaid('weaponId', sharedOf(session, 'weaponId')) && { weaponId: undefined }),
       ...(!group.loadChange &&
-        isSaid('ammunitionId', sharedOf(session, 'ammunitionId')) && { ammunitionId: undefined }),
+        group.lot === shared.lot &&
+        isSaid('ammunitionId', shared.ammunitionId) && { ammunitionId: undefined }),
       ...(group.disciplineId === disciplineOf(session) && { disciplineId: undefined }),
       ...(follows(session, group) && session.groups.every((g) => g.distance !== undefined) && { distance: undefined }),
       faceId: undefined,

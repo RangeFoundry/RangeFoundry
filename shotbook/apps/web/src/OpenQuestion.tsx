@@ -2,7 +2,7 @@
 import { Button, Text } from '@mantine/core'
 import { sessionLabel, useText } from '@rangefoundry/range-ui'
 import { sameSession } from '@rangefoundry/session-file'
-import type { Session } from '@rangefoundry/session-model'
+import type { Session, Group as ShotGroup } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { type Book, type OpenAnswer, type SameSessions, useBook } from './book.tsx'
@@ -12,12 +12,13 @@ import { Confirm, Question } from './ui.tsx'
 
 addEnglish(enAmmunition)
 
-/** What the groups of `here` changed of their load and those of `opened` do not have. */
-function loadsLost(here: Session, opened: Session) {
-  const theirs = new Map(opened.groups.map((g) => [g.id, JSON.stringify(g.loadChange)]))
-  return here.groups.flatMap(({ id, loadChange }) =>
-    loadChange && theirs.get(id) !== JSON.stringify(loadChange) ? [loadChange] : [],
-  )
+/** The lots of the groups of `here` and what those changed of their load, where the groups of `opened` do not have it. */
+function loadsLost(here: Session, opened: Session): Pick<ShotGroup, 'lot' | 'loadChange'>[] {
+  const theirs = new Map(opened.groups.map((g) => [g.id, g]))
+  return here.groups.map(({ id, lot, loadChange }) => ({
+    ...(lot !== undefined && theirs.get(id)?.lot !== lot && { lot }),
+    ...(loadChange && JSON.stringify(theirs.get(id)?.loadChange) !== JSON.stringify(loadChange) && { loadChange }),
+  }))
 }
 
 /** The session of the opened file is on this device already: keep both, replace that one, or leave all as it is. */
@@ -36,7 +37,17 @@ function SameSession(props: { same: SameSessions; opened: boolean; onAnswer: (an
   /** What tells one from the other: the name too, where that differs. */
   const inWords = (s: Session) => (isNamedSame ? countsOf(s) : `${sessionLabel(s, language)}: ${countsOf(s)}`)
   const isSame = sameSession(opened, here)
-  const lost = [...new Set(loadsLost(here, opened).map(useLoadChangeText()))].join(', ')
+  const changeText = useLoadChangeText()
+  const lost = [
+    ...new Set(
+      loadsLost(here, opened).flatMap(({ lot, loadChange }) => [
+        lot === undefined ? [] : `${t('ammunition.lot')} ${lot}`,
+        loadChange ? changeText(loadChange) : [],
+      ]),
+    ),
+  ]
+    .flat()
+    .join(', ')
   return (
     <Question
       opened={props.opened}

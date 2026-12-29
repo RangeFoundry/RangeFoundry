@@ -262,7 +262,8 @@ export function fitting(suggested: Setup, set: Setup, catalog: FitCatalog | unde
       const value = suggested[key]
       if (value === undefined || key in kept || (key === 'disciplineId' && !catalog)) continue
       if (!catalog || !clashes(key, { ...set, ...besides(kept), [key]: value }, catalog, known))
-        Object.assign(kept, { [key]: value })
+        // the lot goes with its ammunition
+        Object.assign(kept, { [key]: value }, key === 'ammunitionId' && suggested.lot && { lot: suggested.lot })
     }
     return kept
   }
