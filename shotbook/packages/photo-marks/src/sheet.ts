@@ -90,6 +90,32 @@ function middleOfTorn(marks: readonly HoleMark[]): HoleMark | undefined {
   return places.toSorted((a, b) => apart(a, middle) - apart(b, middle))[0]
 }
 
+/** The marks at one point as its shots, those to check and those left out, and what is `missing` of the `shots`. */
+function split(
+  here: readonly { mark: HoleMark; doubt: number }[],
+  shots: number | undefined,
+): Omit<SheetGroup, 'point' | 'unclear'> {
+  const marks = here.flatMap(({ mark, doubt }) => (doubt === 0 ? [mark] : []))
+  const unsure = here.flatMap(({ mark }) => (mark.look === 'unsure' ? [mark] : []))
+  // nobody can answer for a hole in a torn one: its shots are added with one tap
+  const inTorn = weakIn(tornHole(marks)?.marks ?? [], unsure)
+  const weak = here
+    .filter(({ mark, doubt }) => doubt > 0 && !inTorn.includes(mark))
+    .toSorted((a, b) => a.doubt - b.doubt)
+    .map(({ mark }) => mark)
+  const lacks = shots === undefined ? weak.length : Math.max(0, shots - marks.length)
+  const toCheck = weak.slice(0, lacks)
+  const missing = shots === undefined ? 0 : lacks - toCheck.length
+  return {
+    marks,
+    toCheck,
+    spare: [...weak.slice(lacks), ...inTorn],
+    shots,
+    missing,
+    torn: missing > 0 ? middleOfTorn(marks) : undefined,
+  }
+}
+
 /** `marks` as groups, one for each point in their order. `bullet`: its diameter, m; without one that of the mark counts. */
 export function sheetGroups(
   marks: readonly HoleMark[],
@@ -118,30 +144,12 @@ export function sheetGroups(
   }
   return points.map((point) => {
     const here = placed.filter((m) => m.point === point)
-    const sure = here.flatMap(({ mark }) => (doubt(mark, point) === 0 ? [mark] : []))
-    // nobody can answer for a hole in a torn one: its shots are added with one tap
-    const inTorn = weakIn(
-      tornHole(sure)?.marks ?? [],
-      here.flatMap(({ mark }) => (mark.look === 'unsure' ? [mark] : [])),
-    )
-    const weak = here
-      .map(({ mark }) => ({ mark, doubt: doubt(mark, point) }))
-      .filter((m) => m.doubt > 0 && !inTorn.includes(m.mark))
-      .toSorted((a, b) => a.doubt - b.doubt)
-      .map(({ mark }) => mark)
-    const shots = own[point.id] ?? each
-    const lacks = shots === undefined ? weak.length : Math.max(0, shots - sure.length)
-    const toCheck = weak.slice(0, lacks)
-    const missing = shots === undefined ? 0 : lacks - toCheck.length
+    const marksHere = here.map(({ mark }) => ({ mark, doubt: doubt(mark, point) }))
+    const group = split(marksHere, own[point.id] ?? each)
     return {
       point,
-      marks: sure,
-      toCheck,
-      spare: [...weak.slice(lacks), ...inTorn],
-      unclear: here.flatMap(({ mark, isUnclear }) => (isUnclear && sure.includes(mark) ? [mark] : [])),
-      shots,
-      missing,
-      torn: missing > 0 ? middleOfTorn(sure) : undefined,
+      ...group,
+      unclear: here.flatMap(({ mark, isUnclear }) => (isUnclear && group.marks.includes(mark) ? [mark] : [])),
     }
   })
 }
@@ -167,16 +175,19 @@ export function areaOf(shots: readonly Point[], aim: Point): Area {
   }
 }
 
-/** The values of a ladder, one per point: the first and the step give those the user has not typed, rounded to `decimals`; without both the rest stay empty. Arithmetic on the user's own numbers, and no word on what a value means. */
-export const ladderOf = (
-  n: number,
-  first: number | undefined,
-  step: number | undefined,
-  typed: Readonly<Record<number, number | undefined>>,
-  decimals = 3,
-): (number | undefined)[] =>
+/** What the user typed for a ladder, each value in the unit of the field. */
+export interface Ladder {
+  first?: number | undefined
+  step?: number | undefined
+  /** The values typed or emptied one by one, by the index of their point. */
+  typed: ReadonlyMap<number, number | undefined>
+}
+
+/** The `n` values of a ladder: the first and the step give those the user has not typed; one that is no size, as a file holds none below 0, stays empty. Arithmetic on the user's own numbers, and no word on what a value means. */
+export const ladderOf = (n: number, { first, step, typed }: Ladder): (number | undefined)[] =>
   Array.from({ length: n }, (_, i) => {
-    if (i in typed) return typed[i]
-    if (first === undefined || (step === undefined && i > 0)) return undefined
-    return Number((first + i * (step ?? 0)).toFixed(decimals))
+    if (typed.has(i)) return typed.get(i)
+    const isGiven = first !== undefined && (step !== undefined || i === 0)
+    const value = isGiven ? Number((first + i * (step ?? 0)).toFixed(4)) : 0
+    return value > 0 ? value : undefined
   })

@@ -62,14 +62,16 @@ describe('a mark on a point, or far from all', () => {
   const marks = [mark('on', 101, 100), mark('far', 100, 140), mark('a', 110, 100), mark('weak', 90, 100, 'unsure')]
 
   it('is to check, and counts only where a shot is missing', () => {
-    const parts = (n?: number) => {
+    const parts = [undefined, 1, 2, 5].map((n) => {
       const g = first(groups(marks, withShotsPer(aims, n)))
       return [ids(g.marks), ids(g.toCheck), ids(g.spare), g.missing]
-    }
-    expect(parts()).toEqual([['a'], ['weak', 'on', 'far'], [], 0])
-    expect(parts(1)).toEqual([['a'], [], ['weak', 'on', 'far'], 0])
-    expect(parts(2)).toEqual([['a'], ['weak'], ['on', 'far'], 0])
-    expect(parts(5)).toEqual([['a'], ['weak', 'on', 'far'], [], 1])
+    })
+    expect(parts).toEqual([
+      [['a'], ['weak', 'on', 'far'], [], 0],
+      [['a'], [], ['weak', 'on', 'far'], 0],
+      [['a'], ['weak'], ['on', 'far'], 0],
+      [['a'], ['weak', 'on', 'far'], [], 1],
+    ])
   })
 
   it('is a shot once the user keeps it', () => {
@@ -85,12 +87,9 @@ it('puts missing shots on the mark in the middle of the one torn hole', () => {
   expect(first(groups(marks.slice(0, 2), aims)).torn).toBeUndefined()
 })
 
+const near = (x: number, y: number) => [mark(`a${x}`, x + 12, y), mark(`b${x}`, x, y + 20), mark(`c${x}`, x - 9, y - 7)]
+
 it('places the shots of each group as one group of these marks alone has them', () => {
-  const near = (x: number, y: number) => [
-    mark(`a${x}`, x + 12, y),
-    mark(`b${x}`, x, y + 20),
-    mark(`c${x}`, x - 9, y - 7),
-  ]
   const marks = [...near(100, 100), ...near(300, 180)]
   const all = groups(marks, aimsAt([100, 100], [300, 180]))
   const group = newGroup('g', 'Group 1')
@@ -112,14 +111,20 @@ it('keeps the shots and the point on the picture of a group, with 30 mm around',
 })
 
 describe('the values of a ladder', () => {
+  const typed = new Map<number, number | undefined>()
+
   it('fills up from the first and the step, also downwards, and leaves what was typed or emptied', () => {
-    expect(ladderOf(4, 1, 0.1, {})).toEqual([1, 1.1, 1.2, 1.3])
-    expect(ladderOf(3, 1, -0.5, {})).toEqual([1, 0.5, 0])
-    expect(ladderOf(4, 2, 0.1, { 1: 5, 2: undefined })).toEqual([2, 5, undefined, 2.3])
+    expect(ladderOf(4, { first: 1, step: 0.1, typed })).toEqual([1, 1.1, 1.2, 1.3])
+    expect(ladderOf(3, { first: 1, step: -0.5, typed })).toEqual([1, 0.5, undefined])
+    const own = new Map([
+      [1, 5],
+      [2, undefined],
+    ])
+    expect(ladderOf(4, { first: 2, step: 0.1, typed: own })).toEqual([2, 5, undefined, 2.3])
   })
 
   it('is empty without a first value, and has only that without a step', () => {
-    expect(ladderOf(2, undefined, 0.1, {})).toEqual([undefined, undefined])
-    expect(ladderOf(2, 1, undefined, {})).toEqual([1, undefined])
+    expect(ladderOf(2, { step: 0.1, typed })).toEqual([undefined, undefined])
+    expect(ladderOf(2, { first: 1, typed })).toEqual([1, undefined])
   })
 })
