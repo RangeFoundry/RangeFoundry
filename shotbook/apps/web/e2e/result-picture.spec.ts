@@ -238,7 +238,7 @@ for (const { name, faceId, shots, words, colours, view, aims } of [
     await openPicture(page)
     await expect(picture(page)).toHaveAttribute('alt', words)
     const drawing = sheet(page).locator('svg[role="group"]')
-    const box = async () => (await drawing.getAttribute('viewBox'))?.split(' ').map((n) => +Number(n).toFixed(2))
+    const box = async () => (await drawing.getAttribute('viewBox'))?.split(' ').map((n) => +Number(n).toFixed(3))
     await expect.poll(box).toEqual(view.split(' ').map(Number))
     await expect(drawing.locator('[aria-label="Point of aim"]')).toHaveCount(aims)
     const light = await pixelsOf(await save(page))
