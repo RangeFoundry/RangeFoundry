@@ -240,6 +240,18 @@ test('factory ammunition of the list is referred to: the same one in two groups 
   expect((await stored()).sessions[0].groups[0].ammunitionId).toBe(id)
   await page.goto('./#/library?kind=ammunition')
   await expect(page.getByRole('list', { name: 'Yours' }).getByRole('listitem')).toHaveText(/^My lot/)
+
+  // one like it in all is told from it, and the picker finds it by its values too, before that of the list
+  await page.goto(`./#/library/ammunition/${id}`)
+  await main.getByRole('button', { name: 'Make my own from it' }).click()
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Save ammunition' }).click()
+  await expect(main.getByRole('button', { name: 'Edit ammunition' })).toBeVisible()
+  await goToGroupOf(page, 'g')
+  await openSetup(page)
+  await field(page).click()
+  await list.getByRole('searchbox').fill('hexagon 124 9mm')
+  await expect(list.getByRole('listitem')).toHaveText([/^GECO Hexagon.*JHP\s· Yours/, /^GECO Hexagon.*JHP(?!.*Yours)/])
 })
 
 test('one of the list that is gone from it, or whose list did not load, reads by what the file says', async ({

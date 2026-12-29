@@ -78,6 +78,8 @@ it('ammunition of the list is suggested for the next group, is nobody’s own, a
   const used = withOwnAmmunition({ format: 'shotbook', version: 8, sessions: [session] }, listed)
   expect(suggestionsFor(used, session, next)).toMatchObject({ ammunitionId: listed.id })
   expect(ownAmmunition(used)).toEqual([])
+  // a name corrected in the list is no value of the user's
+  expect(differingAmmunition(used, file({ ...listed, name: 'Corrected' }))).toEqual([])
   expect(inOldestVersion(used)).toMatchObject({ version: 8, ammunition: [listed] })
   expect(inOldestVersion({ ...used, sessions: [] })).not.toHaveProperty('ammunition')
 })

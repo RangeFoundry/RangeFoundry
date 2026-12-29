@@ -28,7 +28,11 @@ export function AmmunitionPicker(props: OwnPickerProps): ReactElement {
   const kept = (file.ammunition ?? [])
     // a deleted one stays where it is set, and that of the list is there before the list
     .filter((a) => offered.has(a) || a.id === value || isListedId(a.id))
-    .map((a) => ({ id: a.id, name: a.name, detail: textOf(a), ...(!isListedId(a.id) && { own: true as const }) }))
+    .map((a) => {
+      const detail = textOf(a)
+      const isOwn = !isListedId(a.id)
+      return { id: a.id, name: a.name, detail, aliases: [`${a.name} ${detail}`], ...(isOwn && { own: true as const }) }
+    })
   const own = kept.flatMap((a) => (a.own ? [a.id] : []))
   return (
     <>

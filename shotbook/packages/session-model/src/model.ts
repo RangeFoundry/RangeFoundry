@@ -2,7 +2,7 @@ import type { Si } from '@rangefoundry/units'
 import { z } from 'zod'
 import { fileVersion } from './empty.ts'
 import { maxFaceSize, maxStageDistance, maxStageShots, maxStages } from './limits.ts'
-import { ammunitionKinds } from './own-ammunition.ts'
+import { ammunitionKinds, isListedId } from './own-ammunition.ts'
 import { type SetupKey, setupKeys, withSetup } from './setup.ts'
 
 /** A point on the target in m: x to the right, y up, from the face centre. */
@@ -426,6 +426,37 @@ export const ownDisciplineSchema: z.ZodType<OwnDiscipline> = z
       ctx.addIssue({ code: 'custom', message: 'expected at most one that counts twice', path: ['stages'] })
   })
 
+/** An id for `entry` that the same one always gets, as a file may be read again. */
+function ownIdFor(entry: OwnAmmunition): string {
+  let hash = 0
+  for (const c of JSON.stringify(entry)) hash = (Math.imul(hash, 31) + (c.codePointAt(0) ?? 0)) >>> 0
+  return `own-${entry.id}-${hash.toString(36)}`
+}
+
+/** `file` with its ammunition of the list `retired`: an app that does not know the list drops that, and offers the entry as one of the user's own. One that got a lot or a note there is one, under an id of its own, with all that was shot with it. */
+function withListedSettled(file: ShotbookFile): ShotbookFile {
+  const listed = (file.ammunition ?? []).filter((a) => isListedId(a.id) && !a.retired)
+  if (listed.length === 0) return file
+  const ids = new Map(listed.flatMap((a) => (a.lot || a.notes ? [[a.id, ownIdFor(a)] as const] : [])))
+  const known = new Set(file.ammunition?.map((a) => a.id))
+  const settled = (a: OwnAmmunition): OwnAmmunition[] => {
+    if (!listed.includes(a)) return [a]
+    const ownId = ids.get(a.id)
+    if (ownId === undefined) return [{ ...a, retired: true }]
+    // there already where that app has joined two files
+    return known.has(ownId) ? [] : [{ ...a, id: ownId }]
+  }
+  const moved = <T extends Group | Session>(item: T): T => {
+    const ammunitionId = ids.get(item.ammunitionId ?? '')
+    return ammunitionId === undefined ? item : { ...item, ammunitionId }
+  }
+  return {
+    ...file,
+    ammunition: (file.ammunition ?? []).flatMap(settled),
+    sessions: file.sessions.map((s) => ({ ...moved(s), groups: s.groups.map(moved) })),
+  }
+}
+
 /** `file` without the weapon or the ammunition of a session or a group that is none of its own: it names nothing, and only another program writes one. */
 function withKnownOwn(file: ShotbookFile): ShotbookFile {
   const own = { weaponId: file.weapons, ammunitionId: file.ammunition }
@@ -455,4 +486,4 @@ export const shotbookFileSchema: z.ZodType<ShotbookFile> = z
     uniqueIds(file.ammunition ?? [], ctx, ['ammunition'])
     uniqueIds(file.disciplines ?? [], ctx, ['disciplines'])
   })
-  .transform(withKnownOwn)
+  .transform((file) => withKnownOwn(withListedSettled(file)))

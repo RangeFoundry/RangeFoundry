@@ -238,6 +238,27 @@ it('is written as version 8 with ammunition, a changed load or the barrel of a w
     expect(JSON.parse(text).version).toBe(8)
     expect(parseShotbook(text)).toEqual(one)
   }
+
+  // an app that does not know the list drops `retired`, and offers its entries as the user's own: one that got a lot is one
+  const shot = (id: string, ammunitionId = id) => ({
+    ...session,
+    id,
+    ammunitionId,
+    groups: session.groups.map((g) => ({ ...g, ammunitionId })),
+  })
+  const plain = { id: 'list:plain', name: 'Match', kind: 'factory' }
+  const noted = { ...plain, id: 'list:noted', lot: 'L7' }
+  const passedOn = { ...long, sessions: [plain, noted].map((a) => shot(a.id)), ammunition: [plain, noted] }
+  const opened = parseShotbook(JSON.stringify(passedOn))
+  const id = opened.ammunition?.[1]?.id ?? ''
+  expect(id).toMatch(/^own-/)
+  const kept = { ...plain, retired: true }
+  const settled = [kept, { ...noted, id }]
+  expect(opened).toMatchObject({ ammunition: settled, sessions: [shot(plain.id), shot(noted.id, id)] })
+  expect(parseShotbook(JSON.stringify(passedOn))).toEqual(opened)
+  expect(parseShotbook(serialiseShotbook(opened))).toEqual(opened)
+  // and where that app has joined it with the file it came from
+  expect(parseShotbook(JSON.stringify({ ...opened, ammunition: [...settled, noted] }))).toEqual(opened)
 })
 
 it('opens a session whose weapon is none of the file as one without a weapon', () => {
