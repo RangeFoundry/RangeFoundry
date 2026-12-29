@@ -653,7 +653,7 @@ export function DisciplineResults(props: {
   const variant = variants.find((v) => v.value === `${last?.choice}`)?.label
   const list = { shots, own, progress, variant, results, all, onAll: setAll }
   const sum = <Sum of={sessions} />
-  const usedWith = <UsedWithBoth {...{ sessions, linkTo, idsOf }} />
+  const usedWith = <UsedWithBoth {...{ sessions, linkTo, idsOf, variant }} />
   return (
     <>
       {head && createPortal(<PrintBoth of={paper} discipline={discipline} />, head)}

@@ -220,9 +220,10 @@ test('a deleted weapon keeps the page of what was shot with it, and there is not
   await page.getByRole('list', { name: 'Weapons' }).getByRole('link', { name: 'Old pistol' }).click()
   const main = page.getByRole('main')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Old pistol')
+  await expect(main).toContainText('Own weapon · Weapon deleted')
+  // one with velocities alone is in neither
   await expect(main).toContainText(/Sessions2Shots4Last13\sDec\s2026/)
   await expect(main.getByRole('list', { name: 'Sessions' }).getByRole('listitem')).toHaveText([
-    /^14 December 2026.*0\sshots$/,
     /^13 December 2026.*2\sshots$/,
     /^14 November 2026.*2\sshots$/,
   ])

@@ -13,8 +13,10 @@ import {
   TargetView,
   tallyText,
   unbroken,
+  useTargetZoom,
   useText,
 } from '@rangefoundry/range-ui'
+import type { Point } from '@rangefoundry/session-model'
 import {
   changeFrom,
   countedShots,
@@ -37,6 +39,17 @@ addEnglish(enProgress)
 
 /** One bull of a sheet of several, on which the shots of all of them are drawn. */
 const oneBull = ({ bulls: _, paper: __, ...face }: TargetFace): TargetFace => face
+
+/** The `shots` within 1.25 times the outer ring of `face`, for one far off would make the target too small to read; all where no ring says what is far, or where most of them are. */
+function nearOf(shots: readonly Point[], face: TargetFace | undefined): readonly Point[] {
+  const [ring] = face?.rings ?? []
+  if (!ring) return shots
+  const { diameter, height = diameter } = ring
+  // from the diameter, mm, to a radius, m
+  const reach = 1.25 / 2000
+  const near = shots.filter((p) => Math.abs(p.x) <= diameter.value * reach && Math.abs(p.y) <= height.value * reach)
+  return near.length * 2 > shots.length ? near : shots
+}
 
 /** Whether the centre moved from the older sessions to the newer ones, or from how many on that shows. */
 function Moved({ of, d }: { of: HitPosition; d: Display }): ReactElement {
@@ -79,6 +92,7 @@ function OnFace(props: {
   const of = useMemo(() => hitPosition(placed, records), [placed, records])
   const { shots, stats, offset, trail, moved, several } = of
   const { shape } = stats
+  const zoom = useTargetZoom(nearOf(shots, face), face)
   const d = forSizes(display, true)
   const isOff = offset && (offset.x !== 0 || offset.y !== 0)
   const sessions = [...new Set(placed.map((p) => p.session))]
@@ -105,6 +119,7 @@ function OnFace(props: {
         stats={{ ...stats, aimOffset: undefined, shape: shape && { ...shape, shots: [], aim: shape.centre } }}
         show={offset ? ['density', 'offset'] : ['density']}
         trail={trail?.centres}
+        zoom={zoom}
       />
       {offset && (
         <Text size="sm">
@@ -210,7 +225,8 @@ export function AllShots(props: {
         <>
           <Scores of={placed} records={records} />
           <OnFace
-            key={one.spot}
+            // other shots start with a view of their own
+            key={placed.map((p) => `${p.session.id} ${p.group.id}`).join()}
             {...{ placed, records, isChoice }}
             face={one.faceId === undefined ? undefined : findById(faces, one.faceId)}
             name={nameOf(one)}

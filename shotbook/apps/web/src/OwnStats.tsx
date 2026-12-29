@@ -1,5 +1,6 @@
 /** The page of one weapon or one ammunition: what was shot with it, in any discipline and without one, and then what is known of it. */
 import { Stack } from '@mantine/core'
+import { useText } from '@rangefoundry/range-ui'
 import { newestFirst, type Session, type Group as ShotOnce, shotsFired } from '@rangefoundry/session-model'
 import { cutTo, filterKinds, placedGroups } from '@rangefoundry/session-stats'
 import { type ReactElement, type ReactNode, useMemo } from 'react'
@@ -40,8 +41,7 @@ export function useOwnStats(
   const period = address.period ?? 'all'
   const filter = useStatsFilter({ of, idsOf, own: { kind, id }, period, address, onChange })
   const takes = (g: ShotOnce) => its(g) && filter.takes(g)
-  // also those with velocities alone
-  const listed = inPeriod(all, period, filter.day)
+  const used = inPeriod(all, period, filter.day)
     .filter((s) => s.groups.some(takes))
     .map(
       (session): OwnSession => ({
@@ -49,6 +49,9 @@ export function useOwnStats(
         shots: session.groups.reduce((n, g) => n + (takes(g) ? shotsFired(g) : 0), 0),
       }),
     )
+  const withShots = used.filter((s) => s.shots > 0)
+  // as many as the figures count; those with velocities alone only where there are no others
+  const listed = withShots.length > 0 ? withShots : used
   const isUsed = file.sessions.some((s) => s.groups.some(its))
   return {
     kind,
@@ -120,6 +123,7 @@ export function OwnRecord(props: {
   const { stats, line, facts, actions } = props
   const { filter, printed, isUsed } = stats
   const details = useDetails()
+  const t = useText()
   if (!isUsed)
     return (
       <>
@@ -129,7 +133,8 @@ export function OwnRecord(props: {
     )
   return (
     <>
-      {details.line(line)}
+      {/* the message once it is deleted, without its full stop */}
+      {details.line([...line, !actions && t(`${stats.kind}.deleted`).replace(/\.$/, '')])}
       {filter.bar}
       {(printed.listed.length === 0 && filter.nothing) || <Shown of={stats} />}
       {details.heading}

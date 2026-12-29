@@ -183,6 +183,28 @@ test('ammunition of one name is told apart in the filter: of all, of a weapon an
   await expect(page.getByRole('combobox', { name: 'Ammunition' })).toHaveCount(0)
 })
 
+test('one shot far off leaves the target large, also on paper, and shows when it is asked for', async ({ page }) => {
+  const sessions = [3, 5].map((n) => ({ id: `f${n}`, date: daysAgo(n), groups: [freeTarget('one', 0.01)] }))
+  sessions[0]?.groups[0]?.shots.push({ x: 1.8, y: 0 })
+  await open(page, sessions)
+  await goTo(page, 'Statistics')
+  const hits = hitsOf(page)
+  const target = hits.getByRole('group', { name: /^25m Precision/ })
+  const widthOf = async () => Number((await target.getAttribute('viewBox'))?.split(' ')[2])
+  await expect(hits).toContainText('2 sessions · 21 shots')
+  // mm; the outer ring has 500
+  expect(await widthOf()).toBeLessThan(500)
+  const outside = hits.getByText('1 shot lies outside the view.')
+  const all = hits.getByRole('button', { name: 'Show all shots' })
+  await page.emulateMedia({ media: 'print' })
+  await expect(outside).toBeVisible()
+  await expect(all).toBeHidden()
+  await page.emulateMedia({ media: null })
+  await all.click()
+  await expect(outside).toHaveCount(0)
+  expect(await widthOf()).toBeGreaterThan(1800)
+})
+
 test('many sessions in one month say whether the centre moved, though they have no dots', async ({ page }) => {
   const sessions = Array.from({ length: 14 }, (_, i) => ({
     id: `m${i}`,

@@ -58,13 +58,15 @@ interface UsedProps {
   sessions: readonly Session[]
   linkTo: StatsFilter['linkTo']
   idsOf: IdsOf
+  /** What only these are of, under the title. */
+  note?: string | undefined
   /** The way to the list of all in place of the button. */
   toList?: boolean
 }
 
 /** The weapons or the ammunition used in `sessions`, the one used last first, with no word on how well: that would be a ranking. */
 export function UsedWith(props: UsedProps & { kind: 'weapon' | 'ammunition' }): ReactElement | null {
-  const { kind, sessions, linkTo, idsOf, toList = false } = props
+  const { kind, sessions, linkTo, idsOf, note, toList = false } = props
   const t = useText()
   const { file } = useBook()
   const { nameOf, detailOf } = useShotNames()
@@ -77,7 +79,7 @@ export function UsedWith(props: UsedProps & { kind: 'weapon' | 'ammunition' }): 
   const hasPage = (id: string) =>
     isListedId(id) || (kind === 'weapon' ? weaponOf(file, { weaponId: id }) : ammunitionOf(file, { ammunitionId: id }))
   return (
-    <Part title={title}>
+    <Part title={title} note={note}>
       <RecordRows
         label={title}
         rows={shown.map(({ id, use, name }) => ({
@@ -101,9 +103,14 @@ export function UsedWith(props: UsedProps & { kind: 'weapon' | 'ammunition' }): 
   )
 }
 
-export const UsedWithBoth = (props: UsedProps): ReactElement => (
-  <>
-    <UsedWith kind="weapon" {...props} />
-    <UsedWith kind="ammunition" {...props} />
-  </>
-)
+/** Both. Of a `variant` of a discipline the pages behind the rows count more: they say which it is. */
+export function UsedWithBoth({ variant, ...props }: UsedProps & { variant?: string | undefined }): ReactElement {
+  const t = useText()
+  const note = variant && `${t('weapon.variant')}: ${variant}`
+  return (
+    <>
+      <UsedWith kind="weapon" {...props} note={note} />
+      <UsedWith kind="ammunition" {...props} note={note} />
+    </>
+  )
+}

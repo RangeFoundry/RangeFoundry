@@ -16,15 +16,13 @@ export function SessionRows(props: { sessions: readonly OwnSession[]; rows: read
   const t = useText()
   const { display } = useSettings()
   const [shown, button] = useFirst(sessions)
-  const resultOf = ({ session, shots }: OwnSession) =>
-    rows
+  const resultOf = ({ session, shots }: OwnSession) => {
+    const fits = rows
       .flatMap((row) => row.shots)
-      .find(
-        (s) =>
-          s.session === session &&
-          s.result?.stageOf === undefined &&
-          s.result?.groups.reduce((n, g) => n + shotsFired(g), 0) === shots,
-      )?.result
+      .filter((s) => s.session === session && s.result?.groups.reduce((n, g) => n + shotsFired(g), 0) === shots)
+    // that of a stage only where it is no result of its own
+    return (fits.find((s) => s.result?.stageOf === undefined) ?? fits[0])?.result
+  }
   const title = t('nav.sessions')
   return (
     <Part title={title}>
