@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { fileVersion } from '@rangefoundry/session-model'
 import { expect, it } from 'vitest'
+import { parseShotbook, serialiseShotbook } from '../src/index.ts'
 import { migrate } from '../src/migrate.ts'
 
 // Two made-up steps: version 1 to 2 renames `sessions` to `entries`, version 2 to 3 adds `units`.
@@ -31,4 +33,10 @@ it('leaves a file of the latest version as it is', () => {
 
 it('ends at the file version of the model', () => {
   expect(migrate({ format: 'shotbook', version: 1, sessions: [] })).toMatchObject({ version: fileVersion })
+})
+
+/** Each file was written by the app that first wrote its version, with every field that version has. */
+it.each([5, 6, 7, 8, 9])('opens a version %i file, and writes it in that version again with the same content', (v) => {
+  const text = readFileSync(new URL(`./fixtures/v${v}.shotbook.json`, import.meta.url), 'utf8')
+  expect(JSON.parse(serialiseShotbook(parseShotbook(text)))).toEqual(JSON.parse(text))
 })

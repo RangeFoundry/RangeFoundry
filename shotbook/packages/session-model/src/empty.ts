@@ -51,7 +51,7 @@ export function inOldestVersion(file: ShotbookFile): Omit<ShotbookFile, 'version
     ...(loaded.length > 0 && { ammunition: loaded }),
     ...(disciplines.length > 0 && { disciplines }),
   }
-  if (isOfNine(file.sessions)) return { ...own, version: fileVersion }
+  if (isOfNine(file.sessions)) return { ...own, version: 9 }
   if (isOfEight(own)) return { ...own, version: 8 }
   const sessions = withoutOpen(file.sessions, 'ammunitionId')
   if (disciplines.length > 0) return { ...own, version: 7, sessions }

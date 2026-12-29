@@ -1,0 +1,150 @@
+{
+  "format": "shotbook",
+  "version": 5,
+  "sessions": [
+    {
+      "id": "2026-12-06-a",
+      "name": "Club final",
+      "date": "2026-12-06",
+      "place": "Club range, lane 4",
+      "disciplineId": "fullbore-300m",
+      "cartridgeId": "308-win",
+      "distance": 300,
+      "conditions": {
+        "temperature": 276.15,
+        "wind": "2 m/s from 9 o'clock",
+        "light": "overcast"
+      },
+      "notes": " Seating depth ladder.\nNew scope: “Ø 34 mm”, 5 ½ clicks ",
+      "groups": [
+        {
+          "id": "g1",
+          "name": "0.5 mm off the lands",
+          "faceId": "f2",
+          "disciplineId": "fullbore-300m",
+          "cartridgeId": "308-win",
+          "distance": 300,
+          "aim": {
+            "x": 0.01,
+            "y": -0.02
+          },
+          "step": {
+            "label": "jump, mm",
+            "value": 0.5
+          },
+          "shots": [
+            {
+              "x": 0.012,
+              "y": -0.004,
+              "coldBore": true
+            },
+            {
+              "x": -0.006,
+              "y": 0.009,
+              "excluded": true
+            },
+            {
+              "x": 0.003,
+              "y": 0.001,
+              "holeDiameter": 0.0078
+            }
+          ],
+          "velocities": [
+            {
+              "velocity": 801.5,
+              "coldBore": true
+            },
+            {
+              "velocity": 797.2
+            },
+            {
+              "velocity": 120,
+              "excluded": true
+            }
+          ]
+        },
+        {
+          "id": "g2",
+          "name": "Another target",
+          "suggestedFaceId": "issf-50m-rifle",
+          "distance": 100,
+          "leftOpen": ["cartridgeId", "faceId", "disciplineId"],
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.02,
+              "y": 0.03
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20-a",
+      "date": "2026-12-20",
+      "cartridgeId": "223-rem",
+      "distance": 25,
+      "groups": []
+    }
+  ],
+  "faces": [
+    {
+      "id": "f1",
+      "name": "Barn door",
+      "rings": [
+        {
+          "value": 8,
+          "diameter": 0.2
+        },
+        {
+          "value": 9,
+          "diameter": 0.1
+        }
+      ],
+      "blackDiameter": 0.1,
+      "retired": {
+        "next": "f2"
+      }
+    },
+    {
+      "id": "f2",
+      "name": "Barn door, smaller",
+      "rings": [
+        {
+          "value": 8,
+          "diameter": 0.18
+        },
+        {
+          "value": 9,
+          "diameter": 0.09
+        },
+        {
+          "value": 10.5,
+          "diameter": 0.04,
+          "white": true
+        }
+      ],
+      "innerTen": 0.02,
+      "blackDiameter": 0.09,
+      "paper": {
+        "width": 0.21,
+        "height": 0.297
+      }
+    },
+    {
+      "id": "f3",
+      "name": "Deleted",
+      "rings": [
+        {
+          "value": 1,
+          "diameter": 0.05
+        }
+      ],
+      "blackDiameter": 0.05,
+      "retired": {}
+    }
+  ]
+}
