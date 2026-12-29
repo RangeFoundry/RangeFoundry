@@ -340,6 +340,17 @@ test('a new group starts with the photo; one tap in the setup row confirms what 
   await expect(page.getByText(/^Suggested target face, not confirmed/)).toHaveCount(0)
 })
 
+test('an empty target keeps its size and the rest of the page as it gets its first hole', async ({ page }, info) => {
+  await openGroup(page, info, '2')
+  await expect(page.getByRole('group', { name: 'Change holes' })).toBeVisible()
+  const before = await boxOf(target(page))
+  await target(page).click({ position: { x: before.width / 3, y: before.height / 3 } })
+  await expect(target(page).getByRole('button', { name: /^Shot 1: / })).toBeVisible()
+  const { width, height } = await boxOf(target(page))
+  expect([width, height]).toEqual([before.width, before.height])
+  await expect(page.getByRole('button', { name: 'Edit shot 1' })).toBeVisible()
+})
+
 test('the pins show only while values are chosen for the strip', async ({ page }, info) => {
   await openGroup(page, info)
   const card = await openValues(page)

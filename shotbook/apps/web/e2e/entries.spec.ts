@@ -2,7 +2,6 @@ import { writeFileSync } from 'node:fs'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import {
-  changeHoles,
   closeDetails,
   editEntry,
   fillPlace,
@@ -262,7 +261,8 @@ test('Delete says so with Undo in view, takes one entry on a double tap, and kee
   page,
 }, info) => {
   await start(page)
-  await openGroup(page, info, { shots, velocities: [800, 810, 820].map((v) => ({ velocity: v })) })
+  const velocities = [800, 810, 820].map((v) => ({ velocity: v }))
+  await openGroup(page, info, { shots, velocities }, { velocities })
   const all = await openVelocities(page)
   const rows = all.locator('tbody tr')
   const heading = all.locator('[data-list="velocity"]').getByRole('heading')
@@ -280,9 +280,11 @@ test('Delete says so with Undo in view, takes one entry on a double tap, and kee
   await expect(notice).toBeHidden()
   await expect(heading).toBeFocused()
 
-  // so it is while the holes are changed, when on a phone the bar behind the sheet has that button too
+  // so it is while the first hole is set, when on a phone the bar behind the sheet has that button too
   await closeDetails(page)
-  await changeHoles(page)
+  await goToGroup(page, 'Group 2')
+  await page.getByRole('group', { name: 'Target: tap to place a shot' }).click()
+  await expect(page.getByRole('button', { name: 'Edit shot 1' })).toBeVisible()
   await openVelocities(page)
   await editEntry(page, 'velocity 3', 'Delete')
   await expect(rows).toHaveCount(2)
