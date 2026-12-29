@@ -1,7 +1,7 @@
 import { Anchor, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { findById } from '@rangefoundry/range-catalog'
-import { SessionList, useText } from '@rangefoundry/range-ui'
+import { dropSecond, SessionList, tapOf, useText } from '@rangefoundry/range-ui'
 import { isEmptyFile, type Session, today } from '@rangefoundry/session-model'
 import { hasFreeResults } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
@@ -202,6 +202,19 @@ function List({ parts }: { parts: ListActions }): ReactElement {
           <Text role="status" size="sm" mb={counted ? 'sm' : 0}>
             {counted && count}
           </Text>
+          {counted && found.length === 0 && (
+            <Button
+              variant="default"
+              mb="md"
+              onClick={(e) => {
+                dropSecond(tapOf(e))
+                setQuery('')
+                field.current?.focus()
+              }}
+            >
+              {t('picker.clearSearch')}
+            </Button>
+          )}
         </>
       )}
       <Cards sessions={sessions} found={found} months={isLong} parts={parts} />

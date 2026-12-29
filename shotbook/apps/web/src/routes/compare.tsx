@@ -134,18 +134,23 @@ const isWhole = ({ state }: PastResult) => state === undefined || state === 'com
 
 interface Offer {
   /** What they have in common with the pick. */
-  reason: string
-  rows: { item: CompareItem; score?: string | undefined }[]
-  /** They are of the session of the pick. */
-  inSession?: boolean
+  reason?: string
+  /** `more`: what tells it from the pick, in place of where it was shot. */
+  rows: { item: CompareItem; score?: string | undefined; more?: string }[]
 }
 
-/** What to compare the only pick `one` with: the earlier sessions of its disciplines, else what was shot with the same setup. */
+interface OfferSection {
+  title: string
+  offers: Offer[]
+}
+
+/** What to compare the only pick `one` with: the earlier sessions of its disciplines, else the other groups of its session, then what was shot elsewhere with the same setup. */
 function useOffers(one: CompareItem | undefined, items: readonly CompareItem[], isSettled: boolean) {
   const t = useText()
   const { file } = useBook()
   const { display } = useSettings()
   const { faces, disciplines, cartridges } = useScoring()
+  const setupOf = useItemSetup()
   const past = useMemo(() => {
     if (!one || one.group || !isSettled || !faces || !disciplines) return []
     const all = [...resultsByDiscipline(file, { faces, disciplines, cartridges }).values()]
@@ -176,57 +181,66 @@ function useOffers(one: CompareItem | undefined, items: readonly CompareItem[], 
     })
     return rows.length > 0 ? [{ reason: t('compare.sameDiscipline', { name: unbroken(nameOf(result)) }), rows }] : []
   })
-  const same: Offer[] = partners
-    ? [
+  const { inSession = [], elsewhere } = partners ?? {}
+  const same: OfferSection[] = [
+    {
+      title: t('compare.thisSession'),
+      offers: [
         {
-          reason: t(`compare.pair.${partners.reason}`),
-          inSession: partners.reason === 'oneSession',
-          rows: partners.items.slice(0, mostOffered).map((item) => ({ item })),
+          rows: inSession
+            .slice(0, mostOffered)
+            .map((item) => ({ item, more: setupOf(item, one && [one, item]).differs })),
         },
-      ]
-    : []
+      ],
+    },
+    {
+      title: t('compare.otherSessions'),
+      offers: elsewhere
+        ? [
+            {
+              reason: t(`compare.pair.${elsewhere.reason}`),
+              rows: elsewhere.items.slice(0, mostOffered).map((item) => ({ item })),
+            },
+          ]
+        : [],
+    },
+  ]
+  const title = hasEarlier ? t('compare.earlier') : t('compare.otherSessions')
+  const sections = ofDiscipline.length > 0 ? [{ title, offers: ofDiscipline }] : same
   const [only, ...others] = own
   const sum = only && others.length === 0 ? outOf(only, display, t)?.replaceAll(' ', '\u00a0') : undefined
   const state = only?.state === 'complete' ? undefined : only?.state
   return {
-    title: hasEarlier ? t('compare.earlier') : t('compare.pairs'),
-    offers: ofDiscipline.length > 0 ? ofDiscipline : same,
+    sections: sections.filter((s) => s.offers.some((o) => o.rows.length > 0)),
     score: sum && joined(sum, state && t(`results.${state}`)),
   }
 }
 
 /** What goes with the only pick: one tap compares the two. */
-function Offers({
-  title,
-  offers,
-  onPick,
-}: {
-  title: string
-  offers: readonly Offer[]
-  onPick: (id: string) => void
-}): ReactElement {
+function Offers({ title, offers, onPick }: OfferSection & { onPick: (id: string) => void }): ReactElement {
   const t = useText()
   return (
     <section aria-label={title}>
       <Title order={2} size="h4">
         {title}
       </Title>
-      {offers.map(({ reason, rows, inSession }) => (
+      {offers.map(({ reason = '', rows }) => (
         <div key={reason}>
-          <Text size="sm" c="dimmed" mt={4}>
-            {reason}
-          </Text>
-          {rows.map(({ item, score }) => {
+          {reason && (
+            <Text size="sm" c="dimmed" mt={4}>
+              {reason}
+            </Text>
+          )}
+          {rows.map(({ item, score, more: differs }) => {
             const { name, where } = itemText(item, t)
-            const more = score ? shortWhere(item, t) : where
+            const more = differs ?? (score ? shortWhere(item, t) : where)
             return (
               <UnstyledButton key={item.id} className="compare-offer" onClick={() => onPick(item.id)}>
                 <span>
                   <Text component="span" display="block" fw={700} lh={1.3}>
                     {name}
                   </Text>{' '}
-                  {/* what all of them share with the pick stands in its box */}
-                  {!inSession && (
+                  {more && (
                     <Text component="span" display="block" size="sm" c="dimmed" lh={1.3}>
                       {more}
                     </Text>
@@ -394,18 +408,20 @@ function usePicks() {
 
 /** Before there is a comparison: what goes with the only pick, or in words what is missing, and the way to the list. */
 function Next(props: {
-  title: string
-  offers: readonly Offer[]
+  sections: readonly OfferSection[]
   missing: string
   choose: string
   onChoose: MouseEventHandler<HTMLButtonElement>
   onPick: (id: string) => void
 }): ReactElement {
-  const { title, offers, onPick } = props
-  const hasOffers = offers.length > 0
+  const { sections, onPick } = props
+  const hasOffers = sections.length > 0
   return (
     <>
-      {hasOffers ? <Offers {...{ title, offers, onPick }} /> : <Text c="dimmed">{props.missing}</Text>}
+      {sections.map((s) => (
+        <Offers key={s.title} {...s} onPick={onPick} />
+      ))}
+      {!hasOffers && <Text c="dimmed">{props.missing}</Text>}
       <Button {...wrapping} variant={hasOffers ? 'default' : 'filled'} onClick={props.onChoose}>
         {props.choose}
       </Button>
@@ -443,6 +459,13 @@ function usePickSheet(toMain: () => void) {
   }
 }
 
+/** Beside the buttons it stays in one line. */
+const ComparedTitle = () => (
+  <Title order={1} size="h2" tabIndex={-1} className="compare-title">
+    {useText()('nav.compare')}
+  </Title>
+)
+
 function Compare(): ReactElement {
   const t = useText()
   const { faces, cartridges } = useScoring()
@@ -451,7 +474,7 @@ function Compare(): ReactElement {
   // room for the values beside the picture
   const wide = useMediaQuery('(min-width: 62em)', false, { getInitialValueInEffect: false })
   const isCompared = chosen.length >= 2
-  const { title, offers, score } = useOffers(isCompared ? undefined : chosen[0], picks.items, isSettled)
+  const { sections, score } = useOffers(isCompared ? undefined : chosen[0], picks.items, isSettled)
   // what was pressed goes, so the focus moves to what takes its place
   const toMain = () => main.current?.focus()
   const { choose, ...sheet } = usePickSheet(toMain)
@@ -460,6 +483,7 @@ function Compare(): ReactElement {
     <>
       <PageHead
         title={t('nav.compare')}
+        heading={isCompared && <ComparedTitle />}
         // a phone shows the picks and the answer in its first screen
         tight={isCompared && !wide}
         actions={
@@ -497,7 +521,7 @@ function Compare(): ReactElement {
         ) : (
           <>
             <Next
-              {...{ title, offers }}
+              sections={sections}
               missing={t.message(missing(picks.items, chosen.length))}
               choose={t(chosen.length > 0 ? 'compare.other' : 'compare.add')}
               onChoose={choose}

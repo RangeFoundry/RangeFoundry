@@ -80,8 +80,8 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   note?: ReactNode
   /** The list opens: its records may load only now. */
   onOpen?: () => void
-  /** A button for a record the list lacks, above it, or where it `isLast` below it, in view however long the list is; the list closes first. `run` gets what was searched for. */
-  add?: { text: string; run: (query: string) => void; isLast?: boolean } | undefined
+  /** A button for a record the list lacks, above it, or where it `isLast` below it, in view however long the list is; the list closes first. `run` gets what was searched for, which `takesName` offers as the name where nothing was found. */
+  add?: { text: string; run: (query: string) => void; isLast?: boolean; takesName?: true } | undefined
   /** The text of a button that opens the list, in place of the chosen record. */
   action?: string | undefined
 }
@@ -356,6 +356,43 @@ function SearchField(props: {
   )
 }
 
+/** The way on where nothing was found: a new record of that name where the form takes one, then a new search. */
+function NothingFound(props: {
+  add: CatalogPickerProps['add']
+  query: string
+  onForm: () => void
+  onClear: () => void
+}) {
+  const { add, query, onForm, onClear } = props
+  const t = useText()
+  return (
+    <>
+      {add?.takesName && (
+        <Button
+          className="words-wrap"
+          onClick={() => {
+            onForm()
+            add.run(query.trim())
+          }}
+        >
+          {t('picker.create', { name: query.trim() })}
+        </Button>
+      )}
+      <Button
+        className="words-wrap"
+        variant={add?.takesName ? 'default' : 'filled'}
+        onClick={(e) => {
+          dropSecond(tapOf(e))
+          onClear()
+        }}
+      >
+        {t('picker.clearSearch')}
+      </Button>
+      {!add?.takesName && <AddButton {...{ add, query }} onDone={onForm} isLast />}
+    </>
+  )
+}
+
 /** The search field and the list in the sheet. */
 function Choices(props: ChoicesProps): ReactElement {
   const { label, value, favourites = [], onToggleFavourite, top, first = [], note, add } = props
@@ -421,19 +458,18 @@ function Choices(props: ChoicesProps): ReactElement {
           />
         </Box>
       ))}
-      {found?.length === 0 && (
-        <Button
-          className="words-wrap"
-          onClick={(e) => {
-            dropSecond(tapOf(e))
+      {found?.length === 0 ? (
+        <NothingFound
+          {...{ add, query }}
+          onForm={props.onForm}
+          onClear={() => {
             setQuery('')
             field.current?.focus()
           }}
-        >
-          {t('picker.clearSearch')}
-        </Button>
+        />
+      ) : (
+        <AddButton {...ofAdd} isLast />
       )}
-      <AddButton {...ofAdd} isLast />
     </Stack>
   )
 }

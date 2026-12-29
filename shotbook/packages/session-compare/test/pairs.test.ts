@@ -138,15 +138,19 @@ it('offers no pair of two weapons as one setup, and one weapon with other ammuni
   expect(two(listed, { ...listed, lot: 'a ' })).toEqual(['sameSetup'])
 })
 
-it('partners of one group are those of the first reason that has any, the newest first', () => {
+it('partners of one group are the others of its session, then those elsewhere of the first reason that has any', () => {
   const old = session('old', '2026-01-01', group('a'))
-  const mid = session('mid', '2026-02-01', group('a'), group('far', { distance: si(300) }))
+  const mid = session('mid', '2026-02-01', group('a'), group('far', { distance: si(300) }), group('one', { shots: [] }))
   const items = itemsOf({ format: 'shotbook', version: 9, sessions: [old, mid] }, 'groups')
   const of = (id: string) => {
-    const partners = partnersOf(id, items)
-    return partners && [partners.reason, ...partners.items.map((i) => i.id)]
+    const { inSession, elsewhere } = partnersOf(id, items)
+    return [inSession.map((i) => i.id), elsewhere?.reason, elsewhere?.items.map((i) => i.id)]
   }
-  expect(of('old/a')).toEqual(['sameSetup', 'mid/a'])
-  expect(of('mid/far')).toEqual(['otherDistance', 'mid/a', 'old/a'])
-  expect(of('gone')).toBeUndefined()
+  expect(of('old/a')).toEqual([[], 'sameSetup', ['mid/a']])
+  expect(of('mid/a')).toEqual([['mid/far', 'mid/one'], 'sameSetup', ['old/a']])
+  // the one in its session at that distance too stands there alone
+  expect(of('mid/far')).toEqual([['mid/a', 'mid/one'], 'otherDistance', ['old/a']])
+  // without a size to compare it has at least its session
+  expect(of('mid/one')).toEqual([['mid/a', 'mid/far'], undefined, undefined])
+  expect(of('gone')).toEqual([[], undefined, undefined])
 })

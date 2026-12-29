@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { CatalogueLoading } from './CatalogueState.tsx'
 import { addressOf, type LibraryKind, listBefore } from './library-address.ts'
 import type { PrintablePage } from './PrintPages.tsx'
-import { AnchorLink, PageHead, PrintButton } from './ui.tsx'
+import { AnchorLink, ButtonLink, PageHead, PrintButton } from './ui.tsx'
 
 /** The page of a record. */
 export const recordLink = (kind: LibraryKind, { id, name }: { id: string; name: string }): ReactElement => {
@@ -81,7 +81,13 @@ export function RecordPage<T extends { name: string }>(props: {
         back={back}
         actions={record && print && <PrintButton of={print(record)} />}
       />
-      {record && children(record)}
+      {record ? (
+        children(record)
+      ) : (
+        <ButtonLink className="words-wrap" to="/library" search={addressOf(kind)}>
+          {t('library.go')}
+        </ButtonLink>
+      )}
     </>
   )
 }

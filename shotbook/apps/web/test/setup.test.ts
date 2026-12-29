@@ -10,7 +10,9 @@ import {
 import { newGroup, newSession, type Session, type Setup } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
+import { withCommon } from '../src/SessionDetails.tsx'
 import { offerOf, setupOf, shotBefore } from '../src/setup.ts'
+import { sharedIn } from '../src/use-own-choice.ts'
 
 const session = (id: string, date: string, over: Partial<Session>): Session => ({ ...newSession(id), date, ...over })
 
@@ -24,6 +26,14 @@ it('knows what the groups of other sessions were shot with', () => {
   // the cartridge of the session is only suggested to a group
   expect(setupOf(now, now.groups[1])).toEqual({ faceId: 'f2' })
   expect(setupOf(now)).toEqual({ cartridgeId: 'x' })
+})
+
+it('says for all groups only what all of them have', () => {
+  const [a, b] = ['a', 'b'].map((id) => ({ ...newGroup(id, id), cartridgeId: 'c' }))
+  if (!a || !b) throw new Error('no groups')
+  const shared = sharedIn(withCommon(session('s', '2026-06-01', { groups: [{ ...a, ammunitionId: 'm' }, b] })))
+  expect(shared.cartridgeId).toBe('c')
+  expect(shared.ammunitionId).toBeUndefined()
 })
 
 describe('the discipline list', () => {

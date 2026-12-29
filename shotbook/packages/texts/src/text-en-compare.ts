@@ -6,6 +6,8 @@ export const enCompare = {
   'compare.pair.otherAmmunition': 'Same weapon, other ammunition',
   'compare.pair.oneSession': 'Groups of the same session',
   'compare.pair.otherDistance': 'Same cartridge at another distance',
+  'compare.thisSession': 'From this session',
+  'compare.otherSessions': 'From other sessions',
   'compare.remove': 'Remove {name}',
   'compare.picked': '{n} of 4 picked',
   'compare.search': 'Search place, cartridge or date',
