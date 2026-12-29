@@ -47,10 +47,14 @@ export const addressOf = (kind: LibraryKind, state: Partial<ListState> = {}): Li
   ),
 })
 
-/** The list last shown, which the pages of its records lead back to. */
+/** The list last shown, and whether the overview of results was shown since: the pages of the records lead back to it. */
 let last: LibraryAddress | undefined
-export const keepList = (address: LibraryAddress): void => {
-  last = address
+let isResults = false
+export const keepList = (address: LibraryAddress | 'results'): void => {
+  isResults = address === 'results'
+  if (address !== 'results') last = address
 }
+/** Whether the way back leads to the overview of results, not to a list. */
+export const isFromResults = (): boolean => isResults
 /** The list last shown, or that of `kind` when the page was opened by its own address. */
 export const listBefore = (kind: LibraryKind): LibraryAddress => last ?? addressOf(kind)

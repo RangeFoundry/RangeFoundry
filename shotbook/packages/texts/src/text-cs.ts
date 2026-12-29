@@ -264,8 +264,6 @@ export const cs: Texts = {
   'results.beforeLine': '{n} předchozích: {mean}',
   'results.averageLine': 'průměr: {mean}',
   'results.own': 'Vlastní záznamy střelce. Není to potvrzení.',
-  'results.empty': 'V této disciplíně zatím nejsou výsledky.',
-  'results.toSessions': 'Přejít na střelby',
   'results.over': 'Vývoj výsledků',
   'sessions.searchNotLoaded': 'Hledání se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
   'sessions.actionsNotLoaded':
@@ -959,6 +957,7 @@ export const cs: Texts = {
   'discipline.edit': 'Upravit disciplínu',
   'discipline.save': 'Uložit disciplínu',
   'discipline.template': 'Použít jako předlohu',
+  'discipline.details': 'Údaje',
   'discipline.fromTemplate': 'Vybrat předlohu',
   'discipline.copied': 'Kopie: {name}. Originál zůstává beze změny.',
   'discipline.copyName': '{name} (kopie)',

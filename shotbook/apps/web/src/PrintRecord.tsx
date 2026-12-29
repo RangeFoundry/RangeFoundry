@@ -64,7 +64,8 @@ export type PrintableRecord = CatalogueRecord | PrintableOwn
 type CatalogueRecord =
   | { cartridge: Cartridge }
   | { face: TargetFace }
-  | { discipline: Discipline }
+  /** With what the user shot in it, on sheets of its own before the rules. */
+  | { discipline: Discipline; results?: { title: string; pages: ReactElement } }
   | { federation: Federation }
   /** A list under its name: worked out only when it is printed, as it may have some thousand rows. */
   | { list: string; found: () => FoundRows }
@@ -417,19 +418,29 @@ function titleOf(of: CatalogueRecord): string {
   return 'discipline' in of ? of.discipline.name : of.federation.name
 }
 
-/** Print, once its `page` is loaded, `whole` or as far as it can be, and the page under its title while it is printed. */
-function Printable(props: { title: string; page: ReactElement | undefined; whole?: boolean }): ReactElement {
-  const { title, page, whole = true } = props
+/** Print, once its `page` is loaded, `whole` or as far as it can be, or what stands `before` it alone where it cannot, and the page under its title while it is printed. */
+function Printable(props: {
+  title: string
+  page: ReactElement | undefined
+  whole?: boolean
+  /** Printed first, under a title of its own; the page then starts a new sheet. */
+  before?: { title: string; pages: ReactElement } | undefined
+}): ReactElement {
+  const { title, page, whole = true, before } = props
   const isOn = useOnPaper()
   const failed = useCatalogueFailed()
+  const isThere = page !== undefined || (before !== undefined && failed)
   return (
     <>
-      <PrintNow disabled={!page || (!whole && !failed)} />
-      {isOn && page && (
-        <PrintPage foot={title} whole={whole}>
-          <Title order={1} size="h2">
-            {title}
-          </Title>
+      <PrintNow disabled={!isThere || (!whole && !failed)} />
+      {isOn && isThere && (
+        <PrintPage foot={before?.title ?? title} whole={whole}>
+          {before?.pages}
+          {page && (
+            <Title order={1} size="h2" {...(before && { style: { breakBefore: 'page' } })}>
+              {title}
+            </Title>
+          )}
           {page}
         </PrintPage>
       )}
@@ -448,7 +459,14 @@ function OfCatalogue({ of }: { of: CatalogueRecord }): ReactElement {
   const from = catalogue && isThere && { catalogue, cartridges: cartridges ?? [], rules: rules ?? [] }
   const groups = sessions.flatMap((s) => s.groups)
   const whole = !(from && 'face' in of && !cartridges && needsHole(groups, from.catalogue.disciplines, of.face.id))
-  return <Printable title={titleOf(of)} page={from ? <Page of={of} from={from} /> : undefined} whole={whole} />
+  return (
+    <Printable
+      title={titleOf(of)}
+      page={from ? <Page of={of} from={from} /> : undefined}
+      whole={whole}
+      before={'discipline' in of ? of.results : undefined}
+    />
+  )
 }
 
 export const PrintRecord = ({ of }: { of: PrintableRecord }): ReactElement =>
