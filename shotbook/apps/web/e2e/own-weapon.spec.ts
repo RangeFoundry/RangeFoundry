@@ -171,6 +171,36 @@ test('the Library lists the guns after the own weapons, by cartridge too, and co
   await expectAxe(page)
 })
 
+const shotWith = (date: string, ...ids: string[]) => ({
+  id: date,
+  date,
+  groups: ids.map((weaponId) => ({
+    id: weaponId,
+    name: '',
+    aim: { x: 0, y: 0 },
+    shots: Array.from({ length: weaponId === 'Bravo' ? 1 : 2 }, () => ({ x: 0, y: 0 })),
+    weaponId,
+  })),
+})
+
+test('the weapon shot last stands first, and those never used last, by name', async ({ page }, info) => {
+  const path = info.outputPath('used.shotbook.json')
+  const weapons = ['Alpha', 'Bravo', 'Zulu', 'Never B', 'Never A'].map((name) => ({ id: name, name }))
+  const sessions = [shotWith('2026-12-13', 'Bravo', 'Zulu'), shotWith('2026-11-14', 'Alpha', 'Zulu')]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 6, weapons, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('Never A')
+  await page.goto('./#/library?kind=weapons')
+  await expect(page.getByRole('list', { name: 'Yours' }).getByRole('listitem')).toHaveText([
+    /^Zulu2\ssessions\s· 4\sshots\s· last 13\sDec\s2026$/,
+    /^Bravo1\ssession\s· 1\sshot\s· last 13\sDec\s2026$/,
+    /^Alpha1\ssession\s· 2\sshots\s· last 14\sNov\s2026$/,
+    /^Never ANot used yet$/,
+    /^Never BNot used yet$/,
+  ])
+})
+
 test('a weapon of the user with the id of a listed gun is picked as it is', async ({ page }, info) => {
   const path = info.outputPath('same-id.shotbook.json')
   const weapons = [{ id: 'walther-ssp', name: 'My old one' }]

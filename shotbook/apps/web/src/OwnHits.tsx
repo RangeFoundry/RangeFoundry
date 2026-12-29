@@ -1,5 +1,6 @@
 /** Where the hits of groups of any discipline lie, narrowed to one weapon or one ammunition. */
 import { Box } from '@mantine/core'
+import type { ShotbookFile } from '@rangefoundry/session-model'
 import { type PlacedGroup, placedGroups, type ShotGroup, spotsOf } from '@rangefoundry/session-stats'
 import { type ComponentProps, type ReactElement, type ReactNode, useMemo } from 'react'
 import { AllShots } from './AllShots.tsx'
@@ -51,9 +52,11 @@ export function FilteredHits(
   )
 }
 
-/** Where the hits of the weapon or the ammunition `id` lie, in any discipline and without one. */
-export function OwnHits({ of: key, id }: { of: OwnKey; id: string }): ReactElement | null {
-  const { sessions } = useBook().file
+/** Where the hits of the weapon or the ammunition `id` lie, in any discipline and without one; `file` where it is not the open one as it stands. */
+export function OwnHits(props: { of: OwnKey; id: string; file?: ShotbookFile }): ReactElement | null {
+  const { of: key, id } = props
+  const book = useBook()
+  const { sessions } = props.file ?? book.file
   const { faces, disciplines, cartridges } = useScoring()
   const records = useMemo(
     () => faces && disciplines && cartridges && { faces, disciplines, cartridges },

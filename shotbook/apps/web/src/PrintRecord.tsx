@@ -37,14 +37,14 @@ import {
   TargetView,
   useText,
 } from '@rangefoundry/range-ui'
-import { type Group, newestFirst, shownName } from '@rangefoundry/session-model'
-import { resultsByDiscipline } from '@rangefoundry/session-stats'
+import { newestFirst, type ShotbookFile, shownName } from '@rangefoundry/session-model'
+import { usesOf } from '@rangefoundry/session-stats'
 import type { ReactElement, ReactNode } from 'react'
 import { useBook } from './book.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useCatalogueFailed, useTargetFaces } from './catalog.ts'
 import { PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
-import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
+import { needsHole, useDisciplinesOf } from './shot-disciplines.ts'
 import { shotsWith } from './weapon-use.ts'
 
 /** A weapon or ammunition of the user's own, with its facts. */
@@ -52,6 +52,8 @@ interface PrintableOwn {
   own: { id: string; name: string }
   /** How a group names it. */
   usedAs: 'weaponId' | 'ammunitionId'
+  /** Where it is not the open one as it stands. */
+  file?: ShotbookFile
   facts: ReactElement
   /** Whether all of them are loaded. */
   whole: boolean
@@ -127,14 +129,10 @@ function Rows(props: {
   )
 }
 
-/** Gives those of `disciplines` that the user has shot, with those that have a result as a stage of another counts for them. */
+/** Gives those of `disciplines` that the user has shot, also as a stage of another. */
 function useShot(): (disciplines: readonly Discipline[]) => Discipline[] {
   const { file } = useBook()
-  const results = resultsByDiscipline(file, useScoring())
-  const shot = new Set([
-    ...file.sessions.flatMap((s) => s.groups.map((g) => g.disciplineId)),
-    ...[...results.values()].flat().map((r) => r.disciplineId),
-  ])
+  const shot = usesOf(file.sessions, useDisciplinesOf())
   return (disciplines) => disciplines.filter((d) => shot.has(d.id))
 }
 
@@ -361,10 +359,11 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
 }
 
 /** A weapon or ammunition: its facts, and each session with it. */
-function OwnPage({ own, usedAs, facts }: Omit<PrintableOwn, 'whole'>): ReactElement {
+function OwnPage({ own, usedAs, file, facts }: Omit<PrintableOwn, 'whole'>): ReactElement {
   const t = useText()
   const { language } = useSettings().display
-  const sessions = newestFirst(useBook().file).filter((s) => s.groups.some((g) => g[usedAs] === own.id))
+  const book = useBook()
+  const sessions = newestFirst(file ?? book.file).filter((s) => s.groups.some((g) => g[usedAs] === own.id))
   return (
     <>
       <Box className="print-record">{facts}</Box>
@@ -438,16 +437,6 @@ function Printable(props: { title: string; page: ReactElement | undefined; whole
   )
 }
 
-/** Whether a stage that `groups` shot on `face` may count for a second discipline, which only their score tells, and that needs the hole of their cartridge. */
-const needsHole = (face: TargetFace, groups: readonly Group[], disciplines: readonly Discipline[]) =>
-  groups.some(
-    (g) =>
-      g.cartridgeId !== undefined &&
-      disciplines.some(
-        (d) => d.id === g.disciplineId && d.targets.some((x) => x.faceId === face.id && x.alsoScoredAs !== undefined),
-      ),
-  )
-
 function OfCatalogue({ of }: { of: CatalogueRecord }): ReactElement {
   const { sessions } = useBook().file
   const catalogue = useCatalogue()
@@ -458,7 +447,7 @@ function OfCatalogue({ of }: { of: CatalogueRecord }): ReactElement {
   const isThere = !needs || (cartridges && rules)
   const from = catalogue && isThere && { catalogue, cartridges: cartridges ?? [], rules: rules ?? [] }
   const groups = sessions.flatMap((s) => s.groups)
-  const whole = !(from && 'face' in of && !cartridges && needsHole(of.face, groups, from.catalogue.disciplines))
+  const whole = !(from && 'face' in of && !cartridges && needsHole(groups, from.catalogue.disciplines, of.face.id))
   return <Printable title={titleOf(of)} page={from ? <Page of={of} from={from} /> : undefined} whole={whole} />
 }
 
