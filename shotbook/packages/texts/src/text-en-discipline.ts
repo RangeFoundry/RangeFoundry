@@ -4,6 +4,7 @@ export const enDiscipline = {
   'discipline.edit': 'Edit discipline',
   'discipline.save': 'Save discipline',
   'discipline.template': 'Use as a template',
+  'discipline.details': 'Details',
   'discipline.fromTemplate': 'Start from a template',
   'discipline.copied': 'Copied from {name}. The original stays as it is.',
   'discipline.copyName': '{name} (copy)',

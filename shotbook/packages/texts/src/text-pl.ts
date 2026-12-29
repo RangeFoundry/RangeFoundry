@@ -272,8 +272,6 @@ export const pl: Texts = {
   'results.beforeLine': 'poprzednie {n}: {mean}',
   'results.averageLine': 'średnia: {mean}',
   'results.own': 'Własne zapisy strzelca. To nie jest zaświadczenie.',
-  'results.empty': 'W tej konkurencji nie ma jeszcze wyników.',
-  'results.toSessions': 'Przejdź do treningów',
   'results.over': 'Wyniki w czasie',
   'sessions.searchNotLoaded': 'Nie udało się wczytać wyszukiwania. Sprawdź połączenie i wczytaj aplikację ponownie.',
   'sessions.actionsNotLoaded':
@@ -972,6 +970,7 @@ export const pl: Texts = {
   'discipline.edit': 'Edytuj konkurencję',
   'discipline.save': 'Zapisz konkurencję',
   'discipline.template': 'Użyj jako wzoru',
+  'discipline.details': 'Dane',
   'discipline.fromTemplate': 'Wybierz wzór',
   'discipline.copied': 'Kopia: {name}. Oryginał pozostaje bez zmian.',
   'discipline.copyName': '{name} (kopia)',

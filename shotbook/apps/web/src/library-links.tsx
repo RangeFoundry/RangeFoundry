@@ -2,7 +2,7 @@
 import { type RecordKind, useText } from '@rangefoundry/range-ui'
 import type { ReactElement, ReactNode } from 'react'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { addressOf, type LibraryKind, listBefore } from './library-address.ts'
+import { addressOf, isFromResults, type LibraryKind, listBefore } from './library-address.ts'
 import type { PrintablePage } from './PrintPages.tsx'
 import { AnchorLink, ButtonLink, PageHead, PrintButton } from './ui.tsx'
 
@@ -64,12 +64,18 @@ export function RecordPage<T extends { name: string }>(props: {
   unknown: string
   children: (record: T) => ReactNode
   /** What the printer gets of it, where it has a page of its own on paper. */
-  print?: (record: T) => PrintablePage
+  print?: ((record: T) => PrintablePage) | undefined
+  /** Beside the title, in place of `print`. */
+  actions?: ReactNode
 }): ReactElement {
   const t = useText()
-  const { kind, loaded, record, unknown, children, print } = props
+  const { kind, loaded, record, unknown, children, print, actions } = props
   if (!loaded) return <CatalogueLoading />
-  const back = (
+  const back = isFromResults() ? (
+    <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
+      {t('results.title')}
+    </AnchorLink>
+  ) : (
     <AnchorLink to="/library" search={listBefore(kind)}>
       {t('nav.library')}
     </AnchorLink>
@@ -79,7 +85,7 @@ export function RecordPage<T extends { name: string }>(props: {
       <PageHead
         title={record?.name ?? unknown}
         back={back}
-        actions={record && print && <PrintButton of={print(record)} />}
+        actions={record && (print ? <PrintButton of={print(record)} /> : actions)}
       />
       {record ? (
         children(record)

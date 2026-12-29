@@ -1,7 +1,7 @@
-/** The results over all sessions: an overview, and a page for each discipline. */
-import { Button, Paper, Stack, Table, Text, Title } from '@mantine/core'
+/** The results over all sessions: an overview, and those of one discipline for its page. */
+import { Button, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
-import { findById } from '@rangefoundry/range-catalog'
+import { type Discipline, findById } from '@rangefoundry/range-catalog'
 import {
   aboutText,
   type Display,
@@ -14,11 +14,10 @@ import {
   soFar,
   stateText,
   unbroken,
-  unbrokenName,
   useText,
   useWide,
 } from '@rangefoundry/range-ui'
-import { type Session, shotsFired, shownName, today } from '@rangefoundry/session-model'
+import { type Group, newestOf, type Session, shotsFired, shownName, today } from '@rangefoundry/session-model'
 import {
   type CartridgeSize,
   changeFrom,
@@ -28,22 +27,25 @@ import {
   placedGroups,
   placedResults,
   progressOf,
+  resultKey,
   resultsByDiscipline,
   sizesByCartridge,
   spotsOf,
 } from '@rangefoundry/session-stats'
 import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
-import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
+import { type ReactElement, type ReactNode, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
+import { keepList } from './library-address.ts'
 import { type OwnKey, shotWith, useOwnFilter } from './OwnFilter.tsx'
 import { FilteredHits } from './OwnHits.tsx'
 import { chartText, ProgressChart } from './ProgressChart.tsx'
 import { PrintButton } from './print.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
-import { AnchorLink, ButtonLink, PageHead } from './ui.tsx'
+import { AnchorLink, PageHead, PrintButton as PrintRecordButton } from './ui.tsx'
 
 addEnglish(enProgress)
 
@@ -64,11 +66,15 @@ function useResults() {
 }
 type Results = NonNullable<ReturnType<typeof useResults>>
 
+const shotsIn = (groups: readonly Group[]) => groups.reduce((n, g) => n + shotsFired(g), 0)
+
 const nameIn = (records: readonly { id: string; name: string }[], id: string) => findById(records, id)?.name ?? id
+
+const idOf = (key: string) => key.split('~')[0] ?? key
 
 /** The name of the discipline of `key`, with its target or distance where another choice of it was shot too. */
 function nameOf(key: string, { by, records }: Results): string {
-  const name = nameIn(records.disciplines, key.split('~')[0] ?? key)
+  const name = nameIn(records.disciplines, idOf(key))
   const last = [...by.values()].flatMap(([result]) => result ?? [])
   const [own] = by.get(key) ?? []
   return own === undefined ? name : resultName(name, own, last, (id) => nameIn(records.faces, id))
@@ -112,6 +118,9 @@ function Section(props: {
   )
 }
 
+/** Where the page of a discipline shows `result`. */
+const choiceIn = (result: PastResult | undefined) => (result?.choice === undefined ? {} : { choice: result.choice })
+
 function ByDiscipline(results: Results): ReactElement {
   const t = useText()
   const { display } = useSettings()
@@ -128,7 +137,11 @@ function ByDiscipline(results: Results): ReactElement {
         return (
           <Table.Tr key={key}>
             <Table.Td className="link-line">
-              <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: key }}>
+              <AnchorLink
+                to="/library/disciplines/$disciplineId"
+                params={{ disciplineId: idOf(key) }}
+                search={choiceIn(last)}
+              >
                 {unbroken(nameOf(key, results))}
               </AnchorLink>
               <Text size="sm" c="dimmed">
@@ -168,7 +181,7 @@ function Totals({ sessions }: { sessions: readonly Session[] }): ReactElement {
   const day = today()
   const yearAgo = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`
   const row = (name: string, of: readonly Session[]) => {
-    const shots = of.reduce((n, s) => n + s.groups.reduce((m, g) => m + shotsFired(g), 0), 0)
+    const shots = shotsIn(of.flatMap((s) => s.groups))
     return (
       <Table.Tr>
         <Table.Th scope="row" fw={400}>
@@ -247,6 +260,7 @@ export function ResultsPage(): ReactElement {
   const t = useText()
   const results = useResults()
   const title = t('results.title')
+  useEffect(() => keepList('results'), [])
   const free = useMemo(
     () => results && placedGroups(results.file.sessions, results.records, (g) => g.disciplineId === undefined),
     [results],
@@ -397,20 +411,28 @@ function Tiles({ of, progress }: { of: readonly PastResult[]; progress: Progress
 const fromText = ({ stageOf }: PastResult, records: Results['records'], t: Translate) =>
   stageOf === undefined ? undefined : t('results.from', { name: nameIn(records.disciplines, stageOf) })
 
-/** The sessions of a discipline, newest first, each with its result; with its points per shot where the chart has these. */
-function ResultRows(props: Results & { of: readonly PastResult[]; progress: Progress }): ReactElement {
-  const { of, progress, records } = props
+/** A session in a discipline, with its result where it has one. */
+interface Shot {
+  session: Session
+  /** Those shot in the discipline. */
+  groups: readonly Group[]
+  result?: PastResult
+}
+
+/** The sessions of a discipline, newest first, each with its result, or its shots while it has none; with its points per shot where the chart has these. */
+function ResultRows(props: Results & { of: readonly Shot[]; own: readonly PastResult[]; progress: Progress }) {
+  const { of, own, progress, records } = props
   const t = useText()
   const { display } = useSettings()
   const isInChart = !progress.whole && progress.counted >= chartFrom
   return (
     <Section title={t('nav.sessions')}>
-      {of.map((r, i) => {
-        const { session } = r
-        const perShot = progress.perShot[i]
+      {of.map(({ session, groups, result: r }) => {
+        const perShot = r && progress.perShot[own.indexOf(r)]
+        const isSet = r !== undefined && isDone(r)
         const [day, name] = [dayText(session.date, display.language), shownName(session)]
         const facts = [name && day, session.place].filter(Boolean).join(' · ')
-        const notes = [facts, isDone(r) ? undefined : stateText(r, t), fromText(r, records, t)].filter(Boolean)
+        const notes = [facts, r && !isSet ? stateText(r, t) : undefined, r && fromText(r, records, t)].filter(Boolean)
         return (
           <Table.Tr key={session.id}>
             <Table.Td className="link-line" style={{ overflowWrap: 'anywhere' }}>
@@ -423,8 +445,8 @@ function ResultRows(props: Results & { of: readonly PastResult[]; progress: Prog
                 </Text>
               ))}
             </Table.Td>
-            <Table.Td pl="sm" {...numbers} {...(isDone(r) ? { fw: 700 } : { c: 'dimmed' })}>
-              {outOf(r, display, t)}
+            <Table.Td pl="sm" {...numbers} {...(isSet ? { fw: 700 } : { c: 'dimmed' })}>
+              {r ? outOf(r, display, t) : t('count.shots', { n: shotsIn(groups) })}
               {isInChart && perShot !== undefined && (
                 <Text size="sm" c="dimmed">
                   {t('results.perShot', { mean: formatNumber(perShot, 2, display.language) })}
@@ -508,19 +530,21 @@ function Stages({ progress, records }: { progress: Progress } & Pick<Results, 'r
   )
 }
 
-/** The results `of` a discipline shot with the weapon or the ammunition `id` alone: the score of a session with two is that of neither. */
-const shotAlone = (of: readonly PastResult[], key: OwnKey, id: string) =>
-  of.filter((r) => usedIn(r, key).every((x) => x === id))
+/** Those `of` a discipline shot with the weapon or the ammunition `id` alone: the score of a session with two is that of neither. All without an `id`. */
+const shotAlone = <T extends Pick<Shot, 'groups'>>(of: readonly T[], key: OwnKey, id: string | undefined) =>
+  id === undefined ? of : of.filter((r) => usedIn(r, key).every((x) => x === id))
 
 /** The weapons or the ammunition the shots of a result were fired with, each once; undefined among them for a group that does not say. */
-const usedIn = ({ groups }: PastResult, key: OwnKey): (string | undefined)[] => [...new Set(groups.map((g) => g[key]))]
+const usedIn = ({ groups }: Pick<Shot, 'groups'>, key: OwnKey): (string | undefined)[] => [
+  ...new Set(groups.map((g) => g[key])),
+]
 
 /** Narrows the results `of` a discipline to one weapon or one ammunition alone, where the `groups` have several. */
 function useOnly(of: readonly PastResult[], key: OwnKey, groups: PastResult['groups']) {
   const t = useText()
   const used = groups.map((g) => g[key])
   const { id, name, select } = useOwnFilter(key, used, undefined, useWide())
-  const own = id === undefined ? of : shotAlone(of, key, id)
+  const own = shotAlone(of, key, id)
   const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && usedIn(r, key).includes(id))
   return {
     id,
@@ -620,11 +644,21 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
   )
 }
 
-const none: readonly PastResult[] = []
+/** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; and the sessions in it without one. */
+function useOfDiscipline(results: Results | null, id: string) {
+  return useMemo(() => {
+    const programmes = [...(results?.by.values() ?? [])].filter(([last]) => last?.disciplineId === id)
+    const scored = new Set(programmes.flat().map((r) => r.session))
+    const open = (results?.file.sessions ?? []).flatMap((session): Shot[] => {
+      const groups = session.groups.filter((g) => g.disciplineId === id && shotsFired(g) > 0)
+      return groups.length > 0 && !scored.has(session) ? [{ session, groups }] : []
+    })
+    return { programmes, open }
+  }, [results, id])
+}
 
-/** The results of a discipline, and where their hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
-function useNarrowed(results: Results | undefined | null, disciplineId: string) {
-  const every = results?.by.get(disciplineId) ?? none
+/** The results `every` of a discipline, the sessions `open` without one, and where the hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
+function useNarrowed(results: Results | null, every: readonly PastResult[], open: readonly Shot[]) {
   const groups = every.flatMap((r) => r.groups)
   const weapon = useOnly(every, 'weaponId', groups)
   const ofWeapon = weapon.id === undefined ? groups : groups.filter((g) => g.weaponId === weapon.id)
@@ -633,9 +667,15 @@ function useNarrowed(results: Results | undefined | null, disciplineId: string) 
     const all = results ? placedResults(every, results.records) : []
     return shotWith(shotWith(all, 'weaponId', weapon.id), 'ammunitionId', ammunition.id)
   }, [results, every, weapon.id, ammunition.id])
+  const { own } = ammunition
+  const shots = [
+    ...own.map((result): Shot => ({ session: result.session, groups: result.groups, result })),
+    ...shotAlone(shotAlone(open, 'weaponId', weapon.id), 'ammunitionId', ammunition.id),
+  ]
+  const by = Map.groupBy(shots, (s) => s.session)
   return {
-    every,
-    own: ammunition.own,
+    own,
+    shots: newestOf([...by.keys()]).flatMap((session) => by.get(session) ?? []),
     placed,
     name: [weapon.name, ammunition.name],
     selects: (
@@ -653,66 +693,123 @@ function useNarrowed(results: Results | undefined | null, disciplineId: string) 
   }
 }
 
-/** One discipline: its last result and the mean, its chart, whether the last results differ from those before, and all sessions by name. */
-export function DisciplineResultsPage({ disciplineId }: { disciplineId: string }): ReactElement {
+const none: readonly PastResult[] = []
+
+/** The first sessions of a discipline, or `all`. */
+function SessionList(props: {
+  shots: readonly Shot[]
+  own: readonly PastResult[]
+  progress: Progress
+  results: Results
+  all: boolean
+  onAll: (all: boolean) => void
+}): ReactElement {
+  const { shots, own, progress, results, all, onAll } = props
   const t = useText()
+  return (
+    <Stack gap="sm" className="results-sessions">
+      {shots.length > 0 && (
+        <ResultRows {...results} {...{ own, progress }} of={all ? shots : shots.slice(0, firstShown)} />
+      )}
+      {shots.length > firstShown && (
+        <Button variant="default" style={{ alignSelf: 'start' }} aria-expanded={all} onClick={() => onAll(!all)}>
+          {all ? t('entries.showLess') : t('entries.showAll', { n: shots.length })}
+        </Button>
+      )}
+    </Stack>
+  )
+}
+
+/** Which programme shows, where several of the discipline were shot. */
+function VariantSelect(props: {
+  of: PastResult | undefined
+  programmes: readonly (readonly PastResult[])[]
+  records: Results['records']
+  onChoice: (choice: number) => void
+}): ReactElement | null {
+  const { of, programmes, records, onChoice } = props
+  const t = useText()
+  if (programmes.length < 2) return null
+  const last = programmes.flatMap(([r]) => r ?? [])
+  return (
+    <NativeSelect
+      label={t('weapon.variant')}
+      maw={360}
+      value={of?.choice}
+      onChange={(e) => onChoice(Number(e.currentTarget.value))}
+      // without the name of the discipline what is left is its target or its distance
+      data={last.map((r) => ({
+        value: `${r.choice}`,
+        label: resultName('', r, last, (id) => nameIn(records.faces, id)),
+      }))}
+    />
+  )
+}
+
+/** Print, with the rules after the results where the catalogue has them. */
+function PrintBoth({
+  of,
+  discipline,
+}: {
+  of: { title: string; pages: ReactElement } | undefined
+  discipline: Discipline | undefined
+}) {
+  if (discipline) return <PrintRecordButton of={{ discipline, ...(of && { results: of }) }} />
+  return of && <PrintButton of={of} />
+}
+
+/** What was shot in one discipline, on its page: its last result and the mean, its chart, whether the last results differ from those before, where the hits lie, and all sessions by name. */
+export function DisciplineResults(props: {
+  id: string
+  /** None once it is no longer in the catalogue. */
+  discipline: Discipline | undefined
+  /** Which of the programmes its rules leave a choice of; without one that was shot, the last. */
+  choice: number | undefined
+  onChoice: (choice: number) => void
+  /** The place beside the title of the page. */
+  head: Element | null
+}): ReactElement {
+  const { id, discipline, choice, onChoice, head } = props
   const results = useResults()
   const [all, setAll] = useState(false)
-  const { every, own, placed, name: narrowedTo, selects, notes } = useNarrowed(results, disciplineId)
+  const { programmes, open } = useOfDiscipline(results, id)
+  const every = programmes.find(([r]) => choice !== undefined && r?.choice === choice) ?? programmes[0] ?? none
+  const { own, shots, placed, name: narrowedTo, selects, notes } = useNarrowed(results, every, open)
   const wide = useWide()
   if (!results) return <CatalogueLoading />
   const progress = progressOf(own)
-  const some = all ? own : own.slice(0, firstShown)
-  const name = nameOf(disciplineId, results)
-  const titleOnPaper = [name, ...narrowedTo].filter(Boolean).join(', ')
-  const pages = <OnPaper {...results} all={own} progress={progress} name={titleOnPaper} />
+  const [last] = every
+  const title = [nameOf((last && resultKey(last)) ?? id, results), ...narrowedTo].filter(Boolean).join(', ')
+  const paper =
+    own.length > 0 ? { title, pages: <OnPaper {...results} all={own} progress={progress} name={title} /> } : undefined
+  const list = { shots, own, progress, results, all, onAll: setAll }
   return (
     <>
-      <PageHead
-        title={unbrokenName(name)}
-        actions={
+      {head &&
+        createPortal(
           <>
             {wide && selects}
-            {own.length > 0 && <PrintButton of={{ title: titleOnPaper, pages }} />}
-          </>
-        }
-        back={
-          <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
-            {t('results.title')}
-          </AnchorLink>
-        }
-      />
+            <PrintBoth of={paper} discipline={discipline} />
+          </>,
+          head,
+        )}
       {every.length === 0 ? (
-        <Stack align="flex-start">
-          <Text>{t('results.empty')}</Text>
-          <ButtonLink to="/sessions">{t('results.toSessions')}</ButtonLink>
-        </Stack>
+        <SessionList {...list} />
       ) : (
-        <Stack gap="xl">
-          <div className="results-grid">
+        <div className="results-grid">
+          <Stack gap="xl">
             <Stack gap="sm">
+              <VariantSelect of={last} {...{ programmes, onChoice }} records={results.records} />
               <Tiles of={own} progress={progress} />
               {!wide && selects}
               {notes}
               {own.length > 0 && <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />}
             </Stack>
-            <Stack gap="sm" className="results-sessions">
-              {own.length > 0 && <ResultRows {...results} of={some} progress={progress} />}
-              {own.length > firstShown && (
-                <Button
-                  variant="default"
-                  style={{ alignSelf: 'start' }}
-                  aria-expanded={all}
-                  onClick={() => setAll(!all)}
-                >
-                  {all ? t('entries.showLess') : t('entries.showAll', { n: own.length })}
-                </Button>
-              )}
-            </Stack>
             <Stages progress={progress} records={results.records} />
-          </div>
-          <AllShots of={placed} records={results.records} faces={results.records.faces} />
-        </Stack>
+            <AllShots of={placed} records={results.records} faces={results.records.faces} />
+          </Stack>
+          <SessionList {...list} />
+        </div>
       )}
     </>
   )

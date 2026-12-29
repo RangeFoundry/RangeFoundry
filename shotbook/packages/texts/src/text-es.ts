@@ -264,8 +264,6 @@ export const es: Texts = {
   'results.beforeLine': '{n} anteriores: {mean}',
   'results.averageLine': 'media: {mean}',
   'results.own': 'Anotaciones propias del tirador. No es un certificado.',
-  'results.empty': 'Aún no hay resultados en esta disciplina.',
-  'results.toSessions': 'Ir a las sesiones',
   'results.over': 'Resultados a lo largo del tiempo',
   'sessions.searchNotLoaded': 'No se ha podido cargar la búsqueda. Comprueba la conexión y recarga la app.',
   'sessions.actionsNotLoaded':
@@ -918,6 +916,7 @@ export const es: Texts = {
   'discipline.edit': 'Editar disciplina',
   'discipline.save': 'Guardar disciplina',
   'discipline.template': 'Usar como plantilla',
+  'discipline.details': 'Datos',
   'discipline.fromTemplate': 'Partir de una plantilla',
   'discipline.copied': 'Copia de {name}. El original se queda como está.',
   'discipline.copyName': '{name} (copia)',

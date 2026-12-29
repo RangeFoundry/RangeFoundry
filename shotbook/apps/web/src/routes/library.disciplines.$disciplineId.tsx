@@ -1,31 +1,50 @@
-import { Button, Text, Title } from '@mantine/core'
+import { Anchor, Box, Button, Group, Text, Title } from '@mantine/core'
 import {
   type Cartridge,
   type CartridgeRule,
   cartridgesNamedIn,
   cartridgesOf,
   type Discipline,
+  distancesOf,
+  type Federation,
   findById,
   isOwnDiscipline,
   settles,
 } from '@rangefoundry/range-catalog'
-import { DisciplineRecord, openConditions, type RecordLink, RecordRows, useText } from '@rangefoundry/range-ui'
-import { newestFirst, sessionsIn, shotsFired } from '@rangefoundry/session-model'
-import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
+import {
+  type Catalogue,
+  DisciplineRecord,
+  openConditions,
+  ownerText,
+  type RecordLink,
+  RecordRows,
+  shotsOf,
+  unbroken,
+  useText,
+} from '@rangefoundry/range-ui'
+import { shotsFired } from '@rangefoundry/session-model'
+import { resultsByDiscipline } from '@rangefoundry/session-stats'
 import { createFileRoute } from '@tanstack/react-router'
-import { type ReactElement, useState } from 'react'
+import { type ReactElement, useMemo, useRef, useState } from 'react'
 import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
-import { useCartridgeRules, useCartridges, useCatalogue, useTargetFaces } from '../catalog.ts'
+import { useCartridgeRules, useCartridges, useCatalogue, useDisciplines, useTargetFaces } from '../catalog.ts'
+import { latePart } from '../late.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnDisciplineActions } from '../OwnDisciplineActions.tsx'
-import { SessionRows } from '../SessionRows.tsx'
+import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { ButtonLink } from '../ui.tsx'
+import { ButtonLink, NotLoaded } from '../ui.tsx'
 
-addEnglish(enWeapon)
+export const Route = createFileRoute('/library/disciplines/$disciplineId')({
+  component: DisciplineScreen,
+  // which of the distances or classes its rules leave a choice of, as the catalogue numbers them
+  validateSearch: ({ choice }: Record<string, unknown>): { choice?: number } =>
+    Number.isInteger(choice) ? { choice: Number(choice) } : {},
+})
 
-export const Route = createFileRoute('/library/disciplines/$disciplineId')({ component: DisciplineScreen })
+// with the chart, which a discipline never shot has no use for
+const useResultsPart = latePart(() => import('../Results.tsx'))
 
 /** How many cartridges the page starts with, or all common ones where they are more: a limit by size may cover hundreds. */
 const first = 10
@@ -77,65 +96,139 @@ function Cartridges({ discipline }: { discipline: Discipline }): ReactElement {
   )
 }
 
-/** The sessions shot in a discipline of the user's own. */
-function Sessions({ id }: { id: string }): ReactElement {
-  const t = useText()
+/** Whether the user has shot the discipline `id`, also as a stage of another. */
+function useIsShot(id: string): boolean {
   const { file } = useBook()
+  const { faces, disciplines, cartridges } = useScoring()
+  return useMemo(
+    () =>
+      file.sessions.some((s) => s.groups.some((g) => g.disciplineId === id && shotsFired(g) > 0)) ||
+      [...resultsByDiscipline(file, { faces, disciplines, cartridges }).values()].some(([r]) => r?.disciplineId === id),
+    [file, id, faces, disciplines, cartridges],
+  )
+}
+
+/** Under the title: which discipline it is, and the way past the results to what the catalogue says. */
+function Line(props: { of: Discipline; federations: readonly Federation[]; onDetails: () => void }): ReactElement {
+  const { of, federations, onDetails } = props
+  const t = useText()
+  // of a choice of programmes the sum of all is the number of none
+  const shots = of.targets.some((x) => x.choice !== undefined) ? 0 : shotsOf(of)
+  const facts = [
+    ownerText(federations, of.federation, t),
+    of.number,
+    distancesOf(of).join(', '),
+    shots > 0 && t('count.shots', { n: shots }),
+  ]
   return (
-    <SessionRows
-      sessions={sessionsIn({ sessions: newestFirst(file) }, id)}
-      none={t('weapon.noSessions')}
-      shots={(s) => s.groups.filter((g) => g.disciplineId === id).reduce((n, g) => n + shotsFired(g), 0)}
-    />
+    <Box mt="-sm" mb="sm">
+      <Text size="sm" c="dimmed">
+        {facts
+          .filter((x) => typeof x === 'string')
+          .map(unbroken)
+          .join(' · ')}
+      </Text>
+      <Text className="link-line">
+        <Anchor component="button" type="button" onClick={onDetails}>
+          {t('discipline.details')}
+          <span aria-hidden="true">{'\u00a0↓'}</span>
+        </Anchor>
+      </Text>
+    </Box>
+  )
+}
+
+/** What the catalogue says of a discipline, and last what the user can do with it. */
+function Details({ of: discipline, catalogue }: { of: Discipline; catalogue: Catalogue }): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const faces = useTargetFaces() ?? []
+  // a target the user has deleted has a name and no page
+  const link: RecordLink = (kind, to) =>
+    kind === 'faces' && !findById(catalogue.faces, to.id) ? to.name : recordLink(kind, to)
+  return (
+    <>
+      <DisciplineRecord
+        discipline={discipline}
+        federation={findById(catalogue.federations, discipline.federation)}
+        faces={faces}
+        display={display}
+        link={link}
+        disciplines={catalogue.disciplines}
+      />
+      {isOwnDiscipline(discipline) ? (
+        <OwnDisciplineActions discipline={discipline} />
+      ) : (
+        <>
+          <Cartridges discipline={discipline} />
+          <ButtonLink
+            className="words-wrap"
+            variant="default"
+            mt="lg"
+            to="/library/design"
+            search={{ from: discipline.id }}
+          >
+            {t('discipline.template')}
+          </ButtonLink>
+        </>
+      )}
+    </>
   )
 }
 
 function DisciplineScreen(): ReactElement {
   const t = useText()
   const { disciplineId } = Route.useParams()
-  const { display } = useSettings()
+  const { choice } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const catalogue = useCatalogue()
-  const faces = useTargetFaces() ?? []
-  const record = catalogue && findById(catalogue.disciplines, disciplineId)
-  // a target the user has deleted has a name and no page
-  const link: RecordLink = (kind, to) =>
-    kind === 'faces' && !findById(catalogue?.faces ?? [], to.id) ? to.name : recordLink(kind, to)
+  const all = useDisciplines()
+  const isShot = useIsShot(disciplineId)
+  const results = useResultsPart(isShot)
+  const [head, setHead] = useState<HTMLElement | null>(null)
+  const details = useRef<HTMLHeadingElement>(null)
+  const discipline = catalogue && findById(catalogue.disciplines, disciplineId)
+  // what was shot in one that is gone still shows, under what is left of its name
+  const name = discipline?.name ?? (isShot ? (findById(all ?? [], disciplineId)?.name ?? disciplineId) : undefined)
+  const toDetails = () => {
+    details.current?.scrollIntoView()
+    details.current?.focus({ preventScroll: true })
+  }
   return (
     <RecordPage
       kind="disciplines"
       loaded={catalogue !== undefined}
-      record={record}
+      record={name === undefined ? undefined : { name }}
       unknown={t('discipline.unknown')}
-      print={(discipline) => ({ discipline })}
+      print={discipline && (!isShot || results === 'failed') ? () => ({ discipline }) : undefined}
+      actions={<Group ref={setHead} gap="xs" />}
     >
-      {(discipline) =>
+      {() =>
         catalogue && (
           <>
-            {isOwnDiscipline(discipline) && <OwnDisciplineActions discipline={discipline} />}
-            <DisciplineRecord
-              discipline={discipline}
-              federation={findById(catalogue.federations, discipline.federation)}
-              faces={faces}
-              display={display}
-              link={link}
-              disciplines={catalogue.disciplines}
-            />
-            {isOwnDiscipline(discipline) ? (
-              <Sessions id={discipline.id} />
-            ) : (
-              <>
-                <ButtonLink
-                  className="words-wrap"
-                  variant="default"
-                  mb="lg"
-                  to="/library/design"
-                  search={{ from: discipline.id }}
-                >
-                  {t('discipline.template')}
-                </ButtonLink>
-                <Cartridges discipline={discipline} />
-              </>
+            {isShot && discipline && <Line of={discipline} federations={catalogue.federations} onDetails={toDetails} />}
+            {isShot && results === undefined && <CatalogueLoading />}
+            {isShot && results === 'failed' && <NotLoaded>{t('loading.failed')}</NotLoaded>}
+            {isShot && results !== undefined && results !== 'failed' && (
+              <results.DisciplineResults
+                key={disciplineId}
+                id={disciplineId}
+                {...{ discipline, choice, head }}
+                onChoice={(next) =>
+                  void navigate({
+                    search: { choice: next },
+                    replace: true,
+                    resetScroll: false,
+                  })
+                }
+              />
             )}
+            {isShot && discipline && (
+              <Title ref={details} order={2} size="h3" tabIndex={-1} mt="xl" mb="xs">
+                {t('discipline.details')}
+              </Title>
+            )}
+            {discipline && <Details of={discipline} catalogue={catalogue} />}
           </>
         )
       }

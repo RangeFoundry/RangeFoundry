@@ -76,6 +76,10 @@ test('an own discipline is made, chosen and scored, and its sessions follow a ch
   await session(page)
   await expect(page.getByRole('main')).toContainText('Club evening')
   await expect(page.getByRole('main')).toContainText('27 of 30')
+  await page.getByRole('link', { name: 'Results over time' }).click()
+  await expect(title(page, 'Club evening')).toBeVisible()
+  await expect(page.locator('.results-tiles')).toContainText('27 of 30')
+  await expect(page.getByRole('heading', { name: 'Details' })).toHaveCount(0)
 
   await goTo(page, 'Sessions')
   const saved = JSON.parse(await saveFile(page))

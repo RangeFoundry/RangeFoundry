@@ -282,7 +282,43 @@ test('on paper the scores of a session stand under their own stages, also beside
   expect(await numbersOf(2)).toEqual(['200', '100', '50', '50', '40', '400 of 400'])
 })
 
-test('the paper has every result, also those the screen leaves out at first', async ({ page }) => {
+/** Twenty shots of a discipline whose rules leave a choice of distance, `off` of them outside all rings. */
+const prone = (day: number, metres: boolean, off: number) => ({
+  id: `p${day}`,
+  date: `2026-05-0${day}`,
+  groups: [
+    {
+      id: `p${day}`,
+      name: '',
+      faceId: metres ? 'issf-50m-rifle' : 'nsra-1989-long-range-50-yd',
+      disciplineId: 'nsra-50-yd-prone-20',
+      cartridgeId: '22-long-rifle',
+      distance: metres ? 50 : 45.72,
+      aim: { x: 0, y: 0 },
+      shots: Array.from({ length: 20 }, (_, i) => ({ x: i < off ? 0.5 : 0, y: 0 })),
+    },
+  ],
+})
+
+test('each choice of a discipline has its own results, and an earlier address opens the one it names', async ({
+  page,
+}) => {
+  await open(page, [prone(1, true, 0), prone(2, true, 4), prone(3, false, 1)])
+  const main = page.getByRole('main')
+  const variant = main.getByRole('combobox', { name: 'Variant' })
+  await page.goto('./#/sessions/results/nsra-50-yd-prone-20~2')
+  await expect(page).toHaveURL(/library\/disciplines\/nsra-50-yd-prone-20\?choice=2$/)
+  await expect(main.locator('.results-tiles')).toContainText('160 of 200')
+  await expect(main.getByRole('region', { name: 'Sessions', exact: true }).getByRole('row')).toHaveCount(2)
+  await variant.selectOption({ index: 0 })
+  await expect(page).toHaveURL(/choice=1$/)
+  await expect(main.locator('.results-tiles')).toContainText('190 of 200')
+  // without a choice the one shot last
+  await page.goto('./#/library/disciplines/nsra-50-yd-prone-20')
+  await expect(variant).toHaveValue('1')
+})
+
+test('the paper has every result, also those the screen leaves out at first, and then the rules', async ({ page }) => {
   const all = Array.from({ length: 41 }, (_, i) => ({ ...session(1 + (i % 12), 0), id: `n${i}` }))
   await open(page, all)
   await page.goto('./#/sessions/results/dsb-25m-grosskaliber-38')
@@ -295,6 +331,7 @@ test('the paper has every result, also those the screen leaves out at first', as
   const list = page.getByRole('table').filter({ hasText: 'Cartridge' })
   await expect(list.getByRole('row')).toHaveCount(42)
   await expect(page.getByText('Not a certificate.')).toBeVisible()
+  await expect(page.locator('.print-sheet').getByText('Deutscher Schützenbund')).toBeVisible()
   expect(await list.evaluate((e) => e.getBoundingClientRect().right - innerWidth)).toBeLessThanOrEqual(0)
 
   await page.emulateMedia({ media: 'screen' })
