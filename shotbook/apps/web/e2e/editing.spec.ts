@@ -421,7 +421,13 @@ test('on a phone the target has the page to itself while its holes are changed, 
   await sheet.getByRole('textbox', { name: 'X (mm)' }).fill('12')
   await sheet.getByRole('button', { name: 'Done' }).click()
   await expect(sheet).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Shot 3: 12\.00 mm right/ })).toBeFocused()
+  const moved = page.getByRole('button', { name: /^Shot 3: 12\.00 mm right/ })
+  await expect(moved).toBeFocused()
+  // Escape on a tool lets go of the hole, and goes on with the change
+  await moved.press('Enter')
+  await edit.press('Escape')
+  await expect(edit).toHaveCount(0)
+  await expect(line).toBeVisible()
 
   // back to where the page stood
   await page.setViewportSize({ width: 320, height: 568 })

@@ -2450,16 +2450,17 @@ g:focus:not(:focus-visible) {
   display: none;
 }
 
-/* what is left under the bars, less the line above and the tools of a hole below; on the smallest phone their first row */
+/* what is left under the bars, less the line above and the tools of a hole below; on the smallest phone their first row. Large text makes the target no higher, which would leave a finger no room to scroll beside it */
 .group-grid[data-alone] > .group-left {
   --below: 0rem;
   --target-height: max(
-    16.5rem,
+    min(16.5rem, 264px),
     calc(
       100dvh -
       var(--app-shell-header-height, 0px) -
       var(--app-shell-footer-height, 0px) -
       var(--action-bar, 0px) -
+      env(safe-area-inset-bottom, 0px) -
       12rem -
       var(--below)
     )
