@@ -1,6 +1,8 @@
 /** A weapon of the user's own, made where it is chosen. */
+import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { closeSetup, goToGroup, openSetup, start, startSession, storedText } from './app.ts'
+import { closeSetup, goToGroup, openFile, openSetup, readQuestion, start, startSession, storedText } from './app.ts'
+import { expectAxe } from './one-session.ts'
 
 const field = (page: Page) => page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Weapon/ })
 
@@ -38,4 +40,133 @@ test('a weapon made in the setup gives the focus back, goes with its Undo and co
   await expect.poll(stored).toEqual({ version: 5 })
   await page.getByRole('button', { name: /^Redo/ }).first().click()
   await expect.poll(stored).toEqual({ version: 6, weapons: ['My rifle'] })
+})
+
+test('a gun of the list asks for its barrel and cartridge, is copied, and replaces nothing unasked', async ({
+  page,
+}) => {
+  await start(page)
+  await startSession(page)
+  await goToGroup(page)
+  await openSetup(page)
+  await field(page).click()
+  const list = page.getByRole('dialog', { name: 'Weapon', exact: true })
+  await expect(list.getByRole('listitem').first()).toBeVisible()
+  await expect(list.getByRole('button', { name: 'New weapon' })).toBeInViewport()
+  await list.getByRole('searchbox').fill('KING-cobra colt')
+  await list.getByRole('searchbox').press('Enter')
+
+  const form = page.getByRole('dialog', { name: 'New weapon' })
+  const barrels = form.getByRole('group', { name: /Colt King Cobra.*Which barrel length/ })
+  await expect(barrels.getByRole('button').first()).toBeFocused()
+  await readQuestion(page)
+  await expectAxe(page)
+  await barrels.getByRole('button', { name: '108 mm · 4.25″' }).click()
+  const cartridges = form.getByRole('group', { name: /Which cartridge/ })
+  await expect(cartridges.getByRole('button').first()).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  const name = form.getByRole('textbox', { name: 'Name' })
+  const barrel = form.getByRole('textbox', { name: 'Barrel length' })
+  await expect(name).toBeFocused()
+  await expect(name).toHaveValue('Colt King Cobra')
+  await expect(barrel).toHaveValue('108')
+  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('357 Magnum')
+
+  // one with a single barrel and cartridge asks nothing but for what the user typed, also where the list said the same
+  await name.fill('My revolver')
+  await barrel.fill('')
+  await barrel.fill('108')
+  await readQuestion(page)
+  await form.getByRole('button', { name: 'Choose from the list' }).click()
+  await readQuestion(page)
+  await list.getByRole('searchbox').fill('walther ssp')
+  await list.getByRole('listitem').getByRole('button').first().click()
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Keep mine' }).click()
+  await expect(name).toHaveValue('My revolver')
+  await expect(barrel).toHaveValue('108')
+  await form.getByRole('button', { name: 'Save weapon' }).click()
+  await expect(field(page)).toContainText('My revolver')
+  await expect
+    .poll(async () => JSON.parse(await storedText(page)).weapons)
+    .toEqual([
+      { id: expect.any(String), name: 'My revolver', cartridgeId: '22-long-rifle', barrelLength: 0.108, click: 0.0002 },
+    ])
+})
+
+test('a gun is asked for a cartridge its barrel leaves open, fills in inches, and can be taken back', async ({
+  page,
+}) => {
+  await start(page)
+  await page.goto('./#/settings')
+  await page.getByRole('radio', { name: 'US', exact: true }).press('Space')
+  await expect(page.getByRole('radio', { name: 'US', exact: true })).toBeChecked()
+  await page.goto('./#/library?kind=weapons')
+  await page.getByRole('button', { name: 'New weapon' }).click()
+  const form = page.getByRole('dialog', { name: 'New weapon' })
+  const name = form.getByRole('textbox', { name: 'Name' })
+  const barrel = form.getByRole('textbox', { name: 'Barrel length' })
+  const pick = async (query: string) => {
+    await readQuestion(page)
+    await form.getByRole('button', { name: 'Choose from the list' }).click()
+    const list = page.getByRole('dialog', { name: 'Weapon', exact: true })
+    await list.getByRole('searchbox').fill(query)
+    await expect(list.getByRole('listitem').first()).toBeVisible()
+    await list.getByRole('searchbox').press('Enter')
+    await expect(list).toHaveCount(0)
+  }
+  await name.fill('Mine')
+  await pick('colt king cobra')
+  await expect(form.getByRole('group', { name: /Which barrel length/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(name).toBeFocused()
+  await expect(name).toHaveValue('Mine')
+  await name.fill('')
+
+  await pick('mountain eagle rifle')
+  const answers = form.getByRole('group', { name: /Which barrel length/ }).getByRole('button')
+  // nothing without a length
+  await expect(answers).toHaveText([/24″\s·\s610\smm/, /26″\s·\s660\smm/, 'Not in the list'])
+  await answers.first().press('Enter')
+  await form
+    .getByRole('group', { name: /Which cartridge/ })
+    .getByRole('button', { name: '308 Win.' })
+    .press('Enter')
+  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('308 Win.')
+  await expect(barrel).toHaveValue('24')
+  // the only one known is of another barrel, so it is not filled in unasked
+  await pick('walther rs3')
+  await form.getByRole('button', { name: /580\smm/ }).press('Enter')
+  const cartridges = form.getByRole('group', { name: /Which cartridge/ }).getByRole('button')
+  await expect(cartridges).toHaveText(['308 Win.', 'Not in the list'])
+  await cartridges.last().press('Enter')
+  await expect(name).toHaveValue('Walther RS3')
+  await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('Optional')
+  await pick('colt king cobra')
+  await form.getByRole('button', { name: /^4″ · 102 mm/ }).press('Enter')
+  await expect(name).toHaveValue('Colt King Cobra')
+  await expect(barrel).toHaveValue('4')
+})
+
+test('a weapon of the user with the id of a listed gun is picked as it is', async ({ page }, info) => {
+  const path = info.outputPath('same-id.shotbook.json')
+  const weapons = [{ id: 'walther-ssp', name: 'My old one' }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 6, weapons, sessions: [] }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('My old one')
+  await startSession(page)
+  await goToGroup(page)
+  await openSetup(page)
+  await field(page).click()
+  const list = page.getByRole('dialog', { name: 'Weapon', exact: true })
+  // both are there
+  await list.getByRole('searchbox').fill('walther ssp')
+  await expect(list.getByRole('listitem').first()).toContainText('Walther SSP')
+  await list.getByRole('searchbox').fill('my old one')
+  await expect(list.getByRole('listitem')).toHaveCount(1)
+  await list.getByRole('searchbox').press('Enter')
+  await expect(field(page)).toContainText('My old one')
+  await expect(page.getByRole('dialog', { name: 'New weapon' })).toHaveCount(0)
 })

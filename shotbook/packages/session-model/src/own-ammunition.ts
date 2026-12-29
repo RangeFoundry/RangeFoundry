@@ -7,6 +7,11 @@ export const ammunitionKinds = ['factory', 'pellet', 'load'] as const
 
 type Ammunition = Pick<ShotbookFile, 'ammunition'>
 
+const listPrefix = 'list:'
+
+/** The id in a file of what the lists of the app call `id`: none of the user's own starts like it. */
+export const listedId = (id: string): string => `${listPrefix}${id}`
+
 /** The ammunition to offer. */
 export const ownAmmunition = ({ ammunition = [] }: Ammunition): OwnAmmunition[] => ammunition.filter((a) => !a.retired)
 

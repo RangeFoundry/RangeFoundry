@@ -13,10 +13,9 @@ import {
   withoutOwnAmmunition,
 } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition, enFace, enWeapon } from '@rangefoundry/shotbook-texts'
-import { si } from '@rangefoundry/units'
 import { useNavigate } from '@tanstack/react-router'
 import { type FormEvent, type ReactElement, useRef, useState } from 'react'
-import { type Amount, AmountField, useAmount } from './AmountField.tsx'
+import { AmountField, heldIn, quantity, useAmount } from './AmountField.tsx'
 import { weightLabel } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
@@ -87,9 +86,6 @@ const isOther = ({ load, ...before }: OwnAmmunition, next: Omit<OwnAmmunition, '
   JSON.stringify(keptOf({ ...before, ...load, name: '', notes: '' })) !==
   JSON.stringify(keptOf({ ...next, ...next.load, name: '', notes: '' }))
 
-const quantity = <K extends 'mass' | 'length'>(size: number | undefined) =>
-  size === undefined ? undefined : si<K>(size)
-
 interface FormProps {
   ammunition: OwnAmmunition | undefined
   name: string
@@ -98,9 +94,6 @@ interface FormProps {
   likely: string | undefined
   onTyped: () => void
 }
-
-/** What `amount` holds; a text that cannot be read is no number, and still the user's. */
-const heldIn = <K extends 'mass' | 'length'>(amount: Amount) => quantity<K>(amount.error ? Number.NaN : amount.size)
 
 /** The form's values, first those of `ammunition`, or of a new one like `listed` or called `name`. */
 function useValues({ ammunition, name, listed, likely, onTyped }: FormProps) {

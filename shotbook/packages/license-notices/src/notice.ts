@@ -21,6 +21,8 @@ const goesWithAgpl = new Set([
   'BSL-1.0',
   'CC0-1.0',
   'ISC',
+  // data; it asks for the source and the date of its last update
+  'Licence Ouverte 1.0',
   'MIT',
   // file by file, and its section 3.3 names the AGPL
   'MPL-2.0',

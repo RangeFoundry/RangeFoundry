@@ -8,7 +8,7 @@ Shotbook is a logbook for sport shooters. Take a photo of your target, check the
 - Your sessions stay on your device. There is no account, and you can save everything to a file.
 - It speaks English, German, French, Italian, Spanish, Czech, Polish and Swedish.
 - It knows 295 target faces, 661 cartridges and 1886 disciplines, and you can add round targets, weapons, ammunition and disciplines of your own.
-- For your own ammunition you can copy from lists of factory loads, bullets and powders, or type it all yourself.
+- For your own weapons and ammunition you can copy from lists of guns, factory loads, bullets and powders, or type it all yourself.
 
 In our test the hole model alone found 77 of 100 holes, and 71 of 100 marks were right. The search also asks a second model, which finds more holes and sets more wrong marks, all to check. You may see more or less, so check every mark.
 
@@ -90,6 +90,7 @@ To check the formatting of what you commit, run `git config core.hooksPath shotb
 [AGPL-3.0-or-later](LICENSES/AGPL-3.0-or-later.txt), the catalogue data and the hole model included. Exceptions:
 
 - The font in `apps/web/src/fonts` is [OFL-1.1](LICENSES/OFL-1.1.txt).
+- Part of the gun list in `apps/web/src/lists/guns` comes from the [Référentiel Général des Armes](https://www.data.gouv.fr/datasets/referentiel-general-des-armes) of the French Ministère de l'intérieur, last updated 20 November 2026, selected and changed: [Licence Ouverte 1.0](LICENSES/LicenseRef-Licence-Ouverte-1.0.txt).
 - The Shotbook icon and wordmark in `apps/web/public/brand` are [not openly licensed](LICENSES/LicenseRef-Brand.txt).
 - The license texts in `packages/license-notices/texts` [belong to their authors](LICENSES/LicenseRef-License-Texts.txt).
 

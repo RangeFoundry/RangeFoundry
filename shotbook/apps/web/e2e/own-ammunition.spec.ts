@@ -165,13 +165,21 @@ test('a changed charge outlives a look at the length, and stays off paper', asyn
   await readQuestion(page)
   await sheet.getByRole('button', { name: 'Set' }).click()
   await expect(row).toContainText('As in the ammunition')
-  // nor is what the ammunition has too
-  await row.click()
-  await sheet.getByRole('textbox', { name: 'Powder charge' }).fill('43')
-  await readQuestion(page)
-  await sheet.getByRole('button', { name: 'Set' }).click()
-  await expect(sheet).toHaveCount(0)
-  await expect(row).toContainText('As in the ammunition')
+  // nor is what reads as in the ammunition, in either unit; anything else is kept, however near
+  for (const [unit, typed, shown] of [
+    ['gr', '43.001', '43.001 gr'],
+    ['gr', '43', 'As in the ammunition'],
+    ['g', '2.787', '2.787 g'],
+    ['g', '2.7864', 'As in the ammunition'],
+  ] as const) {
+    await row.click()
+    await sheet.getByRole('combobox', { name: /unit/i }).selectOption(unit)
+    await sheet.getByRole('textbox', { name: 'Powder charge' }).fill(typed)
+    await readQuestion(page)
+    await sheet.getByRole('button', { name: 'Set' }).click()
+    await expect(sheet).toHaveCount(0)
+    await expect(row).toContainText(shown)
+  }
   await expect.poll(() => storedText(page)).not.toContain('loadChange')
 })
 
@@ -309,12 +317,12 @@ test('an own load suggests bullets and powders while typing, and takes any other
   expect(await page.evaluate(() => innerWidth)).toBe(page.viewportSize()?.width)
   await bullet.fill('matchking 168')
   await suggested.click()
-  await expect(bullet).toHaveValue('Sierra Tipped Boat Tail MatchKing (TMK)')
+  await expect(bullet).toHaveValue('Sierra HPBT MatchKing (SMK)')
   const weight = form.getByRole('textbox', { name: 'Bullet weight' })
   await expect(weight).toHaveValue('168')
   // the weight of the list goes with its bullet, one typed stays
   await bullet.pressSequentially(' II')
-  await expect(bullet).toHaveValue('Sierra Tipped Boat Tail MatchKing (TMK) II')
+  await expect(bullet).toHaveValue('Sierra HPBT MatchKing (SMK) II')
   await expect(weight).toHaveValue('')
   await weight.fill('168')
   await bullet.fill('My own bullet')
