@@ -98,51 +98,6 @@ it('takes over the discipline of its session, but takes none along to another on
   expect(groupOf(movedTo(picked, session('none', {}), name))?.disciplineId).toBe('x')
 })
 
-const type = (own: ReturnType<typeof unsavedIn>, over: Partial<Session>) => ({
-  ...own,
-  session: { ...own.session, ...over },
-})
-
-it('takes what was typed for its session along: under a note, and where the other session says nothing', () => {
-  const before = session('before', { notes: 'Cold', place: 'Quarry', conditions: { wind: 'light' } })
-  const own = type(unsavedIn(fileOf(before), 'camera', name, { from: 'before' }), {
-    notes: 'Cold\nNew scope',
-    place: 'Club',
-    conditions: { wind: 'light', temperature: si<'temperature'>(281) },
-  })
-  const said = ({ session: { notes, place, conditions } }: typeof own) => ({ notes, place, conditions })
-  const empty = session('empty', {})
-  expect(said(movedTo(own, empty, name, before))).toEqual({
-    notes: 'New scope',
-    place: 'Club',
-    conditions: { temperature: 281 },
-  })
-  const full = session('full', { notes: 'Gusty', place: 'Alps', conditions: { temperature: si<'temperature'>(290) } })
-  const inFull = movedTo(own, full, name, before)
-  expect(said(inFull)).toEqual({ ...said({ ...own, session: full }), notes: 'Gusty\nNew scope' })
-  // and from there to the next, also what found no place before
-  expect(said(movedTo(inFull, empty, name, full))).toEqual(said(movedTo(own, empty, name, before)))
-  // a note typed after a first change of the session
-  expect(movedTo(type(inFull, { notes: 'Gusty\nTight' }), empty, name, full).session.notes).toBe('Tight')
-  // what was taken out stays out, and the rest still goes along
-  const { place: _place, ...cleared } = movedTo(own, empty, name, before).session
-  const back = movedTo(
-    { ...movedTo(own, empty, name, before), session: { ...cleared, conditions: {} } },
-    full,
-    name,
-    empty,
-  )
-  expect(said(movedTo(back, empty, name, full))).toEqual({
-    notes: 'New scope',
-    place: undefined,
-    conditions: undefined,
-  })
-  // what was not typed stays where it was
-  const untouched = unsavedIn(fileOf(before), 'camera', name, { from: 'before' })
-  const { groups: _, ...rest } = movedTo(untouched, empty, name, before).session
-  expect(rest).toEqual({ id: 'empty', date: today() })
-})
-
 it('goes into its session as that is now, or adds the session where there is none', () => {
   const now = session('now', { groups: [group('a')] })
   const own = unsavedIn(fileOf(last, now), 'camera', name)

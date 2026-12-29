@@ -62,11 +62,7 @@ export interface Unsaved extends Dated {
   isChanged: boolean
   /** The example target of the first screen: it stays in memory, and leaving it loses nothing. */
   isExample?: boolean
-  /** What was typed for the session it was in before, also where this one has a value of its own. */
-  typed?: Typed
 }
-
-export type Typed = Pick<Session, 'notes' | 'place' | 'conditions'>
 
 let unsaved: Unsaved | undefined
 let batch: Batch | undefined
