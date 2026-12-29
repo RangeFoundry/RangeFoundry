@@ -327,6 +327,29 @@ a.words-wrap {
   max-width: 100%;
 }
 
+/* the longest period is whole on a small phone with large text: it goes on in a second line */
+.stats-filter .mantine-Group-root > .mantine-NativeSelect-root .mantine-NativeSelect-input {
+  height: auto;
+  min-height: var(--input-height);
+  padding-block: 0.25rem;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+/* five beside each other need the room for their words */
+.stats-filter .mantine-SimpleGrid-root .mantine-NativeSelect-input {
+  padding-inline: 0.625rem 1.75rem;
+}
+
+.stats-filter .mantine-Group-root > .mantine-NativeSelect-root {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+.stats-chip {
+  max-width: 100%;
+}
+
 /* as many beside each other as fit with their words */
 .stats-figures {
   display: flex;

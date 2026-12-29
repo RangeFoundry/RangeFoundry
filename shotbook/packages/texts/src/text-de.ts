@@ -231,7 +231,17 @@ export const de: Texts = {
   'stats.byYear': 'Schüsse je Jahr',
   'stats.dots':
     'Jede Disziplin steht für sich. Punkte: deine letzten vollständigen Ergebnisse, rechts das neueste, jede Reihe mit eigener Skala.',
-  'stats.dotsLater': 'Punkte stehen hier ab drei vollständigen Sitzungen, Schüsse je Monat ab zwei Monaten.',
+  'stats.dotsLater': 'Punkte stehen hier ab drei vollständigen Sitzungen.',
+  'stats.barsLater': 'Schüsse je Monat stehen hier ab zwei Monaten.',
+  'stats.show': { one: '{n} Sitzung zeigen', other: '{n} Sitzungen zeigen' },
+  'stats.onlyUsed': 'Nur, was du benutzt hast. In Klammern: Sitzungen.',
+  'stats.nothing': 'Nichts passt',
+  'discipline.all': 'Alle Disziplinen',
+  'cartridge.all': 'Alle Patronen',
+  'cartridge.alone':
+    'Ringe: nur Sitzungen, die allein mit dieser Patrone geschossen wurden. Alles andere: alle ihre Gruppen.',
+  'results.allSessions': 'Gilt für alle Sitzungen, nicht nur den Zeitraum.',
+  'results.onlyUnfiltered': 'Ob du besser wirst, steht hier nur ohne Filter.',
   'stats.noTests': 'Ladeleitern und Munitionstests zählen hier nicht mit.',
   'stats.few': 'wenige Schüsse',
   'stats.allWeapons': 'Alle deine Waffen',
@@ -853,8 +863,9 @@ export const de: Texts = {
   'weapon.deleted': 'Waffe gelöscht.',
   'weapon.discard': 'Diese Waffe ist noch nicht gespeichert.',
   'weapon.all': 'Alle Waffen',
+  'stat.shotsInAll': 'Schüsse insgesamt',
   'weapon.alone':
-    'Ringe: nur Sitzungen, die allein mit dieser Waffe geschossen wurden. Trefferlage: alle ihre Gruppen.',
+    'Ringe: nur Sitzungen, die allein mit dieser Waffe geschossen wurden. Alles andere: alle ihre Gruppen.',
   'library.ammunition': 'Munition',
   'ammunition.add': 'Neue Munition',
   'ammunition.own': 'Meine Munition',
@@ -901,7 +912,7 @@ export const de: Texts = {
   'ammunition.asLoaded': 'Wie bei der Munition',
   'ammunition.all': 'Alle Munition',
   'ammunition.alone':
-    'Ringe: nur Sitzungen, die allein mit dieser Munition geschossen wurden. Trefferlage: alle ihre Gruppen.',
+    'Ringe: nur Sitzungen, die allein mit dieser Munition geschossen wurden. Alles andere: alle ihre Gruppen.',
   'ammunition.passOn': 'Die Datei lässt weg, wie deine Munition geladen ist, ebenso Los und Notiz.',
   'ammunition.passOn.with': 'Ladung, Los und Notiz mitgeben',
   'file.same.load': 'Ersetzen entfernt die Ladung, die hier bei einer Gruppe steht: {what}',

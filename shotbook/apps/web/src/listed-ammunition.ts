@@ -3,8 +3,9 @@ import { findById } from '@rangefoundry/range-catalog'
 import { type Choice, type ChoiceSection, useText } from '@rangefoundry/range-ui'
 import { isListedId, newestFirst, type OwnAmmunition, type ShotbookFile } from '@rangefoundry/session-model'
 import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useAmmunitionLine } from './ammunition-text.ts'
+import { useBook } from './book.tsx'
 import { askedRecordsHook, useCartridges, useCatalogueFailed } from './catalog.ts'
 import { type ListedAmmunition, loadListedAmmunition } from './product-lists.ts'
 
@@ -38,6 +39,17 @@ export function withOneId(
     return ammunitionId === undefined ? x : { ...x, ammunitionId }
   }
   return { ...file, sessions: file.sessions.map((s) => ({ ...renamed(s), groups: s.groups.map(renamed) })) }
+}
+
+/** Gives the id that the list has now for an ammunition of it, also for one it had before; any other id as it is. The list loads only where a session names one of it. */
+export function useIdNow(): (id: string) => string {
+  const { file } = useBook()
+  const isNamed = useMemo(
+    () => file.sessions.some((s) => s.groups.some((g) => isListedId(g.ammunitionId ?? ''))),
+    [file],
+  )
+  const { records } = useListed(isNamed)
+  return useCallback((id) => (records && isListedId(id) ? (findListed(records, id)?.id ?? id) : id), [records])
 }
 
 /** What the list says now of `id`, where that is one of the list; `isLoading` also when it did not load. */
