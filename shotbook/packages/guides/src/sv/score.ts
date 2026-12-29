@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook räknar ihop dina poäng enligt reglerna för din gren. Det är inget officiellt resultat.',
   steps: [
     {
-      text: 'Öppna en träffbild med skott och tryck på rutan högst upp.',
-      note: 'Det är den med {setup.cartridge}, {setup.face} och {setup.distance}. På en bred skärm har var och en sin egen ruta: gå vidare med {setup.discipline}.',
+      text: 'Öppna en träffbild med skott och tryck på {edit} vid {setup.label}, under tavlan.',
+      note: 'På en bred skärm finns {setup.label} till höger om tavlan.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -38,7 +38,7 @@ export const score: Guide = {
       '**Flera svarta ytor?** Var och en har sin egen mitt och egna ringar. Skott på en provyta och uteslutna skott räknas varken i poängen eller i träffbilden.',
       '**Missade ett skott tavlan?** Tryck på **+** vid {shots.missed}, under skotten i listan {shots.title}. Det är då ett av dina skott och ger 0 poäng.',
       '**Hela poäng eller decimaler?** Poängen räknas som i din gren, oftast i hela poäng. Om tavlan också tillåter decimaler står summan av dem bredvid i liten text. Om din gren räknar decimaler ser du bara den summan. En innertia ger inga extra poäng.',
-      '**Resultatet för ett helt pass?** Välj {setup.discipline} en gång, högst upp i passet: den gäller för alla tavlor. Under den står summan och det högsta möjliga, varje del och hur många skott som saknas eller är för många. Så länge tavlor inte är bekräftade ser du delsumman och hur många tavlor den kommer från. I en kombinerad gren (Kombi) ser du också precisionsdelen som ett eget resultat.',
+      '**Resultatet för ett helt pass?** Välj {setup.discipline} en gång, högst upp i passet: den gäller för alla tavlor. Där står summan och det högsta möjliga, varje del och hur många skott som saknas eller är för många. Så länge tavlor inte är bekräftade ser du delsumman och hur många tavlor den kommer från. I en kombinerad gren (Kombi) ser du också precisionsdelen som ett eget resultat.',
     ],
   },
   trouble: [

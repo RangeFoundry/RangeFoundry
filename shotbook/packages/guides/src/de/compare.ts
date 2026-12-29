@@ -13,7 +13,7 @@ export const compare: Guide = {
       pictures: [{ name: 'note' }],
     },
     {
-      text: 'Gib oben in beiden Gruppen die {setup.distance} an.',
+      text: 'Gib in beiden Gruppen die {setup.distance} an.',
       note: 'Ohne sie kann Shotbook die Größen nicht vergleichen.',
     },
     {
@@ -45,7 +45,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Es sind zu wenige Schüsse für eine Aussage.** Schieß mit beiden weiter. Mehrere Gruppen zählen zusammen, wenn jeder Aufbau seine eigene Sitzung hat: Wähle über der Liste {nav.sessions}.',
-    '**Eine Größe wird nicht verglichen.** Einer Gruppe fehlt die Entfernung, oder sie ist nur vorgeschlagen. Gib sie oben in dieser Gruppe an oder bestätige sie. Über der Tabelle sagt Shotbook, welche Gruppe es ist.',
+    '**Eine Größe wird nicht verglichen.** Einer Gruppe fehlt die Entfernung, oder sie ist nur vorgeschlagen. Gib sie in dieser Gruppe an oder bestätige sie. Über der Tabelle sagt Shotbook, welche Gruppe es ist.',
     '**Nichts ist hinterlegt.** Ein kleiner Unterschied kann trotzdem da sein. Mehr Schüsse können ihn zeigen.',
   ],
 }

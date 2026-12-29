@@ -1092,7 +1092,7 @@ export const fr: Texts = {
 
   'shared.none': 'Aucune photo reçue',
   'shared.none.text':
-    'L’app accepte une image de 50 Mo au plus. Vous pouvez aussi ouvrir un groupement et y choisir la photo, sous Photo.',
+    'L’app accepte une image de 50 Mo au plus. Vous pouvez aussi ouvrir un groupement et choisir Nouvelle photo dans son menu, ou Choisir une photo dans un groupement vide.',
   'shared.title': 'De quel groupement est cette photo ?',
   'shared.several': '{n} fichiers ont été partagés. Seul celui-ci est utilisé : partagez les autres un par un.',
   'shared.photo': 'La photo partagée',
