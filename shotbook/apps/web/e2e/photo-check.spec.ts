@@ -1,7 +1,7 @@
 /** The screen that checks a photo: what fits on it, the part of the photo it starts with, and its hints. */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { fixture, openOldFile, readQuestion, start } from './app.ts'
+import { fixture, openOldFile, readQuestion, sideways, start } from './app.ts'
 import { fingersOf, middleOf } from './fingers.ts'
 import {
   add,
@@ -303,6 +303,10 @@ test('the buttons of the photo stand below it, where they cover no hole', async 
   // the button that marks the middle comes with the keyboard
   await photo(page).press('ArrowLeft')
   await expect.poll(isBelow).toBe(true)
+  // five do not fit in one row: the English words at 280 px, as the German ones at 320 px
+  await page.setViewportSize({ width: 280, height: 640 })
+  await expect(page.getByRole('button', { name: 'New photo', exact: true })).toBeInViewport({ ratio: 1 })
+  expect(await sideways(page)).toBeLessThanOrEqual(0)
 })
 
 test('saving a blurred photo does not set the face it looks like, though the target before has it', async ({

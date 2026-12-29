@@ -57,9 +57,29 @@ export function useSetupText(): (
   }
 }
 
+/** The words of a group in one line, what tells it from the others first: the end may be cut. */
+export const groupLine = (
+  s: Partial<Record<SetupKey, string | undefined>>,
+  loadChange?: string,
+  noFace?: string,
+): string =>
+  [loadChange, s.ammunitionId, s.cartridgeId, s.distance, s.faceId ?? noFace, s.disciplineId, s.weaponId]
+    .filter(Boolean)
+    .join(' · ')
+
+/** {@link useSetupText} in the order of {@link groupLine}. */
+export function useGroupLine(): ReturnType<typeof useSetupText> {
+  const valuesOf = useSetupValues()
+  const changeText = useLoadChangeText()
+  return ({ loadChange, ...setup }, noFace, distance) => {
+    const s = valuesOf(setup)
+    return groupLine({ ...s, distance: distance ?? s.distance }, loadChange && changeText(loadChange), noFace)
+  }
+}
+
 /** Gives what a group was shot with besides what is said above it: its face, and what holds for all groups. That is not said above where a group has none: it would look as if it had that one too. */
 export function useGroupText(): (session: Session, group: Group) => string {
-  const textOf = useSetupText()
+  const textOf = useGroupLine()
   const [noSingle, follows] = [useNoSingleText(), useFollows()]
   return (session, group) => {
     const isSaid = (key: SetupKey, shared: string | undefined) =>

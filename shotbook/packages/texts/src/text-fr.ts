@@ -1194,7 +1194,7 @@ export const fr: Texts = {
   'photo.stays': 'Le reste est conservé.',
   'photo.replaceWith': { one: 'Remplacer par {n} coup', other: 'Remplacer par {n} coups' },
   'photo.keepOld': 'Garder l’ancienne photo',
-  'photo.keepOldShots': 'Garder les anciens coups',
+  'photo.keepOldShots': 'Garder les anciens',
   'photo.notDeleted':
     'Le navigateur n’a pas supprimé les photos. Une photo de ce que vous avez supprimé est peut-être encore sur cet appareil. Essayez « Supprimer toutes les photos » dans les réglages.',
   'photo.privacy':

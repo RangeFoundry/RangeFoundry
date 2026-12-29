@@ -23,14 +23,17 @@ function WhichPhoto({ own: { at = 0, taken, start } }: { own: Unsaved }): ReactE
   const name = start instanceof File ? start.name : ''
   return (
     <span className="which-photo">
-      <span>{t('photo.batch', { n: at + 1, all })} ·&nbsp;</span>
-      {taken ? (
-        <span>{new Date(`${taken}Z`).toLocaleString(localeOf(language), time)}</span>
-      ) : (
-        <span className="file-name">
-          <bdi>{name}</bdi>
-        </span>
-      )}
+      <span>{t('photo.batch', { n: at + 1, all })}</span>
+      <span className="photo-name">
+        <span>{' ·\u00a0'}</span>
+        {taken ? (
+          <span>{new Date(`${taken}Z`).toLocaleString(localeOf(language), time)}</span>
+        ) : (
+          <span className="file-name">
+            <bdi>{name}</bdi>
+          </span>
+        )}
+      </span>
     </span>
   )
 }
@@ -80,7 +83,6 @@ function GroupTitle(props: {
 interface HeadProps {
   session: Session
   group: ShotGroup
-  change: Change<Session>
   edit: Change<ShotGroup>
   undo: Undo
   onRemovePhoto: (() => void) | undefined
@@ -96,6 +98,8 @@ interface HeadProps {
   hasMore: boolean
   /** What comes next, where that fits beside the title. */
   next: ReactNode
+  /** The screen has a button to the session. */
+  hasWayBack: boolean
   newPhoto: GroupMenuProps['newPhoto']
 }
 
@@ -115,7 +119,7 @@ function Steps({ undo, isOpen }: Pick<HeadProps, 'undo' | 'isOpen'>): ReactEleme
 }
 
 export function GroupHead(props: HeadProps): ReactElement {
-  const { session, group, change, edit, undo, onRemovePhoto, picture, print, own, isOpen, next } = props
+  const { session, group, edit, undo, onRemovePhoto, picture, print, own, isOpen, next } = props
   const t = useText()
   const { display } = useSettings()
   const { side, low } = useGroupLayout()
@@ -153,12 +157,13 @@ export function GroupHead(props: HeadProps): ReactElement {
               <Steps undo={undo} isOpen={isOpen} />
               {!own?.isExample && (
                 <GroupMenu
-                  {...{ session, group, change, edit }}
+                  {...{ session, group, edit }}
                   onRemovePhoto={onRemovePhoto}
                   picture={picture}
                   print={print}
                   newPhoto={props.newPhoto}
                   canMove={!isUnsaved}
+                  hasWayBack={props.hasWayBack}
                   stays={own !== undefined || props.hasMore}
                 />
               )}

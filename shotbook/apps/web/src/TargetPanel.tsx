@@ -72,9 +72,16 @@ export function LookChips(
   props: Omit<OnTargetProps, 'children'> & { look: TargetLook; hasPhoto: boolean; isEditing: boolean },
 ): ReactElement | null {
   const { look, hasPhoto, isEditing, ...ofTarget } = props
+  const { change } = ofTarget
   const { shots } = ofTarget.group
   const background = hasPhoto && <Background look={look} />
-  if (isEditing || shots.length === 0) return background || null
+  if (isEditing || shots.length === 0)
+    return background || change ? (
+      <Group className="look-chips">
+        {background}
+        {change}
+      </Group>
+    ) : null
   return (
     <ShowOnTarget {...ofTarget}>
       {background}
@@ -118,13 +125,15 @@ interface ShownOnTarget {
 interface OnTargetProps extends ShownOnTarget {
   /** The other ways to look at the target, before this one. */
   children: ReactNode
+  /** The button that changes the holes, at the end of the row; none where it stands elsewhere. */
+  change: ReactNode
 }
 
 /** Chooses what the target shows: on a phone in a sheet, else in a box beside the target, both of which leave the target in view. */
 const ShowOnTarget = (props: OnTargetProps): ReactElement =>
   useGroupLayout().side ? <InBox {...props} /> : <InSheet {...props} />
 
-function InBox({ children, ...props }: OnTargetProps): ReactElement {
+function InBox({ children, change, ...props }: OnTargetProps): ReactElement {
   const t = useText()
   const [opened, setOpened] = useState(false)
   useWindow(opened, () => setOpened(false))
@@ -157,6 +166,7 @@ function InBox({ children, ...props }: OnTargetProps): ReactElement {
           <Button variant="default" aria-haspopup="dialog" aria-expanded={opened} onClick={() => setOpened(!opened)}>
             {t('look.values')}
           </Button>
+          {change}
         </Group>
       </Popover.Target>
       <Popover.Dropdown className="on-target" p="xs" aria-label={t('overlay.title')}>
@@ -166,7 +176,7 @@ function InBox({ children, ...props }: OnTargetProps): ReactElement {
   )
 }
 
-function InSheet({ children, ...props }: OnTargetProps): ReactElement {
+function InSheet({ children, change, ...props }: OnTargetProps): ReactElement {
   const t = useText()
   const [from, setFrom] = useState<number>()
   const [below, setBelow] = useState(0)
@@ -186,6 +196,7 @@ function InSheet({ children, ...props }: OnTargetProps): ReactElement {
       >
         {t('look.values')}
       </Button>
+      {change}
       <Sheet
         title={t('overlay.title')}
         opened={from !== undefined}

@@ -677,7 +677,7 @@ export const en = {
   'photo.stays': 'All else stays.',
   'photo.replaceWith': { one: 'Replace with {n} shot', other: 'Replace with {n} shots' },
   'photo.keepOld': 'Keep old photo',
-  'photo.keepOldShots': 'Keep old shots',
+  'photo.keepOldShots': 'Keep old',
   'photo.notDeleted':
     'The browser did not delete the photos. A photo of what you deleted may still be on this device. Try “Delete all photos” in Settings.',
   'photo.privacy':

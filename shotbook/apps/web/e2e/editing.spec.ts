@@ -339,6 +339,39 @@ test('a deleted shot comes back with Undo, from the notice and from the buttons'
   await expect(rows(page)).toHaveCount(5)
 })
 
+/** Nothing lies on the middle of it. */
+const isOnTop = (e: Element) => {
+  const { x, y, width, height } = e.getBoundingClientRect()
+  return e.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+}
+
+test('on a phone a deleted hole comes back from beside Done, until the next change', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a phone')
+  await openGroup(page)
+  await changeHoles(page)
+  const restore = page.getByRole('button', { name: 'Undo delete' })
+  const remove = async () => {
+    // a tap at once would be the second of a double tap
+    await readQuestion(page)
+    await page.getByRole('button', { name: /^Shot 3: / }).tap()
+    await page.getByRole('button', { name: 'Delete hole' }).click()
+    await expect(rows(page)).toHaveCount(4)
+  }
+  await remove()
+  await expect(restore).toHaveCount(1)
+  // a click would scroll it out from under the bar first
+  expect(await restore.evaluate(isOnTop)).toBe(true)
+  await restore.click()
+  await expect(rows(page)).toHaveCount(5)
+  await expect(restore).toHaveCount(0)
+  await remove()
+  await page.getByRole('button', { name: 'Delete shot 1' }).click()
+  await expect(page.getByText('Shot 1 deleted.')).toBeVisible()
+  await undo(page).click()
+  await expect(rows(page)).toHaveCount(4)
+  await expect(restore).toHaveCount(0)
+})
+
 test('a typed list of velocities is one step for Undo, with its values in the row', async ({ page }) => {
   await start(page)
   await startSession(page)

@@ -11,6 +11,7 @@ import { newGroup, newSession, type Session, type Setup } from '@rangefoundry/se
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
 import { offerOf, setupOf, shotBefore } from '../src/setup.ts'
+import { groupLine } from '../src/setup-text.ts'
 
 const session = (id: string, date: string, over: Partial<Session>): Session => ({ ...newSession(id), date, ...over })
 
@@ -24,6 +25,12 @@ it('knows what the groups of other sessions were shot with', () => {
   // the cartridge of the session is only suggested to a group
   expect(setupOf(now, now.groups[1])).toEqual({ faceId: 'f2' })
   expect(setupOf(now)).toEqual({ cartridgeId: 'x' })
+})
+
+it('says first in the line of a group what tells it from the others', () => {
+  const words = { cartridgeId: '308 Win.', faceId: 'Z1', distance: '100 m', weaponId: 'Rifle', ammunitionId: 'Load' }
+  expect(groupLine(words, '42.3 gr')).toBe('42.3 gr · Load · 308 Win. · 100 m · Z1 · Rifle')
+  expect(groupLine({ distance: '100 m' }, undefined, 'no face')).toBe('100 m · no face')
 })
 
 describe('the discipline list', () => {
