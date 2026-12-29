@@ -9,10 +9,3 @@ export function focusSetup(key: SetupKey, options?: FocusOptions): void {
   const row = document.getElementById('setup-row') ?? document.getElementById(`setup-${key}`)
   row?.focus(options)
 }
-
-/** Opens the setup of the group on a phone; beside the photo it is open, and gets the focus. */
-export function openSetup(): void {
-  const row = document.getElementById('setup-row')
-  if (row) row.click()
-  else focusSetup('faceId')
-}

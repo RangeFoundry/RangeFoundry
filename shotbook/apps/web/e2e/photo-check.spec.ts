@@ -157,7 +157,7 @@ for (const [what, file] of [
     test.skip(!isPhone(page), 'a phone')
     await check(page, await file())
     const touch = await fingersOf(page)
-    const last = page.getByRole('region', { name: 'All values' })
+    const last = scaleRow(page)
     for (const size of [
       { width: 844, height: 390 },
       { width: 667, height: 375 },
@@ -171,7 +171,7 @@ for (const [what, file] of [
       expect(view.height).toBeGreaterThan(140)
       expect((await boxOf(add(page))).x).toBeGreaterThan(view.right)
       await page.screenshot({ path: info.outputPath(`side-${size.width}.png`) })
-      const from = await middleOf(page.getByRole('region', { name: 'Pinned statistics' }))
+      const from = await middleOf(page.locator('.photo-check-panel'))
       await touch('touchStart', [from])
       for (const up of [20, 40, 60, 80]) await touch('touchMove', [{ x: from.x, y: from.y - up }])
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
@@ -209,7 +209,7 @@ test('on a small phone the photo and Save are in view, and a swipe over the phot
   for (const up of [30, 60, 90, 120]) await touch('touchMove', [{ x: from.x, y: from.y - up }])
   await touch('touchEnd', [])
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
-  const last = page.getByRole('region', { name: 'All values' })
+  const last = page.getByText(/^Nothing is saved yet\./)
   // the swipe may still run on
   await expect(async () => {
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))

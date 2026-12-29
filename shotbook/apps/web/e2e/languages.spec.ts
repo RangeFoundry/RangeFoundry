@@ -316,17 +316,16 @@ async function typeShots(walk: Walk, ...xs: string[]): Promise<void> {
   }
 }
 
-/** Shows the setup of the group: on a phone it is one row that opens it in a sheet. */
+/** Shows the setup of the group in its sheet: from its row, or from the line under an open photo. */
 async function openSetup({ page, t }: Walk): Promise<void> {
   const setup = page.getByRole('group', { name: t('setup.label') })
-  const row = page.locator('button[aria-haspopup="dialog"]').and(
-    page.getByRole('button', {
-      name: new RegExp(`^(${escaped(t('setup.label'))}|${escaped(t('setup.cartridge'))}, )`),
-    }),
-  )
-  await expect(setup.or(row).first()).toBeVisible()
+  const row = page
+    .locator('button[aria-haspopup="dialog"]')
+    .and(page.getByRole('button', { name: new RegExp(`^${escaped(t('setup.label'))}`) }))
+  const way = row.or(page.locator('#photo-check-setup'))
+  await expect(setup.or(way).first()).toBeVisible()
   if (await setup.isVisible()) return
-  await row.click()
+  await way.click()
   await expect(setup).toBeVisible()
   // the sheet drops the second tap of a double tap at the place of its row
   await readQuestion(page)

@@ -1,5 +1,5 @@
 /** The parts of the app the guides show at a step: its own components with the sample session, in the language, units and colours of the user. */
-import { ActionIcon, Button, Checkbox, Group, Paper, SimpleGrid, Stack, Table, Text } from '@mantine/core'
+import { ActionIcon, Button, Checkbox, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { formatNumber, formatQuantity } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
@@ -22,7 +22,6 @@ import type { ReactElement, ReactNode } from 'react'
 import { useTargetFaces } from './catalog.ts'
 import { type DrawingName, Drawn, Finger } from './guide-pictures.tsx'
 import { holes, score, session, setups, speeds, stats } from './guide-sample.ts'
-import { useGroupLayout } from './layout.ts'
 import { PhotoField } from './PhotoWays.tsx'
 import { useSettings } from './settings.tsx'
 import { Icon, MenuButton, wrapping } from './ui.tsx'
@@ -45,13 +44,6 @@ const Tap = ({ children }: { children: ReactNode }): ReactElement => (
     </svg>
   </div>
 )
-
-/** What the one row says that holds the setup of a group on a phone; nothing on a wide screen, which has a box for each value. */
-function useSetupRow(): string | undefined {
-  const t = useText()
-  const { side, low } = useGroupLayout()
-  return side && !low ? undefined : [t('setup.cartridge'), t('setup.face'), t('setup.distance')].join(', ')
-}
 
 /** The chosen values in their strip. */
 function Strip({ children }: { children: ReactNode }): ReactElement {
@@ -429,28 +421,16 @@ function Tries(): ReactElement {
   )
 }
 
-/** The setup of a group without a discipline: what to tap to choose one. */
+/** The setup of a group without a discipline: what to tap to choose one, as GroupSetup.tsx shows it. */
 function Setup(): ReactElement {
   const t = useText()
   const faceName = useFaceName()
   const { display } = useSettings()
-  const row = useSetupRow()
-  const values = ['22 Long Rifle', faceName, shown('range', display, 50)] as const
-  if (row !== undefined)
-    return (
-      <Tap>
-        <ValueButton label={row} value={values.join(' · ')} twoLines onClick={still} />
-      </Tap>
-    )
+  const values = ['22 Long Rifle', shown('range', display, 50), faceName].join(' · ')
   return (
-    <SimpleGrid cols={2} spacing={4}>
-      {(['setup.cartridge', 'setup.face', 'setup.distance'] as const).map((key, i) => (
-        <ValueButton key={key} label={t(key)} value={values[i]} onClick={still} />
-      ))}
-      <Tap>
-        <ValueButton label={t('setup.discipline')} value={undefined} onClick={still} />
-      </Tap>
-    </SimpleGrid>
+    <Tap>
+      <ValueButton label={t('setup.label')} value={values} twoLines action={t('edit')} onClick={still} />
+    </Tap>
   )
 }
 

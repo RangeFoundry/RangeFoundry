@@ -144,8 +144,6 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   await question(page).getByRole('button', { name: 'Measure again on the photo' }).click()
   await searched(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  // the flyers do not count on the photo either
-  await expect(counted).toBeVisible()
   // only the face waits: what else is set meanwhile is kept
   await setDistance(page, '77')
   await setLot(page, 'L2')
@@ -166,6 +164,8 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   await setLot(page, '')
   await pressAdd(page)
   await expect(photo(page)).toHaveCount(0)
+  // the flyers do not count after it either
+  await expect(counted).toBeVisible()
   await expectLot(page, '')
   const after = await saved(page)
   expect(after.face).toBe('issf-50m-rifle')

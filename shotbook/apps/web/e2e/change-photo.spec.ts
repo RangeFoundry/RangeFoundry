@@ -13,6 +13,7 @@ import {
   searching,
   setupFace,
   tap,
+  written,
 } from './photo-screen.ts'
 import { coinPhoto, facePhoto, onPhoto, type PhotoFile, tiltedPhoto } from './photos.ts'
 
@@ -98,7 +99,7 @@ test('another photo starts anew at once when nothing was corrected; a closed pic
   await expect(page.getByRole('button', { name: /^\d+ of 37 marked\.$/ })).toBeVisible()
   await expect(faceScale(page)).toHaveCount(0)
   // the group keeps its cartridge and its face
-  await expect(page.getByRole('button', { name: /^Cartridge/ })).toContainText('308 Win.')
+  await expect(written(page)).toContainText('308 Win.')
   await expect(setupFace(page)).toContainText('50m Rifle Target')
 })
 

@@ -52,6 +52,8 @@ export interface PhotoEntryProps {
   /** The group has a photo already, which this one replaces. */
   hasOld?: boolean
   onMarks: CheckPhotoProps['onMarks']
+  /** Opens the setup of the group. */
+  onSetup: () => void
   /** The marks take a step of Undo. */
   onStep: () => void
   /** What the photo shows, to suggest for the group; undefined until it is searched, and once it is gone. */

@@ -1,5 +1,5 @@
 /** The one screen of a group: its target with the result, and in the same place a photo whose holes are to check. A group from a photo is on it before it is in a file. */
-import { Alert, Button, CloseButton, Group as Row, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Alert, Button, CloseButton, Group as Row, Stack, Text } from '@mantine/core'
 import { withPhotoShots } from '@rangefoundry/photo-marks'
 import type { Offer } from '@rangefoundry/photo-sharing'
 import {
@@ -69,10 +69,10 @@ import type { MarksNow } from './photo/CheckPhoto.tsx'
 import { type Seen, usePhotoSuggestions, withConfirmed, withPhotoGaps } from './photo-suggestions.ts'
 import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
 import { usePrint } from './print.tsx'
-import { PlaceAndWeather } from './SessionDetails.tsx'
+import { DetailsSheet, PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
-import { DistancePicker, FacePicker, SessionDiscipline, useOffered } from './SetupBar.tsx'
+import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
 import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
 import { useSettings } from './settings.tsx'
@@ -394,6 +394,7 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
     others.note(then)
     setUp(then, kind)
   }
+  const [isSetupOpen, setSetupOpen] = useState(false)
   useUndoKeys(undo, true)
   const move = (from: Unsaved, picked: Session) => {
     const { to, flip } = open.moveTo(from, picked)
@@ -420,6 +421,8 @@ function useScreen({ session: stored, group: storedGroup, own }: ScreenProps) {
     editing,
     others,
     suggest,
+    /** The sheet with the setup, which an open photo has a button for. */
+    setup: { isOpen: isSetupOpen, open: () => setSetupOpen(true), close: () => setSetupOpen(false) },
     set: (values: SetupChange) => changeSetup((s) => withSetupAt(s, group.id, values)),
     look: { zoom, onPhoto, setOnPhoto },
     result,
@@ -523,6 +526,7 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
       hasOld={kept.photo !== undefined}
       onMarks={open.onMarks}
       onStep={undo.movedOn}
+      onSetup={s.setup.open}
       onSeen={suggest.onSeen}
       onCartridge={(id) => set({ cartridgeId: id })}
       onOtherCartridge={({ id, name }) =>
@@ -617,56 +621,70 @@ function Values({ s }: { s: ScreenState }): ReactElement {
   )
 }
 
-/** The session of an unsaved group, and with the first group on a phone its discipline. */
-function SessionRow(props: {
-  s: ScreenState
-  own: Unsaved
-  hasDiscipline: boolean
-  offered: ReturnType<typeof useOffered>
-}): ReactElement {
-  const { s, own, hasDiscipline, offered } = props
-  const { session, group, changeSetup, move } = s
-  const { suggested, from } = s.suggest
+/** While a photo is open: the session an unsaved group goes into, and the setup in a sheet, which the line under the photo opens. */
+function PhotoSetup({ s, offered }: { s: ScreenState; offered: ReturnType<typeof useOffered> }): ReactElement {
+  const { session, group, own, open, changeSetup, move, setup, suggest } = s
+  const { suggested, from, asksFace } = suggest
+  const t = useText()
   // the photo says it only where one alone is shot on its face: then what was shot last, where that fits
   const before = useSuggestions()(session, withPhotoFace(group, suggested.faceId))
-  const ofDiscipline = suggested.disciplineId === undefined ? before : { suggested, from }
+  const { disciplineId } = before.suggested
+  const isFirst = own !== undefined && session.groups.length === 1
+  const isShotLast = isFirst && suggested.disciplineId === undefined && disciplineId !== undefined
+  const shows = isShotLast
+    ? {
+        suggested: { ...suggested, disciplineId },
+        from: { ...from, disciplineId: before.from.disciplineId ?? 'earlier' },
+      }
+    : { suggested, from }
   return (
-    // side by side: the photo stays in view
-    <SimpleGrid cols={hasDiscipline ? 2 : 1} spacing={4} verticalSpacing={0}>
-      <SessionPicker own={own} onPick={(picked) => move(own, picked)} />
-      {hasDiscipline && <SessionDiscipline {...{ session, group, ...ofDiscipline, offered, change: changeSetup }} />}
-      {own.at !== undefined && <BatchSetup session={session} {...ofDiscipline} />}
-    </SimpleGrid>
+    <>
+      {own && (
+        <Stack gap={4}>
+          <SessionPicker own={own} onPick={(picked) => move(own, picked)} />
+          {own.at !== undefined && (
+            <BatchSetup session={session} {...(suggested.disciplineId === undefined ? before : suggest)} />
+          )}
+        </Stack>
+      )}
+      <DetailsSheet title={t('setup.label')} opened={setup.isOpen} onClose={setup.close}>
+        <SetupBar
+          {...{ session, group, asksFace, offered, isShotLast }}
+          {...shows}
+          change={changeSetup}
+          cartridges={open.marks?.cartridges}
+          faces={open.marks?.faces}
+        />
+      </DetailsSheet>
+    </>
   )
 }
 
-/** What the group was shot with, and with a photo open its values. */
+/** What the group was shot with; under an open photo only what the photo does not ask itself. */
 function GroupTop({ s }: { s: ScreenState }): ReactElement {
-  const { session, group, own, open, again, changeSetup, kept, suggest } = s
+  const { session, group, own, open, changeSetup, kept, suggest } = s
   const { suggested, from, asksFace } = suggest
-  const offeredHere = useOffered()
-  const hasDiscipline = own !== undefined && session.groups.length === 1
+  const offered = useOffered()
+  if (own?.isExample)
+    return (
+      <div className="group-top">
+        <ExampleTop group={group} />
+        {open.isOpen && <Pinned s={s} />}
+      </div>
+    )
   return (
     <div className="group-top">
-      {open.isOpen && !own && <Replaces group={group} hasPhoto={Boolean(kept.photo)} />}
-      {own?.isExample ? (
-        <ExampleTop group={group} />
+      {open.isOpen ? (
+        <>
+          {!own && <Replaces group={group} hasPhoto={Boolean(kept.photo)} />}
+          <PhotoSetup s={s} offered={offered} />
+        </>
       ) : (
         <Stack gap={4}>
-          {own && <SessionRow {...{ s, own, hasDiscipline }} offered={offeredHere} />}
-          <GroupSetup
-            // its sheet closes over the photo to measure again
-            key={again ? 'again' : 'now'}
-            {...{ session, group, suggested, from, asksFace, hasDiscipline, change: changeSetup }}
-            cartridges={open.marks?.cartridges}
-            faces={open.marks?.faces}
-            offered={offeredHere}
-            isSaved={!open.isOpen}
-          />
+          <GroupSetup {...{ session, group, suggested, from, asksFace, offered, change: changeSetup }} />
           {s.others.offer}
         </Stack>
       )}
-      {open.isOpen && <Values s={s} />}
     </div>
   )
 }
@@ -757,7 +775,7 @@ function pictureOf({ session, group, open, kept, look, overlays, result }: Scree
 const useGroupPrint = ({ session, group, own, open, kept }: ScreenState) =>
   usePrint(open.isOpen || own?.isExample ? undefined : { session, group, photo: kept.photo })
 
-/** What the user types for the session and the group; nothing for the example. While a saved target has none of it, one row leads to the fields. */
+/** What the user types for the session and the group, once that is saved. While it has none of it, one row leads to the fields. */
 function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactElement | null {
   const { session, group, own, open, change, edit, result } = s
   const t = useText()
@@ -767,8 +785,8 @@ function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactEl
   const hasAny = [notes, group.velocities?.length, place, conditions].some(Boolean)
   // what was there once keeps its rows, also when it is taken out again
   if (hasAny && !isOpen) setOpen(true)
-  if (own?.isExample) return null
-  if (!isOpen && !own && !open.isOpen)
+  if (own || open.isOpen) return null
+  if (!isOpen)
     return (
       <ValueButton
         label={[t('session.notes'), t('velocities.title'), t('session.placeAndWeather')].join(', ')}
@@ -843,6 +861,15 @@ function useMove({ group, open, kept, result, suggest }: ScreenState): string | 
   return useMoveText()(group, result.stats, { isOpen: isOpen || isUnread, onPhoto: open.isOpen || !!kept.photo })
 }
 
+/** All values of the group; those of an open photo only for the example. */
+function EveryValue({ s }: { s: ScreenState }): ReactElement | null {
+  const { stats, score, tally, countsTenths, open, noAngles } = s.result
+  const move = useMove(s)
+  if (s.open.isOpen && !s.own?.isExample) return null
+  const { suggested } = s.suggest
+  return <AllValues {...{ stats, score, tally, countsTenths, open, noAngles, move, suggested }} />
+}
+
 /** A saved target with something on it: what comes next is another one. */
 const isDone = ({ open, own, editing }: ScreenState) => !open.isOpen && !own && !editing.isBare
 
@@ -858,7 +885,7 @@ const newPhotoOf = ({ group, kept, undo, open }: ScreenState) => ({
   },
 })
 
-/** What stands in the column of the target, in the order of the screen: first the photo to check, whose values stand with its setup. */
+/** What stands in the column of the target, in the order of the screen: first the photo to check, or the values over the target. */
 const Main = ({ s, place }: { s: ScreenState; place: ReactElement }): ReactElement => (
   <>
     {!s.open.isOpen && <Values s={s} />}
@@ -869,7 +896,7 @@ const Main = ({ s, place }: { s: ScreenState; place: ReactElement }): ReactEleme
 
 export function GroupScreen(props: ScreenProps): ReactElement {
   const s = useScreen(props)
-  const { session, group, own, open, undo, edit, kept, result, question } = s
+  const { session, group, own, open, undo, edit, kept, question } = s
   const { side } = useGroupLayout()
   const [{ offer, saved }, setThen] = useState<Then>({})
   const goOn = useEffectEvent((left: LeftAt) => s.next(left, false))
@@ -885,9 +912,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
   const goesOn = toCheck === 0 && isDone(s)
   const { target, list } = useTargetParts(s, notice, goesOn ? startNext : undefined)
   const next = goesOn && !s.editing.isEditing ? <NextSteps sessionId={session.id} onNext={startNext} /> : undefined
-  const { stats, score, tally, countsTenths: tenths, open: openPoints } = result
   const print = useGroupPrint(s)
-  const move = useMove(s)
   const place = isOpen ? (
     <>
       <OpenPhoto s={s} setThen={setThen} />
@@ -914,13 +939,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         <Stack className="group-rest" gap="xs">
           <Typed s={s} notice={notice} />
           {!isOpen && list}
-          <AllValues
-            {...{ stats, score, tally, countsTenths: tenths }}
-            open={openPoints}
-            noAngles={result.noAngles}
-            move={move}
-            suggested={s.suggest.suggested}
-          />
+          <EveryValue s={s} />
         </Stack>
       </div>
       {!side && <BottomBar s={s} next={next} />}

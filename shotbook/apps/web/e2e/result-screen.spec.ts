@@ -11,6 +11,7 @@ import {
   openFile,
   openSetup,
   readQuestion,
+  setupRow,
   sideways,
   start,
   startSession,
@@ -33,6 +34,7 @@ import {
   searching,
   setupFace,
   tap,
+  written,
 } from './photo-screen.ts'
 import { facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, plainPhoto } from './photos.ts'
 
@@ -135,39 +137,28 @@ test('a guessed scale says so, and is accepted with the face it goes by', async 
   await expect(scaleRow(page)).toContainText('on a guessed scale')
   await expectScale(page, /^Scale: a guess\./)
 
-  // how many holes there are is known, and no size before the user has accepted the scale
-  const strip = page.getByRole('region', { name: 'Pinned statistics' })
-  await expect(strip).toContainText(/Shots[1-9]/)
-  await expect(strip).not.toContainText(' mm')
-  await page.getByRole('button', { name: 'All values' }).click()
-  await expect(page.getByText('The scale is not confirmed.')).toBeVisible()
   // one of the holes may be to check, which comes before the face
   await answerAll(page)
-  await strip.getByRole('button', { name: 'Check scale' }).click()
   const right = page.getByRole('group', { name: 'Which target face?' }).getByRole('button').first()
   await expect(right).toBeInViewport({ ratio: 1 })
-  await expect(right).toBeFocused()
   await expectAxe(page, 'a guessed scale')
   await right.click()
-  await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/)
-  await expect(strip.getByRole('button', { name: 'Check scale' })).toHaveCount(0)
   // the row says it as of a scale the photo shows clearly, and the face is the group's; Undo takes the yes back
   await expect(scaleRow(page)).toContainText('From the face')
   await expect(scaleRow(page)).not.toContainText(/guess|check/)
   await expect(setupFace(page)).toContainText('BDS-Kurzwaffenscheibe')
-  await expect(page.getByText('Confirm target')).toHaveCount(0)
   await undo(page).click()
-  await expect(strip.getByRole('button', { name: 'Check scale' })).toBeVisible({ timeout: 30_000 })
+  await expect(scaleRow(page)).toContainText('guess', { timeout: 30_000 })
   await redo(page).click()
-  await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/, { timeout: 30_000 })
+  await expect(scaleRow(page)).toContainText('From the face', { timeout: 30_000 })
   await expect(scaleRow(page)).not.toContainText(/guess|check/)
   // it is not asked again
   await pressAdd(page)
   await expect(page.getByText(/^\d+ shots saved\.$/)).toBeVisible()
-  await expect(strip).toContainText(/Extreme spread\d+\.\d+\smm/)
+  await expect(page.getByRole('region', { name: 'Pinned statistics' })).toContainText(/Extreme spread\d+\.\d+\smm/)
 })
 
-test('what was typed for the session goes along to another one, in one step of Undo', async ({ page }, info) => {
+test('what was set for a photo goes along to another session, in one step of Undo', async ({ page }, info) => {
   await start(page)
   const path = info.outputPath('today.shotbook.json')
   const date = await page.evaluate(() => new Date().toLocaleDateString('sv'))
@@ -179,7 +170,6 @@ test('what was typed for the session goes along to another one, in one step of U
   await pick(page, await facePhoto())
   await searched(page)
   const session = page.getByRole('button', { name: /^Session (?!note)/ })
-  const place = page.getByRole('button', { name: /^Place and weather/ })
   const note = page.getByRole('button', { name: /^Session note/ })
   const goInto = async (name: string) => {
     await session.click()
@@ -189,33 +179,29 @@ test('what was typed for the session goes along to another one, in one step of U
   }
   await goInto('New session')
   await expect(undo(page)).toBeEnabled()
-  await note.click()
+  await answerAll(page)
+  await openSetup(page)
+  await page
+    .getByRole('group', { name: 'Setup' })
+    .getByRole('button', { name: /^Distance/ })
+    .click()
   await readQuestion(page)
-  await page.getByRole('textbox', { name: 'Session note' }).fill('New scope')
-  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
-  await place.click()
-  await readQuestion(page)
-  await page.getByRole('textbox', { name: 'Place', exact: true }).fill('Club range')
-  await page.getByRole('textbox', { name: 'Temperature (°C)' }).fill('8')
-  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: '300 m', exact: true }).click()
+  await closeSetup(page)
+  // a new search follows neither the distance nor the session
+  const isSet = () => expect(written(page)).toContainText('300 m')
+  await isSet()
 
   await goInto('Morning')
-  // what the session says stays
-  await expect(place).toContainText('Quarry · 8 °C')
-  await note.click()
-  await readQuestion(page)
-  await expect(page.getByRole('textbox', { name: 'Session note' })).toHaveValue('Cold barrel\nNew scope')
-  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
+  await isSet()
   await undo(page).click()
   await expect(session).toContainText('New session')
-  await expect(place).toContainText('Club range · 8 °C')
-  await expect(note).not.toContainText('Cold barrel')
+  await isSet()
   await redo(page).click()
   await expect(session).toContainText('Morning')
   // a wrong pick loses nothing
   await goInto('Evening')
-  await expect(place).toContainText('Club range · 8 °C')
-  await expect(note).toHaveText(/^Session note\s*New scope$/)
+  await isSet()
 
   await page.getByRole('link', { name: 'Library' }).filter({ visible: true }).first().click()
   await expect(leaving(page)).toContainText('This group is not saved yet.')
@@ -224,7 +210,9 @@ test('what was typed for the session goes along to another one, in one step of U
   await expect(leaving(page)).toHaveCount(0)
   await addMarked(page)
   await expect(undo(page)).toBeDisabled()
-  await expect(note).toHaveText(/^Session note\s*New scope$/)
+  await expect(setupRow(page)).toContainText('300 m')
+  // the session left behind keeps its note to itself
+  await expect(note).not.toContainText('Cold barrel')
 })
 
 test('a photo in place of the shots starts with nothing to redo', async ({ page }) => {
@@ -338,12 +326,7 @@ for (const engine of ['', ' @webkit'])
         await page.waitForTimeout(300)
         expect(await sideways(page), at).toBeLessThanOrEqual(0)
         await expect(add(page), at).toBeInViewport({ ratio: 1 })
-        const strip = page.locator('.stats-strip-cells')
-        expect(await strip.evaluate((e) => e.scrollWidth - e.clientWidth), at).toBeLessThanOrEqual(1)
         for (const link of await places.getByRole('link').all()) await expect(link, at).toBeInViewport({ ratio: 1 })
-        // the photo has the room where text is large and the phone small
-        const position = large && width === 320 ? 'static' : 'sticky'
-        if (height > width) await expect(page.locator('.stats-strip'), at).toHaveCSS('position', position)
         await photo(page).scrollIntoViewIfNeeded()
         await page.screenshot({ path: info.outputPath(`${width}${large ? '-large' : ''}.png`) })
       }
