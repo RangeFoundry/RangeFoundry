@@ -1,6 +1,6 @@
 import { AppShell, Box, Button, Center, Group, Loader, Paper, Text, useComputedColorScheme } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
-import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
+import { createRootRoute, Link, Outlet, useLocation } from '@tanstack/react-router'
 import { type ReactElement, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useBlankSessions } from '../blank-session.ts'
 import { useBook } from '../book.tsx'
@@ -33,7 +33,7 @@ const places = [
     label: 'nav.sessions',
     icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 11.5v1',
   },
-  { to: '/compare', label: 'nav.compare', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  { to: '/stats', label: 'nav.stats', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
   { to: '/library', label: 'nav.library', icon: 'M5 4v16M9 4v16M13 5l4 15M19 20H3' },
   {
     to: '/settings',
@@ -53,6 +53,7 @@ let left: string | undefined
 function Nav({ vertical }: { vertical: boolean }): ReactElement {
   const t = useText()
   const list = useRef<HTMLDivElement>(null)
+  const isCompare = useLocation({ select: (l) => l.pathname === '/compare' })
   useLayoutEffect(() => {
     const bar = list.current
     const link = [...(bar?.querySelectorAll('a') ?? [])].find((a) => a.hash === left)
@@ -77,7 +78,12 @@ function Nav({ vertical }: { vertical: boolean }): ReactElement {
     >
       {places.map((p) => (
         <li key={p.to} style={{ flex: vertical ? 'none' : 'auto' }}>
-          <Link to={p.to} className="nav-link">
+          {/* Compare is a part of the statistics, with an address of its own */}
+          <Link
+            to={p.to}
+            className="nav-link"
+            {...(isCompare && p.to === '/stats' && { 'data-status': 'active', 'aria-current': 'page' })}
+          >
             <Icon d={p.icon} />
             {t(p.label)}
           </Link>

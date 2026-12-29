@@ -17,7 +17,7 @@ export const compare: Guide = {
       note: 'Bez ní Shotbook nemůže jejich velikosti porovnat.',
     },
     {
-      text: 'Otevřete {nav.compare}, klepněte na {compare.add} a zaškrtněte obě skupiny.',
+      text: 'Otevřete {nav.stats}, klepněte na {compare.this}, pak na {compare.add} a zaškrtněte obě skupiny.',
       note: 'Starší bude A. Pak klepněte pod seznamem na {compare.this}. Shotbook také nabízí dvojice: klepnutím na některou ji hned porovnáte.',
       pictures: [{ name: 'picks' }],
     },

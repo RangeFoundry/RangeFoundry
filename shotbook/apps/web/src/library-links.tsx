@@ -2,7 +2,7 @@
 import { type RecordKind, useText } from '@rangefoundry/range-ui'
 import type { ReactElement, ReactNode } from 'react'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { addressOf, isFromResults, type LibraryKind, listBefore } from './library-address.ts'
+import { addressOf, isFromStats, type LibraryKind, listBefore } from './library-address.ts'
 import type { PrintablePage } from './PrintPages.tsx'
 import { AnchorLink, ButtonLink, PageHead, PrintButton } from './ui.tsx'
 
@@ -71,10 +71,8 @@ export function RecordPage<T extends { name: string }>(props: {
   const t = useText()
   const { kind, loaded, record, unknown, children, print, actions } = props
   if (!loaded) return <CatalogueLoading />
-  const back = isFromResults() ? (
-    <AnchorLink to="/sessions/results/{-$disciplineId}" params={{ disciplineId: undefined }}>
-      {t('results.title')}
-    </AnchorLink>
+  const back = isFromStats() ? (
+    <AnchorLink to="/stats">{t('nav.stats')}</AnchorLink>
   ) : (
     <AnchorLink to="/library" search={listBefore(kind)}>
       {t('nav.library')}

@@ -54,7 +54,7 @@ import { useCompared } from '../compared.ts'
 import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { ButtonLink, PageHead, wrapping } from '../ui.tsx'
+import { AnchorLink, ButtonLink, PageHead, wrapping } from '../ui.tsx'
 
 // how the results call a session that is not complete
 addEnglish(enProgress)
@@ -429,11 +429,13 @@ function Next(props: {
   )
 }
 
+const Back = () => <AnchorLink to="/stats">{useText()('nav.stats')}</AnchorLink>
+
 function Nothing(): ReactElement {
   const t = useText()
   return (
     <>
-      <PageHead title={t('nav.compare')} />
+      <PageHead title={t('nav.compare')} back={<Back />} />
       <Text c="dimmed">{t('compare.nothing')}</Text>
       <ButtonLink to="/sessions" mt="md" {...wrapping}>
         {t('sessions.go')}
@@ -483,6 +485,7 @@ function Compare(): ReactElement {
     <>
       <PageHead
         title={t('nav.compare')}
+        back={<Back />}
         heading={isCompared && <ComparedTitle />}
         // a phone shows the picks and the answer in its first screen
         tight={isCompared && !wide}

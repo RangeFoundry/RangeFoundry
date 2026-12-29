@@ -1,5 +1,4 @@
 import { Box, Button, Tabs, Text, Title } from '@mantine/core'
-import { dayText } from '@rangefoundry/locale-format'
 import { compareCartridgeNames, disciplinesFor, findById, ownFederation } from '@rangefoundry/range-catalog'
 import {
   cartridgeList,
@@ -45,6 +44,7 @@ import { useSettings } from '../settings.tsx'
 import { useDisciplinesOf } from '../shot-disciplines.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { ButtonLink, PageHead, PrintButton } from '../ui.tsx'
+import { usedText } from '../weapon-use.ts'
 
 addEnglish(enDiscipline)
 addEnglish(enProgress)
@@ -98,13 +98,7 @@ function useYours<T extends Listed & { federation?: string }>(
       yours: [...uses.keys(), ...unused],
       use: ({ id }) => {
         const use = uses.get(id)
-        if (!use) return t('library.unused')
-        const day = dayText(use.last, t.language, 'short').replaceAll(' ', '\u00a0')
-        return [
-          t('results.sessions', { n: use.sessions }),
-          t('count.shots', { n: use.shots }),
-          t('library.lastUsed', { date: day }),
-        ].join(' · ')
+        return use ? usedText(use, t) : t('library.unused')
       },
     }
   }, [list, file, idsOf, t])

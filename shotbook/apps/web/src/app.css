@@ -327,6 +327,22 @@ a.words-wrap {
   max-width: 100%;
 }
 
+/* as many beside each other as fit with their words */
+.stats-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.stats-figures > * {
+  flex: 1 0 max-content;
+  max-width: 100%;
+}
+
+.paper-only {
+  display: none;
+}
+
 /* what is around the value takes the room the value has */
 .results-tiles > * > :not(.tile-value) {
   width: 0;
@@ -2782,6 +2798,10 @@ g:focus:not(:focus-visible) {
 
   .notices {
     display: none;
+  }
+
+  .paper-only {
+    display: block;
   }
 
   /* fixed, they would lie over the text of every page */

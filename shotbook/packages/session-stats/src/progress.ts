@@ -183,15 +183,16 @@ export interface CartridgeSize {
   pooled: PooledStats
 }
 
-/** The sizes of the groups of `file` without a discipline, by cartridge and distance, those shot last first; none of so few shots that the size says little. */
-export function sizesByCartridge(file: ShotbookFile, { faces = [] }: ScoringRecords): CartridgeSize[] {
+/** The sizes of the groups of `sessions` without a discipline, by cartridge and distance, those shot last first; none of so few shots that the size says little, and none of a ladder or an ammunition test, which would mix its loads. */
+export function sizesByCartridge(sessions: readonly Session[], { faces = [] }: ScoringRecords): CartridgeSize[] {
   const by = new Map<string, { cartridgeId: string; distance: number; sessions: Set<string>; groups: Group[] }>()
   const nameOf = spotNames()
-  for (const { id, groups } of newestOf(file.sessions))
+  for (const { id, groups } of newestOf(sessions.filter((s) => s.test === undefined)))
     for (const group of groups) {
       const { cartridgeId, disciplineId, shots } = group
-      if (disciplineId !== undefined || cartridgeId === undefined || group.distance === undefined || shots.length < 2)
-        continue
+      if (disciplineId !== undefined || cartridgeId === undefined || group.distance === undefined) continue
+      // of a single one there is no size
+      if (shots.filter((s) => !s.excluded).length < 2) continue
       const distance = si<'length'>(nameOf({ distance: group.distance }).distance)
       const key = `${distance} ${cartridgeId}`
       const known = by.get(key) ?? { cartridgeId, distance, sessions: new Set<string>(), groups: [] }
@@ -200,8 +201,8 @@ export function sizesByCartridge(file: ShotbookFile, { faces = [] }: ScoringReco
       known.groups.push({ ...group, distance })
       by.set(key, known)
     }
-  return [...by].flatMap(([id, { cartridgeId, distance, sessions, groups }]) => {
+  return [...by].flatMap(([id, { cartridgeId, distance, sessions: its, groups }]) => {
     const { pooled } = sessionStats({ id, date: '', groups }, undefined, faces)
-    return pooled.cep && !pooled.smallSample ? [{ cartridgeId, distance, sessions: sessions.size, pooled }] : []
+    return pooled.cep && !pooled.smallSample ? [{ cartridgeId, distance, sessions: its.size, pooled }] : []
   })
 }

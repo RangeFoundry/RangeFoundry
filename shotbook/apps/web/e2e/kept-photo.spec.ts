@@ -997,7 +997,8 @@ test.describe('when a screen breaks', () => {
       await stopStoring()
       await deleteHere(page, 'group')
       const places = page.getByRole('navigation', { name: 'Places' }).filter({ visible: true })
-      await places.getByRole('link', { name: 'Compare' }).click()
+      await places.getByRole('link', { name: 'Statistics' }).click()
+      await page.getByRole('main').getByRole('link', { name: 'Compare', exact: true }).click()
       await expect(page.getByRole('heading', { name: 'This screen does not work', level: 1 })).toBeVisible()
       await expect(page.getByRole('main').getByText('The storage for this app is full.').last()).toBeVisible()
     }

@@ -17,7 +17,7 @@ export const compare: Guide = {
       note: 'Ohne sie kann Shotbook die Größen nicht vergleichen.',
     },
     {
-      text: 'Öffne {nav.compare}, tippe auf {compare.add} und hake beide Gruppen an.',
+      text: 'Öffne {nav.stats}, tippe auf {compare.this} und dann auf {compare.add} und hake beide Gruppen an.',
       note: 'Die ältere wird A. Tippe dann unter der Liste auf {compare.this}. Shotbook schlägt auch Paare vor: Tippe auf eins, und es wird sofort verglichen.',
       pictures: [{ name: 'picks' }],
     },

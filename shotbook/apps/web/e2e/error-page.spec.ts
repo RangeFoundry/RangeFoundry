@@ -26,12 +26,14 @@ async function startWithSessions(page: Page): Promise<void> {
   await expect.poll(() => storedText(page)).toContain('sessions')
 }
 
-const openCompare = (page: Page) =>
-  page
+const openCompare = async (page: Page) => {
+  await page
     .getByRole('navigation', { name: 'Places' })
     .filter({ visible: true })
-    .getByRole('link', { name: 'Compare' })
+    .getByRole('link', { name: 'Statistics' })
     .click()
+  await page.getByRole('main').getByRole('link', { name: 'Compare', exact: true }).click()
+}
 
 /** Saves with the only button for it; the number of sessions in the file. */
 async function sessionsSaved(page: Page): Promise<number> {
