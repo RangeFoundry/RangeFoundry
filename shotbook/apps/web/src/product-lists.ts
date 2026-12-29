@@ -39,10 +39,10 @@ export type ListedAmmunition = Listed &
   }
 
 export interface ListedBullet extends Listed {
-  /** m */
-  diameter: number
+  /** m; where the maker does not say it, the name has the calibre. */
+  diameter?: number
   /** kg */
-  weight: Si<'mass'>
+  weight?: Si<'mass'>
 }
 
 const makersById = async (): Promise<ReadonlyMap<string, Maker>> => {
@@ -134,9 +134,25 @@ export async function loadListedAmmunition(): Promise<readonly ListedAmmunition[
 export async function loadListedBullets(): Promise<readonly ListedBullet[]> {
   const [makers, { default: tables }] = await Promise.all([makersById(), import('./lists/names/bullets.json')])
   return tables.bullets
-    .map((b) => ({ ...listedOf(b, makers), diameter: b.diameter, weight: weightOf(b.weight) }))
+    .map(({ diameter, weight, ...b }) => ({
+      ...listedOf(b, makers),
+      ...(diameter !== undefined && { diameter }),
+      ...(weight !== undefined && { weight: weightOf(weight) }),
+    }))
     .toSorted(byName)
 }
+
+/** About a thousandth of an inch, m: bullets that differ less are of one calibre. */
+const calibreStep = 0.03e-3
+
+/** One of unknown diameter comes after those up to three steps off, as lead bullets are, and before the next calibre. */
+const unknownSteps = 3.5
+
+/** How far a bullet is from `calibre`, the largest one the cartridge allows, both in metres: a .308 bullet has 7.82 mm of 7.85. A thicker one is further off. */
+export const stepsFrom = (calibre: number, diameter: number | undefined): number =>
+  diameter === undefined
+    ? unknownSteps
+    : Math.floor((diameter > calibre ? 2 * (diameter - calibre) : calibre - diameter) / calibreStep)
 
 export async function loadListedPowders(): Promise<readonly Listed[]> {
   const [makers, { default: tables }] = await Promise.all([makersById(), import('./lists/names/powders.json')])

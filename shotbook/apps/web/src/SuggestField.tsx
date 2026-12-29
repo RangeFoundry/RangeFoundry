@@ -7,7 +7,7 @@ import { conversions } from '@rangefoundry/units'
 import { type ReactElement, useMemo } from 'react'
 import { askedRecordsHook, useCartridges, useCatalogueFailed } from './catalog.ts'
 import { useSizeText } from './load-text.ts'
-import { type ListedBullet, loadListedBullets, loadListedPowders } from './product-lists.ts'
+import { type ListedBullet, loadListedBullets, loadListedPowders, stepsFrom } from './product-lists.ts'
 import { useSettings } from './settings.tsx'
 
 const useBullets = askedRecordsHook(loadListedBullets)
@@ -80,13 +80,6 @@ export function PowderField(props: FieldProps): ReactElement {
   return <SuggestField {...props} choices={records} isFailed={useCatalogueFailed(loadListedPowders)} onFocus={ask} />
 }
 
-/** About a thousandth of an inch, mm: bullets that differ less are of one calibre. */
-const calibreStep = 0.03
-
-/** How far a bullet is from `calibre`, the largest one the cartridge allows, both in mm: a .308 bullet has 7.82 mm of 7.85. A thicker one is further off. */
-const stepsFrom = (calibre: number, diameter: number) =>
-  Math.floor((diameter > calibre ? 2 * (diameter - calibre) : calibre - diameter) / calibreStep)
-
 /** The bullets come by how near they are to the calibre of `cartridgeId`; for a pellet there are none. */
 export function BulletField(
   props: FieldProps & { cartridgeId: string | undefined; onPick: (bullet: ListedBullet) => void },
@@ -102,14 +95,14 @@ export function BulletField(
   const choices = useMemo(
     () =>
       bullets?.map((b): Choice => {
-        const inches = fixedNumber(b.diameter / conversions.in.factor, 3, language)
-        const detail = [sizeText('bulletWeight', b.weight), unbroken(`${inches} in`)].join(' · ')
+        const inches = b.diameter && unbroken(`${fixedNumber(b.diameter / conversions.in.factor, 3, language)} in`)
+        const detail = [sizeText('bulletWeight', b.weight), inches].filter(Boolean).join(' · ')
         return {
           id: b.id,
           name: b.name,
           detail,
           aliases: [b.name, ...b.aliases].map((name) => `${name} ${detail}`),
-          near: calibre === undefined ? 0 : stepsFrom(calibre, b.diameter * 1000),
+          near: calibre === undefined ? 0 : stepsFrom(calibre / 1000, b.diameter),
         }
       }),
     [bullets, calibre, language, sizeText],

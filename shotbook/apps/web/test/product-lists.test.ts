@@ -1,14 +1,19 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { loadCartridges } from '@rangefoundry/range-catalog'
+import { loadCartridges, search } from '@rangefoundry/range-catalog'
 import { maxNameLength, type ShotbookFile } from '@rangefoundry/session-model'
 import { conversions, si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import { withOneId } from '../src/listed-ammunition.ts'
 import { gunTypes, loadListedGuns } from '../src/listed-guns.ts'
-import { loadListedAmmunition, loadListedBullets } from '../src/product-lists.ts'
+import { type ListedBullet, loadListedAmmunition, loadListedBullets, stepsFrom } from '../src/product-lists.ts'
 
-type Row = Partial<Record<string, string | number | boolean | string[] | number[]>>
+interface Click {
+  click: number
+  unit: string
+  across?: number
+}
+type Row = Partial<Record<string, string | number | boolean | string[] | number[] | Click[]>>
 const folder = join(import.meta.dirname, '../src/lists')
 const files = ['names', 'guns'].flatMap((list) =>
   readdirSync(join(folder, list)).flatMap((f) => (f.endsWith('.json') ? [`${list}/${f}`] : [])),
@@ -75,15 +80,30 @@ it('has every id of ammunition ever released, or one that stands in for it, each
   expect(ids.filter((id) => !kept.has(id))).toEqual([])
 })
 
+it('has every id of the other products ever released', () => {
+  const released = readFileSync(join(import.meta.dirname, 'released-products.txt'), 'utf8')
+    .trim()
+    .split('\n')
+  const products = tables.filter((t) => t.file.startsWith('names/') && !t.name.startsWith('ammunition'))
+  const ids = products.flatMap((t) => t.rows.map((r) => `${t.name}/${r['id'] as string}`))
+  // a new one goes into the file as well, to be missed from then on
+  expect(ids.toSorted()).toEqual(released)
+})
+
+it('has no address in a file', () => {
+  const address = /https?:|www\.|@|\.(?:com|org|net|de)\b|\/(?:Users|home)\//i
+  expect(files.filter((f) => address.test(readFileSync(join(folder, f), 'utf8')))).toEqual([])
+})
+
 it('refers only to what there is, and has a variant of each ammunition in its file', async () => {
-  const known = {
+  const known: Record<string, ReadonlySet<unknown>> = {
     makerId: new Set(rowsOf('makers').map((r) => r['id'])),
-    cartridgeId: new Set<unknown>((await loadCartridges()).map((c) => c.id)),
-    cartridgeIds: new Set<unknown>((await loadCartridges()).map((c) => c.id)),
+    cartridgeId: new Set((await loadCartridges()).map((c) => c.id)),
+    cartridgeIds: new Set((await loadCartridges()).map((c) => c.id)),
     gunId: new Set(rowsOf('guns').map((r) => r['id'])),
   }
   for (const [key, ids] of Object.entries(known)) {
-    const named = tables.flatMap((t) => t.rows).flatMap((r) => r[key] ?? [])
+    const named = tables.flatMap((t) => t.rows).flatMap<unknown>((r) => r[key] ?? [])
     expect(named.filter((id) => !ids.has(id))).toEqual([])
   }
   for (const file of files.filter((f) => f.startsWith('names/ammunition-'))) {
@@ -96,6 +116,7 @@ it('refers only to what there is, and has a variant of each ammunition in its fi
 /** Empty, or no size in kilograms or metres. */
 const isWrong = (value: unknown, key: string): boolean => {
   if (Array.isArray(value)) return value.length === 0 || value.some((v) => isWrong(v, key))
+  if (typeof value === 'object' && value) return Object.entries(value).some(([k, v]) => isWrong(v, k))
   if (typeof value === 'number') return !(value > 0 && value < (key === 'barrelLength' ? 1.5 : 0.1))
   // what is not so is left out
   if (typeof value === 'boolean') return !value
@@ -115,10 +136,35 @@ const offWhole = (kg: number) => Math.abs(kg / conversions.gr.factor - Math.roun
 it('gives weights in whole or short grains or grams', async () => {
   const weights = [
     ...(await loadListedAmmunition()).map((a) => a.bulletWeight ?? 0),
-    ...(await loadListedBullets()).map((b) => b.weight),
+    ...(await loadListedBullets()).map((b) => b.weight ?? 0),
   ]
   expect(weights.filter((kg) => !isShort(kg / conversions.gr.factor) && !isShort(kg * 1000))).toEqual([])
   expect(weights.filter((kg) => offWhole(kg) < 2e-3 && offWhole(kg) > 1e-9)).toEqual([])
+})
+
+const isAngle = (rad: number) => rad >= 1e-5 && rad <= 1e-3
+const units = ['MOA', 'mrad', 'mm / 100 m', 'cm / 100 m', 'in / 100 yd']
+
+// their click depends on the length of the sight line
+it('gives no diopter or iron sight a click, and each other click as an angle a sight can have', () => {
+  const optics = rowsOf('optics')
+  expect(optics.filter((o) => (o['type'] === 'diopter' || o['type'] === 'iron') && o['clicks'])).toEqual([])
+  const clicks = optics.flatMap((o) => (o['clicks'] ?? []) as Click[])
+  expect(clicks.length).toBeGreaterThan(0)
+  expect(clicks.filter((c) => !isAngle(c.click) || !isAngle(c.across ?? c.click) || !units.includes(c.unit))).toEqual(
+    [],
+  )
+})
+
+it('offers a bullet without a diameter after those that fit, and before those of another calibre', async () => {
+  const bullets = (await loadListedBullets()).filter((b) => b.name === 'Hornady InterLock SP')
+  const [first] = bullets
+  if (!first) throw new Error('no such bullet')
+  const { diameter: _, ...unknown } = first
+  const steps = search<ListedBullet>([unknown, ...bullets], 'hornady interlock sp', (b) =>
+    stepsFrom(7.85e-3, b.diameter),
+  ).map((b) => (b.diameter === undefined ? 'unknown' : b.diameter.toFixed(6)))
+  expect([...new Set(steps)].slice(0, 3)).toEqual(['0.007823', 'unknown', '0.007925'])
 })
 
 it('names one maker alike in both lists', () => {

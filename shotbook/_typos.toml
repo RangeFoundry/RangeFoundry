@@ -6,6 +6,7 @@ extend-exclude = [
   # names of products
   "apps/web/src/lists/",
   "apps/web/test/released-ammunition.txt",
+  "apps/web/test/released-products.txt",
   "packages/shot-groups/test/fixtures/",
   "packages/svg-drawings/test/fixtures/",
   "pnpm-lock.yaml",
