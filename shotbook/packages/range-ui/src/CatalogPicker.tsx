@@ -20,6 +20,7 @@ import {
   type ReactNode,
   type Ref,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -500,6 +501,11 @@ export function CatalogPicker(props: CatalogPickerProps): ReactElement {
   const [isOpen, setOpen] = useState(false)
   const open = list?.opened ?? isOpen
   const opener = useRef<HTMLButtonElement>(null)
+  // no button tells of a list that is opened from outside
+  const onOpened = useEffectEvent(() => props.onOpen?.())
+  useEffect(() => {
+    if (list?.opened) onOpened()
+  }, [list?.opened])
   const show = (e: MouseEvent<HTMLButtonElement>) => {
     opener.current = e.currentTarget
     props.onOpen?.()

@@ -137,7 +137,8 @@ export function sheetGroups(
   })
   /** 0 for a shot, higher for a mark that is less likely one: not sure, or a patch taken for a hole, or far from all points. */
   const doubt = (m: HoleMark, point: SheetPoint) => {
-    if (m.look === 'hand') return 0
+    // one the user gave a point is a hole for them, however far it lies
+    if (m.look === 'hand' || givenTo(m)) return 0
     const onPoint = bullet === undefined ? apart(m, point) <= m.d / 2 : inM(m, point) <= bullet / 2
     if (onPoint || inM(m, point) > farOff) return 2
     return m.look === 'unsure' ? 1 : 0

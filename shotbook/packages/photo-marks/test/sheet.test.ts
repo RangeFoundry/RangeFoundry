@@ -74,8 +74,9 @@ describe('a mark on a point, or far from all', () => {
     ])
   })
 
-  it('is a shot once the user keeps it', () => {
+  it('is a shot once the user keeps it or gives it to a point', () => {
     expect(ids(first(groups([mark('on', 101, 100, 'hand')], aims)).marks)).toEqual(['on'])
+    expect(ids(first(groups(marks, { ...aims, given: { far: 'p1' } })).marks)).toEqual(['far', 'a'])
   })
 })
 

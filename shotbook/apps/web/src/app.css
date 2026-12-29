@@ -2383,10 +2383,10 @@ g:focus:not(:focus-visible) {
   flex-grow: 1 !important;
 }
 
-/* the last one as wide as the others */
-.sheet-numbers {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+/* four in a row, or fewer with long words; the last one no wider than the others */
+.sheet-numbers > .photo-check-answer {
+  flex: 0 0 auto;
+  min-width: calc((100% - 15px) / 4);
 }
 
 .sheet-rows {

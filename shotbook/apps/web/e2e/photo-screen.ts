@@ -40,6 +40,10 @@ export async function answerAll(page: Page): Promise<void> {
   }
 }
 
+/** Says that a sheet without a target face has one group on it. */
+export const oneGroup = (page: Page): Promise<void> =>
+  page.getByRole('button', { name: /^One group/ }).click({ timeout: 30_000 })
+
 /** The open photo with what it is asked and what it goes by. */
 export const screen = (page: Page) => page.getByRole('group', { name: 'Check the holes' })
 

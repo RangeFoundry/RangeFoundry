@@ -489,7 +489,7 @@ function OtherWay(
 ): ReactElement {
   const { p, photo, session, group, sheet, area, onRetake, children } = props
   const hints = <QualityHints p={p} onRetake={onRetake} />
-  if (sheet) return <SheetScreen {...props} {...sheet} hints={hints} />
+  if (sheet) return <SheetScreen key={photo.src} {...props} {...sheet} hints={hints} />
   return <ScaleByHand {...{ p, photo, session, group, area, hints }}>{children}</ScaleByHand>
 }
 

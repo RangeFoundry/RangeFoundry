@@ -532,7 +532,7 @@ function useConfirmSheet({ group, own, undo, suggest, next }: ScreenState) {
   const navigate = useNavigate()
   return ({ of, groups }: SavedSheet) => {
     const now = unsavedNow()
-    if (!own || !now || groups.length === 0) return
+    if (!own || now?.groupId !== group.id || groups.length === 0) return
     const { firstNumber } = sheetGoal(now.session, group.id, of)
     const file = fileNow()
     const made = groups.map(({ index, shots, ammunitionId, loadChange }, i): Group => {
