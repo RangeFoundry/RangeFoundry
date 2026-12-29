@@ -34,7 +34,8 @@ export function OwnStats(props: {
   const filter = useStatsFilter({ of, idsOf, own: kind, period, address, onChange })
   const { sessions, groups, day } = filter
   const takes = (g: ShotOnce) => its(g) && filter.takes(g)
-  const whole = inPeriod(newestFirst(file), period, day)
+  // also those with velocities alone
+  const listed = inPeriod(newestFirst(file), period, day).filter((s) => s.groups.some(takes))
   const records = useMemo(
     () => faces && disciplines && cartridges && { faces, disciplines, cartridges },
     [faces, disciplines, cartridges],
@@ -47,7 +48,7 @@ export function OwnStats(props: {
   return (
     <Box mt="lg">
       {filter.bar}
-      {filter.nothing || (
+      {(listed.length === 0 && filter.nothing) || (
         <>
           {sessions[0] && (
             <Text>
@@ -66,12 +67,7 @@ export function OwnStats(props: {
               <AllShots of={hits.placed} open={hits.open} records={records} faces={records.faces} byDistance />
             </Box>
           )}
-          {/* also those with velocities alone */}
-          <SessionRows
-            sessions={whole.filter((s) => s.groups.some(takes))}
-            none={t('weapon.noSessions')}
-            shots={(s) => shotsOf(s.groups)}
-          />
+          <SessionRows sessions={listed} none={t('weapon.noSessions')} shots={(s) => shotsOf(s.groups)} />
         </>
       )}
     </Box>

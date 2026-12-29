@@ -275,7 +275,7 @@ function ResultRows(
         const facts = [name && day, session.place].filter(Boolean).join(' · ')
         const notes = [facts, r && !isSet ? stateText(r, t) : undefined, r && fromText(r, records, t)].filter(Boolean)
         return (
-          <Table.Tr key={session.id}>
+          <Table.Tr key={`${session.id} ${groups[0]?.id}`}>
             <Table.Td className="link-line" style={{ overflowWrap: 'anywhere' }}>
               <AnchorLink to="/sessions/$sessionId" params={{ sessionId: session.id }}>
                 {name ?? day}
@@ -440,7 +440,7 @@ function PaperTable(
             fromText(r, records, t),
           ].filter(Boolean)
           return (
-            <Table.Tr key={session.id}>
+            <Table.Tr key={`${session.id} ${r.groups[0]?.id}`}>
               <Table.Th scope="row">{dayText(session.date, display.language)}</Table.Th>
               <Table.Td>
                 {title}
@@ -507,21 +507,22 @@ export function ofDiscipline({ file, by, records }: Results, idsOf: IdsOf, id: s
   return { programmes, every, groups }
 }
 
-/** Of a discipline what is among the groups `shown`: the results that are whole there, and the sessions, newest first, each with such a result or else with its groups. */
+/** Of a discipline what is among the groups `shown`: the results that are whole there, and the sessions, newest first, each once for every such result or else with its groups. */
 export function shownOf(
   { file }: Results,
   { every, groups }: Pick<ReturnType<typeof ofDiscipline>, 'every' | 'groups'>,
   shown: ReadonlySet<Group>,
 ): { own: PastResult[]; shots: Shot[] } {
   const own = wholeResults(every, shown)
-  const resultIn = new Map(own.map((r) => [r.session, r]))
+  const resultsIn = Map.groupBy(own, (r) => r.session)
   const groupsIn = Map.groupBy(
     groups.filter((g) => shown.has(g.group)),
     (g) => g.session,
   )
   const shots = newestFirst(file).flatMap((session): Shot[] => {
-    const result = resultIn.get(session)
-    if (result) return [{ session, groups: result.groups, result }]
+    // of two copies of a match each has its own result of their stage
+    const results = resultsIn.get(session)
+    if (results) return results.map((result) => ({ session, groups: result.groups, result }))
     const its = groupsIn.get(session)?.map((g) => g.group)
     return its ? [{ session, groups: its }] : []
   })

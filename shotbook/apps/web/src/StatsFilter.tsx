@@ -101,7 +101,9 @@ function useFields(props: {
         const used = optionsOf(kind, { of, now, chosen, idsOf })
         // one shot elsewhere is still chosen here
         const all = id === undefined || used.some((o) => o.id === id) ? used : [...used, { id, sessions: 0 }]
-        if (all.length < 2 && id === undefined) return []
+        // one alone still leaves out the groups that do not name it
+        const isOfAll = of.every((s) => s.groups.every((g) => idsOf[kind](g).includes(used[0]?.id)))
+        if (used.length < 2 && id === undefined && isOfAll) return []
         const named = all.map((o) => ({ ...o, name: nameOf(kind, o.id) }))
         const isTwice = ({ id: one, name }: (typeof named)[number]) =>
           named.some((o) => o.id !== one && o.name === name)
@@ -310,6 +312,8 @@ export function useStatsFilter(props: {
   const offered = useMemo(() => periodsWith(of, day), [of, day])
   // with one alone there is nothing to choose, unless it leaves something out
   const periods = offered.length > 1 || now.length < of.length ? withPeriod(offered, period) : []
+  // with what is not chosen: a discipline shot only as a stage is known once the scoring records are loaded
+  const said = { ...address, ...chosen }
   const kept = address.period && { period: address.period }
   const names = fields.flatMap(({ kind, id, options }) => {
     const name = options.find((o) => o.id === id)?.name
@@ -338,10 +342,10 @@ export function useStatsFilter(props: {
       <FilterBar
         {...{ period, periods, fields }}
         sessions={sessions.length}
-        onPeriod={(next) => onChange({ ...chosen, period: next })}
+        onPeriod={(next) => onChange({ ...said, period: next })}
         onPick={(kind, id) => {
-          const { [kind]: _, ...others } = chosen
-          onChange({ ...kept, ...others, ...(id !== undefined && { [kind]: id }) })
+          const { [kind]: _, ...others } = said
+          onChange({ ...others, ...(id !== undefined && { [kind]: id }) })
         }}
         onClear={() => onChange({ ...kept })}
       />
