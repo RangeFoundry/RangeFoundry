@@ -249,7 +249,7 @@ const names = {
   cartridgeId: 'setup.cartridge',
   disciplineId: 'setup.discipline',
 } as const
-const inLine = ['faceId', 'distance', 'cartridgeId', 'weaponId', 'ammunitionId'] as const
+const inLine = ['faceId', 'distance', 'cartridgeId', 'disciplineId', 'weaponId', 'ammunitionId'] as const
 
 /** The button that opens the setup of the group. */
 const setupButton = 'photo-check-setup'

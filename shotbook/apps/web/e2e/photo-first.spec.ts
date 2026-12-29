@@ -458,6 +458,8 @@ test('the first target of a session has its setup behind the line under the phot
   // the photo is searched again for these holes, which draws the button anew
   await searched(page)
   await expect(setupButton(page)).toBeFocused()
+  // saving stores the discipline: it is named
+  await expect(written(page)).toContainText(/50m Rifle Prone/i)
   await addMarked(page)
   await expect(added(page)).toBeVisible()
   await back(page, 'Sessions').click()
