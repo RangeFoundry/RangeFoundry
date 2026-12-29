@@ -51,6 +51,7 @@ import {
 } from '../ComparePicker.tsx'
 import { useCatalogueFailed } from '../catalog.ts'
 import { useCompared } from '../compared.ts'
+import { statsBefore } from '../library-address.ts'
 import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
@@ -429,7 +430,11 @@ function Next(props: {
   )
 }
 
-const Back = () => <AnchorLink to="/stats">{useText()('nav.stats')}</AnchorLink>
+const Back = () => (
+  <AnchorLink to="/stats" search={statsBefore() ?? {}}>
+    {useText()('nav.stats')}
+  </AnchorLink>
+)
 
 function Nothing(): ReactElement {
   const t = useText()

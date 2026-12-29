@@ -2,12 +2,17 @@
 import { type RecordKind, useText } from '@rangefoundry/range-ui'
 import type { ReactElement, ReactNode } from 'react'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { addressOf, isFromStats, type LibraryKind, listBefore } from './library-address.ts'
+import { addressOf, type LibraryKind, listBefore, statsBefore } from './library-address.ts'
 import type { PrintablePage } from './PrintPages.tsx'
+import type { StatsAddress } from './stats-address.ts'
 import { AnchorLink, ButtonLink, PageHead, PrintButton } from './ui.tsx'
 
-/** The page of a record. */
-export const recordLink = (kind: LibraryKind, { id, name }: { id: string; name: string }): ReactElement => {
+/** The page of a record; that of a weapon or an ammunition narrowed `by` what the statistics are. */
+export const recordLink = (
+  kind: LibraryKind,
+  { id, name }: { id: string; name: string },
+  by: StatsAddress = {},
+): ReactElement => {
   if (kind === 'cartridges')
     return (
       <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: id }}>
@@ -28,13 +33,13 @@ export const recordLink = (kind: LibraryKind, { id, name }: { id: string; name: 
     )
   if (kind === 'weapons')
     return (
-      <AnchorLink to="/library/weapons/$weaponId" params={{ weaponId: id }}>
+      <AnchorLink to="/library/weapons/$weaponId" params={{ weaponId: id }} search={by}>
         {name}
       </AnchorLink>
     )
   if (kind === 'ammunition')
     return (
-      <AnchorLink to="/library/ammunition/$ammunitionId" params={{ ammunitionId: id }}>
+      <AnchorLink to="/library/ammunition/$ammunitionId" params={{ ammunitionId: id }} search={by}>
         {name}
       </AnchorLink>
     )
@@ -71,8 +76,11 @@ export function RecordPage<T extends { name: string }>(props: {
   const t = useText()
   const { kind, loaded, record, unknown, children, print, actions } = props
   if (!loaded) return <CatalogueLoading />
-  const back = isFromStats() ? (
-    <AnchorLink to="/stats">{t('nav.stats')}</AnchorLink>
+  const stats = statsBefore()
+  const back = stats ? (
+    <AnchorLink to="/stats" search={stats}>
+      {t('nav.stats')}
+    </AnchorLink>
   ) : (
     <AnchorLink to="/library" search={listBefore(kind)}>
       {t('nav.library')}

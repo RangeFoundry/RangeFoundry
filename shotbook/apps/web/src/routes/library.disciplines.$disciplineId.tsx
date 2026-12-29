@@ -33,13 +33,16 @@ import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnDisciplineActions } from '../OwnDisciplineActions.tsx'
 import { useSettings } from '../settings.tsx'
 import { useDisciplinesOf } from '../shot-disciplines.ts'
+import { readStats, type StatsAddress } from '../stats-address.ts'
 import { ButtonLink, NotLoaded } from '../ui.tsx'
 
 export const Route = createFileRoute('/library/disciplines/$disciplineId')({
   component: DisciplineScreen,
-  // which of the distances or classes its rules leave a choice of, as the catalogue numbers them
-  validateSearch: ({ choice }: Record<string, unknown>): { choice?: number } =>
-    Number.isInteger(choice) ? { choice: Number(choice) } : {},
+  // with which of the distances or classes its rules leave a choice of, as the catalogue numbers them
+  validateSearch: (raw: Record<string, unknown>): StatsAddress & { choice?: number } => ({
+    ...readStats(raw),
+    ...(Number.isInteger(raw['choice']) && { choice: Number(raw['choice']) }),
+  }),
 })
 
 // with the chart, which a discipline never shot has no use for
@@ -173,8 +176,10 @@ function Details({ of: discipline, catalogue }: { of: Discipline; catalogue: Cat
 function DisciplineScreen(): ReactElement {
   const t = useText()
   const { disciplineId } = Route.useParams()
-  const { choice } = Route.useSearch()
+  const address = Route.useSearch()
+  const { choice } = address
   const navigate = Route.useNavigate()
+  const go = (search: typeof address) => void navigate({ search, replace: true, resetScroll: false })
   const catalogue = useCatalogue()
   const all = useDisciplines()
   const isShot = useIsShot(disciplineId)
@@ -209,14 +214,9 @@ function DisciplineScreen(): ReactElement {
               <results.DisciplineResults
                 key={disciplineId}
                 id={disciplineId}
-                {...{ discipline, choice, head }}
-                onChoice={(next) =>
-                  void navigate({
-                    search: { choice: next },
-                    replace: true,
-                    resetScroll: false,
-                  })
-                }
+                {...{ discipline, choice, address, head }}
+                onChoice={(next) => go({ ...address, choice: next })}
+                onChange={(next) => go({ ...next, ...(choice !== undefined && { choice }) })}
               />
             )}
             {isShot && discipline && (

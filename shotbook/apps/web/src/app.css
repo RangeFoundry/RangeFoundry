@@ -327,6 +327,25 @@ a.words-wrap {
   max-width: 100%;
 }
 
+/* the longest period in one line, also on a small phone with large text */
+.stats-filter .mantine-NativeSelect-input {
+  font-size: min(var(--mantine-font-size-md), 6vw);
+}
+
+/* five beside each other need the room for their words */
+.stats-filter .mantine-SimpleGrid-root .mantine-NativeSelect-input {
+  padding-inline: 0.625rem 1.75rem;
+}
+
+.stats-filter .mantine-Group-root > .mantine-NativeSelect-root {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+.stats-chip {
+  max-width: 100%;
+}
+
 /* as many beside each other as fit with their words */
 .stats-figures {
   display: flex;

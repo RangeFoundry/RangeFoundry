@@ -1,5 +1,5 @@
 /** The results of one discipline over all sessions, for its page, and what the statistics take of them. */
-import { Button, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { Box, Button, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { type Discipline, findById } from '@rangefoundry/range-catalog'
 import {
@@ -12,14 +12,15 @@ import {
   stateText,
   unbroken,
   useText,
-  useWide,
 } from '@rangefoundry/range-ui'
 import { type Group, newestFirst, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
 import {
   changeFrom,
   chartFrom,
   choiceOf,
+  cutTo,
   distanceFor,
+  type IdsOf,
   type PastResult,
   type Progress,
   placedResults,
@@ -27,6 +28,7 @@ import {
   resultKey,
   resultsByDiscipline,
   type ShotGroup,
+  wholeResults,
 } from '@rangefoundry/session-stats'
 import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
@@ -34,12 +36,12 @@ import { createPortal } from 'react-dom'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { type OwnKey, shotWith, useOwnFilter } from './OwnFilter.tsx'
 import { chartText, ProgressChart } from './ProgressChart.tsx'
 import { PrintButton } from './print.tsx'
+import { LeftOut, useIdsOf, useStatsFilter } from './StatsFilter.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
-import { useDisciplinesOf } from './shot-disciplines.ts'
+import type { StatsAddress } from './stats-address.ts'
 import { AnchorLink, PrintButton as PrintRecordButton } from './ui.tsx'
 
 addEnglish(enProgress)
@@ -98,14 +100,15 @@ function Section(props: { title: string; note?: string; children: ReactNode }): 
   )
 }
 
-/** What every page of results has on paper: its title, and whose entries it is made of. */
-function Paged({ title, children }: { title: string; children: ReactNode }): ReactElement {
+/** What every page of results has on paper: its title, the period and the filters in `words`, and whose entries it is made of. */
+function Paged({ title, words, children }: { title: string; words: string; children: ReactNode }): ReactElement {
   const t = useText()
   return (
     <>
       <Title order={1} size="h2">
         {title}
       </Title>
+      <Text>{words}</Text>
       <Text size="sm">{t('results.own')}</Text>
       <Stack gap="md" mt="md">
         {children}
@@ -114,20 +117,31 @@ function Paged({ title, children }: { title: string; children: ReactNode }): Rea
   )
 }
 
-/** What the sessions say together: whether the last ones differ from those before, or quietly from how many on that shows. */
-function Statement({ progress, display }: { progress: Progress; display: Display }): ReactElement {
+/** What the sessions say together: whether the last ones differ from those before, or quietly from how many on that shows; `isMore`: also of sessions that are not on the page. */
+function Statement({
+  progress,
+  display,
+  isMore,
+}: {
+  progress: Progress
+  display: Display
+  isMore: boolean
+}): ReactElement {
   const t = useText()
   const { compared, counted, whole } = progress
+  const all = isMore && t('results.allSessions')
   const text = (x: number, isAbout = false) => aboutText(formatNumber(x, 2, display.language), isAbout)
   if (!compared)
     return (
       <Text size="sm" c="dimmed">
-        {t(whole ? 'results.tooFewWhole' : 'results.tooFew', { n: changeFrom, counted })}
+        {[t(whole ? 'results.tooFewWhole' : 'results.tooFew', { n: changeFrom, counted }), all]
+          .filter(Boolean)
+          .join(' ')}
       </Text>
     )
   const { n, last, before, change } = compared
   const chance = text(last) === text(before) ? undefined : t('results.chance')
-  const note = change === 'none' ? chance : t('results.rare')
+  const note = [change === 'none' ? chance : t('results.rare'), all].filter(Boolean).join(' ')
   return (
     <Paper withBorder p="sm">
       <Text fw={700}>{t(change === 'none' ? 'results.same' : `results.${change}`)}</Text>
@@ -200,14 +214,22 @@ function MeanTile({ progress }: { progress: Progress }): ReactElement | null {
   return <Tile label={label} value={value} large notes={[perShot]} />
 }
 
-/** The last result beside the best one, and the mean once there is a chart. */
-function Tiles({ of, progress }: { of: readonly PastResult[]; progress: Progress }): ReactElement | null {
+/** The last result beside the best one, and the mean once there is a chart. `ever`: the best one of all, also of those that are not on the page. */
+function Tiles({
+  of,
+  progress,
+  ever,
+}: {
+  of: readonly PastResult[]
+  progress: Progress
+  ever: PastResult | undefined
+}): ReactElement | null {
   const t = useText()
   const { display } = useSettings()
   const [last] = of
   if (!last) return null
-  const [lastText, bestText] = [last, progress.best].map((r) => r && outOf(r, display, t))
-  const isBest = last.state === 'complete' && lastText === bestText
+  const [lastText, bestText, everText] = [last, progress.best, ever].map((r) => r && outOf(r, display, t))
+  const isBest = last.state === 'complete' && lastText === everText
   return (
     <div className="results-tiles">
       <Tile
@@ -279,15 +301,17 @@ function ResultRows(
   )
 }
 
-/** The chart, and what the results say together. */
+/** The chart, and what all results say together, as far as nothing but the period narrows them: whoever looks at each weapon too sees a change by chance far more often than `results.rare` says. */
 function InTime(props: {
   of: readonly PastResult[]
   /** So many points at most, those of the last sessions that count. */
   limit?: number | undefined
   progress: Progress
+  all: Progress
+  isNarrowed: boolean
   onPaper?: boolean
 }): ReactElement {
-  const { of, limit, progress, onPaper } = props
+  const { of, limit, progress, all, isNarrowed, onPaper } = props
   const t = useText()
   const { display } = useSettings()
   const { counted, perShot, whole } = progress
@@ -313,11 +337,16 @@ function InTime(props: {
           {t('results.chartFrom', { n: chartFrom })}
         </Text>
       ) : (
-        <>
-          <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />
-          <Statement progress={progress} display={display} />
-        </>
+        <ProgressChart points={points.toReversed()} {...{ progress, display, onPaper }} />
       )}
+      {all.counted >= chartFrom &&
+        (isNarrowed ? (
+          <Text size="sm" c="dimmed">
+            {t('results.onlyUnfiltered')}
+          </Text>
+        ) : (
+          <Statement progress={all} display={display} isMore={all.perShot.length > perShot.length} />
+        ))}
       {notes.length > 0 && (
         <Text size="sm" c="dimmed">
           {notes.join(' ')}
@@ -349,41 +378,16 @@ function Stages({ progress, records }: { progress: Progress } & Pick<Results, 'r
   )
 }
 
-/** The results `of` a discipline shot with the weapon or the ammunition `id` alone: the score of a session with two is that of neither. */
-const shotAlone = (of: readonly PastResult[], key: OwnKey, id: string) =>
-  of.filter((r) => usedIn(r, key).every((x) => x === id))
-
-/** The weapons or the ammunition the shots of a result were fired with, each once; undefined among them for a group that does not say. */
-const usedIn = ({ groups }: PastResult, key: OwnKey): (string | undefined)[] => [...new Set(groups.map((g) => g[key]))]
-
-/** Narrows the results `of` a discipline to one weapon or one ammunition alone, where the `groups` have several. */
-function useOnly(of: readonly PastResult[], key: OwnKey, groups: PastResult['groups']) {
-  const t = useText()
-  const used = groups.map((g) => g[key])
-  const { id, name, select } = useOwnFilter(key, used, undefined, useWide())
-  const own = id === undefined ? of : shotAlone(of, key, id)
-  const isLeftOut = id !== undefined && of.some((r) => !own.includes(r) && usedIn(r, key).includes(id))
-  return {
-    id,
-    own,
-    name,
-    note: isLeftOut && (
-      <Text size="sm" c="dimmed">
-        {t(key === 'weaponId' ? 'weapon.alone' : 'ammunition.alone')}
-      </Text>
-    ),
-    select,
-  }
-}
-
 const cartridgesText = ({ groups }: PastResult, records: Results['records']) =>
   [...new Set(groups.flatMap((g) => g.cartridgeId ?? []))]
     .map((id) => nameIn(records.cartridges, id).replaceAll(' ', '\u00a0'))
     .join(', ')
 
-/** What goes on paper: all results in the chart too, and each with its stages, where and with what it was shot. */
-function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progress; name: string }): ReactElement {
-  const { all, progress, name, records } = props
+/** All results for paper, each with its stages, where and with what it was shot. */
+function PaperTable(
+  props: Pick<Results, 'records'> & { all: readonly PastResult[]; progress: Progress },
+): ReactElement {
+  const { all, progress, records } = props
   const t = useText()
   const { display } = useSettings()
   const textsOf = ({ score }: Pick<PastResult, 'score'>) => score && scoreTexts(score, display)
@@ -413,121 +417,115 @@ function OnPaper(props: Results & { all: readonly PastResult[]; progress: Progre
     ]
   }
   return (
-    <Paged title={name}>
-      <Tiles of={all} progress={progress} />
-      <InTime of={all} progress={progress} onPaper />
-      <Stages progress={progress} records={records} />
-      <Table className="print-list">
-        <Table.Thead>
-          <Table.Tr>
-            {[t('session.date'), t('setup.session'), t('setup.cartridge')].map((head) => (
-              <Table.Th key={head}>{head}</Table.Th>
-            ))}
-            {heads.map((head) => (
-              <Table.Th key={head} className="print-number">
-                {head}
-              </Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {all.map((r, i) => {
-            const { session } = r
-            const [title, ...more] = [
-              shownName(session),
-              session.place,
-              r.state === 'complete' ? undefined : stateText(r, t),
-              fromText(r, records, t),
-            ].filter(Boolean)
-            return (
-              <Table.Tr key={session.id}>
-                <Table.Th scope="row">{dayText(session.date, display.language)}</Table.Th>
-                <Table.Td>
-                  {title}
-                  <small>{more.join(' · ')}</small>
+    <Table className="print-list">
+      <Table.Thead>
+        <Table.Tr>
+          {[t('session.date'), t('setup.session'), t('setup.cartridge')].map((head) => (
+            <Table.Th key={head}>{head}</Table.Th>
+          ))}
+          {heads.map((head) => (
+            <Table.Th key={head} className="print-number">
+              {head}
+            </Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {all.map((r, i) => {
+          const { session } = r
+          const [title, ...more] = [
+            shownName(session),
+            session.place,
+            r.state === 'complete' ? undefined : stateText(r, t),
+            fromText(r, records, t),
+          ].filter(Boolean)
+          return (
+            <Table.Tr key={session.id}>
+              <Table.Th scope="row">{dayText(session.date, display.language)}</Table.Th>
+              <Table.Td>
+                {title}
+                <small>{more.join(' · ')}</small>
+              </Table.Td>
+              <Table.Td>{cartridgesText(r, records)}</Table.Td>
+              {numbersOf(r, i).map((value, j) => (
+                <Table.Td key={heads[j]} className="print-number">
+                  {value ?? '–'}
                 </Table.Td>
-                <Table.Td>{cartridgesText(r, records)}</Table.Td>
-                {numbersOf(r, i).map((value, j) => (
-                  <Table.Td key={heads[j]} className="print-number">
-                    {value ?? '–'}
-                  </Table.Td>
-                ))}
-              </Table.Tr>
-            )
-          })}
-        </Table.Tbody>
-      </Table>
+              ))}
+            </Table.Tr>
+          )
+        })}
+      </Table.Tbody>
+    </Table>
+  )
+}
+
+/** What goes on paper: what the page says, with all results in the chart too, and their table. */
+function OnPaper(
+  props: Results & {
+    all: readonly PastResult[]
+    progress: Progress
+    ever: Progress
+    isNarrowed: boolean
+    name: string
+    words: string
+  },
+): ReactElement {
+  const { all, progress, ever, isNarrowed, name, words, records } = props
+  return (
+    <Paged title={name} words={words}>
+      <Tiles of={all} progress={progress} ever={ever.best} />
+      <InTime of={all} progress={progress} all={ever} isNarrowed={isNarrowed} onPaper />
+      <Stages progress={progress} records={records} />
+      <PaperTable all={all} progress={progress} records={records} />
     </Paged>
   )
 }
 
 const none: readonly PastResult[] = []
 
-/** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; the results of `choice`, or of the first; and the groups with shots that are in no result and may be of it. */
-export function ofDiscipline(
-  { file, by, records }: Results,
-  idsOf: ReturnType<typeof useDisciplinesOf>,
-  id: string,
-  choice?: number,
-) {
+/** The programmes of the discipline `id` with a result, one for each choice its rules leave, the one shot last first; the results of `choice`, or of the first; and all groups with shots that are of it, or are in no result and may be. */
+export function ofDiscipline({ file, by, records }: Results, idsOf: IdsOf, id: string, choice?: number) {
   const programmes = [...by.values()].filter(([last]) => last?.disciplineId === id)
   const every = programmes.find(([r]) => choice !== undefined && r?.choice === choice) ?? programmes[0] ?? none
   const scored = new Set(programmes.flat().flatMap((r) => r.groups))
   const discipline = findById(records.disciplines, id)
   const mayBe = ({ session, group }: ShotGroup) => {
     if (!discipline) return true
-    const its = choiceOf({ ...group, distance: distanceFor(group, session) }, discipline, records.faces)
+    const own = choiceOf({ ...group, distance: distanceFor(group, session) }, discipline, records.faces)
     // one of a choice without results has no list of its own
-    return its === every[0]?.choice || !programmes.some(([r]) => r?.choice === its)
+    return own === every[0]?.choice || !programmes.some(([r]) => r?.choice === own)
   }
-  const open = file.sessions
+  const its = new Set(every.flatMap((r) => r.groups))
+  const groups = file.sessions
     .flatMap((session) => session.groups.map((group) => ({ session, group })))
-    .filter((g) => shotsFired(g.group) > 0 && idsOf(g.group).includes(id) && !scored.has(g.group) && mayBe(g))
-  return { programmes, every, open }
+    .filter(
+      (g) =>
+        its.has(g.group) ||
+        (shotsFired(g.group) > 0 && idsOf.discipline(g.group).includes(id) && !scored.has(g.group) && mayBe(g)),
+    )
+  return { programmes, every, groups }
 }
 
-/** The sessions of `file`, newest first, with one of the results `own` or else with the groups `left`. */
-export function shotIn(file: Results['file'], own: readonly PastResult[], left: readonly ShotGroup[]): Shot[] {
-  const resultsIn = Map.groupBy(own, (r) => r.session)
-  const leftIn = Map.groupBy(left, (g) => g.session)
-  return newestFirst(file).flatMap((session): Shot[] => {
-    const its = resultsIn.get(session)
-    if (its) return its.map((result) => ({ session, groups: result.groups, result }))
-    const others = leftIn.get(session)?.map((g) => g.group)
-    return others ? [{ session, groups: others }] : []
+/** Of a discipline what is among the groups `shown`: the results that are whole there, and the sessions, newest first, each with such a result or else with its groups. */
+export function shownOf(
+  { file }: Results,
+  { every, groups }: Pick<ReturnType<typeof ofDiscipline>, 'every' | 'groups'>,
+  shown: ReadonlySet<Group>,
+): { own: PastResult[]; shots: Shot[] } {
+  const own = wholeResults(every, shown)
+  const resultIn = new Map(own.map((r) => [r.session, r]))
+  const groupsIn = Map.groupBy(
+    groups.filter((g) => shown.has(g.group)),
+    (g) => g.session,
+  )
+  const shots = newestFirst(file).flatMap((session): Shot[] => {
+    const result = resultIn.get(session)
+    if (result) return [{ session, groups: result.groups, result }]
+    const its = groupsIn.get(session)?.map((g) => g.group)
+    return its ? [{ session, groups: its }] : []
   })
-}
-
-/** The results `every` of a discipline, the sessions with one of these or else with groups that are `open`, and where the hits lie, of the one weapon and the one ammunition chosen, with the ways to choose. */
-function useNarrowed(results: Results | null, every: readonly PastResult[], open: readonly ShotGroup[]) {
-  const groups = every.flatMap((r) => r.groups)
-  const weapon = useOnly(every, 'weaponId', groups)
-  const ofWeapon = weapon.id === undefined ? groups : groups.filter((g) => g.weaponId === weapon.id)
-  const ammunition = useOnly(weapon.own, 'ammunitionId', ofWeapon)
-  const [placed, left] = useMemo(() => {
-    const chosen = <T extends ShotGroup>(all: readonly T[]) =>
-      shotWith(shotWith(all, 'weaponId', weapon.id), 'ammunitionId', ammunition.id)
-    return [chosen(results ? placedResults(every, results.records) : []), chosen(open)]
-  }, [results, every, open, weapon.id, ammunition.id])
-  const { own } = ammunition
-  return {
-    own,
-    shots: results ? shotIn(results.file, own, left) : [],
-    placed,
-    name: [weapon.name, ammunition.name],
-    selects: (
-      <>
-        {weapon.select}
-        {ammunition.select}
-      </>
-    ),
-    notes: (
-      <>
-        {weapon.note}
-        {ammunition.note}
-      </>
-    ),
-  }
+  return { own, shots }
 }
 
 /** The first sessions of a discipline, or `all`. */
@@ -573,10 +571,9 @@ function VariantSelect(props: {
   of: PastResult | undefined
   variants: ReturnType<typeof variantsOf>
   onChoice: (choice: number) => void
-}): ReactElement | null {
+}): ReactElement {
   const { of, variants, onChoice } = props
   const t = useText()
-  if (variants.length === 0) return null
   return (
     <NativeSelect
       label={t('weapon.variant')}
@@ -600,7 +597,15 @@ function PrintBoth({
   return of && <PrintButton of={of} />
 }
 
-/** What was shot in one discipline, on its page: its last result and the mean, its chart, whether the last results differ from those before, where the hits lie, and all sessions by name. */
+/** How many sessions and shots are on the page. */
+function Sum({ of }: { of: readonly Session[] }): ReactElement | null {
+  const t = useText()
+  if (of.length === 0) return null
+  const shots = shotsIn(of.flatMap((s) => s.groups))
+  return <Text>{[t('results.sessions', { n: of.length }), t('count.shots', { n: shots })].join(' · ')}</Text>
+}
+
+/** What was shot in one discipline, on its page, in the period and under the filters of its address: its last result and the mean, its chart, whether the last results of all differ from those before, where the hits lie, and all sessions by name. */
 export function DisciplineResults(props: {
   id: string
   /** None once it is no longer in the catalogue. */
@@ -608,52 +613,71 @@ export function DisciplineResults(props: {
   /** Which of the programmes its rules leave a choice of; without one that was shot, the last. */
   choice: number | undefined
   onChoice: (choice: number) => void
+  address: StatsAddress
+  onChange: (address: StatsAddress) => void
   /** The place beside the title of the page. */
   head: Element | null
 }): ReactElement {
-  const { id, discipline, choice, onChoice, head } = props
+  const { id, discipline, choice, onChoice, address, onChange, head } = props
   const results = useResults()
   const [all, setAll] = useState(false)
-  const idsOf = useDisciplinesOf()
-  const { programmes, every, open } = useMemo(
-    () => (results ? ofDiscipline(results, idsOf, id, choice) : { programmes: [], every: none, open: [] }),
-    [results, idsOf, id, choice],
-  )
-  const { own, shots, placed, name: narrowedTo, selects, notes } = useNarrowed(results, every, open)
-  const wide = useWide()
-  if (!results) return <CatalogueLoading />
-  const progress = progressOf(own)
+  const idsOf = useIdsOf()
+  const { file, its, placed } = useMemo(() => {
+    if (!results) return { file: [], its: undefined, placed: [] }
+    const found = ofDiscipline(results, idsOf, id, choice)
+    const groups = new Set(found.groups.map((g) => g.group))
+    return {
+      file: cutTo(newestFirst(results.file), (g) => groups.has(g)),
+      its: found,
+      placed: placedResults(found.every, results.records),
+    }
+  }, [results, idsOf, id, choice])
+  // from the catalogue it has everything
+  const period = address.period ?? 'all'
+  const filter = useStatsFilter({ of: file, idsOf, own: 'discipline', period, address, onChange })
+  const { groups, sessions, words, isNarrowed } = filter
+  const hits = useMemo(() => placed.filter((p) => groups.has(p.group)), [placed, groups])
+  if (!results || !its) return <CatalogueLoading />
+  const { programmes, every } = its
+  const { own, shots } = shownOf(results, its, groups)
+  const [progress, ever] = [progressOf(own), progressOf(every)]
   const [last] = every
-  const title = [nameOf((last && resultKey(last)) ?? id, results), ...narrowedTo].filter(Boolean).join(', ')
+  const title = nameOf((last && resultKey(last)) ?? id, results)
   const paper =
-    own.length > 0 ? { title, pages: <OnPaper {...results} all={own} progress={progress} name={title} /> } : undefined
+    own.length > 0
+      ? { title, pages: <OnPaper {...results} all={own} name={title} {...{ progress, ever, words, isNarrowed }} /> }
+      : undefined
   const variants = variantsOf(programmes, results.records)
   const variant = variants.find((v) => v.value === `${last?.choice}`)?.label
   const list = { shots, own, progress, variant, results, all, onAll: setAll }
+  const sum = <Sum of={sessions} />
   return (
     <>
-      {head &&
-        createPortal(
-          <>
-            {wide && selects}
-            <PrintBoth of={paper} discipline={discipline} />
-          </>,
-          head,
-        )}
-      {every.length === 0 ? (
-        <SessionList {...list} />
-      ) : (
+      {head && createPortal(<PrintBoth of={paper} discipline={discipline} />, head)}
+      {filter.bar}
+      {variants.length > 0 && (
+        <Box mb="md">
+          <VariantSelect of={last} {...{ variants, onChoice }} />
+        </Box>
+      )}
+      {filter.nothing}
+      {every.length === 0 && (
+        <Stack gap="sm">
+          {sum}
+          <SessionList {...list} />
+        </Stack>
+      )}
+      {every.length > 0 && sessions.length > 0 && (
         <div className="results-grid">
           <Stack gap="xl">
             <Stack gap="sm">
-              <VariantSelect of={last} {...{ variants, onChoice }} />
-              <Tiles of={own} progress={progress} />
-              {!wide && selects}
-              {notes}
-              {own.length > 0 && <InTime of={own} limit={all ? undefined : firstShown} progress={progress} />}
+              <Tiles of={own} progress={progress} ever={ever.best} />
+              {sum}
+              <LeftOut kinds={filter.mixedIn(every)} />
+              <InTime of={own} limit={all ? undefined : firstShown} all={ever} {...{ progress, isNarrowed }} />
             </Stack>
             <Stages progress={progress} records={results.records} />
-            <AllShots of={placed} records={results.records} faces={results.records.faces} />
+            <AllShots of={hits} records={results.records} faces={results.records.faces} />
           </Stack>
           <SessionList {...list} />
         </div>
