@@ -116,22 +116,43 @@ a.words-wrap {
   --chip-checked-padding-md: 10px;
 }
 
-/* one line, whatever the language: it scrolls to the side, and the line under it stays */
+/* all six in view, whatever the language: in two rows, with large text on a small phone in three */
 .library-tabs [role="tablist"] {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  box-shadow: inset 0 -2px var(--tab-border-color);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  &::before {
-    content: none;
+  & [role="tab"] {
+    justify-content: center;
+    /* the longest word leaves 7 px of its column on the smallest phone */
+    padding-inline: 1px;
+    white-space: normal;
+    outline-offset: -2px;
   }
 
-  /* inside, where the list does not cut it off */
-  & [role="tab"] {
-    flex: none;
-    outline-offset: -2px;
+  & .mantine-Tabs-tabLabel {
+    min-width: 0;
+    hyphens: auto;
+  }
+}
+
+@media (min-width: 19em) {
+  .library-tabs [role="tablist"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    & [role="tab"] {
+      white-space: nowrap;
+    }
+  }
+}
+
+@media (min-width: 45em) {
+  .library-tabs [role="tablist"] {
+    display: flex;
+    flex-wrap: nowrap;
+
+    & [role="tab"] {
+      padding-inline: var(--mantine-spacing-md);
+    }
   }
 }
 
