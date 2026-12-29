@@ -111,6 +111,8 @@ test('the cartridge search takes 9mm for 9 mm, and lists more on scrolling', asy
   await openGroup(page)
   await openSetup(page)
   await setup(page, 'Cartridge').click()
+  // the row found lies where the pointer was, and this test types and picks faster than any person
+  await readQuestion(page)
   const search = page.getByRole('searchbox', { name: 'Search cartridge' })
   const found = page.getByRole('region', { name: 'Found' }).getByRole('listitem')
   for (const query of ['9mm', '9 mm luger', '9mm luger']) {
