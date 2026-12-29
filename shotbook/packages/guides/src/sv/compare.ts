@@ -13,7 +13,7 @@ export const compare: Guide = {
       pictures: [{ name: 'note' }],
     },
     {
-      text: 'Ange {setup.distance} högst upp i båda träffbilderna.',
+      text: 'Ange {setup.distance} i båda träffbilderna.',
       note: 'Utan det kan Shotbook inte jämföra deras storlekar.',
     },
     {
@@ -45,7 +45,7 @@ export const compare: Guide = {
   },
   trouble: [
     '**Skotten är för få för att avgöra.** Skjut mer med båda. Flera träffbilder räknas ihop om varje uppsättning har sitt eget pass: välj {nav.sessions} ovanför listan.',
-    '**En storlek jämförs inte.** Avståndet för en träffbild saknas eller är bara ett förslag. Ange eller bekräfta det högst upp i träffbilden. Ovanför tabellen säger Shotbook vilken det är.',
+    '**En storlek jämförs inte.** Avståndet för en träffbild saknas eller är bara ett förslag. Ange eller bekräfta det i träffbilden. Ovanför tabellen säger Shotbook vilken det är.',
     '**Inget är färgat.** En liten skillnad kan ändå finnas. Fler skott kan visa den.',
   ],
 }

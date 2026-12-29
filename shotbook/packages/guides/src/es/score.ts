@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook suma tus puntos según las reglas de tu disciplina. No es un resultado oficial.',
   steps: [
     {
-      text: 'Abre una agrupación con disparos y toca el recuadro de arriba.',
-      note: 'Es el que tiene {setup.cartridge}, {setup.face} y {setup.distance}. En una pantalla ancha, cada uno tiene su propio recuadro: sigue con {setup.discipline}.',
+      text: 'Abre una agrupación con disparos y toca {edit} junto a {setup.label}, debajo del blanco.',
+      note: 'En una pantalla ancha, {setup.label} está a la derecha del blanco.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -41,7 +41,7 @@ export const score: Guide = {
       '**¿Varias zonas negras?** Cada una tiene su centro y sus zonas. Los disparos en una zona negra de prueba y los excluidos no cuentan ni para la puntuación ni para la agrupación.',
       '**¿Un disparo no ha dado en el blanco?** En la lista {shots.title}, debajo de los disparos, toca **+** en {shots.missed}. Es entonces uno de tus disparos y vale 0 puntos.',
       '**¿Puntos enteros o décimas?** Se cuenta como en tu disciplina, casi siempre en puntos enteros. Si el blanco permite también décimas, la suma con décimas aparece al lado en pequeño. Si tu disciplina cuenta décimas, solo ves esa suma. Una mosca (diez interior) no da puntos adicionales.',
-      '**¿La puntuación de toda una sesión?** Elige la {setup.discipline} una vez, arriba en la sesión: vale para todos sus blancos. Debajo ves el total y el máximo posible, cada parte y cuántos disparos faltan o sobran. Mientras queden blancos sin confirmar, ves el total provisional y de cuántos blancos es. En una prueba combinada (Kombi) ves también la parte de precisión como resultado propio.',
+      '**¿La puntuación de toda una sesión?** Elige la {setup.discipline} una vez, arriba en la sesión: vale para todos sus blancos. Allí ves el total y el máximo posible, cada parte y cuántos disparos faltan o sobran. Mientras queden blancos sin confirmar, ves el total provisional y de cuántos blancos es. En una prueba combinada (Kombi) ves también la parte de precisión como resultado propio.',
     ],
   },
   trouble: [

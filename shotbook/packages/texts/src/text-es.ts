@@ -1084,7 +1084,7 @@ export const es: Texts = {
 
   'shared.none': 'No ha llegado ninguna foto',
   'shared.none.text':
-    'La app acepta una imagen de hasta 50 MB. También puedes abrir una agrupación y elegir allí la foto, en Foto.',
+    'La app acepta una imagen de hasta 50 MB. También puedes abrir una agrupación y elegir Foto nueva en su menú, o Elegir foto en una agrupación vacía.',
   'shared.title': '¿De qué agrupación es esta foto?',
   'shared.several': 'Se han compartido {n} archivos. Solo se usa este: comparte los demás de uno en uno.',
   'shared.photo': 'La foto compartida',
