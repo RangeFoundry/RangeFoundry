@@ -85,6 +85,8 @@ export interface Session {
   place?: string
   /** A discipline of the catalogue, or one of the file's own `disciplines`. */
   disciplineId?: string
+  /** What the session tries, shot without rings: one load after the other, or one ammunition after the other. A discipline goes before it. */
+  test?: 'ladder' | 'ammunition'
   /** A cartridge of the catalogue. */
   cartridgeId?: string
   /** One of the file's own `weapons`. */
@@ -325,6 +327,7 @@ export const sessionSchema: z.ZodType<Session> = z
     date: z.iso.date('expected a date as YYYY-MM-DD'),
     place: z.string().exactOptional(),
     disciplineId: id.exactOptional(),
+    test: z.enum(['ladder', 'ammunition']).exactOptional(),
     cartridgeId: id.exactOptional(),
     weaponId: id.exactOptional(),
     ammunitionId: id.exactOptional(),

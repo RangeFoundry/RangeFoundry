@@ -26,7 +26,7 @@ It does not merge the sessions of two files. `oneSession` takes along the user's
 
 ## Versions of the file
 
-The current version is 9. Older files open as version 9. A file is written in the oldest version that has all it holds, so that older apps read it: without a lot of ammunition of the list as version 8, without ammunition and without the barrel length and variant of a weapon as version 7, without disciplines too as version 6, without weapons and misses too as version 5. Of a newer version they say that the file is newer, and leave it as it is.
+The current version is 9. Older files open as version 9. A file is written in the oldest version that has all it holds, so that older apps read it: without a lot of ammunition of the list and the `test` of a session, a load ladder or an ammunition test, as version 8, without ammunition and without the barrel length and variant of a weapon as version 7, without disciplines too as version 6, without weapons and misses too as version 5. Of a newer version they say that the file is newer, and leave it as it is.
 
 | Version | Added                                                                                                                                                                                                                                         |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@ The current version is 9. Older files open as version 9. A file is written in th
 | 6       | `weapons`, those the user entered; `weaponId` of a session and a group; `misses` of a group                                                                                                                                                   |
 | 7       | `disciplines`, those the user entered                                                                                                                                                                                                         |
 | 8       | `ammunition`, that the user entered or that comes from the list of the app, whose `id` starts with `list:` and which is `retired`; `ammunitionId` of a session and a group; `loadChange` of a group; `barrelLength` and `variant` of a weapon |
-| 9       | `lot` of a session and a group: that of its ammunition of the list, never beside ammunition the user entered                                                                                                                                  |
+| 9       | `lot` of a session and a group: that of its ammunition of the list, never beside ammunition the user entered; `test` of a session: a load ladder or an ammunition test                                                                        |
 
 - Velocities on shots move to the list of the group. `readShotbook` then names `shotVelocities` in `losses` and returns the old data in `old`, so the app can offer it before it writes.
 - `notes` of a group or a shot, which version 5 could hold, are dropped.

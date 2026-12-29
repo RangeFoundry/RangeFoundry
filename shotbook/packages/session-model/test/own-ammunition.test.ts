@@ -117,6 +117,10 @@ it('ammunition of the list is suggested for the next group, is nobody’s own, a
   expect(lotsOf(noted, listed.id)).toEqual(['L7'])
   expect(inOldestVersion(noted).version).toBe(9)
   expect(shotbookFileSchema.parse(inOldestVersion(noted))).toEqual(noted)
+  // so is what a session tries
+  const tried: ShotbookFile = { ...file(own), sessions: [{ id: 's', date: '2026-12-29', test: 'ladder', groups: [] }] }
+  expect(inOldestVersion(tried).version).toBe(9)
+  expect(shotbookFileSchema.parse(inOldestVersion(tried))).toEqual(tried)
   // ammunition of the user's own has its lot itself
   const twice = { ...noted, ammunition: [own], sessions: [{ ...lotted, ammunitionId: 'a', groups: [] }] }
   expect(shotbookFileSchema.parse(twice).sessions[0]).not.toHaveProperty('lot')
