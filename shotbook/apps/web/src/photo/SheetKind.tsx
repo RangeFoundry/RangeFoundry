@@ -127,11 +127,11 @@ export function SheetScreen(props: SheetScreenProps): ReactElement {
   const ofPoints = usePointsStep(toSave)
   const picture = useSheetPicture(toSave)
   const ofLoads = useLoadsStep(toSave, picture)
-  // each step begins at its top
+  // each step begins at the top, also where a phone leaves out the photo
   const at = kind && step
   useEffect(() => {
-    if (at) area.current?.scrollIntoView({ block: 'nearest' })
-  }, [area, at])
+    if (at) window.scrollTo(0, 0)
+  }, [at])
   const ofQuestion: StepView = {
     view: picture,
     panel: (
