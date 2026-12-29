@@ -73,7 +73,7 @@ describe('the setup of a version 1 file', () => {
     data.sessions[1].groups.push({ ...data.sessions[1].groups[0], id: 'g2' })
     delete data.sessions[1].groups[1].distance
     second.groups[1].distance = 100
-    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 8 })
+    expect(parseShotbook(JSON.stringify(data))).toEqual({ ...before, version: 9 })
   })
 
   it('is written as the current version, so a value taken from a group does not come back from its session', () => {
@@ -128,7 +128,7 @@ it('opens a version 4 file with and without a face to confirm and values left op
 })
 
 it('opens a version 4 file unchanged as version 8', () => {
-  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 8 })
+  expect(parseShotbook(saved('v4'))).toEqual({ ...JSON.parse(saved('v4')), version: 9 })
 })
 
 it('opens a file with notes of a session, a group and a shot: only that of the session stays, with all sessions, groups and shots', () => {
@@ -140,7 +140,7 @@ it('opens a file with notes of a session, a group and a shot: only that of the s
   group.notes = 'Warm barrel'
   group.shots[0].notes = 'Pulled'
   const file = parseShotbook(JSON.stringify(noted))
-  expect(file).toEqual({ ...kept, version: 8 })
+  expect(file).toEqual({ ...kept, version: 9 })
   expect(JSON.parse(serialiseShotbook(file))).toEqual(kept)
 })
 
@@ -240,6 +240,39 @@ it('is written as version 8 with ammunition, a changed load or the barrel of a w
   }
 })
 
+it("keeps what an app that does not know the list made of its ammunition as the user's own, each lot apart", () => {
+  const file = parseShotbook(saved('v4'))
+  const [session] = file.sessions
+  if (!session) throw new Error('fixture')
+  // it drops `retired`, and offers the entries as the user's own: one that got a lot is one
+  const shot = (id: string, ammunitionId = id) => ({
+    ...session,
+    id,
+    ammunitionId,
+    groups: session.groups.map((g) => ({ ...g, ammunitionId })),
+  })
+  const plain = { id: 'list:plain', name: 'Match', kind: 'factory' }
+  const noted = { ...plain, id: 'list:noted', lot: 'L7' }
+  const passedOn = { ...file, sessions: [plain, noted].map((a) => shot(a.id)), ammunition: [plain, noted] }
+  const opened = parseShotbook(JSON.stringify(passedOn))
+  const id = opened.ammunition?.[1]?.id ?? ''
+  expect(id).toMatch(/^own-/)
+  const kept = { ...plain, retired: true }
+  const settled = [kept, { ...noted, id }]
+  expect(opened).toMatchObject({ ammunition: settled, sessions: [shot(plain.id), shot(noted.id, id)] })
+  expect(parseShotbook(JSON.stringify(passedOn))).toEqual(opened)
+  expect(parseShotbook(serialiseShotbook(opened))).toEqual(opened)
+  // and where that app has joined it with the file it came from
+  expect(parseShotbook(JSON.stringify({ ...opened, ammunition: [...settled, noted] }))).toEqual(opened)
+  // each lot stays one of its own, also of two that a short hash takes for the same
+  const [one, two] = ['Aa', 'BB'].map((lot) => ({ ...noted, lot }))
+  const first = parseShotbook(JSON.stringify({ ...file, sessions: [shot(noted.id)], ammunition: [one] }))
+  const sessions = [...first.sessions, { ...shot(noted.id), id: 'later' }]
+  const joined = parseShotbook(JSON.stringify({ ...first, sessions, ammunition: [...(first.ammunition ?? []), two] }))
+  const lots = new Map(joined.ammunition?.map((a) => [a.id, a.lot]))
+  expect(joined.sessions.map((s) => lots.get(s.ammunitionId ?? ''))).toEqual(['Aa', 'BB'])
+})
+
 it('opens a session whose weapon is none of the file as one without a weapon', () => {
   const { sessions, ...rest } = parseShotbook(saved('v4'))
   const lost = sessions.map((s) => ({
@@ -282,8 +315,8 @@ describe('malformed files', () => {
     ['{"format":"shotbook","version":0,"sessions":[]}', noVersion],
     ['{"format":"shotbook","version":1.5,"sessions":[]}', noVersion],
     [
-      '{"format":"shotbook","version":9,"sessions":[]}',
-      'The file is version 9. This app reads up to 8. Reload Shotbook.',
+      '{"format":"shotbook","version":10,"sessions":[]}',
+      'The file is version 10. This app reads up to 9. Reload Shotbook.',
     ],
     [
       '{"format":"shotbook","version":1,"sessions":[null]}',

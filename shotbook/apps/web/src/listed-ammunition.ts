@@ -1,7 +1,7 @@
-/** The factory ammunition to copy from, for the pickers that offer it. */
+/** The factory ammunition of the app: a group refers to it by its id, and one of the user's own may be copied from it. */
 import { findById } from '@rangefoundry/range-catalog'
 import { type Choice, type ChoiceSection, useText } from '@rangefoundry/range-ui'
-import type { OwnAmmunition } from '@rangefoundry/session-model'
+import { isListedId, type OwnAmmunition } from '@rangefoundry/session-model'
 import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
 import { useMemo } from 'react'
 import { useAmmunitionLine } from './ammunition-text.ts'
@@ -12,12 +12,27 @@ addEnglish(enWeapon)
 
 const useListed = askedRecordsHook(loadListedAmmunition)
 
-/** The list as a picker takes it, with what fits `cartridgeId`; it loads once the picker opens. For the `kind` pellet it has only pellets. */
+/** The ammunition of the list that a file calls `id`, also by an id it had before. */
+const findListed = (records: readonly ListedAmmunition[], id: string): ListedAmmunition | undefined =>
+  findById(records, id) ?? records.find((a) => a.formerIds?.includes(id))
+
+/** What the list says now of `id`, where that is one of the list; `isLoading` also when it did not load. */
+export function useListedAmmunition(id: string): { listed: ListedAmmunition | undefined; isLoading: boolean } {
+  const isOfList = isListedId(id)
+  const { records } = useListed(isOfList)
+  return { listed: records && isOfList ? findListed(records, id) : undefined, isLoading: isOfList && !records }
+}
+
+/** A row of the list, with what the Library filters it by. */
+export type ProductChoice = Choice & { cartridgeIds: readonly string[] }
+
+/** The list as a picker takes it, with what fits `cartridgeId`; it loads once the picker opens, or `atOnce`. A form gives its `kind`: for pellets the list has only those. */
 export function useAmmunitionList(
   cartridgeId: string | undefined,
   kind?: OwnAmmunition['kind'],
+  atOnce = false,
 ): {
-  choices: readonly Choice[]
+  choices: readonly ProductChoice[]
   /** Those of the cartridge. */
   fits: ChoiceSection
   /** Why the list is not there. */
@@ -26,7 +41,7 @@ export function useAmmunitionList(
   find: (id: string | undefined) => ListedAmmunition | undefined
 } {
   const t = useText()
-  const { records, ask } = useListed()
+  const { records, ask } = useListed(atOnce)
   const listed = useMemo(
     () => (kind === 'pellet' ? records?.filter((a) => a.kind === 'pellet') : records),
     [records, kind],
@@ -36,7 +51,7 @@ export function useAmmunitionList(
   const lineOf = useAmmunitionLine()
   const choices = useMemo(
     () =>
-      (listed ?? []).map((a): Choice => {
+      (listed ?? []).map((a): ProductChoice => {
         const cartridge = findById(cartridges ?? [], a.cartridgeId ?? '')
         const detail = lineOf(a)
         const isFit = a.cartridgeId === cartridgeId
@@ -46,12 +61,13 @@ export function useAmmunitionList(
           id: a.id,
           name: a.name,
           detail,
-          opensForm: true,
+          ...(kind && { opensForm: true }),
+          cartridgeIds: a.cartridgeId === undefined ? [] : [a.cartridgeId],
           aliases: [...[a.name, ...a.aliases].map((name) => `${name} ${detail}`), ...(cartridge?.aliases ?? [])],
           ...(common && { common }),
         }
       }),
-    [listed, cartridges, cartridgeId, lineOf],
+    [listed, cartridges, cartridgeId, kind, lineOf],
   )
   const fits = useMemo(() => {
     const fitting = (listed ?? []).filter((a) => cartridgeId !== undefined && a.cartridgeId === cartridgeId)

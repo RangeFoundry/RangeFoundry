@@ -1,15 +1,23 @@
 import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
-import { newestFirst, type OwnAmmunition, ownAmmunition } from '@rangefoundry/session-model'
+import {
+  ammunitionOf,
+  isListedId,
+  lotsOf,
+  newestFirst,
+  type OwnAmmunition,
+  ownAmmunition,
+} from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement, ReactNode } from 'react'
 import { weightLabel } from '../ammunition-text.ts'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
+import { useListedAmmunition } from '../listed-ammunition.ts'
 import { useSizeText } from '../load-text.ts'
-import { OwnAmmunitionActions } from '../OwnAmmunitionSheet.tsx'
+import { ListedAmmunitionActions, OwnAmmunitionActions } from '../OwnAmmunitionSheet.tsx'
 import { OwnHits } from '../OwnHits.tsx'
 import { SessionRows } from '../SessionRows.tsx'
 import { useSettings } from '../settings.tsx'
@@ -18,14 +26,18 @@ import { shotsWith } from '../weapon-use.ts'
 
 export const Route = createFileRoute('/library/ammunition/$ammunitionId')({ component: AmmunitionScreen })
 
+/** One of the user's own, or of the list, which also knows the maker. */
+type Shown = OwnAmmunition & { maker?: string }
+
 /** Gives all that is known of ammunition, but for its name, each value under what it is. */
-function useAmmunitionFacts(): (ammunition: OwnAmmunition, link: RecordLink) => [string, ReactNode][] {
+function useAmmunitionFacts(): (ammunition: Shown, link: RecordLink) => [string, ReactNode][] {
   const t = useText()
   const cartridges = useCartridges()
   const sizeText = useSizeText()
-  return ({ kind, cartridgeId, bullet, bulletWeight, headSize, lot, notes, load = {} }, link) => {
+  return ({ maker, kind, cartridgeId, bullet, bulletWeight, headSize, lot, notes, load = {} }, link) => {
     const cartridge = cartridgeId === undefined ? undefined : findById(cartridges ?? [], cartridgeId)
     return [
+      [t('list.maker'), maker],
       [t('ammunition.kind'), t(`ammunition.kind.${kind}`)],
       [t('setup.cartridge'), cartridge ? link('cartridges', cartridge) : cartridgeId],
       [t('ammunition.bullet'), bullet],
@@ -51,12 +63,23 @@ function AmmunitionScreen(): ReactElement {
   const { language } = useSettings().display
   const cartridges = useCartridges()
   const knownOf = useAmmunitionFacts()
-  const factsOf = (ammunition: OwnAmmunition, link: RecordLink) => {
+  const { listed, isLoading } = useListedAmmunition(ammunitionId)
+  // before the list has loaded, and once it has no such one, by what the file says
+  const ofList = listed ? { ...listed, id: ammunitionId } : ammunitionOf(file, { ammunitionId })
+  const record: Shown | undefined = isListedId(ammunitionId)
+    ? ofList
+    : ownAmmunition(file).find((a) => a.id === ammunitionId)
+  const factsOf = (ammunition: Shown, link: RecordLink) => {
     const n = shotsWith(file.sessions, ammunition.id, 'ammunitionId')
+    // that of the list has those the sessions say
+    const lot = lotsOf(file, ammunition.id).join(', ')
     return (
       <Facts
         label={ammunition.name}
-        facts={[...knownOf(ammunition, link), [t('stat.shots'), formatNumber(n, 0, language)]]}
+        facts={[
+          ...knownOf({ ...ammunition, ...(lot && { lot }) }, link),
+          [t('stat.shots'), formatNumber(n, 0, language)],
+        ]}
       />
     )
   }
@@ -64,8 +87,8 @@ function AmmunitionScreen(): ReactElement {
     <>
       <RecordPage
         kind="ammunition"
-        loaded={ready}
-        record={ownAmmunition(file).find((a) => a.id === ammunitionId)}
+        loaded={ready && (record !== undefined || !isLoading)}
+        record={record}
         unknown={t('ammunition.unknown')}
         print={(own) => ({
           own,
@@ -78,7 +101,7 @@ function AmmunitionScreen(): ReactElement {
         {(own) => (
           <>
             {factsOf(own, recordLink)}
-            <OwnAmmunitionActions ammunition={own} />
+            {isListedId(own.id) ? <ListedAmmunitionActions listed={own} /> : <OwnAmmunitionActions ammunition={own} />}
             <OwnHits of="ammunitionId" id={own.id} />
             <SessionRows
               sessions={newestFirst(file).filter((s) => s.groups.some((g) => g.ammunitionId === own.id))}

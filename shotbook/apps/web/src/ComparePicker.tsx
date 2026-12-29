@@ -74,7 +74,11 @@ export function useItemSetup(): (
         [
           ...new Set(
             groups.map((g) =>
-              textOf({ [key]: g[key], ...(key === 'ammunitionId' && g.loadChange && { loadChange: g.loadChange }) }),
+              textOf({
+                [key]: g[key],
+                ...(key === 'ammunitionId' && g.lot && { lot: g.lot }),
+                ...(key === 'ammunitionId' && g.loadChange && { loadChange: g.loadChange }),
+              }),
             ),
           ),
         ]

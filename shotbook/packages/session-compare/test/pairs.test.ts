@@ -16,7 +16,7 @@ const group = (id: string, over: Partial<Group> = {}): Group => ({
 })
 const session = (id: string, date: string, ...groups: Group[]): Session => ({ id, date, groups })
 const pairs = (kind: CompareKind, ...sessions: Session[]) =>
-  pairsOf(itemsOf({ format: 'shotbook', version: 8, sessions }, kind)).map((p) => [
+  pairsOf(itemsOf({ format: 'shotbook', version: 9, sessions }, kind)).map((p) => [
     p.reason,
     ...p.items.map((i) => i.id),
   ])
@@ -75,7 +75,7 @@ describe('the pairs of a rifle and a pistol', () => {
     const [disciplines, faces] = await Promise.all([loadDisciplines(), loadTargetFaces()])
     const reasons = (a: Partial<Group>, b: Partial<Group>) => {
       const sessions = [session('s', '2026-01-01', group('a', a)), session('t', '2026-02-01', group('a', b))]
-      return pairsOf(itemsOf({ format: 'shotbook', version: 8, sessions }, 'groups'), disciplines, faces).map(
+      return pairsOf(itemsOf({ format: 'shotbook', version: 9, sessions }, 'groups'), disciplines, faces).map(
         (p) => p.reason,
       )
     }
@@ -102,7 +102,7 @@ describe('the pairs of a rifle and a pistol', () => {
       group('r', { disciplineId: 'issf-50m-rifle-prone', distance: si(50), cartridgeId: 'other', weaponId: 'w' }),
     )
     const items = itemsOf(
-      { format: 'shotbook', version: 8, sessions: [known, session('p', '2026-02-01', group('p', pistol))] },
+      { format: 'shotbook', version: 9, sessions: [known, session('p', '2026-02-01', group('p', pistol))] },
       'groups',
     )
     expect(pairsOf(items, disciplines, faces).map((p) => p.reason)).toEqual(['oneSession'])
@@ -113,7 +113,7 @@ describe('the pairs of a rifle and a pistol', () => {
       session('p', '2026-02-01', group('p', { ...pistol, weaponId: 'v' })),
       session('r', '2026-03-01', group('r', { ...rifle, weaponId: 'w' })),
     ]
-    const onRifles = itemsOf({ format: 'shotbook', version: 8, sessions }, 'groups')
+    const onRifles = itemsOf({ format: 'shotbook', version: 9, sessions }, 'groups')
     expect(pairsOf(onRifles, disciplines, faces).map((p) => p.reason)).toEqual(['otherDistance'])
     // one weapon is of one kind, whatever the target is for
     expect(reasons({ ...pistol, weaponId: 'w' }, { ...rifle, weaponId: 'w' })).toEqual(['otherDistance'])
@@ -132,12 +132,16 @@ it('offers no pair of two weapons as one setup, and one weapon with other ammuni
   // one load, with another charge
   const loaded = { weaponId: 'w', ammunitionId: 'm' }
   expect(two(loaded, { ...loaded, loadChange: { charge: si(0.0027) } })).toEqual(['otherAmmunition'])
+  // one of the list, of two lots
+  const listed = { weaponId: 'w', ammunitionId: 'list:m', lot: 'A' }
+  expect(two(listed, { ...listed, lot: 'B' })).toEqual(['otherAmmunition'])
+  expect(two(listed, { ...listed, lot: 'a ' })).toEqual(['sameSetup'])
 })
 
 it('partners of one group are those of the first reason that has any, the newest first', () => {
   const old = session('old', '2026-01-01', group('a'))
   const mid = session('mid', '2026-02-01', group('a'), group('far', { distance: si(300) }))
-  const items = itemsOf({ format: 'shotbook', version: 8, sessions: [old, mid] }, 'groups')
+  const items = itemsOf({ format: 'shotbook', version: 9, sessions: [old, mid] }, 'groups')
   const of = (id: string) => {
     const partners = partnersOf(id, items)
     return partners && [partners.reason, ...partners.items.map((i) => i.id)]

@@ -2,7 +2,7 @@ import type { Si } from '@rangefoundry/units'
 import { z } from 'zod'
 import { fileVersion } from './empty.ts'
 import { maxFaceSize, maxStageDistance, maxStageShots, maxStages } from './limits.ts'
-import { ammunitionKinds } from './own-ammunition.ts'
+import { ammunitionKinds, isListedId } from './own-ammunition.ts'
 import { type SetupKey, setupKeys, withSetup } from './setup.ts'
 
 /** A point on the target in m: x to the right, y up, from the face centre. */
@@ -52,6 +52,8 @@ export interface Group {
   weaponId?: string
   /** One of the file's own `ammunition`. */
   ammunitionId?: string
+  /** The lot of its factory ammunition of the list; ammunition of the user's own has that itself, and a group with it has none. */
+  lot?: string
   /** What this group was loaded with in place of what its ammunition says. */
   loadChange?: LoadChange
   distance?: Si<'length'>
@@ -83,12 +85,16 @@ export interface Session {
   place?: string
   /** A discipline of the catalogue, or one of the file's own `disciplines`. */
   disciplineId?: string
+  /** What the session tries, shot without rings: one load after the other, or one ammunition after the other. A discipline goes before it. */
+  test?: 'ladder' | 'ammunition'
   /** A cartridge of the catalogue. */
   cartridgeId?: string
   /** One of the file's own `weapons`. */
   weaponId?: string
   /** One of the file's own `ammunition`. */
   ammunitionId?: string
+  /** The lot of its factory ammunition of the list, as in a group. */
+  lot?: string
   distance?: Si<'length'>
   conditions?: Conditions
   /** The one note of the session, for all its groups. */
@@ -147,8 +153,9 @@ export interface Load {
   case?: string
 }
 
-/** Ammunition the user entered. */
+/** Ammunition the user entered, or factory ammunition of the list of the app that a group was shot with. */
 export interface OwnAmmunition {
+  /** Of the list where `isListedId` says so. */
   id: string
   name: string
   /** Bought, a pellet of an air gun, or loaded by the user. */
@@ -164,7 +171,7 @@ export interface OwnAmmunition {
   notes?: string
   /** Only of a `load`. */
   load?: Load
-  /** Deleted: kept for the groups shot with it, and no longer offered. */
+  /** Deleted, or of the list: kept for the groups shot with it, and not offered as one of the user's own. */
   retired?: true
 }
 
@@ -294,6 +301,7 @@ export const groupSchema: z.ZodType<Group> = z
     cartridgeId: id.exactOptional(),
     weaponId: id.exactOptional(),
     ammunitionId: id.exactOptional(),
+    lot: z.string().exactOptional(),
     loadChange: loadChangeSchema.exactOptional(),
     distance: quantity('length', true).exactOptional(),
     leftOpen: z.array(z.enum(setupKeys)).exactOptional(),
@@ -319,9 +327,11 @@ export const sessionSchema: z.ZodType<Session> = z
     date: z.iso.date('expected a date as YYYY-MM-DD'),
     place: z.string().exactOptional(),
     disciplineId: id.exactOptional(),
+    test: z.enum(['ladder', 'ammunition']).exactOptional(),
     cartridgeId: id.exactOptional(),
     weaponId: id.exactOptional(),
     ammunitionId: id.exactOptional(),
+    lot: z.string().exactOptional(),
     distance: quantity('length', true).exactOptional(),
     conditions: conditionsSchema.exactOptional(),
     notes: z.string().exactOptional(),
@@ -425,14 +435,48 @@ export const ownDisciplineSchema: z.ZodType<OwnDiscipline> = z
       ctx.addIssue({ code: 'custom', message: 'expected at most one that counts twice', path: ['stages'] })
   })
 
-/** `file` without the weapon or the ammunition of a session or a group that is none of its own: it names nothing, and only another program writes one. */
+/** An id for `entry` that the same one always gets, as a file may be read again, and no other: FNV-1a of 128 bits, as with 32 two lots got the same one. */
+function ownIdFor(entry: OwnAmmunition): string {
+  let hash = 0x6c62272e07bb014262b821756295c58dn
+  for (const c of JSON.stringify(entry))
+    hash = BigInt.asUintN(128, (hash ^ BigInt(c.codePointAt(0) ?? 0)) * 0x1000000000000000000013bn)
+  return `own-${entry.id}-${hash.toString(36)}`
+}
+
+/** `file` with its ammunition of the list `retired`: an app that does not know the list drops that, and offers the entry as one of the user's own. One that got a lot or a note there is one, under an id of its own, with all that was shot with it. */
+function withListedSettled(file: ShotbookFile): ShotbookFile {
+  const listed = (file.ammunition ?? []).filter((a) => isListedId(a.id) && !a.retired)
+  if (listed.length === 0) return file
+  const ids = new Map(listed.flatMap((a) => (a.lot || a.notes ? [[a.id, ownIdFor(a)] as const] : [])))
+  const known = new Set(file.ammunition?.map((a) => a.id))
+  const settled = (a: OwnAmmunition): OwnAmmunition[] => {
+    if (!listed.includes(a)) return [a]
+    const ownId = ids.get(a.id)
+    if (ownId === undefined) return [{ ...a, retired: true }]
+    // there already where that app has joined two files
+    return known.has(ownId) ? [] : [{ ...a, id: ownId }]
+  }
+  const moved = <T extends Group | Session>(item: T): T => {
+    const ammunitionId = ids.get(item.ammunitionId ?? '')
+    return ammunitionId === undefined ? item : { ...item, ammunitionId }
+  }
+  return {
+    ...file,
+    ammunition: (file.ammunition ?? []).flatMap(settled),
+    sessions: file.sessions.map((s) => ({ ...moved(s), groups: s.groups.map(moved) })),
+  }
+}
+
+/** `file` without the weapon or the ammunition of a session or a group that is none of its own, which names nothing, and without a lot beside anything but ammunition of the list: only another program writes one. */
 function withKnownOwn(file: ShotbookFile): ShotbookFile {
   const own = { weaponId: file.weapons, ammunitionId: file.ammunition }
   const checked = <T extends Group | Session>(item: T): T => {
     const unknown = (['weaponId', 'ammunitionId'] as const).filter(
       (key) => item[key] !== undefined && !own[key]?.some((o) => o.id === item[key]),
     )
-    return unknown.length === 0 ? item : withSetup(item, Object.fromEntries(unknown.map((key) => [key, undefined])))
+    return unknown.length === 0 && item.lot === undefined
+      ? item
+      : withSetup(item, Object.fromEntries(unknown.map((key) => [key, undefined])))
   }
   return { ...file, sessions: file.sessions.map((s) => ({ ...checked(s), groups: s.groups.map(checked) })) }
 }
@@ -454,4 +498,4 @@ export const shotbookFileSchema: z.ZodType<ShotbookFile> = z
     uniqueIds(file.ammunition ?? [], ctx, ['ammunition'])
     uniqueIds(file.disciplines ?? [], ctx, ['disciplines'])
   })
-  .transform(withKnownOwn)
+  .transform((file) => withKnownOwn(withListedSettled(file)))

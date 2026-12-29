@@ -73,7 +73,7 @@ it('offers the face a photo shows whatever else is set, and no discipline before
 const group = (id: string, own: Partial<Group> = {}) => ({ ...newGroup(id, id), ...own })
 /** What the last group of `now` is offered. */
 const suggest = (now: Session, ...older: Session[]) =>
-  suggestionsIn({ format: 'shotbook', version: 8, sessions: [...older, now] }, now, now.groups.at(-1), {
+  suggestionsIn({ format: 'shotbook', version: 9, sessions: [...older, now] }, now, now.groups.at(-1), {
     disciplines: catalog.disciplines,
     catalog,
   })
@@ -162,7 +162,7 @@ it('offers no weapon of another kind or calibre than the discipline, or without 
   const offer = (weaponId: string, set: Partial<Group>, now: Partial<Session> = {}, shot: Partial<Group> = {}) => {
     const older = { ...newSession('o'), date: '2020-01-01', groups: [group('a', { weaponId, ...shot })] }
     const session = { ...newSession('s'), ...now, groups: [group('b', set)] }
-    const file = { format: 'shotbook' as const, version: 8 as const, sessions: [older, session], weapons }
+    const file = { format: 'shotbook' as const, version: 9 as const, sessions: [older, session], weapons }
     return suggestionsIn(file, session, session.groups[0], { disciplines, catalog: { ...catalog, disciplines } })
       .suggested.weaponId
   }

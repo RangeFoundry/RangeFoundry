@@ -5,19 +5,24 @@ import {
   firedIn,
   type Group,
   isFromBefore,
+  lotFor,
   type OwnAmmunition,
   offered,
-  ownAmmunition,
   ownWeapons,
+  partOf,
+  plainText,
   type Session,
   type Setup,
+  type SetupKey,
   type ShotbookFile,
   type SuggestedDiscipline,
   setupKeys,
   shotFaceId,
+  suggestibleAmmunition,
   suggestionsFor,
   withGroupSetup,
   withPhotoFace,
+  withSetup,
 } from '@rangefoundry/session-model'
 import { isOffFace } from '@rangefoundry/session-stats'
 import { isAnother } from '@rangefoundry/target-recognition'
@@ -52,18 +57,35 @@ const saidCartridge = (session: Session, group: Group, file: Own) =>
 const goesWith = ({ cartridgeId }: OwnAmmunition, fired: string | null | undefined): boolean =>
   cartridgeId === undefined || fired === undefined || cartridgeId === fired
 
+const withItsLot = (ammunitionId: string, lot: string | undefined): Setup => ({
+  ammunitionId,
+  ...(lot !== undefined && { lot }),
+})
+
+/** The part of `setup` that `group` has no value of its own for. */
+const unsetIn = (group: Group, setup: Setup): Setup =>
+  withSetup(
+    {},
+    partOf(
+      setup,
+      setupKeys.filter((key) => group[key] === undefined),
+    ),
+  )
+
 /** What the session says, but for a cartridge whose bullet makes other holes. */
 function ofSession(session: Session, group: Group, seen: Seen, catalog: Known): Setup {
   const { distance, weaponId, ammunitionId } = session
   const cartridgeId = saidCartridge(session, group, catalog)
   const bullet = findById(catalog.cartridges, cartridgeId ?? '')?.bulletDiameter?.value
-  const own = ownAmmunition(catalog).find((a) => a.id === ammunitionId)
+  const own = suggestibleAmmunition(catalog).find((a) => a.id === ammunitionId)
   const isOther = seen.bullet !== undefined && bullet !== undefined && isAnother(seen.bullet, bullet / 1000)
   return {
     ...(cartridgeId !== undefined && !isOther && { cartridgeId }),
     ...(distance !== undefined && { distance }),
     ...(weaponId !== undefined && ownWeapons(catalog).some((w) => w.id === weaponId) && { weaponId }),
-    ...(own && goesWith(own, isOther ? null : (group.cartridgeId ?? cartridgeId)) && { ammunitionId: own.id }),
+    ...(own &&
+      goesWith(own, isOther ? null : (group.cartridgeId ?? cartridgeId)) &&
+      withItsLot(own.id, lotFor(session, group))),
   }
 }
 
@@ -95,9 +117,7 @@ export function photoSuggestions(group: Group, session: Session, seen: Seen | un
   )
   const known = { faceId, others: seen?.others, sessions: [session], chosen }
   const fit = (all: Setup) => {
-    const open = { ...all }
-    for (const key of setupKeys) if (group[key] !== undefined) delete open[key]
-    return fitting(offered(open, withSeen), group, catalog, known)
+    return fitting(offered(unsetIn(group, all), withSeen), group, catalog, known)
   }
   const own = seen ? fit({ ...ofSession(session, group, seen, catalog), ...face }) : {}
   // the group may keep another face than the photo shows
@@ -215,17 +235,18 @@ export function confirmedWith(
 
 /** `group` with the values `confirmed` with its shots, but for those the user has set or cleared since. */
 export function withConfirmed(group: Group, confirmed: Setup): Group {
-  const values = offered(confirmed, group)
-  for (const key of setupKeys) if (group[key] !== undefined) delete values[key]
-  return withGroupSetup(group, values)
+  return withGroupSetup(group, offered(unsetIn(group, confirmed), group))
 }
 
-/** The weapon and the ammunition suggested, where the target `before` had them and the face `faceId`. */
-function sameOwn(before: Group | undefined, faceId: string | undefined, { weaponId, ammunitionId }: Setup): Setup {
+/** The weapon and the ammunition with its lot suggested, where the target `before` had them and the face `faceId`. */
+function sameOwn(before: Group | undefined, faceId: string | undefined, { weaponId, ammunitionId, lot }: Setup): Setup {
   if (before?.faceId !== faceId) return {}
   return {
     ...(weaponId !== undefined && before?.weaponId === weaponId && { weaponId }),
-    ...(ammunitionId !== undefined && before?.ammunitionId === ammunitionId && { ammunitionId }),
+    ...(ammunitionId !== undefined &&
+      before?.ammunitionId === ammunitionId &&
+      plainText(before.lot) === plainText(lot) &&
+      withItsLot(ammunitionId, lot)),
   }
 }
 
@@ -246,14 +267,16 @@ export function withPhotoGaps(
   suggested: Setup,
 ): Group {
   const next = offered(suggestionsFor(file, session, group, disciplines), group)
+  const isOther = (key: SetupKey) =>
+    next[key] !== suggested[key] || (key === 'ammunitionId' && plainText(next.lot) !== plainText(suggested.lot))
   const open = setupKeys.filter(
     (key) =>
       key !== 'faceId' &&
       !(key === 'distance' && hasStages) &&
       !(key === 'weaponId' && ownWeapons(file).length === 0) &&
-      !(key === 'ammunitionId' && ownAmmunition(file).length === 0) &&
+      !(key === 'ammunitionId' && suggestibleAmmunition(file).length === 0) &&
       group[key] === undefined &&
-      (suggested[key] === undefined || (next[key] !== undefined && next[key] !== suggested[key])),
+      (suggested[key] === undefined || (next[key] !== undefined && isOther(key))),
   )
   const left = withGroupSetup(group, Object.fromEntries(open.map((key) => [key, undefined])))
   const hasFace = shotFaceId(left) !== undefined || facesFor(session, left, disciplines ?? []).length > 0

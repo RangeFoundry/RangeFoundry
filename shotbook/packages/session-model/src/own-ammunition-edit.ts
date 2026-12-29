@@ -1,5 +1,6 @@
 /** Adding, changing, deleting and joining the ammunition the user entered. */
 import type { OwnAmmunition, ShotbookFile } from './model.ts'
+import { isListedId } from './own-ammunition.ts'
 import { joinedOwn } from './own-face-edit.ts'
 
 /** `file` with `ammunition`, in place of the one with its id. */
@@ -41,14 +42,14 @@ export function joinedAmmunition(
   return joinedOwn(filled, theirs) ?? (filled.some((a, i) => a !== here[i]) ? filled : undefined)
 }
 
-/** The ammunition of `file` that has another value in `other`. */
+/** The ammunition of the user's own in `file` that has another value in `other`. */
 export function differingAmmunition(
   { ammunition = [] }: Pick<ShotbookFile, 'ammunition'>,
   other: Pick<ShotbookFile, 'ammunition'>,
 ): OwnAmmunition[] {
   return ammunition.filter((own) => {
     const theirs = other.ammunition?.find((a) => a.id === own.id)
-    if (!theirs) return false
+    if (!theirs || isListedId(own.id)) return false
     const filled = filledFrom(own, theirs)
     const load = { ...filled.load }
     const changed = { ...filled, ...theirs, load: { ...load, ...theirs.load } }

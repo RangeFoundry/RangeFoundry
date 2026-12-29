@@ -120,7 +120,7 @@ function from(seen: Seen, own: Partial<Group> = {}, before: Setup = {}) {
   const mine = { ...group, ...own }
   const shown = photoSuggestions(mine, now, seen, catalog)
   const all = photoSources(shown, mine, now, seen)
-  return Object.fromEntries(Object.keys(shown).map((key) => [key, all[key as keyof Setup]]))
+  return Object.fromEntries(Object.keys(shown).map((key) => [key, all[key as keyof typeof all]]))
 }
 
 it('says where each value beside a photo comes from', () => {
@@ -154,7 +154,7 @@ it('offers a face the user has cleared only where the photo of the group shows i
   expect(photoSuggestions(cleared, now, { faceId: precision }, catalog)).toEqual({ faceId: precision })
 })
 
-const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 8, sessions })
+const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 9, sessions })
 
 it('leaves open what the photo did not suggest once the shots are saved, and what an earlier group would say otherwise', () => {
   const photo: Group = { ...group, faceId: precision }
@@ -293,6 +293,17 @@ it('confirms with the shots what is suggested, but nothing that the holes, the f
   const before: Group = { ...group, id: 'before', faceId: precision, weaponId: 'w' }
   expect(withShots({ faceId: precision }, { ...empty, groups: [before, group] })).toEqual(all)
   expect(withShots({ faceId: precision }, { ...empty, groups: [group, before] })).toEqual(noWeapon)
+  // a lot only as on the target before, never that of a later one
+  const listed = { id: 'list:a', name: 'Match', kind: 'factory' as const, retired: true as const }
+  const own = { ...before, ammunitionId: listed.id }
+  for (const lot of [{ lot: 'FIRST' }, {}]) {
+    const groups = [{ ...own, ...lot }, group, { ...own, id: 'after', lot: 'LAST' }]
+    const now = { ...empty, ammunitionId: listed.id, lot: 'LAST', groups }
+    const shown = photoSuggestions(group, now, { faceId: precision }, { ...catalog, ammunition: [listed] })
+    expect(shown.lot).toBe(lot.lot)
+    const kept = withConfirmed(group, withShots({ faceId: precision }, now, group, shown))
+    expect([kept.ammunitionId, kept.lot]).toEqual([listed.id, lot.lot])
+  }
   // holes of another bullet
   expect(withShots({ faceId: precision, bullet: 0.0056 })).toEqual({ faceId: precision, distance })
   // the photo shows another face than the one suggested, or the group has one

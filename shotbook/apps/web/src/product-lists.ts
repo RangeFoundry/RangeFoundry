@@ -1,6 +1,6 @@
-/** The products to copy into ammunition of the user's own: names and weights only (lists/names/README.md). */
+/** The products to refer to, or to copy into ammunition of the user's own: names and weights only (lists/names/README.md). */
 import { rounded } from '@rangefoundry/range-ui'
-import type { OwnAmmunition } from '@rangefoundry/session-model'
+import { listedId, type OwnAmmunition } from '@rangefoundry/session-model'
 import { conversions, type Si, si } from '@rangefoundry/units'
 
 interface Maker {
@@ -20,13 +20,23 @@ interface Product {
 export interface Listed {
   id: string
   name: string
+  maker?: string
   /** Each name with each one of the maker, but for `name`. */
   aliases: string[]
 }
 
-/** With the values of ammunition of the user's own that it says. */
+/** The values of ammunition of the user's own that a list may say. */
+export type AmmunitionValues = Pick<
+  OwnAmmunition,
+  'name' | 'kind' | 'cartridgeId' | 'bullet' | 'bulletWeight' | 'headSize'
+>
+
+/** Its id is the one a file refers to it by. */
 export type ListedAmmunition = Listed &
-  Pick<OwnAmmunition, 'kind' | 'cartridgeId' | 'bullet' | 'bulletWeight' | 'headSize'>
+  AmmunitionValues & {
+    /** The ids it had before: it stands in for them. */
+    formerIds?: string[]
+  }
 
 export interface ListedBullet extends Listed {
   /** m */
@@ -46,7 +56,7 @@ export function listedOf({ id, makerId, name, aliases = [] }: Product, makers: R
   const [first = name, ...others] = by.flatMap((m) => [name, ...aliases].map((n) => `${m} ${n}`))
   // Blazer by Blazer, GSG-9 by GSG
   const isDouble = maker && (maker.name === name || name.startsWith(`${maker.name}-`))
-  return { id, name: isDouble ? name : first, aliases: others }
+  return { id, name: isDouble ? name : first, ...(maker && { maker: maker.name }), aliases: others }
 }
 
 const grain = conversions.gr.factor
@@ -69,8 +79,21 @@ interface AmmunitionTables {
     bulletWeight?: number
     bulletType?: string
     headSizes?: number[]
+    formerIds?: string[]
   }[]
 }
+
+/** The id of a variant, by the rule in lists/names/README.md: files hold it, so the rule never changes. */
+const variantId = (v: AmmunitionTables['ammunitionVariants'][number], headSize: number | undefined) =>
+  [
+    v.ammunitionId,
+    v.cartridgeId,
+    v.bulletWeight && `${Math.round(v.bulletWeight * 1e6)}mg`,
+    v.bulletType?.toLowerCase(),
+    headSize && `${Math.round(headSize * 1e6)}um`,
+  ]
+    .filter(Boolean)
+    .join('-')
 
 /** Every variant of `tables`, a pellet once for each size of its head. */
 function variantsOf(
@@ -78,18 +101,19 @@ function variantsOf(
   makers: ReadonlyMap<string, Maker>,
 ): ListedAmmunition[] {
   const products = new Map(ammunition.map((a) => [a.id, a]))
-  return ammunitionVariants.flatMap(({ ammunitionId, headSizes = [undefined], ...variant }) => {
-    const { cartridgeId, bulletWeight, bulletType } = variant
+  return ammunitionVariants.flatMap((variant) => {
+    const { ammunitionId, headSizes = [undefined], cartridgeId, bulletWeight, bulletType, formerIds } = variant
     const product = products.get(ammunitionId)
     if (!product) return []
     return headSizes.map((headSize) => ({
       ...listedOf(product, makers),
-      id: [ammunitionId, cartridgeId, bulletWeight, bulletType, headSize].join(' '),
+      id: listedId(variantId(variant, headSize)),
       kind: product.type === 'pellet' ? 'pellet' : 'factory',
       ...(cartridgeId !== undefined && { cartridgeId }),
       ...(bulletWeight !== undefined && { bulletWeight: weightOf(bulletWeight) }),
       ...(bulletType !== undefined && { bullet: bulletType }),
       ...(headSize !== undefined && { headSize: si<'length'>(headSize) }),
+      ...(formerIds && { formerIds: formerIds.map(listedId) }),
     }))
   })
 }

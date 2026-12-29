@@ -1,5 +1,5 @@
 /** The shots of several sessions on one target, and how their centre went. */
-import { type Group, loadOf, newestOf, type Point, type Session } from '@rangefoundry/session-model'
+import { type Group, loadOf, newestOf, type Point, plainText, type Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { hitPlace, spotNames } from './hit-place.ts'
 import { changeFrom, type PastResult, type SetAgainst, setAgainst } from './progress.ts'
@@ -148,7 +148,8 @@ function severalIn(placed: readonly PlacedGroup[]): HitPosition['several'] {
     new Set(placed.flatMap((p) => of(p.group) ?? [])).size > 1
   if (isSeveral((g) => g.weaponId)) return 'weapons'
   if (isSeveral((g) => g.ammunitionId)) return 'ammunition'
-  if (isSeveral(loadOf)) return 'loads'
+  // there is no choice of one lot
+  if (isSeveral(loadOf) || isSeveral((g) => plainText(g.lot))) return 'loads'
   return isSeveral((g) => g.cartridgeId) ? 'cartridges' : undefined
 }
 

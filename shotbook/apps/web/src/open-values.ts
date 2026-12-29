@@ -2,6 +2,7 @@
 import { type FitCatalog, findById } from '@rangefoundry/range-catalog'
 import {
   type Group,
+  partOf,
   type Session,
   type Setup,
   type SetupKey,
@@ -56,7 +57,7 @@ export function withOpenSet(session: Session, ids: ReadonlySet<string>, values: 
   const set = (g: Group) => {
     const open = setupKeys.filter((key) => g[key] === undefined && values[key] !== undefined)
     if (open.length === 0) return g
-    const next = withGroupSetup(g, Object.fromEntries(open.map((key) => [key, values[key]])))
+    const next = withGroupSetup(g, partOf(values, open))
     // a photo saved without a discipline has left the face open: with one it is asked for, as where one is picked
     return open.includes('disciplineId') && g.suggestedFaceId === undefined ? withAsked(next) : next
   }

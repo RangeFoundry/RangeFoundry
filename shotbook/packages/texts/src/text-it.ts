@@ -810,6 +810,7 @@ export const it: Texts = {
   'gun.shotgun': 'Fucile a canna liscia',
   'list.choose': 'Scegli dall’elenco',
   'list.failed': 'Impossibile caricare l’elenco. Puoi inserire tutto da te.',
+  'list.maker': 'Produttore',
   'list.clash.title': 'Sostituire ciò che hai inserito?',
   'list.clash':
     'L’elenco indica altro rispetto a te. «{keep}» lascia ciò che hai inserito e prende il resto dall’elenco.',
@@ -821,9 +822,8 @@ export const it: Texts = {
   'sight.right': '{by} a destra',
   'sight.up': '{by} in alto',
   'sight.down': '{by} in basso',
-  'weapon.none':
-    'Ancora nessuna arma. Puoi usare Shotbook anche senza: un’arma ti aiuta a trovare le sessioni e a confrontare i risultati.',
   'weapon.unknown': 'Questa arma non è nel tuo elenco.',
+  'weapon.copy': 'Aggiungi alle mie armi',
   'weapon.kept': 'Hai inserito tu questa arma. Resta su questo dispositivo e va nei file che salvi.',
   'weapon.noSessions': 'Ancora nessun colpo sparato con questa arma.',
   'weapon.delete.title': 'Eliminare questa arma?',
@@ -855,9 +855,10 @@ export const it: Texts = {
   'ammunition.case': 'Bossolo',
   'ammunition.lot': 'Lotto',
   'ammunition.unchecked': 'Shotbook salva ciò che inserisci e non lo controlla.',
-  'ammunition.none':
-    'Ancora nessuna munizione. Shotbook funziona anche senza: le munizioni aiutano a trovare le sessioni e a confrontare i risultati.',
   'ammunition.unknown': 'Queste munizioni non sono nel tuo elenco.',
+  'ammunition.listed':
+    'Questa voce è dell’elenco e non si può modificare. Il lotto si annota nella sessione, sotto le munizioni. Per un altro valore, creane una tua da questa.',
+  'ammunition.copy': 'Crea la mia da questa',
   'ammunition.kept': 'Hai inserito tu queste munizioni. Restano su questo dispositivo e vanno nei file che salvi.',
   'ammunition.delete.title': 'Eliminare queste munizioni?',
   'ammunition.delete.text': 'Non potrai più sceglierle. Le rosate sparate con queste munizioni ne mantengono il nome.',

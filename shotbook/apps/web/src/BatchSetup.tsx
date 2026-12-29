@@ -3,6 +3,7 @@ import { Button, Group, SimpleGrid, Stack, Text } from '@mantine/core'
 import { Sheet, useText, ValueButton } from '@rangefoundry/range-ui'
 import {
   offered,
+  partOf,
   type Session,
   type Setup,
   type SetupKey,
@@ -17,7 +18,7 @@ import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
 import { useSetupText } from './setup-text.ts'
 import type { Suggested } from './suggestions.ts'
 import type { Change } from './undo.tsx'
-import { batchNow, setBatch, setUnsaved, unsavedNow, useBatch } from './unsaved.ts'
+import { batchNow, groupOf, setBatch, setUnsaved, unsavedNow, useBatch } from './unsaved.ts'
 
 addEnglish(enBatch)
 
@@ -36,9 +37,10 @@ function sayForAll(said: Setup): void {
   if (!batch || !own) return
   setBatch({ ...batch, setup: said })
   const { session, groupId } = own
-  const changed = keys.filter((key) => said[key] !== batch.setup[key])
-  const values = Object.fromEntries(changed.map((key) => [key, said[key]]))
-  setUnsaved({ ...own, session: withNextSetup(session, withSetupAt(session, groupId, values)) })
+  // another lot alone is none of other ammunition set on the open photo
+  const isOtherLot = said.lot !== batch.setup.lot && groupOf(own)?.ammunitionId === said.ammunitionId
+  const changed = keys.filter((key) => said[key] !== batch.setup[key] || (key === 'ammunitionId' && isOtherLot))
+  setUnsaved({ ...own, session: withNextSetup(session, withSetupAt(session, groupId, partOf(said, changed))) })
 }
 
 /** What holds for all photos in one row; its sheet opens by itself once. `suggested` is what the open photo and the sessions say. */
@@ -52,8 +54,8 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
   // as a session without targets has it
   const all: Session = { id: session.id, date: session.date, groups: [], ...setup }
   const change: Change<Session> = (edit) => {
-    const { disciplineId, cartridgeId, weaponId, ammunitionId, distance } = edit(all)
-    sayForAll(withSetup({}, { disciplineId, cartridgeId, weaponId, ammunitionId, distance }))
+    const { disciplineId, cartridgeId, weaponId, ammunitionId, lot, distance } = edit(all)
+    sayForAll(withSetup({}, { disciplineId, cartridgeId, weaponId, ammunitionId, lot, distance }))
   }
   // it holds for the whole session: with other targets in it, that is where it is changed
   const hasDiscipline = session.groups.length === 1

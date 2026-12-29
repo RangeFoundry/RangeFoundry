@@ -1,6 +1,6 @@
 /** What a group is shot with, what to suggest for it, and what was used lately. */
 import type { Group, Session, ShotbookFile } from './model.ts'
-import { firedIn, ownAmmunition } from './own-ammunition.ts'
+import { firedIn, isListedId, suggestibleAmmunition } from './own-ammunition.ts'
 import { currentFaceId } from './own-face.ts'
 import { ownWeapons } from './own-weapon.ts'
 
@@ -9,8 +9,8 @@ export const setupKeys = ['cartridgeId', 'faceId', 'distance', 'disciplineId', '
 
 export type SetupKey = (typeof setupKeys)[number]
 
-/** What a group is shot with. A session has all but the face, to suggest to its groups. */
-export type Setup = Pick<Group, SetupKey>
+/** What a group is shot with. A session has all but the face, to suggest to its groups. The `lot` is one of its ammunition and goes with that. */
+export type Setup = Pick<Group, SetupKey | 'lot'>
 
 /** What suggestions read of a discipline of the catalogue. */
 export interface SuggestedDiscipline {
@@ -43,6 +43,15 @@ export function newestFirst(file: ShotbookFile): readonly Session[] {
   sorted.set(file, sessions)
   return sessions
 }
+
+/** The lots noted of the ammunition `ammunitionId` of the list, each once, that of the newest session first. */
+export const lotsOf = (file: ShotbookFile, ammunitionId: string): string[] => [
+  ...new Set(
+    newestFirst(file)
+      .flatMap((s) => [...s.groups.toReversed(), s])
+      .flatMap((x) => (x.ammunitionId === ammunitionId && x.lot !== undefined ? [x.lot] : [])),
+  ),
+]
 
 /** The values `used` gives for the sessions of `file`, each once, those of the newest session first. */
 export function recent<T>(file: ShotbookFile, used: (s: Session) => readonly (T | undefined)[]): T[] {
@@ -78,6 +87,12 @@ export function isFromBefore(session: Session, key: SetupKey, group?: Group): bo
   const now: Setup = session
   const last = groupsBefore(session, group).findLast((g) => g[key] !== undefined)
   return last !== undefined && last[key] === now[key]
+}
+
+/** The lot of the ammunition that `session` says for `group`: that of the last group before it with ammunition, where that has the same, else that of the session, which is the one of its last group. */
+export function lotFor(session: Session, group: Group): string | undefined {
+  const last = groupsBefore(session, group).findLast((g) => g.ammunitionId !== undefined)
+  return (last && last.ammunitionId === session.ammunitionId ? last : session).lot
 }
 
 /** What may be suggested, and where it comes from. */
@@ -162,7 +177,7 @@ export function suggestionsFor(
   const { cartridgeId } = from('cartridgeId')
   const { distance } = from('distance')
   const { weaponId } = from('weaponId')
-  const { ammunitionId } = from('ammunitionId')
+  const { ammunitionId, lot } = from('ammunitionId')
   const { disciplineId } = from('disciplineId')
   // a session has no face to suggest one for
   const { faceId: used } = group ? from('faceId') : {}
@@ -178,7 +193,8 @@ export function suggestionsFor(
       distance,
       disciplineId: shot?.hidden ? undefined : disciplineId,
       weaponId: stillOwn(ownWeapons(file), weaponId),
-      ammunitionId: stillOwn(ownAmmunition(file), ammunitionId),
+      ammunitionId: stillOwn(suggestibleAmmunition(file), ammunitionId),
+      lot,
     },
   )
 }
@@ -200,20 +216,34 @@ export function suggestionSources(
 
 /** The part of `suggested` to offer: all but what `group` has left open. */
 export function offered(suggested: Setup, group?: Pick<Group, 'leftOpen'>): Setup {
-  const rest = { ...suggested }
-  for (const key of group?.leftOpen ?? []) delete rest[key]
-  return rest
+  return withSetup(
+    {},
+    partOf(
+      suggested,
+      setupKeys.filter((key) => !group?.leftOpen?.includes(key)),
+    ),
+  )
 }
 
-export type SetupChange = { [K in SetupKey]?: Setup[K] | undefined }
+export type SetupChange = { [K in keyof Setup]?: Setup[K] | undefined }
+
+/** What `setup` says for `keys`, undefined where it says nothing. The lot comes with its ammunition, and never without: who takes a part of a setup takes it here. */
+export const partOf = (setup: SetupChange, keys: readonly SetupKey[]): SetupChange => ({
+  ...Object.fromEntries(keys.map((key) => [key, setup[key]])),
+  ...(keys.includes('ammunitionId') && { lot: setup.lot }),
+})
+
+/** A text as it is compared, such as a lot: capitals and spaces around it make no other one. */
+export const plainText = (text: string | undefined): string | undefined => text?.trim().toLowerCase()
 
 /** What a session says for its groups; the face is that of each group alone. */
-const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId, ammunitionId }: Setup): SetupChange => ({
+const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId, ammunitionId, lot }: Setup): SetupChange => ({
   cartridgeId,
   distance,
   disciplineId,
   weaponId,
   ammunitionId,
+  lot,
 })
 
 /** `session` with what it and its groups were shot with in `was`; all else stays as it is now, and so do groups made since. */
@@ -228,10 +258,14 @@ export const withSetupOf = (session: Session, was: Session): Session => ({
   }),
 })
 
-/** `item` with each of `values` set, or taken away where it is undefined. */
+/** `item` with each of `values` set, or taken away where it is undefined. A lot is set only with its ammunition, one of the list, and goes with it. */
 export function withSetup<T extends Setup>(item: T, values: SetupChange): T {
   const next = { ...item, ...values }
   for (const key of setupKeys) if (next[key] === undefined) delete next[key]
+  const isNew = 'ammunitionId' in values && ('lot' in values || values.ammunitionId !== item.ammunitionId)
+  const lot = isNew ? values.lot : item.lot
+  if (lot && isListedId(next.ammunitionId ?? '')) next.lot = lot
+  else delete next.lot
   return next
 }
 

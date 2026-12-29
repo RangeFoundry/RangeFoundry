@@ -32,7 +32,7 @@ const on = (faceId: string, right: readonly number[], over: Partial<Group> = {})
 })
 const day = (n: number, groups: Group[]): Session => ({ id: `s${n}`, date: `2026-12-0${n}`, groups })
 const resultsOf = (sessions: Session[]) =>
-  [...resultsByDiscipline({ format: 'shotbook', version: 8, sessions }, records).values()].flat()
+  [...resultsByDiscipline({ format: 'shotbook', version: 9, sessions }, records).values()].flat()
 /** The hits of `results` by their face, also those of a single session. */
 const shotsByFace = (results: readonly PastResult[]) =>
   [...Map.groupBy(placedResults(results, records), (p) => p.spot).values()].map((of) => ({
@@ -150,6 +150,9 @@ it('says of no shift where the sessions were shot with several weapons, ammuniti
   const right = [1, -2, 2, 0, -1, 31, 28, 32, 30, 29]
   expect(monthly(right, () => ({ weaponId: 'a' }))).toMatchObject({ moved: { n: 5 } })
   const loadChange = { charge: si<'mass'>(0.0028) }
+  expect(monthly(right, (i) => ({ weaponId: 'a', ammunitionId: 'list:a', lot: i < 5 ? 'A' : 'a ' }))).toMatchObject({
+    moved: { n: 5 },
+  })
   const [guns, loads, charges, rounds] = [
     monthly(right, (i) => ({ weaponId: half(i) })),
     monthly(right, (i) => ({ weaponId: 'a', ammunitionId: half(i) })),

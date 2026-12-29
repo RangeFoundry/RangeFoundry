@@ -103,6 +103,7 @@ const changeTexts = {
   cartridgeId: 'setup.cartridge',
   weaponId: 'setup.weapon',
   ammunitionId: 'setup.ammunition',
+  lot: 'ammunition.lot',
   loadChange: 'ammunition.inGroup',
   faceId: 'setup.face',
   suggestedFaceId: 'setup.face',

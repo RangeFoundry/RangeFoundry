@@ -149,6 +149,25 @@ test('a gun is asked for a cartridge its barrel leaves open, fills in inches, an
   await expect(barrel).toHaveValue('4')
 })
 
+test('the Library lists the guns after the own weapons, by cartridge too, and copies one', async ({ page }) => {
+  await start(page)
+  await page.goto('./#/library?kind=weapons&cartridge=22-long-rifle')
+  const main = page.getByRole('main')
+  await main.getByRole('textbox', { name: /Weapons/ }).fill('ssp walther')
+  await main.getByRole('link', { name: 'Walther SSP', exact: true }).click()
+  await expect(main.getByRole('table', { name: 'Walther SSP' })).toContainText('MakerWalther')
+  await expect(main.getByRole('table', { name: 'Walther SSP' })).toContainText(/153\smm/)
+  await expectAxe(page)
+  await main.getByRole('button', { name: 'Add as my weapon' }).click()
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Save weapon' }).click()
+  await expect(main.getByRole('button', { name: 'Edit weapon' })).toBeVisible()
+  await page.goto('./#/library?kind=weapons')
+  await expect(page.getByRole('list', { name: 'Yours' }).getByRole('listitem')).toHaveText(/^Walther SSP/)
+  await expect(page.getByRole('list', { name: 'Found Weapons' }).getByRole('listitem').first()).toBeVisible()
+  await expectAxe(page)
+})
+
 test('a weapon of the user with the id of a listed gun is picked as it is', async ({ page }, info) => {
   const path = info.outputPath('same-id.shotbook.json')
   const weapons = [{ id: 'walther-ssp', name: 'My old one' }]

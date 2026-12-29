@@ -252,7 +252,7 @@ it('writes the weapon, then the discipline and the score of a shot, with a decim
   const lines = shotsCsv([missed], {
     units: presetUnits('metric-grams'),
     language: 'de',
-    setupOf: () => ({ disciplineId: 'd', weaponId: 'w', ammunitionId: 'a' }),
+    setupOf: () => ({ disciplineId: 'd', weaponId: 'w', ammunitionId: 'a', lot: '=7' }),
     placeOf: onFace,
     scoresOf: () => [{ value: 9, decimal: 9.4, innerTen: false }],
     cartridges: [],
@@ -261,11 +261,11 @@ it('writes the weapon, then the discipline and the score of a shot, with a decim
     weapons: [{ id: 'w', name: 'My rifle' }],
     ammunition: [{ id: 'a', name: 'My load' }],
   }).split('\r\n')
-  expect(lines[0]?.endsWith(';weapon;discipline;rings;rings in tenths;inner ten;ammunition')).toBe(true)
-  expect(lines[1]?.endsWith(';0;0;My rifle;"Rapid; 25 m";9;9,4;false;My load')).toBe(true)
-  expect(lines[2]?.endsWith(';miss;1;;;;false;false;;;;;;;;;My rifle;"Rapid; 25 m";0;0;false;My load')).toBe(true)
+  expect(lines[0]?.endsWith(';weapon;discipline;rings;rings in tenths;inner ten;ammunition;lot')).toBe(true)
+  expect(lines[1]?.endsWith(`;0;0;My rifle;"Rapid; 25 m";9;9,4;false;My load;'=7`)).toBe(true)
+  expect(lines[2]?.endsWith(`;miss;1;;;;false;false;;;;;;;;;My rifle;"Rapid; 25 m";0;0;false;My load;'=7`)).toBe(true)
   // nobody knows which velocity belongs to which hole
-  expect(lines[3]?.endsWith(';800;false;false;;;;;;;;;My rifle;;;;;My load')).toBe(true)
+  expect(lines[3]?.endsWith(`;800;false;false;;;;;;;;;My rifle;;;;;My load;'=7`)).toBe(true)
 })
 
 it('writes the id of a record the catalogue does not have', () => {

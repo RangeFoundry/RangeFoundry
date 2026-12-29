@@ -812,6 +812,7 @@ export const es: Texts = {
   'gun.shotgun': 'Escopeta',
   'list.choose': 'Elegir de la lista',
   'list.failed': 'No se ha podido cargar la lista. Puedes escribirlo todo tú.',
+  'list.maker': 'Fabricante',
   'list.clash.title': '¿Sustituir lo que has escrito?',
   'list.clash':
     'La lista dice algo distinto de lo tuyo. «{keep}» conserva lo que has introducido y toma el resto de la lista.',
@@ -823,9 +824,8 @@ export const es: Texts = {
   'sight.right': '{by} a la derecha',
   'sight.up': '{by} arriba',
   'sight.down': '{by} abajo',
-  'weapon.none':
-    'Aún no hay armas. Puedes usar Shotbook sin ninguna: un arma te ayuda a encontrar sesiones y a comparar resultados.',
   'weapon.unknown': 'Esta arma no está en tu lista.',
+  'weapon.copy': 'Añadir a mis armas',
   'weapon.kept': 'Esta arma la has introducido tú. Se queda en este dispositivo y va en los archivos que guardas.',
   'weapon.noSessions': 'Aún no hay nada disparado con ella.',
   'weapon.delete.title': '¿Eliminar esta arma?',
@@ -857,9 +857,10 @@ export const es: Texts = {
   'ammunition.case': 'Vaina',
   'ammunition.lot': 'Lote',
   'ammunition.unchecked': 'Shotbook guarda lo que escribes y no lo comprueba.',
-  'ammunition.none':
-    'Aún no hay munición. Shotbook también funciona sin ella: la munición te ayuda a encontrar sesiones y a comparar resultados.',
   'ammunition.unknown': 'Esta munición no está en tu lista.',
+  'ammunition.listed':
+    'Esta entrada es de la lista y no se puede cambiar. El lote se anota en la sesión, debajo de la munición. Para otro valor, crea la tuya a partir de ella.',
+  'ammunition.copy': 'Crear la mía a partir de ella',
   'ammunition.kept':
     'Esta munición la has introducido tú. Se queda en este dispositivo y va en los archivos que guardas.',
   'ammunition.delete.title': '¿Eliminar esta munición?',

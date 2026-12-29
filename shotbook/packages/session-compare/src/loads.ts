@@ -5,6 +5,7 @@ import {
   type Load,
   type LoadChange,
   type OwnAmmunition,
+  plainText,
   type ShotbookFile,
 } from '@rangefoundry/session-model'
 import type { CompareItem } from './items.ts'
@@ -26,8 +27,9 @@ const sizeKeys = [
   'headSize',
 ] as const satisfies readonly (keyof Sizes)[]
 
-/** All that is known of the ammunition of `group`, with what the group changed of its load. */
-function loadedWith({ load, ...rest }: OwnAmmunition, { loadChange }: Group) {
+/** All that is known of the ammunition of `group`, with the lot the group has of it and what it changed of its load. */
+function loadedWith({ load, ...ammunition }: OwnAmmunition, { loadChange, lot }: Group) {
+  const rest = { ...ammunition, ...(lot !== undefined && { lot }) }
   if (!loadChange) return { ...rest, ...load }
   // another length than the one of the load takes its place
   const { overallLength: _, baseToOgive: __, ...unsized } = load ?? {}
@@ -38,12 +40,11 @@ type Loaded = ReturnType<typeof loadedWith>
 
 const sameSize = (a: number | undefined, b: number | undefined) =>
   a === b || (a !== undefined && b !== undefined && Math.abs(a - b) <= 1e-6 * a)
-const plain = (text: string | undefined) => text?.trim().toLowerCase()
 
 /** Whether two that differ in one value alone are known to differ in no other: notes that differ may say what no field does, and names too, but for a load whose bullet and powder are given. */
 const isTold = (first: Loaded, other: Loaded) =>
-  plain(first.notes) === plain(other.notes) &&
-  (plain(first.name) === plain(other.name) ||
+  plainText(first.notes) === plainText(other.notes) &&
+  (plainText(first.name) === plainText(other.name) ||
     (first.kind === 'load' && first.bullet !== undefined && first.powder !== undefined))
 
 const isAlike = (first: Loaded, other: Loaded) => first.kind === other.kind && first.cartridgeId === other.cartridgeId
@@ -88,6 +89,6 @@ export function loadDifference(
 function differences(a: Loaded, b: Loaded) {
   return [
     ...sizeKeys.filter((key) => !sameSize(a[key], b[key])),
-    ...textKeys.filter((key) => plain(a[key]) !== plain(b[key])),
+    ...textKeys.filter((key) => plainText(a[key]) !== plainText(b[key])),
   ]
 }

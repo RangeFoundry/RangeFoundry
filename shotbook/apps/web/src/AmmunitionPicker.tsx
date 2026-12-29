@@ -1,41 +1,39 @@
-/** The ammunition of a group, or of all groups of a session: one of the user's own, or none. */
+/** The ammunition of a group, or of all groups of a session: one of the user's own, factory ammunition of the list, or none. */
 import { CatalogPicker, useText } from '@rangefoundry/range-ui'
-import { ownAmmunition, weaponOf } from '@rangefoundry/session-model'
+import { isListedId, ownAmmunition, weaponOf, withOwnAmmunition } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { useAmmunitionText } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
 import { useAmmunitionList } from './listed-ammunition.ts'
 import { OwnAmmunitionSheet } from './OwnAmmunitionSheet.tsx'
-import type { ListedAmmunition } from './product-lists.ts'
 import { type OwnPickerProps, sharedIn, useOwnChoice } from './use-own-choice.ts'
 
 addEnglish(enAmmunition)
 
-/** The user's own ammunition, that used last first, then the list to copy from, and at the end the way to enter some; while none is set it says that none is needed. */
-export function AmmunitionPicker(props: OwnPickerProps): ReactElement {
-  const { place, change: _, opened, ...button } = props
+/** The user's own ammunition, that used last first, then the list, and at the end the way to enter some; `lot` is suggested with it; while none is set it says that none is needed. */
+export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefined }): ReactElement {
+  const { place, change: _, opened, lot, ...button } = props
   const t = useText()
-  const { file } = useBook()
+  const { file, update } = useBook()
   const textOf = useAmmunitionText()
   const [adding, setAdding] = useState(false)
   /** What was searched for in vain is most likely its name. */
   const [searched, setSearched] = useState('')
-  const [listed, setListed] = useState<ListedAmmunition>()
   const { value, used, pick } = useOwnChoice('ammunitionId', props)
   const shotWith = place.group ?? sharedIn(place.session, opened)
   const cartridgeId = shotWith.cartridgeId ?? weaponOf(file, shotWith)?.cartridgeId
   const list = useAmmunitionList(cartridgeId)
   const offered = new Set(ownAmmunition(file))
-  const own = (file.ammunition ?? [])
-    // a deleted one stays where it is set
-    .filter((a) => offered.has(a) || a.id === value)
-    .map((a) => ({ id: a.id, name: a.name, detail: textOf(a), own: true as const }))
-  const add = (query: string, from?: ListedAmmunition) => {
-    setSearched(query)
-    setListed(from)
-    setAdding(true)
-  }
+  const kept = (file.ammunition ?? [])
+    // a deleted one stays where it is set, and that of the list is there before the list
+    .filter((a) => offered.has(a) || a.id === value || isListedId(a.id))
+    .map((a) => {
+      const detail = textOf(a)
+      const isOwn = !isListedId(a.id)
+      return { id: a.id, name: a.name, detail, aliases: [`${a.name} ${detail}`], ...(isOwn && { own: true as const }) }
+    })
+  const own = kept.flatMap((a) => (a.own ? [a.id] : []))
   return (
     <>
       <CatalogPicker
@@ -45,24 +43,30 @@ export function AmmunitionPicker(props: OwnPickerProps): ReactElement {
         value={value}
         onChange={(id) => {
           const from = list.find(id)
-          if (from) add('', from)
-          else pick(id)
+          if (!from) return pick(id)
+          const { maker: _maker, aliases: _aliases, formerIds: _formerIds, ...values } = from
+          const referred = { ...values, retired: true as const }
+          update((f) => withOwnAmmunition(f, referred))
+          pick(id, referred)
         }}
-        records={[...own, ...list.choices]}
-        first={[
-          { title: t('setup.recent'), ids: used },
-          { title: t('ammunition.own'), ids: own.map((a) => a.id) },
-          list.fits,
-        ]}
+        onConfirm={(id) => pick(id, undefined, lot)}
+        records={[...kept, ...list.choices]}
+        first={[{ title: t('setup.recent'), ids: used }, { title: t('ammunition.own'), ids: own }, list.fits]}
         note={list.note}
         onOpen={list.onOpen}
-        add={{ text: t('ammunition.add'), run: add, isLast: true }}
+        add={{
+          text: t('ammunition.add'),
+          run: (query) => {
+            setSearched(query)
+            setAdding(true)
+          },
+          isLast: true,
+        }}
       />
       <OwnAmmunitionSheet
         opened={adding}
         onClose={() => setAdding(false)}
         name={searched}
-        listed={listed}
         likely={cartridgeId}
         onSaved={(ammunition) => pick(ammunition.id, ammunition)}
       />

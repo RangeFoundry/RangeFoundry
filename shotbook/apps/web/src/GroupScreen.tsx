@@ -30,6 +30,7 @@ import {
   today,
   withField,
   withGroupSetup,
+  withLotOf,
   withOthers,
   withPhotoFace,
   withSetupAt,
@@ -338,7 +339,7 @@ function useOthers(session: Session, group: Group, change: Change<Session>, isOn
                 })
               }}
             >
-              {t('setup.others', { n, value: unbroken(textOf(given.values)) })}
+              {t('setup.others', { n, value: unbroken(textOf(withLotOf(group, given.values))) })}
             </Button>
             <CloseButton aria-label={t('close')} onClick={close} />
           </Row>

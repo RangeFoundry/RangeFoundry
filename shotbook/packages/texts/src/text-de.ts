@@ -821,6 +821,7 @@ export const de: Texts = {
   'gun.shotgun': 'Flinte',
   'list.choose': 'Aus der Liste wählen',
   'list.failed': 'Die Liste konnte nicht geladen werden. Du kannst alles selbst eintragen.',
+  'list.maker': 'Hersteller',
   'list.clash.title': 'Deine Angaben ersetzen?',
   'list.clash':
     'In der Liste steht etwas anderes als bei dir. „{keep}“ lässt deine Angaben stehen und übernimmt den Rest aus der Liste.',
@@ -832,9 +833,8 @@ export const de: Texts = {
   'sight.right': '{by} rechts',
   'sight.up': '{by} hoch',
   'sight.down': '{by} tief',
-  'weapon.none':
-    'Noch keine Waffen. Du kannst Shotbook auch ohne nutzen: Eine Waffe hilft dir, Sitzungen zu finden und Ergebnisse zu vergleichen.',
   'weapon.unknown': 'Diese Waffe ist nicht in deiner Liste.',
+  'weapon.copy': 'Als meine Waffe hinzufügen',
   'weapon.kept':
     'Diese Waffe hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',
   'weapon.noSessions': 'Noch nichts damit geschossen.',
@@ -867,9 +867,10 @@ export const de: Texts = {
   'ammunition.case': 'Hülse',
   'ammunition.lot': 'Los',
   'ammunition.unchecked': 'Shotbook speichert, was du eingibst, und prüft es nicht.',
-  'ammunition.none':
-    'Noch keine Munition. Shotbook geht auch ohne: Mit Munition findest du Sitzungen leichter und kannst Ergebnisse vergleichen.',
   'ammunition.unknown': 'Diese Munition ist nicht in deiner Liste.',
+  'ammunition.listed':
+    'Dieser Eintrag ist aus der Liste und lässt sich nicht ändern. Das Los trägst du in der Sitzung unter der Munition ein. Für einen anderen Wert leg daraus einen eigenen an.',
+  'ammunition.copy': 'Eigenen daraus anlegen',
   'ammunition.kept':
     'Diese Munition hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',
   'ammunition.delete.title': 'Diese Munition löschen?',

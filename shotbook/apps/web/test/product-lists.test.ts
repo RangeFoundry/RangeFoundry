@@ -22,17 +22,6 @@ const tables: { file: string; name: string; rows: Row[] }[] = files.flatMap((fil
 const rowsOf = (name: string) => tables.filter((t) => t.name === name).flatMap((t) => t.rows)
 const doubles = (ids: readonly unknown[]) => ids.filter((id, i) => ids.indexOf(id) !== i)
 
-/** The id of a variant, by the rule of the README of the lists. */
-const variantId = ({ ammunitionId, cartridgeId, bulletWeight, bulletType }: Row) =>
-  [
-    ammunitionId,
-    cartridgeId,
-    bulletWeight && `${Math.round(Number(bulletWeight) * 1e6)}mg`,
-    typeof bulletType === 'string' && bulletType.toLowerCase(),
-  ]
-    .filter(Boolean)
-    .join('-')
-
 const isRight = (id: unknown) => typeof id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)
 
 it('has each id once, and each only in small letters, digits and hyphens', () => {
@@ -44,7 +33,22 @@ it('has each id once, and each only in small letters, digits and hyphens', () =>
     expect(doubles(ids)).toEqual([])
     expect(ids.filter((id) => !isRight(id))).toEqual([])
   }
-  expect(doubles(rowsOf('ammunitionVariants').map(variantId))).toEqual([])
+})
+
+// the files of users hold them
+it('has every id of ammunition ever released, or one that stands in for it, each once', async () => {
+  const released = readFileSync(join(import.meta.dirname, 'released-ammunition.txt'), 'utf8')
+    .trim()
+    .split('\n')
+  const listed = await loadListedAmmunition()
+  const ids = listed.flatMap((a) => [a.id, ...(a.formerIds ?? [])])
+  expect(doubles(ids)).toEqual([])
+  expect(ids.filter((id) => !id.startsWith('list:') || !isRight(id.slice(5)))).toEqual([])
+  const known = new Set(ids)
+  expect(released.filter((id) => !known.has(id))).toEqual([])
+  // a new one goes into the file as well, to be missed from then on
+  const kept = new Set(released)
+  expect(ids.filter((id) => !kept.has(id))).toEqual([])
 })
 
 it('refers only to what there is, and has a variant of each ammunition in its file', async () => {

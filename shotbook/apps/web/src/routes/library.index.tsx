@@ -1,5 +1,5 @@
 import { Box, Button, Tabs, Text } from '@mantine/core'
-import { disciplinesFor, findById, ownFederation } from '@rangefoundry/range-catalog'
+import { compareCartridgeNames, disciplinesFor, findById, ownFederation } from '@rangefoundry/range-catalog'
 import {
   cartridgeList,
   disciplineList,
@@ -9,7 +9,6 @@ import {
   type Listed,
   type ListKind,
   type ListState,
-  type RecordKind,
   RecordList,
   RecordRows,
   useText,
@@ -25,13 +24,15 @@ import { useCartridgeRules, useCartridges, useCatalogue, useFederationPlaces } f
 import { FromLink } from '../FromLink.tsx'
 import { addressOf, keepList, kindOf, kinds, type LibraryKind, stateOf } from '../library-address.ts'
 import { recordLink } from '../library-links.tsx'
+import { type ProductChoice, useAmmunitionList } from '../listed-ammunition.ts'
+import { useGunList } from '../listed-guns.ts'
 import { OwnAmmunitionSheet } from '../OwnAmmunitionSheet.tsx'
 import { OwnFaceSheet } from '../OwnFaceSheet.tsx'
 import { OwnWeaponSheet } from '../OwnWeaponSheet.tsx'
 import { readAddress } from '../read-address.ts'
 import { useSettings } from '../settings.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
-import { AnchorLink, ButtonLink, PageHead, PrintButton } from '../ui.tsx'
+import { ButtonLink, PageHead, PrintButton } from '../ui.tsx'
 import { shotsWith } from '../weapon-use.ts'
 
 addEnglish(enDiscipline)
@@ -39,12 +40,11 @@ addEnglish(enDiscipline)
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
 
 /** The list of one kind, once its records are loaded, in the state its address holds. */
-function List<T extends Listed>({ of, list }: { of: RecordKind; list: ListKind<T> | undefined }): ReactElement {
+function List<T extends Listed>({ of, list }: { of: LibraryKind; list: ListKind<T> | undefined }): ReactElement {
   const t = useText()
   const address = Route.useSearch()
   const navigate = Route.useNavigate()
   const state = useMemo(() => stateOf(address), [address])
-  useEffect(() => keepList(address), [address])
   if (!list) return <CatalogueLoading />
   // a letter typed is no step to go back to; only another page starts at its top
   const change = (next: ListState, typing: boolean) =>
@@ -198,69 +198,103 @@ const adds: Partial<Record<LibraryKind, () => ReactElement>> = {
   disciplines: AddDiscipline,
 }
 
-/** The user's own weapons by name: a few, so without filters. */
-function Weapons(): ReactElement {
+const inOrder = (a: ProductChoice, b: ProductChoice) => (a.common ?? 3) - (b.common ?? 3)
+
+/** The user's own weapons or ammunition by name, and after them the list of the app, the common ones first. */
+function OwnAndListed(props: {
+  of: 'weapons' | 'ammunition'
+  own: readonly ProductChoice[]
+  list: { choices: readonly ProductChoice[]; note: string | undefined }
+}): ReactElement {
+  const { of, own, list } = props
+  const { choices, note } = list
   const t = useText()
   const book = useBook()
   const cartridges = useCartridges()
-  const address = Route.useSearch()
-  useEffect(() => keepList(address), [address])
-  const { file } = book
-  const weapons = ownWeapons(file).toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true }))
+  const label = t(`library.${of}`)
+  const kind = useMemo((): ListKind<ProductChoice> => {
+    const nameOf = (id: string) => findById(cartridges ?? [], id)?.name ?? id
+    const mine = own.toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true }))
+    return {
+      label,
+      records: [...mine, ...choices.toSorted(inOrder)],
+      yours: mine.map((r) => r.id),
+      facets: [
+        {
+          key: 'cartridge',
+          label: t('setup.cartridge'),
+          values: (r) => r.cartridgeIds,
+          text: nameOf,
+          order: (a, b) => compareCartridgeNames(nameOf(a), nameOf(b)),
+        },
+      ],
+      sorts: [
+        { value: 'name', text: t('library.sort.name'), compare: (a, b) => a.name.localeCompare(b.name, t.language) },
+      ],
+      facts: (r) => r.detail ?? '',
+    }
+  }, [own, choices, cartridges, label, t])
   return (
     <>
-      {book.ready && weapons.length === 0 && <Text>{t('weapon.none')}</Text>}
-      <RecordRows
-        label={t('library.weapons')}
-        rows={weapons.map(({ id, name, cartridgeId = '' }) => ({
-          id,
-          name: (
-            <AnchorLink to="/library/weapons/$weaponId" params={{ weaponId: id }}>
-              {name}
-            </AnchorLink>
-          ),
-          facts: [
-            findById(cartridges ?? [], cartridgeId)?.name ?? cartridgeId,
-            t('count.shots', { n: shotsWith(file.sessions, id) }),
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        }))}
-      />
+      {note === undefined ? (
+        <List of={of} list={kind} />
+      ) : (
+        <>
+          <RecordRows
+            label={label}
+            rows={kind.records.map((r) => ({ id: r.id, name: recordLink(of, r), facts: r.detail }))}
+          />
+          <Text mt="sm">{note}</Text>
+        </>
+      )}
       <UndoNotice undo={book} />
     </>
   )
 }
 
-/** The user's own ammunition by name, as their weapons. */
+function Weapons(): ReactElement {
+  const t = useText()
+  const { file } = useBook()
+  const cartridges = useCartridges()
+  const own = useMemo(
+    () =>
+      ownWeapons(file).map(({ id, name, cartridgeId }): ProductChoice => {
+        const cartridge = cartridgeId && (findById(cartridges ?? [], cartridgeId)?.name ?? cartridgeId)
+        const shots = t('count.shots', { n: shotsWith(file.sessions, id) })
+        return {
+          id,
+          name,
+          own: true,
+          detail: [cartridge, shots].filter(Boolean).join(' · '),
+          cartridgeIds: cartridgeId === undefined ? [] : [cartridgeId],
+        }
+      }),
+    [file, cartridges, t],
+  )
+  return <OwnAndListed of="weapons" own={own} list={useGunList(true)} />
+}
+
 function Ammunition(): ReactElement {
   const t = useText()
-  const book = useBook()
+  const { file } = useBook()
   const textOf = useAmmunitionText()
-  const address = Route.useSearch()
-  useEffect(() => keepList(address), [address])
-  const { file } = book
-  const all = ownAmmunition(file).toSorted((a, b) => a.name.localeCompare(b.name, t.language, { numeric: true }))
-  return (
-    <>
-      {book.ready && all.length === 0 && <Text>{t('ammunition.none')}</Text>}
-      <RecordRows
-        label={t('library.ammunition')}
-        rows={all.map((a) => ({
+  const own = useMemo(
+    () =>
+      ownAmmunition(file).map((a): ProductChoice => {
+        const shots = t('count.shots', { n: shotsWith(file.sessions, a.id, 'ammunitionId') })
+        const line = textOf(a)
+        return {
           id: a.id,
-          name: (
-            <AnchorLink to="/library/ammunition/$ammunitionId" params={{ ammunitionId: a.id }}>
-              {a.name}
-            </AnchorLink>
-          ),
-          facts: [textOf(a), t('count.shots', { n: shotsWith(file.sessions, a.id, 'ammunitionId') })]
-            .filter(Boolean)
-            .join(' · '),
-        }))}
-      />
-      <UndoNotice undo={book} />
-    </>
+          name: a.name,
+          own: true,
+          aliases: [`${a.name} ${line}`],
+          detail: [line, shots].filter(Boolean).join(' · '),
+          cartridgeIds: a.cartridgeId === undefined ? [] : [a.cartridgeId],
+        }
+      }),
+    [file, textOf, t],
   )
+  return <OwnAndListed of="ammunition" own={own} list={useAmmunitionList(undefined, undefined, true)} />
 }
 
 function Disciplines(): ReactElement {
@@ -336,7 +370,9 @@ function useTabInView(kind: LibraryKind): RefObject<HTMLDivElement | null> {
 
 function Library(): ReactElement {
   const t = useText()
-  const kind = kindOf(Route.useSearch())
+  const address = Route.useSearch()
+  useEffect(() => keepList(address), [address])
+  const kind = kindOf(address)
   const navigate = Route.useNavigate()
   const tabs = useTabInView(kind)
   const Shown = lists[kind]

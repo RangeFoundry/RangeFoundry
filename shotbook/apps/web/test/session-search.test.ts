@@ -35,9 +35,12 @@ it('finds the sessions of a discipline by its name', () => {
     aim: { x: si<'length'>(0), y: si<'length'>(0) },
     shots: [],
     disciplineId: discipline.id,
+    ammunitionId: 'list:a',
+    lot: 'LX-77',
   }
   const [first, ...others] = file.sessions
   if (!first) throw new Error('no session')
   const find = sessionFinder({ ...file, sessions: [{ ...first, groups: [shot] }, ...others] }, 'en', [], disciplines)
   expect(find(discipline.name).map((s) => s.id)).toEqual([first.id])
+  expect(find('lx-77').map((s) => s.id)).toEqual([first.id])
 })

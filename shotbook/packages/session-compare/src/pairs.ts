@@ -1,6 +1,6 @@
 /** Pairs worth a comparison, to offer before anything is picked. */
 import { type Discipline, disciplinesOn, type TargetFace } from '@rangefoundry/range-catalog'
-import { type Group, loadOf } from '@rangefoundry/session-model'
+import { type Group, loadOf, plainText } from '@rangefoundry/session-model'
 import { sameDistance, stageDistances } from '@rangefoundry/session-stats'
 import type { CompareItem } from './items.ts'
 
@@ -70,7 +70,7 @@ function setupOf(item: CompareItem, firearmOf: FirearmOf): Setup[] {
   )
   const all = [first, ...more]
   const weapons = new Set(all.map((g) => g.weaponId))
-  const ammunition = new Set(all.map(loadOf))
+  const ammunition = new Set(all.map((g) => (g.lot === undefined ? loadOf(g) : `${loadOf(g)} ${plainText(g.lot)}`)))
   const firearm = onlyOf(all.map((g) => firearmOf(g)))
   return isOne ? [{ item, cartridgeId, faceId, distance, weapons, ammunition, firearm }] : []
 }

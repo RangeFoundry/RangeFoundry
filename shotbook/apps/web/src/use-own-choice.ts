@@ -9,9 +9,11 @@ import {
   recent,
   type Session,
   type Setup,
+  sharedAmmunition,
   sharedOf,
   weaponOf,
   withAsked,
+  withLot,
   withSetup,
   withSetupAt,
   withShared,
@@ -29,15 +31,15 @@ export type OwnPickerProps = Pick<ValueButtonProps, 'mark' | 'id'> & {
   change: Change<Session>
 }
 
-/** The cartridge, the weapon and the ammunition of `session`, by the groups that went with it when it was `opened`. */
+/** The cartridge, the weapon and the ammunition with its lot of `session`, by the groups that went with it when it was `opened`. */
 export const sharedIn = (session: Session, opened = session): Setup =>
   withSetup(session, {
+    ...sharedAmmunition(session, opened),
     cartridgeId: sharedOf(followingIn(session, opened, 'cartridgeId'), 'cartridgeId'),
     weaponId: sharedOf(followingIn(session, opened, 'weaponId'), 'weaponId'),
-    ammunitionId: sharedOf(followingIn(session, opened, 'ammunitionId'), 'ammunitionId'),
   })
 
-/** What is chosen for a group, or for all groups of a session; the ids used last; and what sets another one, `made` just now. */
+/** What is chosen for a group, or for all groups of a session; the ids used last; and what sets another one, `made` just now, or with the `lot` suggested. */
 export function useOwnChoice(
   key: 'weaponId' | 'ammunitionId',
   { place: { session, group }, opened = session, change }: OwnPickerProps,
@@ -48,11 +50,14 @@ export function useOwnChoice(
   return {
     value: group ? group[key] : sharedOf(followingIn(session, opened, key), key),
     used: recent(file, (s) => [...s.groups.map((g) => g[key]).toReversed(), s[key]]),
-    pick: (id: string | undefined, made?: OwnWeapon | OwnAmmunition) =>
+    pick: (id: string | undefined, made?: OwnWeapon | OwnAmmunition, lot?: string) =>
       change(
         (s) => {
-          if (!group) return withShared(s, key, id, opened)
-          const next = withSetupAt(s, group.id, { [key]: id })
+          if (!group) {
+            const shared = withShared(s, key, id, opened)
+            return lot ? withLot(shared, { ammunitionId: id, lot }, opened) : shared
+          }
+          const next = withSetupAt(s, group.id, { [key]: id, ...(lot && { lot }) })
           if ((made ?? of(id))?.cartridgeId === undefined) return next
           // one left open is offered again, now that this says it
           return inGroup(next, group.id, (g) => (g.cartridgeId === undefined ? withAsked(g, 'cartridgeId') : g))

@@ -1,5 +1,6 @@
 /** The main flows in another language: no English text is left on the screens, and no text is cut off. */
-import { writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import {
   faceIn,
@@ -48,6 +49,21 @@ const faces = await loadTargetFaces()
 /** With the target faces as the language calls them. */
 const catalogueIn = (language: Language) =>
   longestFirst([...catalogue, ...names(faces.map((f) => faceIn(f, language)))])
+
+type Row = Partial<Record<string, string>>
+/** Every row of the lists of ammunition and guns. */
+const products = ['names', 'guns'].flatMap((list) => {
+  const folder = join(import.meta.dirname, '../src/lists', list)
+  return readdirSync(folder)
+    .filter((f) => f.endsWith('.json'))
+    .flatMap((f) => Object.values<Row[]>(JSON.parse(readFileSync(join(folder, f), 'utf8'))).flat())
+})
+const makerNames = new Map(products.map(({ id, name }) => [id, name]))
+/** The names of products, with and without their maker: too many to look for each within a text. */
+const productNames = products.flatMap(({ name = '', makerId }) =>
+  makerId === undefined ? [name] : [name, `${makerNames.get(makerId)} ${name}`],
+)
+const bulletTypes = longestFirst([...new Set(products.flatMap((p) => p['bulletType'] ?? []))])
 
 const unread = new Set((await loadCartridgeRules()).flatMap((r) => (r.read ? [] : r.disciplines)))
 /** A discipline whose rule was not read in the federation's own book, with one target face, no 50 m rifle one: from the data, as each reading leaves fewer. */
@@ -106,6 +122,7 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
     authority,
     '1.json',
     ...catalogueIn(language),
+    ...bulletTypes,
     ...months,
     ...countries,
     ...Object.values(languageNames),
@@ -116,7 +133,7 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
     'Shotbook',
   ].map((name) => new RegExp(String.raw`(?<!\p{L})${escaped(plainSpaces(name))}(?!\p{L})`, 'gu'))
   // each part once: a list of 30 names splits in more ways than can be tried
-  const answers = new Map<string, boolean>()
+  const answers = new Map(productNames.map((name) => [plainSpaces(name), true]))
   const isKnown = (text: string): boolean => {
     const clean = plainSpaces(text).trim()
     const known = answers.get(clean) ?? judge(clean)
@@ -607,12 +624,17 @@ async function otherPlaces(walk: Walk): Promise<void> {
   }
 }
 
-/** The weapons of the user's own: none yet, the form, one, its page and the question before it goes. */
+/** The weapons: the list of guns, a page of one, the form for one of the user's own, one, its page and the question before it goes. */
 async function weapon({ page, t, check }: Walk): Promise<void> {
   await page.goto('./#/library?kind=weapons')
   const add = page.getByRole('button', { name: t('weapon.add') })
   await expect(add).toBeVisible()
-  await check('weapons-none')
+  await expect(page.getByRole('main').getByRole('listitem').last()).toBeVisible()
+  await check('weapons-listed')
+  await page.goto('./#/library/weapons/list:walther-ssp')
+  await expect(page.getByRole('button', { name: t('weapon.copy') })).toBeVisible()
+  await check('weapon-listed')
+  await page.goto('./#/library?kind=weapons')
   await add.click()
   await page
     .getByRole('dialog')
@@ -634,12 +656,17 @@ async function weapon({ page, t, check }: Walk): Promise<void> {
   await check('weapon-deleted')
 }
 
-/** The ammunition of the user's own: none yet, the form with a load, its page and the question before it goes. */
+/** The ammunition: the list, a page of one, the form for one of the user's own with a load, its page and the question before it goes. */
 async function ammunition({ page, t, check }: Walk): Promise<void> {
   await page.goto('./#/library?kind=ammunition')
   const add = page.getByRole('button', { name: t('ammunition.add') })
   await expect(add).toBeVisible()
-  await check('ammunition-none')
+  await expect(page.getByRole('main').getByRole('listitem').last()).toBeVisible()
+  await check('ammunition-listed')
+  await page.goto('./#/library/ammunition/list:eley-tenex-air-4-5-mm-diabolo-531mg-4490um')
+  await expect(page.getByRole('button', { name: t('ammunition.copy') })).toBeVisible()
+  await check('ammunition-of-list')
+  await page.goto('./#/library?kind=ammunition')
   await add.click()
   const form = page.getByRole('dialog')
   await form.getByRole('textbox', { name: t('session.name') }).fill('1')
