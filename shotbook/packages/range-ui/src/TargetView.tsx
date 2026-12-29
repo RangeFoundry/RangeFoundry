@@ -1185,7 +1185,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
         style={{
           display: 'block',
           margin: '0 auto',
-          width: `min(100%, var(--target-height, 60dvh) * ${view.w / view.h})`,
+          width: `min(100%, var(--target-height, 60svh) * ${view.w / view.h})`,
           aspectRatio: `${view.w} / ${view.h}`,
           background: 'var(--mantine-color-gray-light)',
           // the edge of a white sheet on a white page

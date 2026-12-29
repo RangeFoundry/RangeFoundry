@@ -706,10 +706,10 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   }
 }
 
-/* the target as high as the screen leaves it: all else on the first screen is about so high */
+/* the target as high as the screen leaves it: all else on the first screen is about so high. In svh, here and wherever its height is set: dvh would let it grow as a phone's address bar slides away */
 .group-grid {
   /* as wide as the page on a phone, and no higher than what the header leaves of a low one */
-  --target-height: max(13rem, min(100vw - 2rem, 100dvh - 14rem), calc(100dvh - 33rem));
+  --target-height: max(13rem, min(100vw - 2rem, 100svh - 14rem), calc(100svh - 33rem));
   /* on a phone the photo comes first: the title stands over it, and what is asked under it is in view too */
   --over-photo: 28.5rem;
 }
@@ -729,25 +729,25 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 }
 
 .group-grid:has(.photo-check) {
-  --target-height: max(13rem, calc(100dvh - var(--over-photo)));
+  --target-height: max(13rem, calc(100svh - var(--over-photo)));
 }
 
 .group-grid:has(.photo-needs) {
-  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 3.75rem));
+  --target-height: max(13rem, calc(100svh - var(--over-photo) - 3.75rem));
 }
 
 /* a hint stands above Save, or the fields of the scale do */
 .group-grid:not([data-side]):has(.photo-check-panel .mantine-Alert-root) {
-  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 7rem));
+  --target-height: max(13rem, calc(100svh - var(--over-photo) - 7rem));
 }
 
 .group-grid:not([data-side]):has(.photo-check-hand) {
-  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 5rem));
+  --target-height: max(13rem, calc(100svh - var(--over-photo) - 5rem));
 }
 
 /* so do the questions there */
 .group-grid:not([data-side]):has(.photo-check-ask) {
-  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 5.5rem));
+  --target-height: max(13rem, calc(100svh - var(--over-photo) - 5.5rem));
 }
 
 .page-head-tight {
@@ -1502,7 +1502,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 
 /* the target left, all else right of it; the last row takes what the target is higher */
 .group-grid[data-side] {
-  --target-height: max(18rem, calc(100dvh - 19rem));
+  --target-height: max(18rem, calc(100svh - 19rem));
   display: grid;
   grid-template-rows: repeat(15, auto) minmax(0, 1fr);
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1675,7 +1675,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   .group-grid[data-side] {
     --target-height: max(
       9rem,
-      calc(100dvh - var(--app-shell-header-height) - var(--app-shell-footer-height, 0px) - 4.5rem)
+      calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height, 0px) - 4.5rem)
     );
     column-gap: 0.75rem;
   }
@@ -1684,7 +1684,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   .group-grid[data-side]:has(.look-chips) {
     --target-height: max(
       9rem,
-      calc(100dvh - var(--app-shell-header-height) - var(--app-shell-footer-height, 0px) - 7.75rem)
+      calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height, 0px) - 7.75rem)
     );
   }
 
@@ -2167,7 +2167,7 @@ g:focus:not(:focus-visible) {
 /* beside the values, and all of it in the first screen too */
 @media (min-width: 62em) {
   .compare-picture {
-    --target-height: 45dvh;
+    --target-height: 45svh;
   }
 
   .compare-picture svg[role="group"] {
@@ -2543,7 +2543,7 @@ g:focus:not(:focus-visible) {
 }
 
 .group-grid[data-side]:has(.group-target .photo-check-area) {
-  --target-height: max(18rem, calc(100dvh - 25.5rem));
+  --target-height: max(18rem, calc(100svh - 25.5rem));
 }
 
 /* with its tools it is higher than some windows */
@@ -2563,7 +2563,7 @@ g:focus:not(:focus-visible) {
   --target-height: max(
     min(16.5rem, 264px),
     calc(
-      100dvh -
+      100svh -
       var(--app-shell-header-height, 0px) -
       var(--app-shell-footer-height, 0px) -
       var(--action-bar, 0px) -
@@ -2627,7 +2627,7 @@ g:focus:not(:focus-visible) {
 .group-grid[data-alone][data-side] > .group-left {
   --target-height: max(
     9rem,
-    calc(100dvh - var(--app-shell-header-height, 0px) - var(--app-shell-footer-height, 0px) - 2rem)
+    calc(100svh - var(--app-shell-header-height, 0px) - var(--app-shell-footer-height, 0px) - 2rem)
   );
   display: grid;
   grid-template-rows: repeat(5, auto) minmax(0, 1fr);
