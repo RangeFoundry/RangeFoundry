@@ -1,5 +1,5 @@
 /** Whose disciplines and faces the user shot; apart from stated.ts, as the first screen loads it. */
-import { type Discipline, type Federation, findById, type TargetFace } from '@rangefoundry/range-catalog'
+import { type Discipline, type Federation, findById, ownFederation, type TargetFace } from '@rangefoundry/range-catalog'
 import { recent, type Setup, type ShotbookFile } from '@rangefoundry/session-model'
 
 export interface Catalog {
@@ -16,6 +16,20 @@ export const usedFederations = (file: ShotbookFile, catalog: Catalog): string[] 
     ...[...s.groups, s].map((x) => disciplineOf(x, catalog)?.federation),
     ...s.groups.map((g) => catalog.faces.find((f) => f.id === g.faceId)?.federation),
   ])
+
+/** Gives whether a discipline of a federation may be suggested to this user: their own, one of their country, an international one, or of a federation whose discipline they shot. A face alone is no such sign, as the photo suggests it. */
+export function suggestsFor(
+  file: ShotbookFile,
+  catalog: Catalog & { federations: readonly Federation[] },
+  region: string | undefined,
+): (federation: string) => boolean {
+  const near = new Set([
+    ownFederation,
+    ...catalog.federations.flatMap((f) => (f.country === region || f.country === 'international' ? [f.id] : [])),
+    ...recent(file, (s) => [...s.groups, s].map((x) => disciplineOf(x, catalog)?.federation)),
+  ])
+  return (federation) => near.has(federation)
+}
 
 /** A federation and how near it is to the user: 0 they shot by it, 1 it is of their country, 2 international, 3 any other. */
 export interface FederationPlace {

@@ -83,6 +83,16 @@ test('a target that goes with no discipline of the others is named, and the list
   await expect(discipline(page)).toBeFocused()
 })
 
+test('the only discipline of a target is not named when it is of a federation the user has not shot by', async ({
+  page,
+}, info) => {
+  const target = { faceId: 'ssz-10m-rifle-youth-8-55' }
+  // its face alone does not make the federation the user's
+  const last = { id: 'last', date: '2026-12-20', groups: [group(1, 10, target)] }
+  await openSession(page, info, [group(1, 10, target), group(2, 10, target)], { before: [last] })
+  await expect(discipline(page)).toHaveText(/Choose · 1 fits$/)
+})
+
 test('a discipline for all targets asks for the distance again, but not of one that had it already', async ({
   page,
 }, info) => {

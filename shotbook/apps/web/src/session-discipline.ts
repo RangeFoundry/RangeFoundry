@@ -13,7 +13,15 @@ import { countedShots, faceOn, statsOf } from '@rangefoundry/session-stats'
 import { addEnglish, enTargets, type Translate } from '@rangefoundry/shotbook-texts'
 import { useMemo } from 'react'
 import { useBook } from './book.tsx'
-import { regionOf, useCartridgeRules, useCartridges, useCatalogue, useDisciplines, useTargetFaces } from './catalog.ts'
+import {
+  regionOf,
+  useCartridgeRules,
+  useCartridges,
+  useCatalogue,
+  useDisciplines,
+  useSuggestsFor,
+  useTargetFaces,
+} from './catalog.ts'
 import { goingWith, perCartridge, targetsOf } from './suggestions.ts'
 
 addEnglish(enTargets)
@@ -169,6 +177,7 @@ export function useSaidByTargets(
   const [disciplines, rules] = [useDisciplines(), useCartridgeRules()]
   const federations = useCatalogue()?.federations
   const { language } = t
+  const suggests = useSuggestsFor()
   const of = useMemo((): OfTargets | undefined => {
     if (!cartridges || !faces || !disciplines || !rules || !federations) return undefined
     const region = regionOf(language)
@@ -176,7 +185,9 @@ export function useSaidByTargets(
     return disciplineOfTargets(file, session, { cartridges, faces, disciplines, rules }, (f) => near.has(f))
   }, [file, session, language, cartridges, faces, disciplines, rules, federations])
   if (!of) return undefined
-  const { ids, isClear, without } = of
+  const { ids, without } = of
+  // one of a foreign federation is to pick, but not named
+  const isClear = of.isClear && disciplines?.some((d) => d.id === ids[0] && suggests(d.federation)) === true
   if (ids.length === 0) return { suggestion: ids[0] }
   const names = without.map((g) => g.name).join(', ')
   const n = ids.length

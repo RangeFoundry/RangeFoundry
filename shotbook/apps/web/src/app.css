@@ -1198,8 +1198,8 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   min-width: min-content;
 }
 
-/* the bar has it in its place */
-:root:has(.restore) .undo-line button {
+/* the bar has it in its place; a sheet over both keeps its own */
+:root:has(.restore) .saved-line > .undo-line button {
   display: none;
 }
 

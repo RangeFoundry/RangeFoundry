@@ -19,7 +19,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { federationsFirst } from '../src/photo/used-federations.ts'
+import { suggestsFor } from '../src/photo/used-federations.ts'
 import {
   confirmedWith,
   photoSources,
@@ -77,11 +77,12 @@ it('suggests the distance only of a face shot at one, and the discipline only wh
 it('suggests the discipline of a foreign federation only once the user has shot by it', async () => {
   const lists = { ...catalog, federations: await loadFederations() }
   const inGermany = (sessions: Session[]) => {
-    const places = federationsFirst(file(sessions), lists, 'DE')
-    const isNear = (id: string) => (places.find((f) => f.id === id)?.near ?? 0) < 3
+    const isNear = suggestsFor(file(sessions), lists, 'DE')
     return photoSuggestions(group, empty, { faceId: 'ssz-10m-rifle-youth-8-55' }, { ...catalog, isNear }).disciplineId
   }
   expect(inGermany([])).toBeUndefined()
+  // a face the photo has suggested, and the user confirmed, is no discipline
+  expect(inGermany([{ ...empty, groups: [{ ...group, faceId: 'ssz-10m-rifle-youth-8-55' }] }])).toBeUndefined()
   expect(inGermany([{ ...empty, disciplineId: 'ssz-slavia-30' }])).toBe('ssz-slavia-30')
 })
 
