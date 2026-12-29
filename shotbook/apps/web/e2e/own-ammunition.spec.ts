@@ -232,7 +232,8 @@ test('factory ammunition of the list is referred to: the same one in two groups 
 
   // its page is found in the Library, has both groups, and makes an own one that leaves them as they are
   await page.goto('./#/library?kind=ammunition')
-  await expect(page.getByRole('heading', { name: 'Yours' })).toHaveCount(0)
+  const yours = page.getByRole('list', { name: 'Yours' }).getByRole('listitem')
+  await expect(yours).toHaveText(/^GECO Hexagon.*2\sshots/)
   await page.getByRole('textbox', { name: /Ammunition/ }).fill('geco hexagon 124 9mm')
   await page.getByRole('link', { name: 'GECO Hexagon' }).first().click()
   const main = page.getByRole('main')
@@ -248,7 +249,7 @@ test('factory ammunition of the list is referred to: the same one in two groups 
   await expect.poll(async () => (await stored()).ammunition.length).toBe(2)
   expect((await stored()).sessions[0].groups[0].ammunitionId).toBe(id)
   await page.goto('./#/library?kind=ammunition')
-  await expect(page.getByRole('list', { name: 'Yours' }).getByRole('listitem')).toHaveText(/^My lot/)
+  await expect(yours).toHaveText([/^My lot/, /^GECO Hexagon/])
 
   // one like it in all is told from it, and the picker finds it by its values too, before that of the list
   await page.goto(`./#/library/ammunition/${id}`)
