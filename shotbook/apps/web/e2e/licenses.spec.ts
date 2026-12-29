@@ -36,6 +36,8 @@ test('the build names what it holds, and Settings shows it, loaded only then, of
     '- qss, in @tanstack/router-core',
     '- esbuild, in vite',
     /- Inter \(4\.1.*\): OFL-1.1/,
+    '- Référentiel Général des Armes: Licence Ouverte 1.0',
+    "Ministère de l'intérieur (France), last updated 20 November 2026",
     'SIL OPEN FONT LICENSE Version 1.1',
   ])
     await expect(text).toContainText(name)

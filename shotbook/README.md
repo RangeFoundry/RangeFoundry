@@ -90,6 +90,7 @@ To check the formatting of what you commit, run `git config core.hooksPath shotb
 [AGPL-3.0-or-later](LICENSES/AGPL-3.0-or-later.txt), the catalogue data and the hole model included. Exceptions:
 
 - The font in `apps/web/src/fonts` is [OFL-1.1](LICENSES/OFL-1.1.txt).
+- Part of the gun list in `apps/web/src/lists/guns` comes from the [Référentiel Général des Armes](https://www.data.gouv.fr/datasets/referentiel-general-des-armes) of the French Ministère de l'intérieur, last updated 20 November 2026, selected and changed: [Licence Ouverte 1.0](LICENSES/LicenseRef-Licence-Ouverte-1.0.txt).
 - The Shotbook icon and wordmark in `apps/web/public/brand` are [not openly licensed](LICENSES/LicenseRef-Brand.txt).
 - The license texts in `packages/license-notices/texts` [belong to their authors](LICENSES/LicenseRef-License-Texts.txt).
 

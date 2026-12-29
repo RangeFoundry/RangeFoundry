@@ -109,6 +109,13 @@ function licenses(): Plugin {
         source: 'https://github.com/rsms/inter',
         text: textOf('OFL-1.1'),
       },
+      'src/lists/guns/guns.json': {
+        name: 'Référentiel Général des Armes',
+        license: 'Licence Ouverte 1.0',
+        copyright: ["Ministère de l'intérieur (France), last updated 20 November 2026"],
+        source: 'https://www.data.gouv.fr/datasets/referentiel-general-des-armes',
+        text: textOf('LicenseRef-Licence-Ouverte-1.0'),
+      },
     },
   })
 }
