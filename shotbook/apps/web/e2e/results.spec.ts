@@ -271,6 +271,8 @@ test('on paper the scores of a session stand under their own stages, also beside
 }) => {
   await open(page, [kombi(1, [20, 10, 5, 5]), kombi(2, [20, 10])])
   await page.goto('./#/sessions/results/bkv-1101')
+  // the page before has a Print too
+  await expect(page.getByRole('heading', { name: /^1101/, level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await page.emulateMedia({ media: 'print' })
@@ -316,6 +318,11 @@ test('each choice of a discipline has its own results, and an earlier address op
   // without a choice the one shot last
   await page.goto('./#/library/disciplines/nsra-50-yd-prone-20')
   await expect(variant).toHaveValue('1')
+  await expect(main.getByText('Variant: 1989 series long range, 50 yards')).toBeVisible()
+  // nor with one that is no number
+  await page.goto('./#/sessions/results/nsra-50-yd-prone-20~x')
+  await expect(page).toHaveURL(/nsra-50-yd-prone-20$/)
+  await expect(variant).toHaveValue('1')
 })
 
 test('the paper has every result, also those the screen leaves out at first, and then the rules', async ({ page }) => {
@@ -336,6 +343,7 @@ test('the paper has every result, also those the screen leaves out at first, and
 
   await page.emulateMedia({ media: 'screen' })
   await page.goto('./#/sessions/results')
+  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await page.emulateMedia({ media: 'print' })

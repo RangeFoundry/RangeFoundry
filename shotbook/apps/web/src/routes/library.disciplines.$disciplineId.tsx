@@ -202,7 +202,9 @@ function DisciplineScreen(): ReactElement {
           <>
             {isShot && discipline && <Line of={discipline} federations={catalogue.federations} onDetails={toDetails} />}
             {isShot && results === undefined && <CatalogueLoading />}
-            {isShot && results === 'failed' && <NotLoaded>{t('loading.failed')}</NotLoaded>}
+            {isShot && results === 'failed' && (
+              <NotLoaded>{`${t('results.title')} · ${t('loading.failed')}`}</NotLoaded>
+            )}
             {isShot && results !== undefined && results !== 'failed' && (
               <results.DisciplineResults
                 key={disciplineId}

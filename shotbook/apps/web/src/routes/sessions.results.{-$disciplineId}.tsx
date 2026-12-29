@@ -10,7 +10,7 @@ export const Route = createFileRoute('/sessions/results/{-$disciplineId}')({
     throw redirect({
       to: '/library/disciplines/$disciplineId',
       params: { disciplineId },
-      search: choice === undefined ? {} : { choice: Number(choice) },
+      search: Number(choice) > 0 ? { choice: Number(choice) } : {},
       replace: true,
     })
   },

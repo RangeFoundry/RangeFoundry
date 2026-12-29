@@ -421,13 +421,15 @@ interface Shot {
 }
 
 /** The sessions of a discipline, newest first, each with its result, or its shots while it has none; with its points per shot where the chart has these. */
-function ResultRows(props: Results & { of: readonly Shot[]; own: readonly PastResult[]; progress: Progress }) {
-  const { of, own, progress, records } = props
+function ResultRows(
+  props: Results & { of: readonly Shot[]; own: readonly PastResult[]; progress: Progress; variant: string | undefined },
+) {
+  const { of, own, progress, records, variant } = props
   const t = useText()
   const { display } = useSettings()
   const isInChart = !progress.whole && progress.counted >= chartFrom
   return (
-    <Section title={t('nav.sessions')}>
+    <Section title={t('nav.sessions')} {...(variant && { note: `${t('weapon.variant')}: ${variant}` })}>
       {of.map(({ session, groups, result: r }) => {
         const perShot = r && progress.perShot[own.indexOf(r)]
         const isSet = r !== undefined && isDone(r)
@@ -702,16 +704,18 @@ function SessionList(props: {
   shots: readonly Shot[]
   own: readonly PastResult[]
   progress: Progress
+  /** Which of several programmes they are of. */
+  variant: string | undefined
   results: Results
   all: boolean
   onAll: (all: boolean) => void
 }): ReactElement {
-  const { shots, own, progress, results, all, onAll } = props
+  const { shots, own, progress, variant, results, all, onAll } = props
   const t = useText()
   return (
     <Stack gap="sm" className="results-sessions">
       {shots.length > 0 && (
-        <ResultRows {...results} {...{ own, progress }} of={all ? shots : shots.slice(0, firstShown)} />
+        <ResultRows {...results} {...{ own, progress, variant }} of={all ? shots : shots.slice(0, firstShown)} />
       )}
       {shots.length > firstShown && (
         <Button variant="default" style={{ alignSelf: 'start' }} aria-expanded={all} onClick={() => onAll(!all)}>
@@ -722,28 +726,33 @@ function SessionList(props: {
   )
 }
 
+/** The `programmes` shot of a discipline by their target or their distance; none with a single one. */
+function variantsOf(programmes: readonly (readonly PastResult[])[], records: Results['records']) {
+  const last = programmes.flatMap(([r]) => r ?? [])
+  if (last.length < 2) return []
+  // without the name of the discipline what is left is its target or its distance
+  return last.map((r) => ({
+    value: `${r.choice}`,
+    label: resultName('', r, last, (id) => nameIn(records.faces, id)),
+  }))
+}
+
 /** Which programme shows, where several of the discipline were shot. */
 function VariantSelect(props: {
   of: PastResult | undefined
-  programmes: readonly (readonly PastResult[])[]
-  records: Results['records']
+  variants: ReturnType<typeof variantsOf>
   onChoice: (choice: number) => void
 }): ReactElement | null {
-  const { of, programmes, records, onChoice } = props
+  const { of, variants, onChoice } = props
   const t = useText()
-  if (programmes.length < 2) return null
-  const last = programmes.flatMap(([r]) => r ?? [])
+  if (variants.length === 0) return null
   return (
     <NativeSelect
       label={t('weapon.variant')}
       maw={360}
       value={of?.choice}
       onChange={(e) => onChoice(Number(e.currentTarget.value))}
-      // without the name of the discipline what is left is its target or its distance
-      data={last.map((r) => ({
-        value: `${r.choice}`,
-        label: resultName('', r, last, (id) => nameIn(records.faces, id)),
-      }))}
+      data={variants}
     />
   )
 }
@@ -784,7 +793,9 @@ export function DisciplineResults(props: {
   const title = [nameOf((last && resultKey(last)) ?? id, results), ...narrowedTo].filter(Boolean).join(', ')
   const paper =
     own.length > 0 ? { title, pages: <OnPaper {...results} all={own} progress={progress} name={title} /> } : undefined
-  const list = { shots, own, progress, results, all, onAll: setAll }
+  const variants = variantsOf(programmes, results.records)
+  const variant = variants.find((v) => v.value === `${last?.choice}`)?.label
+  const list = { shots, own, progress, variant, results, all, onAll: setAll }
   return (
     <>
       {head &&
@@ -801,7 +812,7 @@ export function DisciplineResults(props: {
         <div className="results-grid">
           <Stack gap="xl">
             <Stack gap="sm">
-              <VariantSelect of={last} {...{ programmes, onChoice }} records={results.records} />
+              <VariantSelect of={last} {...{ variants, onChoice }} />
               <Tiles of={own} progress={progress} />
               {!wide && selects}
               {notes}
