@@ -240,7 +240,7 @@ function StringRow(
   const t = useText()
   const st = stats[session.groups.indexOf(g)]
   const { title, below } = titleOf(props, g, t)
-  const setup = [below, setupText(g)].filter(Boolean).join(' · ')
+  const setup = setupText(g)
   return (
     <Table.Tr>
       <Table.Th scope="row" className="link-line" style={fixedColumn}>
@@ -250,7 +250,14 @@ function StringRow(
             shots={g.shots.filter((s) => !s.excluded)}
           />
           <Anchor href={href(g.id)} style={{ overflowWrap: 'anywhere', hyphens: 'auto', minWidth: '7rem' }}>
-            {title}
+            <span>
+              {title}{' '}
+              {below && (
+                <Text span display="block" size="xs" c="dimmed">
+                  {below}
+                </Text>
+              )}
+            </span>
           </Anchor>
         </Row>
         {setup && (
