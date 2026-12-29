@@ -2,12 +2,14 @@
 import { expect, type Page, test } from '@playwright/test'
 import type { Session } from '@rangefoundry/session-model'
 import {
+  closeDetails,
   cutOff,
   doubleText,
   fixture,
   goTo,
   goToGroup,
   newPhoto,
+  openDetails,
   openOldFile,
   readQuestion,
   saveFile,
@@ -68,13 +70,12 @@ test('an old photo goes to the session of its day, or to a new one of that day, 
   await pick(page, await takenPhoto('older.jpg', '2025:08:03 10:00:00'))
   await expect(title(page, /^3 August 2025 Group 1/)).toBeVisible()
   await expect(sessionField(page)).toHaveText('Session New session')
-  // where the user can say another day
-  await page.getByRole('button', { name: /^Place and weather/ }).click()
-  await expect(page.getByRole('button', { name: 'Date: 3 August 2025' })).toBeVisible()
-  await readQuestion(page)
-  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
   await saveMarked(page)
   await expect(title(page, '3 August 2025 Group 1')).toBeVisible()
+  // where the user can say another day
+  await openDetails(page)
+  await expect(page.getByRole('button', { name: 'Date: 3 August 2025' })).toBeVisible()
+  await closeDetails(page)
 
   // inside a session its day counts for nothing
   await page.getByRole('button', { name: 'Next target' }).click()

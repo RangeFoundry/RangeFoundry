@@ -542,8 +542,8 @@ export interface SetupBarProps extends Suggested {
   opened?: Session | undefined
   /** Off while a photo is searched: it may show the face. */
   asksFace?: boolean
-  /** The discipline set stands beside it already. */
-  hasDiscipline?: boolean
+  /** The discipline suggested is what was shot last, not what goes with the photo: its distance and its face are offered with the yes to it. */
+  isShotLast?: boolean | undefined
   /** The cartridges to list first. */
   cartridges?: CatalogPickerProps['top']
   /** The faces to list first. */
@@ -609,27 +609,27 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
   }
 }
 
-/** The discipline of a session in one row, for all its groups; on the screen of a `group` that of the group. */
-export function SessionDiscipline(props: Omit<SetupBarProps, 'asksFace' | 'cartridges' | 'faces'>) {
-  const { session, group, suggested, from, change } = props
+/** The discipline of a session in one row, for all its groups. */
+export function SessionDiscipline(props: Pick<SetupBarProps, 'session' | 'change' | 'opened' | keyof Suggested>) {
+  const { session, suggested, from, change } = props
   const t = useText()
   const notSet = useNotSet()
   const { offer, endOffer, pick } = useDisciplinePick(props)
-  const differs = !group && disciplinesIn(session).length > 1
+  const differs = disciplinesIn(session).length > 1
   const mark = differs ? undefined : from.disciplineId && notSet(from.disciplineId)
   // an earlier session says nothing where the targets do
   const byTargets = useSaidByTargets(session)
   return (
     <>
       <DisciplinePicker
-        place={{ session, group }}
-        value={group ? group.disciplineId : disciplineOf(session)}
+        place={{ session }}
+        value={disciplineOf(session)}
         suggestion={differs ? undefined : suggested.disciplineId}
         mark={mark}
         empty={differs ? t('session.disciplines') : undefined}
-        clears={!group && disciplinesIn(session).length > 0}
+        clears={disciplinesIn(session).length > 0}
         onChange={pick}
-        {...(!group && byTargets)}
+        {...byTargets}
       />
       {/* the whole width where the picker stands beside something */}
       <Box aria-live="polite" style={{ gridColumn: '1 / -1' }}>
@@ -637,7 +637,7 @@ export function SessionDiscipline(props: Omit<SetupBarProps, 'asksFace' | 'cartr
           <OfferNote
             offer={offer}
             onUse={() => {
-              change((s) => setAt(s, group, offer, props.opened))
+              change((s) => setAt(s, undefined, offer, props.opened))
               endOffer()
             }}
             onKeep={endOffer}
@@ -726,8 +726,8 @@ export function SetupBar(props: SetupBarProps): ReactElement {
             suggestion={suggested.disciplineId}
             {...ofValue('disciplineId')}
             onChange={pick}
-            // it comes with a distance and a face of its own suggestion
-            onConfirm={(id) => set({ disciplineId: id })}
+            // one of the photo comes with a distance and a face of its own suggestion
+            onConfirm={(id) => (props.isShotLast ? pick(id) : set({ disciplineId: id }))}
           />
         )}
         <OwnPickers {...props} ofValue={ofValue} />

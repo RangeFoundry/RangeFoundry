@@ -6,7 +6,6 @@ import { colon, shown, unbrokenName, useText } from '@rangefoundry/range-ui'
 import type { Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { useTargetFaces } from '../catalog.ts'
-import { openSetup } from '../focus-title.ts'
 import { useReason } from '../OpenValues.tsx'
 import { targetBefore } from '../photo-suggestions.ts'
 import { DistancePicker, FacePicker, useDistances } from '../SetupBar.tsx'
@@ -252,8 +251,35 @@ const names = {
 } as const
 const inLine = ['faceId', 'distance', 'cartridgeId', 'weaponId', 'ammunitionId'] as const
 
-/** The values nobody is asked for: those set, those saving confirms, and the names of the missing ones, with the way to change them. */
-function OtherValues({ session, group, saving, asked }: AskedProps & { asked: Asked }): ReactElement {
+/** The button that opens the setup of the group. */
+const setupButton = 'photo-check-setup'
+export const isSetupButton = (e: Element): boolean => e.id === setupButton
+export const findSetupButton = (): HTMLElement | null => document.getElementById(setupButton)
+
+/** What the button that saves is read with: `values`, which it confirms. */
+const Confirms = ({ values }: { values: Setup }): ReactElement => {
+  const t = useText()
+  const all = Object.values(useSetupValues()(values)).filter(Boolean).join(' · ')
+  return (
+    <VisuallyHidden id="photo-check-confirms">
+      {all && (
+        <>
+          <span>{t('photo.confirms')}</span> <span>{all}</span>
+        </>
+      )}
+    </VisuallyHidden>
+  )
+}
+
+interface OtherProps extends AskedProps {
+  asked: Asked
+  /** The button that saves confirms what is suggested: not while there is nothing to save, or another step comes first. */
+  confirms: boolean
+  onSetup: () => void
+}
+
+/** The values nobody is asked for: those set, those suggested, and the names of the missing ones, with the way to change them. */
+function OtherValues({ session, group, saving, asked, confirms: isConfirmed, onSetup }: OtherProps): ReactElement {
   const t = useText()
   const { confirms, why } = saving
   const reason = useReason()
@@ -275,18 +301,10 @@ function OtherValues({ session, group, saving, asked }: AskedProps & { asked: As
     ...(group.disciplineId === undefined ? (['disciplineId'] as const) : []),
   ]
   const [set, suggested] = [textOf(group), textOf(confirms)]
-  const all = Object.values(valuesOf(confirms)).filter(Boolean).join(' · ')
   return (
     <Group gap="0 xs" justify="space-between">
       <Box flex="1 1 8rem" miw={0}>
-        {/* read with the button that saves */}
-        <VisuallyHidden id="photo-check-confirms">
-          {all && (
-            <>
-              <span>{t('photo.confirms')}</span> <span>{all}</span>
-            </>
-          )}
-        </VisuallyHidden>
+        {isConfirmed && <Confirms values={confirms} />}
         {(set || severalText) && (
           <Text size="sm" fw={700} lh={1.3}>
             {[set, severalText].filter(Boolean).join(' · ')}
@@ -310,7 +328,7 @@ function OtherValues({ session, group, saving, asked }: AskedProps & { asked: As
           </Text>
         )}
       </Box>
-      <Button variant="subtle" px={6} flex="none" onClick={openSetup}>
+      <Button id={setupButton} variant="subtle" px={6} flex="none" onClick={onSetup}>
         {t(missing.length > 0 ? 'photo.give' : 'photo.changeValues')}
       </Button>
     </Group>
@@ -319,8 +337,7 @@ function OtherValues({ session, group, saving, asked }: AskedProps & { asked: As
 
 /** All that saving confirms, and what is still open. */
 export function Values(
-  props: AskedProps & {
-    asked: Asked
+  props: OtherProps & {
     onPickFace: (face: TargetFace) => void
     onDistance: (m: number | undefined) => void
   },

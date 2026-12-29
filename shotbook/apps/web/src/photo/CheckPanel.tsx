@@ -67,6 +67,7 @@ interface ReadyProps extends PanelProps {
   isExample: boolean
   onPickFace: (face: TargetFace) => void
   onDistance: (m: number | undefined) => void
+  onSetup: () => void
 }
 
 /** Names the mark `m`, the one at `i`, with its place. */
@@ -401,6 +402,9 @@ function Ready(props: ReadyProps): ReactElement {
   const { side } = useGroupLayout()
   const { marks } = p.marking
   const hasScale = p.scale !== undefined && !foundNothing(p.scale)
+  // what the shots in a torn hole score is known once the scale is no guess
+  const asks = (p.isGuess || !torn?.add) && saving.n > 0
+  const asked = asks ? props.asked : { ...props.asked, face: false, distance: false }
   return (
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
@@ -419,8 +423,7 @@ function Ready(props: ReadyProps): ReactElement {
       </Group>
       {torn && <InTorn torn={torn} saving={saving} />}
       <LeftOut p={p} />
-      {/* what the shots in a torn hole score is known once the scale is no guess */}
-      {!props.isExample && (p.isGuess || !torn?.add) && saving.n > 0 && <Values {...props} />}
+      {!props.isExample && <Values {...props} asked={asked} confirms={asks} />}
     </>
   )
 }

@@ -10,7 +10,6 @@ import {
   openValues,
   readQuestion,
   saveFile,
-  setupRow,
   start,
   whole,
 } from './app.ts'
@@ -43,6 +42,7 @@ import {
   setScaleByHand,
   setupFace,
   tap,
+  written,
 } from './photo-screen.ts'
 import {
   airRiflePhoto,
@@ -122,8 +122,6 @@ test('marks the holes of a photo; add, move and delete one, confirm, and undo th
 
   const strip = page.getByRole('region', { name: 'Pinned statistics' })
   const count = Number((await add(page).textContent())?.match(/\d+/)?.[0])
-  // the values are of the marks already
-  await expect(strip.getByText(String(count), { exact: true })).toBeVisible()
   await addMarked(page)
   await expect(page.getByText(`Shots replaced with ${count} from the photo.`)).toBeVisible()
   await expect(strip.getByText(String(count), { exact: true })).toBeVisible()
@@ -316,7 +314,7 @@ test("a photo of another face than the group's says so", async ({ page }, info) 
   await searched(page)
   await expect(looks).toHaveCount(0)
   await expect(setupFace(page)).toHaveText(/10m Air Rifle Target/)
-  await expect(setupFace(page)).not.toHaveText(/not set yet/)
+  await expect(setupFace(page)).not.toHaveText(/Suggestion: 10m/)
   const n = Number((await add(page).textContent())?.match(/\d+/)?.[0])
   await addMarked(page)
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
@@ -391,6 +389,8 @@ test('a face of the same rings, first in the list of the setup, changes scale an
 }, info) => {
   await searchFor(page, info.outputPath('bdmp.shotbook.json'), 'bdmp-nr1-25m', await bdmpPhoto())
   await expectBdmp(page, 25)
+  // the way to the setup stands once no mark is left to check
+  await answerAll(page)
   const faces = await openFaces(page)
   await expect(faces.getByRole('region').first()).toHaveAccessibleName(sameRings)
   await page.waitForTimeout(600)
@@ -453,6 +453,7 @@ test('a face picked in the setup is saved at once, which the photo says, and sta
 }, info) => {
   await openBdmp(page, info.outputPath('tapped.shotbook.json'), { faceId: 'bdmp-nr1-25m', shots: [] })
   await expect(page.getByText(/^Nothing is saved yet\./)).toBeVisible()
+  await answerAll(page)
   await pickBdmp(page, 50)
   await searched(page)
   await expectBdmp(page, 50)
@@ -726,7 +727,7 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   await searched(page)
   await pressAdd(page)
   await openValues(page)
-  await expect(page.getByText(/^Scored with a hole of 4\.50 mm/)).toBeVisible()
+  await expect(page.getByRole('main').getByText(/^Scored with a hole of 4\.50 mm/)).toBeVisible()
   await goTo(page, 'Sessions')
   expect(JSON.parse(await saveFile(page)).sessions[0].groups[0].cartridgeId).toBe('4-5-mm-diabolo')
 })
@@ -1043,6 +1044,7 @@ test('leaving the group asks before it drops a corrected photo', async ({ page }
 /** Opens Group 1, emptied and with nothing said, on a photo of the BDS handgun target, which has a light centre, with 9 mm holes. */
 async function openLightCentre(page: Page, file: string): Promise<void> {
   await searchOn(page, file, { cartridgeId: undefined, faceId: undefined, distance: 25 }, await lightCentrePhoto())
+  await answerAll(page)
   await expect(setupFace(page)).toContainText('BDS-Kurzwaffenscheibe (Z9)')
 }
 
@@ -1203,13 +1205,14 @@ test('Back once more while the shots are saved goes one page back, not two', asy
   await expect(page.getByRole('link', { name: 'Group 1' }).first()).toBeVisible()
 })
 
-test('on a phone 320 px wide the row shows the whole name of the face', async ({ page }, info) => {
+test('on a phone 320 px wide the question shows the whole name of the face', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phones')
   await page.setViewportSize({ width: 320, height: 568 })
   // the face with the same rings and a black centre
   const issf = await lightCentrePhoto('issf-25m-precision-50m-pistol')
   await searchOn(page, info.outputPath('narrow.shotbook.json'), { cartridgeId: undefined, faceId: undefined }, issf)
-  const name = setupRow(page).getByText('25m Precision and 50m Pistol Target')
+  await answerAll(page)
+  const name = written(page).getByRole('button').getByText('25m Precision and 50m Pistol Target')
   const cut = await name.evaluate((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
   expect(cut).toBe(false)
   await page.screenshot({ path: info.outputPath('narrow.png') })
@@ -1295,9 +1298,14 @@ test.describe('with no hole on the photo', () => {
     await page.getByRole('searchbox').fill('308 win')
     await page.getByRole('searchbox').press('Enter')
     await expect(diameter(page)).toHaveValue('7.85')
-    const ofGroup = page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Cartridge/ })
-    await expect(ofGroup.or(setupRow(page))).toHaveText(/308 Win\./)
     await searched(page)
+    // the line leads to the setup without a hole too
+    await expect(written(page)).toContainText('308 Win.')
+    await openSetup(page)
+    await expect(page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Cartridge/ })).toHaveText(
+      /308 Win\./,
+    )
+    await closeSetup(page)
     // a hole tapped by hand is one to add, and the question goes
     await tap(page, { x: 0.5, y: 0.5 })
     await expect(add(page)).toHaveText('Save 1 shot')
@@ -1420,7 +1428,6 @@ test.describe('without the hole model', () => {
     await pick(page, await facePhoto())
     await expect(page.getByText(/^Photo could not be loaded\./)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Reload the app' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Pinned statistics' })).toBeVisible()
   })
 
   for (const [name, reply, problem] of [

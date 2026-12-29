@@ -40,7 +40,7 @@ export async function answerAll(page: Page): Promise<void> {
   }
 }
 
-/** The open photo with what it is asked and what it goes by; the setup and the values of the group are above it. */
+/** The open photo with what it is asked and what it goes by. */
 export const screen = (page: Page) => page.getByRole('group', { name: 'Check the holes' })
 
 /** The line under the photo that says what the scale and the size of the holes come from. */
@@ -63,12 +63,16 @@ export async function setScaleByHand(page: Page): Promise<void> {
   await (await openScale(page)).getByRole('button', { name: 'Set scale by hand' }).click()
 }
 
-/** The face in the setup of the group: on a phone the one row that names the whole setup. */
+/** What says the values of an open photo, and what saving confirms. */
+export const written = (page: Page) => page.locator('.photo-check-values')
+
+/** The face in the setup of the group, in the one row that names the whole setup, or under an open photo. */
 export const setupFace = (page: Page): Locator =>
   page
     .getByRole('group', { name: 'Setup' })
     .getByRole('button', { name: /^Target face/ })
     .or(setupRow(page))
+    .or(written(page))
 
 /** Opens the list of target faces from the setup of the group. */
 export async function openFaces(page: Page): Promise<Locator> {

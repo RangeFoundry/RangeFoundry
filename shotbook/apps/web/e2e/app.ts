@@ -238,16 +238,20 @@ export async function startAtSession(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible()
 }
 
-export const setupRow = (page: Page): Locator =>
-  page.getByRole('button', { name: /^(Setup|Cartridge, Target face, Distance)/ })
+export const setupRow = (page: Page): Locator => page.getByRole('button', { name: /^Setup/ })
 
-/** Shows the setup of the group on the screen: on a phone it is one row that opens it in a sheet. */
+/** The way to the setup under an open photo. */
+export const setupButton = (page: Page): Locator =>
+  page.locator('.photo-check-values').getByRole('button', { name: /^(Set|Change)$/ })
+
+/** Shows the setup of the group on the screen in its sheet: from its row, or from the line under an open photo. */
 export async function openSetup(page: Page): Promise<void> {
   const setup = page.getByRole('group', { name: 'Setup' })
+  const way = setupRow(page).or(setupButton(page))
   // one of the two is there as soon as the group is
-  await expect(setup.or(setupRow(page)).first()).toBeVisible()
+  await expect(setup.or(way).first()).toBeVisible()
   if (await setup.isVisible()) return
-  await setupRow(page).click()
+  await way.click()
   await expect(setup).toBeVisible()
   // the sheet drops the second tap of a double tap at the place of its row
   await readQuestion(page)

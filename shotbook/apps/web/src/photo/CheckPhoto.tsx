@@ -38,7 +38,7 @@ import {
   ShareChoice,
   worstOf,
 } from './AddShots.tsx'
-import { openFaces, useAsked } from './Asked.tsx'
+import { findSetupButton, isSetupButton, openFaces, useAsked } from './Asked.tsx'
 import { CheckPanel, type Editing, newHole, placeAt, useAnswer, useMarkEditing, useMarkLabel } from './CheckPanel.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
 import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
@@ -213,11 +213,11 @@ const nextStep = (): HTMLElement | null =>
     '.photo-check-answers:not(:has([aria-pressed="true"])) > button, .photo-check-save',
   )
 
-/** Moves the focus on when the control that had it is gone: from an answer to the next step, else to the photo, as from the sheet the photo came from, so the keyboard goes on from there. */
+/** Moves the focus on when the control that had it is gone: from an answer to the next step, from the way to the setup to the new one, else to the photo, as from the sheet the photo came from, so the keyboard goes on from there. */
 export function useKeptFocus(
   area: RefObject<HTMLDivElement | null>,
 ): (e: { target: Element; currentTarget: Element }) => void {
-  const last = useRef<{ e: Element; isAnswer: boolean }>(undefined)
+  const last = useRef<{ e: Element; isAnswer: boolean; isSetup: boolean }>(undefined)
   useEffect(() => {
     // nor from a window, or from the question for several photos, which opens by itself
     if (document.activeElement?.closest('main') || isWindowOpen() || batchNow()?.isAsked === false) return
@@ -225,11 +225,18 @@ export function useKeptFocus(
   }, [area])
   useEffect(() => {
     if (!last.current || last.current.e.isConnected) return
-    if (document.activeElement !== document.body) {
-      // the user went on in the page, not in a window over it: a press takes the focus from there for a moment, and must not find it moved
-      if (document.activeElement?.closest('main')) last.current = undefined
+    // the user went on in the page
+    if (document.activeElement?.closest('main')) {
+      last.current = undefined
       return
     }
+    // its sheet can only give the focus back to the button that is gone
+    if (last.current.isSetup) {
+      if (!isWindowOpen()) (findSetupButton() ?? nextStep())?.focus()
+      return
+    }
+    // or in a window over it: a press takes the focus from there for a moment, and must not find it moved
+    if (document.activeElement !== document.body) return
     if (last.current.isAnswer) {
       // not while a new search disables it
       nextStep()?.focus()
@@ -241,7 +248,11 @@ export function useKeptFocus(
   return (e) => {
     // a window gives the focus back to what opened it
     if (!e.currentTarget.contains(e.target)) return
-    last.current = { e: e.target, isAnswer: e.target.closest('.photo-check-ask, .photo-check-other') !== null }
+    last.current = {
+      e: e.target,
+      isAnswer: e.target.closest('.photo-check-ask, .photo-check-other') !== null,
+      isSetup: isSetupButton(e.target),
+    }
   }
 }
 
@@ -364,6 +375,8 @@ export interface CheckPhotoProps extends CheckRowsProps {
   onMarks: (marks: MarksNow | undefined) => void
   onPickFace: (face: TargetFace) => void
   onDistance: (m: number | undefined) => void
+  /** Opens the setup of the group. */
+  onSetup: () => void
 }
 
 /** What the user has to know before the shots are right, right above the button that saves them. */
