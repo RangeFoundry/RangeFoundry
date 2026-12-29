@@ -30,6 +30,7 @@ import {
 } from './protocol.ts'
 import { beginSearch, endSearches, keepSearch, searchedBefore } from './searched.ts'
 import type { Said } from './stated.ts'
+import type { Cut } from './use-sheet.ts'
 
 export type ShotsOn = (photo: OpenedPhoto) => Extract<MarkEdit, { do: 'reset' }>['shots']
 
@@ -70,8 +71,8 @@ export interface PhotoState {
   searchAhead: (file: File, load: () => Promise<Said>, group: Group) => Promise<void>
   /** Searches again after the group's face changed: a face picked for the scale before no longer counts. */
   searchAnew: () => Promise<void>
-  /** The photo to keep with `group`, straightened by the scale its shots are placed with; undefined when that fails. */
-  straighten: (group: Group) => Promise<StraightPicture | undefined>
+  /** The photo to keep with `group`, straightened by the scale its shots are placed with, or of a sheet with several the part around its point; undefined when that fails. */
+  straighten: (group: Group, cut?: Cut) => Promise<StraightPicture | undefined>
 }
 
 /** The group's cartridge as an object that may lie on the photo; its case length has to be known. */
@@ -302,11 +303,11 @@ async function straightenOn(
   detector: Detector | undefined,
   group: Group,
   scale: PhotoScale | undefined,
-  aim: Point | undefined,
+  { aim, area }: { aim?: Point | undefined } & Partial<Omit<Cut, 'aim'>>,
 ): Promise<StraightPicture | undefined> {
   const toTarget = scale && onGroup(scale, group, aim)
   try {
-    return toTarget && (await detector?.straighten({ toTarget, pxPerM: scale.pxPerM }))
+    return toTarget && (await detector?.straighten({ toTarget, pxPerM: scale.pxPerM, area }))
   } catch (e) {
     console.error(e)
     return undefined
@@ -422,6 +423,6 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
     open,
     search,
     searchAnew: () => searchWith(choice?.by === 'face' ? undefined : choice),
-    straighten: (on) => straightenOn(detector.current, on, scale, marking.aim),
+    straighten: (on, cut) => straightenOn(detector.current, on, scale, cut ?? { aim: marking.aim }),
   }
 }

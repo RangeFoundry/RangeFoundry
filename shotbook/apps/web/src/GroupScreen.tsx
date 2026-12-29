@@ -67,15 +67,17 @@ import { PhotoDrop } from './PhotoDrop.tsx'
 import { dated, useStartPhoto } from './PhotoWays.tsx'
 import type { SavedShots } from './photo/AddShots.tsx'
 import type { MarksNow } from './photo/CheckPhoto.tsx'
+import type { SheetHead } from './photo/SheetKind.tsx'
+import type { SavedSheet } from './photo/use-sheet.ts'
 import { type Seen, usePhotoSuggestions, withConfirmed, withPhotoGaps } from './photo-suggestions.ts'
-import { type PhotoOfGroup, useGroupPhoto } from './photos.ts'
+import { addPhotos, type PhotoOfGroup, useGroupPhoto } from './photos.ts'
 import { usePrint } from './print.tsx'
 import { DetailsSheet, PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
-import { movedTo, updateUnsaved, withUnsaved } from './save-unsaved.ts'
+import { movedTo, sheetGoal, updateUnsaved, withSheet, withUnsaved } from './save-unsaved.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
 import { ShareSheet } from './share/ShareSheet.tsx'
@@ -90,7 +92,7 @@ import {
   batchNow,
   groupOf,
   type Start,
-  sessionsOn,
+  sessionFor,
   setBatch,
   setUnsaved,
   type Unsaved,
@@ -222,6 +224,8 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
   const shared = useSearch({ from: '/sessions/$sessionId/groups/$groupId', select: (s) => s.photo === 'shared' })
   const [start, setStart] = useState<Start | undefined>(() => own?.start ?? (shared ? 'shared' : undefined))
   const [marks, onMarks] = useState<MarksNow>()
+  /** What the photo shows where that may be several groups. */
+  const [sheet, onHead] = useState<SheetHead>()
   const { file, update } = useBook()
   const navigate = useNavigate()
   const isOpen = start !== undefined
@@ -230,6 +234,8 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
     setStart,
     marks,
     onMarks,
+    sheet,
+    onHead,
     isOpen,
     /** The group as Save would make it. */
     shown: marks ? withPhotoShots(group, marks) : group,
@@ -518,6 +524,49 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
   }
 }
 
+/** Saves the groups of a sheet, all in one step of Undo, and goes to their session, or to the next of several photos. */
+function useConfirmSheet({ group, own, undo, suggest, next }: ScreenState) {
+  const t = useText()
+  const { update, fileNow } = useBook()
+  const disciplines = useDisciplines()
+  const navigate = useNavigate()
+  return ({ of, groups }: SavedSheet) => {
+    const now = unsavedNow()
+    if (!own || !now || groups.length === 0) return
+    const { firstNumber } = sheetGoal(now.session, group.id, of)
+    const file = fileNow()
+    const made = groups.map(({ index, shots, ammunitionId, loadChange }, i): Group => {
+      const name = t('group.defaultName', { n: firstNumber + index })
+      const shot = { ...withPhotoShots(group, { shots }), id: i === 0 ? group.id : newId(), name }
+      const set = ammunitionId === undefined ? shot : withGroupSetup(shot, { ammunitionId })
+      const loaded = loadChange ? { ...set, loadChange } : set
+      return withPhotoGaps({ file, session: now.session, disciplines }, loaded, suggest.suggested)
+    })
+    const { session: to } = withSheet(file, now, { of, groups: made })
+    if (!to) return
+    const pictures = made.flatMap((g, i) => {
+      const picture = groups[i]?.picture
+      return picture ? [{ group: g, picture }] : []
+    })
+    const n = groups.reduce((all, g) => all + g.shots.length, 0)
+    const flip = addPhotos(to.id, pictures)
+    undo.say(undefined)
+    flushSync(() =>
+      update((f) => withSheet(f, { ...now, session: to }, { of, groups: made }).file, {
+        text: t('entry.photoAdded', { n }),
+        action: t('undo.photo'),
+        focus: focusTitle,
+        flip,
+      }),
+    )
+    notePhoto(own.at, { saved: { sessionId: to.id, groupId: group.id } })
+    const left = leftAt(to, group, own)
+    const batch = batchNow()
+    if (left && batch && openBeside(batch, left.at).length > 0) return next(left, true)
+    void navigate({ to: '/sessions/$sessionId', params: { sessionId: to.id }, replace: true, ignoreBlocker: true })
+  }
+}
+
 const done = (text: string, action: string) => ({ done: { text, action, focus: focusTitle } })
 
 /** The photo in the place of the target, until its marks are saved or it is left. */
@@ -526,6 +575,7 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
   const t = useText()
   const { file } = useBook()
   const onConfirm = useConfirm(s, setThen)
+  const onSheet = useConfirmSheet(s)
   const startOwn = useStartPhoto()
   // "Done" comes to where "Show the values" was
   useSecondTap(own?.isExample === true)
@@ -541,7 +591,7 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
     const changed = { ...now, taken: undefined, ...photo }
     const stays = now.from !== undefined || now.day === day || now.session.date !== now.day
     if (stays) setUnsaved(changed)
-    else open.moveTo(changed, sessionsOn(file, day)[0] ?? newSession(newId(), day)).flip()
+    else open.moveTo(changed, sessionFor(file, day) ?? newSession(newId(), day)).flip()
   }
   const onSkip = () => {
     const left = leftAt(session, group, own)
@@ -580,6 +630,9 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
         )
       }
       onConfirm={onConfirm}
+      onChange={s.changeSetup}
+      onHead={open.onHead}
+      onSheet={onSheet}
       onOther={(...photo) => void onOther(...photo)}
       onSkip={onSkip}
       onClose={() => {
@@ -707,6 +760,8 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
         {open.isOpen && <Pinned s={s} />}
       </div>
     )
+  // a test goes into a session of its own
+  if (open.sheet && open.sheet.of !== 'several') return <div className="group-top" />
   return (
     <div className="group-top">
       {open.isOpen ? (
@@ -978,6 +1033,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
       <GroupHead
         {...{ session, group, edit, undo, own, isOpen, photos }}
         hasMore={toCheck > 0}
+        sheet={open.sheet}
         onRemovePhoto={kept.photo && !isOpen ? kept.remove : undefined}
         picture={pictureOf(s)}
         print={print.action}

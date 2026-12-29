@@ -20,17 +20,19 @@ export const missingShots = (p: PhotoState, group: ShotGroup): number => {
 }
 
 /** The question for the number of shots, with any number to type. */
-function ShotSheet(props: {
-  p: PhotoState
+export function ShotSheet(props: {
+  title?: string
+  shots: number | undefined
+  suggested?: number | undefined
   opened: boolean
   onGive: (n: number | undefined) => void
   onClose: () => void
 }): ReactElement {
-  const { opened, onGive, onClose } = props
-  const { shots, suggestedShots: suggested } = props.p
+  const { shots, suggested, opened, onGive, onClose } = props
   const t = useText()
+  const { title = t('photo.howMany') } = props
   return (
-    <Sheet title={t('photo.howMany')} opened={opened} onClose={onClose}>
+    <Sheet title={title} opened={opened} onClose={onClose}>
       <Stack gap="sm">
         {suggested !== undefined && (
           <Button variant="light" onClick={() => onGive(suggested)}>
@@ -130,7 +132,7 @@ export function ShotCount({
           </Button>
         </Group>
       )}
-      <ShotSheet p={p} opened={opened} onGive={give} onClose={() => setOpened(false)} />
+      <ShotSheet shots={p.shots} suggested={suggested} opened={opened} onGive={give} onClose={() => setOpened(false)} />
     </>
   )
 }

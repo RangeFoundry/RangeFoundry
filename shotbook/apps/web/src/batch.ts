@@ -66,7 +66,9 @@ export function useGroupFor(): (batch: Batch, at: number, before?: LeftAt) => Un
   const disciplines = useDisciplines()
   return ({ photos, from, setup }, at, before) => {
     const photo = photos[at]
-    const into = from ?? (photo?.day === before?.day ? before?.session.id : undefined)
+    // a test takes only what the user adds to it there
+    const isNear = photo?.day === before?.day && before?.session.test === undefined
+    const into = from ?? (isNear ? before?.session.id : undefined)
     const goal = photo && { ...photo, from, into, at, setup, disciplines }
     return goal && unsavedIn(file, goal.start, (n) => t('group.defaultName', { n }), goal)
   }

@@ -27,6 +27,7 @@ import { silentFor } from './detector.ts'
 import { useFacePick } from './Faces.tsx'
 import { hasRoom, savesData } from './files.ts'
 import { sureSize } from './HoleSize.tsx'
+import type { SheetKind, SheetProps } from './SheetKind.tsx'
 import { loadSaid } from './stated.ts'
 import { bulletOf, type PhotoState, type ShotsOn, usePhoto } from './use-photo.ts'
 import { modelMb } from './Veil.tsx'
@@ -65,6 +66,11 @@ export interface PhotoEntryProps {
   /** The user says the group was shot on another face. */
   onFace: (face: TargetFace) => void
   onDistance: (m: number | undefined) => void
+  /** Sets what holds for all groups of a sheet. */
+  onChange: SheetProps['onChange']
+  onHead: SheetProps['onHead']
+  /** The user confirmed several groups on one sheet. */
+  onSheet: SheetProps['onSheet']
   /** Leaves the photo; nothing is saved. */
   onClose: () => void
 }
@@ -116,6 +122,8 @@ function usePhotoOf(
     onSameFace,
   }: Pick<PhotoEntryProps, 'session' | 'group' | 'again' | 'unsaved' | 'onSameFace'>,
   cartridge: Cartridge | undefined,
+  /** The user has begun to sort the marks of a sheet: a new search would count them anew. */
+  isSheet: boolean,
 ): { p: PhotoState; saved: SavedSoFar | undefined } {
   const { file } = useBook()
   const { language } = useText()
@@ -150,7 +158,7 @@ function usePhotoOf(
     },
   }
   useEffect(() => {
-    if (!p.photo || !last.current) return
+    if (!p.photo || !last.current || isSheet) return
     const { faceId, cartridgeId } = last.current
     // holes that speak clearly for a size have it whatever the cartridge
     if (faceId !== group.faceId) void p.searchAnew()
@@ -495,19 +503,44 @@ function forgetNext(): void {
   if (batch?.next !== undefined) setBatch({ ...batch, next: undefined })
 }
 
-export function PhotoEntry(props: PhotoEntryProps): ReactElement {
-  const { session, group, suggested, hasOld, start, again, unsaved, onOther, onSeen, onStep, onFace, onConfirm } = props
-  const t = useText()
-  const cartridges = useCartridges()
-  const cartridge = group.cartridgeId === undefined || !cartridges ? undefined : findById(cartridges, group.cartridgeId)
-  const { p: own, saved } = usePhotoOf(props, cartridge)
+/** Whether the photo `p` shows several groups on one sheet: asked where no face is known, but for a photo for a session of such a test. */
+function sheetOf(
+  { session, group, again, unsaved, suggested, onChange, onHead, onSheet }: PhotoEntryProps,
+  { photo, scale, busy }: PhotoState,
+  said: { src: string; kind: SheetKind | undefined } | undefined,
+  setSaid: (said: { src: string; kind: SheetKind | undefined }) => void,
+): SheetProps | undefined {
+  if (!photo || !unsaved || unsaved.isExample || again || group.faceId !== undefined) return undefined
+  const kind = said?.src === photo.src ? said.kind : session.test
+  if (kind === 'one' || scale?.face) return undefined
+  // not before the search has ended: it may find a face
+  if (!scale || (kind === undefined && busy !== undefined)) return undefined
+  return { kind, onKind: (next) => setSaid({ src: photo.src, kind: next }), onHead, onSheet, suggested, onChange }
+}
+
+/** The photo, and what is on it where that may be several groups; the marks take a step of Undo. */
+function useSheetPhoto(props: PhotoEntryProps, cartridge: Cartridge | undefined) {
+  const [said, setSaid] = useState<{ src: string; kind: SheetKind | undefined }>()
+  const { p: own, saved } = usePhotoOf(props, cartridge, said?.kind !== undefined && said.kind !== 'one')
+  const sheet = sheetOf(props, own, said, setSaid)
   const p: PhotoState = {
     ...own,
+    // its points of aim go with it too
+    corrected: own.corrected || sheet?.kind !== undefined,
     edit: (edit) => {
-      if (isStep(edit)) onStep()
+      if (isStep(edit)) props.onStep()
       own.edit(edit)
     },
   }
+  return { p, saved, sheet }
+}
+
+export function PhotoEntry(props: PhotoEntryProps): ReactElement {
+  const { session, group, suggested, hasOld, start, again, unsaved, onOther, onSeen, onFace, onConfirm } = props
+  const t = useText()
+  const cartridges = useCartridges()
+  const cartridge = group.cartridgeId === undefined || !cartridges ? undefined : findById(cartridges, group.cartridgeId)
+  const { p, saved, sheet } = useSheetPhoto(props, cartridge)
   const hasStarted = useStart(props, p, cartridge)
   const { photo } = p
   const onOpen: OnPhoto = (file, isTaken) => {
@@ -551,7 +584,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     <>
       <CheckPhoto
         {...props}
-        {...{ p, photo, saved, cartridge, face, saving, offered, setOffered, onOpen, rest, onSkip }}
+        {...{ p, photo, saved, cartridge, face, saving, offered, setOffered, onOpen, rest, onSkip, sheet }}
         onPickFace={pickFace}
         onKeep={keep}
         onLeave={leave}

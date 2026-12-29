@@ -269,9 +269,9 @@ async function detect(request: DetectRequest, id: number): Promise<Detection> {
 }
 
 /** The open photo to keep with the group; drawn anew, so nothing of the camera's data goes with it. */
-async function straighten({ toTarget, pxPerM }: StraightenRequest): Promise<StraightPicture> {
+async function straighten({ toTarget, pxPerM, area }: StraightenRequest): Promise<StraightPicture> {
   if (!photo) throw new Error('No photo is open.')
-  const { image, ...place } = straightened(photo, toTarget, pxPerM, keptLong)
+  const { image, ...place } = straightened(photo, toTarget, { pxPerM, longest: keptLong, area })
   const canvas = new OffscreenCanvas(image.width, image.height)
   const context = canvas.getContext('2d')
   if (!context) throw new PhotoError(message('photo.cannotDraw'))

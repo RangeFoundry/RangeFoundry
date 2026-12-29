@@ -45,6 +45,7 @@ import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder, useTwoFaces } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
+import { type SheetProps, SheetScreen } from './SheetKind.tsx'
 import { missingShots } from './ShotCount.tsx'
 import { type Torn, useTorn } from './torn.ts'
 import type { PhotoState } from './use-photo.ts'
@@ -377,6 +378,8 @@ export interface CheckPhotoProps extends CheckRowsProps {
   onDistance: (m: number | undefined) => void
   /** Opens the setup of the group. */
   onSetup: () => void
+  /** The photo may show several groups on one sheet; undefined where it is that of one. */
+  sheet: SheetProps | undefined
 }
 
 /** What the user has to know before the shots are right, right above the button that saves them. */
@@ -480,6 +483,16 @@ function useSaveSeen(
   return { save, told }
 }
 
+/** What stands in place of the marks to check: the steps of a sheet with several groups, or the scale set by hand. */
+function OtherWay(
+  props: CheckPhotoProps & { area: RefObject<HTMLDivElement | null>; onRetake: () => void; children: ReactElement },
+): ReactElement {
+  const { p, photo, session, group, sheet, area, onRetake, children } = props
+  const hints = <QualityHints p={p} onRetake={onRetake} />
+  if (sheet) return <SheetScreen {...props} {...sheet} hints={hints} />
+  return <ScaleByHand {...{ p, photo, session, group, area, hints }}>{children}</ScaleByHand>
+}
+
 export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const { p, photo, session, group, face } = props
   const t = useText()
@@ -520,13 +533,10 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
         {p.busy !== 'opening' && <PhotoDrop onPhotos={([file]) => file && ask(file)} />}
         {/* a key: another photo starts with its own view and points */}
         <Fragment key={photo.src}>
-          {p.byHand ? (
-            <ScaleByHand
-              {...{ p, photo, session, group, area }}
-              hints={<QualityHints p={p} onRetake={parts.onRetake} />}
-            >
+          {props.sheet || p.byHand ? (
+            <OtherWay {...parts} area={area}>
               {beside}
-            </ScaleByHand>
+            </OtherWay>
           ) : (
             <>
               <div

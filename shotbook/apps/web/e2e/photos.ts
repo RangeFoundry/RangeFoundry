@@ -345,3 +345,34 @@ export const tornPhoto = async (x: number, y: number): Promise<PhotoFile> => {
   const sheet = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
   return jpeg(await sheet.jpeg({ quality: 90 }).toBuffer(), 'torn.jpg')
 }
+
+/** The points of aim on `patchPhoto`, px of its 1500 × 1800. */
+export const patches = [
+  { x: 330, y: 330 },
+  { x: 1130, y: 310 },
+  { x: 740, y: 820 },
+  { x: 340, y: 1380 },
+  { x: 1140, y: 1400 },
+] as const
+
+/** Five holes at each of them, px from it, clear of each other. */
+const patchHoles = [
+  { x: 90, y: -60 },
+  { x: 130, y: 10 },
+  { x: 40, y: -130 },
+  { x: -70, y: -90 },
+  { x: 100, y: 90 },
+] as const
+
+/** A pale sheet with five orange patches and five 7.8 mm holes at each, 5 px per mm; with a 1 euro coin on it the photo gives its scale. */
+export const patchPhoto = async (hasCoin = true): Promise<PhotoFile> => {
+  const coin = [disc(740, 1500, 58, '#9f8b50'), disc(740, 1500, 54.6, '#ccb266'), disc(740, 1500, 40.7, '#bec0c2')]
+  const stuck = patches.map(({ x, y }) => disc(x, y, 60, '#e8590c'))
+  const holes = patches.flatMap((p, i) =>
+    patchHoles.map((h, k) => tornDisc(p.x + h.x + 4 * i, p.y + h.y + 3 * k, 19.5, '#2a2622')),
+  )
+  const paper = '<rect width="1500" height="1800" fill="#e8e5dd"/>'
+  const all = [paper, ...(hasCoin ? coin : []), ...stuck, ...holes].join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1800">${all}</svg>`
+  return jpeg(await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer(), 'patches.jpg')
+}

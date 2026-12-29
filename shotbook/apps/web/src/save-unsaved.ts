@@ -4,18 +4,25 @@ import {
   findSession,
   type Group,
   newGroup,
+  newId,
+  newSession,
   nextDiscipline,
   type Session,
   type ShotbookFile,
   withGroupSetup,
   withNextSetup,
+  withSession,
   withSetup,
 } from '@rangefoundry/session-model'
 import type { Book } from './book.tsx'
 import { groupOf, type NameOf, setUnsaved, type Unsaved, unsavedNow } from './unsaved.ts'
 
 /** `file` with the unsaved group as `group` in its session, as that is now: another file may have been opened meanwhile. A discipline set with the photo open holds for the other groups too. */
-export function withUnsaved(file: ShotbookFile, { session, groupId }: Unsaved, group: Group): ShotbookFile {
+export function withUnsaved(
+  file: ShotbookFile,
+  { session, groupId }: Pick<Unsaved, 'session' | 'groupId'>,
+  group: Group,
+): ShotbookFile {
   const before = findSession(file, session.id)
   const others = (before?.groups ?? [])
     .filter((g) => g.id !== groupId)
@@ -26,6 +33,42 @@ export function withUnsaved(file: ShotbookFile, { session, groupId }: Unsaved, g
   const next = { ...session, groups: [...others, group] }
   const sessions = before ? file.sessions.map((s) => (s === before ? next : s)) : [...file.sessions, next]
   return { ...file, sessions }
+}
+
+/** Where the groups of a sheet go from `session`, in which the group `groupId` is the unsaved one: a test has a session of its own, which only holds groups of the same test. */
+export function sheetGoal(
+  session: Session,
+  groupId: string,
+  of: Session['test'] | 'several',
+): { isNew: boolean; firstNumber: number } {
+  const others = session.groups.filter((g) => g.id !== groupId)
+  const isNew =
+    of !== undefined &&
+    of !== 'several' &&
+    session.test !== of &&
+    (others.length > 0 || session.test !== undefined || nextDiscipline(session, []) !== undefined)
+  return { isNew, firstNumber: isNew ? 1 : others.length + 1 }
+}
+
+/** `file` with the `groups` of a sheet where {@link sheetGoal} says, and the session they are in; the first of them has the id of the unsaved one. */
+export function withSheet(
+  file: ShotbookFile,
+  own: Pick<Unsaved, 'session' | 'groupId'>,
+  { of, groups }: { of: NonNullable<Session['test']> | 'several'; groups: readonly Group[] },
+): { file: ShotbookFile; session: Session | undefined } {
+  const [first, ...others] = of === 'several' ? groups : groups.map((g) => withSetup(g, { disciplineId: undefined }))
+  if (!first) return { file, session: undefined }
+  const { cartridgeId, weaponId, distance } = first
+  // what holds for the next group is offered there too
+  const session = sheetGoal(own.session, own.groupId, of).isNew
+    ? withSetup(newSession(newId(), own.session.date), { cartridgeId, weaponId, distance })
+    : own.session
+  const next = withSession(withUnsaved(file, { ...own, session }, first), session.id, (s) => ({
+    ...s,
+    ...(of !== 'several' && { test: of }),
+    groups: [...s.groups, ...others],
+  }))
+  return { file: next, session: findSession(next, session.id) }
 }
 
 /** Changes the session of the unsaved group, as {@link Book.update} does one of the file. */
