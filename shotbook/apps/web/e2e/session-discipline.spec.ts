@@ -225,3 +225,42 @@ test('a ladder has a table and no rings, until a discipline is chosen: then the 
     5,
   ])
 })
+
+test('a session of an entry that stood for several offers the exact ones, and Undo brings it back', async ({
+  page,
+}, info) => {
+  const old = { disciplineId: 'dsb-gewehr-10m', faceId: 'issf-10m-air-rifle', cartridgeId: '4-5-mm-diabolo' }
+  const eight = Array.from({ length: 8 }, (_, i) => group(i + 1, 10, old))
+  await openSession(page, info, eight)
+  const offer = page.getByRole('region', { name: 'More exactly' })
+  const score = page.getByRole('region', { name: 'Score' })
+  await expect(score).toContainText('Gewehr 10 m')
+  const rings = await score.textContent()
+  await expect(offer.getByRole('button')).toHaveText([
+    /^1\.10 Luftgewehr 10\sm, 40 Schuss$/,
+    /^1\.20 Luftgewehr 3-Stellung 10\sm, 3x20$/,
+    /^1\.10 Luftgewehr 10\sm, 60 Schuss$/,
+    'Other',
+  ])
+  await expectAxe(page)
+  await offer.getByRole('button').first().press('Enter')
+  await expect(offer).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(score).toContainText(/Luftgewehr 10\sm, 40 Schuss/)
+  await page.getByRole('button', { name: 'Undo discipline' }).click()
+  await expect(score).toHaveText(rings ?? '')
+
+  // the list starts with all that fit, and a star on the old entry is theirs
+  await page.evaluate(() => localStorage.setItem('shotbook.favourites.discipline', '["dsb-gewehr-10m"]'))
+  await page.reload()
+  await offer.getByRole('button', { name: 'Other' }).press('Enter')
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  const fitting = sheet.getByRole('region', { name: 'More exactly' }).getByRole('listitem')
+  await expect(fitting).toHaveCount(3)
+  await expect(fitting.first().getByRole('button', { pressed: true })).toBeVisible()
+  await expectAxe(page)
+  await fitting.nth(1).getByRole('button').first().press('Enter')
+  await expect(score).toContainText('3-Stellung')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})

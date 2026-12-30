@@ -1762,6 +1762,8 @@ export const it: Texts = {
   'setup.notWith': 'Non con: {names}',
   'setup.from.targets': 'Va con tutti i bersagli, non ancora confermato',
   'setup.from.targetsBut': 'Va con tutti i bersagli tranne {names}, non ancora confermato',
+  'discipline.exact': 'Più precisamente',
+  'discipline.other': 'Altra',
   'photo.batch.nav': 'Foto',
   'photo.batch.searching': 'Ricerca',
   'photo.batch.toCheck': 'Da controllare',

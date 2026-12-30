@@ -9,7 +9,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { disciplineOfTargets } from '../src/session-discipline.ts'
+import { disciplineOfTargets, moreExactly } from '../src/session-discipline.ts'
 import { goingWith, suggestionsIn } from '../src/suggestions.ts'
 
 const catalog = {
@@ -116,4 +116,28 @@ it('takes over no earlier discipline that the other targets do not go with', () 
   }
   expect(suggested(targets(1, precision, {}))).toBe('dsb-25m-standardpistole')
   expect(suggested(targets(1, rapid, {}))).toBeUndefined()
+})
+
+/** What is offered in place of `disciplineId` for `n` targets of five shots. */
+const exactOf = (disciplineId: string, n: number, faceId: string, own: Setup) =>
+  moreExactly(session('old', targets(n, faceId, { ...own, disciplineId })), catalog).map((d) => d.id)
+const pistol = (cartridgeId: string) =>
+  exactOf('dsb-25m-pistole-revolver', 2, precision, { cartridgeId, distance: si<'length'>(25) })
+
+it('offers for an entry that stood for several the exact ones that fit, first one of each number', () => {
+  const air = { cartridgeId: '4-5-mm-diabolo', distance: si<'length'>(10) }
+  const rifle = (n: number, id = 'dsb-gewehr-10m') => exactOf(id, n, 'issf-10m-air-rifle', air)
+  // 40 shots: the programme that has just as many, then the one of the other number that is not over
+  expect(rifle(8)).toEqual(['dsb-luftgewehr-10m-40', 'dsb-luftgewehr-3-stellung-10m-3x20', 'dsb-luftgewehr-10m-60'])
+  expect(rifle(12).slice(0, 2)).toEqual(['dsb-luftgewehr-10m-60', 'dsb-luftgewehr-3-stellung-10m-3x20'])
+  expect(rifle(8, 'dsb-luftgewehr-10m-40')).toEqual([])
+  // the four 25 m entries differ by cartridge alone
+  expect(['9-mm-luger', '357-magnum', '44-rem-mag', '45-auto'].map(pistol)).toEqual([
+    ['dsb-25m-pistole-9mm'],
+    ['dsb-25m-revolver-357'],
+    ['dsb-25m-revolver-44'],
+    ['dsb-25m-pistole-45'],
+  ])
+  // no cartridge of them: all are left to choose from
+  expect(pistol('38-special')).toHaveLength(4)
 })

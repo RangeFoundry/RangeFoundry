@@ -6,4 +6,6 @@ export const enTargets = {
   'setup.notWith': 'Not with: {names}',
   'setup.from.targets': 'Goes with all targets, not set yet',
   'setup.from.targetsBut': 'Goes with all targets but {names}, not set yet',
+  'discipline.exact': 'More exactly',
+  'discipline.other': 'Other',
 } as const

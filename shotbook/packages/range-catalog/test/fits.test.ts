@@ -296,7 +296,7 @@ describe('air guns in the real catalogue', () => {
         r.any.length > 0 && r.any.every((s) => 'cartridges' in s && s.cartridges.every((c) => c.endsWith('-diabolo'))),
     )
     const ids = air.flatMap((r) => r.disciplines)
-    expect(ids).toHaveLength(206)
+    expect(ids).toHaveLength(214)
     for (const disciplineId of ids)
       expect(fits('cartridgeId', { disciplineId }, [], real)[0]?.values[0], disciplineId).toBe('4-5-mm-diabolo')
   })

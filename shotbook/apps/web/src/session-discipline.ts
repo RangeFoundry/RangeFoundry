@@ -3,6 +3,7 @@ import {
   compareDisciplines,
   type Discipline,
   disciplinesFor,
+  exactFor,
   type FitCatalog,
   findById,
   isOwnDiscipline,
@@ -159,6 +160,26 @@ export function disciplineOfTargets(
     isClear: named !== undefined,
     without: targets.filter((g) => !first?.its.includes(g)),
   }
+}
+
+/** The disciplines that the one set on `session` stood for, those only that fit its targets the best: first the best of each number, then its others. None where it stands for itself. */
+export function moreExactly(session: Session, catalog: FitCatalog): Discipline[] {
+  const [id = session.disciplineId, ...others] = disciplinesIn(session)
+  const exact = others.length > 0 ? [] : exactFor(id, catalog.disciplines)
+  if (exact.length === 0) return []
+  const targets = session.groups.filter((g) => g.faceId !== undefined)
+  const goes = goingWith(targets, catalog)
+  const shotsOf = shotsIn(catalog)
+  const ranked = exact
+    .map((d) => {
+      const its = goes(d)
+      const { over, full } = programmeFit(d, its, catalog.faces, shotsOf)
+      return { d, misfit: [targets.length - its.length, over], full }
+    })
+    .toSorted((a, b) => compareAll(a.misfit, b.misfit) || b.full - a.full || compareDisciplines(a.d, b.d))
+  const best = ranked.filter((r) => compareAll(r.misfit, ranked[0]?.misfit ?? []) === 0).map(({ d }) => d)
+  const ofNumber = [...Map.groupBy(best, (d) => d.number).values()].flatMap(([first]) => first ?? [])
+  return [...new Set([...ofNumber, ...best])]
 }
 
 /** What stands below: that the one named is not set yet, or the `names` of the targets that several do not go with. */

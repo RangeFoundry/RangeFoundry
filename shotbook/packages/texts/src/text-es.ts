@@ -1766,6 +1766,8 @@ export const es: Texts = {
   'setup.notWith': 'No con: {names}',
   'setup.from.targets': 'Va con todos los blancos, aún sin confirmar',
   'setup.from.targetsBut': 'Va con todos los blancos menos {names}, aún sin confirmar',
+  'discipline.exact': 'Más exacto',
+  'discipline.other': 'Otra',
   'photo.batch.nav': 'Fotos',
   'photo.batch.searching': 'Buscando',
   'photo.batch.toCheck': 'Por revisar',

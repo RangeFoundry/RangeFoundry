@@ -18,9 +18,9 @@ catalog.fits('cartridgeId', { disciplineId: 'issf-50m-rifle-prone' }, [], { cart
 | Kind            | Records | File in `src/data`     | gzip     |
 | --------------- | ------- | ---------------------- | -------- |
 | Cartridges      | 661     | `cartridges.json`      | 36.6 KiB |
-| Cartridge rules | 577     | `cartridge-rules.json` | 29.9 KiB |
+| Cartridge rules | 587     | `cartridge-rules.json` | 30.3 KiB |
 | Target faces    | 295     | `target-faces.json`    | 62.6 KiB |
-| Disciplines     | 1886    | `disciplines.json`     | 56.0 KiB |
+| Disciplines     | 1926    | `disciplines.json`     | 58.3 KiB |
 | Federations     | 85      | `federations.json`     | 4.6 KiB  |
 
 Each file loads when it is first asked for. Lengths are in mm, not SI.
@@ -57,7 +57,7 @@ An alias may name another load for the same chamber: `5,56 x 45` finds 223 Rem.
 - A cartridge rule names the edition, date and pages it was read from in `read`. That is the federation's own book, or the ISSF rules where the federation shoots an ISSF event by them; `rule` names which. Without `read`, nobody has read the limit in the book that applies.
 - The faces with `bds-z` in their id were compared with the BDS target book (Sporthandbuch, part Z, 27 June 2025, edited 30 June 2025), pages Z-2, Z-4, Z-6, Z-8, Z-9 and Z-18 to Z-21: the number in the id is the page. A `fill` of `white` in the black is a light centre the book draws. Which event uses Z9 is in its appendix 1 (page Z-22) and in the rules of 30 June 2026, handguns K 3.04 and K 4.04 and long guns L 7.04.
 - No id goes away: saved sessions point to it. When a discipline moves to another face, the old face keeps the event, and where the rings or the sheet differ the discipline names the old target in `earlier`, so that a saved group keeps its score.
-- A discipline with `hidden` is not offered when choosing. It stood for several disciplines at once, which now have their own entries. A session that has it still shows it.
+- A discipline with `hidden` is not offered when choosing. It stood for several disciplines at once, which now have their own entries. A session that has it still shows it. `exactFor(id, disciplines)` gives those entries: the same federation, one of its numbers, and the same faces and events, so that no ring changes.
 - `tenths` on a discipline means that its rule book counts tenths. Without it whole rings count, also where the book does not settle it. `decimal` on a face only means that tenths can be worked out there.
 - A `rule` of `cover` on a ring or the inner ten: it counts only where the hole covers it. An inner ten without a `rule` is read as the event reads the rings.
 - `shotsPerBull` is set only where the book states it for the sheet itself. Other events may use the same sheet.

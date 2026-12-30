@@ -1900,6 +1900,8 @@ export const cs: Texts = {
   'setup.notWith': 'Ne k: {names}',
   'setup.from.targets': 'Patří ke všem terčům, zatím nepotvrzeno',
   'setup.from.targetsBut': 'Patří ke všem terčům kromě: {names}, zatím nepotvrzeno',
+  'discipline.exact': 'Přesněji',
+  'discipline.other': 'Jiná',
   'photo.batch.nav': 'Fotky',
   'photo.batch.searching': 'Hledá se',
   'photo.batch.toCheck': 'Ke kontrole',

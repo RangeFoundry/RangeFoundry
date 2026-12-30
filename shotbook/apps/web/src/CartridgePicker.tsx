@@ -27,16 +27,26 @@ function readIds(text: string | undefined): string[] {
   }
 }
 
-/** The starred records of a kind, kept in this browser. */
-export function useFavourites(kind: 'cartridge' | 'face' | 'discipline') {
-  const [favourites, setFavourites] = useLocalStorage<string[]>({
+/** The starred records of a kind, kept in this browser. `exact` gives those that stand now for one: its star is theirs too. */
+export function useFavourites(
+  kind: 'cartridge' | 'face' | 'discipline',
+  exact: (id: string) => readonly string[] = () => [],
+) {
+  const [stored, setFavourites] = useLocalStorage<string[]>({
     key: `shotbook.favourites.${kind}`,
     defaultValue: [],
     getInitialValueInEffect: false,
     deserialize: readIds,
   })
+  const favourites = stored.flatMap((id) => [...exact(id), id])
+  const without = (id: string) => (x: string) => {
+    const its = exact(x)
+    // the others keep the star when one of them loses it
+    if (its.includes(id)) return its.filter((e) => e !== id)
+    return x === id ? [] : [x]
+  }
   const onToggleFavourite = (id: string) =>
-    setFavourites((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+    setFavourites((ids) => (favourites.includes(id) ? ids.flatMap(without(id)) : [...ids, id]))
   return { favourites, onToggleFavourite }
 }
 

@@ -2,7 +2,14 @@
 import { Box, Button, CloseButton, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import { plainNumber, type Unit, unitsOf } from '@rangefoundry/locale-format'
-import { type Discipline, findById, objectionTo, ownTargetFace, type TargetFace } from '@rangefoundry/range-catalog'
+import {
+  type Discipline,
+  exactFor,
+  findById,
+  objectionTo,
+  ownTargetFace,
+  type TargetFace,
+} from '@rangefoundry/range-catalog'
 import {
   CatalogPicker,
   type CatalogPickerProps,
@@ -175,7 +182,8 @@ export function DisciplinePicker({
   }): ReactElement {
   const t = useText()
   const { file } = useBook()
-  const favourites = useFavourites('discipline')
+  const disciplines = useDisciplines() ?? []
+  const favourites = useFavourites('discipline', (id) => exactFor(id, disciplines).map((d) => d.id))
   const own = ownDisciplines(file).map((d) => d.id)
   const first = sectionsFirst(
     useFits('disciplineId', place),
