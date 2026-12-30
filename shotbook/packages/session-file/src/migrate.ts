@@ -50,6 +50,8 @@ const upgrades: readonly ((data: FileData) => FileData)[] = [
   (data) => data,
   // version 9 only adds the optional `lot` of a session and a group, and the `test` of a session
   (data) => data,
+  // version 10 only adds: the `batches`, the bullet's diameter and form and more of the load of ammunition, a `lot` beside an own load, the `position` and the `rest` of a session and a group, and the `optic`, the barrel, the trigger, the muzzle and the `changes` of a weapon
+  (data) => data,
 ]
 
 /** Checks the format and version of parsed JSON and brings it forward to version `upgrades.length + 1`; the result still needs validation. */

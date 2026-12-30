@@ -50,6 +50,7 @@ import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
 import { CheckScale } from './CheckScale.tsx'
 import { useDisciplines, useTargetFaces } from './catalog.ts'
+import { DetailsSheet } from './DetailsRow.tsx'
 import { usePicked } from './EntryList.tsx'
 import { AfterExample, ExampleTop } from './ExampleParts.tsx'
 import { useAgain, useFaceChange } from './face-change.tsx'
@@ -73,7 +74,7 @@ import type { SavedSheet } from './photo/use-sheet.ts'
 import { type Seen, usePhotoSuggestions, withConfirmed, withPhotoGaps } from './photo-suggestions.ts'
 import { addPhotos, type PhotoOfGroup, useGroupPhoto } from './photos.ts'
 import { usePrint } from './print.tsx'
-import { DetailsSheet, PlaceAndWeather } from './SessionDetails.tsx'
+import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
@@ -998,12 +999,16 @@ function BottomBar({ s, next }: { s: ScreenState; next: ReactElement | undefined
 }
 
 /** Which way the hits have to go: not while the face, the distance, the scale of the photo or a mark on it is open, as where the shots lie rests on them. */
-function useMove({ group, open, kept, result, suggest }: ScreenState): string | undefined {
+function useMove({ session, group, open, kept, result, suggest }: ScreenState): string | undefined {
   const { faceId, distance } = suggest.suggested
   const { marks } = open
   const isOpen = (faceId ?? distance) !== undefined || result.open.some((o) => o !== 'score.cartridgeOpen')
   const isUnread = marks !== undefined && (marks.toCheck || marks.shots.length === 0)
-  return useMoveText()(group, result.stats, { isOpen: isOpen || isUnread, onPhoto: open.isOpen || !!kept.photo })
+  return useMoveText()(group, result.stats, {
+    day: session.date,
+    isOpen: isOpen || isUnread,
+    onPhoto: open.isOpen || !!kept.photo,
+  })
 }
 
 /** All values of the group; those of an open photo only for the example. */

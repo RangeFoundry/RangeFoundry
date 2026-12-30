@@ -22,21 +22,32 @@ import {
   finder,
   groupStatsOf,
   type ItemText,
+  type LoadDifference,
   letters,
-  loadDifference,
+  loadDifferences,
   sectionsOf,
 } from '@rangefoundry/session-compare'
 import { shotsFired, shownName } from '@rangefoundry/session-model'
 import { countedShots, type Faces, spread } from '@rangefoundry/session-stats'
-import { addEnglish, enAmmunition, type Message, message, type Translate } from '@rangefoundry/shotbook-texts'
+import {
+  addEnglish,
+  enAmmunition,
+  enProgress,
+  type Message,
+  message,
+  type TextKey,
+  type Translate,
+} from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { type AmountUnit, amountsIn } from './amounts.ts'
 import { useBook } from './book.tsx'
 import { useAmmunitionUnits } from './load-text.ts'
 import { useSettings } from './settings.tsx'
-import { useSetupText } from './setup-text.ts'
+import { usePlaceWord, useSetupText } from './setup-text.ts'
 
 addEnglish(enAmmunition)
+// how the results call a session that is not complete
+addEnglish(enProgress)
 
 export const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
 
@@ -102,21 +113,61 @@ function amountsText(sizes: readonly number[], units: readonly AmountUnit[], lan
   return `${texts.join(' / ')} ${unit}`
 }
 
+/** The words for each value that ammunition may differ in. */
+const differenceTexts = {
+  charge: 'ammunition.charge',
+  overallLength: 'ammunition.overallLength',
+  baseToOgive: 'ammunition.baseToOgive',
+  bulletWeight: 'ammunition.bulletWeight',
+  bulletDiameter: 'ammunition.bulletDiameter',
+  headSize: 'ammunition.headSize',
+  caseLength: 'ammunition.caseLength',
+  powder: 'ammunition.powder',
+  bullet: 'ammunition.bullet',
+  bulletForm: 'ammunition.bulletForm',
+  primer: 'ammunition.primer',
+  case: 'ammunition.case',
+  crimp: 'ammunition.crimp',
+  neckTension: 'ammunition.neckTension',
+  lot: 'ammunition.lot',
+  powderLot: 'batch.powder',
+  bulletLot: 'batch.bullet',
+  primerLot: 'batch.primer',
+  caseFirings: 'batch.cases',
+  annealed: 'batch.annealed',
+  position: 'setup.position',
+  rest: 'setup.position',
+} as const satisfies Record<LoadDifference['key'], TextKey>
+
+/** More of them than this are no longer one load and what was tried with it. */
+const mostDifferences = 3
+
 /** Gives in what alone the ammunition of compared items differs, of what was entered: "Of what you entered, only the powder charge differs: 42.0 / 42.3 gr"; on paper without the values, which stay with the user. */
 export function useLoadDifferenceText(onPaper = false): (items: readonly CompareItem[]) => string {
   const t = useText()
   const { file } = useBook()
   const { language } = useSettings().display
   const units = useAmmunitionUnits()
+  const placeWord = usePlaceWord()
+  const valuesOf = (found: LoadDifference) => {
+    if ('texts' in found) return found.texts.map((text) => placeWord(text)).join(' / ')
+    if (found.key === 'caseFirings') return found.sizes.map((n) => t('batch.firings', { n })).join(' / ')
+    return unbroken(amountsText(found.sizes, units[found.key], language))
+  }
   return (items) => {
-    const found = loadDifference(items, file)
-    if (!found) return ''
+    const all = loadDifferences(items, file)
+    const [found] = all
+    if (!found || all.length > mostDifferences) return ''
+    if (all.length > 1) {
+      const what = all.map((d) =>
+        onPaper ? t(differenceTexts[d.key]) : `${t(differenceTexts[d.key])} (${valuesOf(d)})`,
+      )
+      return t('compare.onlyThese', { what: [...new Set(what)].join(', ') })
+    }
     const isCharge = found.key === 'charge'
-    const text = isCharge ? t('compare.onlyCharge') : t('compare.onlyOther', { what: t(`ammunition.${found.key}`) })
+    const text = isCharge ? t('compare.onlyCharge') : t('compare.onlyOther', { what: t(differenceTexts[found.key]) })
     if (onPaper) return text
-    const values =
-      'sizes' in found ? unbroken(amountsText(found.sizes, units[found.key], language)) : found.texts.join(' / ')
-    return isCharge ? `${text}${colon(t)}${values}` : `${text} (${values})`
+    return isCharge ? `${text}${colon(t)}${valuesOf(found)}` : `${text} (${valuesOf(found)})`
   }
 }
 

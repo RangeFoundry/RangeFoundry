@@ -1,0 +1,370 @@
+{
+  "format": "shotbook",
+  "version": 10,
+  "sessions": [
+    {
+      "id": "2026-12-06-a",
+      "name": "Club final",
+      "date": "2026-12-06",
+      "place": "Club range, lane 4",
+      "disciplineId": "d1",
+      "cartridgeId": "308-win",
+      "weaponId": "w1",
+      "ammunitionId": "a1",
+      "distance": 300,
+      "conditions": {
+        "temperature": 276.15,
+        "wind": "2 m/s from 9 o'clock",
+        "light": "overcast"
+      },
+      "notes": " Seating depth ladder.\nNew scope: “Ø 34 mm”, 5 ½ clicks ",
+      "groups": [
+        {
+          "id": "g1",
+          "name": "0.5 mm off the lands",
+          "faceId": "f2",
+          "disciplineId": "d1",
+          "cartridgeId": "308-win",
+          "weaponId": "w1",
+          "ammunitionId": "a1",
+          "loadChange": {
+            "charge": 0.00272155
+          },
+          "distance": 300,
+          "aim": {
+            "x": 0.01,
+            "y": -0.02
+          },
+          "step": {
+            "label": "jump, mm",
+            "value": 0.5
+          },
+          "shots": [
+            {
+              "x": 0.012,
+              "y": -0.004,
+              "coldBore": true
+            },
+            {
+              "x": -0.006,
+              "y": 0.009,
+              "excluded": true
+            },
+            {
+              "x": 0.003,
+              "y": 0.001,
+              "holeDiameter": 0.0078
+            }
+          ],
+          "misses": 2,
+          "velocities": [
+            {
+              "velocity": 801.5,
+              "coldBore": true
+            },
+            {
+              "velocity": 797.2
+            },
+            {
+              "velocity": 120,
+              "excluded": true
+            }
+          ],
+          "lot": "December 2",
+          "position": "prone",
+          "rest": "own “bean bag”"
+        },
+        {
+          "id": "g2",
+          "name": "Another target",
+          "suggestedFaceId": "issf-50m-rifle",
+          "disciplineId": "d2",
+          "weaponId": "w2",
+          "ammunitionId": "a2",
+          "distance": 100,
+          "leftOpen": ["cartridgeId", "faceId"],
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.02,
+              "y": 0.03
+            }
+          ]
+        },
+        {
+          "id": "g3",
+          "name": "Chronograph only",
+          "faceId": "f1",
+          "cartridgeId": "308-win",
+          "distance": 300,
+          "leftOpen": ["disciplineId", "weaponId", "ammunitionId"],
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [],
+          "velocities": [
+            {
+              "velocity": 796.5
+            },
+            {
+              "velocity": 801
+            }
+          ]
+        }
+      ],
+      "lot": "December 2",
+      "position": "prone",
+      "rest": "bipod"
+    },
+    {
+      "id": "2026-12-20-a",
+      "date": "2026-12-20",
+      "test": "ammunition",
+      "cartridgeId": "223-rem",
+      "ammunitionId": "list:example-match-55",
+      "lot": "B 2207",
+      "distance": 25,
+      "groups": [
+        {
+          "id": "g1",
+          "name": "Factory",
+          "cartridgeId": "223-rem",
+          "ammunitionId": "list:example-match-55",
+          "lot": "b 2208 ",
+          "distance": 25,
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.001,
+              "y": 0.002
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-a",
+      "date": "2026-12-21",
+      "test": "ladder",
+      "groups": []
+    }
+  ],
+  "faces": [
+    {
+      "id": "f1",
+      "name": "Barn door",
+      "rings": [
+        {
+          "value": 8,
+          "diameter": 0.2
+        },
+        {
+          "value": 9,
+          "diameter": 0.1
+        }
+      ],
+      "blackDiameter": 0.1,
+      "retired": {
+        "next": "f2"
+      }
+    },
+    {
+      "id": "f2",
+      "name": "Barn door, smaller",
+      "rings": [
+        {
+          "value": 8,
+          "diameter": 0.18
+        },
+        {
+          "value": 9,
+          "diameter": 0.09
+        },
+        {
+          "value": 10.5,
+          "diameter": 0.04,
+          "white": true
+        }
+      ],
+      "innerTen": 0.02,
+      "blackDiameter": 0.09,
+      "paper": {
+        "width": 0.21,
+        "height": 0.297
+      }
+    },
+    {
+      "id": "f3",
+      "name": "Deleted",
+      "rings": [
+        {
+          "value": 1,
+          "diameter": 0.05
+        }
+      ],
+      "blackDiameter": 0.05,
+      "retired": {}
+    }
+  ],
+  "weapons": [
+    {
+      "id": "w1",
+      "name": "Rifle 1",
+      "cartridgeId": "308-win",
+      "notes": "Bedded in spring.",
+      "click": 7.27e-5,
+      "barrelLength": 0.66,
+      "variant": "left-hand",
+      "clickAcross": 3.64e-5,
+      "optic": "Example 5-25×56",
+      "twist": 0.2794,
+      "otherShots": {
+        "count": 120,
+        "date": "2026-11-01"
+      },
+      "triggerPull": 0.8,
+      "zeroDistance": 100,
+      "muzzle": "suppressor",
+      "changes": [
+        {
+          "id": "c1",
+          "date": "2026-05-03",
+          "parts": ["trigger"],
+          "was": {
+            "triggerPull": 1.5,
+            "optic": null
+          },
+          "note": "By the gunsmith",
+          "counts": "before"
+        },
+        {
+          "id": "c2",
+          "date": "2026-12-20",
+          "parts": ["barrel", "other"],
+          "was": {
+            "click": 0.0001,
+            "clickAcross": null,
+            "barrelLength": 0.61,
+            "twist": 0.3,
+            "otherShots": {
+              "count": 900,
+              "date": "2026-01-02"
+            },
+            "muzzle": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "name": "Sold rifle",
+      "retired": true
+    }
+  ],
+  "ammunition": [
+    {
+      "id": "a1",
+      "name": "Winter load",
+      "kind": "load",
+      "cartridgeId": "308-win",
+      "bullet": "168 gr BTHP, “match”",
+      "bulletWeight": 0.01088622,
+      "lot": "December",
+      "notes": "Clean cases.",
+      "load": {
+        "powder": "Powder A / can 3",
+        "charge": 0.0027,
+        "overallLength": 0.0711,
+        "primer": "CCI BR-2",
+        "case": "Case B, 3rd firing",
+        "caseLength": 0.0511,
+        "crimp": "light",
+        "neckTension": "0.002 in"
+      },
+      "bulletDiameter": 0.0078232,
+      "bulletForm": "HPBT",
+      "batches": [
+        {
+          "lot": "December 2",
+          "loadedOn": "2026-12-05",
+          "loaded": 100,
+          "powderLot": "P-1",
+          "bulletLot": "B-1",
+          "primerLot": "Z-1",
+          "caseFirings": 4,
+          "annealed": true
+        },
+        {
+          "lot": "Summer"
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "name": "To the ogive",
+      "kind": "load",
+      "load": {
+        "baseToOgive": 0.0562
+      },
+      "retired": true
+    },
+    {
+      "id": "a3",
+      "name": "Club pellets",
+      "kind": "pellet",
+      "headSize": 0.0045,
+      "lot": "17"
+    },
+    {
+      "id": "list:example-match-55",
+      "name": "Example Match 55 gr",
+      "kind": "factory",
+      "cartridgeId": "223-rem",
+      "bullet": "FMJ",
+      "bulletWeight": 0.00356394,
+      "retired": true
+    }
+  ],
+  "disciplines": [
+    {
+      "id": "d1",
+      "name": "Winter cup",
+      "stages": [
+        {
+          "name": "Prone",
+          "faceId": "f2",
+          "distance": 300,
+          "shots": 10,
+          "eventId": "issf-300m-rifle",
+          "alsoScoredAs": "fullbore-300m"
+        },
+        {
+          "faceId": "issf-50m-rifle",
+          "distance": 50,
+          "shots": 5
+        }
+      ],
+      "tenths": true,
+      "best": 10
+    },
+    {
+      "id": "d2",
+      "name": "Old cup",
+      "stages": [
+        {
+          "faceId": "f1",
+          "distance": 100,
+          "shots": 1
+        }
+      ],
+      "retired": true
+    }
+  ]
+}

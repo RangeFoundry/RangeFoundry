@@ -65,7 +65,7 @@ export type QuantityKind = keyof StoredUnits
 
 /** A unit of {@link conversions}: every stored unit, plus the customary units that published fits, imported files and the display units are written in. */
 export type UnitId =
-  StoredUnits[QuantityKind] | 'in' | 'ft' | 'yd' | 'gr' | 'lb' | 'mph' | 'inHg' | 'psi' | 'ft-lbf' | 'MOA'
+  StoredUnits[QuantityKind] | 'in' | 'ft' | 'yd' | 'gr' | 'oz' | 'lb' | 'mph' | 'inHg' | 'psi' | 'ft-lbf' | 'MOA'
 
 /** Map from a unit to SI: `si = value * factor + offset`. */
 export interface SiMap {
@@ -115,6 +115,7 @@ export const conversions: Readonly<Record<UnitId, SiMap>> = {
   yd: scale(0.9144),
   // 64.79891 mg exactly; pound / 7000 lands one ulp above the double nearest to it
   gr: scale(6.479891e-5),
+  oz: scale(pound / 16),
   lb: scale(pound),
   mph: scale(0.44704),
   inHg: scale(3386.389),

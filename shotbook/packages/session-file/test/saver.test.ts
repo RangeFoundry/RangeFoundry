@@ -12,6 +12,7 @@ function saverWith() {
     load: vi.fn<AutosaveStore['load']>(() => Promise.resolve(undefined)),
     save: vi.fn<AutosaveStore['save']>(() => Promise.resolve()),
     changedElsewhere: vi.fn<AutosaveStore['changedElsewhere']>(() => Promise.resolve(false)),
+    kept: vi.fn<AutosaveStore['kept']>(() => Promise.resolve(undefined)),
     clear: vi.fn<AutosaveStore['clear']>(() => Promise.resolve()),
   }
   const on = {

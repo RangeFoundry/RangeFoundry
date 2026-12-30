@@ -4,6 +4,7 @@ import { fileVersion } from './empty.ts'
 import { maxFaceSize, maxStageDistance, maxStageShots, maxStages } from './limits.ts'
 import { ammunitionKinds, isListedId } from './own-ammunition.ts'
 import { type SetupKey, setupKeys, withSetup } from './setup.ts'
+import { type datedKeys, weaponParts } from './weapon-history.ts'
 
 /** A point on the target in m: x to the right, y up, from the face centre. */
 export interface Point {
@@ -52,11 +53,15 @@ export interface Group {
   weaponId?: string
   /** One of the file's own `ammunition`. */
   ammunitionId?: string
-  /** The lot of its factory ammunition of the list; ammunition of the user's own has that itself, and a group with it has none. */
+  /** The lot of its ammunition, where that is of the list or an own load: with the name of a {@link Batch} it is that one. Bought ammunition of the user's own has its lot itself, and a group with it has none. */
   lot?: string
   /** What this group was loaded with in place of what its ammunition says. */
   loadChange?: LoadChange
   distance?: Si<'length'>
+  /** How the user shot it: one of `positions`, or their own words. */
+  position?: string
+  /** What the weapon lay on: one of `rests`, or the user's own words. */
+  rest?: string
   /** The values left open on purpose: cleared, or missing in a group of an older app. They are not offered. */
   leftOpen?: SetupKey[]
   aim: Point
@@ -93,9 +98,12 @@ export interface Session {
   weaponId?: string
   /** One of the file's own `ammunition`. */
   ammunitionId?: string
-  /** The lot of its factory ammunition of the list, as in a group. */
+  /** The lot of its ammunition, as in a group. */
   lot?: string
   distance?: Si<'length'>
+  /** As in a group. */
+  position?: string
+  rest?: string
   conditions?: Conditions
   /** The one note of the session, for all its groups. */
   notes?: string
@@ -124,7 +132,33 @@ export interface OwnFace {
   retired?: { next?: string }
 }
 
-/** A weapon the user entered. */
+/** Shots that no session holds, as the user counted them on a day, YYYY-MM-DD. */
+export interface OtherShots {
+  count: number
+  date: string
+}
+
+/** The values of a weapon that hold from a day on. All else, such as its name, is one value for all days. */
+export type DatedKey = (typeof datedKeys)[number]
+
+/** Values of a weapon as they were: `null` where it had none. */
+export type DatedValues = { [K in DatedKey]?: OwnWeapon[K] | null }
+
+/** What the user changed on a weapon from a day on. */
+export interface WeaponChange {
+  id: string
+  /** YYYY-MM-DD: the first day with what is new. */
+  date: string
+  note?: string
+  /** What it was, for its title, also where no value changed. */
+  parts: (typeof weaponParts)[number][]
+  /** The value before it of each one it changed; what came after stands in the next change of the same, or in the weapon. */
+  was: DatedValues
+  /** On which side of it the sessions of its day are, where the user said so: before it the values of `was` hold that day. */
+  counts?: 'before' | 'after'
+}
+
+/** A weapon the user entered. Its values are those of today; `weaponOn` gives those of a day. */
 export interface OwnWeapon {
   id: string
   name: string
@@ -133,9 +167,22 @@ export interface OwnWeapon {
   notes?: string
   /** The angle one click of its sight moves the hits by. */
   click?: Si<'angle'>
+  /** The angle of a click to the side, where that is another one. */
+  clickAcross?: Si<'angle'>
+  optic?: string
   barrelLength?: Si<'length'>
+  /** The length in which the rifling turns once. */
+  twist?: Si<'length'>
+  /** With this barrel. */
+  otherShots?: OtherShots
+  /** kg */
+  triggerPull?: Si<'mass'>
+  zeroDistance?: Si<'length'>
+  /** What sits at the muzzle, such as a suppressor. */
+  muzzle?: string
   /** Which one of its model it is, in the words of the user. */
   variant?: string
+  changes?: WeaponChange[]
   /** Deleted: kept for the groups shot with it, and no longer offered. */
   retired?: true
 }
@@ -151,6 +198,25 @@ export interface Load {
   baseToOgive?: Si<'length'>
   primer?: string
   case?: string
+  caseLength?: Si<'length'>
+  crimp?: string
+  neckTension?: string
+}
+
+/** One time an own load was loaded. A group names it by its `lot`. */
+export interface Batch {
+  /** Its name: no other batch of the same ammunition has it, nor its `lot`. */
+  lot: string
+  /** YYYY-MM-DD */
+  loadedOn?: string
+  /** How many cartridges. */
+  loaded?: number
+  powderLot?: string
+  bulletLot?: string
+  primerLot?: string
+  /** How often the cases were loaded, this time too. */
+  caseFirings?: number
+  annealed?: true
 }
 
 /** Ammunition the user entered, or factory ammunition of the list of the app that a group was shot with. */
@@ -165,12 +231,18 @@ export interface OwnAmmunition {
   bullet?: string
   /** kg */
   bulletWeight?: Si<'mass'>
+  bulletDiameter?: Si<'length'>
+  /** Its shape, as makers write it in short, such as HPBT. */
+  bulletForm?: string
   /** The diameter of the head of a pellet. */
   headSize?: Si<'length'>
+  /** Of all of it; of an own load, of the groups that name no other. */
   lot?: string
   notes?: string
   /** Only of a `load`. */
   load?: Load
+  /** Only of a `load`. */
+  batches?: Batch[]
   /** Deleted, or of the list: kept for the groups shot with it, and not offered as one of the user's own. */
   retired?: true
 }
@@ -304,6 +376,8 @@ export const groupSchema: z.ZodType<Group> = z
     lot: z.string().exactOptional(),
     loadChange: loadChangeSchema.exactOptional(),
     distance: quantity('length', true).exactOptional(),
+    position: z.string().exactOptional(),
+    rest: z.string().exactOptional(),
     leftOpen: z.array(z.enum(setupKeys)).exactOptional(),
     aim: pointSchema,
     step: stepSchema.exactOptional(),
@@ -333,6 +407,8 @@ export const sessionSchema: z.ZodType<Session> = z
     ammunitionId: id.exactOptional(),
     lot: z.string().exactOptional(),
     distance: quantity('length', true).exactOptional(),
+    position: z.string().exactOptional(),
+    rest: z.string().exactOptional(),
     conditions: conditionsSchema.exactOptional(),
     notes: z.string().exactOptional(),
     groups: z.array(groupSchema),
@@ -374,15 +450,70 @@ export const ownFaceSchema: z.ZodType<OwnFace> = z
       ctx.addIssue({ code: 'custom', message: 'expected a sheet no smaller than the black', path: ['paper'] })
   })
 
-export const ownWeaponSchema: z.ZodType<OwnWeapon> = z.strictObject({
+const day = z.iso.date('expected a date as YYYY-MM-DD')
+const count = (least: number) => z.int('expected a whole number').min(least, `expected at least ${least}`)
+
+const datedSchemas = {
+  click: quantity('angle', true),
+  clickAcross: quantity('angle', true),
+  optic: z.string(),
+  barrelLength: quantity('length', true),
+  twist: quantity('length', true),
+  otherShots: z.strictObject({ count: count(0), date: day }),
+  triggerPull: quantity('mass', true),
+  muzzle: z.string(),
+} satisfies { [K in DatedKey]: z.ZodType<NonNullable<OwnWeapon[K]>> }
+
+const wasSchema: z.ZodType<DatedValues> = z.strictObject({
+  click: datedSchemas.click.nullable().exactOptional(),
+  clickAcross: datedSchemas.clickAcross.nullable().exactOptional(),
+  optic: datedSchemas.optic.nullable().exactOptional(),
+  barrelLength: datedSchemas.barrelLength.nullable().exactOptional(),
+  twist: datedSchemas.twist.nullable().exactOptional(),
+  otherShots: datedSchemas.otherShots.nullable().exactOptional(),
+  triggerPull: datedSchemas.triggerPull.nullable().exactOptional(),
+  muzzle: datedSchemas.muzzle.nullable().exactOptional(),
+})
+
+const weaponChangeSchema: z.ZodType<WeaponChange> = z.strictObject({
   id,
-  name: z.string().min(1, 'expected a name'),
-  cartridgeId: id.exactOptional(),
-  notes: z.string().exactOptional(),
-  click: quantity('angle', true).exactOptional(),
-  barrelLength: quantity('length', true).exactOptional(),
-  variant: z.string().exactOptional(),
-  retired: z.literal(true).exactOptional(),
+  date: day,
+  note: z.string().exactOptional(),
+  parts: z.array(z.enum(weaponParts)),
+  was: wasSchema,
+  counts: z.enum(['before', 'after']).exactOptional(),
+})
+
+export const ownWeaponSchema: z.ZodType<OwnWeapon> = z
+  .strictObject({
+    id,
+    name: z.string().min(1, 'expected a name'),
+    cartridgeId: id.exactOptional(),
+    notes: z.string().exactOptional(),
+    click: datedSchemas.click.exactOptional(),
+    clickAcross: datedSchemas.clickAcross.exactOptional(),
+    optic: datedSchemas.optic.exactOptional(),
+    barrelLength: datedSchemas.barrelLength.exactOptional(),
+    twist: datedSchemas.twist.exactOptional(),
+    otherShots: datedSchemas.otherShots.exactOptional(),
+    triggerPull: datedSchemas.triggerPull.exactOptional(),
+    zeroDistance: quantity('length', true).exactOptional(),
+    muzzle: datedSchemas.muzzle.exactOptional(),
+    variant: z.string().exactOptional(),
+    changes: z.array(weaponChangeSchema).exactOptional(),
+    retired: z.literal(true).exactOptional(),
+  })
+  .superRefine((weapon, ctx) => uniqueIds(weapon.changes ?? [], ctx, ['changes']))
+
+const batchSchema: z.ZodType<Batch> = z.strictObject({
+  lot: z.string().min(1, 'expected a name'),
+  loadedOn: day.exactOptional(),
+  loaded: count(1).exactOptional(),
+  powderLot: z.string().exactOptional(),
+  bulletLot: z.string().exactOptional(),
+  primerLot: z.string().exactOptional(),
+  caseFirings: count(1).exactOptional(),
+  annealed: z.literal(true).exactOptional(),
 })
 
 export const ownAmmunitionSchema: z.ZodType<OwnAmmunition> = z.strictObject({
@@ -392,6 +523,8 @@ export const ownAmmunitionSchema: z.ZodType<OwnAmmunition> = z.strictObject({
   cartridgeId: id.exactOptional(),
   bullet: z.string().exactOptional(),
   bulletWeight: quantity('mass', true).exactOptional(),
+  bulletDiameter: quantity('length', true).exactOptional(),
+  bulletForm: z.string().exactOptional(),
   headSize: quantity('length', true).exactOptional(),
   lot: z.string().exactOptional(),
   notes: z.string().exactOptional(),
@@ -401,9 +534,13 @@ export const ownAmmunitionSchema: z.ZodType<OwnAmmunition> = z.strictObject({
       ...loadSizes,
       primer: z.string().exactOptional(),
       case: z.string().exactOptional(),
+      caseLength: quantity('length', true).exactOptional(),
+      crimp: z.string().exactOptional(),
+      neckTension: z.string().exactOptional(),
     })
     .refine(isOneLength, 'expected one of the two lengths')
     .exactOptional(),
+  batches: z.array(batchSchema).exactOptional(),
   retired: z.literal(true).exactOptional(),
 })
 
@@ -467,16 +604,19 @@ function withListedSettled(file: ShotbookFile): ShotbookFile {
   }
 }
 
-/** `file` without the weapon or the ammunition of a session or a group that is none of its own, which names nothing, and without a lot beside anything but ammunition of the list: only another program writes one. */
+/** `file` without the weapon or the ammunition of a session or a group that is none of its own, which names nothing, and without a lot beside bought ammunition of the user's own: only another program writes one. */
 function withKnownOwn(file: ShotbookFile): ShotbookFile {
   const own = { weaponId: file.weapons, ammunitionId: file.ammunition }
+  const withLots = new Set(file.ammunition?.flatMap((a) => (a.kind === 'load' || isListedId(a.id) ? [a.id] : [])))
   const checked = <T extends Group | Session>(item: T): T => {
     const unknown = (['weaponId', 'ammunitionId'] as const).filter(
       (key) => item[key] !== undefined && !own[key]?.some((o) => o.id === item[key]),
     )
-    return unknown.length === 0 && item.lot === undefined
-      ? item
-      : withSetup(item, Object.fromEntries(unknown.map((key) => [key, undefined])))
+    const isLotKnown = item.lot === undefined || withLots.has(item.ammunitionId ?? '')
+    if (unknown.length === 0 && isLotKnown) return item
+    const { lot, ...rest } = withSetup(item, Object.fromEntries(unknown.map((key) => [key, undefined])))
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the optional `lot` may be left out
+    return (lot === undefined || !isLotKnown ? rest : { ...rest, lot }) as T
   }
   return { ...file, sessions: file.sessions.map((s) => ({ ...checked(s), groups: s.groups.map(checked) })) }
 }

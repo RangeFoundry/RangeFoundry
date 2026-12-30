@@ -26,8 +26,10 @@ export interface ShotWith {
   disciplineId?: string | undefined
   weaponId?: string | undefined
   ammunitionId?: string | undefined
-  /** The lot of ammunition of the list. */
+  /** The lot of ammunition. */
   lot?: string | undefined
+  position?: string | undefined
+  rest?: string | undefined
 }
 
 /** What a shot scored: whole rings, tenths where the face can do them, and whether it is an inner ten. */
@@ -65,17 +67,21 @@ export interface ShotsCsvOptions {
 const nameOf = (records: readonly Named[], id: string | undefined) =>
   csvText(records.find((r) => r.id === id)?.name ?? id)
 
+/** Values of a setup that are words already, each a column of its own name. */
+const textKeys = ['lot', 'position', 'rest'] as const
+
 /** Which columns are there only for groups that need them. */
 interface Extra {
   hasStep: boolean
   hasWeapon: boolean
   hasAmmunition: boolean
-  hasLot: boolean
+  /** Those of `textKeys` that a group has. */
+  texts: readonly (typeof textKeys)[number][]
 }
 
 const headerOf = (
   { range, length, velocity }: UnitSystem,
-  { hasStep, hasWeapon, hasAmmunition, hasLot }: Extra,
+  { hasStep, hasWeapon, hasAmmunition, texts }: Extra,
 ): string[] => [
   'session',
   'date',
@@ -105,16 +111,17 @@ const headerOf = (
   'rings in tenths',
   'inner ten',
   ...(hasAmmunition ? ['ammunition'] : []),
-  ...(hasLot ? ['lot'] : []),
+  ...texts,
 ]
 
 /** The rows of `group`: its shots, those that missed the paper, then its velocities. */
 function rowsOf(session: Session, group: Group, extra: Extra, options: ShotsCsvOptions): string[][] {
-  const { hasStep, hasWeapon, hasAmmunition, hasLot } = extra
+  const { hasStep, hasWeapon, hasAmmunition, texts } = extra
   const { units, language, setupOf, placeOf, scoresOf, cartridges, faces, disciplines, weapons, ammunition } = options
   const number = (value: number | undefined) => csvNumber(value, language)
   const inUnit = (q: Quantity, si: number | undefined) => number(si === undefined ? si : units[q].fromSi(si))
-  const { cartridgeId, faceId, distance, disciplineId, weaponId, ammunitionId, lot } = setupOf(session, group)
+  const setup = setupOf(session, group)
+  const { cartridgeId, faceId, distance, disciplineId, weaponId, ammunitionId } = setup
   const scores = scoresOf(session, group)
   const weapon = hasWeapon ? [nameOf(weapons, weaponId)] : []
   const row = (kind: 'shot' | 'miss' | 'velocity', entry: Partial<Shot & Reading>, i: number, last: string[]) => [
@@ -137,7 +144,7 @@ function rowsOf(session: Session, group: Group, extra: Extra, options: ShotsCsvO
     nameOf(faces, faceId),
     ...last,
     ...(hasAmmunition ? [nameOf(ammunition, ammunitionId)] : []),
-    ...(hasLot ? [csvText(lot)] : []),
+    ...texts.map((key) => csvText(setup[key])),
   ]
   const shots = group.shots.map((shot, i) => {
     const at = placeOf(group, shot)
@@ -164,14 +171,19 @@ function rowsOf(session: Session, group: Group, extra: Extra, options: ShotsCsvO
  * velocity belongs to which hole; each unit is named in its column header; lines end in CRLF (RFC 4180), and a
  * byte-order mark at the start tells a spreadsheet that the text is UTF-8. A spreadsheet set to a country with a decimal
  * comma parts cells at semicolons, so the separator goes with the decimal mark. The columns of the step are there only
- * when a group of an older file has one, those of the weapon, the ammunition and its lot only when a group has one.
+ * when a group of an older file has one, those of the weapon, the ammunition and its lot, the position and the rest only when a group has one.
  */
 export function shotsCsv(sessions: readonly Session[], options: ShotsCsvOptions): string {
   const separator = decimalMark(options.language) === ',' ? ';' : ','
   const hasStep = sessions.some((s) => s.groups.some((g) => g.step))
-  const has = (key: 'weaponId' | 'ammunitionId' | 'lot') =>
+  const has = (key: 'weaponId' | 'ammunitionId' | (typeof textKeys)[number]) =>
     sessions.some((s) => s.groups.some((g) => options.setupOf(s, g)[key] !== undefined))
-  const extra = { hasStep, hasWeapon: has('weaponId'), hasAmmunition: has('ammunitionId'), hasLot: has('lot') }
+  const extra = {
+    hasStep,
+    hasWeapon: has('weaponId'),
+    hasAmmunition: has('ammunitionId'),
+    texts: textKeys.filter(has),
+  }
   const rows = sessions.flatMap((s) => s.groups.flatMap((g) => rowsOf(s, g, extra, options)))
   return `\uFEFF${[headerOf(options.units, extra), ...rows].map((row) => `${row.join(separator)}\r\n`).join('')}`
 }

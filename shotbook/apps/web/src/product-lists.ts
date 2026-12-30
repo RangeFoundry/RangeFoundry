@@ -12,7 +12,8 @@ interface Maker {
 interface Product {
   id: string
   makerId: string
-  name: string
+  /** Left out where the maker alone names it. */
+  name?: string
   aliases?: string[]
 }
 
@@ -39,10 +40,29 @@ export type ListedAmmunition = Listed &
   }
 
 export interface ListedBullet extends Listed {
-  /** m */
-  diameter: number
+  /** m; where the maker does not say it, the name has the calibre. */
+  diameter?: number
   /** kg */
-  weight: Si<'mass'>
+  weight?: Si<'mass'>
+  /** Its shape in short, such as HPBT. */
+  form?: string
+}
+
+export interface ListedPrimer extends Listed {
+  size: string
+  kind?: string
+}
+
+export interface ListedCase extends Listed {
+  /** Left out for the maker of factory cases, who has them for many. */
+  cartridgeIds?: string[]
+  primerSize?: string
+}
+
+export interface ListedOptic extends Listed {
+  type: string
+  /** One for each turret it is made with; `click` and `across`, where a click sideways differs, in radians. */
+  clicks?: { click: number; unit: string; across?: number }[]
 }
 
 const makersById = async (): Promise<ReadonlyMap<string, Maker>> => {
@@ -50,10 +70,13 @@ const makersById = async (): Promise<ReadonlyMap<string, Maker>> => {
   return new Map(makers.map((m) => [m.id, m]))
 }
 
-export function listedOf({ id, makerId, name, aliases = [] }: Product, makers: ReadonlyMap<string, Maker>): Listed {
+export function listedOf(
+  { id, makerId, name = '', aliases = [] }: Product,
+  makers: ReadonlyMap<string, Maker>,
+): Listed {
   const maker = makers.get(makerId)
   const by = maker ? [maker.name, ...(maker.aliases ?? [])] : []
-  const [first = name, ...others] = by.flatMap((m) => [name, ...aliases].map((n) => `${m} ${n}`))
+  const [first = name, ...others] = by.flatMap((m) => [name, ...aliases].map((n) => (n ? `${m} ${n}` : m)))
   // Blazer by Blazer, GSG-9 by GSG
   const isDouble = maker && (maker.name === name || name.startsWith(`${maker.name}-`))
   return { id, name: isDouble ? name : first, ...(maker && { maker: maker.name }), aliases: others }
@@ -134,11 +157,58 @@ export async function loadListedAmmunition(): Promise<readonly ListedAmmunition[
 export async function loadListedBullets(): Promise<readonly ListedBullet[]> {
   const [makers, { default: tables }] = await Promise.all([makersById(), import('./lists/names/bullets.json')])
   return tables.bullets
-    .map((b) => ({ ...listedOf(b, makers), diameter: b.diameter, weight: weightOf(b.weight) }))
+    .map(({ diameter, weight, ...b }) => ({
+      ...listedOf(b, makers),
+      ...(diameter !== undefined && { diameter }),
+      ...(weight !== undefined && { weight: weightOf(weight) }),
+    }))
     .toSorted(byName)
 }
+
+/** About a thousandth of an inch, m: bullets that differ less are of one calibre. */
+const calibreStep = 0.03e-3
+
+/** One of unknown diameter comes after those up to three steps off, as lead bullets are, and before the next calibre. */
+const unknownSteps = 3.5
+
+/** How far a bullet is from `calibre`, the largest one the cartridge allows, both in metres: a .308 bullet has 7.82 mm of 7.85. A thicker one is further off. */
+export const stepsFrom = (calibre: number, diameter: number | undefined): number =>
+  diameter === undefined
+    ? unknownSteps
+    : Math.floor((diameter > calibre ? 2 * (diameter - calibre) : calibre - diameter) / calibreStep)
 
 export async function loadListedPowders(): Promise<readonly Listed[]> {
   const [makers, { default: tables }] = await Promise.all([makersById(), import('./lists/names/powders.json')])
   return tables.powders.map((p) => listedOf(p, makers)).toSorted(byName)
+}
+
+export async function loadListedPrimers(): Promise<readonly ListedPrimer[]> {
+  const [makers, { default: tables }] = await Promise.all([makersById(), import('./lists/names/primers.json')])
+  const primers: (Product & Pick<ListedPrimer, 'size' | 'kind'>)[] = tables.primers
+  return primers
+    .map((p) => ({ ...listedOf(p, makers), size: p.size, ...(p.kind && { kind: p.kind }) }))
+    .toSorted(byName)
+}
+
+export async function loadListedCases(): Promise<readonly ListedCase[]> {
+  const [makers, { default: tables }] = await Promise.all([makersById(), import('./lists/names/cases.json')])
+  const cases: (Product & Pick<ListedCase, 'cartridgeIds' | 'primerSize'> & { line?: string })[] = [
+    ...tables.cases,
+    ...tables.headStamps,
+  ]
+  return cases
+    .map(({ line, cartridgeIds, primerSize, ...c }) => ({
+      ...listedOf({ ...c, ...(line && { name: line }) }, makers),
+      ...(cartridgeIds && { cartridgeIds }),
+      ...(primerSize && { primerSize }),
+    }))
+    .toSorted(byName)
+}
+
+export async function loadListedOptics(): Promise<readonly ListedOptic[]> {
+  const [makers, { default: tables }] = await Promise.all([makersById(), import('./lists/names/optics.json')])
+  const optics: (Product & Pick<ListedOptic, 'type' | 'clicks'>)[] = tables.optics
+  return optics
+    .map((o) => ({ ...listedOf(o, makers), type: o.type, ...(o.clicks && { clicks: o.clicks }) }))
+    .toSorted(byName)
 }

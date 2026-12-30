@@ -17,6 +17,7 @@ const store: AutosaveStore = {
   load: () => Promise.resolve(undefined),
   save: () => Promise.resolve(),
   changedElsewhere: () => Promise.resolve(false),
+  kept: () => Promise.resolve(undefined),
   clear: () => Promise.resolve(),
 }
 

@@ -26,7 +26,7 @@ export type SheetOf = NonNullable<Session['test']> | 'several'
 export type SheetStep = 'scale' | 'points' | 'holes' | 'loads'
 
 /** What the user gave the number of a group. */
-export type OfNumber = Pick<ShotGroup, 'ammunitionId' | 'loadChange'>
+export type OfNumber = Pick<ShotGroup, 'ammunitionId' | 'lot' | 'loadChange'>
 
 /** One group to save. */
 export interface SheetShots extends OfNumber {

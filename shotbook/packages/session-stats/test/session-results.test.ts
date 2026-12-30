@@ -29,7 +29,7 @@ const tens = (count: number) => Array.from({ length: count }, () => 0)
 const resultsOf = (...groups: Group[]) => resultsIn({ groups })
 const resultsIn = (own: Pick<Session, 'groups' | 'distance' | 'disciplineId'>) => {
   const session = { id: 's', date: '2026-12-26', ...own }
-  return sessionResults({ format: 'shotbook', version: 9, sessions: [session] }, session, catalogue)
+  return sessionResults({ format: 'shotbook', version: 10, sessions: [session] }, session, catalogue)
 }
 
 // 25 mm for each ring on the precision face, 40 mm on the rapid-fire face from 50 mm on; every shot well inside its ring

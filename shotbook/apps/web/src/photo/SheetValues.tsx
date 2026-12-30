@@ -3,16 +3,15 @@ import { Group, NativeSelect, SimpleGrid, Text, TextInput, UnstyledButton } from
 import { plainNumber } from '@rangefoundry/locale-format'
 import { ladderOf, type SheetGroup } from '@rangefoundry/photo-marks'
 import { readNumber, twoReadings, useText } from '@rangefoundry/range-ui'
-import { ammunitionOf } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition, enWeapon } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { AmmunitionPicker } from '../AmmunitionPicker.tsx'
 import type { AmountUnit } from '../amounts.ts'
-import { useBook } from '../book.tsx'
 import { useAmmunitionUnits } from '../load-text.ts'
 import { readAmount } from '../read-amount.ts'
 import { useSettings } from '../settings.tsx'
+import { useSetupValues } from '../setup-text.ts'
 import { ScaleLine } from './CheckRows.tsx'
 import { ForAll } from './SheetForAll.tsx'
 import type { StepView } from './SheetKind.tsx'
@@ -194,7 +193,7 @@ const doubleTap = 400
 
 /** The ammunition of each number, by its point: the list opens for the first, and a pick goes on to the next. */
 function useAmmunitionOf({ sheet, kind, goal: { firstNumber } }: StepProps) {
-  const [chosen, setChosen] = useState<ReadonlyMap<string, string | undefined>>(new Map())
+  const [chosen, setChosen] = useState<ReadonlyMap<string, OfNumber>>(new Map())
   const [closed, setClosed] = useState(false)
   const [picked, setAt] = useState<number>()
   const last = useRef(0)
@@ -209,7 +208,7 @@ function useAmmunitionOf({ sheet, kind, goal: { firstNumber } }: StepProps) {
   return {
     chosen,
     /** What the open list has chosen. */
-    now: pointId === undefined ? undefined : chosen.get(pointId),
+    now: pointId === undefined ? undefined : chosen.get(pointId)?.ammunitionId,
     /** The one the list is open for, by its place; undefined while it is closed. */
     at: isHere ? at : undefined,
     n: firstNumber + (at ?? 0),
@@ -219,11 +218,11 @@ function useAmmunitionOf({ sheet, kind, goal: { firstNumber } }: StepProps) {
       setAt(undefined)
     },
     next: () => goTo((at ?? 0) + 1),
-    pick: (id: string | undefined) => {
+    pick: (id: string | undefined, _made?: unknown, lot?: string) => {
       const now = performance.now()
       if (at === undefined || pointId === undefined || now - last.current < doubleTap) return
       last.current = now
-      setChosen(new Map(chosen).set(pointId, id))
+      setChosen(new Map(chosen).set(pointId, id === undefined ? {} : { ammunitionId: id, ...(lot && { lot }) }))
       goTo(at + 1)
     },
   }
@@ -232,13 +231,14 @@ function useAmmunitionOf({ sheet, kind, goal: { firstNumber } }: StepProps) {
 function Ammunition({ props, of }: { props: StepProps; of: ReturnType<typeof useAmmunitionOf> }): ReactElement {
   const { session, group, sheet, goal, onChange } = props
   const t = useText()
-  const { file } = useBook()
   const holesText = useHolesText()
   const [shown, setShown] = useState(of.n)
   // the title stays while the list closes
   if (of.at !== undefined && shown !== of.n) setShown(of.n)
   const { ammunitionId: _, ...bare } = group
-  const nameOf = ({ point }: SheetGroup) => ammunitionOf(file, { ammunitionId: of.chosen.get(point.id) })?.name
+  const valuesOf = useSetupValues()
+  /** With its lot, as it is saved. */
+  const nameOf = ({ point }: SheetGroup) => valuesOf(of.chosen.get(point.id) ?? {}).ammunitionId
   return (
     <>
       <ul className="sheet-rows">
@@ -284,8 +284,7 @@ export function useLoadsStep(props: StepProps, view: ReactElement): StepView {
     if (isLadder && !ladder.check()) return
     void save(groups, (id) => {
       if (isLadder) return ladder.loadOf(id)
-      const ammunitionId = ammunition.chosen.get(id)
-      return ammunitionId === undefined ? {} : { ammunitionId }
+      return ammunition.chosen.get(id) ?? {}
     })
   }
   return {

@@ -15,7 +15,7 @@ import { type ReactElement, type ReactNode, useMemo } from 'react'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
-import { useDetails } from './DetailsLine.tsx'
+import { useDetails, useSection } from './DetailsLine.tsx'
 import { useIdNow } from './listed-ammunition.ts'
 import { inPeriod } from './period.ts'
 import { Disciplines, Figures, type Row, rowsOf, Sizes } from './RecordStats.tsx'
@@ -199,17 +199,28 @@ export function OwnRecord(props: {
   /** What it is, right under the title. */
   line?: readonly (string | undefined)[]
   facts: ReactElement
+  /** What the user keeps of it from time to time, under a title of its own. */
+  section?: { title: string; content: ReactElement } | undefined
   /** None for a weapon or an ammunition that is deleted. */
   actions?: ReactNode
 }): ReactElement {
-  const { stats, line = [], facts, actions } = props
+  const { stats, line = [], facts, section, actions } = props
   const { kind, filter, printed, isUsed } = stats
   const isDeleted = !actions && (kind === 'weapon' || kind === 'ammunition')
   const details = useDetails()
+  const { heading, link } = useSection(section?.title ?? '')
+  const kept = section && (
+    <>
+      {heading}
+      {section.content}
+    </>
+  )
   const t = useText()
   if (!isUsed)
     return (
       <>
+        {kept}
+        {kept && details.heading}
         {facts}
         {actions}
       </>
@@ -217,9 +228,10 @@ export function OwnRecord(props: {
   return (
     <>
       {/* the message once it is deleted, without its full stop */}
-      {details.line([...line, isDeleted && t(`${kind}.deleted`).replace(/\.$/, '')])}
+      {details.line([...line, isDeleted && t(`${kind}.deleted`).replace(/\.$/, '')], section && [link])}
       {filter.bar}
       {(printed.listed.length === 0 && filter.nothing) || <Shown of={stats} />}
+      {kept}
       {details.heading}
       {facts}
       {actions}

@@ -24,7 +24,6 @@ import {
   type ShotbookFile,
 } from '@rangefoundry/session-model'
 import { usesOf } from '@rangefoundry/session-stats'
-import { addEnglish, enDiscipline, enProgress, enWeapon } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type ReactElement, useCallback, useEffect, useMemo, useState } from 'react'
 import { useAmmunitionText } from '../ammunition-text.ts'
@@ -45,10 +44,6 @@ import { useDisciplinesOf } from '../shot-disciplines.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { ButtonLink, PageHead, PrintButton } from '../ui.tsx'
 import { usedText } from '../weapon-use.ts'
-
-addEnglish(enDiscipline)
-addEnglish(enProgress)
-addEnglish(enWeapon)
 
 export const Route = createFileRoute('/library/')({ component: Library, validateSearch: readAddress })
 

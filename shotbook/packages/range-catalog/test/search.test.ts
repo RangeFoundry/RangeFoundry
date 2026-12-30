@@ -293,6 +293,26 @@ describe('one slip in a word', () => {
     ['308 winchetser', '308 Win.'],
   ])('still finds "%s" as %s', (q, name) => expect(first(q)).toBe(name))
 
+  it('is not looked for without `slips`, which finds the same as typed', () => {
+    expect(search(cartridges, 'creedmor', undefined, false)).toEqual([])
+    expect(search(cartridges, '308', undefined, false)).toEqual(search(cartridges, '308'))
+  })
+
+  // the halves of a word are looked for first: its slip may be in either, or between them
+  it.each([
+    'amuser',
+    'muaser',
+    'masuer',
+    'mauesr',
+    'mausre',
+    'xauser',
+    'maxser',
+    'mausex',
+    'auser',
+    'mauer',
+    'mausser',
+  ])('finds Mauser for "%s"', (q) => expect(search([{ name: 'Mauser' }], q)).toHaveLength(1))
+
   it('counts only where nothing matches as typed, once in a word of five letters or more', () => {
     const rows = [{ name: 'Mauser' }, { name: 'Hauser' }, { name: 'Colt' }]
     const found = (q: string) => search(rows, q).map((r) => r.name)

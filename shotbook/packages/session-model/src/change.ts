@@ -28,6 +28,19 @@ export function changeOf(before: Group, after: Group): GroupChange | undefined {
   if (setup.length > 1) return 'setup'
   return (
     setup[0] ??
-    (['lot', 'loadChange', 'velocities', 'misses', 'aim', 'name', 'suggestedFaceId', 'step'] as const).find(differs)
+    (
+      [
+        'lot',
+        'position',
+        'rest',
+        'loadChange',
+        'velocities',
+        'misses',
+        'aim',
+        'name',
+        'suggestedFaceId',
+        'step',
+      ] as const
+    ).find(differs)
   )
 }

@@ -1,12 +1,26 @@
 export * from './all-shots.ts'
+export * from './before-after.ts'
 export * from './compare.ts'
 export * from './compare-picture.ts'
 export * from './hit-map.ts'
 export * from './hit-place.ts'
 export * from './narrow.ts'
-export * from './progress.ts'
+export {
+  type CartridgeSize,
+  changeFrom,
+  chartFrom,
+  type PastResult,
+  type Progress,
+  progressOf,
+  resultKey,
+  resultsByDiscipline,
+  type SetAgainst,
+  setAgainst,
+  sizesByCartridge,
+} from './progress.ts'
 export * from './scoring.ts'
 export * from './session-results.ts'
+export * from './setup-runs.ts'
 export * from './shot-place.ts'
 export * from './shots-over-time.ts'
 export * from './sight.ts'

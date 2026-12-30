@@ -1,7 +1,17 @@
 /** A weapon of the user's own, made where it is chosen. */
 import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { closeSetup, goToGroup, openFile, openSetup, readQuestion, start, startSession, storedText } from './app.ts'
+import {
+  closeSetup,
+  goToGroup,
+  openFile,
+  openSetup,
+  openValues,
+  readQuestion,
+  start,
+  startSession,
+  storedText,
+} from './app.ts'
 import { expectAxe } from './one-session.ts'
 
 const field = (page: Page) => page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Weapon/ })
@@ -73,6 +83,8 @@ test('a gun of the list asks for its barrel and cartridge, is copied, and replac
   const barrel = form.getByRole('textbox', { name: 'Barrel length' })
   await expect(name).toBeFocused()
   await expect(name).toHaveValue('Colt King Cobra')
+  await expect(form.getByRole('button', { name: /^Barrel/ })).toContainText(/108\smm/)
+  await form.getByRole('button', { name: /^Barrel/ }).click()
   await expect(barrel).toHaveValue('108')
   await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('357 Magnum')
 
@@ -137,6 +149,7 @@ test('a gun is asked for a cartridge its barrel leaves open, fills in inches, an
     .getByRole('button', { name: '308 Win.' })
     .press('Enter')
   await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('308 Win.')
+  await form.getByRole('button', { name: /^Barrel/ }).click()
   await expect(barrel).toHaveValue('24')
   // the only one known is of another barrel, so it is not filled in unasked
   await pick('walther rs3')
@@ -252,4 +265,194 @@ test('a weapon of the user with the id of a listed gun is picked as it is', asyn
   await list.getByRole('searchbox').press('Enter')
   await expect(field(page)).toContainText('My old one')
   await expect(page.getByRole('dialog', { name: 'New weapon' })).toHaveCount(0)
+})
+
+test('a new click holds from today on, or from an answer to when, and only “Always” reaches the sessions before', async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime('2026-12-27T18:00:00')
+  // 20 mm to the left at 100 m: 2 clicks of 0.1 mrad, 4 of 0.05
+  const shots = [-1, 0, 1, 0, 0, 0].map((x, i) => ({ x: -0.02 + x / 1e4, y: (i - 2.5) / 1e4 }))
+  const sessionOn = (date: string) => ({
+    id: date,
+    date,
+    groups: [{ id: 'g', name: '', aim: { x: 0, y: 0 }, distance: 100, cartridgeId: '308-win', weaponId: 'w', shots }],
+  })
+  const path = info.outputPath('click.shotbook.json')
+  const weapons = [{ id: 'w', name: 'My rifle', click: 2e-4 }]
+  const sessions = [sessionOn('2026-12-27'), sessionOn('2026-06-14')]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 10, weapons, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('My rifle')
+
+  const saysClicks = async (day: string, n: number) => {
+    await page.goto(`./#/sessions/${day}/groups/g`)
+    await expect(await openValues(page)).toContainText(`Move the hits: ${n} clicks right`)
+  }
+  const main = page.getByRole('main')
+  const when = page.getByRole('dialog', { name: 'From when does this hold?' })
+  const editClick = async (click: string) => {
+    await page.goto('./#/library/weapons/w')
+    await main.getByRole('button', { name: 'Edit weapon' }).click()
+    const form = page.getByRole('dialog', { name: 'Edit weapon' })
+    await form.getByRole('textbox', { name: '1 click', exact: true }).fill(click)
+    await form.getByRole('button', { name: 'Save weapon' }).click()
+    await expect(when).toBeVisible()
+    await readQuestion(page)
+  }
+  const save = when.getByRole('button', { name: 'Save', exact: true })
+  await editClick('0.1')
+  await when.getByRole('button', { name: 'Always, I am only correcting it' }).click()
+  await save.click()
+  await expect(when).toHaveCount(0)
+  await saysClicks('2026-06-14', 2)
+
+  await editClick('0.05')
+  await expect(when.getByRole('button', { name: 'From today' })).toHaveAttribute('aria-pressed', 'true')
+  // it was shot today: the app cannot know which side of the change that is
+  await expect(save).toBeDisabled()
+  await expectAxe(page)
+  await when.getByRole('button', { name: 'After the change' }).click()
+  await save.click()
+  const changes = main.getByRole('list', { name: 'Changes' }).getByRole('listitem')
+  await expect(changes).toHaveText([/Another optic.*27\sDec\s2026.*0\.1[^→]*→\s0\.05/])
+  await expectAxe(page)
+  await saysClicks('2026-06-14', 2)
+  await saysClicks('2026-12-27', 4)
+
+  // the answer is changed, on the page that compares before and after
+  await page.goto('./#/library/weapons/w')
+  await changes.getByRole('link', { name: 'Another optic' }).click()
+  await expect(main.getByRole('heading', { name: 'Another optic' })).toBeFocused()
+  await expect(main).toContainText('1 before and 1 after can be compared.')
+  await expectAxe(page)
+  await main.getByRole('button', { name: 'Edit change' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Edit change' })
+  await readQuestion(page)
+  await expectAxe(page)
+  await sheet.getByRole('button', { name: 'Before the change' }).click()
+  await sheet.getByRole('button', { name: 'Save change' }).click()
+  await expect(sheet).toHaveCount(0)
+  await saysClicks('2026-12-27', 2)
+
+  // deleted, what held before holds again; Undo brings it back
+  await page.goto('./#/library/weapons/w')
+  await changes.getByRole('link', { name: 'Another optic' }).click()
+  await main.getByRole('button', { name: 'Edit change' }).click()
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Delete', exact: true }).click()
+  const question = page.getByRole('dialog', { name: 'Delete this change?' })
+  await expect(question).toContainText(/Then this holds again:.*0\.1/)
+  await readQuestion(page)
+  await question.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(main).toContainText('Enter it and you will later see before and after.')
+  await expect(page).toHaveURL(/weapons\/w$/)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(changes).toHaveCount(1)
+})
+
+test('another optic never keeps the click of the old one unsaid, and a change that says nothing is not stored', async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime('2026-12-27T18:00:00')
+  const path = info.outputPath('optic.shotbook.json')
+  const weapons = [{ id: 'w', name: 'My rifle', optic: 'My sight', click: 1e-4, triggerPull: 0.9 }]
+  const shot = { id: 'g', name: '', aim: { x: 0, y: 0 }, weaponId: 'w', shots: [] }
+  const sessions = [{ id: 's', date: '2026-06-14', groups: [shot] }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 10, weapons, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('My rifle')
+  const stored = async () => JSON.parse(await storedText(page)).weapons[0]
+
+  await page.goto('./#/library/weapons/w')
+  const main = page.getByRole('main')
+  const add = main.getByRole('button', { name: 'Enter a change' })
+  await add.click()
+  const sheet = page.getByRole('dialog', { name: 'Enter a change' })
+  const after = sheet.getByRole('group', { name: 'After' })
+  const optic = after.getByRole('combobox', { name: 'Optic' })
+  const click = after.getByRole('textbox', { name: '1 click', exact: true })
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Save change' }).click()
+  await expect(sheet.getByRole('alert')).toContainText('Nothing was saved.')
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(add).toBeFocused()
+  expect(await stored()).toEqual(weapons[0])
+
+  await add.click()
+  await readQuestion(page)
+  await optic.fill('A sight of no list')
+  await expect(sheet).toContainText(/1 click: 0\.1\smrad \(stays\)/)
+  await optic.fill('Vortex Viper PST')
+  await page.getByRole('listbox').getByRole('option', { name: /MOA/ }).first().click()
+  const question = page.getByRole('dialog', { name: /^Replace/ })
+  await expect(question).toBeVisible()
+  await expect(click).toHaveValue('0.1')
+  await readQuestion(page)
+  await question.getByRole('button', { name: 'Replace', exact: true }).click()
+  await expect(click).not.toHaveValue('0.1')
+  await expect(sheet).not.toContainText('(stays)')
+  await sheet.getByRole('button', { name: 'Save change' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(add).toBeFocused()
+  await expect.poll(async () => (await stored()).click).toBeGreaterThan(5e-5)
+  expect((await stored()).click).not.toBe(1e-4)
+  expect((await stored()).changes).toMatchObject([{ was: { optic: 'My sight', click: 1e-4 } }])
+
+  // in the form of the weapon the question says it
+  await main.getByRole('button', { name: 'Edit weapon' }).click()
+  const form = page.getByRole('dialog', { name: 'Edit weapon' })
+  await form.getByRole('combobox', { name: 'Optic' }).fill('A sight of no list')
+  await form.getByRole('button', { name: 'Save weapon' }).click()
+  await expect(page.getByRole('dialog', { name: 'From when does this hold?' })).toContainText(/1 click: .*\(stays\)/)
+})
+
+test('the way back to the session stays through the changes of its weapon, also after one is deleted', async ({
+  page,
+}, info) => {
+  const path = info.outputPath('changes.shotbook.json')
+  const changes = ['2026-11-01', '2026-12-01'].map((date) => ({
+    id: date,
+    date,
+    parts: ['other'],
+    note: date,
+    was: {},
+  }))
+  const weapons = [{ id: 'w', name: 'My rifle', changes }]
+  const shot = { id: 'g', name: '', aim: { x: 0, y: 0 }, weaponId: 'w', shots: [{ x: 0, y: 0 }] }
+  const sessions = [{ id: 's', name: 'Winter match', date: '2026-06-14', groups: [shot, { ...shot, id: 'h' }] }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 10, weapons, sessions }))
+  await start(page)
+  await openFile(page, path)
+  const main = page.getByRole('main')
+  await main.getByRole('link', { name: /Winter match/ }).click()
+  await main.getByRole('table', { name: 'Shot with' }).getByRole('link', { name: 'My rifle' }).click()
+  const back = main.locator('.back-line').getByRole('link')
+  const rows = main.getByRole('list', { name: 'Changes' }).getByRole('link')
+  await expect(back).toHaveText('Winter match')
+  const open = async () => {
+    await rows.first().click()
+    await expect(page).toHaveURL(/changes/)
+    // on a wide screen the weapon stays beside it
+    await expect(back).toHaveText(info.project.name === 'phone' ? 'My rifle' : 'Winter match')
+  }
+  await open()
+  if (info.project.name === 'phone') {
+    await back.click()
+    await expect(back).toHaveText('Winter match')
+    await open()
+  }
+  await main.getByRole('button', { name: 'Edit change' }).click()
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Edit change' })
+  await sheet.getByRole('button', { name: 'Delete', exact: true }).click()
+  await readQuestion(page)
+  const question = page.getByRole('dialog', { name: 'Delete this change?' })
+  await question.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page).not.toHaveURL(/changes/)
+  await expect(rows).toHaveCount(1)
+  await expect(back).toHaveText('Winter match')
 })

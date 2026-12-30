@@ -63,6 +63,7 @@ import { focusTitle } from './focus-title.ts'
 import { LoadChangeRow } from './LoadChangeRow.tsx'
 import { LotField } from './LotField.tsx'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
+import { PositionField } from './PositionField.tsx'
 import { useScoring } from './scoring.ts'
 import { useSaidByTargets } from './session-discipline.ts'
 import { useSettings } from './settings.tsx'
@@ -624,7 +625,7 @@ const setAt = (session: Session, group: ShotGroup | undefined, values: SetupChan
   if (group) return withSetupAt(session, group.id, values)
   const { distance, ...rest } = values
   const at = distance === undefined ? session : withDistance(session, distance, undefined, opened)
-  const next = (['cartridgeId', 'weaponId', 'ammunitionId'] as const).reduce(
+  const next = (['cartridgeId', 'weaponId', 'ammunitionId', 'position', 'rest'] as const).reduce(
     (s, key) => (key in values ? withShared(s, key, values[key], opened) : s),
     withSetup(at, rest),
   )
@@ -722,7 +723,7 @@ export function SessionDiscipline(
   )
 }
 
-/** The weapon and the ammunition, its lot where it is of the list, and what the group changed of its load. */
+/** The weapon and the ammunition, its lot, what the group changed of its load, and how it was shot. */
 function OwnPickers(
   props: SetupBarProps & { ofValue: (key: SetupKey) => Pick<ValueButtonProps, 'id' | 'mark'> },
 ): ReactElement {
@@ -739,6 +740,10 @@ function OwnPickers(
       />
       <LotField {...parts} />
       {group && <LoadChangeRow group={group} change={change} />}
+      <PositionField
+        now={group ?? sharedIn(session, opened)}
+        onChange={(values, options) => change((s) => setAt(s, group, values, opened), options)}
+      />
     </>
   )
 }

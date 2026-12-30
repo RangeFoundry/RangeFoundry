@@ -1,6 +1,6 @@
 /** Date, place, weather and the setup of a session, saved as they are typed: rows that each open a sheet. */
-import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
-import { ConditionField, outOf, Sheet, TemperatureField, unbroken, useText, ValueButton } from '@rangefoundry/range-ui'
+import { Text, TextInput } from '@mantine/core'
+import { ConditionField, outOf, TemperatureField, unbroken, useText } from '@rangefoundry/range-ui'
 import { sameSession } from '@rangefoundry/session-file'
 import {
   disciplineOf,
@@ -13,9 +13,10 @@ import {
   withSetup,
 } from '@rangefoundry/session-model'
 import { sessionResults } from '@rangefoundry/session-stats'
-import { type ReactElement, type ReactNode, useEffect, useEffectEvent, useState } from 'react'
+import { type ReactElement, useEffect, useEffectEvent, useState } from 'react'
 import { type Done, useBook } from './book.tsx'
 import { DateField } from './DateField.tsx'
+import { DetailsRow } from './DetailsRow.tsx'
 import { type Draft, useDraft } from './draft.tsx'
 import { focusTitle } from './focus-title.ts'
 import { SessionDiscipline, SessionDistance, SetupBar } from './SetupBar.tsx'
@@ -25,7 +26,6 @@ import { useSetupText } from './setup-text.ts'
 import { useSessionDistance } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import type { Change } from './undo.tsx'
-import { useUnsaved } from './unsaved.ts'
 import { sharedIn } from './use-own-choice.ts'
 import { useWeather } from './weather.ts'
 
@@ -74,93 +74,6 @@ function ConditionFields({ session, edit, setDraft }: DetailsProps & { setDraft:
       />
       <ConditionField kind="light" value={conditions.light} onChange={(v) => setCondition('light', v)} />
       <ConditionField kind="wind" value={conditions.wind} onChange={(v) => setCondition('wind', v)} />
-    </>
-  )
-}
-
-/** Says that there is no need to save, but for a group that is in no file yet. */
-export function SavedAsTyped(): ReactElement {
-  const t = useText()
-  const isSaved = useUnsaved() === undefined
-  return (
-    <Text size="sm" c="dimmed" flex="1 1 10rem">
-      {isSaved && t('group.details.saved')}
-    </Text>
-  )
-}
-
-/** The fields of a row in their sheet, which a page with another way to them opens without the row. */
-export function DetailsSheet(props: {
-  title: string
-  opened: boolean
-  onClose: () => void
-  /** Stands beside Done, in place of what says that all is saved as it is typed. */
-  note?: string | undefined
-  children: ReactNode
-}): ReactElement {
-  const { title, opened, onClose, note, children } = props
-  const t = useText()
-  return (
-    <Sheet title={title} opened={opened} onClose={onClose}>
-      <Stack gap="sm">
-        {children}
-        <Group className="sheet-foot" justify="space-between" gap="sm">
-          {note === undefined ? (
-            <SavedAsTyped />
-          ) : (
-            <Text size="sm" c="dimmed" flex="1 1 10rem">
-              {note}
-            </Text>
-          )}
-          <Button onClick={onClose}>{t('done')}</Button>
-        </Group>
-      </Stack>
-    </Sheet>
-  )
-}
-
-/** What some fields say in one line; a tap opens them in a sheet. */
-export function DetailsRow(props: {
-  /** What the row shows, and its sheet holds. */
-  label: string
-  value: string
-  suggestion?: string
-  /** Where the suggestion comes from, or all that is suggested. */
-  mark?: ReactNode
-  id?: string
-  onConfirm?: () => void
-  /** What the row says while it is empty. */
-  empty?: string
-  twoLines?: boolean
-  /** What a tap does, at the right. */
-  action?: string
-  /** Closes the sheet with `close` once nothing in it is left to save. */
-  onClosing?: (close: () => void) => void
-  note?: string
-  children: ReactNode
-}): ReactElement {
-  const { label, value, suggestion, mark, id, onConfirm, empty, twoLines, action, children } = props
-  const { onClosing = (go) => go(), note } = props
-  const [open, setOpen] = useState(false)
-  const close = () => onClosing(() => setOpen(false))
-  return (
-    <>
-      <ValueButton
-        label={label}
-        value={value || undefined}
-        suggestion={suggestion || undefined}
-        mark={mark}
-        id={id}
-        partly
-        empty={empty}
-        twoLines={twoLines}
-        action={action}
-        onClick={() => setOpen(true)}
-        {...(onConfirm && { onConfirm })}
-      />
-      <DetailsSheet title={label} opened={open} onClose={close} note={note}>
-        {children}
-      </DetailsSheet>
     </>
   )
 }
@@ -247,15 +160,22 @@ export function SharedSetup(props: { session: Session; change: Change<Session>; 
   const t = useText()
   const textOf = useSetupText()
   const inWords = useSessionDistance()(session)
-  const { cartridgeId, weaponId, ammunitionId, lot: shared } = sharedIn(withCommon(session))
+  const shared = sharedIn(withCommon(session))
+  const { cartridgeId, weaponId, ammunitionId } = shared
   // one that not all groups have stands at each
-  const lot = session.groups.every((g) => g.lot === shared) ? shared : undefined
+  const ofAll = (key: 'lot' | 'position' | 'rest') =>
+    session.groups.every((g) => g[key] === shared[key]) ? shared[key] : undefined
+  const [lot, position, rest] = [ofAll('lot'), ofAll('position'), ofAll('rest')]
   const disciplineId = leavesOut ? undefined : disciplineOf(session)
   return (
     <DetailsRow
       label={t('session.shared')}
       value={unbroken(
-        textOf(withSetup({}, { cartridgeId, weaponId, ammunitionId, lot, disciplineId }), undefined, inWords),
+        textOf(
+          withSetup({}, { cartridgeId, weaponId, ammunitionId, lot, disciplineId, position, rest }),
+          undefined,
+          inWords,
+        ),
       )}
       empty={[t('setup.cartridge'), t('setup.distance'), t('setup.weapon'), t('setup.ammunition')].join(', ')}
       twoLines

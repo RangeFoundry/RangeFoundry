@@ -27,7 +27,7 @@ import {
 import { compareSearch } from '@rangefoundry/session-compare/address'
 import { shownName } from '@rangefoundry/session-model'
 import { type PastResult, resultsByDiscipline } from '@rangefoundry/session-stats'
-import { addEnglish, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   type MouseEvent,
@@ -56,9 +56,6 @@ import { PrintButton } from '../print.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { AnchorLink, ButtonLink, PageHead, wrapping } from '../ui.tsx'
-
-// how the results call a session that is not complete
-addEnglish(enProgress)
 
 export const Route = createFileRoute('/compare')({ component: Compare, validateSearch: compareSearch })
 

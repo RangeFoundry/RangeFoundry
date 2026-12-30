@@ -2,7 +2,7 @@
 import { useText } from '@rangefoundry/range-ui'
 import { type Setup, withSetupAt } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
-import { DetailsRow } from './SessionDetails.tsx'
+import { DetailsRow } from './DetailsRow.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
 import { useSetupMarks } from './setup-marks.tsx'
 import { useGroupLine } from './setup-text.ts'

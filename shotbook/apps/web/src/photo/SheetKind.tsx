@@ -134,7 +134,8 @@ function useSave({ p, group, kind, bulls, saving, saveSeen, onSheet }: SheetScre
     if (!bulls) return onSheet({ of: kind, groups })
     // in a test of ammunition a number left open stays so
     const isSeen = (key: (typeof setupKeys)[number]) =>
-      seen.current[key] === saving.confirms[key] && !(key === 'ammunitionId' && kind === 'ammunition')
+      seen.current[key] === saving.confirms[key] &&
+      (key !== 'ammunitionId' || (kind !== 'ammunition' && seen.current.lot === saving.confirms.lot))
     const confirmed = withSetup({}, partOf(saving.confirms, setupKeys.filter(isSeen)))
     const faceId = group.faceId === undefined ? p.scale?.face?.id : undefined
     onSheet({ of: kind, groups, faceId, confirmed })

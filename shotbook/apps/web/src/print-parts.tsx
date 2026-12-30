@@ -9,7 +9,6 @@ import {
   type Load,
   type OwnAmmunition,
   type Session,
-  type SetupKey,
   setupKeys,
   shotFaceId,
   withField,
@@ -23,7 +22,7 @@ import type { GroupResult } from './group-result.ts'
 import { useGroupResult, useWeather } from './print.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
-import { useSetupValues } from './setup-text.ts'
+import { type SetupWord, useSetupValues } from './setup-text.ts'
 import { useNoSingleText } from './stages.ts'
 import { useSuggestions } from './suggestions.ts'
 import { faceOf } from './TargetPanel.tsx'
@@ -86,9 +85,13 @@ const setupLabels = {
   disciplineId: 'setup.discipline',
   weaponId: 'setup.weapon',
   ammunitionId: 'setup.ammunition',
-} as const satisfies Record<SetupKey, string>
+  position: 'setup.position',
+} as const satisfies Record<SetupWord, string>
 
-export type SetupValues = Record<SetupKey, string | undefined>
+/** What a page says of a setup, in this order. */
+export const printKeys = [...setupKeys, 'position'] as const satisfies readonly SetupWord[]
+
+export type SetupValues = Record<SetupWord, string | undefined>
 
 /** `name`, or a sign for it while the records with the names are not there: until then it is an id. */
 const nameOf = (records: unknown, name: string | undefined) => (records ? name : name && '…')
@@ -125,20 +128,21 @@ export function useGroupValues(withLoad = false, varied?: LoadKey): (session: Se
       disciplineId: nameOf(disciplines, values.disciplineId),
       weaponId: values.weaponId,
       ammunitionId: onlyTexts([values.ammunitionId, withLoad && loadLine(group, varied)]).join(' · ') || undefined,
+      position: values.position,
     }
   }
 }
 
 /** The values that all of `groups` have in common, also that it is not given. */
-export const commonKeys = (groups: readonly SetupValues[]): SetupKey[] =>
-  setupKeys.filter((key) => groups.every((g) => g[key] === groups[0]?.[key]))
+export const commonKeys = (groups: readonly SetupValues[]): SetupWord[] =>
+  printKeys.filter((key) => groups.every((g) => g[key] === groups[0]?.[key]))
 
-/** Whether a page has something to say of `key`: a value that is not given is missing there, but not every one has weapons or ammunition. */
-const isTold = (of: SetupValues) => (key: SetupKey) =>
-  (key !== 'weaponId' && key !== 'ammunitionId') || of[key] !== undefined
+/** Whether a page has something to say of `key`: a value that is not given is missing there, but not every one has weapons or ammunition, or says the position. */
+const isTold = (of: SetupValues) => (key: SetupWord) =>
+  !['weaponId', 'ammunitionId', 'position'].includes(key) || of[key] !== undefined
 
 /** What it was shot with, each value under its name; one that is not given says so. */
-export function Setup({ of, keys = setupKeys }: { of: SetupValues; keys?: readonly SetupKey[] }): ReactElement {
+export function Setup({ of, keys = printKeys }: { of: SetupValues; keys?: readonly SetupWord[] }): ReactElement {
   const t = useText()
   return (
     <dl className="print-setup">
@@ -153,7 +157,7 @@ export function Setup({ of, keys = setupKeys }: { of: SetupValues; keys?: readon
 }
 
 /** Gives the values of `keys` in one line, for a group that differs from the others in them. */
-export function useDifference(): (of: SetupValues, keys: readonly SetupKey[]) => string {
+export function useDifference(): (of: SetupValues, keys: readonly SetupWord[]) => string {
   const t = useText()
   return (of, keys) => {
     const missing = keys.filter((key) => of[key] === undefined && isTold(of)(key)).map((key) => t(setupLabels[key]))

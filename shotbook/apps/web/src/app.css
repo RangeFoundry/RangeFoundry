@@ -182,6 +182,10 @@ a.words-wrap {
   width: 45%;
 }
 
+.facts td {
+  overflow-wrap: anywhere;
+}
+
 /* as high as a finger, in the room its row has anyway */
 .facts td > a {
   padding-block: 13px;
@@ -2507,9 +2511,21 @@ g:focus:not(:focus-visible) {
   background: var(--mantine-color-body);
 }
 
+/* buttons that do not fit side by side stand one above the other */
+.sheet-foot > .mantine-Button-root {
+  max-width: none;
+}
+
 /* what has the focus is not hidden behind it (WCAG 2.4.11) */
 .mantine-Drawer-content:has(.sheet-foot) {
   scroll-padding-bottom: 5rem;
+}
+
+/* a phone held sideways with its keyboard open has no room for more than the field and what is found */
+@media (max-height: 17.5em) {
+  .sheet-foot {
+    position: static;
+  }
 }
 
 /* the open photo, as high with its tools as the target it takes the place of */
@@ -3271,7 +3287,8 @@ g:focus:not(:focus-visible) {
     display: none !important;
   }
 
-  .notices {
+  .notices,
+  .undo-notice {
     display: none;
   }
 
@@ -3405,4 +3422,32 @@ g:focus:not(:focus-visible) {
   .legal-foot {
     display: none;
   }
+}
+
+/* the page of a weapon, and beside it what the results say of one of its changes, which stays in view */
+.weapon-beside {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xl);
+}
+
+.weapon-beside > :last-child {
+  position: sticky;
+  top: calc(var(--app-shell-header-height, 0rem) + var(--mantine-spacing-md));
+  align-self: start;
+  max-height: calc(100dvh - var(--app-shell-header-height, 0rem) - 2 * var(--mantine-spacing-md));
+  overflow-y: auto;
+  padding-inline-start: var(--mantine-spacing-xl);
+  border-inline-start: 1px solid var(--mantine-color-default-border);
+}
+
+/* half as wide, two of the filters fit beside each other */
+.weapon-beside .stats-filter .mantine-SimpleGrid-root {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.weapon-beside .results-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }

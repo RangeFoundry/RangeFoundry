@@ -3,7 +3,7 @@ import { NoteField, useText } from '@rangefoundry/range-ui'
 import { type Session, usedNotes } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
-import { DetailsRow } from './SessionDetails.tsx'
+import { DetailsRow } from './DetailsRow.tsx'
 
 export function SessionNote(props: {
   session: Session

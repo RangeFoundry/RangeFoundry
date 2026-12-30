@@ -75,7 +75,7 @@ export function AmountField(props: {
       <TextInput
         ref={of.field}
         // the unit goes below it with large text
-        flex="1 1 7rem"
+        flex="1 1 6rem"
         label={others.length > 0 ? label : `${label} (${only?.name})`}
         placeholder={t('weapon.optional')}
         autoComplete="off"

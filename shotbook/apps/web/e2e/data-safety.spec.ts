@@ -22,22 +22,22 @@ import {
   typeShots,
 } from './app.ts'
 
-/** Puts `text` in place of what the app keeps in the browser. */
-const storeText = (page: Page, text: string) =>
+/** Puts `entry` in place of what the app keeps in the browser under `key`. */
+const storeText = (page: Page, entry: string | object, key = 'current') =>
   page.evaluate(
-    (value) =>
+    ([value, name]) =>
       new Promise<void>((resolve) => {
         const open = indexedDB.open('shotbook')
         open.addEventListener('success', () => {
           const tx = open.result.transaction('files', 'readwrite')
-          tx.objectStore('files').put(value, 'current')
+          tx.objectStore('files').put(value, name)
           tx.addEventListener('complete', () => {
             open.result.close()
             resolve()
           })
         })
       }),
-    text,
+    [entry, key] as const,
   )
 
 async function newSession(page: Page, place: string): Promise<void> {
@@ -225,6 +225,10 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
   await expect.poll(() => storedText(page)).toContain('First')
   const unreadable = '{"format":"shotbook","version":99,"sessions":[]}'
   await storeText(page, unreadable)
+  // an update before left its copy
+  const before = readFileSync(fixture, 'utf8')
+  await storeText(page, before, 'before')
+  await storeText(page, { app: 9, at: new Date(2026, 11, 24, 12).getTime() }, 'beforeOf')
   await page.reload()
   await page.getByRole('link', { name: 'Shotbook by RangeFoundry: sessions' }).click()
 
@@ -240,9 +244,16 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download the stored copy' }).click()
   expect(readFileSync(await (await download).path(), 'utf8')).toBe(unreadable)
+  const beforeButton = page.getByRole('button', {
+    name: 'Download the copy from before the update of 24 December 2026',
+  })
+  const older = page.waitForEvent('download')
+  await beforeButton.click()
+  expect(readFileSync(await (await older).path(), 'utf8')).toBe(before)
 
   await page.getByRole('button', { name: 'Start fresh' }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete the stored copy?' })
+  await expect(dialog).toContainText('The copy from before the update is deleted too.')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
   expect(await storedText(page)).toBe(unreadable)
@@ -250,6 +261,7 @@ test('an unreadable copy is kept until the user has confirmed, and can be downlo
   await page.getByRole('link', { name: 'Shotbook by RangeFoundry: sessions' }).click()
   await openFile(page, fixture)
   const replace = page.getByRole('dialog', { name: 'Replace the stored copy?' })
+  await expect(replace).toContainText('The copy from before the update is deleted too.')
   await replace.getByRole('button', { name: 'Cancel' }).click()
   await expect(replace).toBeHidden()
   expect(await storedText(page)).toBe(unreadable)

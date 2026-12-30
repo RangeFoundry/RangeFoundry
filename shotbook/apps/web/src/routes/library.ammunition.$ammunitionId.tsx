@@ -5,6 +5,7 @@ import { ammunitionOf, isListedId, lotsOf, type OwnAmmunition } from '@rangefoun
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, type ReactNode, useMemo } from 'react'
 import { weightLabel } from '../ammunition-text.ts'
+import { Batches } from '../BatchSheet.tsx'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
@@ -29,7 +30,8 @@ function useAmmunitionFacts(): (ammunition: Shown, link: RecordLink) => [string,
   const t = useText()
   const cartridges = useCartridges()
   const sizeText = useSizeText()
-  return ({ maker, kind, cartridgeId, bullet, bulletWeight, headSize, lot, notes, load = {} }, link) => {
+  return (ammunition, link) => {
+    const { maker, kind, cartridgeId, bullet, bulletWeight, headSize, lot, notes, load = {} } = ammunition
     const cartridge = cartridgeId === undefined ? undefined : findById(cartridges ?? [], cartridgeId)
     return [
       [t('list.maker'), maker],
@@ -37,6 +39,8 @@ function useAmmunitionFacts(): (ammunition: Shown, link: RecordLink) => [string,
       [t('setup.cartridge'), cartridge ? link('cartridges', cartridge) : cartridgeId],
       [t('ammunition.bullet'), bullet],
       [t(weightLabel(kind)), sizeText('bulletWeight', bulletWeight)],
+      [t('ammunition.bulletDiameter'), sizeText('bulletDiameter', ammunition.bulletDiameter)],
+      [t('ammunition.bulletForm'), ammunition.bulletForm],
       [t('ammunition.headSize'), sizeText('headSize', headSize)],
       [t('ammunition.powder'), load.powder],
       [t('ammunition.charge'), sizeText('charge', load.charge)],
@@ -44,7 +48,11 @@ function useAmmunitionFacts(): (ammunition: Shown, link: RecordLink) => [string,
       [t('ammunition.baseToOgive'), sizeText('baseToOgive', load.baseToOgive)],
       [t('ammunition.primer'), load.primer],
       [t('ammunition.case'), load.case],
-      [t('ammunition.lot'), lot],
+      [t('ammunition.caseLength'), sizeText('caseLength', load.caseLength)],
+      [t('ammunition.crimp'), load.crimp],
+      [t('ammunition.neckTension'), load.neckTension],
+      // those of an own load have a list of their own
+      [t('ammunition.lot'), kind === 'load' ? undefined : lot],
       [t('weapon.notes'), notes && <span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{notes}</span>],
     ]
   }
@@ -78,7 +86,7 @@ function AmmunitionScreen(): ReactElement {
   const record = !isOfList && found?.retired && !stats.isUsed ? undefined : found
   const factsOf = (ammunition: Shown, link: RecordLink) => {
     // that of the list has those the sessions say
-    const lot = lotsOf(file, ammunition.id).join(', ')
+    const lot = isOfList && lotsOf(file, ammunition.id).join(', ')
     return (
       <Facts
         label={ammunition.name}
@@ -112,6 +120,7 @@ function AmmunitionScreen(): ReactElement {
               findById(cartridges ?? [], own.cartridgeId ?? '')?.name,
             ]}
             facts={factsOf(own, recordLink)}
+            section={own.kind === 'load' ? { title: t('batch.all'), content: <Batches ammunition={own} /> } : undefined}
             actions={
               isOfList ? (
                 <ListedAmmunitionActions listed={own} />

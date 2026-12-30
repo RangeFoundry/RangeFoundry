@@ -157,6 +157,8 @@ it('saves no ammunition for a number left open in a test of ammunition, though t
   expect(withOfNumber(set, 'ammunition', {})).toEqual({ ...group('a'), leftOpen: ['ammunitionId'] })
   // nor the lot of that one for a number that was given the same
   expect(withOfNumber(set, 'ammunition', { ammunitionId: 'list:x' })).toEqual(group('a', { ammunitionId: 'list:x' }))
+  const own = { ammunitionId: 'own', lot: '8' }
+  expect(withOfNumber(set, 'ammunition', own)).toEqual(group('a', own))
   expect(withOfNumber(set, 'ladder', {})).toBe(set)
 })
 

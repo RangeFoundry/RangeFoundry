@@ -21,3 +21,6 @@ export function useGroupLayout(): { side: boolean; low: boolean } {
   const roomy = useNow(`(min-width: ${rem(60)})`)
   return { side: low || roomy, low }
 }
+
+/** Whether the comparison of a change has room beside the page of its weapon. */
+export const useBeside = (): boolean => useMediaQuery('(min-width: 75em)', false, now)

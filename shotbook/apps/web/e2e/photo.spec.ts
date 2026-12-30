@@ -1098,6 +1098,8 @@ test('with no bullet said, the size of the holes is a suggestion in the fields, 
   await diameter(page).fill('')
   await openSetup(page)
   await cartridge.click()
+  // it comes up where the tap that opened the list was: at once it would be a double tap
+  await page.waitForTimeout(600)
   await list
     .getByRole('button', { name: /^9 mm Luger/ })
     .first()

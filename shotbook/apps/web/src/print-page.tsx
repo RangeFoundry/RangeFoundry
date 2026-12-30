@@ -1,7 +1,7 @@
 /** The paper every printed page has in common: its margins, its foot, and that it is there only while something is printed. */
 import { Button, Text } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
-import { type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { useCatalogueFailed } from './catalog.ts'
 import printCss from './print.css?inline'
@@ -41,6 +41,17 @@ export function useOnPaper(): false | { withLoad: boolean } {
     }
   }, [])
   return isOn
+}
+
+/** Names the tab while it is printed: the browser may print that, and names the file by it. */
+export function usePaperTitle(title: string | undefined): void {
+  useLayoutEffect(() => {
+    const before = document.title
+    if (title) document.title = `${title}, ${maker}`
+    return () => {
+      if (title) document.title = before
+    }
+  }, [title])
 }
 
 /** The margins and the foot of a page; `foot` says what it is, a long name ends early. */
