@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
 import { loadCartridges, loadDisciplines } from '@rangefoundry/range-catalog'
-import { groupAction, openFile, start } from './app.ts'
+import { groupAction, openFile, readQuestion, start } from './app.ts'
 import { facePhoto } from './photos.ts'
 
 const count = 60
@@ -28,9 +28,9 @@ async function untilPrinted(page: Page, press: () => Promise<void>): Promise<voi
 }
 
 /** Opens a file with `sessions` in the list of them. */
-async function open(page: Page, info: TestInfo, sessions: readonly object[]): Promise<void> {
+async function open(page: Page, info: TestInfo, sessions: readonly object[], more: object = {}): Promise<void> {
   const path = info.outputPath('print.shotbook.json')
-  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions }))
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions, ...more }))
   await startToPrint(page)
   await openFile(page, path)
 }
@@ -387,4 +387,74 @@ test('without the target faces the paper says that the catalogue is missing', as
   }).toPass()
   await toPaper(page)
   expect(await onPaper(page.getByText(/^The catalogue could not be loaded/))).toHaveLength(1)
+})
+
+test('the load goes on paper only where it is ticked for this one print, then each group has its own', async ({
+  page,
+}, info) => {
+  const grain = 6.479891e-5
+  const ammunition = [
+    { id: 'own', name: 'Match 40', kind: 'load', lot: 'LX77', load: { charge: 40 * grain, powder: 'N140' } },
+  ]
+  const groups = [41.6, 41.2, undefined].map((gr, i) => ({
+    id: `g${i}`,
+    name: i === 0 ? 'Best 41.6' : `Group ${i + 1}`,
+    aim: { x: 0, y: 0 },
+    ammunitionId: 'own',
+    ...(gr !== undefined && { loadChange: { charge: gr * grain } }),
+    shots: Array.from({ length: 3 }, (_, n) => at(n)),
+  }))
+  const ladder = { id: 's', date: '2026-12-29', test: 'ladder', name: 'Match 40 to 41.6', notes: 'step 0.4 gr', groups }
+  await open(page, info, [ladder], { version: 9, ammunition })
+  await page.getByRole('link', { name: /Match 40 to/ }).click()
+  await expect(page.getByRole('row').getByRole('link')).toHaveText([/^40\.0\sgr$/, /^41\.2\sgr$/, /^41\.6\sgr$/])
+  const print = page.getByRole('button', { name: 'Print', exact: true })
+  const ask = async () => {
+    if (info.project.name !== 'desktop') await page.getByRole('button', { name: /^Actions: / }).click()
+    await expect(print).toBeEnabled()
+    await print.click()
+    const sheet = page.getByRole('dialog', { name: 'Print' })
+    await expect(sheet.getByRole('checkbox', { name: 'Print the load too' })).not.toBeChecked()
+    await readQuestion(page)
+    return sheet
+  }
+  const paper = page.locator('.print-sheet')
+  const told = /(?<![\d.])4[01]|0\.4 |LX77|N140|Match|\bgr\b/
+  /** All of the page and of its foot, which is in its last style, and the title that the browser may print. */
+  const words = () =>
+    paper.evaluate((e) => {
+      const all = e.cloneNode(true)
+      if (all instanceof Element) all.querySelector('style')?.remove()
+      return `${document.title} ${all.textContent}`
+    })
+  const plain = async () => {
+    await expect(paper.getByRole('table', { includeHidden: true })).toBeAttached()
+    expect(await words()).not.toMatch(told)
+  }
+
+  const dialog = await ask()
+  await untilPrinted(page, () => dialog.getByRole('button', { name: 'Print', exact: true }).click())
+  await plain()
+  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText(['Group 1', 'Group 2', 'Group 3'])
+  await page.keyboard.press('Shift')
+  await expect(page).toHaveTitle(/^Match 40/)
+
+  const second = await ask()
+  await second.getByRole('checkbox').check()
+  await untilPrinted(page, () => second.getByRole('button', { name: 'Print', exact: true }).click())
+  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText([
+    /^40\.0\sgr/,
+    /^41\.2\sgr/,
+    /^41\.6\sgr/,
+  ])
+  await expect(paper).toContainText(/N140.*LX77/)
+  // the print command of the browser, with no touch or key before it
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await plain()
+
+  await page.goto('./#/sessions/s/groups/g0')
+  await expect(page.getByRole('heading', { name: /41\.6/, level: 1 })).toBeVisible()
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await expect(paper.getByRole('heading', { name: 'Group 3', includeHidden: true })).toBeAttached()
+  expect(await words()).not.toMatch(told)
 })

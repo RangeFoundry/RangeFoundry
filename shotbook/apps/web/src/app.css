@@ -1091,6 +1091,121 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   }
 }
 
+.test-result {
+  display: grid;
+  gap: 0.375rem;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* five in a row, all of one size, so that their scale is one */
+.test-pictures {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 7.5rem));
+  gap: 0.375rem;
+}
+
+.test-pictures > div {
+  min-width: 0;
+  text-align: center;
+}
+
+.aim-thumb {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  background: var(--mantine-color-gray-light);
+}
+
+.test-table {
+  --table-horizontal-spacing: 0.25rem;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.test-table :is(th, td) {
+  text-align: end;
+}
+
+.test-table :is(th, td):first-child {
+  text-align: start;
+}
+
+.test-table thead th {
+  font-size: var(--mantine-font-size-xs);
+  vertical-align: bottom;
+}
+
+.test-table thead span,
+.test-table small {
+  display: block;
+}
+
+.test-table thead span,
+.test-table td {
+  white-space: nowrap;
+}
+
+.test-table small {
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+}
+
+.test-table a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: inherit;
+  font-weight: 700;
+}
+
+/* a long name takes what the numbers leave; a load keeps its unit */
+.test-table[data-test="ladder"] tbody th {
+  overflow-wrap: anywhere;
+}
+
+.test-table th[data-load] > a {
+  white-space: nowrap;
+}
+
+/* the number before the name of an ammunition */
+.test-table tbody th > div {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  /* a long word breaks, and does not widen the table */
+  contain: inline-size;
+}
+
+.test-table[data-test="ammunition"] tbody + tbody {
+  border-top: 1px solid var(--table-border-color);
+}
+
+.test-table[data-test="ammunition"] tbody tr:first-child {
+  border-bottom: 0;
+}
+
+.test-table[data-test="ammunition"] tbody td {
+  padding-top: 0;
+}
+
+.test-table thead th {
+  hyphens: manual;
+}
+
+/* six columns on the smallest phones */
+@media (max-width: 23.99em) {
+  .test-table {
+    --table-horizontal-spacing: 0.125rem;
+  }
+
+  .test-table thead th {
+    font-size: 0.6875rem;
+    hyphens: auto;
+  }
+}
+
 /* the values of a photo that is not saved yet, as a suggestion looks (ValueButton) */
 .stats-strip[data-draft] {
   border: 1px dashed var(--mantine-color-dimmed);

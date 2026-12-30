@@ -312,6 +312,17 @@ export function withDiscipline(given: Session, disciplineId: string | undefined,
   }
 }
 
+/** What `session` tests, as long as no discipline is set on it or a group: then it has a table by load or ammunition in place of rings. */
+export const testOf = (session: Session): Session['test'] =>
+  session.disciplineId === undefined && disciplinesIn(session).length === 0 ? session.test : undefined
+
+/** `session` shot as `test`, or as none: its discipline goes, on it and on all its groups. */
+export function withTest(session: Session, test: Session['test']): Session {
+  const { test: _, ...plain } =
+    disciplinesIn(session).length > 0 || session.disciplineId ? withDiscipline(session, undefined) : session
+  return { ...plain, ...(test && { test }) }
+}
+
 /** `session` with `values` set on its group `id`; the discipline among them holds for the whole session, as {@link withDiscipline} says. */
 export function withSetupAt(session: Session, id: string, values: SetupChange): Session {
   const next = 'disciplineId' in values ? withDiscipline(session, values.disciplineId, id) : session

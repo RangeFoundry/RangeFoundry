@@ -205,7 +205,7 @@ const Photo = (props: {
 }
 
 /** Marker of overlay `i`: circle, square, triangle or diamond, so the subjects differ by more than colour. */
-function Marker({ i, x, y, r }: { i: number; x: number; y: number; r: number }): ReactElement {
+export function Marker({ i, x, y, r }: { i: number; x: number; y: number; r: number }): ReactElement {
   const fill = overlayColours[i % 4]
   const shape = i % 4
   if (shape === 1) return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} fill={fill} />

@@ -1,6 +1,6 @@
 import { Box, Flex, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText, monthYearText } from '@rangefoundry/locale-format'
-import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
+import { newestOf, type Session, shotsFired, shownName, testOf } from '@rangefoundry/session-model'
 import {
   type Faces,
   faceOf,
@@ -27,6 +27,13 @@ import {
 } from './format.ts'
 import { useText } from './text.ts'
 
+/** A ladder or an ammunition test in a line, and how many loads or groups it has where the line does not say it. */
+export interface TestWords {
+  name: string
+  about: string
+  count: string
+}
+
 export interface SessionListProps {
   sessions: readonly Session[]
   /** Those of `sessions` that a search found; the others are hidden, not taken away, as hundreds of cards take long to draw. All when left out. */
@@ -44,6 +51,8 @@ export interface SessionListProps {
   results?: (session: Session) => SessionResults | null | undefined
   /** The faces of the groups, once they are loaded: on a sheet of several bulls a shot counts from its own. */
   faces?: Faces | undefined
+  /** What stands in place of the scores of a session that is a ladder or an ammunition test; undefined while it loads. */
+  test?: ((session: Session) => TestWords | undefined) | undefined
   /** A heading over the sessions of each month. */
   months?: boolean
   /** The actions of a session, on its card but not in its link: a word and a menu, on a phone the menu alone. */
@@ -129,7 +138,7 @@ function countLine(
   s: Session,
   p: CardProps,
   t: Translate,
-  { results: of, best }: { results: SessionResults; best: Smallest | undefined },
+  { results: of, best, test }: { results: SessionResults; best: Smallest | undefined; test?: TestWords | undefined },
 ): string {
   const { scored, groups, waiting } = of
   const shots = s.groups.reduce((n, g) => n + shotsFired(g), 0)
@@ -140,7 +149,7 @@ function countLine(
     scored > 0 &&
       scored + waiting < groups &&
       `${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups })}`,
-    t('count.groups', { n: s.groups.length }),
+    test ? test.count : t('count.groups', { n: s.groups.length }),
     t('count.shots', { n: shots }),
     velocities > 0 && t('count.velocities', { n: velocities }),
     of.results.length > 0 && best && `${t('sessions.bestGroup')} ${sizeWords(best, p.display, t)}`,
@@ -192,7 +201,13 @@ function cardLines(
   s: Session,
   p: CardProps,
   t: Translate,
-  of: { results: SessionResults; best: Smallest | undefined; open: boolean; failed: Session['groups'] },
+  of: {
+    results: SessionResults
+    best: Smallest | undefined
+    test: TestWords | undefined
+    open: boolean
+    failed: Session['groups']
+  },
 ) {
   return [
     setupLine(s, p),
@@ -204,19 +219,45 @@ function cardLines(
   ].flatMap((line) => (line ? unbroken(line) : []))
 }
 
+/** The words of a ladder or an ammunition test, or its room until they are there. */
+function Test({ session, test }: Pick<CardProps, 'test'> & { session: Session }): ReactElement | null {
+  if (!testOf(session)) return null
+  const { name = '\u00a0', about } = test?.(session) ?? {}
+  return (
+    <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+      <Text span size="xl" fw={700} lh={1.3}>
+        {name}
+      </Text>
+      {about && unbroken(` · ${about}`)}
+    </Text>
+  )
+}
+
+/** What the card of `s` says of its results; of a ladder or a test no group stands out. */
+function resultsFor(s: Session, props: CardProps) {
+  const { best: smallest, failed } = sizesOf(s, props.faces)
+  if (testOf(s)) return { results: undefined, best: undefined, failed, open: false, test: props.test?.(s) }
+  const results = props.results?.(s)
+  const best = results === null ? undefined : smallest
+  return {
+    results,
+    best,
+    failed,
+    open: best !== undefined && s.groups.some((g) => faceOpen(g, props)),
+    test: undefined,
+  }
+}
+
 /** One session: a link over the whole card. */
 function SessionCard({ session: s, ...props }: CardProps & { session: Session }) {
   const t = useText()
   const { display } = props
-  const { best: smallest, failed } = sizesOf(s, props.faces)
-  const results = props.results?.(s)
-  const best = results === null ? undefined : smallest
-  const open = best !== undefined && s.groups.some((g) => faceOpen(g, props))
+  const { results, best, ...rest } = resultsFor(s, props)
   const name = shownName(s)
   const day = dayText(s.date, display.language)
   const [note] = s.notes?.trim().split('\n') ?? []
   const of = results ?? noResults
-  const lines = cardLines(s, props, t, { results: of, best, open, failed })
+  const lines = cardLines(s, props, t, { results: of, best, ...rest })
   return (
     <Paper
       withBorder
@@ -243,6 +284,7 @@ function SessionCard({ session: s, ...props }: CardProps & { session: Session })
         {best !== undefined && of.results.length === 0 && <BestGroup best={best} display={display} />}
       </Flex>
       <Scores {...props} of={of} />
+      <Test session={s} test={props.test} />
       {/* its room, so that the cards below stay where they are */}
       {results === null && (
         <Text size="xl" lh={1.3}>

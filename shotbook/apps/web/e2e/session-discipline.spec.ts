@@ -1,11 +1,13 @@
 /** The discipline of a session, as all its targets together say. */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { closeDetails, goTo, openDetails, readQuestion, saveFile } from './app.ts'
 import { expectAxe, group, openSession } from './one-session.ts'
 
 const cartridgeId = '38-special'
 const precision = [1, 2, 3, 4].map((n) => group(n, 25, { faceId: 'issf-25m-precision-50m-pistol', cartridgeId }))
 const rapid = [5, 6].map((n) => group(n, 25, { faceId: 'issf-25m-rapid-fire-pistol', cartridgeId }))
+/** The first of the disciplines with rings, below the tests without. */
+const firstOf = (sheet: Locator) => sheet.getByRole('region').nth(1)
 const discipline = (page: Page) => page.getByRole('button', { name: /^Discipline / })
 /** A key is lost on the button while the catalogue loads. */
 async function openPicker(page: Page) {
@@ -87,9 +89,9 @@ test('a target that goes with no discipline of the others is named, and the list
   await discipline(page).press('Enter')
   await readQuestion(page)
   const sheet = page.getByRole('dialog', { name: 'Discipline' })
-  await expect(sheet.getByRole('region').first()).toHaveAccessibleName(/Go with all targets but Group 5: \d+/)
+  await expect(firstOf(sheet)).toHaveAccessibleName(/Go with all targets but Group 5: \d+/)
   await expectAxe(page)
-  await sheet.getByRole('region').first().getByRole('listitem').first().getByRole('button').first().press('Enter')
+  await firstOf(sheet).getByRole('listitem').first().getByRole('button').first().press('Enter')
   await expect(discipline(page)).not.toHaveText(/targets/)
   await expect(discipline(page)).toBeFocused()
 })
@@ -136,7 +138,7 @@ test('the federation tapped above the list of disciplines is kept, and a search 
   await openPicker(page)
   await expect(row.getByRole('radio').first()).toHaveAccessibleName('All')
   await row.getByText('ICFRA', { exact: true }).click()
-  await expect(sheet.getByRole('region').first().getByRole('listitem').first()).toContainText('ICFRA')
+  await expect(firstOf(sheet).getByRole('listitem').first()).toContainText('ICFRA')
   await expectAxe(page)
   await page.reload()
   await openPicker(page)
@@ -152,4 +154,56 @@ test('the federation tapped above the list of disciplines is kept, and a search 
   await expect(row.getByRole('radio', { name: 'ICFRA' })).toBeChecked()
   await sheet.getByRole('searchbox').fill('1101')
   await expect(sheet.getByRole('region', { name: 'Found' }).getByRole('listitem').first()).toContainText('BDS')
+})
+
+test('a ladder has a table and no rings, until a discipline is chosen: then the score is back, with every shot', async ({
+  page,
+}, info) => {
+  const loads = [2.7e-3, 2.6e-3, undefined, 2.8e-3, 2.6e-3]
+  const groups = loads.map((charge, i) => ({
+    ...precision[0],
+    id: `g${i}`,
+    name: `Group ${i + 1}`,
+    ...(charge && { loadChange: { charge } }),
+  }))
+  await openSession(page, info, groups, { version: 9, test: 'ladder' })
+  const rows = page.getByRole('table', { name: /^Groups by load/ }).getByRole('row')
+  // equal loads stay two rows, and the one without a load is last
+  await expect(rows).toHaveText([/^Load/, /^2\.6\sg5/, /^2\.6\sg5/, /^2\.7\sg5/, /^2\.8\sg5/, /^Group\s35/])
+  await expect(page.getByRole('region', { name: 'Score' })).toHaveCount(0)
+  await expect(discipline(page)).toHaveCount(0)
+  await expectAxe(page)
+
+  await openDetails(page, 'shared')
+  await expect(discipline(page)).toHaveText('Discipline Load ladder')
+  await openPicker(page)
+  const list = page.getByRole('dialog', { name: 'Discipline' })
+  await expect(list.getByRole('region').first()).toHaveAccessibleName('Without rings')
+  await expectAxe(page)
+  await list.getByRole('searchbox').fill('Großkaliberpistole .38')
+  await list.getByRole('searchbox').press('Enter')
+  await closeDetails(page)
+  await expect(page.getByText('25 of 40 shots')).toBeVisible()
+  await expect(rows).toHaveCount(0)
+
+  // back again takes the rings out of sight, so it asks first
+  await openDetails(page, 'shared')
+  await openPicker(page)
+  await readQuestion(page)
+  await list.getByRole('button', { name: 'Load ladder' }).click()
+  const ask = page.getByRole('dialog', { name: 'Load ladder' })
+  await readQuestion(page)
+  await ask.getByRole('button', { name: 'Without rings' }).click()
+  await closeDetails(page)
+  await expect(rows).toHaveCount(6)
+  await goTo(page, 'Sessions')
+  const saved = JSON.parse(await saveFile(page)).sessions[0]
+  expect([saved.test, ...saved.groups.map((g: { shots: unknown[] }) => g.shots.length)]).toEqual([
+    'ladder',
+    5,
+    5,
+    5,
+    5,
+    5,
+  ])
 })
