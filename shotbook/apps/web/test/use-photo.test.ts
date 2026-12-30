@@ -1,6 +1,7 @@
-import { loadCartridges } from '@rangefoundry/range-catalog'
+import { loadCartridges, loadTargetFaces } from '@rangefoundry/range-catalog'
 import { expect, it } from 'vitest'
-import { bulletOf, cartridgesOf, likelyCartridges } from '../src/photo/use-photo.ts'
+import { fitsAnotherSize } from '../src/photo/HoleSize.tsx'
+import { bulletOf, cartridgesOf, likelyCartridges, type PhotoState } from '../src/photo/use-photo.ts'
 
 it('lists the cartridges of about a size, the nearest bullet first, and none without a bullet', async () => {
   const cartridges = await loadCartridges()
@@ -36,4 +37,21 @@ it('offers for holes the cartridges that fit first, then those with a bullet up 
   expect(nine.indexOf('44-rem-mag')).toBeGreaterThan(nine.indexOf('38-special'))
   // the size that stands for .40 to .45
   expect(likelyCartridges(cartridges, 0.0109, ['45-auto'])[0]).toBe('45-auto')
+})
+
+it('is in doubt between faces of clearly different size, where the holes would be of a bullet on both', async () => {
+  const faces = await loadTargetFaces()
+  const on = (id: string, other: string, holeSize?: number) => {
+    const alternatives = faces.filter((f) => f.id === other)
+    const scale = { source: 'guessed', face: { id, name: '', approximate: false }, alternatives }
+    const found = holeSize === undefined ? undefined : { holeSize, sizeClear: true }
+    return fitsAnotherSize({ scale, found } as unknown as PhotoState, faces)
+  }
+  // 5.6 mm on the smaller one are 7.9 mm on the other
+  expect(on('bds-z2-50m-zf', 'bds-z4-100m-zf', 0.0056)).toBe(true)
+  expect(on('bds-z2-50m-zf', 'bds-z4-100m-zf')).toBe(true)
+  // 9 mm would be 26 mm there
+  expect(on('bdmp-nr1-100m', 'issf-300m-rifle', 0.009)).toBe(false)
+  // about as large
+  expect(on('bdmp-nr1-100m', 'oesb-100m', 0.009)).toBe(false)
 })

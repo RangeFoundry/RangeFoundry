@@ -1427,6 +1427,7 @@ export const de: Texts = {
   'photo.notYet': 'Noch nichts gespeichert: Prüfe, was jetzt zu sehen ist, und speichere dann.',
   'photo.whichFace': 'Welche Scheibe?',
   'photo.fromPhoto': 'vom Foto',
+  'photo.probably': 'Vermutlich',
   'photo.oneMissing.hole': 'Loch auf dem Foto markieren',
   'photo.oneMissing': 'Fehlt eins?',
   'photo.anotherFace': 'Andere',

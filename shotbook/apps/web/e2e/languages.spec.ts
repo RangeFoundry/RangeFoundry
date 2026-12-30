@@ -105,7 +105,9 @@ const isPlain = (text: string) => !/\p{L}{3}/u.test(text.replaceAll(/(?<!\p{L})(
 
 /** A check of one text: from the language's file, whose placeholder values are checked too, or data. */
 function checkerOf(texts: Texts, language: Language): (text: string) => boolean {
-  const patterns = patternsOf(texts, language)
+  // the score of a session says of how many groups it is
+  const scoreIn = [texts['stat.score'], texts['sessions.scoreIn']].join(' ')
+  const patterns = patternsOf({ ...texts, 'sessions.scoreIn': scoreIn }, language)
   const months = (['long', 'short'] as const).flatMap((month) =>
     Array.from({ length: 12 }, (_, m) =>
       new Date(2026, m, 1).toLocaleDateString(language, { day: 'numeric', month }).replace(/^1\.? /, ''),
@@ -159,8 +161,10 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
       isNoted(clean) ||
       // a label can end with its unit in brackets, a filter's option with its count, or with the letters of the compared it is about
       (/ \((mm|°C|\d+|[A-D](, [A-D])*)\)$/.test(clean) && isKnown(clean.replace(/ \([^)]+\)$/, ''))) ||
-      // or a value after its name: "Geschw. Mittel 896", whose unit is the next placeholder
-      (/ \d[\d.,]*$/.test(clean) && isKnown(clean.replace(/ \d[\d.,]*$/, ''))) ||
+      // or a value after its name: "Geschw. Mittel 896", whose unit is the next placeholder, or "Beste Gruppe 69,3 mm"
+      (/ \d[\d.,]*( mm)?$/.test(clean) && isKnown(clean.replace(/ \d[\d.,]*( mm)?$/, ''))) ||
+      // or stand behind another text
+      (clean.startsWith('· ') && isKnown(clean.slice(2))) ||
       // or two sentences, each a text of its own
       [...clean.matchAll(/: |, |; | · |\n|(?<=\.) /g)].some(
         ({ index, 0: mark }) => isKnown(clean.slice(0, index)) && isKnown(clean.slice(index + mark.length)),
@@ -522,7 +526,9 @@ async function sharePhoto({ page, t, check }: Walk): Promise<void> {
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // another face, with shots in the group, asks first
-  await page.locator('#photo-check-face > [aria-pressed="false"]').first().click()
+  await page.locator('#photo-check-face .mantine-Button-root').last().click()
+  const list = page.getByRole('dialog', { name: t('setup.face') })
+  await list.getByRole('listitem').getByRole('button').first().click()
   const other = page.getByRole('dialog', { name: t('photo.changeFace.title') })
   await expect(other).toBeVisible()
   await check('photo-change-face', '[role="dialog"]')

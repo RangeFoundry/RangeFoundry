@@ -1522,6 +1522,7 @@ export const pl: Texts = {
   'photo.notYet': 'Nic nie jest jeszcze zapisane: sprawdź, co teraz widać, a potem zapisz.',
   'photo.whichFace': 'Jaka tarcza?',
   'photo.fromPhoto': 'ze zdjęcia',
+  'photo.probably': 'Prawdopodobnie',
   'photo.oneMissing.hole': 'Zaznacz przestrzelinę na zdjęciu',
   'photo.oneMissing': 'Brakuje?',
   'photo.anotherFace': 'Inna',

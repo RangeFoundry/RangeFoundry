@@ -542,11 +542,11 @@ test('shots without a score stand with the choice of their target and their dist
     [
       pistol(1, true, known),
       pistol(2, false, { ...known, ...a }),
-      pistol(3, false, a, b),
-      pistol(4, false, { ...known, ...a }, b),
+      pistol(3, false, { ...a, ...excluded }, { ...b, ...excluded }),
+      pistol(4, false, { ...known, ...a }, { ...b, ...excluded }),
       pistol(5, false, { ...known, ...b }),
       // the third choice, which has no result
-      pistol(9, false, { faceId: 'nra-b-33', distance: 15.24 }),
+      pistol(9, false, { faceId: 'nra-b-33', distance: 15.24, ...excluded }),
       rifle(6, false, {}),
       rifle(7, true, {}),
       rifle(8, true, excluded),

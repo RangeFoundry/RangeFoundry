@@ -1497,6 +1497,7 @@ export const cs: Texts = {
   'photo.notYet': 'Zatím není nic uloženo: zkontrolujte, co je teď vidět, a pak uložte.',
   'photo.whichFace': 'Který terč?',
   'photo.fromPhoto': 'z fotky',
+  'photo.probably': 'Pravděpodobně',
   'photo.oneMissing.hole': 'Označit zásah na fotce',
   'photo.oneMissing': 'Chybí nějaký?',
   'photo.anotherFace': 'Jiný',

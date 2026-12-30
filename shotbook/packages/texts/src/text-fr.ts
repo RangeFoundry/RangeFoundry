@@ -1423,6 +1423,7 @@ export const fr: Texts = {
   'photo.notYet': 'Rien n’est encore enregistré : vérifiez ce qui s’affiche maintenant, puis enregistrez.',
   'photo.whichFace': 'Quelle cible ?',
   'photo.fromPhoto': 'd’après la photo',
+  'photo.probably': 'Probablement',
   'photo.oneMissing.hole': 'Marquer un impact sur la photo',
   'photo.oneMissing': 'Il en manque ?',
   'photo.anotherFace': 'Autre',

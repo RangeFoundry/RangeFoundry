@@ -38,14 +38,17 @@ function FaceWords(props: {
   face: TargetFace | undefined
   seen: TargetFace | undefined
   all: readonly TargetFace[]
+  /** The search is not sure of it, and nobody chose it. */
+  isGuess: boolean
 }): ReactElement {
-  const { face, seen, all } = props
+  const { face, seen, all, isGuess } = props
   const t = useText()
   if (face)
     return (
       <>
+        {isGuess && `${t('photo.probably')} `}
         <ShortName face={face} all={all} />
-        {face.id === seen?.id && `, ${t('photo.fromPhoto')}`}
+        {!isGuess && face.id === seen?.id && `, ${t('photo.fromPhoto')}`}
       </>
     )
   return seen ? <b>{t('photo.whichFace')}</b> : <>{`${t('setup.face')}${colon(t)}${t('setup.notGiven')}`}</>
@@ -62,7 +65,7 @@ function Doubt({ scale }: Pick<PhotoState, 'scale'>): ReactElement | null {
   )
 }
 
-/** The face the rings count by, with where it comes from and the way to another; of one that saving does not confirm, as the photo is blurred or it is none of the discipline, the question. */
+/** The face the rings count by, with where it comes from and the way to another; of one that saving does not confirm, as the photo is blurred, a face of another size fits as well or it is none of the discipline, the question. */
 function FaceRow(props: ValuesProps): ReactElement {
   const { p, session, group, saving, onPickFace } = props
   const t = useText()
@@ -78,11 +81,10 @@ function FaceRow(props: ValuesProps): ReactElement {
   const inOrder = useOfferOrder(p, group)
   const alike = inOrder(scale?.alternatives ?? []).map((f) => f.id)
   return (
-    <div className="photo-check-row">
+    <div className="photo-check-row" data-asks={asks || undefined}>
       <div>
-        {/* a guess goes by it, which saving confirms */}
-        <Text data-confirmed={(p.isGuess && face !== undefined) || undefined} size="sm" lh={1.3}>
-          <FaceWords {...{ face, seen, all }} />
+        <Text size="sm" lh={1.3}>
+          <FaceWords {...{ face, seen, all }} isGuess={p.isGuess && group.faceId === undefined} />
         </Text>
         <Doubt scale={scale} />
       </div>

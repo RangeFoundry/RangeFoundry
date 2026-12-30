@@ -363,6 +363,9 @@ async function openBulls(page: Page): Promise<Locator> {
   await pick(page, await fiveBullsPhoto())
   await searched(page)
   await answerAll(page)
+  // the sheet for 100 m has the same rings at another size, on which the holes would fit too: the app asks which it is
+  await expect(add(page)).toHaveCount(0)
+  await page.getByRole('group', { name: 'Which target face?' }).getByRole('button').first().click()
   return page.getByRole('button', { name: 'One group per bull' })
 }
 

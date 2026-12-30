@@ -955,7 +955,9 @@ test('held sideways, Save where it stands takes no guessed scale whose question 
 }, info) => {
   test.slow()
   await page.setViewportSize({ width: 844, height: 390 })
-  await searchFor(page, info.outputPath('sideways.shotbook.json'), 'bdmp-nr5', await bisleyPhoto())
+  await searchFor(page, info.outputPath('sideways.shotbook.json'), 'issf-300m-rifle', await airRiflePhoto())
+  await page.getByRole('button', { name: 'Keep 300m Rifle Target' }).click()
+  await searched(page)
   await answerAll(page)
   const face = page.locator('.photo-check-values [data-confirmed]').first()
   await expect(face).not.toBeInViewport({ ratio: 1 })

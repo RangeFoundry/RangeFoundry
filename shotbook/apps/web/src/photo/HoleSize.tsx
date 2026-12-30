@@ -1,7 +1,7 @@
 /** The bullet that made the holes: from the group's cartridge, typed, or as the holes on the photo look. */
 import { Alert, Box, Button, Paper, Stack, Text } from '@mantine/core'
 import { foundNothing, isGuess } from '@rangefoundry/photo-marks'
-import type { Cartridge } from '@rangefoundry/range-catalog'
+import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
 import { type ChoiceSection, type Display, shown, useText } from '@rangefoundry/range-ui'
 import { recent, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Translate } from '@rangefoundry/shotbook-texts'
@@ -34,6 +34,23 @@ export function sizeToTell(p: PhotoState): number | undefined {
   if (p.hole === undefined) return sizeFound(p)
   const size = sureSize(p)
   return size !== undefined && isAnother(size, p.hole) ? size : undefined
+}
+
+/** The black areas of two faces differ clearly in size from this ratio on: the catalogue has none between a few percent and more than this. */
+const anotherSize = 1.2
+/** The holes that a bullet leaves, m. */
+const [narrowest, widest] = [0.004, 0.013]
+
+/** Whether the photo shows one of the other faces as well that is clearly larger or smaller, and its holes would be those of a bullet there too: only the user knows which it is. */
+export function fitsAnotherSize({ scale, ...p }: PhotoState, faces: readonly TargetFace[]): boolean {
+  const own = findById(faces, scale?.face?.id ?? '')
+  const size = sizeFound({ ...p, scale })
+  return (scale?.alternatives ?? []).some((f) => {
+    if (!own || f.photoSearch === false) return false
+    const ratio = f.blackDiameter.value / own.blackDiameter.value
+    if (Math.max(ratio, 1 / ratio) < anotherSize) return false
+    return size === undefined || (size * ratio >= narrowest && size * ratio <= widest)
+  })
 }
 
 /** "About 9 mm", and that this rests on a guessed scale where it does. */

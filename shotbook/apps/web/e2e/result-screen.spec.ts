@@ -394,9 +394,7 @@ for (const language of ['en', 'de'] as const)
 test.describe('in German', () => {
   test.use({ locale: 'de' })
 
-  test('the words of the photo screen fit 320 px, and one says that the face comes from the photo', async ({
-    page,
-  }, info) => {
+  test('the words of the photo screen fit 320 px, and one says that the face is a guess', async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('./')
     const chooser = page.waitForEvent('filechooser')
@@ -404,7 +402,7 @@ test.describe('in German', () => {
     await (await chooser).setFiles(await facePhoto())
     await expect(page.getByRole('button', { name: /^\d+ Schüsse speichern$/ })).toBeEnabled({ timeout: 30_000 })
     const t = await loadTranslate('de')
-    await expect(page.locator('.photo-check-values')).toContainText(`DSB Nr. 3, 50 m Gewehr, ${t('photo.fromPhoto')}`)
+    await expect(page.locator('.photo-check-values')).toContainText(`${t('photo.probably')} DSB Nr. 3`)
     expect(await sideways(page)).toBeLessThanOrEqual(0)
     const cut = await page
       .locator('main :is(button, .stats-strip-cells)')

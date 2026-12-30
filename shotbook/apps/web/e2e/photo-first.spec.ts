@@ -757,7 +757,7 @@ test('saving confirms the target and the distance written above the button, but 
     expect(isFirst).toBe(true)
   }
   await next(await facePhoto())
-  await expect(written(page)).toContainText('50m Rifle Target, from the photo')
+  await expect(written(page)).toContainText('Probably 50m Rifle Target')
   await expect(written(page)).toContainText('Suggestion: 50 m')
   await expect(add(page)).toHaveText(/^Save /)
   await pressAdd(page)

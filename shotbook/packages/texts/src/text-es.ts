@@ -1416,6 +1416,7 @@ export const es: Texts = {
   'photo.notYet': 'Aún no se ha guardado nada: revisa lo que se ve ahora y luego guarda.',
   'photo.whichFace': '¿Qué blanco?',
   'photo.fromPhoto': 'de la foto',
+  'photo.probably': 'Probablemente',
   'photo.oneMissing.hole': 'Marcar un impacto en la foto',
   'photo.oneMissing': '¿Falta uno?',
   'photo.anotherFace': 'Otro',

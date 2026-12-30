@@ -1411,6 +1411,7 @@ export const it: Texts = {
   'photo.notYet': 'Non è ancora salvato nulla: controlla ciò che si vede ora, poi salva.',
   'photo.whichFace': 'Quale bersaglio?',
   'photo.fromPhoto': 'dalla foto',
+  'photo.probably': 'Probabilmente',
   'photo.oneMissing.hole': 'Segna un foro sulla foto',
   'photo.oneMissing': 'Ne manca uno?',
   'photo.anotherFace': 'Altro',

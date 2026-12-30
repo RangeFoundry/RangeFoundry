@@ -1384,6 +1384,7 @@ export const sv: Texts = {
   'photo.notYet': 'Inget är sparat än: kontrollera det som syns nu och spara sedan.',
   'photo.whichFace': 'Vilken tavla?',
   'photo.fromPhoto': 'från fotot',
+  'photo.probably': 'Troligen',
   'photo.oneMissing.hole': 'Markera ett hål på fotot',
   'photo.oneMissing': 'Saknas något?',
   'photo.anotherFace': 'Annan',

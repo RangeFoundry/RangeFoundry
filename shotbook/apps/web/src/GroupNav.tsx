@@ -11,7 +11,7 @@ import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { AnchorLink } from './ui.tsx'
 
-/** A list that scrolls, with the entry of `id`, the one on the screen, in view: also as the last of many, whatever way led to it. */
+/** A list that scrolls, with the entry of `id`, the one on the screen, in view: also as the last of many, whatever way led to it, and when it gets higher. */
 export function useCurrentInView(id: string | undefined): RefObject<HTMLUListElement | null> {
   const list = useRef<HTMLUListElement>(null)
   const router = useRouter()
@@ -24,8 +24,16 @@ export function useCurrentInView(id: string | undefined): RefObject<HTMLUListEle
       strip.scrollTop = now.offsetTop - (strip.clientHeight - now.offsetHeight) / 2
     }
     show()
+    // its values come with the shots
+    const sized = new ResizeObserver(show)
+    const now = list.current?.querySelector('[aria-current]')
+    if (now) sized.observe(now)
     // the router sets the strip back to where it was when this address was left
-    return router.subscribe('onRendered', show)
+    const stop = router.subscribe('onRendered', show)
+    return () => {
+      sized.disconnect()
+      stop()
+    }
   }, [id, router])
   return list
 }

@@ -14,7 +14,7 @@ import type { Reason } from '../open-values.ts'
 import { confirmedWith, whyOpen } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
-import { sizeFound, sizeRead } from './HoleSize.tsx'
+import { fitsAnotherSize, sizeFound, sizeRead } from './HoleSize.tsx'
 import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
@@ -291,18 +291,24 @@ function replaced({ name, shots }: ShotGroup, hasOld: boolean | undefined, t: Tr
 /** The worst that makes the holes hard to find on the photo, to tell. */
 export const worstOf = ({ found }: PhotoState) => found?.quality?.slice(0, 2) ?? []
 
-/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. A blurred photo may look like another face: then neither the face nor the distance that goes with it, as the user says which it is. */
+const isBlurry = (p: PhotoState): boolean => worstOf(p).some((q) => q.problem === 'blur')
+
+/** Whether the user is to say which face it is: a blurred photo may look like another one, and one of another size may fit as well. */
+const isInDoubt = (p: PhotoState, catalog: ReturnType<typeof useFitCatalog>): boolean =>
+  isBlurry(p) || (p.isGuess && fitsAnotherSize(p, catalog?.faces ?? []))
+
+/** What saving confirms, and why it leaves a value open; without a `catalog` nothing. Where the face is `inDoubt`, neither it nor the distance that goes with it, as the user says which it is. */
 function confirmsOf(
   at: Parameters<typeof whyOpen>[0],
-  { isBlurred, ...seen }: Parameters<typeof confirmedWith>[1] & { isBlurred: boolean },
+  { inDoubt, ...seen }: Parameters<typeof confirmedWith>[1] & { inDoubt: boolean },
   suggested: Setup,
   catalog: ReturnType<typeof useFitCatalog>,
 ): Pick<Saving, 'confirms' | 'why'> {
   if (!catalog) return { confirms: {}, why: undefined }
-  if (isBlurred && at.group.faceId === undefined) {
+  if (inDoubt && at.group.faceId === undefined) {
     const { distance, ...others } = suggested
     const known = distance !== undefined && distance === at.session.distance ? suggested : others
-    return confirmsOf(at, { ...seen, faceId: undefined, isBlurred: false }, known, catalog)
+    return confirmsOf(at, { ...seen, faceId: undefined, inDoubt: false }, known, catalog)
   }
   return { confirms: confirmedWith(at, seen, suggested, catalog), why: whyOpen(at, seen, suggested, catalog) }
 }
@@ -349,8 +355,7 @@ export function useSaving(props: {
   const catalog = useFitCatalog()
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
   const now = scale && shotsOf(p.marking, scale, group)
-  const isBlurred = worstOf(p).some((q) => q.problem === 'blur')
-  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p), isBlurred }
+  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p), inDoubt: isInDoubt(p, catalog) }
   // while the scale is set by hand the values are not on the screen
   const known = props.isExample || p.byHand ? undefined : catalog
   const { confirms, why } = confirmsOf({ file, session, group }, seen, props.suggested, known)
@@ -400,7 +405,7 @@ export function useSaving(props: {
         n={n}
         short={gap && action}
         opened={asking !== undefined}
-        isLikely={!isBlurred}
+        isLikely={!isBlurry(p)}
         onYes={() => give(true, asking)}
         onPickFace={props.onPickFace}
         onClose={() => {

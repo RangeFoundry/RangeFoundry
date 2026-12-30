@@ -20,5 +20,6 @@ export const enScale = {
   'photo.whichFace': 'Which target face?',
   'photo.oneMissing.hole': 'Mark a hole on the photo',
   'photo.fromPhoto': 'from the photo',
+  'photo.probably': 'Probably',
   'photo.anotherFace': 'Other',
 } as const

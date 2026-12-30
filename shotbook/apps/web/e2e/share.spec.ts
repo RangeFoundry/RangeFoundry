@@ -475,9 +475,9 @@ test.describe('the name that gets the rights', () => {
     })
 
     test('fits the sheet at 320 px, however long it is', async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 700 })
       await renameOwner(page, 'x'.repeat(258))
       await addShots(page, true)
+      await page.setViewportSize({ width: 320, height: 700 })
       await expect(sheet(page).getByText(/ is responsible for the photos you share/)).toBeVisible()
       const wide = await sheet(page).evaluate((e) =>
         [e, ...e.querySelectorAll('*')]

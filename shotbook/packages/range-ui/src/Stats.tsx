@@ -47,8 +47,10 @@ interface CellData<K extends string> {
   /** Small on a line below the value, also in the strip. */
   below?: string | undefined
   sub?: ReactNode
-  /** Its text takes a whole row of the grid, and may wrap. */
+  /** Its text takes a whole row of the grid. */
   wide?: boolean
+  /** A line of it may end between two values. */
+  wraps?: boolean
 }
 
 const pinIcon = (
@@ -95,7 +97,7 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
           lh={1.2}
           style={{
             fontVariantNumeric: 'tabular-nums',
-            ...(!cell.wide && { whiteSpace: 'nowrap' }),
+            ...(!cell.wraps && { whiteSpace: 'nowrap' }),
           }}
         >
           {lined(cell.value)}
@@ -298,6 +300,7 @@ function groupCells(
     },
     {
       key: 'size',
+      wraps: true,
       label: t('stat.size'),
       // the unit once, so the pair stays short
       value:
@@ -310,6 +313,7 @@ function groupCells(
     {
       key: 'offset',
       wide: true,
+      wraps: true,
       label: t('stat.offset'),
       value: offset
         ? aboutText(shownOffset('length', d, { x: offset.dx.length, y: offset.dy.length }, t), g.estimated)
