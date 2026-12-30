@@ -1,5 +1,6 @@
 /** The page of one weapon, ammunition, cartridge or target face: what was shot with it or on it, in any discipline and without one, and then what is known of it. */
 import { Stack } from '@mantine/core'
+import { findById } from '@rangefoundry/range-catalog'
 import { useText } from '@rangefoundry/range-ui'
 import {
   currentFaceId,
@@ -105,7 +106,9 @@ function useRows({ kind, idsOf, results, filter }: OwnStats): Row[] {
 }
 
 /** Where the hits lie; on the page of a cartridge only those without a discipline, as the others have a picture on the page of theirs. */
-function Hits({ of: { kind, id, filter }, records }: { of: OwnStats } & Pick<Results, 'records'>): ReactElement {
+export function Hits(props: { of: OwnStats; onPaper?: boolean } & Pick<Results, 'records'>): ReactElement {
+  const { of, records, onPaper = false } = props
+  const { kind, id, filter } = of
   const t = useText()
   const { file } = useBook()
   const { groups } = filter
@@ -121,18 +124,29 @@ function Hits({ of: { kind, id, filter }, records }: { of: OwnStats } & Pick<Res
       records={records}
       faces={records.faces}
       byDistance
+      onPaper={onPaper}
       {...(kind === 'face' && { onFace: id })}
       {...(isFree && { title: `${t('session.noDiscipline')}: ${t('position.title')}` })}
     />
   )
 }
 
+/** Whether the discipline of a row has a face besides the one its page is of: by its rules, or by the shots it counts. */
+function hasOtherFace({ id, choice, shots }: Row, groups: ReadonlySet<ShotOnce>, records: Results['records']): boolean {
+  const targets = findById(records.disciplines, id)?.targets.filter((x) => x.choice === choice) ?? []
+  return new Set(targets.map((x) => x.faceId)).size > 1 || shots.some((s) => s.groups.some((g) => !groups.has(g)))
+}
+
 /** The blocks that need the catalogue; on the page of a face its hits come first. */
 function Shot({ of, rows, results }: { of: OwnStats; rows: readonly Row[]; results: Results }): ReactElement {
+  const t = useText()
   const { kind, filter } = of
-  const { sessions, linkTo } = filter
+  const { sessions, groups, linkTo } = filter
   const { records } = results
-  const disciplines = rows.length > 0 && <Disciplines {...{ rows, results }} left={filter} />
+  const isMore = kind === 'face' && rows.some((row) => hasOtherFace(row, groups, records))
+  const disciplines = rows.length > 0 && (
+    <Disciplines {...{ rows, results }} left={filter} note={isMore ? t('stats.allFaces') : undefined} />
+  )
   if (kind === 'face')
     return (
       <>
@@ -173,7 +187,7 @@ function Shown({ of }: { of: OwnStats }): ReactElement {
       )}
       <Stack gap="xl" className="results-sessions">
         <Used of={of} />
-        <SessionRows sessions={printed.listed} rows={rows} />
+        <SessionRows sessions={printed.listed} rows={rows} groups={filter.groups} />
       </Stack>
     </div>
   )

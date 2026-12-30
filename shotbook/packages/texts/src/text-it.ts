@@ -224,6 +224,7 @@ export const it: Texts = {
   'stats.byDay': 'Colpi al giorno',
   'stats.byMonth': 'Colpi al mese',
   'stats.byYear': 'Colpi all’anno',
+  'stats.allFaces': 'Ogni riga conta tutta la disciplina, anche gli altri suoi bersagli.',
   'stats.dots':
     'Ogni disciplina sta a sé. Punti: i tuoi ultimi risultati completi, il più recente a destra, ogni riga con la propria scala.',
   'stats.dotsLater': 'I punti appaiono qui da tre sessioni complete.',

@@ -24,7 +24,7 @@ import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { regionOf, useCartridgeRules, useCartridges, useCatalogue } from '../catalog.ts'
 import { filteredLink, RecordPage, recordLink } from '../library-links.tsx'
-import { OwnRecord, useOwnStats } from '../OwnStats.tsx'
+import { Hits, OwnRecord, useOwnStats } from '../OwnStats.tsx'
 import { useSettings } from '../settings.tsx'
 import { setupOf } from '../setup.ts'
 import { readStats } from '../stats-address.ts'
@@ -109,7 +109,7 @@ function Fits(props: {
 }
 
 /** The disciplines whose rules allow the cartridge, and those whose rule book has to be read first. */
-function Disciplines({ cartridge }: { cartridge: Cartridge }): ReactElement {
+function Disciplines({ cartridge, order }: { cartridge: Cartridge; order: 2 | 3 }): ReactElement {
   const t = useText()
   const cartridges = useCartridges()
   const rules = useCartridgeRules()
@@ -125,7 +125,7 @@ function Disciplines({ cartridge }: { cartridge: Cartridge }): ReactElement {
   )
   return (
     <>
-      <Title order={2} size="h4" mb="xs">
+      <Title order={order} size="h4" mb="xs">
         {t('library.disciplines')}
       </Title>
       {!(fits && catalogue) && <CatalogueLoading />}
@@ -159,13 +159,15 @@ function CartridgeScreen(): ReactElement {
     onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
   })
   const record = cartridges && findById(cartridges, cartridgeId)
+  const { results, printed, isUsed } = stats
+  const hits = results && isUsed ? <Hits of={stats} records={results.records} onPaper /> : undefined
   return (
     <RecordPage
       kind="cartridges"
       loaded={ready && cartridges !== undefined}
       record={record}
       unknown={t('cartridge.unknown')}
-      print={(cartridge) => ({ cartridge, shot: stats.printed })}
+      print={(cartridge) => ({ cartridge, shot: { ...printed, hits } })}
     >
       {(cartridge) => (
         <>
@@ -176,7 +178,8 @@ function CartridgeScreen(): ReactElement {
             facts={
               <>
                 <CartridgeRecord cartridge={cartridge} display={display} />
-                <Disciplines cartridge={cartridge} />
+                {/* under the heading of the details, where there is one */}
+                <Disciplines cartridge={cartridge} order={isUsed ? 3 : 2} />
               </>
             }
           />

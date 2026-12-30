@@ -125,6 +125,52 @@ test('hits without a discipline stand on the page of their cartridge, narrowed a
   await expect(page.getByRole('heading', { name: '9 mm Luger', level: 1 })).toBeVisible()
   await expect(hitsOf(page)).toContainText('2 sessions · 20 shots')
   await expectAxe(page, 'cartridge that was shot')
+  await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.emulateMedia({ media: 'print' })
+  await expect(hitsOf(page).locator('visible=true')).toHaveCount(1)
+  await expect(page.locator('.print-sheet').getByRole('group', { name: /^25m Precision/ })).toBeVisible()
+})
+
+const lugerTarget = (weaponId: string) => ({ ...freeTarget(weaponId, 0.01), cartridgeId: '9-mm-luger' })
+
+test('hits that no row of a cartridge leads to stay on the statistics, also under a filter', async ({ page }) => {
+  const { distance: _, ...without } = lugerTarget('two')
+  const ladders = [3, 5].map((n) => ({ id: `l${n}`, date: daysAgo(n), test: 'ladder', groups: [lugerTarget('one')] }))
+  const sessions = [...ladders, { id: 'w', date: daysAgo(4), groups: [without] }]
+  const weapons = [
+    { id: 'one', name: 'Old pistol' },
+    { id: 'two', name: 'New pistol' },
+  ]
+  await open(page, sessions, { version: 6, weapons })
+  await goTo(page, 'Statistics')
+  await expect(page.getByRole('list', { name: 'Without a discipline' })).toHaveCount(0)
+  await expect(hitsOf(page)).toContainText('2 sessions · 20 shots')
+  await expect(hitsOf(page)).toContainText('1 group')
+  await choose(page, 'Weapon', 'Old pistol (2)')
+  await expect(hitsOf(page)).toContainText('2 sessions · 20 shots')
+  await expect(hitsOf(page)).not.toContainText('1 group')
+})
+
+test('the page of a face has a result only where all of it was shot there, and says that a row counts more', async ({
+  page,
+}) => {
+  const match = session(1, 0)
+  // as many shots as the match has, half of them on another face
+  const training = [
+    { ...freeTarget('one', 0), id: 'a' },
+    { ...freeTarget('one', 0), id: 'b' },
+  ]
+  await open(page, [{ ...match, groups: [...match.groups, ...training] }])
+  const note = page.getByText('Each row counts the whole discipline, its other targets too.')
+  await page.goto('./#/library/faces/issf-25m-precision-50m-pistol')
+  await expect(page.getByRole('list', { name: 'Disciplines', exact: true })).toContainText('400 of 400')
+  await expect(page.getByRole('list', { name: 'Sessions' })).toContainText('40 shots')
+  await expect(page.getByRole('list', { name: 'Sessions' })).not.toContainText('of 400')
+  await expect(note).toBeVisible()
+  // an address with a period that there is none of
+  await page.goto('./#/library/disciplines/dsb-25m-grosskaliber-38?period=bogus')
+  await expect(page.getByRole('main')).toContainText('400 of 400')
 })
 
 test('hits without a discipline follow the weapon and the period of the page, which stays chosen', async ({ page }) => {

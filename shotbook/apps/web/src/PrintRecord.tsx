@@ -53,6 +53,8 @@ interface Listed {
   words: string | undefined
   /** The sessions left by them, newest first, each with its shots. */
   listed: readonly OwnSession[]
+  /** Where the hits lie that no other page prints. */
+  hits?: ReactElement | undefined
 }
 
 /** A weapon or ammunition of the user's own, with its facts. */
@@ -364,7 +366,7 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
 }
 
 /** Each session with the record `name`. */
-function ListedSessions({ name, words, listed }: Listed & { name: string }): ReactElement {
+function ListedSessions({ name, words, listed, hits }: Listed & { name: string }): ReactElement {
   const t = useText()
   const { language } = useSettings().display
   const n = listed.filter((s) => s.shots > 0).length
@@ -372,6 +374,7 @@ function ListedSessions({ name, words, listed }: Listed & { name: string }): Rea
     <>
       {words && <Text>{words}</Text>}
       {words && listed.length === 0 && <Text>{t('stats.nothing')}</Text>}
+      {hits}
       <Rows
         title={{ text: t('nav.sessions'), ...(n > 0 && { n }), of: name }}
         heads={[t('session.date'), t('setup.session'), t('stat.shots')]}

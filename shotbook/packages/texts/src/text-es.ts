@@ -226,6 +226,7 @@ export const es: Texts = {
   'stats.byDay': 'Disparos por día',
   'stats.byMonth': 'Disparos por mes',
   'stats.byYear': 'Disparos por año',
+  'stats.allFaces': 'Cada fila cuenta la disciplina entera, también sus otros blancos.',
   'stats.dots':
     'Cada disciplina va por separado. Puntos: tus últimos resultados completos, el más reciente a la derecha, cada fila con su propia escala.',
   'stats.dotsLater': 'Los puntos aparecen aquí a partir de tres sesiones completas.',

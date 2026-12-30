@@ -83,10 +83,8 @@ function OnFace(props: {
   records: ScoringRecords
   face: TargetFace | undefined
   name: string
-  /** The field above it says the name. */
-  isChoice: boolean
 }): ReactElement {
-  const { placed, records, face, name, isChoice } = props
+  const { placed, records, face, name } = props
   const t = useText()
   const { display } = useSettings()
   const of = useMemo(() => hitPosition(placed, records), [placed, records])
@@ -100,9 +98,6 @@ function OnFace(props: {
   const days = [...new Set([sessions.at(-1), sessions[0]].flatMap((s) => s?.date ?? []))]
   return (
     <div>
-      <Text fw={700} hidden={isChoice}>
-        {unbroken(name)}
-      </Text>
       <Text size="sm" mb={4}>
         {[
           t('results.sessions', { n: sessions.length }),
@@ -179,6 +174,25 @@ function Notes({ left, isNone }: { left: number; isNone: boolean }): ReactElemen
   )
 }
 
+/** One target, in one piece on paper: its name, its results, then its hits. */
+function Spot(
+  props: Parameters<typeof OnFace>[0] & {
+    /** The field above it says the name. */
+    isChoice: boolean
+  },
+): ReactElement {
+  const { isChoice, ...of } = props
+  return (
+    <Stack gap="xs" style={{ breakInside: 'avoid' }}>
+      <Text fw={700} hidden={isChoice}>
+        {unbroken(of.name)}
+      </Text>
+      <Scores of={of.placed} records={of.records} />
+      <OnFace {...of} />
+    </Stack>
+  )
+}
+
 /** The hits of the groups `of`, newest first, on one target, that with most hits until another is chosen. Nothing without two sessions on one: a single one has its shots on its own page. Where nothing is drawn for want of `open` groups, it says what they wait for. */
 export function AllShots(props: {
   of: readonly PlacedGroup[]
@@ -192,12 +206,16 @@ export function AllShots(props: {
   byDistance?: boolean
   /** The face the page is about: its pictures are chosen by the distance alone. */
   onFace?: string | undefined
+  /** All targets, one below the other. */
+  onPaper?: boolean
 }): ReactElement | null {
-  const { of, open = [], records, faces, byDistance = false, onFace } = props
+  const { of, open = [], records, faces, byDistance = false, onFace, onPaper = false } = props
   const t = useText()
   const { display } = useSettings()
-  const nameOf = ({ faceId, distance }: PlacedGroup) => {
-    const name = faceId === undefined ? t('position.aim') : (findById(faces, faceId)?.name ?? faceId)
+  const faceOf = ({ faceId = '' }: PlacedGroup) => findById(faces, faceId)
+  const nameOf = (p: PlacedGroup) => {
+    const { faceId, distance } = p
+    const name = faceId === undefined ? t('position.aim') : (faceOf(p)?.name ?? faceId)
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
   const optionOf = (p: PlacedGroup) =>
@@ -208,7 +226,7 @@ export function AllShots(props: {
   const spots = useMemo(() => byHits(of, records), [of, records])
   const placed = spots.find(([p]) => p?.spot === picked) ?? spots[0]
   const [one] = placed ?? []
-  const isChoice = spots.length > 1
+  const isChoice = spots.length > 1 && !onPaper
   const sessions = new Set([...of, ...open].map((p) => p.session))
   if (!placed && (open.length === 0 || sessions.size < 2)) return null
   return (
@@ -227,18 +245,13 @@ export function AllShots(props: {
           style={{ alignSelf: 'start' }}
         />
       )}
-      {placed && one && (
-        <>
-          <Scores of={placed} records={records} />
-          <OnFace
-            // other shots start with a view of their own
-            key={placed.map((p) => `${p.session.id} ${p.group.id}`).join()}
-            {...{ placed, records, isChoice }}
-            face={one.faceId === undefined ? undefined : findById(faces, one.faceId)}
-            name={nameOf(one)}
-          />
-        </>
-      )}
+      {spots.flatMap((all) => {
+        const [first] = all
+        if (!first || !(onPaper || all === placed)) return []
+        // other shots start with a view of their own
+        const key = all.map((p) => `${p.session.id} ${p.group.id}`).join()
+        return <Spot key={key} {...{ placed: all, records, isChoice }} face={faceOf(first)} name={nameOf(first)} />
+      })}
       <Notes left={open.length} isNone={!placed} />
     </Stack>
   )

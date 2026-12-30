@@ -129,18 +129,19 @@ function LastResult({ of }: { of: Row }): ReactElement | null {
 
 export function Disciplines(props: {
   title?: string
+  note?: string | undefined
   rows: readonly Row[]
   results: Results
   left: Pick<StatsFilter, 'linkTo' | 'mixedIn'>
   /** Bars by month would show with those of a second one. */
   waitsForMonths?: boolean
 }): ReactElement {
-  const { rows, results, left, waitsForMonths = false } = props
+  const { note, rows, results, left, waitsForMonths = false } = props
   const t = useText()
   const { title = t('library.disciplines') } = props
   const hasDots = rows.some((row) => completeOf(row).length >= chartFrom)
   return (
-    <Part title={title}>
+    <Part title={title} note={note}>
       <RecordRows
         label={title}
         rows={rows.map((row) => ({

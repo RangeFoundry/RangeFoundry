@@ -3,7 +3,15 @@ import { Box, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import { useText } from '@rangefoundry/range-ui'
 import { type Group, newestFirst, shotsFired, today } from '@rangefoundry/session-model'
-import { type BarStep, cutTo, filterKinds, type IdsOf, placedGroups, shotsOverTime } from '@rangefoundry/session-stats'
+import {
+  type BarStep,
+  cutTo,
+  filterKinds,
+  type IdsOf,
+  placedGroups,
+  shotsOverTime,
+  sizesByCartridge,
+} from '@rangefoundry/session-stats'
 import { addEnglish, enProgress } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useEffect, useMemo } from 'react'
 import { AllShots } from './AllShots.tsx'
@@ -104,16 +112,18 @@ function Shown({ results, left, idsOf }: Left & { results: Results | null }): Re
   )
 }
 
-/** Where the hits without a discipline lie that have no page of their cartridge to stand on. */
+/** Where the hits without a discipline lie, but for those on the page of a cartridge that a row of sizes leads to. */
 function FreeHits({ left, records }: Pick<Left, 'left'> & Pick<Results, 'records'>): ReactElement {
   const t = useText()
   const { file } = useBook()
-  const { groups } = left
+  const { groups, sessions } = left
   // of the whole sessions: a group may have its distance from the others
   const { placed, open } = useMemo(() => {
-    const isHomeless = (g: Group) => g.disciplineId === undefined && !findById(records.cartridges, g.cartridgeId ?? '')
+    const sized = sizesByCartridge(sessions, records).map((s) => s.cartridgeId)
+    const linked = new Set(sized.filter((id) => findById(records.cartridges, id)))
+    const isHomeless = (g: Group) => g.disciplineId === undefined && !linked.has(g.cartridgeId ?? '')
     return placedGroups(file.sessions, records, (g) => isHomeless(g) && groups.has(g))
-  }, [file, records, groups])
+  }, [file, records, groups, sessions])
   return (
     <AllShots
       of={placed}

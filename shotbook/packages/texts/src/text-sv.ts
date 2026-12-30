@@ -221,6 +221,7 @@ export const sv: Texts = {
   'stats.byDay': 'Skott per dag',
   'stats.byMonth': 'Skott per månad',
   'stats.byYear': 'Skott per år',
+  'stats.allFaces': 'Varje rad räknar hela grenen, även dess andra tavlor.',
   'stats.dots':
     'Varje gren står för sig. Punkter: dina senaste fullständiga resultat, det nyaste till höger, varje rad med egen skala.',
   'stats.dotsLater': 'Punkter visas här från tre fullständiga pass.',
