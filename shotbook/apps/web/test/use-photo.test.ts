@@ -73,12 +73,16 @@ it('is in doubt between faces of clearly different size, where the holes would b
   expect([0.0057, 0.00782, 0.0114].map(by)).toEqual([undefined, large, undefined])
 })
 
+/** A photo with holes of 9 mm on a guessed face, and the size said for them, m. */
+const guessedWith = (hole?: number) =>
+  ({
+    scale: { source: 'guessed', face: { id: 'f', name: '' } },
+    found: { holeSize: 0.009, sizeClear: true },
+    hole,
+  }) as unknown as PhotoState
+
 it('scores by the size of the holes on a guessed face, but not while it is in doubt, nor against a size that is said', () => {
-  const p = (hole?: number) =>
-    ({
-      scale: { source: 'guessed', face: { id: 'f', name: '' } },
-      found: { holeSize: 0.009, sizeClear: true },
-      hole,
-    }) as unknown as PhotoState
-  expect([sizeRead(p(), false), sizeRead(p(), true), sizeRead(p(0.0056), false)]).toEqual([0.009, undefined, undefined])
+  expect([sizeRead(guessedWith(), false), sizeRead(guessedWith(), true), sizeRead(guessedWith(0.0056), false)]).toEqual(
+    [0.009, undefined, undefined],
+  )
 })
