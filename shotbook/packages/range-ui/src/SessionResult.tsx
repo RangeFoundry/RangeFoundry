@@ -56,13 +56,13 @@ export const resultNames = (
   })
 
 /** A name, and its value at the right, a `final` one large; `small` goes under the value. */
-function Line(props: { name: string; value: string | undefined; small?: string | undefined; final: boolean }) {
+function Line(props: { name: ReactNode; value: string | undefined; small?: string | undefined; final: boolean }) {
   const { name, value, small, final } = props
   return (
     // with large text the value goes below the name
     <Flex justify="space-between" columnGap="md" wrap="wrap">
       <Text fw={700} lh={1.35} flex="1 1 6rem" style={{ overflowWrap: 'anywhere' }}>
-        {unbrokenName(name)}
+        {name}
       </Text>{' '}
       <Box flex="none" maw="100%" ml="auto" ta="right" style={{ fontVariantNumeric: 'tabular-nums' }}>
         {value !== undefined && <Text {...(final ? { size: 'xl', fw: 700, lh: 1.2 } : { lh: 1.35 })}>{value}</Text>}
@@ -87,8 +87,8 @@ interface NameProps {
   tally?: ((result: DisciplineResult) => string | undefined) | undefined
   /** The same as bars, of a result with many shots, under it. */
   bars?: ((result: DisciplineResult) => ReactNode) | undefined
-  /** Stands under the results. */
-  children?: ReactNode
+  /** Makes the name of a result the way to its discipline. */
+  link?: ((result: DisciplineResult, name: string) => ReactNode) | undefined
 }
 
 /** Where shots are missing: one of them missed the paper. Only where it can be of one group alone. */
@@ -115,14 +115,22 @@ export const Tally = ({ of }: { of: string | undefined }): ReactElement | null =
   )
 
 /** A stage that counts as a discipline of its own: its name and score in a line, and in words what it lacks. */
-function AlsoCounts(props: { result: DisciplineResult; name: string; final: boolean; display: Display }): ReactElement {
+function AlsoCounts(props: {
+  result: DisciplineResult
+  name: ReactNode
+  final: boolean
+  display: Display
+}): ReactElement {
   const { result, name, final, display } = props
   const t = useText()
+  const [before, after] = t('score.countsAlso', { name: '\n' }).split('\n')
   return (
     <Box component="li">
       <Flex justify="space-between" columnGap="md" wrap="wrap">
         <Text size="sm" flex="1 1 6rem" style={{ overflowWrap: 'anywhere' }}>
-          {t('score.countsAlso', { name: unbrokenName(name) })}
+          {before}
+          {name}
+          {after}
         </Text>{' '}
         <Text fw={final ? 700 : 400} ml="auto" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
           {outOf(result, display, t)}
@@ -138,7 +146,7 @@ function AlsoCounts(props: { result: DisciplineResult; name: string; final: bool
 }
 
 /** One discipline: its total, in words whether its shots are complete, and how many tens it has. Its stages stand over their groups. */
-function OneResult(props: NameProps & { result: DisciplineResult; name: string; final: boolean }): ReactElement {
+function OneResult(props: NameProps & { result: DisciplineResult; name: ReactNode; final: boolean }): ReactElement {
   const { result, name, final, display, tally } = props
   const t = useText()
   const { score, state } = result
@@ -173,7 +181,7 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string; 
 export type SessionResultProps = NameProps & { of: SessionResults }
 
 /** The score of a session by discipline, each out of the most its programme allows; nothing while no group has one. */
-export function SessionResult({ of, children, ...names }: SessionResultProps): ReactElement | null {
+export function SessionResult({ of, link, ...names }: SessionResultProps): ReactElement | null {
   const t = useText()
   const { results, scored, groups, waiting } = of
   if (results.length === 0) return null
@@ -182,7 +190,8 @@ export function SessionResult({ of, children, ...names }: SessionResultProps): R
     <Paper withBorder px="xs" py={{ base: 'xs', md: 4 }} component="section" aria-label={t('stat.score')}>
       <Stack component="ul" gap="xs" p={0} m={0} style={{ listStyle: 'none' }}>
         {results.map((result, i) => {
-          const parts = { result, name: nameOf[i] ?? '', final: isFinal(result, of) }
+          const name = unbrokenName(nameOf[i] ?? '')
+          const parts = { result, name: link ? link(result, name) : name, final: isFinal(result, of) }
           return result.stageOf === undefined ? (
             <OneResult key={nameOf[i]} {...names} {...parts} />
           ) : (
@@ -195,7 +204,6 @@ export function SessionResult({ of, children, ...names }: SessionResultProps): R
           {`${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups })}`}
         </Text>
       )}
-      {children}
     </Paper>
   )
 }

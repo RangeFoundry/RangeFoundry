@@ -156,7 +156,7 @@ function CartridgeScreen(): ReactElement {
   const stats = useOwnStats('cartridge', {
     id: cartridgeId,
     address: Route.useSearch(),
-    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+    onChange: (search) => void navigate({ search, state: true, replace: true, resetScroll: false }),
   })
   const record = cartridges && findById(cartridges, cartridgeId)
   const { results, printed, isUsed } = stats

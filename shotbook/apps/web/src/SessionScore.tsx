@@ -1,15 +1,7 @@
-/** The score of a session by discipline, on its page, with the way to its results over time. */
-import { Text } from '@mantine/core'
+/** The score of a session by discipline, on its page, with the ways to their pages. */
 import { findById } from '@rangefoundry/range-catalog'
-import {
-  RingBars,
-  ringCounts,
-  SessionResult,
-  type SessionResultProps,
-  tallyText,
-  useText,
-} from '@rangefoundry/range-ui'
-import { type DisciplineResult, resultKey, type SessionResults, shotScores } from '@rangefoundry/session-stats'
+import { RingBars, ringCounts, SessionResult, type SessionResultProps, tallyText } from '@rangefoundry/range-ui'
+import { type DisciplineResult, type SessionResults, shotScores } from '@rangefoundry/session-stats'
 import type { ReactElement } from 'react'
 import { ringsOf } from './group-result.ts'
 import { useScoring } from './scoring.ts'
@@ -18,14 +10,12 @@ import { AnchorLink } from './ui.tsx'
 
 export function SessionScore({
   of,
+  sessionId,
   ...miss
-}: { of: SessionResults } & Pick<SessionResultProps, 'onMiss' | 'groupName'>): ReactElement {
-  const t = useText()
+}: { of: SessionResults; sessionId: string } & Pick<SessionResultProps, 'onMiss' | 'groupName'>): ReactElement {
   const { display } = useSettings()
   const records = useScoring()
   const { faces = [], disciplines = [] } = records
-  // that of a stage has the page of the whole beside it
-  const own = of.results.flatMap((r) => (r.stageOf === undefined ? (resultKey(r) ?? []) : []))
   const tallyOf = (r: DisciplineResult) => tallyText(shotScores(r, records), r.score?.countsTenths ?? false, display)
   const barsOf = (r: DisciplineResult) =>
     ringCounts(
@@ -45,17 +35,22 @@ export function SessionScore({
       }}
       disciplineName={(id) => findById(disciplines, id)?.name ?? id}
       faceName={(id) => findById(faces, id)?.name ?? id}
-    >
-      {own.length > 0 && (
-        <Text size="sm" className="link-line">
-          <AnchorLink
-            to="/sessions/results/{-$disciplineId}"
-            params={{ disciplineId: own.length > 1 ? undefined : own[0] }}
-          >
-            {t('results.over')}
-          </AnchorLink>
-        </Text>
-      )}
-    </SessionResult>
+      link={({ disciplineId, choice }, name) =>
+        disciplineId === undefined ? (
+          name
+        ) : (
+          <span className="score-name">
+            <AnchorLink
+              to="/library/disciplines/$disciplineId"
+              params={{ disciplineId }}
+              search={choice === undefined ? {} : { choice }}
+              state={{ session: sessionId }}
+            >
+              {name}
+            </AnchorLink>
+          </span>
+        )
+      }
+    />
   )
 }

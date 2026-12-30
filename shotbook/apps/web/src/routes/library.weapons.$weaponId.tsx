@@ -35,7 +35,7 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
   const stats = useOwnStats('weapon', {
     id,
     address,
-    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+    onChange: (search) => void navigate({ search, state: true, replace: true, resetScroll: false }),
   })
   // a deleted one has its page while groups name it
   const found = weaponOf(file, { weaponId: id })

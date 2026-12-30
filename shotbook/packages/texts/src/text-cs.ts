@@ -296,7 +296,6 @@ export const cs: Texts = {
   'results.beforeLine': '{n} předchozích: {mean}',
   'results.averageLine': 'průměr: {mean}',
   'results.own': 'Vlastní záznamy střelce. Není to potvrzení.',
-  'results.over': 'Vývoj výsledků',
   'sessions.searchNotLoaded': 'Hledání se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
   'sessions.actionsNotLoaded':
     'Tlačítka u střeleb se nepodařilo načíst. Zkontrolujte připojení a načtěte aplikaci znovu.',
@@ -1802,6 +1801,7 @@ export const cs: Texts = {
   'setup.fromTo': '{from} až {to}',
   'setup.ofDiscipline': 'Vzdálenosti disciplíny',
   'session.shared': 'Pro všechny skupiny',
+  'session.shotWith': 'Stříleno s použitím',
   'session.sharedOwn': 'Skupiny s vlastní hodnotou si ji ponechají.',
   'session.sharedChanged': 'Změněno u všech skupin bez vlastní hodnoty.',
   'session.rescored': 'Body přepočítány: {from} → {to}.',

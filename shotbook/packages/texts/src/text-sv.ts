@@ -285,7 +285,6 @@ export const sv: Texts = {
   'results.beforeLine': '{n} före: {mean}',
   'results.averageLine': 'medelvärde: {mean}',
   'results.own': 'Skyttens egna anteckningar. Inget intyg.',
-  'results.over': 'Resultat över tid',
   'sessions.searchNotLoaded': 'Sökningen kunde inte läsas in. Kontrollera anslutningen och läs in appen igen.',
   'sessions.actionsNotLoaded':
     'Knapparna på passen kunde inte läsas in. Kontrollera anslutningen och läs in appen igen.',
@@ -1637,6 +1636,7 @@ export const sv: Texts = {
   'setup.fromTo': '{from} till {to}',
   'setup.ofDiscipline': 'Grenens avstånd',
   'session.shared': 'För alla träffbilder',
+  'session.shotWith': 'Skjutet med',
   'session.sharedOwn': 'Träffbilder med ett eget värde behåller det.',
   'session.sharedChanged': 'Ändrat för alla träffbilder utan eget värde.',
   'session.rescored': 'Poängen räknad på nytt: {from} → {to}.',

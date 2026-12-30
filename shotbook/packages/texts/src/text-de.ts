@@ -295,7 +295,6 @@ export const de: Texts = {
   'results.beforeLine': '{n} davor: {mean}',
   'results.averageLine': 'Durchschnitt: {mean}',
   'results.own': 'Selbst eingetragen. Keine Bescheinigung.',
-  'results.over': 'Ergebnisse im Verlauf',
   'sessions.searchNotLoaded': 'Die Suche konnte nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
   'sessions.actionsNotLoaded':
     'Die Knöpfe an den Sitzungen konnten nicht geladen werden. Prüfe die Verbindung und lade die App neu.',
@@ -1694,6 +1693,7 @@ export const de: Texts = {
   'setup.fromTo': '{from} bis {to}',
   'setup.ofDiscipline': 'Entfernungen der Disziplin',
   'session.shared': 'Für alle Gruppen',
+  'session.shotWith': 'Geschossen mit',
   'session.sharedOwn': 'Gruppen mit eigenem Wert behalten ihn.',
   'session.sharedChanged': 'Geändert für alle Gruppen ohne eigenen Wert.',
   'session.rescored': 'Ringe neu gewertet: {from} → {to}.',

@@ -305,7 +305,6 @@ export const pl: Texts = {
   'results.beforeLine': 'poprzednie {n}: {mean}',
   'results.averageLine': 'średnia: {mean}',
   'results.own': 'Własne zapisy strzelca. To nie jest zaświadczenie.',
-  'results.over': 'Wyniki w czasie',
   'sessions.searchNotLoaded': 'Nie udało się wczytać wyszukiwania. Sprawdź połączenie i wczytaj aplikację ponownie.',
   'sessions.actionsNotLoaded':
     'Nie udało się wczytać przycisków przy treningach. Sprawdź połączenie i wczytaj aplikację ponownie.',
@@ -1852,6 +1851,7 @@ export const pl: Texts = {
   'setup.fromTo': 'od {from} do {to}',
   'setup.ofDiscipline': 'Odległości konkurencji',
   'session.shared': 'Dla wszystkich grup',
+  'session.shotWith': 'Strzelano z użyciem',
   'session.sharedOwn': 'Grupy z własną wartością ją zachowują.',
   'session.sharedChanged': 'Zmieniono dla wszystkich grup bez własnej wartości.',
   'session.rescored': 'Punkty przeliczone: {from} → {to}.',

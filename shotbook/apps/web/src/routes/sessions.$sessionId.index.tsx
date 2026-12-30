@@ -44,6 +44,7 @@ import { SessionHits } from '../SessionHits.tsx'
 import { SessionNote } from '../SessionNote.tsx'
 import { SessionScore } from '../SessionScore.tsx'
 import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
+import { ShotWith } from '../ShotWith.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import { useGroupText, useOwnShot, withoutLoad } from '../setup-text.ts'
@@ -225,7 +226,12 @@ function First({ session, results }: { session: Session; results: SessionResults
   return (
     <Stack className="session-first" gap="sm">
       {!isTest && results && results.results.length > 0 && (
-        <SessionScore of={results} onMiss={onMiss} groupName={session.groups.length > 1 ? nameOf : undefined} />
+        <SessionScore
+          of={results}
+          sessionId={session.id}
+          onMiss={onMiss}
+          groupName={session.groups.length > 1 ? nameOf : undefined}
+        />
       )}
       <Unset session={session} />
       {!isTest && <OpenValues session={session} />}
@@ -311,11 +317,12 @@ function NotFound(): ReactElement {
   )
 }
 
-/** What all groups of the session say together; a test has no rings, so no target either. */
+/** What all groups of the session say together, and what they were shot with; a test has no rings, so no target either. */
 const OfAll = (props: Parameters<typeof AllVelocities>[0]): ReactElement => (
   <Stack className="session-all" gap="md">
     <AllVelocities {...props} />
     {!testOf(props.session) && <SessionHits key={props.session.id} session={props.session} />}
+    <ShotWith session={props.session} />
   </Stack>
 )
 
