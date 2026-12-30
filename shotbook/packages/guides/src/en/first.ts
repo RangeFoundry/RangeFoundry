@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Good to know',
     points: [
       '**On a computer,** you can also drop the photo on the page.',
-      '**Several photos?** Choose them together. Each becomes a group of its own, in the session of the day it was taken. Say once what holds for all of them. The small pictures at the top lead to each photo. After the last one you see the session. Under {session.open} stands what is not confirmed yet: one tap sets it for all targets.',
+      '**Several photos?** Choose them together. Each becomes a group of its own, in the session of the day it was taken. Say once what holds for all of them. The small pictures at the top lead to each photo. After the last one you see the session. Under {session.open} stands what is not confirmed yet: one tap sets it for all targets. Have you shot the same target before? Then {session.useThese} takes over what you shot with last time.',
     ],
   },
   trouble: [

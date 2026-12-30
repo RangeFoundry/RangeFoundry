@@ -1079,8 +1079,14 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   display: none;
 }
 
+/* the look of a suggestion */
+.last-offer {
+  outline: 1px dashed var(--mantine-color-dimmed);
+  outline-offset: -1px;
+}
+
 /* small, but as high as a finger needs */
-.exact-discipline .mantine-Button-root {
+.discipline-buttons .mantine-Button-root {
   min-height: 44px;
   padding-inline: 0.625rem;
   font-size: var(--mantine-font-size-sm);

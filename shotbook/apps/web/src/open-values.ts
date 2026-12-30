@@ -44,8 +44,8 @@ export interface OpenValues {
 const keys = setupKeys.filter((key) => key !== 'weaponId' && key !== 'ammunitionId')
 
 /** What may be confirmed: nothing of an earlier session, which says nothing of this one. */
-function ofThisSession({ suggested, from }: Suggested, without?: SetupKey): Suggested {
-  const own = keys.filter((key) => suggested[key] !== undefined && from[key] !== 'earlier' && key !== without)
+function ofThisSession({ suggested, from }: Suggested, without: readonly SetupKey[] = []): Suggested {
+  const own = keys.filter((key) => suggested[key] !== undefined && from[key] !== 'earlier' && !without.includes(key))
   return {
     suggested: Object.fromEntries(own.map((key) => [key, suggested[key]])),
     from: Object.fromEntries(own.map((key) => [key, from[key]])),
@@ -77,12 +77,12 @@ export function against(bullet: number | undefined, cartridgeId: string | undefi
     : undefined
 }
 
-/** What the open targets of `session` lack; `bullets`: what the holes on their photos clearly speak for, m, by the id of the group. */
+/** What the open targets of `session` lack; `bullets`: what the holes on their photos clearly speak for, m, by the id of the group; nothing of the values `without`, which are offered elsewhere. */
 export function openValues(
   file: ShotbookFile,
   session: Session,
   catalog: FitCatalog,
-  bullets: ReadonlyMap<string, number>,
+  { bullets, without = [] }: { bullets: ReadonlyMap<string, number>; without?: readonly SetupKey[] },
 ): OpenValues {
   const lists = { disciplines: catalog.disciplines, catalog }
   const said = (g: Group) => suggestionsIn(file, session, g, lists)
@@ -95,7 +95,7 @@ export function openValues(
       discipline !== undefined &&
       stageDistances(discipline, catalog.faces).length > 1 &&
       shot.filter((g) => g.distance === undefined).length > 1
-    return { group, ...ofThisSession(own, isStage ? 'distance' : undefined) }
+    return { group, ...ofThisSession(own, isStage ? ['distance', ...without] : without) }
   })
   const whyNot = ({ group: g, suggested }: (typeof all)[number]): Reason | undefined => {
     // also where the photo has left it open, as its holes speak against it
@@ -142,7 +142,7 @@ export function openValues(
     rows,
     missing: (['faceId', 'cartridgeId', 'distance'] as const).flatMap((key) => {
       const groups = lacking.get(key)
-      return groups ? [{ key, groups }] : []
+      return groups && !without.includes(key) ? [{ key, groups }] : []
     }),
     leftOut: judged.flatMap(({ group, why }) => (why === undefined ? [] : [{ group, why }])),
   }

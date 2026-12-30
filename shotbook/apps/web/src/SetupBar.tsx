@@ -25,7 +25,6 @@ import {
 } from '@rangefoundry/range-ui'
 import {
   disciplineOf,
-  disciplinesIn,
   distanceOf,
   facesFor,
   followingIn,
@@ -72,7 +71,6 @@ import { LotField } from './LotField.tsx'
 import { OwnFaceSheet } from './OwnFaceSheet.tsx'
 import { PositionField } from './PositionField.tsx'
 import { useScoring } from './scoring.ts'
-import { useSaidByTargets } from './session-discipline.ts'
 import { useSettings } from './settings.tsx'
 import { facesOf, type Offer, offerOf } from './setup.ts'
 import { useMarksBelow, useNotSet } from './setup-marks.tsx'
@@ -168,6 +166,12 @@ function useTestPick(session: Session, change: Change<Session> | undefined) {
   }
 }
 
+/** The starred disciplines; the star of one that stood for several is on each of them. */
+export function useStarredDisciplines(): ReturnType<typeof useFavourites> {
+  const disciplines = useDisciplines() ?? []
+  return useFavourites('discipline', (id) => exactFor(id, disciplines).map((d) => d.id))
+}
+
 export function DisciplinePicker({
   place,
   without,
@@ -182,8 +186,7 @@ export function DisciplinePicker({
   }): ReactElement {
   const t = useText()
   const { file } = useBook()
-  const disciplines = useDisciplines() ?? []
-  const favourites = useFavourites('discipline', (id) => exactFor(id, disciplines).map((d) => d.id))
+  const favourites = useStarredDisciplines()
   const own = ownDisciplines(file).map((d) => d.id)
   const first = sectionsFirst(
     useFits('disciplineId', place),
@@ -708,36 +711,6 @@ export function SessionOffer(
         />
       )}
     </Box>
-  )
-}
-
-/** The discipline of a session in one row, for all its groups; `noTests` where it can only be one with rings. */
-export function SessionDiscipline(
-  props: Pick<SetupBarProps, 'session' | 'change' | 'opened' | keyof Suggested> & { noTests?: boolean },
-) {
-  const { session, suggested, from, change } = props
-  const t = useText()
-  const notSet = useNotSet()
-  const { offer, endOffer, pick } = useDisciplinePick(props)
-  const differs = disciplinesIn(session).length > 1
-  const mark = differs ? undefined : from.disciplineId && notSet(from.disciplineId)
-  // an earlier session says nothing where the targets do
-  const byTargets = useSaidByTargets(session)
-  return (
-    <>
-      <DisciplinePicker
-        place={{ session }}
-        value={disciplineOf(session)}
-        suggestion={differs ? undefined : suggested.disciplineId}
-        mark={mark}
-        empty={differs ? t('session.disciplines') : undefined}
-        clears={disciplinesIn(session).length > 0}
-        onChange={pick}
-        change={props.noTests ? undefined : change}
-        {...byTargets}
-      />
-      <SessionOffer offer={offer} change={change} opened={props.opened} onEnd={endOffer} />
-    </>
   )
 }
 

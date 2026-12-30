@@ -8,8 +8,11 @@ import {
   findSession,
   inGroup,
   maxNameLength,
+  offered,
   readName,
   type Session,
+  type SetupKey,
+  setupKeys,
   shownName,
   testOf,
   withField,
@@ -28,29 +31,31 @@ import {
   sessionStats,
 } from '@rangefoundry/session-stats'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
-import { useCatalogueFailed } from '../catalog.ts'
-import { ExactDiscipline } from '../ExactDiscipline.tsx'
+import { useCatalogueFailed, useFitCatalog } from '../catalog.ts'
 import { focusTitle } from '../focus-title.ts'
-import { OpenValues } from '../OpenValues.tsx'
+import { LastOffer, useLastOffer } from '../LastOffer.tsx'
+import { OpenValues, useBullets } from '../OpenValues.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { usePrint } from '../print.tsx'
 import { SessionActions } from '../SessionActions.tsx'
 import { PlaceAndWeather, SharedSetup } from '../SessionDetails.tsx'
+import { ExactDiscipline, SessionDiscipline } from '../SessionDiscipline.tsx'
 import { SessionHits } from '../SessionHits.tsx'
 import { SessionNote } from '../SessionNote.tsx'
 import { SessionScore } from '../SessionScore.tsx'
-import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
+import { SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
 import { ShotWith } from '../ShotWith.tsx'
 import { useScoring } from '../scoring.ts'
+import { moreExactly } from '../session-discipline.ts'
 import { useSettings } from '../settings.tsx'
 import { useGroupText, useOwnShot, withoutLoad } from '../setup-text.ts'
 import { useSessionDistance } from '../stages.ts'
-import { useSuggestions } from '../suggestions.ts'
+import { type Suggested, useSuggestions } from '../suggestions.ts'
 import { TestResult } from '../TestResult.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, ButtonLink, PageHead, titleWrap } from '../ui.tsx'
@@ -166,25 +171,34 @@ function SessionTitle({
   )
 }
 
-/** Whether `is` has been true since the page was opened. */
-function useOnceTrue(is: boolean): boolean {
-  const [was, setWas] = useState(is)
-  if (is && !was) setWas(true)
-  return was || is
+/** Whether a value has been `missing` since the page was opened, as long as it is asked for `here`. */
+function useAsked(missing: boolean, here: boolean): boolean {
+  const [was, setWas] = useState(missing && here)
+  if (missing && here && !was) setWas(true)
+  return here && (was || missing)
 }
 
-/** What `session` is shot for and how far away, as long as that is not set: once it is, it stays here until the page is left. */
-function Unset({ session }: { session: Session }): ReactElement | null {
+/** What is suggested but for the values of an earlier session. */
+const withoutEarlier = ({ suggested, from }: Suggested): Suggested => ({
+  suggested: offered(suggested, { leftOpen: setupKeys.filter((key) => from[key] === 'earlier') }),
+  from,
+})
+
+/** What `session` is shot for and how far away, as long as that is not set: once it is, it stays here until the page is left. `without`: the values that are offered beside it; `isDeclined`: the user wants nothing of an earlier session. */
+function Unset(props: { session: Session; without: readonly SetupKey[]; isDeclined: boolean }): ReactElement | null {
+  const { session, without, isDeclined } = props
   const { update } = useBook()
   const { faces, disciplines } = useScoring()
   const inWords = useSessionDistance()(session)
-  const isTest = testOf(session) !== undefined
-  const asksDiscipline = useOnceTrue(!isTest && disciplineOf(session) === undefined) && !isTest
+  const isDiscipline = testOf(session) === undefined && !without.includes('disciplineId')
+  const asksDiscipline = useAsked(disciplineOf(session) === undefined, isDiscipline)
   // one with several distances says them once the catalogue is there
-  const asksDistance = useOnceTrue(inWords === undefined && faces !== undefined && disciplines !== undefined)
+  const isLoaded = faces !== undefined && disciplines !== undefined
+  const asksDistance = useAsked(inWords === undefined && isLoaded, !without.includes('distance'))
+  const said = useSuggestions()(session)
   const setup: Omit<SetupBarProps, 'group'> = {
     session,
-    ...useSuggestions()(session),
+    ...(isDeclined ? withoutEarlier(said) : said),
     change: (edit, kind) => update((f) => withSession(f, session.id, edit), kind?.done),
   }
   // where the distance is suggested its source needs the whole width
@@ -200,7 +214,7 @@ function Unset({ session }: { session: Session }): ReactElement | null {
         gap: hasRoom ? '0 4px' : 4,
       }}
     >
-      {asksDiscipline && <SessionDiscipline {...setup} />}
+      {asksDiscipline && <SessionDiscipline {...setup} asButtons />}
       {asksDistance && <SessionDistance {...setup} />}
     </Box>
   )
@@ -211,6 +225,13 @@ function First({ session, results }: { session: Session; results: SessionResults
   const t = useText()
   const { update } = useBook()
   const isTest = testOf(session) !== undefined
+  const catalog = useFitCatalog()
+  const hasFailed = useCatalogueFailed()
+  const bullets = useBullets(session)
+  const { last, keys, isClosed, close } = useLastOffer(session, bullets)
+  const exact = useMemo(() => (catalog ? moreExactly(session, catalog) : []), [session, catalog])
+  // nothing is asked for that is offered a moment later
+  const isReady = hasFailed || (catalog !== undefined && bullets !== undefined)
   const nameOf = (id: string) => session.groups.find((g) => g.id === id)?.name || t('group.unnamed')
   const onMiss = (id: string) => {
     const n = (session.groups.find((g) => g.id === id)?.misses ?? 0) + 1
@@ -234,9 +255,12 @@ function First({ session, results }: { session: Session; results: SessionResults
           groupName={session.groups.length > 1 ? nameOf : undefined}
         />
       )}
-      {!isTest && <ExactDiscipline session={session} />}
-      <Unset session={session} />
-      {!isTest && <OpenValues session={session} />}
+      {!isTest && <ExactDiscipline session={session} exact={exact} />}
+      {last && <LastOffer session={session} last={last} onClose={close} />}
+      {isReady && (
+        <Unset session={session} isDeclined={isClosed} without={exact.length > 0 ? [...keys, 'disciplineId'] : keys} />
+      )}
+      {!isTest && <OpenValues session={session} bullets={bullets} without={keys} />}
     </Stack>
   )
 }

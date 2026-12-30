@@ -51,7 +51,7 @@ export const first: Guide = {
     title: 'Bon à savoir',
     points: [
       '**Sur un ordinateur,** vous pouvez aussi déposer la photo sur la page.',
-      '**Plusieurs photos ?** Choisissez-les ensemble. Chacune devient un groupement à part, dans la séance du jour où elle a été prise. Ce qui vaut pour toutes, vous l’indiquez une fois. Les petites images en haut mènent à chaque photo. Après la dernière, vous voyez la séance. Sous {session.open} se trouve ce qui n’est pas confirmé : un seul geste le reprend pour toutes les cibles.',
+      '**Plusieurs photos ?** Choisissez-les ensemble. Chacune devient un groupement à part, dans la séance du jour où elle a été prise. Ce qui vaut pour toutes, vous l’indiquez une fois. Les petites images en haut mènent à chaque photo. Après la dernière, vous voyez la séance. Sous {session.open} se trouve ce qui n’est pas confirmé : un seul geste le reprend pour toutes les cibles. Vous avez déjà tiré sur la même cible ? Alors {session.useThese} reprend ce que vous aviez utilisé la dernière fois.',
     ],
   },
   trouble: [

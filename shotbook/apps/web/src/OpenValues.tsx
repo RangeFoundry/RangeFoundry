@@ -2,7 +2,15 @@
 import { Button, Paper, Stack, Text, Title } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import { colon, outOf, resultNames, soFar, useText } from '@rangefoundry/range-ui'
-import { type Group, type Session, type Setup, setupKeys, withSession, withSetup } from '@rangefoundry/session-model'
+import {
+  type Group,
+  type Session,
+  type Setup,
+  type SetupKey,
+  setupKeys,
+  withSession,
+  withSetup,
+} from '@rangefoundry/session-model'
 import { isMeasured, sessionResults } from '@rangefoundry/session-stats'
 import { addEnglish, enBatch } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
@@ -149,20 +157,19 @@ function useScoreText(): (session: Session) => string {
 }
 
 /** What is open on the targets of `session`, once the catalogue and the kept photos are read. */
-function useOpen(session: Session) {
+function useOpen(session: Session, bullets: ReadonlyMap<string, number> | undefined, without: readonly SetupKey[]) {
   const { file } = useBook()
   const { cartridges, faces, disciplines } = useScoring()
   const rules = useCartridgeRules()
-  const bullets = useBullets(session)
   return useMemo(() => {
     const catalog = cartridges && faces && disciplines && rules && { cartridges, faces, disciplines, rules }
     if (!catalog || !bullets) return null
     return {
-      ...openValues(file, session, catalog, bullets),
+      ...openValues(file, session, catalog, { bullets, without }),
       /** Whether the holes of a target speak against a cartridge. */
       isAgainst: ({ id }: Group, cartridgeId: string) => against(bullets.get(id), cartridgeId, catalog) !== undefined,
     }
-  }, [file, session, cartridges, faces, disciplines, rules, bullets])
+  }, [file, session, cartridges, faces, disciplines, rules, bullets, without])
 }
 
 /** The targets that no button here sets, each with the reason, and the way to it. */
@@ -189,11 +196,17 @@ function LeftOut({ session, of }: { session: Session; of: Open['leftOut'] }): Re
   )
 }
 
-export function OpenValues({ session }: { session: Session }): ReactElement | null {
+/** `without`: the values that are offered beside it. */
+export function OpenValues(props: {
+  session: Session
+  bullets: ReadonlyMap<string, number> | undefined
+  without: readonly SetupKey[]
+}): ReactElement | null {
+  const { session, bullets, without } = props
   const t = useText()
   const { update } = useBook()
   const scoreOf = useScoreText()
-  const open = useOpen(session)
+  const open = useOpen(session, bullets, without)
   if (!open) return null
   const { rows, missing, leftOut, isAgainst } = open
   if (rows.length + missing.length + leftOut.length === 0) return null

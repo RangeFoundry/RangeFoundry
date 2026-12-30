@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Buono a sapersi',
     points: [
       '**Al computer** puoi anche trascinare la foto sulla pagina.',
-      '**Più foto?** Sceglile insieme. Ognuna diventa una rosata a sé, nella sessione del giorno in cui è stata scattata. Ciò che vale per tutte lo indichi una volta. Le piccole immagini in alto portano a ogni foto. Dopo l’ultima vedi la sessione. Sotto {session.open} c’è ciò che non è confermato: un tocco lo imposta per tutti i bersagli.',
+      '**Più foto?** Sceglile insieme. Ognuna diventa una rosata a sé, nella sessione del giorno in cui è stata scattata. Ciò che vale per tutte lo indichi una volta. Le piccole immagini in alto portano a ogni foto. Dopo l’ultima vedi la sessione. Sotto {session.open} c’è ciò che non è confermato: un tocco lo imposta per tutti i bersagli. Hai già tirato su quel bersaglio? Allora {session.useThese} riprende ciò che hai usato l’ultima volta.',
     ],
   },
   trouble: [

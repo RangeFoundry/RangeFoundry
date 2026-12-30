@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Dobré vědět',
     points: [
       '**Na počítači** můžete fotku také přetáhnout na stránku.',
-      '**Více fotek?** Vyberte je najednou. Z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla fotka pořízena. Co platí pro všechny, zadáte jednou. Malé obrázky nahoře vedou ke každé fotce. Po poslední uvidíte střelbu. V části {session.open} je to, co ještě potvrdit: jedním klepnutím to nastavíte pro všechny terče.',
+      '**Více fotek?** Vyberte je najednou. Z každé bude samostatná skupina, a to ve střelbě ze dne, kdy byla fotka pořízena. Co platí pro všechny, zadáte jednou. Malé obrázky nahoře vedou ke každé fotce. Po poslední uvidíte střelbu. V části {session.open} je to, co ještě potvrdit: jedním klepnutím to nastavíte pro všechny terče. Stříleli jste už na stejný terč? Pak {session.useThese} převezme, s čím jste stříleli naposledy.',
     ],
   },
   trouble: [

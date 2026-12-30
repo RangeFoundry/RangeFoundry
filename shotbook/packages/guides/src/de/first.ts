@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Gut zu wissen',
     points: [
       '**Am Computer** kannst du das Foto auch auf die Seite ziehen.',
-      '**Mehrere Fotos?** Wähle sie zusammen aus. Aus jedem wird eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde. Was für alle gilt, sagst du einmal. Die kleinen Bilder oben führen zu jedem Foto. Nach dem letzten siehst du die Sitzung. Unter {session.open} steht, was noch nicht bestätigt ist: Ein Tipp übernimmt es für alle Scheiben.',
+      '**Mehrere Fotos?** Wähle sie zusammen aus. Aus jedem wird eine eigene Gruppe, in der Sitzung des Tages, an dem es aufgenommen wurde. Was für alle gilt, sagst du einmal. Die kleinen Bilder oben führen zu jedem Foto. Nach dem letzten siehst du die Sitzung. Unter {session.open} steht, was noch nicht bestätigt ist: Ein Tipp übernimmt es für alle Scheiben. Hast du die gleiche Scheibe schon einmal beschossen? Dann übernimmt {session.useThese}, womit du beim letzten Mal geschossen hast.',
     ],
   },
   trouble: [

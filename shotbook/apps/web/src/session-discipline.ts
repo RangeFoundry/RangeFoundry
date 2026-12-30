@@ -1,5 +1,7 @@
 /** Which discipline a session was, as all its targets together say. */
 import {
+  type CartridgeRule,
+  cartridgesOf,
   compareDisciplines,
   type Discipline,
   disciplinesFor,
@@ -9,7 +11,14 @@ import {
   isOwnDiscipline,
 } from '@rangefoundry/range-catalog'
 import { type CatalogPickerProps, useText } from '@rangefoundry/range-ui'
-import { disciplinesIn, type Group, newestFirst, type Session, type ShotbookFile } from '@rangefoundry/session-model'
+import {
+  disciplinesIn,
+  type Group,
+  newestFirst,
+  ownWeapons,
+  type Session,
+  type ShotbookFile,
+} from '@rangefoundry/session-model'
 import { countedShots, faceOn, statsOf } from '@rangefoundry/session-stats'
 import { addEnglish, enTargets, type Translate } from '@rangefoundry/shotbook-texts'
 import { useMemo } from 'react'
@@ -23,6 +32,7 @@ import {
   useSuggestsFor,
   useTargetFaces,
 } from './catalog.ts'
+import { type Programme, programmesOf } from './programmes.ts'
 import { goingWith, perCartridge, targetsOf } from './suggestions.ts'
 
 addEnglish(enTargets)
@@ -35,6 +45,22 @@ export interface OfTargets {
   isClear: boolean
   /** The targets that these do not go with. */
   without: Group[]
+  /** Whether another session has a discipline. */
+  wasShot: boolean
+  /** Those of `ids` that were shot before or have a star. */
+  known: string[]
+  /** The one shot before that would lead, did the photo not speak against it. */
+  usual?: string | undefined
+}
+
+/** What the photos and the user say besides the targets themselves. */
+export interface Signs {
+  /** The bullets, m, that the holes on the photos speak for, by the id of the group. */
+  bullets?: ReadonlyMap<string, number> | undefined
+  /** Whether a federation is one of the user's country. */
+  isNear: (federation: string) => boolean
+  /** The ids of the starred disciplines. */
+  stars?: readonly string[] | undefined
 }
 
 /** What the other sessions of `file` were: the disciplines, the last one first, the targets of each when it was shot last, and in how many sessions each federation was shot. */
@@ -67,9 +93,9 @@ const fitsOf = perCartridge(
     new Map(disciplinesFor(cartridge, catalog).map(({ discipline, allowed }, i) => [discipline.id, { allowed, i }])),
 )
 
-/** How the targets stand against the programme of `d`: the faces with more shots than it has and how many more in all, those with just as many, and the targets that hold no whole series. `its` are those that go with it, `shotsOf` says how many shots one has. */
+/** How the targets stand against the programme of `d`: the faces with more shots than it has and how many more in all, those with just as many, and the targets that hold neither whole series nor an even part of one, and those that hold no whole one. `its` are those that go with it, `shotsOf` says how many shots one has. */
 function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['faces'], shotsOf: (g: Group) => number) {
-  let [over, extra, full, broken] = [0, 0, 0, 0]
+  let [over, extra, full, broken, parts] = [0, 0, 0, 0, 0]
   // each on one face only: two of a programme may have the same rings
   const on = Map.groupBy(its, (g) => faceOn(g.faceId ?? '', d, faces))
   for (const [faceId, all] of Map.groupBy(d.targets, (t) => t.faceId)) {
@@ -84,10 +110,55 @@ function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['f
       extra += fired - programme
     }
     if (fired === programme) full++
-    broken += shots.filter((n) => n % series > 0).length
+    // four sheets of 5 are two series of 10
+    broken += shots.filter((n) => n % series > 0 && (n === 0 || series % n > 0)).length
+    parts += shots.filter((n) => n % series > 0).length
   }
-  return { over, extra, full, broken }
+  return { over, extra, full, broken, parts }
 }
+
+/** The bullet, m, that the photo of `group` speaks for, where no cartridge says it. */
+const bulletOf = (group: Group, bullets: Signs['bullets']): number | undefined =>
+  group.cartridgeId === undefined ? (bullets?.get(group.id) ?? group.holeFromPhoto) : undefined
+
+/** What a hole tells of a bullet, m: that of an air gun, a .22 or a larger one. */
+function holeClass(bullet: number): 'air' | '.22' | 'larger' {
+  if (bullet < 0.005) return 'air'
+  return bullet < 0.0066 ? '.22' : 'larger'
+}
+
+const holeClasses = (groups: readonly Group[], bullets: Signs['bullets']) =>
+  new Set(groups.flatMap((g) => bulletOf(g, bullets) ?? []).map(holeClass))
+
+const ofRules = new WeakMap<CartridgeRule, ReadonlySet<string>>()
+
+/** The classes of the holes of what `rule` allows. */
+function classesOf(rule: CartridgeRule, { cartridges }: FitCatalog): ReadonlySet<string> {
+  const known = ofRules.get(rule)
+  if (known) return known
+  const sizes = cartridgesOf(rule, cartridges).flatMap((c) => c.bulletDiameter?.value ?? [])
+  const classes = new Set(sizes.map((mm) => holeClass(mm / 1000)))
+  ofRules.set(rule, classes)
+  return classes
+}
+
+/** The disciplines whose rules allow no cartridge that leaves the holes on the photos of `groups`. */
+export function againstHoles(
+  groups: readonly Group[],
+  catalog: FitCatalog,
+  bullets: Signs['bullets'],
+): ReadonlySet<string> {
+  const holes = [...holeClasses(groups, bullets)]
+  const isOther = (rule: CartridgeRule) => {
+    const classes = classesOf(rule, catalog)
+    return classes.size > 0 && holes.some((hole) => !classes.has(hole))
+  }
+  return new Set(holes.length > 0 ? catalog.rules.flatMap((r) => (isOther(r) ? r.disciplines : [])) : [])
+}
+
+/** Whether `groups` have more shots than the programme of `d`. */
+export const isOver = (d: Discipline, groups: readonly Group[], catalog: FitCatalog): boolean =>
+  programmeFit(d, groups, catalog.faces, shotsIn(catalog)).over > 0
 
 /** Gives how many shots of a target count. */
 function shotsIn(catalog: FitCatalog): (g: Group) => number {
@@ -109,17 +180,36 @@ function bestOf<T extends { bySheets: number[] }>(all: readonly T[]): T | undefi
   return first && (!second || compareAll(first.bySheets, second.bySheets) < 0) ? first : undefined
 }
 
+/** The one of `all` shot before that would come first, did the photo not speak against it. */
+const usualOf = <T extends { at: number; against: number; byUser: number[] }>(all: readonly T[]): T | undefined =>
+  all
+    .filter(({ at, against }) => at >= 0 && against > 0)
+    .toSorted((a, b) => compareAll(a.byUser, b.byUser) || a.at - b.at)
+    .at(0)
+
+/** The disciplines that allow the cartridge of one of the user's own weapons, none whose holes are others than those on the photos of `targets`. */
+function allowedByOwn(file: ShotbookFile, targets: readonly Group[], catalog: FitCatalog, bullets: Signs['bullets']) {
+  const holes = [...holeClasses(targets, bullets)]
+  const its = new Set(ownWeapons(file).flatMap((w) => findById(catalog.cartridges, w.cartridgeId ?? '') ?? []))
+  const fits = [...its].filter(
+    ({ bulletDiameter: size }) => !size || holes.every((h) => h === holeClass(size.value / 1000)),
+  )
+  return new Set(fits.flatMap((c) => [...fitsOf(c, catalog)].flatMap(([id, { allowed }]) => (allowed ? [id] : []))))
+}
+
 /**
  * What the targets of `session` say of its discipline: one that goes with all of them, else with the most, never by the
- * face of the most alone. Shot before comes first, then the user's own, then the federation shot most, or without any one that `isNear`, then
- * what its programme has and which cartridge its rules allow. The federation only orders them: it makes none the one to
- * name. Undefined where none has a face that the user has set and a discipline is shot on, and once a discipline is set.
+ * face of the most alone. One that the photos speak against comes last: with more shots than its programme, or with holes of
+ * another cartridge than its rules allow. Then shot before comes first, then a star, then the user's own and the federation
+ * shot most, or without any one that `isNear`, then a programme that is just full, and which cartridge the rules allow.
+ * Only the first can be named. Undefined where none has a face that the user has set and a discipline is shot on, and once
+ * a discipline is set.
  */
 export function disciplineOfTargets(
   file: ShotbookFile,
   session: Session,
   catalog: FitCatalog,
-  isNear: (federation: string) => boolean,
+  { isNear, bullets, stars = [] }: Signs,
 ): OfTargets | undefined {
   const targets = targetsOf(session)
   const said = catalog.disciplines.filter(isOwnDiscipline).flatMap((d) => [...d.targets, ...(d.earlier ?? [])])
@@ -129,41 +219,52 @@ export function disciplineOfTargets(
   const goes = goingWith(targets, catalog)
   const all = catalog.disciplines.flatMap((d) => (d.hidden ? [] : [{ d, its: goes(d) }]))
   const reached = Math.max(...all.map(({ its }) => its.length))
-  if (reached <= targets.length / 2) return { ids: [], isClear: false, without: [] }
-  const shotsOf = shotsIn(catalog)
   const shot = shotIn(file, session, catalog.disciplines)
+  const wasShot = shot.ids.length > 0
+  if (reached <= targets.length / 2) return { ids: [], isClear: false, without: [], wasShot, known: [] }
+  const shotsOf = shotsIn(catalog)
   const cartridge = findById(catalog.cartridges, targets.find((g) => g.cartridgeId !== undefined)?.cartridgeId ?? '')
   const forIt: Fits = cartridge ? fitsOf(cartridge, catalog) : new Map()
+  const ofOwn = cartridge ? new Set() : allowedByOwn(file, targets, catalog, bullets)
+  const otherHoles = againstHoles(targets, catalog, bullets)
+  const starred = new Set(stars)
   const ranked = all
     .filter(({ its }) => its.length === reached)
     .map(({ d, its }) => {
-      const { over, full, broken } = programmeFit(d, its, catalog.faces, shotsOf)
+      const { over, full, broken, parts } = programmeFit(d, its, catalog.faces, shotsOf)
+      const isOther = otherHoles.has(d.id)
       const at = shot.ids.indexOf(d.id)
       const near = isOwnDiscipline(d) || (shot.sessions.size === 0 && isNear(d.federation)) ? 0 : 1
-      const byUser = [at < 0 ? 1 : 0, -(shot.sessions.get(d.federation) ?? 0), near]
-      const bySheets = [over, -full, forIt.get(d.id)?.allowed ? 0 : 1]
+      const unshot = starred.has(d.id) ? 1 : 2
+      const byUser = [at < 0 ? unshot : 0, -(shot.sessions.get(d.federation) ?? 0), near]
+      const against = over + (isOther ? 1 : 0)
+      const isAllowed = forIt.get(d.id)?.allowed || ofOwn.has(d.id)
+      const bySheets = [against, -full, isAllowed ? 0 : 1]
       const onOther = its.filter((g) => d.targets.every((t) => t.faceId !== g.faceId)).length
-      const order = [...byUser, ...bySheets, onOther, broken, at, forIt.get(d.id)?.i ?? forIt.size]
-      return { d, its, over, bySheets, order }
+      const place = forIt.get(d.id)?.i ?? forIt.size
+      const order = [against, ...byUser, -full, isAllowed ? 0 : 1, onOther, broken, at, parts, place]
+      return { d, its, over, isOther, against, byUser, at, bySheets, order }
     })
     .toSorted((a, b) => compareAll(a.order, b.order) || compareDisciplines(a.d, b.d))
   const [first] = ranked
   // of those without another target one cannot say the same
   const alike = ranked.filter(({ its }) => its.every((g) => first?.its.includes(g)))
   // not with more shots over its programme than when it was shot
-  const again = alike.filter(({ d, over }) => {
+  const again = alike.filter(({ d, over, isOther }) => {
     const last = shot.last.get(d.id)
-    return last && over <= programmeFit(d, goingWith(last, catalog)(d), catalog.faces, shotsOf).over
+    return last && !isOther && over <= programmeFit(d, goingWith(last, catalog)(d), catalog.faces, shotsOf).over
   })
   // a federation that is neither near nor shot before is not named past one that is
   const isHome = (d: Discipline) => isOwnDiscipline(d) || isNear(d.federation) || shot.sessions.has(d.federation)
   const best = bestOf(again.length > 0 ? again : alike)
-  const named = best && (isHome(best.d) || !alike.some((a) => isHome(a.d))) ? best : undefined
-  const ids = alike.map(({ d }) => d.id)
+  const isNamed = best && best === first && !best.isOther && (isHome(best.d) || !alike.some((a) => isHome(a.d)))
   return {
-    ids: named ? [named.d.id, ...ids.filter((id) => id !== named.d.id)] : ids,
-    isClear: named !== undefined,
+    ids: alike.map(({ d }) => d.id),
+    isClear: isNamed === true,
     without: targets.filter((g) => !first?.its.includes(g)),
+    wasShot,
+    known: alike.filter(({ d, at }) => at >= 0 || starred.has(d.id)).map(({ d }) => d.id),
+    usual: usualOf(alike)?.d.id,
   }
 }
 
@@ -195,10 +296,13 @@ function markOf(names: string, isClear: boolean, t: Translate): string | undefin
   return names ? t('setup.from.targetsBut', { names }) : t('setup.from.targets')
 }
 
-/** What the targets of `session` say of its discipline, for its picker: the one that clearly leads to confirm, else how many there are, and all of them first in its list. Undefined while the catalogue loads, and where they say nothing. */
+/** What the targets of `session` say of its discipline, for its picker: the one that clearly leads to confirm, else up to three programmes as `buttons`, for who has set or starred a discipline or where no more fit; and all of them first in its list. Undefined while the catalogue loads, and where they say nothing. */
 export function useSaidByTargets(
   session: Session,
-): Pick<CatalogPickerProps, 'suggestion' | 'mark' | 'empty' | 'top'> | undefined {
+  { bullets, stars }: Omit<Signs, 'isNear'>,
+):
+  | (Pick<CatalogPickerProps, 'suggestion' | 'mark' | 'empty' | 'top'> & { buttons?: Programme[] | undefined })
+  | undefined {
   const t = useText()
   const { file } = useBook()
   const [cartridges, faces] = [useCartridges(), useTargetFaces()]
@@ -206,14 +310,29 @@ export function useSaidByTargets(
   const federations = useCatalogue()?.federations
   const { language } = t
   const suggests = useSuggestsFor()
-  const of = useMemo((): OfTargets | undefined => {
-    if (!cartridges || !faces || !disciplines || !rules || !federations) return undefined
+  const starred = stars?.join(' ')
+  const of = useMemo(() => {
+    if (!cartridges || !faces || !disciplines || !rules || !federations) return null
     const region = regionOf(language)
     const near = new Set(federations.filter((f) => f.country === region).map((f) => f.id))
-    return disciplineOfTargets(file, session, { cartridges, faces, disciplines, rules }, (f) => near.has(f))
-  }, [file, session, language, cartridges, faces, disciplines, rules, federations])
+    const catalog = { cartridges, faces, disciplines, rules }
+    const said = disciplineOfTargets(file, session, catalog, {
+      isNear: (f) => near.has(f),
+      bullets,
+      stars: starred?.split(' '),
+    })
+    const buttons =
+      said &&
+      programmesOf(said, catalog)?.map((p, _, all) => {
+        // two of the same name say whose they are
+        const isTwin = all.some((o) => o !== p && o.name === p.name)
+        const short = isTwin ? findById(federations, p.federation)?.abbreviation : undefined
+        return short ? { ...p, name: `${p.name} · ${short}` } : p
+      })
+    return said && { ...said, buttons }
+  }, [file, session, language, cartridges, faces, disciplines, rules, federations, bullets, starred])
   if (!of) return undefined
-  const { ids, without } = of
+  const { ids, without, buttons } = of
   // one of a foreign federation is to pick, but not named
   const isClear = of.isClear && disciplines?.some((d) => d.id === ids[0] && suggests(d.federation)) === true
   if (ids.length === 0) return { suggestion: ids[0] }
@@ -223,7 +342,9 @@ export function useSaidByTargets(
   return {
     suggestion: isClear ? ids[0] : undefined,
     mark: markOf(names, isClear, t),
-    empty: t('setup.chooseFitting', { n }),
+    // the mark stands below it
+    empty: names ? t('choose') : undefined,
     top: { title, ids },
+    buttons: isClear ? undefined : buttons,
   }
 }
