@@ -147,11 +147,19 @@ export type GroupScoring = AssumedScore | Extract<GroupScoreResult, { issue: unk
 /** The bullets of most guns, mm: .22, .30, 9 mm and .45. */
 const commonBullets = [5.6, 7.82, 9.03, 11.43]
 
-/** The holes that `events`, which count them alike, are shot with, m, the smallest first: their gauges, and the common bullets where most of them name none. */
-function usualHoles(events: readonly FaceEvent[]): Si<'length'>[] {
+/** The pellet of an air gun and the usual ball of a musket, mm. */
+const [pellet, ball] = [4.5, 14.7]
+
+/** The holes of `face` that its `events`, which count them alike, are shot with, m, the smallest first: their gauges, and the common bullets where most of them name none. Last come those that only some shoot there, never the one assumed: the pellet where an event up to 12 m names no gauge, and the ball where there is one for muskets. */
+function usualHoles(events: readonly FaceEvent[], face: ScoredFace): Si<'length'>[] {
   const gauges = events.flatMap((e) => e.gauge?.value ?? [])
   const all = 2 * gauges.length > events.length ? gauges : [...gauges, ...commonBullets]
-  return [...new Set(all)].toSorted((a, b) => a - b).map((mm) => si(mm / 1000))
+  const some = [
+    ...(face.events.some((e) => !e.gauge && e.distance.value <= 12_000) ? [pellet] : []),
+    // in every language of the catalogue, as `dsb-muskete-50-m`
+    ...(face.events.some((e) => e.id.includes('musket')) ? [ball] : []),
+  ]
+  return [...new Set([...all.toSorted((a, b) => a - b), ...some])].map((mm) => si(mm / 1000))
 }
 
 const kindOf = (event: FaceEvent | undefined) => event?.scoring ?? 'touch'
@@ -188,7 +196,7 @@ function assumedScore(
   group: Group,
   face: ScoredFace,
   events: ScoredFace['events'],
-  { bullet, inTenths }: { bullet: Si<'length'> | undefined; inTenths: boolean },
+  { bullet, inTenths }: Pick<ScoredWith, 'bullet' | 'inTenths'>,
 ): GroupScoring | undefined {
   const known = usualKind(events)
   const kind = known ?? 'touch'
@@ -196,7 +204,7 @@ function assumedScore(
   const ruled = withoutGauges(face)
   const by = (event: FaceEvent | undefined, hole: Si<'length'>) =>
     groupScore(group, ruled, { event: event?.id, bullet: hole })
-  const [hole, ...otherHoles] = bullet === undefined ? usualHoles(usual) : [bullet]
+  const [hole, ...otherHoles] = bullet === undefined ? usualHoles(usual, face) : [bullet]
   if (hole === undefined) return undefined
   const scored = by(usual[0], hole)
   if (!isScored(scored)) return scored
@@ -212,44 +220,54 @@ function assumedScore(
   return Object.keys(assumed).length > 0 ? { ...scored, assumed } : sureOf(scored, [...withOthers, ...byOthers])
 }
 
-/** `scored`, by an event taken for its distance alone, with what that assumes: the hole of its gauge, and that no other event as near counts the hole otherwise. */
+/** What a score is worked out with. */
+interface ScoredWith {
+  /** Of the cartridge, or as the photo shows it. */
+  bullet: Si<'length'> | undefined
+  /** The cartridge says it. */
+  isSaid: boolean
+  /** The discipline counts tenths. */
+  inTenths: boolean
+}
+
+/** `scored`, by an event taken for its distance alone, with what that assumes: the hole of its gauge, and that no other event as near counts the hole otherwise. With a cartridge it assumes nothing. */
 function withAssumed(
   scored: FaceGroupScore,
   event: ScoredFace['events'][number],
-  { group, face, bullet }: { group: Group; face: ScoredFace; bullet: Si<'length'> | undefined },
+  { group, face, bullet, isSaid, inTenths }: ScoredWith & { group: Group; face: ScoredFace },
 ): AssumedScore {
-  if (kindOf(event) !== 'touch') return scored
+  if (isSaid || kindOf(event) !== 'touch') return scored
   const near = face.events.filter((e) => e.distance.value === event.distance.value)
   const ruled = withoutGauges(face)
   const hole = si<'length'>(scored.hole)
   const by = (e: FaceEvent, size = hole) => groupScore(group, ruled, { event: e.id, bullet: size })
-  const differs = (o: GroupScoreResult) => isScored(o) && !sameValues(scored, o)
-  const holes = bullet === undefined ? usualHoles(face.events.filter((e) => kindOf(e) === 'touch')) : []
+  const differs = (o: FaceGroupScore) => !(inTenths ? sameScore(scored, o) : sameValues(scored, o))
+  const touching = face.events.filter((e) => kindOf(e) === 'touch')
+  const holes = bullet === undefined ? usualHoles(touching, face) : []
+  const withOthers = holes.map((h) => by(event, h)).filter(isScored)
+  const byOthers = near.flatMap((e) => (kindOf(e) === 'touch' ? [] : by(e))).filter(isScored)
   const assumed: Assumed = {
-    ...(holes.some((h) => differs(by(event, h))) && { hole }),
-    ...(near.some((e) => kindOf(e) !== 'touch' && differs(by(e))) && { byEdge: true }),
+    ...(withOthers.some(differs) && { hole }),
+    ...(byOthers.some(differs) && { byEdge: true }),
   }
-  return Object.keys(assumed).length > 0 ? { ...scored, assumed } : scored
+  return Object.keys(assumed).length > 0 ? { ...scored, assumed } : sureOf(scored, [...withOthers, ...byOthers])
 }
 
 /** The score of `group` on `face` by the nearest of its events that can score it; without a distance that of all its events, or the usual one. */
-function scoreByDistance(group: Group, face: ScoredFace, bullet: Si<'length'> | undefined): GroupScoring {
+function scoreByDistance(group: Group, face: ScoredFace, how: ScoredWith): GroupScoring {
+  const { bullet } = how
   const ruled = bullet === undefined ? face : withoutGauges(face)
   const scoreAs = ({ id }: { id: string }) => groupScore(group, ruled, { event: id, bullet })
   if (group.distance !== undefined) {
     // without a bullet the event also gives the hole
     for (const event of nearestFirst(face, group.distance, bullet === undefined)) {
       const found = scoreAs(event)
-      if (isScored(found)) return withAssumed(found, event, { group, face, bullet })
+      if (isScored(found)) return withAssumed(found, event, { group, face, ...how })
     }
   }
   const [first = groupScore(group, ruled, { bullet }), ...others] = face.events.map(scoreAs)
   if (isScored(first) && others.every((other) => sameScore(first, other))) return first
-  return (
-    assumedScore(group, face, face.events, { bullet, inTenths: false }) ?? {
-      issue: { code: 'no-distance', params: {} },
-    }
-  )
+  return assumedScore(group, face, face.events, how) ?? { issue: { code: 'no-distance', params: {} } }
 }
 
 /** `group` at the distance its discipline states for `face`, where the group has none of its own and that is the only one. */
@@ -265,15 +283,16 @@ function scoreWith(group: Group, r: ScoringRecords, read?: Si<'length'>): GroupS
   const face = r.faces?.find((f) => f.id === group.faceId)
   if (!face || shotsFired(group) === 0) return undefined
   const chosen = eventOf(group, face, r)
-  const bullet = bulletOf(group, r) ?? read
-  if (!chosen) return scoreByDistance(atItsDistance(group, face, r), face, bullet)
+  const said = bulletOf(group, r)
+  const how = { bullet: said ?? read, isSaid: said !== undefined, inTenths: countsTenths(group, r) }
+  if (!chosen) return scoreByDistance(atItsDistance(group, face, r), face, how)
   const sheet = onItsSheet(chosen.face, group, r)
-  const scored = groupScore(group, sheet, { event: chosen.id, bullet })
+  const scored = groupScore(group, sheet, { event: chosen.id, bullet: how.bullet })
   if (isScored(scored) || scored.issue.code !== 'hole-size') return scored
   // its rule is known, and only the hole is not
   const rule = sheet.events.find((e) => e.id === chosen.id)
   const usual = sheet.events.filter((e) => kindOf(e) === kindOf(rule))
-  return assumedScore(group, sheet, rule ? [rule, ...usual] : usual, { bullet, inTenths: countsTenths(group, r) })
+  return assumedScore(group, sheet, rule ? [rule, ...usual] : usual, how)
 }
 
 /** The score of {@link scoreOf}: the hole read from the photo counts only where one would be assumed without it. */
@@ -368,7 +387,7 @@ export function pointsPerShot(
   }
 }
 
-/** Whether the rings of `group` rest on something nobody said: what the score {@link Assumed}, or that it was not shot with the cartridge used before, where that would give other rings. That one counts also where it is not offered, as beside a photo. The hole that the discipline of the group rules is no guess. */
+/** Whether the rings of `group` rest on something nobody said: what the score {@link Assumed}, or that it was not shot with the cartridge used before, where that would give other rings, or tenths where these count. That one counts also where it is not offered, as beside a photo. The hole that the discipline of the group rules is no guess. */
 export function cartridgeOpen(file: ShotbookFile, session: Session, group: Group, r: ScoringRecords): boolean {
   const now = scoreOf(group, r)
   if (!now || 'issue' in now) return false
@@ -377,7 +396,8 @@ export function cartridgeOpen(file: ShotbookFile, session: Session, group: Group
   if (group.cartridgeId !== undefined || group.shots.length === 0) return false
   const { cartridgeId } = suggestionsFor(file, session, group)
   const next = cartridgeId === undefined ? undefined : scoreOf({ ...group, cartridgeId }, r)
-  return next !== undefined && !('issue' in next) && !sameValues(now, next)
+  if (!next || 'issue' in next) return false
+  return !(countsTenths(group, r) ? sameScore(now, next) : sameValues(now, next))
 }
 
 /** Whether `group` has shots that count but no score yet, as its face, its distance or the hole is not given: its session or its discipline, also one only suggested, speaks of a face with rings. Shots on plain paper wait for none, whatever an earlier session was shot on, nor do those whose face the user has cleared. */

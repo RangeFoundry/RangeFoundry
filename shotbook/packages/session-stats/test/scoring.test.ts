@@ -441,6 +441,24 @@ describe('the hole read from the photo', () => {
   })
 })
 
+// the ring from 40 mm across on, of a face without gauges
+const face = (id: string, metres: number) => ({
+  id: 'f',
+  rings: [
+    { value: 1, diameter: { value: 100 } },
+    { value: 2, diameter: { value: 40 } },
+  ],
+  events: [{ id, distance: { value: metres * 1000 }, scoring: 'touch' as const }],
+})
+
+const assumedAt = (x: number, id: string, metres: number) => {
+  const score = scoreOf(
+    { ...undistanced, faceId: 'f', shots: [{ x: mm(x), y: mm(0) }] },
+    { ...catalogue, faces: [face(id, metres)] },
+  )
+  return score && !('issue' in score) ? score.assumed : score
+}
+
 describe('what a score assumes', () => {
   it('is nothing where every hole shot on the face gives the same ring; then no tenth is sure', () => {
     const middle = scoredAt('issf-50m-rifle', 2.4)
@@ -464,6 +482,32 @@ describe('what a score assumes', () => {
     const faceId = 'issf-25m-precision-50m-pistol'
     expect(scoredAt(faceId, 28.5, { cartridgeId: '9-mm-luger' }).assumed).toEqual({ byEdge: true })
     expect(scoredAt(faceId, 0, { cartridgeId: '9-mm-luger' }).assumed).toBeUndefined()
+    // the distance and the cartridge settle it, whatever other rules at that distance say
+    const said = scoredAt(faceId, 28.5, { cartridgeId: '9-mm-luger', distance: mm(25_000) })
+    expect(said.score).toMatchObject({ total: 10, decimalTotal: 10 })
+    expect(said.assumed).toBeUndefined()
+  })
+})
+
+describe('a hole that nobody said', () => {
+  it('gives no tenths at a distance, and says so where the discipline counts tenths', () => {
+    const faceId = 'issf-25m-precision-50m-pistol'
+    const [far, x] = [{ distance: mm(25_000) }, 40]
+    const rings = scoredAt(faceId, x, far)
+    expect(rings.assumed).toBeUndefined()
+    expect(rings.score.total).toBe(9)
+    expect(rings.score.decimalTotal).toBeUndefined()
+    const own = { ...catalogue, disciplines: [{ id: 'own', tenths: true, targets: [{ faceId }] }] }
+    const g: Group = { ...group, ...far, faceId, disciplineId: 'own', shots: [{ x: mm(x), y: mm(0) }] }
+    expect(scoreOf(g, own)).toMatchObject({ score: { total: 9 }, assumed: { hole: 0.0056 } })
+    expect(scoreOf({ ...g, cartridgeId: '9-mm-luger' }, own)).not.toHaveProperty('assumed')
+  })
+
+  it('names a ring that only the pellet or the ball of a musket would change, by the hole it took before', () => {
+    // touched with 5.6 mm and not with 4.5
+    expect([10, 25].map((metres) => assumedAt(22.5, 'air', metres))).toEqual([{ hole: 0.0056 }, undefined])
+    // touched with 14.7 mm alone
+    expect(['dsb-muskete-50-m', 'rifle'].map((id) => assumedAt(26.5, id, 50))).toEqual([{ hole: 0.0056 }, undefined])
   })
 })
 
