@@ -1269,6 +1269,14 @@ export const pl: Texts = {
     'Shotbook nie jest powiązany z C.I.P., SAAMI, producentami nabojów, amunicji, pocisków, prochów i broni ani ze związkami i nie jest przez nich zatwierdzony ani polecany.',
   'settings.source': 'Kod źródłowy',
   'settings.support': 'Wesprzyj projekt',
+  'tell.title': 'Napisz do nas',
+  'tell.info': 'Coś nie zadziałało albo czegoś brakuje? Możesz do nas napisać na dwa sposoby.',
+  'tell.issue': 'Napisz zgłoszenie na GitHubie',
+  'tell.issue.info': 'W sprawie błędu lub życzenia. Potrzebujesz konta na GitHubie.',
+  'tell.discord': 'Dołącz do naszego Discorda',
+  'tell.discord.info': 'Na pytania i rozmowy z innymi. Potrzebujesz konta na Discordzie.',
+  'tell.public':
+    'Obie strony są publiczne i należą do innych dostawców: inni mogą przeczytać to, co tam napiszesz. Aplikacja niczego nie wysyła, żadnego zdjęcia ani treningu.',
 
   'shared.none': 'Nie dotarło żadne zdjęcie',
   'shared.none.text':

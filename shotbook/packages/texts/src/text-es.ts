@@ -1199,6 +1199,14 @@ export const es: Texts = {
     'Shotbook no está afiliado a la C.I.P., a la SAAMI, a los fabricantes de cartuchos, munición, proyectiles, pólvoras y armas ni a las federaciones, ni cuenta con su respaldo.',
   'settings.source': 'Código fuente',
   'settings.support': 'Apoya el proyecto',
+  'tell.title': 'Danos tu opinión',
+  'tell.info': '¿Algo no ha funcionado o echas algo en falta? Hay dos formas de escribirnos.',
+  'tell.issue': 'Escribir una issue en GitHub',
+  'tell.issue.info': 'Para un error o un deseo. Necesitas una cuenta de GitHub.',
+  'tell.discord': 'Entrar en nuestro Discord',
+  'tell.discord.info': 'Para preguntas y para hablar con otros. Necesitas una cuenta de Discord.',
+  'tell.public':
+    'Ambas son páginas públicas de otros proveedores: otras personas pueden leer lo que escribas allí. La app no envía nada, ninguna foto y ninguna sesión.',
 
   'shared.none': 'No ha llegado ninguna foto',
   'shared.none.text':
