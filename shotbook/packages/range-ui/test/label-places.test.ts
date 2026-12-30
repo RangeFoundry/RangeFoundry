@@ -4,20 +4,18 @@ import { around, type Label, placed, textBox } from '../src/label-places.ts'
 const view = { x: -50, y: -50, w: 100, h: 100 }
 const label = (key: string, circle: { x: number; y: number; r: number }): Label => {
   const of = { text: key, size: 8 }
-  return { key, ...of, from: circle, spots: around(circle, of, [0.05, 1, 3]) }
+  return { key, ...of, spots: around(circle, of, [0.05, 1, 3]) }
 }
 
-it('puts a text up right of its mark, else at the next free place, with a line to one that stands off', () => {
+it('puts a text up right of its mark, else at the next free place', () => {
   const mark = { x: 0, y: 0, r: 2 }
   const [alone] = placed([label('1', mark)], [mark], view)
   expect(alone?.at.x).toBeGreaterThan(0)
   expect(alone?.at.y).toBeLessThan(0)
-  expect(alone?.line).toBeUndefined()
   // a ring of marks takes every near place
   const ring = Array.from({ length: 12 }, (_, i) => ({ x: 9 * Math.cos(i / 2), y: 9 * Math.sin(i / 2), r: 2 }))
   const [far] = placed([label('1', mark)], [mark, ...ring], view)
   expect(Math.hypot(far?.at.x ?? 0, far?.at.y ?? 0)).toBeGreaterThan(9)
-  expect(far?.line).toBeDefined()
 })
 
 it('leaves out a text without a free place, and keeps all others inside the view', () => {
@@ -29,7 +27,7 @@ it('leaves out a text without a free place, and keeps all others inside the view
   expect(placed([label('1', corner)], [{ x: 0, y: 0, r: 100 }], view)).toEqual([])
 })
 
-it('keeps a value clear of every line, however the line runs, and a number where it can', () => {
+it('keeps a value clear of every line, however the line runs', () => {
   const value = { key: 'v', text: '37.51 mm', size: 8 }
   const at = { x: 0, y: 0, r: 0 }
   const free = placed([{ ...value, spots: [at] }], [], view)[0]
@@ -58,10 +56,6 @@ it('keeps a value clear of every line, however the line runs, and a number where
   }
   // one that ends short of it takes nothing away
   expect(placed([{ ...value, spots: [at] }], [{ x: -50, y: 0, r: 0.5, to: { x: -w, y: 0 } }], view)[0]?.at).toBe(at)
-  // a number stays by its shot, on a line when nothing else is free
-  const mark = { x: 0, y: 0, r: 2 }
-  const net = Array.from({ length: 50 }, (_, i) => ({ x: -50, y: i * 2 - 50, r: 0.5, to: { x: 50, y: i * 2 - 50 } }))
-  expect(placed([label('1', mark)], [mark, ...net], view)).toHaveLength(1)
 })
 
 /** A line across the view. */

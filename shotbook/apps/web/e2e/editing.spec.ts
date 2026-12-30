@@ -774,6 +774,15 @@ test('a sheet of many bulls: a tap zooms to a bull first, sighting shots do not 
   await expect(whole(page)).toHaveAttribute('aria-pressed', 'false')
   await changeHoles(page)
   // the bull fills the target there too, with its middle in the middle
+  // it is there at the scale of before for a moment
+  let view: string | null = null
+  await expect
+    .poll(async () => {
+      const before = view
+      view = await sheet.getAttribute('viewBox')
+      return view !== null && view === before
+    })
+    .toBe(true)
   const { width = 0, height = 0 } = (await sheet.boundingBox()) ?? {}
   const across = Number(((await sheet.getAttribute('viewBox')) ?? '').split(' ')[2])
   expect(across).toBeLessThan(150)

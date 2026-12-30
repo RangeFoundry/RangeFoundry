@@ -72,7 +72,8 @@ function useColumns(sheets: readonly Sheet[], hasScores: boolean): Column[] {
     {
       label: t('stat.extremeSpread'),
       of: ({ result: { stats } }) =>
-        stats.extremeSpread && shown('length', forSizes(d, stats.measured), stats.extremeSpread.length),
+        stats.extremeSpread &&
+        aboutText(shown('length', forSizes(d, stats.measured), stats.extremeSpread.length), stats.estimated),
     },
     !hasScores && {
       label: t('stat.meanRadius'),
@@ -85,7 +86,10 @@ function useColumns(sheets: readonly Sheet[], hasScores: boolean): Column[] {
       of: ({ result: { stats } }) =>
         stats.width &&
         stats.height &&
-        shownPair('length', forSizes(d, stats.measured), stats.width.length, stats.height.length),
+        aboutText(
+          shownPair('length', forSizes(d, stats.measured), stats.width.length, stats.height.length),
+          stats.estimated,
+        ),
     },
     {
       label: t('stat.velocityMean'),
@@ -404,7 +408,8 @@ function Targets({ parts, above }: { parts: readonly Part[]; above: number }): R
                 <span>
                   {total
                     ? aboutText(scoreTexts(total, display).counted, total.countsTenths && stats.estimated)
-                    : spread && shown('length', forSizes(display, stats.measured), spread.length)}
+                    : spread &&
+                      aboutText(shown('length', forSizes(display, stats.measured), spread.length), stats.estimated)}
                 </span>
               </figcaption>
               <PaperTarget

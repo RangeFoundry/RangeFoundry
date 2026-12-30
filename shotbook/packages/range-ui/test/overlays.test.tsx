@@ -102,6 +102,8 @@ describe('the values on the target', () => {
   })
 })
 
+const boxes = () => screen.getAllByRole('checkbox').length
+
 /** The target with a group of the shots `own` and what is on. */
 const drawing = (own: Shot[], show: readonly OverlayKey[]) =>
   render(
@@ -138,13 +140,19 @@ describe('the texts of the values', () => {
         const steps = Array.from({ length: 1001 }, (_, i) => i / 1000)
         const aside = (k: number) => Math.max(Math.abs(x1 + (x2 - x1) * k - x) - w / 2, 0)
         const above = (k: number) => Math.max(Math.abs(y1 + (y2 - y1) * k - y) - h / 2, 0)
-        return Math.min(...steps.map((k) => Math.hypot(aside(k), above(k))))
+        // the cross of the centre belongs to that line, and its arms reach this far from its end
+        const arm = Number(container.querySelector('svg')?.getAttribute('viewBox')?.split(' ')[2]) * 0.02 * Math.SQRT2
+        return {
+          line: Math.min(...steps.map((k) => Math.hypot(aside(k), above(k)))),
+          sign: key === 'offset' ? Math.hypot(aside(1), above(1)) - arm : Infinity,
+        }
       }
       const isSpread = text.getAttribute('fill') === overlayLines.extremeSpread.colour
       const [near, far]: OverlayKey[] = isSpread ? ['extremeSpread', 'offset'] : ['offset', 'extremeSpread']
       if (!near || !far) throw new Error('no lines')
-      expect(away(near)).toBeGreaterThan(0)
-      expect(away(near)).toBeLessThan(away(far))
+      const its = away(near)
+      expect(its.line).toBeGreaterThan(0)
+      expect(Math.min(its.line, its.sign)).toBeLessThan(away(far).line)
     }
   })
 })
@@ -188,7 +196,7 @@ describe('the values in the result', () => {
     const { container, rerender } = render(<TargetView {...props} show={[]} />)
     const lines = () => container.querySelectorAll('[data-overlay]').length
     expect(lines()).toBe(0)
-    expect(container.querySelector('[data-numbers]')).toBeNull()
+    expect(container.querySelector('[data-numbers] text')).toBeNull()
     rerender(<TargetView {...props} shots={[]} stats={groupStats({ ...group, shots: [] })} show={overlayKeys} />)
     expect(lines()).toBe(0)
     const bulls = [-100, 100].map((x) => ({ x: { value: x }, y: { value: 0 } }))
@@ -202,7 +210,13 @@ describe('TargetOptions', () => {
     const onToggle = vi.fn<(key: OverlayKey) => void>()
     const props = { stats: groupStats(group), display: metric, onToggle }
     const { rerender } = render(<TargetOptions {...props} scored show={['cep']} />)
-    expect(screen.getAllByRole('checkbox')).toHaveLength(overlayKeys.length)
+    // without a point of aim that is moved
+    expect(boxes()).toBe(6)
+    await userEvent.click(screen.getByRole('radio', { name: 'Ring values' }))
+    expect(onToggle).toHaveBeenLastCalledWith('values')
+    onToggle.mockClear()
+    await userEvent.click(screen.getByRole('button', { name: 'More lines' }))
+    expect(boxes()).toBe(10)
     expect(screen.getByRole('checkbox', { name: /^CEP/, checked: true })).toBeTruthy()
     await userEvent.click(screen.getByRole('checkbox', { name: /^Extreme spread ?50\.00\smm$/, checked: false }))
     expect(onToggle.mock.calls).toEqual([['extremeSpread']])
@@ -212,7 +226,7 @@ describe('TargetOptions', () => {
     )
     expect(screen.queryByText(/39 of 100/)).toBeNull()
     rerender(<TargetOptions {...props} show={['sd2']} />)
-    expect(screen.queryByRole('checkbox', { name: 'Shot scores' })).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'Ring values' })).toBeNull()
     expect(screen.getByText(/39 of 100/)).toBeTruthy()
     expect(screen.getByText('Under 10 shots, SD and density are uncertain.')).toBeTruthy()
   })

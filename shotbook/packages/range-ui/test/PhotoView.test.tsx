@@ -729,3 +729,19 @@ it('says how many marks lie on one place inside the view, also at its edges and 
     unmount()
   }
 })
+
+it('puts the numbers of points side by side clear of each other, of the points and of the holes', () => {
+  const aims = [0, 1, 2, 3, 4, 5].map(
+    (i): PhotoMark => ({ id: `p${i}`, x: 120 + 22 * i, y: 90, r: 3, look: 'aim', label: `Point ${i}`, badge: `${i}` }),
+  )
+  const holes = aims.map((m): PhotoMark => ({ id: `h${m.id}`, x: m.x + 4, y: 74, r: 4, look: 'sure', label: m.id }))
+  const { container } = render(<Held of={[...holes, ...aims]} />)
+  const signs = aims.map((m) => {
+    const sign = container.querySelector(`[data-sign="${m.badge}"] > g`)?.getAttribute('transform') ?? ''
+    const [x = 0, y = 0, k = 0] = [...sign.matchAll(/-?[\d.]+/g)].map(Number)
+    return { x: m.x + x, y: m.y + y, r: 12 * k }
+  })
+  const all = [...signs, ...aims, ...holes]
+  const covered = signs.flatMap((a, i) => all.filter((b, j) => i !== j && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r))
+  expect(covered).toEqual([])
+})

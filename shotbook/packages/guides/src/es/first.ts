@@ -37,7 +37,7 @@ export const first: Guide = {
     {
       text: 'Toca {photo.addShots 5}.',
       note: 'En tu botón aparece tu propio número. Encima, toca la distancia desde la que has tirado. Al guardar confirmas el blanco y los demás valores que aparecen ahí. ¿Hay algo mal? Toca {photo.changeValues}.',
-      see: 'tu agrupación, con un número junto a cada disparo.',
+      see: 'tu agrupación, con el valor o el número en cada disparo.',
       pictures: [{ name: 'save' }],
     },
     {

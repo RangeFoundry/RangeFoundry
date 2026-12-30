@@ -2,6 +2,7 @@
 import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import {
+  aboutText,
   forSizes,
   type GroupStatsProps,
   hasBulls,
@@ -34,7 +35,7 @@ addEnglish(enResult)
 
 export interface ResultPictureProps
   extends Required<Pick<GroupStatsProps, 'stats' | 'score' | 'countsTenths' | 'open'>>,
-    Pick<TargetViewProps, 'scores'> {
+    Pick<TargetViewProps, 'scores' | 'hole'> {
   session: Session
   group: ShotGroup
   photo: PhotoOfGroup['photo']
@@ -104,7 +105,7 @@ function useValues(props: ResultPictureProps, on: readonly Part[]): ResultWords[
   if (on.includes('extremeSpread') && size)
     values.push({
       label: t('stat.extremeSpread'),
-      value: shown('length', display, size.length),
+      value: aboutText(shown('length', display, size.length), stats.estimated),
       // with the size it gives the distance away
       subs: textsOf([on.includes('distance') && size.angle !== undefined && shown('correction', display, size.angle)]),
     })
@@ -278,6 +279,9 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
     stats,
     scores: props.scores,
     countsTenths: props.countsTenths,
+    hole: props.hole,
+    // nobody can tap the ones without
+    allOrNone: true,
     // who gets the picture has no words for the other lines; on several bulls each shot was aimed at its own
     show: [
       ...overlays.filter(

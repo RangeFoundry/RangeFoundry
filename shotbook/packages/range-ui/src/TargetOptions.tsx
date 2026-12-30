@@ -1,8 +1,9 @@
-import { Checkbox, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core'
+import { Checkbox, SegmentedControl, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core'
 import { formatQuantity } from '@rangefoundry/locale-format'
 import { fewForEllipse, type GroupStats } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
-import type { ReactElement, ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useId } from 'react'
+import { Fold } from './Fold.tsx'
 import { aboutText, type Display, forSizes, shown, shownOffset, shownPair, unbroken } from './format.ts'
 import { Cased, type OverlayKey, overlayLines } from './GroupOverlay.tsx'
 import { useText } from './text.ts'
@@ -53,7 +54,7 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
     a === undefined || b === undefined ? '–' : shownPair('length', d, a, b)
   const { dx, dy } = g.aimOffset ?? {}
   return [
-    ['extremeSpread', t('stat.extremeSpread'), length(g.extremeSpread)],
+    ['extremeSpread', t('stat.extremeSpread'), aboutText(length(g.extremeSpread), g.extremeSpread && g.estimated)],
     [
       'offset',
       t('stat.offset'),
@@ -61,7 +62,7 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
     ],
     ['cep', t('stat.cep'), aboutText(length(g.cep), g.cep && g.estimated)],
     ['meanRadius', t('stat.meanRadius'), aboutText(length(g.meanRadius), g.meanRadius && g.estimated)],
-    ['size', t('stat.size'), pair(g.width?.length, g.height?.length)],
+    ['size', t('stat.size'), aboutText(pair(g.width?.length, g.height?.length), g.width && g.estimated)],
     ['sd1', t('overlay.sd', { n: 1 }), ellipseText(g, display, t) ?? '–'],
   ] as const
 }
@@ -119,19 +120,14 @@ export const OptionButton = ({
   </UnstyledButton>
 )
 
+/** The lines that few look at. */
+const moreLines = ['size', 'sd1', 'sd2', 'sd3'] as const
+
 /** The values of a group; a tap on one draws it on the target or takes it away. */
 export function TargetOptions(props: TargetOptionsProps): ReactElement {
   const { stats, show, onToggle, scored = false, sheet = false } = props
   const t = useText()
-  const numbers = ['numbers', t('overlay.numbers')] as const
-  const beside = [numbers, ['values', t('overlay.values')]] as const
-  const more = [
-    ['sd2', t('overlay.sd', { n: 2 })],
-    ['sd3', t('overlay.sd', { n: 3 })],
-    ['density', t('overlay.density')],
-    ...(scored ? [] : [numbers]),
-    ['aim', t('target.aim')],
-  ] as const
+  const label = useId()
   const option = (key: OverlayKey) => ({
     isOn: show.includes(key),
     onToggle: () => onToggle(key),
@@ -139,23 +135,24 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
   })
   const row = (options: readonly (readonly [OverlayKey, string])[]) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 4 }}>
-      {options.map(([key, label]) => (
+      {options.map(([key, name]) => (
         <OptionButton key={key} {...option(key)} small>
-          {label}
+          {name}
         </OptionButton>
       ))}
     </div>
   )
-  return (
-    <Stack gap={4} role="group" aria-label={t('overlay.title')}>
-      {scored && row(beside)}
-      <SimpleGrid cols={{ base: 2, md: 3 }} spacing={6} verticalSpacing={6}>
-        {valuesOf(stats, props.display, t).map(([key, label, value]) => (
+  const values = valuesOf(stats, props.display, t)
+  const tiles = (keys: readonly OverlayKey[]) => (
+    <SimpleGrid cols={2} spacing={6} verticalSpacing={6}>
+      {values
+        .filter(([key]) => keys.includes(key))
+        .map(([key, name, value]) => (
           <OptionButton key={key} {...option(key)}>
             <span style={{ minWidth: 0, flex: 1 }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
                 <Text component="span" size="xs" c="dimmed" lh={1.25}>
-                  {label}
+                  {name}
                 </Text>
                 <Sample of={key} />
               </span>
@@ -165,8 +162,41 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
             </span>
           </OptionButton>
         ))}
-      </SimpleGrid>
-      {row(more)}
+    </SimpleGrid>
+  )
+  const atHoles = (['values', 'numbers'] as const).find((key) => show.includes(key))
+  return (
+    <Stack gap={6} role="group" aria-label={t('overlay.title')}>
+      <Text id={label} size="sm" c="dimmed">
+        {t('overlay.atHoles')}
+      </Text>
+      <SegmentedControl
+        fullWidth
+        aria-labelledby={label}
+        value={atHoles ?? 'none'}
+        onChange={(next) => {
+          // one of them takes the place of the other; a second tap on it takes it away
+          if (next === 'numbers' || next === 'values') onToggle(next)
+          else if (atHoles) onToggle(atHoles)
+        }}
+        data={[
+          { value: 'none', label: t('overlay.none') },
+          { value: 'numbers', label: t('overlay.numbers') },
+          ...(scored ? [{ value: 'values', label: t('overlay.values') }] : []),
+        ]}
+      />
+      {row([
+        ['aim', t('target.aim')],
+        ['density', t('overlay.density')],
+      ])}
+      {tiles(['extremeSpread', 'offset', 'cep', 'meanRadius'])}
+      <Fold head={<Text fw={700}>{t('overlay.moreLines')}</Text>} startsOpen={moreLines.some((k) => show.includes(k))}>
+        {tiles(['size', 'sd1'])}
+        {row([
+          ['sd2', t('overlay.sd', { n: 2 })],
+          ['sd3', t('overlay.sd', { n: 3 })],
+        ])}
+      </Fold>
       <Meaning stats={stats} show={show} sheet={sheet} />
     </Stack>
   )

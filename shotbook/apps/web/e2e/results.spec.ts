@@ -30,16 +30,6 @@ async function open(page: Page, sessions: readonly object[], more: object = { ve
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(sessions.length)
 }
 
-test('one session has a link to its results over time on its target', async ({ page }) => {
-  const one = session(1, 0)
-  await open(page, [{ ...one, groups: one.groups.slice(0, 1) }])
-  // a session with one group opens on that
-  await page.getByRole('main').getByRole('listitem').getByRole('link').first().click()
-  await page.getByRole('button', { name: 'View', exact: true }).click()
-  await page.getByRole('link', { name: 'Results over time' }).click()
-  await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
-})
-
 test('ten sessions of a discipline say that they went up, with a table of the chart', async ({ page }) => {
   await open(
     page,
@@ -56,8 +46,13 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   await expect(main).toContainText('Best: 400 of 400')
 
   await expect(main.getByRole('heading', { name: 'Where the hits lie' })).toBeVisible()
-  await expect(main).toContainText('290×10\u00a0X · 55×8 · 55×6')
-  await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(2)
+  // one target at a time
+  const faces = main.getByRole('combobox', { name: 'Target', exact: true })
+  await expect(faces.locator('option')).toHaveCount(2)
+  await expect(main.getByRole('group', { name: /^25m .*Target/ })).toHaveCount(1)
+  await faces.selectOption({ index: 1 })
+  await expect(main.getByRole('group', { name: /^25m Rapid-Fire/ })).toBeVisible()
+  await expect(main).toContainText('10 sessions · 200 shots')
 
   // the newest is picked, a tap picks the nearest, and the arrows go on from there
   const picker = main.getByRole('slider', { name: 'Session in the chart' })
@@ -176,6 +171,28 @@ test('ammunition of one name is told apart in the filter: of all, of a weapon an
   await expect(hits).toContainText('4 sessions · 40 shots')
   await expect(page.getByRole('button', { name: /^Filters/ })).toBeHidden()
   await expect(page.getByRole('combobox', { name: 'Ammunition' })).toHaveCount(0)
+})
+
+test('one shot far off leaves the target large, also on paper, and shows when it is asked for', async ({ page }) => {
+  const sessions = [3, 5].map((n) => ({ id: `f${n}`, date: daysAgo(n), groups: [freeTarget('one', 0.01)] }))
+  sessions[0]?.groups[0]?.shots.push({ x: 1.8, y: 0 })
+  await open(page, sessions)
+  await goTo(page, 'Statistics')
+  const hits = hitsOf(page)
+  const target = hits.getByRole('group', { name: /^25m Precision/ })
+  const widthOf = async () => Number((await target.getAttribute('viewBox'))?.split(' ')[2])
+  await expect(hits).toContainText('2 sessions · 21 shots')
+  // mm; the outer ring has 500
+  expect(await widthOf()).toBeLessThan(500)
+  const outside = hits.getByText('1 shot lies outside the view.')
+  const all = hits.getByRole('button', { name: 'Show all shots' })
+  await page.emulateMedia({ media: 'print' })
+  await expect(outside).toBeVisible()
+  await expect(all).toBeHidden()
+  await page.emulateMedia({ media: null })
+  await all.click()
+  await expect(outside).toHaveCount(0)
+  expect(await widthOf()).toBeGreaterThan(1800)
 })
 
 test('many sessions in one month say whether the centre moved, though they have no dots', async ({ page }) => {

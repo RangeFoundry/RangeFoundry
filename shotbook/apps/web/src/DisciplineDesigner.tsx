@@ -1,7 +1,7 @@
 /** The page that makes a discipline of the user's own: its name and its stages, with its targets and its most points as they are typed. */
 import { ActionIcon, Box, Button, Checkbox, Fieldset, Group, NativeSelect, Stack, Text, TextInput } from '@mantine/core'
 import { type Discipline, findById, type TargetFace } from '@rangefoundry/range-catalog'
-import { scoreText, TargetThumb, useText } from '@rangefoundry/range-ui'
+import { Fold, scoreText, TargetThumb, useText } from '@rangefoundry/range-ui'
 import {
   maxNameLength,
   maxStages,
@@ -29,7 +29,6 @@ import {
   shotsIn,
   unnamed,
 } from './discipline-draft.ts'
-import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useLeaving } from './leaving.ts'
 import { DisciplinePicker, DistancePicker, FacePicker } from './SetupBar.tsx'

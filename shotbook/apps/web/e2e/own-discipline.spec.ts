@@ -159,7 +159,7 @@ test.describe('without the worker, which would have the records', () => {
     await expect(page).toHaveURL(/period=week/)
     load(undefined)
     await expect(page).toHaveURL(/discipline=evening/)
-    await expect(page.getByRole('main')).toContainText('1 session · 6 shots')
+    await expect(page.getByRole('main')).toContainText(/Sessions1Shots6Last/)
   })
 })
 

@@ -136,8 +136,8 @@ export function areaOf(face: PrintedFace, bull: Bull | undefined, interactive: b
   return interactive ? printOf(face) : sheetOf(face)
 }
 
-/** The view of `area`, or of the `points`, m, in the shape of `area`, when there is none or `fit` is on. */
-export function viewOf(area: Area | undefined, points: readonly Point[], fit: boolean): View {
+/** The view of `area`, or of the `points`, m, in the shape of `area`, when there is none or `fit` is on: `room` times as large as they reach. */
+export function viewOf(area: Area | undefined, points: readonly Point[], fit: boolean, room = 1.4): View {
   if (area && (!fit || points.length === 0)) return viewAt(area, area.cx, area.cy)
   if (points.length === 0) return viewAt({ w: 100, h: 100 })
   const xs = points.map((p) => p.x * 1000)
@@ -146,7 +146,7 @@ export function viewOf(area: Area | undefined, points: readonly Point[], fit: bo
   const [dx, dy] = [Math.max(...xs) - cx, Math.max(...ys) - cy]
   if (fit) {
     const { w, h } = area ?? { w: 1, h: 1 }
-    const k = Math.max((dx * 2.8) / w, (dy * 2.8) / h, 20 / Math.min(w, h))
+    const k = Math.max((dx * 2 * room) / w, (dy * 2 * room) / h, 20 / Math.min(w, h))
     return viewAt({ w: w * k, h: h * k }, cx, cy)
   }
   // around the middle of the target, with the farthest shot

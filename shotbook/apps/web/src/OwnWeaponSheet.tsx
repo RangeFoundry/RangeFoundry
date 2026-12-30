@@ -1,6 +1,6 @@
 /** Entering, changing and deleting a weapon of the user's own. */
-import { Box, Button, Group, Stack, Text, Textarea, TextInput } from '@mantine/core'
-import { CatalogPicker, Sheet, useText } from '@rangefoundry/range-ui'
+import { Box, Button, Group, Stack, Textarea, TextInput } from '@mantine/core'
+import { CatalogPicker, Fold, Sheet, useText } from '@rangefoundry/range-ui'
 import {
   maxNameLength,
   newId,
@@ -20,7 +20,6 @@ import { lengthUnits } from './amounts.ts'
 import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
 import { useCopying } from './copying.tsx'
-import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
 import { GunQuestions } from './GunQuestions.tsx'
 import { type CopiedGun, type ListedGun, settledGun, useGunList } from './listed-guns.ts'
@@ -341,7 +340,6 @@ export function OwnWeaponActions({ weapon }: { weapon: OwnWeapon }): ReactElemen
   const [deleting, setDeleting] = useState(false)
   return (
     <>
-      <Text mb="md">{t('weapon.kept')}</Text>
       <Group gap="xs">
         <Button className="words-wrap" variant="default" onClick={() => setEditing(true)}>
           {t('weapon.edit')}

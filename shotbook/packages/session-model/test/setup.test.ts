@@ -271,6 +271,12 @@ describe('the discipline of a session', () => {
     expect(disciplinesOf(withDiscipline(several, 'c'))).toEqual(['c', 'c', 'c', 'c'])
   })
 
+  it('ends what the session tested, which has no rings, and leaves that where none is set', () => {
+    const ladder: Session = { ...now(undefined, undefined), test: 'ladder' }
+    expect(withDiscipline(ladder, 'a')).not.toHaveProperty('test')
+    expect(withDiscipline(ladder, undefined).test).toBe('ladder')
+  })
+
   it('goes to a new group, also where only the groups have one', () => {
     expect(nextDiscipline(now('b', 'a'))).toBe('a')
     expect(nextDiscipline(now('b', 'a', 'c'), [])).toBe('b')

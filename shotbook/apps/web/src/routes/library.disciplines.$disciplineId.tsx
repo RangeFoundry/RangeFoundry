@@ -1,4 +1,4 @@
-import { Anchor, Box, Button, Group, Text, Title } from '@mantine/core'
+import { Button, Group, Text, Title } from '@mantine/core'
 import {
   type Cartridge,
   type CartridgeRule,
@@ -19,15 +19,16 @@ import {
   type RecordLink,
   RecordRows,
   shotsOf,
-  unbroken,
   useText,
 } from '@rangefoundry/range-ui'
 import { usesOf } from '@rangefoundry/session-stats'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import { createFileRoute } from '@tanstack/react-router'
-import { type ReactElement, useMemo, useRef, useState } from 'react'
+import { type ReactElement, useMemo, useState } from 'react'
 import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useDisciplines, useTargetFaces } from '../catalog.ts'
+import { useDetails } from '../DetailsLine.tsx'
 import { latePart } from '../late.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnDisciplineActions } from '../OwnDisciplineActions.tsx'
@@ -105,34 +106,16 @@ function useIsShot(id: string): boolean {
   return useMemo(() => usesOf(file.sessions, idsOf).has(id), [file, idsOf, id])
 }
 
-/** Under the title: which discipline it is, and the way past the results to what the catalogue says. */
-function Line(props: { of: Discipline; federations: readonly Federation[]; onDetails: () => void }): ReactElement {
-  const { of, federations, onDetails } = props
-  const t = useText()
+/** Which discipline it is, for the line under the title. */
+function lineOf(of: Discipline, federations: readonly Federation[], t: Translate): (string | false | undefined)[] {
   // of a choice of programmes the sum of all is the number of none
   const shots = of.targets.some((x) => x.choice !== undefined) ? 0 : shotsOf(of)
-  const facts = [
+  return [
     ownerText(federations, of.federation, t),
     of.number,
     distancesOf(of).join(', '),
     shots > 0 && t('count.shots', { n: shots }),
   ]
-  return (
-    <Box mt="-sm" mb="sm">
-      <Text size="sm" c="dimmed">
-        {facts
-          .filter((x) => typeof x === 'string')
-          .map(unbroken)
-          .join(' · ')}
-      </Text>
-      <Text className="link-line">
-        <Anchor component="button" type="button" onClick={onDetails}>
-          {t('discipline.details')}
-          <span aria-hidden="true">{'\u00a0↓'}</span>
-        </Anchor>
-      </Text>
-    </Box>
-  )
 }
 
 /** What the catalogue says of a discipline, and last what the user can do with it. */
@@ -185,14 +168,10 @@ function DisciplineScreen(): ReactElement {
   const isShot = useIsShot(disciplineId)
   const results = useResultsPart(isShot)
   const [head, setHead] = useState<HTMLElement | null>(null)
-  const details = useRef<HTMLHeadingElement>(null)
+  const details = useDetails()
   const discipline = catalogue && findById(catalogue.disciplines, disciplineId)
   // what was shot in one that is gone still shows, under what is left of its name
   const name = discipline?.name ?? (isShot ? (findById(all ?? [], disciplineId)?.name ?? disciplineId) : undefined)
-  const toDetails = () => {
-    details.current?.scrollIntoView()
-    details.current?.focus({ preventScroll: true })
-  }
   return (
     <RecordPage
       kind="disciplines"
@@ -205,7 +184,7 @@ function DisciplineScreen(): ReactElement {
       {() =>
         catalogue && (
           <>
-            {isShot && discipline && <Line of={discipline} federations={catalogue.federations} onDetails={toDetails} />}
+            {isShot && discipline && details.line(lineOf(discipline, catalogue.federations, t))}
             {isShot && results === undefined && <CatalogueLoading />}
             {isShot && results === 'failed' && (
               <NotLoaded>{`${t('results.title')} · ${t('loading.failed')}`}</NotLoaded>
@@ -219,11 +198,7 @@ function DisciplineScreen(): ReactElement {
                 onChange={(next) => go({ ...next, ...(choice !== undefined && { choice }) })}
               />
             )}
-            {isShot && discipline && (
-              <Title ref={details} order={2} size="h3" tabIndex={-1} mt="xl" mb="xs">
-                {t('discipline.details')}
-              </Title>
-            )}
+            {isShot && discipline && details.heading}
             {discipline && <Details of={discipline} catalogue={catalogue} />}
           </>
         )

@@ -1,7 +1,7 @@
 import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
-import { ammunitionOf, isListedId, lotsOf, type OwnAmmunition, ownAmmunition } from '@rangefoundry/session-model'
+import { ammunitionOf, isListedId, lotsOf, type OwnAmmunition } from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactElement, type ReactNode, useMemo } from 'react'
 import { weightLabel } from '../ammunition-text.ts'
@@ -11,11 +11,10 @@ import { RecordPage, recordLink } from '../library-links.tsx'
 import { useListedAmmunition, withOneId } from '../listed-ammunition.ts'
 import { useSizeText } from '../load-text.ts'
 import { ListedAmmunitionActions, OwnAmmunitionActions } from '../OwnAmmunitionSheet.tsx'
-import { OwnStats } from '../OwnStats.tsx'
+import { OwnRecord, useOwnStats } from '../OwnStats.tsx'
 import { useSettings } from '../settings.tsx'
 import { readStats } from '../stats-address.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
-import { shotsWith } from '../weapon-use.ts'
 
 export const Route = createFileRoute('/library/ammunition/$ammunitionId')({
   component: AmmunitionScreen,
@@ -61,19 +60,23 @@ function AmmunitionScreen(): ReactElement {
   const { language } = useSettings().display
   const cartridges = useCartridges()
   const knownOf = useAmmunitionFacts()
+  const stats = useOwnStats('ammunition', {
+    id: ammunitionId,
+    address,
+    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+  })
   const { listed, isLoading } = useListedAmmunition(ammunitionId)
   // with what was shot of it under an id it had before
   const file = useMemo(
     () => withOneId(book.file, listed ? [listed] : [], ammunitionId),
     [book.file, listed, ammunitionId],
   )
+  const isOfList = isListedId(ammunitionId)
   // before the list has loaded, and once it has no such one, by what the file says
-  const ofList = listed ? { ...listed, id: ammunitionId } : ammunitionOf(file, { ammunitionId })
-  const record: Shown | undefined = isListedId(ammunitionId)
-    ? ofList
-    : ownAmmunition(file).find((a) => a.id === ammunitionId)
+  const found: Shown | undefined = listed ? { ...listed, id: ammunitionId } : ammunitionOf(file, { ammunitionId })
+  // a deleted one has its page while groups name it
+  const record = !isOfList && found?.retired && !stats.isUsed ? undefined : found
   const factsOf = (ammunition: Shown, link: RecordLink) => {
-    const n = shotsWith(file.sessions, ammunition.id, 'ammunitionId')
     // that of the list has those the sessions say
     const lot = lotsOf(file, ammunition.id).join(', ')
     return (
@@ -81,7 +84,7 @@ function AmmunitionScreen(): ReactElement {
         label={ammunition.name}
         facts={[
           ...knownOf({ ...ammunition, ...(lot && { lot }) }, link),
-          [t('stat.shotsInAll'), formatNumber(n, 0, language)],
+          [t('stat.shotsInAll'), formatNumber(stats.shotsInAll, 0, language)],
         ]}
       />
     )
@@ -95,24 +98,28 @@ function AmmunitionScreen(): ReactElement {
         unknown={t('ammunition.unknown')}
         print={(own) => ({
           own,
-          usedAs: 'ammunitionId',
-          file,
+          ...stats.printed,
           // on paper a name leads nowhere
           facts: factsOf(own, (_, { name }) => name),
-          whole: own.cartridgeId === undefined || cartridges !== undefined,
+          whole: stats.isNamed && (own.cartridgeId === undefined || cartridges !== undefined),
         })}
       >
         {(own) => (
-          <>
-            {factsOf(own, recordLink)}
-            {isListedId(own.id) ? <ListedAmmunitionActions listed={own} /> : <OwnAmmunitionActions ammunition={own} />}
-            <OwnStats
-              of="ammunition"
-              id={own.id}
-              address={address}
-              onChange={(search) => void navigate({ search, replace: true, resetScroll: false })}
-            />
-          </>
+          <OwnRecord
+            stats={stats}
+            line={[
+              t(isOfList ? `ammunition.kind.${own.kind}` : 'ammunition.isOwn'),
+              findById(cartridges ?? [], own.cartridgeId ?? '')?.name,
+            ]}
+            facts={factsOf(own, recordLink)}
+            actions={
+              isOfList ? (
+                <ListedAmmunitionActions listed={own} />
+              ) : (
+                !own.retired && <OwnAmmunitionActions ammunition={own} />
+              )
+            }
+          />
         )}
       </RecordPage>
       <UndoNotice undo={book} />

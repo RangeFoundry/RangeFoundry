@@ -1,6 +1,6 @@
 /** Entering, changing and deleting ammunition of the user's own. */
 import { Button, Group, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core'
-import { CatalogPicker, Sheet, useText } from '@rangefoundry/range-ui'
+import { CatalogPicker, Fold, Sheet, useText } from '@rangefoundry/range-ui'
 import {
   ammunitionKinds,
   idsUsed,
@@ -20,7 +20,6 @@ import { weightLabel } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
 import { useCopying } from './copying.tsx'
-import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useAmmunitionList } from './listed-ammunition.ts'
 import { useAmmunitionUnits } from './load-text.ts'
@@ -451,7 +450,7 @@ export function ListedAmmunitionActions({ listed }: { listed: AmmunitionValues }
   )
 }
 
-/** Below what is known of `ammunition`: where it is kept, and the buttons to change it. */
+/** Below what is known of `ammunition`: the buttons to change it. */
 export function OwnAmmunitionActions({ ammunition }: { ammunition: OwnAmmunition }): ReactElement {
   const t = useText()
   const { update } = useBook()
@@ -460,7 +459,6 @@ export function OwnAmmunitionActions({ ammunition }: { ammunition: OwnAmmunition
   const [deleting, setDeleting] = useState(false)
   return (
     <>
-      <Text mb="md">{t('ammunition.kept')}</Text>
       <Group gap="xs">
         <Button className="words-wrap" variant="default" onClick={() => setEditing(true)}>
           {t('ammunition.edit')}

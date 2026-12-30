@@ -299,8 +299,10 @@ export const disciplinesIn = ({ groups }: Session): string[] => [
   ...new Set(groups.flatMap((g) => g.disciplineId ?? [])),
 ]
 
-/** `session` with its discipline set, or cleared where it is undefined, on it and on all its groups. Changed at the group `at` of a session of several, it stays apart from the others: only those with the discipline of that group take it. */
-export function withDiscipline(session: Session, disciplineId: string | undefined, at?: string): Session {
+/** `session` with its discipline set, or cleared where it is undefined, on it and on all its groups; a set one ends its `test`, which has no rings. Changed at the group `at` of a session of several, it stays apart from the others: only those with the discipline of that group take it. */
+export function withDiscipline(given: Session, disciplineId: string | undefined, at?: string): Session {
+  const { test: _, ...untested } = given
+  const session = disciplineId === undefined ? given : untested
   const was = disciplinesIn(session).length > 1 ? session.groups.find((g) => g.id === at) : undefined
   const takes = (g: Group) =>
     !was || g.id === at || (g.disciplineId !== undefined && g.disciplineId === was.disciplineId)

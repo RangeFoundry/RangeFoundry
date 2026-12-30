@@ -30,6 +30,7 @@ import {
   expectScale,
   giveShots,
   leaving,
+  oneGroup,
   pick,
   press,
   pressAdd,
@@ -555,6 +556,7 @@ async function searchHeld(page: Page, info: TestInfo, disciplineId: string): Pro
   give(undefined)
   await searched(page)
   // nor a scale: the setup comes after it
+  await oneGroup(page)
   await scaleByPoints(page)
 }
 

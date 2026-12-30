@@ -122,6 +122,27 @@ function taking(work: (photos: Photos) => Promise<PhotoStep>): () => void {
 export const takePhotos = (sessionId: string, groups: readonly Group[]): (() => void) =>
   taking(({ store }) => store.take(sessionId, groups))
 
+/** Keeps the pictures of groups just added to a session, all or none; the way to delete them, and to put them back. */
+export function addPhotos(
+  sessionId: string,
+  added: readonly { group: Group; picture: NonNullable<PhotoShots['picture']> }[],
+): () => void {
+  const photos = added.map(({ group, picture }) => photoOf(sessionId, group, picture, undefined))
+  const kept = inOrder(async ({ store }) => {
+    try {
+      return await store.swap(undefined, photos)
+    } catch (e) {
+      log(e)
+      sayRefused(photos, false)
+      return still(undefined)
+    }
+  }).catch((e: unknown) => {
+    log(e)
+    return still(undefined)
+  })
+  return flipping(kept, sayStuck)
+}
+
 /** Copies the photos of `session` for its duplicate `to`, whose screens tell when the browser does not; the way to delete the copies, and to put them back. */
 export function copyPhotos({ id, groups }: Session, to: string): () => void {
   const copied = inOrder(async ({ store }) => {
