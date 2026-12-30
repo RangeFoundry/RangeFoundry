@@ -5,9 +5,7 @@ export const localeOf = (language: string): string => (language === 'en' ? 'en-G
 
 const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
 
-/** A YYYY-MM-DD day as text in `language` ("1 May 2026", "1. Mai 2026"), the same in every time zone, with its `month` in full or "short"; any other text as given. */
-export function dayText(day: string, language: string, month: 'long' | 'short' = 'long'): string {
-  if (!isDay(day)) return day
+function dayFormat(language: string, month: 'long' | 'short'): Intl.DateTimeFormat {
   const key = `${language} ${month}`
   let format = dayFormats.get(key)
   if (!format) {
@@ -19,8 +17,17 @@ export function dayText(day: string, language: string, month: 'long' | 'short' =
     })
     dayFormats.set(key, format)
   }
-  return format.format(new Date(day))
+  return format
 }
+
+/** A YYYY-MM-DD day as text in `language` ("1 May 2026", "1. Mai 2026"), the same in every time zone, with its `month` in full or "short"; any other text as given. */
+export function dayText(day: string, language: string, month: 'long' | 'short' = 'long'): string {
+  return isDay(day) ? dayFormat(language, month).format(new Date(day)) : day
+}
+
+/** The days from one to another, both YYYY-MM-DD, in `language`: "26 October – 8 November 2026". */
+export const daysText = (first: string, last: string, language: string): string =>
+  dayFormat(language, 'long').formatRange(new Date(first), new Date(last))
 
 const monthYearFormats = new Map<string, Intl.DateTimeFormat>()
 
