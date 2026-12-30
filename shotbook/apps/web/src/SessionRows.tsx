@@ -1,7 +1,7 @@
 import { Text } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { outOf, RecordRows, stateText, unbroken, useText } from '@rangefoundry/range-ui'
-import { shotsFired, shownName } from '@rangefoundry/session-model'
+import { type Group, shotsFired, shownName } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import type { OwnSession } from './OwnStats.tsx'
 import type { Row } from './RecordStats.tsx'
@@ -10,16 +10,26 @@ import { useSettings } from './settings.tsx'
 import { Part, useFirst } from './UsedWith.tsx'
 import { AnchorLink } from './ui.tsx'
 
-/** The sessions with a weapon or an ammunition, each with its result where one in `rows` is all that was shot with it there, else with its shots. */
-export function SessionRows(props: { sessions: readonly OwnSession[]; rows: readonly Row[] }): ReactElement {
-  const { sessions, rows } = props
+/** The sessions of the page of a record, each with its result where one in `rows` is all that the page has of it, else with its shots. */
+export function SessionRows(props: {
+  sessions: readonly OwnSession[]
+  rows: readonly Row[]
+  /** Those of the page: on that of a face a row may have results with others. */
+  groups: ReadonlySet<Group>
+}): ReactElement {
+  const { sessions, rows, groups } = props
   const t = useText()
   const { display } = useSettings()
   const [shown, button] = useFirst(sessions)
   const resultOf = ({ session, shots }: OwnSession) => {
     const fits = rows
       .flatMap((row) => row.shots)
-      .filter((s) => s.session === session && s.result?.groups.reduce((n, g) => n + shotsFired(g), 0) === shots)
+      .filter(
+        ({ session: of, result }) =>
+          of === session &&
+          result?.groups.every((g) => groups.has(g)) &&
+          result.groups.reduce((n, g) => n + shotsFired(g), 0) === shots,
+      )
     // that of a stage only where it is no result of its own
     return (fits.find((s) => s.result?.stageOf === undefined) ?? fits[0])?.result
   }

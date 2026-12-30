@@ -31,13 +31,13 @@ export function useSection(title: string): { heading: ReactElement; link: ReactE
 /** The heading over the details, and the line of `facts` with the way to it, after the ways to what else `links` lead to. */
 export function useDetails(): {
   heading: ReactElement
-  line: (facts: readonly (string | false | undefined)[], links?: readonly ReactElement[]) => ReactElement
+  line: (facts?: readonly (string | false | undefined)[], links?: readonly ReactElement[]) => ReactElement
 } {
   const t = useText()
   const { heading, link } = useSection(t('discipline.details'))
   return {
     heading,
-    line: (facts, links = []) => (
+    line: (facts = [], links = []) => (
       <Box mt="-sm" mb="sm">
         <Text size="sm" c="dimmed">
           {facts

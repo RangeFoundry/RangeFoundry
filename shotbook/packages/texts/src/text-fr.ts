@@ -232,6 +232,7 @@ export const fr: Texts = {
   'stats.byDay': 'Coups par jour',
   'stats.byMonth': 'Coups par mois',
   'stats.byYear': 'Coups par an',
+  'stats.allFaces': 'Chaque ligne compte toute la discipline, y compris ses autres cibles.',
   'stats.dots':
     'Chaque discipline est à part. Points : vos derniers résultats complets, le plus récent à droite, chaque ligne avec sa propre échelle.',
   'stats.dotsLater': 'Les points apparaissent ici à partir de trois séances complètes.',
@@ -1107,6 +1108,7 @@ export const fr: Texts = {
   'cartridge.noteChamfer':
     'La fiche ne donne pas l’angle du chanfrein du bourrelet ; il est dessiné à 45°, comme sur la fiche.',
   'cartridge.dimensions': 'Dimensions',
+  'cartridge.allDimensions': 'Toutes les dimensions',
   'cartridge.dimension': 'Dimension',
   'cartridge.rimDiameter': 'Diamètre du bourrelet',
   'cartridge.beltDiameter': 'Diamètre de la ceinture',

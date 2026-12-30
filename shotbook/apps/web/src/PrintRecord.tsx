@@ -47,13 +47,19 @@ import { PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
 import { useSettings } from './settings.tsx'
 import { needsHole, useDisciplinesOf } from './shot-disciplines.ts'
 
-/** A weapon or ammunition of the user's own, with its facts. */
-interface PrintableOwn {
-  own: { id: string; name: string }
+/** What was shot with a record or on it. */
+interface Listed {
   /** The period and the filters in words; none of what was never used. */
   words: string | undefined
   /** The sessions left by them, newest first, each with its shots. */
   listed: readonly OwnSession[]
+  /** Where the hits lie that no other page prints. */
+  hits?: ReactElement | undefined
+}
+
+/** A weapon or ammunition of the user's own, with its facts. */
+interface PrintableOwn extends Listed {
+  own: { id: string; name: string }
   facts: ReactElement
   /** Whether all of them are loaded. */
   whole: boolean
@@ -62,8 +68,8 @@ interface PrintableOwn {
 export type PrintableRecord = CatalogueRecord | PrintableOwn
 
 type CatalogueRecord =
-  | { cartridge: Cartridge }
-  | { face: TargetFace }
+  | { cartridge: Cartridge; shot: Listed }
+  | { face: TargetFace; shot?: Listed | undefined }
   /** With what the user shot in it, on sheets of its own before the rules. */
   | { discipline: Discipline; results?: { title: string; pages: ReactElement } }
   | { federation: Federation }
@@ -359,18 +365,18 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
   )
 }
 
-/** A weapon or ammunition: its facts, and each session with it. */
-function OwnPage({ own, words, listed, facts }: Omit<PrintableOwn, 'whole'>): ReactElement {
+/** Each session with the record `name`. */
+function ListedSessions({ name, words, listed, hits }: Listed & { name: string }): ReactElement {
   const t = useText()
   const { language } = useSettings().display
   const n = listed.filter((s) => s.shots > 0).length
   return (
     <>
-      <Box className="print-record">{facts}</Box>
       {words && <Text>{words}</Text>}
       {words && listed.length === 0 && <Text>{t('stats.nothing')}</Text>}
+      {hits}
       <Rows
-        title={{ text: t('nav.sessions'), ...(n > 0 && { n }), of: own.name }}
+        title={{ text: t('nav.sessions'), ...(n > 0 && { n }), of: name }}
         heads={[t('session.date'), t('setup.session'), t('stat.shots')]}
         numbers={[2]}
         rows={listed.map(({ session: s, shots }) => [
@@ -382,6 +388,14 @@ function OwnPage({ own, words, listed, facts }: Omit<PrintableOwn, 'whole'>): Re
     </>
   )
 }
+
+/** A weapon or ammunition: its facts, and each session with it. */
+const OwnPage = ({ own, facts, ...shot }: Omit<PrintableOwn, 'whole'>): ReactElement => (
+  <>
+    <Box className="print-record">{facts}</Box>
+    <ListedSessions name={own.name} {...shot} />
+  </>
+)
 
 function ListPage({ found: { rows, heads, words } }: { found: FoundRows }): ReactElement {
   const t = useText()
@@ -405,8 +419,20 @@ function ListPage({ found: { rows, heads, words } }: { found: FoundRows }): Reac
 
 function Page({ of, from }: { of: CatalogueRecord; from: Loaded }): ReactElement {
   if ('list' in of) return <ListPage found={of.found()} />
-  if ('cartridge' in of) return <CartridgePage of={of.cartridge} from={from} />
-  if ('face' in of) return <FacePage of={of.face} catalogue={from.catalogue} />
+  if ('cartridge' in of)
+    return (
+      <>
+        <CartridgePage of={of.cartridge} from={from} />
+        <ListedSessions name={of.cartridge.name} {...of.shot} />
+      </>
+    )
+  if ('face' in of)
+    return (
+      <>
+        <FacePage of={of.face} catalogue={from.catalogue} />
+        {of.shot && <ListedSessions name={of.face.name} {...of.shot} />}
+      </>
+    )
   if ('discipline' in of) return <DisciplinePage of={of.discipline} from={from} />
   return <FederationPage of={of.federation} catalogue={from.catalogue} />
 }
