@@ -44,9 +44,9 @@ export const enSheet = {
   'sheet.toCheck': { one: '{n} to check', other: '{n} to check' },
   'sheet.valueOf': '{what}, no. {n}',
   'sheet.bulls': { one: '{n} bull, one group', other: '{n} bulls, one group' },
-  'sheet.bulls.text': 'All shots count together.',
+  'sheet.bulls.text': 'All shots are one group.',
   'sheet.bulls.split': 'One group per bull',
   'sheet.bulls.one': 'All one group',
-  'sheet.bulls.back': 'With a discipline all bulls count together: they are one group again.',
+  'sheet.bulls.back': 'With a discipline all bulls are one group again.',
   'sheet.leave': 'If you save now, all shots become one group.',
 } as const

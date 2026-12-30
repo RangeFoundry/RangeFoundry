@@ -395,7 +395,7 @@ test('with a discipline all bulls are one group, also where they were split befo
   await sheet.getByRole('searchbox').fill('50 m Präz. SG SL KK')
   await sheet.getByRole('region', { name: 'Found' }).getByRole('listitem').first().getByRole('button').first().click()
   await closeSetup(page)
-  await expect(page.getByText('With a discipline all bulls count together')).toBeVisible()
+  await expect(page.getByText('With a discipline all bulls are one group again')).toBeVisible()
   await expect(split).toHaveCount(0)
   await expect(add(page)).toHaveText(all ?? '')
 })

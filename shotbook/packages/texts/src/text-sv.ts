@@ -1514,10 +1514,10 @@ export const sv: Texts = {
   'sheet.toCheck': { one: '{n} att kontrollera', other: '{n} att kontrollera' },
   'sheet.valueOf': '{what}, nr {n}',
   'sheet.bulls': { one: '{n} svart yta, en träffbild', other: '{n} svarta ytor, en träffbild' },
-  'sheet.bulls.text': 'Alla skott räknas ihop.',
+  'sheet.bulls.text': 'Allt är en träffbild.',
   'sheet.bulls.split': 'En träffbild per svart yta',
   'sheet.bulls.one': 'Allt en träffbild',
-  'sheet.bulls.back': 'Med en gren räknas alla svarta ytor ihop: de är en träffbild igen.',
+  'sheet.bulls.back': 'Med en gren är alla svarta ytor en träffbild igen.',
   'sheet.leave': 'Om du sparar nu blir alla skott en träffbild.',
 
   'camera.take': 'Ta foto',

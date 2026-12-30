@@ -25,7 +25,7 @@ export function testText(
     const count = kinds.size === groups.length ? '' : all
     return { name, about: kinds.size > 0 ? t('count.kinds', { n: kinds.size }) : '', count }
   }
-  const key = variedIn(session)
+  const key = variedIn({ ...session, groups })
   const loads = groups.flatMap((g) => loadOf(file, g, key) ?? [])
   const { texts, unit } = amountsIn([Math.min(...loads), Math.max(...loads)], ammunitionUnits(display)[key], t.language)
   const [from = '', to = ''] = texts

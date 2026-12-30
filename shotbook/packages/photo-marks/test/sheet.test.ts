@@ -131,13 +131,16 @@ const at = (id: string, x: number, y: number) => {
   return mark(id, p.x, p.y)
 }
 
+const onFaceOf = (id: string): PhotoScale => ({ ...scale, face: { id, name: 'F', approximate: false } })
+
 describe('a group for each bull of a face', () => {
   // not in the order of their rows
   const bulls = [bull(0, 0), bull(-100, -100), bull(100, 100), bull(-100, 100), bull(100, -100)]
   const face = { rings: [ring(8, 60), ring(9, 40), ring(10, 20)], events: [], bulls }
   // one in the very middle of a bull, one 40 mm off, and one about as near to two
   const marks = [at('ten', 100, 100), at('far', 100, 60), at('near', 8, 3), at('between', 51, 50), at('left', -90, 95)]
-  const split = (all: HoleMark[]) => groups(all, onBullPoints({ ...noAims, bulls }, all, scale))
+  const onFace = onFaceOf('f')
+  const split = (all: HoleMark[]) => sheetGroups(all, onBullPoints({ ...noAims, bulls }, all, onFace), onFace, bullet)
 
   it('goes from left to right and top to bottom over those with shots, each shot on the bull that scores it', () => {
     const all = split(marks)
@@ -151,7 +154,6 @@ describe('a group for each bull of a face', () => {
 
   it('scores as one group of all shots does', () => {
     const group = newGroup('g', 'Group 1')
-    const onFace = { ...scale, face: { id: 'f', name: 'F', approximate: false } }
     const scoreOf = (own: readonly HoleMark[]) =>
       scoreGroup(face, shotsOf({ ...noMarks, marks: own }, onFace, group)?.shots ?? [], bullet).total
     const parts = split(marks).map((g) => scoreOf(g.marks))
@@ -160,32 +162,56 @@ describe('a group for each bull of a face', () => {
   })
 
   it('keeps a hole at the bull the user gave it', () => {
-    const all = split(marks.map((m) => (m.id === 'ten' ? { ...m, look: 'hand', point: 'b0' } : m)))
+    const all = split(marks.map((m) => (m.id === 'ten' ? { ...m, look: 'hand', point: 'f b0' } : m)))
     expect(all.map((g) => ids(g.marks))).toEqual([['left'], ['far', 'between'], ['ten', 'near']])
+  })
+
+  it('takes a hole back from the bull the user gave it when the face changes, whose bulls lie elsewhere', () => {
+    const given = marks.map((m): HoleMark => (m.id === 'ten' ? { ...m, look: 'hand', point: 'f b0' } : m))
+    const other = onFaceOf('other')
+    const aims = onBullPoints({ ...noAims, bulls }, given, other)
+    const all = sheetGroups(given, aims, other, bullet)
+    expect(all.map((g) => ids(g.marks))).toEqual([['left'], ['ten', 'far', 'between'], ['near']])
   })
 })
 
+/** The values at the `points`; a capital is one for sighting shots. */
+const valuesOf = (points: string, ladder: Parameters<typeof ladderOf>[1]) => [
+  ...ladderOf(
+    points.split(' ').map((id) => ({ id, sighter: id !== id.toLowerCase() })),
+    ladder,
+  ).values(),
+]
+
 describe('the values of a ladder', () => {
-  const typed = new Map<number, number | undefined>()
+  const typed = new Map<string, number | undefined>()
 
-  it('fills up from the first and the step, also downwards, and leaves what was typed or emptied', () => {
-    expect(ladderOf(4, { first: 1, step: 0.1, typed })).toEqual([1, 1.1, 1.2, 1.3])
-    expect(ladderOf(3, { first: 1, step: -0.5, typed })).toEqual([1, 0.5, undefined])
+  it('go on from the first by the step, but for those the user typed or emptied', () => {
+    expect(valuesOf('a b c d', { first: 1, step: 0.1, typed })).toEqual([1, 1.1, 1.2, 1.3])
+    expect(valuesOf('a b c', { first: 1, step: -0.5, typed })).toEqual([1, 0.5, undefined])
     const own = new Map([
-      [1, 5],
-      [2, undefined],
+      ['b', 5],
+      ['c', undefined],
     ])
-    expect(ladderOf(4, { first: 2, step: 0.1, typed: own })).toEqual([2, 5, undefined, 2.3])
+    expect(valuesOf('a b c d', { first: 2, step: 0.1, typed: own })).toEqual([2, 5, undefined, 2.3])
   })
 
-  it('passes over a point for sighting shots, which has only what was typed for it', () => {
-    const skips = new Set([0, 2])
-    expect(ladderOf(5, { first: 1, step: 0.1, typed, skips })).toEqual([undefined, 1, undefined, 1.1, 1.2])
-    expect(ladderOf(3, { first: 1, step: 0.1, typed: new Map([[0, 7]]), skips })).toEqual([7, 1, undefined])
+  it('stay with their point when one before it goes', () => {
+    const own = new Map([
+      ['b', 39],
+      ['c', 47],
+    ])
+    expect(valuesOf('a b c', { typed: own })).toEqual([undefined, 39, 47])
+    expect(valuesOf('a c', { typed: own })).toEqual([undefined, 47])
   })
 
-  it('is empty without a first value, and has only that without a step', () => {
-    expect(ladderOf(2, { step: 0.1, typed })).toEqual([undefined, undefined])
-    expect(ladderOf(2, { first: 1, typed })).toEqual([1, undefined])
+  it('pass over a point for sighting shots, which has only what was typed for it', () => {
+    expect(valuesOf('A b C d e', { first: 1, step: 0.1, typed })).toEqual([undefined, 1, undefined, 1.1, 1.2])
+    expect(valuesOf('A b C', { first: 1, step: 0.1, typed: new Map([['A', 7]]) })).toEqual([7, 1, undefined])
+  })
+
+  it('are empty without a first value, and only that without a step', () => {
+    expect(valuesOf('a b', { step: 0.1, typed })).toEqual([undefined, undefined])
+    expect(valuesOf('a b', { first: 1, typed })).toEqual([1, undefined])
   })
 })

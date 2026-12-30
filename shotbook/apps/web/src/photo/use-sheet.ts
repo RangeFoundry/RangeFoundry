@@ -164,7 +164,8 @@ const aimsOf = ({ scale, marking }: PhotoState, said: SheetAims, bulls: readonly
 
 /** The state of the sheet on the photo `p`; `of`: undefined until the user has said what is on it. `bulls`: those of its face, which are the points of aim then. */
 export function useSheet(p: PhotoState, of: SheetOf | undefined, bulls: readonly FaceBull[] | undefined) {
-  const [said, setAims] = useState(noAims)
+  // a hole keeps the point it was given: one set on another visit must not have the id of that
+  const [said, setAims] = useState<SheetAims>(() => ({ ...noAims, lastId: Date.now() }))
   const aims = aimsOf(p, said, bulls)
   const { setStep, ...steps } = useSteps(p, bulls !== undefined)
   const [focus, setFocus] = useState<{ id: string; fitTo: Point[] }>()
@@ -213,7 +214,7 @@ export type SheetState = ReturnType<typeof useSheet>
 export async function sheetShots(
   { p, group }: { p: PhotoState; group: ShotGroup },
   groups: readonly SheetGroup[],
-  ofNumber: (index: number) => OfNumber,
+  ofNumber: (pointId: string) => OfNumber,
 ): Promise<SheetShots[]> {
   const all: SheetShots[] = []
   for (const [index, { point, marks }] of groups.entries()) {
@@ -223,7 +224,7 @@ export async function sheetShots(
     const aim = point.onFace && { x: si<'length'>(point.onFace.x), y: si<'length'>(point.onFace.y) }
     // one after the other: each picture takes memory in the worker
     const picture = await p.straighten(group, { aim: point, area: areaOf(shots, aim ?? group.aim) })
-    all.push({ ...ofNumber(index), index, shots, aim, picture })
+    all.push({ ...ofNumber(point.id), index, shots, aim, picture })
   }
   return all
 }

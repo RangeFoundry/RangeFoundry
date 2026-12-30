@@ -1559,11 +1559,10 @@ export const fr: Texts = {
   'sheet.toCheck': { one: '{n} à vérifier', other: '{n} à vérifier' },
   'sheet.valueOf': '{what}, nº {n}',
   'sheet.bulls': { one: '{n} visuel, un groupement', other: '{n} visuels, un groupement' },
-  'sheet.bulls.text': 'Tous les coups comptent ensemble.',
+  'sheet.bulls.text': 'Le tout forme un groupement.',
   'sheet.bulls.split': 'Un groupement par visuel',
   'sheet.bulls.one': 'Un seul groupement',
-  'sheet.bulls.back':
-    'Avec une discipline, tous les visuels comptent ensemble : ils forment de nouveau un seul groupement.',
+  'sheet.bulls.back': 'Avec une discipline, tous les visuels forment de nouveau un seul groupement.',
   'sheet.leave': 'Si vous enregistrez maintenant, tous les coups forment un seul groupement.',
 
   'camera.take': 'Prendre une photo',

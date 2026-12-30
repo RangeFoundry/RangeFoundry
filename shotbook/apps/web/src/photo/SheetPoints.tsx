@@ -32,7 +32,7 @@ import { PointFields, useThreePoints } from './ScaleByHand.tsx'
 import { ForAll } from './SheetForAll.tsx'
 import type { SheetScreenProps, StepView } from './SheetKind.tsx'
 import { ShotSheet } from './ShotCount.tsx'
-import type { OfNumber, SheetState } from './use-sheet.ts'
+import type { SheetState, sheetShots } from './use-sheet.ts'
 import { Veil } from './Veil.tsx'
 
 export interface StepProps extends SheetScreenProps {
@@ -40,7 +40,7 @@ export interface StepProps extends SheetScreenProps {
   /** Where the groups go, and with which number they begin there. */
   goal: ReturnType<typeof sheetGoal>
   isSaving: boolean
-  save: (groups: readonly SheetGroup[], ofNumber: (index: number) => OfNumber) => Promise<void>
+  save: (groups: readonly SheetGroup[], ofNumber: Parameters<typeof sheetShots>[2]) => Promise<void>
 }
 
 /** Smaller holes are hard to find and to tell apart, px. */
@@ -447,6 +447,10 @@ function useSaveSeveral(props: StepProps): MainStep {
   return useSaveStep(props, bulls ? () => saveSeen(now) : now)
 }
 
+/** The holes are right: on the bulls a test goes on once the user has seen what saving confirms, as that stands here and not at its last step. */
+const goOn = ({ sheet, bulls, kind, saveSeen }: StepProps): void =>
+  bulls && kind !== 'several' ? saveSeen(sheet.ask) : sheet.ask()
+
 /** The way back to the points; none from the bulls, which the user has not set. */
 function useBack({ sheet, bulls, isSaving }: StepProps): MainStep | undefined {
   const words = useText()('back')
@@ -476,7 +480,7 @@ function useHolesBar(props: StepProps, editing: Editing, answer: ReturnType<type
   if (question) return { first: answer.ofOne?.yes ?? answer.give, other: answer.ofOne?.no }
   const isLast = kind === 'several' && !sheet.isOpen
   return {
-    first: isLast ? toSave : { ...toSave, words: t('sheet.right'), onClick: sheet.ask },
+    first: isLast ? toSave : { ...toSave, words: t('sheet.right'), onClick: () => goOn(props) },
     other: back,
   }
 }

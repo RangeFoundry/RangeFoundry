@@ -48,23 +48,24 @@ export const removePoint = (aims: SheetAims, id: string): SheetAims => ({
   points: aims.points.filter((p) => p.id !== id),
 })
 
+type OnFace = Pick<PhotoScale, 'toTarget' | 'face'>
+
+/** The id of the point at the bull `i`, with its face: what the user said of a bull does not go to one of another face. */
+const bullId = (i: number | undefined, { face }: OnFace) => `${face?.id} b${i}`
+
 /** The id of the point at the bull that scores the mark `m`. */
-const bullIdOf = (m: Point, bulls: readonly FaceBull[], { toTarget }: Pick<PhotoScale, 'toTarget'>) =>
-  `b${bullOf({ bulls }, applyMatrix(toTarget, m))?.index}`
+const bullIdOf = (m: Point, bulls: readonly FaceBull[], scale: OnFace) =>
+  bullId(bullOf({ bulls }, applyMatrix(scale.toTarget, m))?.index, scale)
 
 /** `aims` with a point for each of its bulls that has one of the `marks`, left to right, top to bottom; as they are without bulls. */
-export function onBullPoints(
-  aims: SheetAims,
-  marks: readonly HoleMark[],
-  scale: Pick<PhotoScale, 'toTarget'>,
-): SheetAims {
+export function onBullPoints(aims: SheetAims, marks: readonly HoleMark[], scale: OnFace): SheetAims {
   const { bulls } = aims
   if (!bulls) return aims
   const used = new Set(marks.flatMap((m) => [bullIdOf(m, bulls, scale), m.point]))
   const toPhoto = invertMatrix(scale.toTarget)
   const points = bulls
     .map((b, i) => ({
-      id: `b${i}`,
+      id: bullId(i, scale),
       onFace: { x: toSi('length', b.x.value), y: toSi('length', b.y.value) },
       sighter: b.sighter,
     }))
@@ -150,17 +151,17 @@ function split(
 export function sheetGroups(
   marks: readonly HoleMark[],
   { points, each, own, bulls }: SheetAims,
-  { toTarget }: Pick<PhotoScale, 'toTarget'>,
+  scale: OnFace,
   bullet?: number,
 ): SheetGroup[] {
-  const inM = (a: Point, b: Point) => apart(applyMatrix(toTarget, a), applyMatrix(toTarget, b))
+  const inM = (a: Point, b: Point) => apart(applyMatrix(scale.toTarget, a), applyMatrix(scale.toTarget, b))
   /** The point the user gave `m`, or one that lies right on it, as a shot added in a torn hole does. */
   const givenTo = (m: HoleMark) => {
     const id = m.point ?? marks.find((o) => o.point !== undefined && apart(o, m) === 0)?.point
     return points.find((p) => p.id === id)
   }
   const placed = marks.flatMap((mark) => {
-    const said = givenTo(mark) ?? (bulls && points.find((p) => p.id === bullIdOf(mark, bulls, { toTarget })))
+    const said = givenTo(mark) ?? (bulls && points.find((p) => p.id === bullIdOf(mark, bulls, scale)))
     const nearest = said ? { point: said, isUnclear: false } : nearestTo(mark, points)
     return nearest ? [{ mark, ...nearest }] : []
   })
@@ -211,18 +212,22 @@ export function areaOf(shots: readonly Point[], aim: Point): Area {
 export interface Ladder {
   first?: number | undefined
   step?: number | undefined
-  /** The values typed or emptied one by one, by the index of their point. */
-  typed: ReadonlyMap<number, number | undefined>
-  /** Points that get no value but a typed one, and take none from the others: those for sighting shots. */
-  skips?: ReadonlySet<number> | undefined
+  /** The values typed or emptied one by one, by the id of their point: they stay with it when another goes. */
+  typed: ReadonlyMap<string, number | undefined>
 }
 
-/** The `n` values of a ladder: the first and the step give those the user has not typed; one that is no size, as a file holds none below 0, stays empty. Arithmetic on the user's own numbers, and no word on what a value means. */
-export const ladderOf = (n: number, { first, step, typed, skips = new Set() }: Ladder): (number | undefined)[] =>
-  Array.from({ length: n }, (_, i) => {
-    if (typed.has(i)) return typed.get(i)
-    const steps = i - [...skips].filter((s) => s < i).length
-    const isGiven = !skips.has(i) && first !== undefined && (step !== undefined || steps === 0)
+/** The values of a ladder by the id of their point: the first and the step give those the user has not typed; one that is no size, as a file holds none below 0, stays empty. A point for sighting shots has only a typed one, and takes none from the others. Arithmetic on the user's own numbers, and no word on what a value means. */
+export function ladderOf(
+  points: readonly Pick<SheetPoint, 'id' | 'sighter'>[],
+  { first, step, typed }: Ladder,
+): ReadonlyMap<string, number | undefined> {
+  const counting = points.filter((p) => !p.sighter)
+  const valueOf = (point: (typeof points)[number]) => {
+    if (typed.has(point.id)) return typed.get(point.id)
+    const steps = counting.indexOf(point)
+    const isGiven = steps >= 0 && first !== undefined && (step !== undefined || steps === 0)
     const value = isGiven ? Number((first + steps * (step ?? 0)).toFixed(4)) : 0
     return value > 0 ? value : undefined
-  })
+  }
+  return new Map(points.map((p) => [p.id, valueOf(p)]))
+}

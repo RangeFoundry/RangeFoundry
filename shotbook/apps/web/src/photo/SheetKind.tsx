@@ -2,7 +2,14 @@
 import { Button, Stack, Text, UnstyledButton } from '@mantine/core'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { shownTo, useText } from '@rangefoundry/range-ui'
-import type { Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
+import {
+  partOf,
+  type Session,
+  type Setup,
+  type Group as ShotGroup,
+  setupKeys,
+  withSetup,
+} from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { sheetGoal } from '../save-unsaved.ts'
 import { useSettings } from '../settings.tsx'
@@ -113,10 +120,12 @@ function useHead({ kind, onHead }: SheetScreenProps, step: SheetStep): void {
 }
 
 /** Saves the groups once: their pictures take a moment. */
-function useSave({ p, group, kind, bulls, saving, onSheet }: SheetScreenProps) {
+function useSave({ p, group, kind, bulls, saving, saveSeen, onSheet }: SheetScreenProps) {
   const [isSaving, setSaving] = useState(false)
   /** A second tap can come before the button is drawn disabled. */
   const begun = useRef(false)
+  /** What saving confirmed when all of it was in view: a value that is another one by the last step is not confirmed. */
+  const seen = useRef<Setup>({})
   const save = async (...what: [Parameters<typeof sheetShots>[1], Parameters<typeof sheetShots>[2]]) => {
     if (begun.current || !kind) return
     begun.current = true
@@ -124,11 +133,21 @@ function useSave({ p, group, kind, bulls, saving, onSheet }: SheetScreenProps) {
     const groups = await sheetShots({ p, group }, ...what)
     if (!bulls) return onSheet({ of: kind, groups })
     // in a test of ammunition a number left open stays so
-    const { ammunitionId: _, lot: _lot, ...others } = saving.confirms
+    const isSeen = (key: (typeof setupKeys)[number]) =>
+      seen.current[key] === saving.confirms[key] && !(key === 'ammunitionId' && kind === 'ammunition')
+    const confirmed = withSetup({}, partOf(saving.confirms, setupKeys.filter(isSeen)))
     const faceId = group.faceId === undefined ? p.scale?.face?.id : undefined
-    onSheet({ of: kind, groups, faceId, confirmed: kind === 'ammunition' ? others : saving.confirms })
+    onSheet({ of: kind, groups, faceId, confirmed })
   }
-  return { isSaving, save }
+  return {
+    isSaving,
+    save,
+    saveSeen: (then: () => void) =>
+      saveSeen(() => {
+        seen.current = saving.confirms
+        then()
+      }),
+  }
 }
 
 /** Asks about a scale by which no bullet made the holes, before anything goes on by it. */
@@ -159,9 +178,9 @@ export function SheetScreen(props: SheetScreenProps): ReactElement {
   const sheet = useSheet(p, kind, props.bulls)
   const { step } = sheet
   useHead(props, step)
-  const { isSaving, save } = useSave(props)
+  const ofSave = useSave(props)
   const goal = sheetGoal(session, group.id, kind)
-  const toSave = { ...props, sheet, goal, isSaving, save }
+  const toSave = { ...props, sheet, goal, ...ofSave }
   const ofPoints = usePointsStep(toSave)
   const picture = useSheetPicture(toSave)
   const ofLoads = useLoadsStep(toSave, picture)
