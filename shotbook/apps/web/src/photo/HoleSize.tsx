@@ -23,6 +23,12 @@ export const sizeFound = ({ found, scale }: PhotoState): number | undefined =>
 /** The size that the holes clearly speak for, m, on a scale that is no guess, as the size would be one too. */
 export const sureSize = (p: PhotoState): number | undefined => (p.scale && !isGuess(p.scale) ? sizeFound(p) : undefined)
 
+/** The size to score by while no cartridge says it: what the holes clearly speak for, unless another one is typed. */
+export function sizeRead(p: PhotoState): number | undefined {
+  const size = sureSize(p)
+  return size !== undefined && p.hole !== undefined && isAnother(size, p.hole) ? undefined : size
+}
+
 /** The size to name: to suggest while none is stated, or against the stated one. */
 export function sizeToTell(p: PhotoState): number | undefined {
   if (p.hole === undefined) return sizeFound(p)

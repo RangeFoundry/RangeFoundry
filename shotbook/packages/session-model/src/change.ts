@@ -1,9 +1,9 @@
 import type { Group } from './model.ts'
 import { type SetupKey, setupKeys } from './setup.ts'
 
-/** What an edit of a group changed; `shots` when it is more than one shot, or a value of one, and `setup` for several values of it at once. */
+/** What an edit of a group changed, but for what only goes along with that; `shots` when it is more than one shot, or a value of one, and `setup` for several values of it at once. */
 export type GroupChange =
-  Exclude<keyof Group, 'id' | 'leftOpen'> | 'addShot' | 'moveShot' | 'deleteShot' | 'flyer' | 'setup'
+  Exclude<keyof Group, 'id' | 'leftOpen' | 'holeFromPhoto'> | 'addShot' | 'moveShot' | 'deleteShot' | 'flyer' | 'setup'
 
 function shotChange(before: Group['shots'], after: Group['shots']): GroupChange {
   const added = after.filter((s) => !before.includes(s)).length

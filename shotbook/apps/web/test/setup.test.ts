@@ -22,7 +22,7 @@ const at = (id: string, faceId: string) => ({ ...newGroup(id, id), faceId })
 it('knows what the groups of other sessions were shot with', () => {
   const now = session('now', '2026-06-02', { cartridgeId: 'x', groups: [at('a', 'f1'), at('b', 'f2')] })
   const old = session('old', '2026-06-01', { groups: [{ ...at('c', 'f3'), distance: si<'length'>(25) }] })
-  const file = { format: 'shotbook' as const, version: 10 as const, sessions: [now, old] }
+  const file = { format: 'shotbook' as const, version: 11 as const, sessions: [now, old] }
   expect(shotBefore(file, now)).toEqual([{ faceId: 'f3', distance: 25 }])
   // the cartridge of the session is only suggested to a group
   expect(setupOf(now, now.groups[1])).toEqual({ faceId: 'f2' })

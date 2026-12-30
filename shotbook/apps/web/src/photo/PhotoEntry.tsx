@@ -56,6 +56,8 @@ export interface PhotoEntryProps {
   onMarks: CheckPhotoProps['onMarks']
   /** Opens the setup of the group. */
   onSetup: () => void
+  asked: CheckPhotoProps['asked']
+  onAsked: CheckPhotoProps['onAsked']
   /** The marks take a step of Undo. */
   onStep: () => void
   /** What the photo shows, to suggest for the group; undefined until it is searched, and once it is gone. */

@@ -42,7 +42,7 @@ export const numbers: Guide = {
     ],
   },
   trouble: [
-    '**You see no angles.** Set the {setup.distance} at the top of the group, or confirm the suggested one.',
+    '**You see no angles.** Set the {setup.distance} under {setup.statistics}, or confirm the suggested one.',
     '**One shot should not count.** Tick {shots.flyer} beside it. Do this only if you know what went wrong.',
   ],
 }

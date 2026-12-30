@@ -1,4 +1,4 @@
-import { Box, Button, Group, VisuallyHidden } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, VisuallyHidden } from '@mantine/core'
 import { useElementSize, useMediaQuery } from '@mantine/hooks'
 import {
   type CSSProperties,
@@ -16,12 +16,14 @@ import {
   useState,
 } from 'react'
 import { isBrowserKey } from './keys.ts'
+import { LineIcon } from './LineIcon.tsx'
 import { Loupe } from './Loupe.tsx'
 import {
   around,
   centred,
   crossed,
   framed,
+  freeSpot,
   inView,
   middleOf,
   onPhotoArea,
@@ -32,6 +34,7 @@ import {
   panned,
   showing,
   still,
+  toolSize,
   wholePhoto,
   windowHeight,
   zoomed,
@@ -103,6 +106,8 @@ export interface PhotoViewProps {
   whole?: { points: readonly PhotoPoint[]; label: string } | undefined
   /** Takes the room of its parent, a flex column, and shows more than the photo where the shapes differ; else as tall as the photo's shape gives. */
   fills?: boolean
+  /** The buttons of the view are small ones on the photo, in a corner where they cover no mark. */
+  toolsOver?: boolean
   /** What lies over the photo, such as a sign that it is being searched; it must let taps through. */
   over?: ReactNode
   /** More buttons beside those of the view. */
@@ -762,11 +767,68 @@ function Mark(props: {
   )
 }
 
+const isSame = (a: PhotoWindow, b: PhotoWindow): boolean => a.x === b.x && a.y === b.y && a.w === b.w
+
 /** Out of sight, but with its size and its place in the tab order, also for a screen reader. */
 const unseen: CSSProperties = { position: 'absolute', top: 0, left: 0, opacity: 0, pointerEvents: 'none' }
 
+/** In px, as the place for them is measured: a size in rem grows with large text. */
+const toolBox: CSSProperties = { width: `${toolSize}px`, height: `${toolSize}px`, minWidth: 0, minHeight: 0 }
+
+const ToolButton = (props: { name: string; path: string; isOff?: boolean; onClick: () => void }): ReactElement => (
+  <ActionIcon
+    variant="default"
+    style={toolBox}
+    aria-label={props.name}
+    disabled={props.isOff === true}
+    onClick={props.onClick}
+  >
+    <LineIcon path={props.path} size={20} />
+  </ActionIcon>
+)
+
+/** The buttons of the view as small ones on the photo; where every corner has marks they are out of sight, as the fingers and the keys do the same. */
+function ToolsOver(props: {
+  view: PhotoWindow
+  size: PhotoSize
+  marks: readonly PhotoMark[]
+  isWhole: boolean
+  whole: PhotoViewProps['whole']
+  onWhole: PhotoWindow
+  zoom: (by: number) => void
+  setView: (next: () => PhotoWindow) => void
+}): ReactElement {
+  const { view, size, marks, zoom, onWhole } = props
+  const t = useText()
+  const { ref, width, height } = useElementSize()
+  const [last, setLast] = useState<number>()
+  const k = width / view.w
+  // as large as it is drawn, with its edge
+  const onScreen = marks.map((m) => ({ x: (m.x - view.x) * k, y: (m.y - view.y) * k, r: drawnR(m, view) * k + 3 }))
+  const spot =
+    width > 0 ? freeSpot(onScreen, { width, height: height || windowHeight(view, size) * k }, last) : undefined
+  if (spot && spot.index !== last) setLast(spot.index)
+  return (
+    <>
+      <div ref={ref} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
+      <div className="photo-tools" style={spot ? { display: 'flex', ...spot.style } : unseen}>
+        <ToolButton name={t('photo.zoomOut')} path="M5 12h14" isOff={props.isWhole} onClick={() => zoom(0.5)} />
+        <ToolButton name={t('photo.zoomIn')} path="M5 12h14M12 5v14" onClick={() => zoom(2)} />
+        <ToolButton
+          name={props.whole?.label ?? t('photo.fitPhoto')}
+          path="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"
+          isOff={isSame(view, onWhole)}
+          onClick={() => props.setView(() => onWhole)}
+        />
+      </div>
+    </>
+  )
+}
+
 /** Zoom, the whole target or photo, and a mark in the middle of the view: the photo without gestures. The last shows for the keyboard only, as a tap sets a mark where it is wanted. */
 function Tools(props: {
+  /** The buttons of the view are on the photo. */
+  isOver: boolean
   zoom: (by: number) => void
   /** The whole photo is in view. */
   isWhole: boolean
@@ -783,24 +845,28 @@ function Tools(props: {
 }): ReactElement {
   const t = useText()
   const { view, setView, onWhole } = props
-  const isShown = view.x === onWhole.x && view.y === onWhole.y && view.w === onWhole.w
+  const row = props.isOver && !props.byKey ? { mt: 0 } : { mt: 'xs' }
   return (
-    <Group gap="xs" mt="xs" pos="relative">
-      <Button
-        variant="default"
-        px="sm"
-        aria-label={t('photo.zoomOut')}
-        disabled={props.isWhole}
-        onClick={() => props.zoom(0.5)}
-      >
-        −
-      </Button>
-      <Button variant="default" px="sm" aria-label={t('photo.zoomIn')} onClick={() => props.zoom(2)}>
-        +
-      </Button>
-      <Button variant="default" px="sm" disabled={isShown} onClick={() => setView(() => onWhole)}>
-        {props.whole?.label ?? t('photo.fitPhoto')}
-      </Button>
+    <Group gap="xs" pos="relative" {...row}>
+      {!props.isOver && (
+        <>
+          <Button
+            variant="default"
+            px="sm"
+            aria-label={t('photo.zoomOut')}
+            disabled={props.isWhole}
+            onClick={() => props.zoom(0.5)}
+          >
+            −
+          </Button>
+          <Button variant="default" px="sm" aria-label={t('photo.zoomIn')} onClick={() => props.zoom(2)}>
+            +
+          </Button>
+          <Button variant="default" px="sm" disabled={isSame(view, onWhole)} onClick={() => setView(() => onWhole)}>
+            {props.whole?.label ?? t('photo.fitPhoto')}
+          </Button>
+        </>
+      )}
       {props.placeLabel !== undefined && (
         <Button variant="default" px="sm" style={props.byKey ? undefined : unseen} onClick={props.onPlace}>
           {props.placeLabel}
@@ -1037,6 +1103,9 @@ const pictureOf = ({ frame, src, size, picture }: FrameProps) => (
   </g>
 )
 
+/** The page scrolls from the whole photo; zoomed in, or with a mark selected, a drag is the photo's. */
+const touchOf = (scrolls: boolean) => (scrolls ? 'pan-y' : 'none')
+
 function InFrame(props: FrameProps): ReactElement {
   const { label, size: photo, frame: size, marks, offers, fills = false, onSelect, onPlace, onMove } = props
   // a tap moves the selected mark or lets go of it, so one that is gone must not stay selected
@@ -1061,6 +1130,11 @@ function InFrame(props: FrameProps): ReactElement {
   const isWhole = view.w >= size.width
   const shown = marks.map((m) => (dragged?.id === m.id ? dragged : m))
   const picture = pictureOf(props)
+  const onWhole = props.whole ? viewOn(props.whole.points) : wholePhoto(size)
+  const zoom = (by: number) =>
+    setView((v) => zoomed(v, size, by, marks.find((m) => m.id === selected) ?? middleOf(v, size)))
+  /** For the buttons of the view. */
+  const shows = { view, setView, zoom, isWhole, onWhole, whole: props.whole }
   return (
     <Box
       style={fills ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined}
@@ -1079,11 +1153,7 @@ function InFrame(props: FrameProps): ReactElement {
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusable to pan by keyboard
           tabIndex={0}
           viewBox={`${view.x} ${view.y} ${view.w} ${windowHeight(view, size)}`}
-          style={{
-            ...areaStyle(photo, fills),
-            // the page scrolls from the whole photo; zoomed in, or with a mark selected, a drag is the photo's
-            touchAction: isWhole && selected === undefined ? 'pan-y' : 'none',
-          }}
+          style={{ ...areaStyle(photo, fills), touchAction: touchOf(isWhole && selected === undefined) }}
           onKeyDown={(e) => viewKeys(e, size, setView, () => selected !== undefined && onDelete([selected]))}
           onMouseDown={press}
           {...handlers}
@@ -1107,14 +1177,13 @@ function InFrame(props: FrameProps): ReactElement {
         {covered && (
           <PhotoLoupe {...{ covered, photo: picture, marks: shown, hole: props.hole, places: props.places }} />
         )}
+        {props.toolsOver && <ToolsOver {...{ ...shows, size }} marks={[...shown, ...offers]} />}
         {props.over}
       </Box>
       <VisuallyHidden id={hint}>{props.keys ?? t('photo.keys')}</VisuallyHidden>
       <Tools
-        zoom={(by) => setView((v) => zoomed(v, size, by, marks.find((m) => m.id === selected) ?? middleOf(v, size)))}
-        isWhole={isWhole}
-        {...{ view, setView, byKey, whole: props.whole, placeLabel: props.placeLabel }}
-        onWhole={props.whole ? viewOn(props.whole.points) : wholePhoto(size)}
+        isOver={props.toolsOver === true}
+        {...{ ...shows, byKey, placeLabel: props.placeLabel }}
         onPlace={() => place(middleOf(view, size))}
       >
         {props.children}

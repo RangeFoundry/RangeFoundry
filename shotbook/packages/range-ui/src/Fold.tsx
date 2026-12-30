@@ -16,13 +16,15 @@ export function Fold(props: {
   open?: boolean
   /** What is under it shows at first. */
   startsOpen?: boolean
+  /** What is under it is there before it is opened, as a sheet in it can be opened from elsewhere. */
+  isKept?: boolean
   /** The user opened it. */
   onOpen?: (() => void) | undefined
   /** With a class it can be found, and take the focus. */
   className?: string
   children: ReactNode
 }): ReactElement {
-  const { head, open = false, startsOpen = false, onOpen, className, children } = props
+  const { head, open = false, startsOpen = false, isKept = false, onOpen, className, children } = props
   const [opened, setOpened] = useState(startsOpen)
   const content = useId()
   return (
@@ -44,7 +46,7 @@ export function Fold(props: {
         </UnstyledButton>
       )}
       <div id={content} className="fold-body" hidden={!open && !opened}>
-        {(open || opened) && children}
+        {(open || opened || isKept) && children}
       </div>
     </Paper>
   )

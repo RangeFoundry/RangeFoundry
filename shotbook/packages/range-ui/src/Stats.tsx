@@ -163,8 +163,6 @@ export interface GroupStatsProps extends PinProps<GroupStatKey> {
   countsTenths?: boolean
   /** Stands in the strip in place of a score that lacks its face or a distance. */
   scoreMissing?: ReactNode
-  /** Stands in the strip in place of its first value that needs a scale. */
-  sizesMissing?: ReactNode
   /** What the values rest on that the user has not confirmed. */
   open?: readonly ('score.cartridgeOpen' | 'stat.faceOpen' | 'stat.scaleOpen')[]
   /** Why there are no angles, where that is not for a distance to be set. */
@@ -349,7 +347,6 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
     countsTenths: _,
     open = [],
     scoreMissing: __,
-    sizesMissing,
     noAngles: ___,
     suggested: ____,
     move,
@@ -357,10 +354,7 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
   } = props
   const t = useText()
   const cells = groupCells({ stats: g, move }, forSizes(d, g.measured), t, score && scoreCell(score, props, t))
-  if (pins.show) {
-    const first = sizesMissing && cells.find((c) => c.key !== 'shots' && pins.show?.includes(c.key))
-    return <Cells cells={cells.map((c) => (c === first ? { ...c, value: sizesMissing } : c))} pins={pins} />
-  }
+  if (pins.show) return <Cells cells={cells} pins={pins} />
   const noAngles = angleNote(props, t)
   return (
     <Box>

@@ -37,18 +37,17 @@ import {
   withPhotoFace,
   withSetupAt,
 } from '@rangefoundry/session-model'
-import { smallSampleShots } from '@rangefoundry/session-stats'
+import { smallSampleShots, withPhotoHole } from '@rangefoundry/session-stats'
 import { addEnglish, enHeat, enHoles, type Translate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { type MouseEvent, type ReactElement, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { AssumedLine } from './AssumedLine.tsx'
 import { BatchNav } from './BatchNav.tsx'
 import { BatchSetup } from './BatchSetup.tsx'
 import { type LeftAt, leftAt, notePhoto, openBeside, placeIn, useNextPhoto } from './batch.ts'
 import { useBook } from './book.tsx'
-import { CartridgePicker } from './CartridgePicker.tsx'
-import { CheckScale } from './CheckScale.tsx'
 import { useDisciplines, useTargetFaces } from './catalog.ts'
 import { DetailsSheet } from './DetailsRow.tsx'
 import { usePicked } from './EntryList.tsx'
@@ -80,6 +79,7 @@ import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
 import { movedTo, sheetGoal, updateUnsaved, withOfNumber, withSheet, withUnsaved } from './save-unsaved.ts'
+import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
 import { ShareSheet } from './share/ShareSheet.tsx'
@@ -228,6 +228,8 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
   const shared = useSearch({ from: '/sessions/$sessionId/groups/$groupId', select: (s) => s.photo === 'shared' })
   const [start, setStart] = useState<Start | undefined>(() => own?.start ?? (shared ? 'shared' : undefined))
   const [marks, onMarks] = useState<MarksNow>()
+  /** What the menu opens for the photo. */
+  const [asked, onAsked] = useState<'photo' | 'scale'>()
   /** What the photo shows where that may be several groups. */
   const [sheet, onHead] = useState<SheetHead>()
   const { file, update } = useBook()
@@ -238,6 +240,8 @@ function usePhotoOpen(own: Unsaved | undefined, session: Session, group: Group) 
     setStart,
     marks,
     onMarks,
+    asked,
+    onAsked,
     sheet,
     onHead,
     isOpen,
@@ -491,11 +495,12 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
   const { file } = useBook()
   const disciplines = useDisciplines()
   const hasStages = useStages()(session, group) !== undefined
-  return ({ confirmed = {}, bullet, ...added }: SavedShots, toShare?: Offer, ends = false) => {
+  const scoring = useScoring()
+  return ({ confirmed = {}, bullet, hole, ...added }: SavedShots, toShare?: Offer, ends = false) => {
     const after = (g: Group) =>
       withPhotoGaps(
         { file, session, disciplines, hasStages },
-        withConfirmed(withPhotoShots(g, added), confirmed),
+        withPhotoHole(withConfirmed(withPhotoShots(g, added), confirmed), hole, scoring),
         suggest.suggested,
       )
     const n = added.shots.length + Math.max(0, added.misses ?? 0)
@@ -536,7 +541,8 @@ function useConfirmSheet({ group, own, undo, suggest, next }: ScreenState) {
   const { update, fileNow } = useBook()
   const disciplines = useDisciplines()
   const navigate = useNavigate()
-  return ({ of, groups, faceId, confirmed }: SavedSheet) => {
+  const scoring = useScoring()
+  return ({ of, groups, faceId, confirmed, hole }: SavedSheet) => {
     const now = unsavedNow()
     if (!own || now?.groupId !== group.id || groups.length === 0) return
     const { firstNumber } = sheetGoal(now.session, group.id, of)
@@ -544,8 +550,8 @@ function useConfirmSheet({ group, own, undo, suggest, next }: ScreenState) {
     const made = groups.map(({ index, shots, aim, ...ofNumber }, i): Group => {
       const name = t('group.defaultName', { n: firstNumber + index })
       const taken = withPhotoShots(group, { shots, faceId, ...(aim && { aim }) })
-      const shot = { ...(confirmed ? withConfirmed(taken, confirmed) : taken), id: i === 0 ? group.id : newId(), name }
-      const said = withOfNumber(shot, of, ofNumber)
+      const shot = withPhotoHole(confirmed ? withConfirmed(taken, confirmed) : taken, hole, scoring)
+      const said = withOfNumber({ ...shot, id: i === 0 ? group.id : newId(), name }, of, ofNumber)
       return withPhotoGaps({ file, session: now.session, disciplines }, said, suggest.suggested)
     })
     const { session: to } = withSheet(file, now, { of, groups: made })
@@ -618,6 +624,8 @@ function OpenPhoto({ s, setThen }: { s: ScreenState; setThen: (then: Then) => vo
       onMarks={open.onMarks}
       onStep={undo.movedOn}
       onSetup={s.setup.open}
+      asked={open.asked}
+      onAsked={open.onAsked}
       onSeen={suggest.onSeen}
       onCartridge={(id) => set({ cartridgeId: id })}
       onOtherCartridge={({ id, name }) =>
@@ -671,28 +679,22 @@ function Replaces({ group, hasPhoto }: { group: Group; hasPhoto: boolean }): Rea
 function Pinned({ s }: { s: ScreenState }): ReactElement {
   const { session, group, open, set, result } = s
   const { suggested } = s.suggest
-  const { stats, score, tally, bars, countsTenths: tenths, open: openPoints } = result
-  const t = useText()
+  const { stats, score, tally, bars, countsTenths: tenths, assumed } = result
   return (
     <PinnedStats
       {...{ stats, score, countsTenths: tenths }}
       // the bars under the target say it, which are there with a hole
       tally={bars && group.shots.length > 0 ? undefined : tally}
-      isDraft={open.isOpen}
-      sizesMissing={open.marks?.checkScale && <CheckScale />}
       scoreMissing={
         <ScoreMissing {...{ session, group, suggested, set }} hasFace={score !== noFace} top={open.marks?.faces} />
       }
-      chooseCartridge={
-        openPoints.includes('score.cartridgeOpen') && (
-          <CartridgePicker
-            place={{ session, group }}
-            value={undefined}
-            action={t('score.chooseCartridge')}
-            top={open.marks?.cartridges}
-            onChange={(id) => {
-              set({ cartridgeId: id })
-              // the button that opened it is gone
+      assumed={
+        assumed && (
+          <AssumedLine
+            {...{ assumed, session, group }}
+            onSet={(values) => {
+              set(values)
+              // the button that opened it may be gone
               focusTitle()
             }}
           />
@@ -743,7 +745,7 @@ function PhotoSetup({ s, offered }: { s: ScreenState; offered: ReturnType<typeof
           )}
         </Stack>
       )}
-      <DetailsSheet title={t('setup.label')} opened={setup.isOpen} onClose={setup.close}>
+      <DetailsSheet title={t('setup.statistics')} opened={setup.isOpen} onClose={setup.close}>
         <SetupBar
           {...{ session, group, asksFace, offered, isShotLast }}
           {...shows}
@@ -765,7 +767,6 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
     return (
       <div className="group-top">
         <ExampleTop group={group} />
-        {open.isOpen && <Pinned s={s} />}
       </div>
     )
   // a test goes into a session of its own
@@ -815,16 +816,14 @@ function useTargetLine({ group, editing, result }: ScreenState, change: ReactNod
   const line = !editing.isEditing && group.shots.length > 0 && (
     <TargetLine {...{ group, scores, bars, lit, onLight, room, selected, onSelectShot }} countsTenths={tenths} />
   )
-  const { side, low } = useGroupLayout()
-  // on a low screen the bars would push it out of view
-  const isAbove = low && line !== false
+  const { side } = useGroupLayout()
   const beside = side && (
     <>
-      {isAbove && <div className="change-above">{change}</div>}
+      {change && <div className="change-above">{change}</div>}
       {line}
     </>
   )
-  return { selected, onSelectShot, lit, onRoom, under: !side && line, beside, isAbove }
+  return { selected, onSelectShot, lit, onRoom, under: !side && line, beside }
 }
 
 /** The target with the ways to look at it and to change its holes; the list of the shots goes with it. */
@@ -834,7 +833,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
   const { side } = useGroupLayout()
   const picking = usePicked(group.shots)
   const change = isEditing ? undefined : <ChangeHoles onClick={editing.start} />
-  const { selected, onSelectShot, lit, onRoom, under, beside, isAbove } = useTargetLine(s, change)
+  const { selected, onSelectShot, lit, onRoom, under, beside } = useTargetLine(s, change)
   const { stats, scores } = result
   const ofShots = { group, edit, photo: kept.photo, scores, countsTenths: result.countsTenths, selected, onSelectShot }
   return {
@@ -854,7 +853,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
           {...{ group, stats, overlays, look, isEditing }}
           scored={scores !== undefined}
           hasPhoto={kept.photo !== undefined}
-          // beside the target it stands over the list of the shots
+          // beside the target it stands over the line
           change={!side && change}
         />
         <div className="saved-line">
@@ -876,7 +875,7 @@ function useTargetParts(s: ScreenState, notice: ReactElement, onNext: ReturnType
     ),
     /** Beside the target where there is room. */
     line: beside,
-    list: <ShotList {...ofShots} session={session} picking={picking} change={side && !isAbove && change} />,
+    list: <ShotList {...ofShots} session={session} picking={picking} />,
   }
 }
 
@@ -914,8 +913,11 @@ function Typed({ s, notice }: { s: ScreenState; notice: ReactElement }): ReactEl
   const t = useText()
   const [isOpen, setOpen] = useState(false)
   const rows = useRef<HTMLDivElement>(null)
-  const { notes, place, conditions } = session
-  const hasAny = [notes, group.velocities?.length, place, conditions].some(Boolean)
+  // who has given any of it before finds the rows again
+  const { file } = useBook()
+  const hasAny = [session, ...file.sessions].some(({ notes, place, conditions, groups }) =>
+    [notes, place, conditions, groups.some((g) => g.velocities?.length)].some(Boolean),
+  )
   // what was there once keeps its rows, also when it is taken out again
   if (hasAny && !isOpen) setOpen(true)
   if (own || open.isOpen) return null
@@ -1011,13 +1013,17 @@ function useMove({ session, group, open, kept, result, suggest }: ScreenState): 
   })
 }
 
-/** All values of the group; those of an open photo only for the example. */
-function EveryValue({ s }: { s: ScreenState }): ReactElement | null {
+/** The shots and all values of the group; those of an open photo only for the example. */
+function EveryValue({ s, list }: { s: ScreenState; list: ReactNode }): ReactElement | null {
   const { stats, score, tally, countsTenths, open, noAngles } = s.result
   const move = useMove(s)
   if (s.open.isOpen && !s.own?.isExample) return null
   const { suggested } = s.suggest
-  return <AllValues {...{ stats, score, tally, countsTenths, open, noAngles, move, suggested }} />
+  return (
+    <AllValues {...{ stats, score, tally, countsTenths, open, noAngles, move, suggested }}>
+      {!s.open.isOpen && list}
+    </AllValues>
+  )
 }
 
 /** A saved target with something on it: what comes next is another one. */
@@ -1088,6 +1094,13 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         next={side && next}
         hasWayBack={next !== undefined}
         newPhoto={goesOn ? newPhotoOf(s) : undefined}
+        ofPhoto={
+          open.marks && {
+            onNew: () => open.onAsked('photo'),
+            onScale: open.sheet ? undefined : () => open.onAsked('scale'),
+            onSetup: s.setup.open,
+          }
+        }
         isAlone={isAlone}
       />
       <div className="group-grid" data-side={flag(side)} data-alone={flag(isAlone)}>
@@ -1095,8 +1108,7 @@ export function GroupScreen(props: ScreenProps): ReactElement {
         <Main s={s} place={place} line={line} />
         <Stack className="group-rest" gap="xs">
           <Typed s={s} notice={notice} />
-          {!isOpen && list}
-          <EveryValue s={s} />
+          <EveryValue s={s} list={list} />
         </Stack>
       </div>
       {!side && <BottomBar s={s} next={next} />}

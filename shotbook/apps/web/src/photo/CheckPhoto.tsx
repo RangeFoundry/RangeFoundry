@@ -11,10 +11,11 @@ import {
   useOncePressed,
   useText,
 } from '@rangefoundry/range-ui'
-import type { Shot, Group as ShotGroup } from '@rangefoundry/session-model'
+import { type Shot, type Group as ShotGroup, withSetupAt } from '@rangefoundry/session-model'
 import { type Point, timesAt } from '@rangefoundry/shot-groups'
 import type { Message, Translate } from '@rangefoundry/shotbook-texts'
 import {
+  type ComponentProps,
   Fragment,
   type ReactElement,
   type ReactNode,
@@ -38,8 +39,9 @@ import {
   ShareChoice,
   worstOf,
 } from './AddShots.tsx'
-import { type Asked, findSetupButton, isSetupButton, openFaces, useAsked } from './Asked.tsx'
+import { findSetupButton, isSetupButton, openFaces } from './Asked.tsx'
 import { CheckPanel, type Editing, newHole, placeAt, useAnswer, useMarkEditing, useMarkLabel } from './CheckPanel.tsx'
+import { useCheckResult } from './CheckResult.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
 import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder, useTwoFaces } from './Faces.tsx'
@@ -156,7 +158,6 @@ function MarkedPhoto(props: {
   group: ShotGroup
   editing: Editing
   torn: Torn | undefined
-  onChange: () => void
 }): ReactElement {
   const { p, photo, group, torn } = props
   const { selected, setSelected, keepSelected, tap, setTap } = props.editing
@@ -171,6 +172,7 @@ function MarkedPhoto(props: {
       src={photo.src}
       size={photo}
       fills
+      toolsOver
       fitTo={fitTo}
       whole={whole && { points: whole, label: t('target.whole') }}
       marks={marks}
@@ -201,19 +203,30 @@ function MarkedPhoto(props: {
         ...(p.found?.regions ?? []).map((r) => ({ outline: r.outline, text: t('photo.region', { n: r.holes }) })),
         ...(torn ? [torn] : []),
       ]}
-    >
-      <Button variant="default" px="sm" disabled={p.busy === 'opening'} onClick={props.onChange}>
-        {t('group.newPhoto')}
-      </Button>
-    </PhotoView>
+    />
   )
 }
 
-/** The next question above the button that saves, else that button, which also asks. */
-const nextStep = (): HTMLElement | null =>
-  document.querySelector<HTMLElement>(
-    '.photo-check-answers:not(:has([aria-pressed="true"])) > button, .photo-check-save',
-  )
+/** The photo in the room it has; Escape lets go of a mark. */
+const PhotoArea = ({
+  area,
+  ...of
+}: ComponentProps<typeof MarkedPhoto> & { area: RefObject<HTMLDivElement | null> }): ReactElement => (
+  <div
+    className="photo-check-area"
+    ref={area}
+    tabIndex={-1}
+    role="presentation"
+    onKeyDown={onKeys([['Escape', () => of.editing.setSelected(undefined)]])}
+  >
+    <div className="photo-check-view">
+      <MarkedPhoto {...of} />
+    </div>
+  </div>
+)
+
+/** The button that saves, or asks what comes first. */
+const nextStep = (): HTMLElement | null => document.querySelector<HTMLElement>('.photo-check-save')
 
 /** Moves the focus on when the control that had it is gone: from an answer to the next step, from the way to the setup to the new one, else to the photo, as from the sheet the photo came from, so the keyboard goes on from there. */
 export function useKeptFocus(
@@ -252,7 +265,7 @@ export function useKeptFocus(
     if (!e.currentTarget.contains(e.target)) return
     last.current = {
       e: e.target,
-      isAnswer: e.target.closest('.photo-check-ask, .photo-check-other') !== null,
+      isAnswer: e.target.closest('#photo-check-face, .photo-check-other') !== null,
       isSetup: isSetupButton(e.target),
     }
   }
@@ -379,6 +392,10 @@ export interface CheckPhotoProps extends CheckRowsProps {
   onDistance: (m: number | undefined) => void
   /** Opens the setup of the group. */
   onSetup: () => void
+  /** What the menu has opened: the ways to another photo, or the scale and the holes. */
+  asked: 'photo' | 'scale' | undefined
+  onAsked: (asked: 'photo' | 'scale' | undefined) => void
+  onChange: SheetProps['onChange']
   /** The photo may show several groups on one sheet; undefined where it is that of one. */
   sheet: SheetProps | undefined
   /** What to say of several bulls with shots. */
@@ -410,7 +427,8 @@ function Beside(props: CheckPhotoProps & { waits: boolean }): ReactElement {
         <>
           <FasterSearch {...props} />
           {foundNone(p) && <NoHoles {...props} />}
-          {!waits && <ScaleAndHoles {...props} />}
+          {/* also while the first search runs: a scale by hand need not wait for it */}
+          <ScaleAndHoles {...props} opened={props.asked === 'scale'} onClose={() => props.onAsked(undefined)} />
           <FaceNote p={p} group={group} />
         </>
       )}
@@ -463,7 +481,7 @@ function isSeen({ e, at }: End): boolean {
 function useSaveSeen(
   panel: RefObject<HTMLElement | null>,
   src: string,
-  { confirms, ask }: Saving,
+  { ask }: Saving,
 ): { save: (then?: () => void) => void; note: () => void; told: number } {
   const seen = useRef({ of: '', keys: new Set<string>() })
   const [told, setTold] = useState(0)
@@ -471,10 +489,10 @@ function useSaveSeen(
   const look = () => {
     const values = panel.current?.querySelector('.photo-check-values')
     if (!values) return null
-    const confirmed = [...values.querySelectorAll('[data-confirmed]')]
-    // the line on what is still open confirms nothing
-    const all = confirmed.length === 0 && Object.keys(confirms).length > 0 ? [values] : confirmed
-    const ends = all.flatMap((e, i) => (['start', 'end'] as const).map((at): End => ({ e, at, key: `${i} ${at}` })))
+    // a face the photo clearly shows is none of it: its rings lie on the photo
+    const ends = [...values.querySelectorAll('[data-confirmed]')].flatMap((e, i) =>
+      (['start', 'end'] as const).map((at): End => ({ e, at, key: `${i} ${at}` })),
+    )
     const now = `${src} ${values.textContent}`
     if (seen.current.of !== now) seen.current = { of: now, keys: new Set() }
     const { keys } = seen.current
@@ -504,7 +522,6 @@ function OtherWay(
   props: CheckPhotoProps & {
     area: RefObject<HTMLDivElement | null>
     panel: RefObject<HTMLDivElement | null>
-    asked: Asked
     saveSeen: (then: () => void) => void
     onRetake: () => void
     children: ReactElement
@@ -514,6 +531,26 @@ function OtherWay(
   const hints = <QualityHints p={p} onRetake={onRetake} />
   if (sheet) return <SheetScreen key={photo.src} {...props} {...sheet} hints={hints} />
   return <ScaleByHand {...{ p, photo, session, group, area, hints }}>{children}</ScaleByHand>
+}
+
+/** Brings the photo and what is said of it into view. */
+function useInView(
+  area: RefObject<HTMLElement | null>,
+  panel: RefObject<HTMLElement | null>,
+  { p, group }: Pick<CheckPhotoProps, 'p' | 'group'>,
+): void {
+  // the page may be scrolled, or the screen too small for all above the photo
+  useEffect(() => {
+    area.current?.scrollIntoView({ block: 'nearest' })
+    // last: what the button that saves confirms must be in view with it
+    panel.current?.scrollIntoView({ block: 'nearest' })
+  }, [area, panel])
+  const isOther = useTwoFaces(p.scale, group) !== undefined
+  const hasHints = isOther || worstOf(p).length > 0 || modelProblem(p) !== undefined
+  // they come with the end of the search, and make the panel higher
+  useEffect(() => {
+    if (hasHints) panel.current?.scrollIntoView({ block: 'nearest' })
+  }, [hasHints, panel])
 }
 
 export function CheckPhoto(props: CheckPhotoProps): ReactElement {
@@ -526,26 +563,22 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const { ask, question } = useChange(p.corrected && props.saved !== undefined, props.onOpen, () =>
     editing.setSelected(undefined),
   )
-  const [changing, setChanging] = useState(false)
   const slow = useSlow(p.busy !== undefined)
   // the first search is still on its way: what depends on it comes once, in its place; a search that takes long can be helped with a scale by hand
   const isFirst = !p.scale && p.busy !== undefined
   const waits = isFirst && !slow
   useTold(props)
-  // the page may be scrolled, or the screen too small for all above the photo
-  useEffect(() => {
-    area.current?.scrollIntoView({ block: 'nearest' })
-    // last: what the button that saves confirms must be in view with it
-    panel.current?.scrollIntoView({ block: 'nearest' })
-  }, [])
-  const isOther = useTwoFaces(p.scale, group) !== undefined
-  const hasHints = isOther || worstOf(p).length > 0 || modelProblem(p) !== undefined
-  // they come with the end of the search, and make the panel higher
-  useEffect(() => {
-    if (hasHints) panel.current?.scrollIntoView({ block: 'nearest' })
-  }, [hasHints])
+  useInView(area, panel, props)
+  const isExample = props.saved === undefined
   const torn = useTorn(p, session, group, props.saving.confirms)
-  const parts = { ...props, editing, torn, asked: useAsked(props), onRetake: () => setChanging(true) }
+  const parts = {
+    ...props,
+    editing,
+    torn,
+    result: useCheckResult({ ...props, isExample }),
+    isExample,
+    onRetake: () => props.onAsked('photo'),
+  }
   const answer = useAnswer(p)
   const { first, other } = firstStep(props, parts, answer, t)
   const { save, note, told } = useSaveSeen(panel, photo.src, props.saving)
@@ -562,21 +595,16 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
             </OtherWay>
           ) : (
             <>
-              <div
-                className="photo-check-area"
-                ref={area}
-                tabIndex={-1}
-                role="presentation"
-                onKeyDown={onKeys([['Escape', () => editing.setSelected(undefined)]])}
-              >
-                <div className="photo-check-view">
-                  <MarkedPhoto {...{ p, photo, group, editing, torn }} onChange={parts.onRetake} />
-                </div>
-              </div>
+              <PhotoArea {...{ area, p, photo, group, editing, torn }} />
               <Stack key={isFirst ? 'waits' : 'says'} ref={panel} className="photo-check-panel" gap={6}>
                 <Status p={p} brief />
                 {!p.busy && (
-                  <CheckPanel {...parts} answer={answer} onSplit={note} isExample={props.saved === undefined} />
+                  <CheckPanel
+                    {...parts}
+                    answer={answer}
+                    onSplit={note}
+                    onSet={(values) => props.onChange((s) => withSetupAt(s, group.id, values))}
+                  />
                 )}
                 <Hints {...parts} />
               </Stack>
@@ -593,7 +621,12 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
           )}
         </Fragment>
         <VisuallyHidden role="status">{told > 0 && <span key={told}>{t('photo.notYet')}</span>}</VisuallyHidden>
-        <ChangePhoto face={face} opened={changing} onClose={() => setChanging(false)} onPhoto={ask} />
+        <ChangePhoto
+          face={face}
+          opened={props.asked === 'photo'}
+          onClose={() => props.onAsked(undefined)}
+          onPhoto={ask}
+        />
         {question}
       </div>
     </div>

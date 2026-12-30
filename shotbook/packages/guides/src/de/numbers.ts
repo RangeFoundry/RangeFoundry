@@ -42,7 +42,7 @@ export const numbers: Guide = {
     ],
   },
   trouble: [
-    '**Du siehst keine Winkel.** Gib oben in der Gruppe die {setup.distance} an oder bestätige die vorgeschlagene.',
+    '**Du siehst keine Winkel.** Gib unter {setup.statistics} die {setup.distance} an oder bestätige die vorgeschlagene.',
     '**Ein Schuss soll nicht zählen.** Setz daneben den Haken bei {shots.flyer}. Tu das nur, wenn du weißt, was schiefging.',
   ],
 }

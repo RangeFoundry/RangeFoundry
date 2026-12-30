@@ -8,6 +8,7 @@ import {
   addMarked,
   answerAll,
   expectAxe,
+  expectScale,
   marks,
   onScreen,
   openPhoto,
@@ -18,6 +19,7 @@ import {
   searched,
   setScaleByHand,
   tap,
+  written,
 } from './photo-screen.ts'
 import {
   airRiflePhoto,
@@ -70,7 +72,7 @@ test('photo, panel and Add are on one screen without scrolling', async ({ page }
     expect(view.y).toBeGreaterThanOrEqual(0)
     // under the line that says what it replaces
     expect(view.height).toBeGreaterThanOrEqual(208)
-    const side = await boxOf(scaleRow(page))
+    const side = await boxOf(written(page))
     // below the photo on a phone, right of it on a wide screen
     if (isPhone(page)) expect(side.y).toBeGreaterThan(view.bottom)
     else expect(side.x).toBeGreaterThan(view.right)
@@ -158,7 +160,7 @@ for (const [what, file] of [
     test.skip(!isPhone(page), 'a phone')
     await check(page, await file())
     const touch = await fingersOf(page)
-    const last = scaleRow(page)
+    const last = page.getByText('All else stays.')
     for (const size of [
       { width: 844, height: 390 },
       { width: 667, height: 375 },
@@ -198,8 +200,8 @@ test('on a small phone the photo and Save are in view, and a swipe over the phot
   const bar = await boxOf(page.locator('.photo-check-bar'))
   const view = await boxOf(photo(page))
   expect(view.bottom).toBeLessThanOrEqual(bar.y)
-  // what the button confirms is never out of view beside it
-  const says = page.locator('.photo-check-panel')
+  // the result is never out of view beside the button that saves it
+  const says = page.locator('.photo-check-result')
   await expect(says).toBeInViewport({ ratio: 1 })
   expect((await boxOf(says)).y).toBeGreaterThanOrEqual(view.bottom)
   expect((await boxOf(says)).bottom).toBeLessThanOrEqual(bar.y)
@@ -246,7 +248,7 @@ for (const [group, faceId] of [
 ] as const)
   test(`a pale sheet with a coin is not told about a black area, in a group ${group}`, async ({ page }, info) => {
     await check(page, await coinPhoto(), withGroup(info.outputPath('coin.shotbook.json'), { faceId }))
-    await expect(scaleRow(page)).toContainText('1 €')
+    await expectScale(page, '1 €')
     await expect(page.getByRole('button', { name: 'Take another photo' })).toHaveCount(0)
   })
 
@@ -289,24 +291,31 @@ test('while the scale is set by hand its button stands in place of Save, which t
   await length.fill('200')
   await bar.getByRole('button', { name: 'Use this scale' }).click()
   await searched(page)
-  await expect(scaleRow(page)).toContainText('Two points')
+  await expectScale(page, 'Two points')
   await addMarked(page)
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
 })
 
-test('the buttons of the photo stand below it, where they cover no hole', async ({ page }) => {
+test('the buttons of the photo stand on it, where they cover no hole', async ({ page }) => {
   test.skip(!isPhone(page), 'a phone')
   await page.setViewportSize({ width: 320, height: 640 })
   await check(page, await facePhoto())
-  const tool = page.getByRole('button', { name: 'Zoom in' })
-  const isBelow = async () => (await boxOf(tool)).y >= (await boxOf(photo(page))).bottom
-  expect(await isBelow()).toBe(true)
-  // the button that marks the middle comes with the keyboard
-  await photo(page).press('ArrowLeft')
-  await expect.poll(isBelow).toBe(true)
-  // five do not fit in one row: the English words at 280 px, as the German ones at 320 px
+  const tools = page.locator('.photo-tools')
+  const covered = async () => {
+    const [own, on, holes] = await Promise.all([
+      boxOf(tools),
+      boxOf(photo(page)),
+      marks(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())),
+    ])
+    expect(own.x >= on.x && own.y >= on.y && own.right <= on.right && own.bottom <= on.bottom).toBe(true)
+    expect(holes.length).toBeGreaterThan(3)
+    return holes.filter((h) => h.left < own.right && h.right > own.x && h.top < own.bottom && h.bottom > own.y).length
+  }
+  expect(await covered()).toBe(0)
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await page.waitForTimeout(300)
+  if ((await tools.evaluate((e) => getComputedStyle(e).opacity)) !== '0') expect(await covered()).toBe(0)
   await page.setViewportSize({ width: 280, height: 640 })
-  await expect(page.getByRole('button', { name: 'New photo', exact: true })).toBeInViewport({ ratio: 1 })
   expect(await sideways(page)).toBeLessThanOrEqual(0)
 })
 
@@ -327,7 +336,7 @@ test('saving a blurred photo does not set the face it looks like, though the tar
   await answerAll(page)
   const values = page.locator('.photo-check-values')
   const faces = values.getByRole('group', { name: 'Which target face?' }).getByRole('button')
-  await expect(faces.first()).toHaveAccessibleName(/^50m Rifle Target From the photo$/)
+  await expect(faces.first()).toHaveAccessibleName('50m Rifle Target')
   // the user says which it is, where a sharp photo would be saved at once
   await expect(add(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Choose target', exact: true }).click()

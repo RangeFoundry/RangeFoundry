@@ -13,6 +13,7 @@ import {
   openDetails,
   openFile,
   openOldFile,
+  openValues,
   openVelocities,
   readQuestion,
   saveFile,
@@ -48,7 +49,7 @@ async function newSession(page: Page, place: string): Promise<void> {
 const addShot = (page: Page, x: string) => typeShots(page, [x, '0'])
 
 /** The X column of the shot table. */
-const xs = (page: Page) => page.getByRole('region', { name: 'Shots' }).locator('tbody tr td:nth-child(2)')
+const xs = (page: Page) => page.getByRole('region', { name: 'Shots', exact: true }).locator('tbody tr td:nth-child(2)')
 
 const notSaved = (page: Page) => page.getByRole('banner').getByText('Not saved')
 
@@ -284,6 +285,7 @@ test('a shot added just before a reload is kept', async ({ page }) => {
   // sooner than a person can reload; a save takes the browser a few ms
   await page.waitForTimeout(100)
   await page.reload()
+  await openValues(page)
   await expect(xs(page)).toHaveText(['3.00'])
 })
 
@@ -309,6 +311,7 @@ test('Undo brings a deleted shot back, then takes back the change before it', as
 
   // nothing to take back after a reload: Undo removes no shot
   await page.reload()
+  await openValues(page)
   await expect(xs(page)).toHaveText(['1.00', '2.00'])
   await expect(undo).toBeDisabled()
 })
@@ -475,8 +478,9 @@ for (const drop of ['notes', 'temperature', 'excluded'] as const)
 
     await page.getByRole('button', { name: 'Reload' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Reload' }).click()
-    await expect(xs(page)).toHaveText(['1.00', '1.00'])
     await expect(page.getByRole('alert')).toHaveCount(0)
+    await openValues(page)
+    await expect(xs(page)).toHaveText(['1.00', '1.00'])
   })
 
 /** Lets a test open files with the system: `launch(text, name)` hands one to the open app. */

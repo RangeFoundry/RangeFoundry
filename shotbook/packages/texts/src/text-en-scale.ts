@@ -18,9 +18,7 @@ export const enScale = {
   'scale.back': 'Back to the marks',
   'photo.notYet': 'Nothing is saved yet: check what is in view now, then save.',
   'photo.whichFace': 'Which target face?',
-  'photo.whichDistance': 'Which distance?',
-  'photo.looksSame': 'Looks the same',
+  'photo.oneMissing.hole': 'Mark a hole on the photo',
+  'photo.fromPhoto': 'from the photo',
   'photo.anotherFace': 'Other',
-  'photo.anotherDistance': 'Other',
-  'photo.give': 'Set',
 } as const

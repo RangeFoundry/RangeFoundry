@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Below the photo, check which target face is chosen.',
-      note: 'Is it not the one you shot? Tap yours. The size of your group depends on it.',
+      note: 'Is it not the one you shot? Tap {photo.changeValues}, then yours. The size of your group depends on it.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Tap {photo.addShots 5}.',
-      note: 'Your button shows your own number. Above it, tap the distance you shot from. Saving confirms the target face and the other values that stand there. Is something wrong? Tap {photo.changeValues}.',
+      note: 'Your button shows your own number. Above it stand your rings and the size of your group. You can add the distance and the cartridge later. Saving confirms the target face and the other values that stand there. Is something wrong? Tap {photo.changeValues}.',
       see: 'your group, with the ring value or the number on each shot.',
       pictures: [{ name: 'save' }],
     },

@@ -7,6 +7,7 @@ import {
   openDetails,
   openOldFile,
   openSetup,
+  openValues,
   openVelocities,
   readQuestion,
   sessionAction,
@@ -52,6 +53,7 @@ test('every window lies inside the screen', async ({ page }, info) => {
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   const setup = page.getByRole('group', { name: 'Setup' })
+  await openValues(page)
   const windows: [string, Locator][] = [
     ...['Cartridge', 'Target face', 'Distance', 'Discipline'].map((label): [string, Locator] => [
       label,
@@ -99,6 +101,7 @@ test('Back closes a window and stays on the screen', async ({ page }) => {
   await page.getByRole('link', { name: 'Group 1' }).first().click()
   const heading = page.getByRole('heading', { name: 'Group 1', level: 1 })
   const setup = page.getByRole('group', { name: 'Setup' })
+  await openValues(page)
   const pick = (label: string) => async () => {
     await openSetup(page)
     await setup.getByRole('button', { name: new RegExp(`^${label}`) }).click()
@@ -237,6 +240,7 @@ test('the second tap of the one that saves a shot does not press the bottom bar 
   await openOldFile(page, fixture)
   await page.getByRole('link', { name: /14 November 2026/ }).click()
   await page.getByRole('link', { name: 'Group 1' }).first().click()
+  await openValues(page)
   for (const wait of [100, 200]) {
     await page.getByRole('button', { name: 'Edit shot 1', exact: true }).click()
     await readQuestion(page)

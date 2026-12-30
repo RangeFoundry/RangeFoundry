@@ -14,7 +14,7 @@ import type { Reason } from '../open-values.ts'
 import { confirmedWith, whyOpen } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
-import { sizeFound } from './HoleSize.tsx'
+import { sizeFound, sizeRead } from './HoleSize.tsx'
 import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
@@ -129,8 +129,12 @@ export function SaveShots(props: {
   )
 }
 
-/** The shots to save, what the user has confirmed with them, and the bullet, m, that their holes clearly speak for. */
-export type SavedShots = PhotoShots & { confirmed?: Setup | undefined; bullet?: number | undefined }
+/** The shots to save, what the user has confirmed with them, the bullet, m, that their holes clearly speak for, and the one to score by. */
+export type SavedShots = PhotoShots & {
+  confirmed?: Setup | undefined
+  bullet?: number | undefined
+  hole?: number | undefined
+}
 
 /** The question before shots are saved by a scale that is a guess, where the face it goes by is not chosen above the button, or by another face than the group's. */
 function ScaleQuestion(props: {
@@ -284,14 +288,6 @@ function replaced({ name, shots }: ShotGroup, hasOld: boolean | undefined, t: Tr
   return hasOld ? t('photo.replacesPhoto', { group: name }) : undefined
 }
 
-/** Whether the user has said on the target `before` which of the faces that differ in size it is. */
-export const isSaid = (scale: PhotoState['scale'], { faceId }: Setup, before: ShotGroup | undefined): boolean =>
-  scale?.source === 'guessed' &&
-  !scale.misfit &&
-  !scale.face?.approximate &&
-  faceId !== undefined &&
-  before?.faceId === faceId
-
 /** The worst that makes the holes hard to find on the photo, to tell. */
 export const worstOf = ({ found }: PhotoState) => found?.quality?.slice(0, 2) ?? []
 
@@ -365,7 +361,7 @@ export function useSaving(props: {
     const picture = await p.straighten(group)
     props.onConfirm(
       // a scale that was a guess is confirmed by now
-      { ...now, faceId, faceConfirmed, picture, confirmed, bullet: seen.bullet },
+      { ...now, faceId, faceConfirmed, picture, confirmed, bullet: seen.bullet, hole: sizeRead(p) },
       offered ? offerOf(p, group, file.faces) : undefined,
     )
   }

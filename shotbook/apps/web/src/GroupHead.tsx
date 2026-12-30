@@ -146,6 +146,7 @@ interface HeadProps {
   /** The screen has a button to the session. */
   hasWayBack: boolean
   newPhoto: GroupMenuProps['newPhoto']
+  ofPhoto: GroupMenuProps['ofPhoto']
   /** The kind of a photo with several groups, and the step it is at. */
   sheet: { title: string; step: string } | undefined
   /** The holes are changed, and all else is hidden: Undo stands beside Done. */
@@ -215,6 +216,7 @@ export function GroupHead(props: HeadProps): ReactElement {
                   picture={picture}
                   print={print}
                   newPhoto={props.newPhoto}
+                  ofPhoto={props.ofPhoto}
                   canMove={!isUnsaved}
                   hasWayBack={props.hasWayBack}
                   stays={own !== undefined || props.hasMore}

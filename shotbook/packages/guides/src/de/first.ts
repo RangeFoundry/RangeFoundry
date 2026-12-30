@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Sieh unter dem Foto nach, welche Scheibe gewählt ist.',
-      note: 'Hast du auf eine andere geschossen? Tippe auf die richtige. Davon hängt die Größe deiner Gruppe ab.',
+      note: 'Hast du auf eine andere geschossen? Tippe auf {photo.changeValues}, dann auf die richtige. Davon hängt die Größe deiner Gruppe ab.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Tippe auf {photo.addShots 5}.',
-      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Tippe darüber auf die Entfernung, aus der du geschossen hast. Speichern bestätigt die Scheibe und die anderen Werte, die dort stehen. Stimmt etwas nicht? Tippe auf {photo.changeValues}.',
+      note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Darüber stehen deine Ringe und die Größe deiner Gruppe. Entfernung und Patrone kannst du später angeben. Speichern bestätigt die Scheibe und die anderen Werte, die dort stehen. Stimmt etwas nicht? Tippe auf {photo.changeValues}.',
       see: 'deine Gruppe, mit dem Ringwert oder der Nummer auf jedem Schuss.',
       pictures: [{ name: 'save' }],
     },

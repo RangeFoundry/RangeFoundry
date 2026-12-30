@@ -24,11 +24,6 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Elige tu {setup.cartridge}.',
-      note: 'Ahora Shotbook sabe qué tamaño tienen los impactos, y busca de nuevo si eso ayuda. Si sugiere un tamaño, confírmalo solo si es el de tu bala.',
-      pictures: [{ name: 'cartridge' }],
-    },
-    {
       text: 'Debajo de la foto, di en qué imágenes hay un impacto.',
       note: 'Shotbook no está seguro de estas marcas, así que aún no cuentan. Con una sola imagen, toca {photo.isHole} o {photo.noneHoles 1}. Con varias, toca primero cada una en la que no haya un impacto y después el botón con la respuesta. Las marcas fuera de las zonas ya están tachadas: tócalas solo si allí hay un impacto. ¿No hay imágenes? Entonces no hay nada que revisar.',
       pictures: [{ name: 'unsure' }],
@@ -39,14 +34,19 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
+      text: 'Comprueba el tamaño de los impactos.',
+      note: 'Shotbook puntúa con el tamaño que lee en la foto o con uno habitual. Solo lo nombra si otro tamaño diera otra puntuación. ¿No es el tuyo? Toca {photo.changeValues} y elige tu {setup.cartridge}.',
+      pictures: [{ name: 'cartridge' }],
+    },
+    {
       text: 'Cuenta otra vez y toca {photo.addShots 5}.',
       see: 'tus disparos sobre tu foto.',
     },
   ],
   trouble: [
-    '**Hay impactos que se tocan.** Pueden compartir una marca o no tener ninguna. Elige el número de disparos debajo de la foto. Después toca donde están los otros. Si allí ya hay una marca, toca {photo.markAgain}. Shotbook no puede distinguir muchos disparos en un solo agujero desgarrado: haz una foto entre las series o usa un blanco nuevo.',
+    '**Hay impactos que se tocan.** Pueden compartir una marca o no tener ninguna. Debajo de la foto, toca {photo.oneMissing} y elige el número de disparos. Después toca donde están los otros. Si allí ya hay una marca, toca {photo.markAgain}. Shotbook no puede distinguir muchos disparos en un solo agujero desgarrado: haz una foto entre las series o usa un blanco nuevo.',
     '**Dos disparos han pasado por el mismo agujero.** Toca la marca de ese agujero y después {photo.markAgain}.',
-    '**Shotbook ha elegido el blanco equivocado.** Algunos tienen las mismas zonas en otro tamaño. Toca {setup.face} y después el blanco al que has tirado. Si los disparos ya están guardados, Shotbook pregunta si debe medirlos de nuevo en su foto.',
+    '**Shotbook ha elegido el blanco equivocado.** Algunos tienen las mismas zonas en otro tamaño. Debajo de la foto, toca {photo.changeValues} junto al blanco y después el blanco al que has tirado. Si los disparos ya están guardados, elígelo en {setup.statistics}: Shotbook pregunta si debe medirlos de nuevo en su foto.',
     '**La primera foto tarda un poco más.** La búsqueda de impactos se carga una vez, unos 1,6 MB: por sí sola, poco después de abrir Shotbook, o con tu primera foto. Después, también puedes usar fotos sin conexión.',
   ],
 }

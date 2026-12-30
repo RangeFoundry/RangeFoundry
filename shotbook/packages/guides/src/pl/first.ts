@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Pod zdjęciem sprawdź, która tarcza jest wybrana.',
-      note: 'To nie ta, do której strzelasz? Stuknij swoją. Zależy od tego wielkość grupy.',
+      note: 'To nie ta, do której strzelasz? Stuknij {photo.changeValues}, a potem swoją. Zależy od tego wielkość grupy.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Stuknij {photo.addShots 5}.',
-      note: 'Na przycisku zobaczysz swoją liczbę strzałów. Nad nim stuknij odległość, z której strzelasz. Zapis potwierdza tarczę i inne wartości, które tam widać. Coś się nie zgadza? Stuknij {photo.changeValues}.',
+      note: 'Na przycisku zobaczysz swoją liczbę strzałów. Nad nim widać punkty i wielkość grupy. Odległość i nabój możesz podać później. Zapis potwierdza tarczę i inne wartości, które tam widać. Coś się nie zgadza? Stuknij {photo.changeValues}.',
       see: 'swoją grupę z wartością lub numerem na każdym strzale.',
       pictures: [{ name: 'save' }],
     },

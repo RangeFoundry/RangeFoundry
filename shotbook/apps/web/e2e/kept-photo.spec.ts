@@ -21,6 +21,7 @@ import {
   openFile,
   openOldFile,
   openSetup,
+  openValues,
   openVelocities,
   readQuestion,
   reloadOnceStored,
@@ -34,7 +35,7 @@ import {
   velocitiesRow,
   whole,
 } from './app.ts'
-import { addMarked, answerAll, openScale, searching, tap } from './photo-screen.ts'
+import { addMarked, answerAll, closeScale, openScale, searching, tap } from './photo-screen.ts'
 import { coinPhoto, facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, pistolPhoto, tiltedPhoto } from './photos.ts'
 
 // as the page of a target does
@@ -300,6 +301,7 @@ test('each shot of the list shows its own place on the photo, also once it moved
   await start(page)
   await openOldFile(page, path)
   await openGroup(page)
+  await openValues(page)
   const list = page.getByRole('region', { name: 'Shots', exact: true })
   const cuts = list.locator('.shot-cut')
   // the heading, five shots and the row of the misses
@@ -308,6 +310,8 @@ test('each shot of the list shows its own place on the photo, also once it moved
 
   await choosePhoto(page, await facePhoto())
   await page.getByRole('button', { name: /^Replace with 6 shots$/ }).click()
+  await expect(page.locator('.photo-check')).toHaveCount(0)
+  await openValues(page)
   await expect(cuts).toHaveCount(6)
   /** How light the middle of each picture is: the holes are light and lie on black. */
   const middles = async () => {
@@ -343,7 +347,10 @@ test('each shot of the list shows its own place on the photo, also once it moved
   await choosePhoto(page, await lightCentrePhoto('bds-z9-25m-kurzwaffe', 7.82))
   await answerAll(page)
   await (await openScale(page)).getByRole('button', { name: 'The scale is right' }).click()
+  await closeScale(page)
   await page.getByRole('button', { name: /^Replace with 9 shots$/ }).click()
+  await expect(page.locator('.photo-check')).toHaveCount(0)
+  await openValues(page)
   await page.getByRole('button', { name: 'Show all 9' }).click()
   await expect(cuts).toHaveCount(9)
   // grey holes on a face that is black and white
@@ -498,6 +505,7 @@ test('while a group moves its sheet stays and nothing else goes on, and then the
   await expectKept(page, onePhoto)
   await openGroup(page)
   // a step that Undo could take back meanwhile
+  await openValues(page)
   await page.getByRole('button', { name: 'Edit shot 1' }).click()
   await readQuestion(page)
   await page.getByRole('dialog', { name: 'Shot 1' }).getByRole('button', { name: 'Delete', exact: true }).click()
@@ -988,6 +996,7 @@ test('the face of a photo saved with marks unchecked stays a suggestion, one sav
   // the app is sure of the face, so that it asks nothing
   await choosePhoto(page, await pistolPhoto())
   await page.getByRole('button', { name: /^Save \d+, \d+\sunchecked$/ }).click()
+  await expect(page.locator('.photo-check')).toHaveCount(0)
   await suggests(/10m Air Pistol/)
   await choosePhoto(page, await pistolPhoto())
   await answerAll(page)

@@ -229,7 +229,7 @@ export function whyOpen(
   return isSet ? undefined : against(seen.bullet, saidCartridge(at.session, at.group, at.file), catalog)
 }
 
-/** What saving the shots of `group` confirms of what is `suggested`: the face `faceId` its photo shows, the distance, the cartridge unless holes of a `bullet`, m, contradict it, and the weapon and the ammunition only as on the target before with the same face. Nothing where that face {@link isOffDiscipline}. */
+/** What saving the shots of `group` confirms of what is `suggested`: the face `faceId` its photo shows, the distance the session or its discipline says, the cartridge unless holes of a `bullet`, m, contradict it, and the weapon and the ammunition only as on the target before with the same face. Nothing where that face {@link isOffDiscipline}. */
 export function confirmedWith(
   at: { session: Session; group: Group },
   seen: Pick<Seen, 'faceId' | 'bullet'>,
@@ -238,8 +238,11 @@ export function confirmedWith(
 ): Setup {
   if (isOffDiscipline(at, seen, suggested, catalog)) return {}
   const { session, group } = at
-  const { cartridgeId, distance } = suggested
+  const { cartridgeId } = suggested
   const shown = shownFace(group, seen, suggested)
+  // one that only goes with the face is a guess: nobody has said it
+  const isSaid = suggested.distance === session.distance || (group.disciplineId ?? session.disciplineId) !== undefined
+  const distance = isSaid ? suggested.distance : undefined
   return {
     ...(cartridgeId !== undefined && !against(seen.bullet, cartridgeId, catalog) && { cartridgeId }),
     ...(shown !== undefined && { faceId: shown }),

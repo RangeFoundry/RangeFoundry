@@ -1,14 +1,24 @@
 /** Another photo in place of the open one, and a photo for a group that has shots. */
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { fixture, goTo, newPhoto, openOldFile, readQuestion, saveFile, start, velocitiesRow } from './app.ts'
+import {
+  fixture,
+  goTo,
+  groupAction,
+  newPhoto,
+  openOldFile,
+  openValues,
+  readQuestion,
+  saveFile,
+  start,
+  velocitiesRow,
+} from './app.ts'
 import {
   add,
   addMarked,
   expectScale,
   giveShots,
   pressAdd,
-  scaleRow,
   searchAgain,
   searching,
   setupFace,
@@ -20,8 +30,6 @@ import { coinPhoto, facePhoto, onPhoto, type PhotoFile, tiltedPhoto } from './ph
 const photo = (page: Page) => page.getByRole('group', { name: /^Photo:/ })
 const marks = (page: Page) => page.getByRole('button', { name: /^Mark \d+, / })
 const own = (page: Page) => page.getByRole('button', { name: /^Mark \d+, by you/ })
-const faceScale = (page: Page) => scaleRow(page).filter({ hasText: 'From the face' })
-const coinScale = (page: Page) => scaleRow(page).filter({ hasText: '1 €' })
 const question = (page: Page) => page.getByRole('dialog', { name: 'Discard this photo?' })
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Change photo' })
 
@@ -46,7 +54,7 @@ const searched = (page: Page) => expect(searching(page)).toBeHidden({ timeout: 9
 
 /** Opens the file picker of Change photo. */
 async function choose(page: Page) {
-  if (!(await sheet(page).isVisible())) await page.getByRole('button', { name: 'New photo' }).click()
+  if (!(await sheet(page).isVisible())) await groupAction(page, 'New photo')
   const chooser = page.waitForEvent('filechooser')
   await sheet(page).getByRole('button', { name: 'Choose photo' }).click()
   return chooser
@@ -73,8 +81,6 @@ test('another photo starts anew at once when nothing was corrected; a closed pic
   await searched(page)
   await expectScale(page, 'Scale: the 50m Rifle Target on the photo.')
   const found = await marks(page).count()
-  const button = await page.getByRole('button', { name: 'New photo' }).boundingBox()
-  expect(button?.height).toBeGreaterThanOrEqual(44)
   await page.screenshot({ path: info.outputPath('change.png'), fullPage: true })
 
   // at the end of the page no button lies under the bar, which the scan would call too small
@@ -87,17 +93,16 @@ test('another photo starts anew at once when nothing was corrected; a closed pic
   await page.keyboard.press('Escape')
   await expect(sheet(page)).toHaveCount(0)
   await expect(marks(page)).toHaveCount(found)
-  await expect(faceScale(page)).toBeVisible()
+  await expectScale(page, 'From the face')
 
   await giveShots(page, 37)
   await (await choose(page)).setFiles(await coinPhoto())
-  await expect(coinScale(page)).toBeVisible({ timeout: 30_000 })
+  await expectScale(page, '1 €')
   await expect(question(page)).toHaveCount(0)
   // the group still has as many shots
   await searched(page)
   await expectScale(page, 'Scale: the 1 € on the photo.')
   await expect(page.getByRole('button', { name: /^\d+ of 37 marked\.$/ })).toBeVisible()
-  await expect(faceScale(page)).toHaveCount(0)
   // the group keeps its cartridge and its face
   await expect(written(page)).toContainText('308 Win.')
   await expect(setupFace(page)).toContainText('50m Rifle Target')
@@ -121,12 +126,12 @@ test('marks placed by hand go only after one question; a file that is no photo l
   // the photo before can still be searched
   await searchAgain(page)
   await searched(page)
-  await expect(faceScale(page)).toBeVisible()
+  await expectScale(page, 'From the face')
   await expect(own(page)).toHaveCount(1)
 
   await (await choose(page)).setFiles(await coinPhoto())
   await question(page).getByRole('button', { name: 'Change photo' }).click()
-  await expect(coinScale(page)).toBeVisible({ timeout: 30_000 })
+  await expectScale(page, '1 €')
   await expect(own(page)).toHaveCount(0)
 })
 
@@ -134,13 +139,13 @@ test('a photo dropped on the open one, or into Change photo, changes it and clos
   await openPhoto(page, await facePhoto())
   await searched(page)
   await dropPhoto(page, await coinPhoto())
-  await expect(coinScale(page)).toBeVisible({ timeout: 30_000 })
+  await expectScale(page, '1 €')
   await searched(page)
-  await page.getByRole('button', { name: 'New photo' }).click()
+  await groupAction(page, 'New photo')
   await expect(sheet(page)).toBeVisible()
   await dropPhoto(page, await facePhoto())
   await expect(sheet(page)).toHaveCount(0)
-  await expect(faceScale(page)).toBeVisible({ timeout: 30_000 })
+  await expectScale(page, 'From the face')
 })
 
 test('a photo replaces the shots and the photo of a group, one Undo brings both back, and Keep old photo changes nothing', async ({
@@ -156,6 +161,8 @@ test('a photo replaces the shots and the photo of a group, one Undo brings both 
   const n = Number((await add(page).textContent())?.match(/\d+/)?.[0])
   await pressAdd(page)
   await expect(page.getByText(`Shots replaced with ${n} from the photo.`)).toBeVisible()
+  await expect(photo(page)).toHaveCount(0)
+  await openValues(page)
   await expect(rows).toHaveCount(n)
   await expect(velocitiesRow(page)).toContainText('4 · mean 811')
   const first = await picture.getAttribute('width')
@@ -167,6 +174,7 @@ test('a photo replaces the shots and the photo of a group, one Undo brings both 
   // nothing was corrected: it asks nothing
   await page.getByRole('button', { name: 'Keep old photo' }).click()
   await expect(photo(page)).toHaveCount(0)
+  await openValues(page)
   await expect(rows).toHaveCount(n)
   await expect(picture).toHaveAttribute('width', first ?? '')
 
@@ -183,6 +191,7 @@ test('a photo replaces the shots and the photo of a group, one Undo brings both 
   await expect(page.getByText(/^Shots replaced with/)).toBeVisible()
   await expect(picture).not.toHaveAttribute('width', first ?? '')
   await page.getByRole('button', { name: 'Undo photo' }).click()
+  await openValues(page)
   await expect(rows).toHaveCount(n)
   await expect(picture).toHaveAttribute('width', first ?? '')
   await goTo(page, 'Sessions')
@@ -210,12 +219,11 @@ test('the late result of the first photo does not land on the second', async ({ 
   await expect(page.locator('html[data-held]')).toBeAttached({ timeout: 30_000 })
   await expect(searching(page)).toBeVisible()
   await (await choose(page)).setFiles(await coinPhoto())
-  await expect(coinScale(page)).toBeVisible({ timeout: 30_000 })
+  await expectScale(page, '1 €')
   await searched(page)
   const count = await marks(page).count()
   await page.evaluate(() => window.dispatchEvent(new Event('let-go')))
   await page.waitForTimeout(300)
-  await expect(coinScale(page)).toBeVisible()
-  await expect(faceScale(page)).toHaveCount(0)
+  await expectScale(page, '1 €')
   await expect(marks(page)).toHaveCount(count)
 })

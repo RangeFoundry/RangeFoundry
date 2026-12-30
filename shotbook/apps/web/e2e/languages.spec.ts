@@ -310,6 +310,9 @@ async function pickDiscipline(walk: Walk): Promise<void> {
 /** Types shots into the sheet for X and Y, which stays open. */
 async function typeShots(walk: Walk, ...xs: string[]): Promise<void> {
   const { page, t } = walk
+  const values = page.getByRole('button', { name: t('group.statistics'), exact: true })
+  await expect(values).toBeVisible()
+  if ((await values.getAttribute('aria-expanded')) === 'false') await values.click()
   await press(walk, t('shot.addByXY'))
   for (const x of xs) {
     await page.getByRole('textbox', { name: 'X (mm)' }).fill(x)
@@ -318,23 +321,34 @@ async function typeShots(walk: Walk, ...xs: string[]): Promise<void> {
   }
 }
 
-/** Shows the setup of the group in its sheet: from its row, or from the line under an open photo. */
+/** Presses `key` in the menu over an open photo. */
+async function photoAction({ page, t }: Omit<Walk, 'check'>, key: 'setup.statistics' | 'photo.scaleAndHoles') {
+  await page.getByRole('button', { name: t('session.actions', { session: '' }).trim() }).click()
+  await readQuestion(page)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: t(key), exact: true })
+    .click()
+}
+
+/** Shows the setup of the group in its sheet: from its row, or from the line under an open photo or its menu. */
 async function openSetup({ page, t }: Walk): Promise<void> {
   const setup = page.getByRole('group', { name: t('setup.label') })
   const row = page
     .locator('button[aria-haspopup="dialog"]')
-    .and(page.getByRole('button', { name: new RegExp(`^${escaped(t('setup.label'))}`) }))
+    .and(page.getByRole('button', { name: new RegExp(`^${escaped(t('setup.statistics'))}`) }))
   const way = row.or(page.locator('#photo-check-setup'))
-  await expect(setup.or(way).first()).toBeVisible()
+  await expect(setup.or(way).or(page.locator('.photo-check')).first()).toBeVisible()
   if (await setup.isVisible()) return
-  await way.click()
+  if (await way.isVisible()) await way.click()
+  else await photoAction({ page, t }, 'setup.statistics')
   await expect(setup).toBeVisible()
   // the sheet drops the second tap of a double tap at the place of its row
   await readQuestion(page)
 }
 
 async function closeSetup({ page, t }: Walk): Promise<void> {
-  const sheet = page.getByRole('dialog', { name: t('setup.label') })
+  const sheet = page.getByRole('dialog', { name: t('setup.statistics') })
   if (await sheet.isVisible()) await sheet.getByRole('button', { name: t('done'), exact: true }).click()
   await expect(sheet).toHaveCount(0)
 }
@@ -380,7 +394,6 @@ async function editShots(walk: Walk): Promise<void> {
   await press(walk, t('velocities.discard.action'))
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await closeDialog(walk)
-  await page.getByRole('button', { name: t('group.statistics'), exact: true }).click()
   await check('group')
   await press(walk, t('shot.edit', { n: 1 }))
   await expect(page.getByRole('dialog')).toBeVisible()
@@ -459,8 +472,6 @@ async function enterPhoto(walk: Walk): Promise<void> {
   await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
   await check('photo-marks')
   await checkPhotoNarrow(walk)
-  // open, as the scale is a guess
-  await expect(page.locator('.fold-head').filter({ hasText: t('photo.scaleAndHoles') })).toBeVisible()
   // the setup names the other faces it may be
   await openSetup(walk)
   await page
@@ -479,7 +490,7 @@ async function enterPhoto(walk: Walk): Promise<void> {
   await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
   await expect(page.getByText(t('photo.onlyFaceSaved'))).toBeVisible()
   await check('photo-face-changed')
-  await page.locator('.scale-and-holes > [aria-expanded="false"]').click()
+  await photoAction(walk, 'photo.scaleAndHoles')
   await check('photo-scale-row')
   await press(walk, t('photo.setScale'))
   await check('photo-scale')

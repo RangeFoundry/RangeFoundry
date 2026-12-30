@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Kontrollera under fotot vilken tavla som är vald.',
-      note: 'Är det inte den du sköt på? Tryck på din. Träffbildens storlek beror på det.',
+      note: 'Är det inte den du sköt på? Tryck på {photo.changeValues} och sedan på din. Träffbildens storlek beror på det.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Tryck på {photo.addShots 5}.',
-      note: 'På din knapp står ditt eget antal. Tryck ovanför på avståndet du sköt på. När du sparar bekräftas tavlan och de andra värdena som står där. Är något fel? Tryck på {photo.changeValues}.',
+      note: 'På din knapp står ditt eget antal. Ovanför står dina poäng och träffbildens storlek. Avståndet och patronen kan du ange senare. När du sparar bekräftas tavlan och de andra värdena som står där. Är något fel? Tryck på {photo.changeValues}.',
       see: 'din träffbild, med värdet eller numret på varje skott.',
       pictures: [{ name: 'save' }],
     },

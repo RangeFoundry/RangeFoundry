@@ -2,6 +2,7 @@
 import { Button, Group, Stack, TextInput } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import { maxNameLength, type Session, type Group as ShotGroup, withSession } from '@rangefoundry/session-model'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import { useNavigate } from '@tanstack/react-router'
 import { type ComponentProps, type ReactElement, useRef, useState } from 'react'
 import { type Action, ActionMenu } from './ActionMenu.tsx'
@@ -55,6 +56,8 @@ export interface GroupMenuProps {
   print: Action | undefined
   /** Another photo for the group; none where it has nothing yet. */
   newPhoto: Pick<ComponentProps<typeof NewPhoto>, 'says' | 'onNew'> | undefined
+  /** Of an open photo: another one in its place, its scale and its holes, and the setup of the group. */
+  ofPhoto: { onNew: () => void; onScale: (() => void) | undefined; onSetup: () => void } | undefined
   /** It is in the file, and no photo is open. */
   canMove: boolean
   /** The screen has a button to the session. */
@@ -69,12 +72,31 @@ type Asked = 'picture' | 'photo' | 'rename' | 'move' | 'delete'
 const camera =
   'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 9a4 4 0 1 0 0 8a4 4 0 0 0 0-8'
 
-function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void): Action[] {
-  const { session, group, onRemovePhoto, picture, print, newPhoto, canMove, hasWayBack, stays } = props
+/** What the menu has for an open photo; the sheets it opens give the focus back to what had it as they opened. */
+function photoActions(ofPhoto: NonNullable<GroupMenuProps['ofPhoto']>, t: Translate, focusMenu: () => void): Action[] {
+  const { onNew, onScale, onSetup } = ofPhoto
+  const action = (label: string, icon: string, open: () => void): Action => ({
+    label,
+    icon: <Icon d={icon} size={20} />,
+    run: () => {
+      focusMenu()
+      open()
+    },
+  })
+  return [
+    action(t('group.newPhoto'), camera, onNew),
+    ...(onScale ? [action(t('photo.scaleAndHoles'), 'M3 8h18v8H3zM7 8v4M11 8v3M15 8v4M19 8v3', onScale)] : []),
+    action(t('setup.statistics'), 'M5 20V10M12 20V4M19 20v-7', onSetup),
+  ]
+}
+
+function useActions(props: GroupMenuProps, setOpen: (asked: Asked) => void, focusMenu: () => void): Action[] {
+  const { session, group, onRemovePhoto, picture, print, newPhoto, ofPhoto, canMove, hasWayBack, stays } = props
   const t = useText()
   const addGroup = useAddGroup(session)
   const navigate = useNavigate()
   return [
+    ...(ofPhoto ? photoActions(ofPhoto, t, focusMenu) : []),
     ...(stays
       ? []
       : [
@@ -175,7 +197,7 @@ export function GroupMenu(props: GroupMenuProps): ReactElement {
         ref={more}
         label={t('session.actions', { session: name })}
         title={name}
-        actions={useActions(props, setOpen)}
+        actions={useActions(props, setOpen, () => more.current?.focus())}
       />
       <Sheet title={t('result.picture')} opened={open === 'picture'} onClose={close}>
         {picture}

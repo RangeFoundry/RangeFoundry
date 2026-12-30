@@ -267,6 +267,7 @@ test('a service rifle discipline says what the calibre does not settle; a long c
 
 test('the editor of a shot opens within thumb reach; a corrected shot stays in its place', async ({ page }) => {
   await openGroup(page)
+  await openValues(page)
   await page.getByRole('button', { name: 'Edit shot 2' }).click()
   const editor = page.getByRole('dialog', { name: 'Shot 2' })
   await expectAxe(page, 'editor')
@@ -325,6 +326,7 @@ test('a deleted shot comes back with Undo, from the notice and from the buttons'
   await openGroup(page)
   const second = page.getByRole('row', { name: /^2 .*9\.00 2\.00/ })
   const remove = async () => {
+    await openValues(page)
     await page.getByRole('button', { name: 'Edit shot 2' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(rows(page)).toHaveCount(4)
@@ -621,6 +623,7 @@ test('an import says what it added, with an Undo right there', async ({ page }) 
 
 test('closing the editor returns the focus to the shot that opened it', async ({ page }) => {
   await openGroup(page)
+  await openValues(page)
   const row = (n: number) => page.getByRole('button', { name: `Edit shot ${n}` })
   const editor = page.getByRole('dialog')
   const open = async (opener: Locator) => {

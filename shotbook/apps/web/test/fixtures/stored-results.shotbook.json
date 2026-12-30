@@ -1,0 +1,346 @@
+{
+  "format": "shotbook",
+  "version": 5,
+  "sessions": [
+    {
+      "id": "s",
+      "date": "2026-12-01",
+      "groups": [
+        {
+          "id": "rifle at 50 m",
+          "name": "rifle at 50 m",
+          "faceId": "issf-50m-rifle",
+          "distance": 50,
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.00164,
+              "y": 0.00328
+            },
+            {
+              "x": -0.0082,
+              "y": 0
+            },
+            {
+              "x": 0.00779,
+              "y": -0.00738
+            },
+            {
+              "x": 0.01312,
+              "y": 0.00902
+            }
+          ]
+        },
+        {
+          "id": "rifle, .22",
+          "name": "rifle, .22",
+          "faceId": "issf-50m-rifle",
+          "cartridgeId": "22-long-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.00164,
+              "y": 0.00328
+            },
+            {
+              "x": -0.0082,
+              "y": 0
+            },
+            {
+              "x": 0.00779,
+              "y": -0.00738
+            },
+            {
+              "x": 0.01312,
+              "y": 0.00902
+            }
+          ]
+        },
+        {
+          "id": "pistol at 25 m",
+          "name": "pistol at 25 m",
+          "faceId": "issf-25m-precision-50m-pistol",
+          "distance": 25,
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0057,
+              "y": 0.0114
+            },
+            {
+              "x": -0.0285,
+              "y": 0
+            },
+            {
+              "x": 0.02707,
+              "y": -0.02565
+            },
+            {
+              "x": 0.0456,
+              "y": 0.03135
+            }
+          ]
+        },
+        {
+          "id": "pistol, 9 mm at 25 m",
+          "name": "pistol, 9 mm at 25 m",
+          "faceId": "issf-25m-precision-50m-pistol",
+          "cartridgeId": "9-mm-luger",
+          "distance": 25,
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0057,
+              "y": 0.0114
+            },
+            {
+              "x": -0.0285,
+              "y": 0
+            },
+            {
+              "x": 0.02707,
+              "y": -0.02565
+            },
+            {
+              "x": 0.0456,
+              "y": 0.03135
+            }
+          ]
+        },
+        {
+          "id": "pistol, discipline",
+          "name": "pistol, discipline",
+          "faceId": "issf-25m-precision-50m-pistol",
+          "disciplineId": "issf-25m-pistol",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0057,
+              "y": 0.0114
+            },
+            {
+              "x": -0.0285,
+              "y": 0
+            },
+            {
+              "x": 0.02707,
+              "y": -0.02565
+            },
+            {
+              "x": 0.0456,
+              "y": 0.03135
+            }
+          ]
+        },
+        {
+          "id": "air rifle at 10 m",
+          "name": "air rifle at 10 m",
+          "faceId": "issf-10m-air-rifle",
+          "distance": 10,
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0006,
+              "y": 0.0012
+            },
+            {
+              "x": -0.003,
+              "y": 0
+            },
+            {
+              "x": 0.00285,
+              "y": -0.0027
+            },
+            {
+              "x": 0.0048,
+              "y": 0.0033
+            }
+          ]
+        },
+        {
+          "id": "air rifle, discipline in tenths",
+          "name": "air rifle, discipline in tenths",
+          "faceId": "issf-10m-air-rifle",
+          "disciplineId": "issf-10m-air-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0006,
+              "y": 0.0012
+            },
+            {
+              "x": -0.003,
+              "y": 0
+            },
+            {
+              "x": 0.00285,
+              "y": -0.0027
+            },
+            {
+              "x": 0.0048,
+              "y": 0.0033
+            }
+          ]
+        },
+        {
+          "id": "sheet with one rule",
+          "name": "sheet with one rule",
+          "faceId": "bds-z20-25m-intervall",
+          "cartridgeId": "9-mm-luger",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.012,
+              "y": 0.024
+            },
+            {
+              "x": -0.06,
+              "y": 0
+            },
+            {
+              "x": 0.057,
+              "y": -0.054
+            },
+            {
+              "x": 0.096,
+              "y": 0.066
+            }
+          ]
+        },
+        {
+          "id": "rifle, bare",
+          "name": "rifle, bare",
+          "faceId": "issf-50m-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.00164,
+              "y": 0.00328
+            },
+            {
+              "x": -0.0082,
+              "y": 0
+            },
+            {
+              "x": 0.00779,
+              "y": -0.00738
+            },
+            {
+              "x": 0.01312,
+              "y": 0.00902
+            }
+          ]
+        },
+        {
+          "id": "pistol, bare",
+          "name": "pistol, bare",
+          "faceId": "issf-25m-precision-50m-pistol",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0057,
+              "y": 0.0114
+            },
+            {
+              "x": -0.0285,
+              "y": 0
+            },
+            {
+              "x": 0.02707,
+              "y": -0.02565
+            },
+            {
+              "x": 0.0456,
+              "y": 0.03135
+            }
+          ]
+        },
+        {
+          "id": "pistol, 9 mm",
+          "name": "pistol, 9 mm",
+          "faceId": "issf-25m-precision-50m-pistol",
+          "cartridgeId": "9-mm-luger",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0057,
+              "y": 0.0114
+            },
+            {
+              "x": -0.0285,
+              "y": 0
+            },
+            {
+              "x": 0.02707,
+              "y": -0.02565
+            },
+            {
+              "x": 0.0456,
+              "y": 0.03135
+            }
+          ]
+        },
+        {
+          "id": "air rifle, bare",
+          "name": "air rifle, bare",
+          "faceId": "issf-10m-air-rifle",
+          "aim": {
+            "x": 0,
+            "y": 0
+          },
+          "shots": [
+            {
+              "x": 0.0006,
+              "y": 0.0012
+            },
+            {
+              "x": -0.003,
+              "y": 0
+            },
+            {
+              "x": 0.00285,
+              "y": -0.0027
+            },
+            {
+              "x": 0.0048,
+              "y": 0.0033
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

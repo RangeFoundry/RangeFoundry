@@ -49,6 +49,8 @@ export function DetailsSheet(props: {
 export function DetailsRow(props: {
   /** What the row shows, and its sheet holds. */
   label: string
+  /** The title of the sheet, where the row says more. */
+  title?: string
   value: string
   suggestion?: string
   /** Where the suggestion comes from, or all that is suggested. */
@@ -84,7 +86,7 @@ export function DetailsRow(props: {
         onClick={() => setOpen(true)}
         {...(onConfirm && { onConfirm })}
       />
-      <DetailsSheet title={label} opened={open} onClose={close} note={note}>
+      <DetailsSheet title={props.title ?? label} opened={open} onClose={close} note={note}>
         {children}
       </DetailsSheet>
     </>

@@ -29,7 +29,7 @@ const shot = (id: string, own: Partial<Group>): Group => ({
 const openIn = (groups: Group[], own: Partial<Session> = {}, bullets: Record<string, number> = {}) => {
   const session: Session = { id: 's', date: '2026-12-27', ...own, groups }
   const older: Session = { id: 'o', date: '2026-12-01', groups: [shot('old', { ...all, faceId: precision })] }
-  const file = { format: 'shotbook' as const, version: 10 as const, sessions: [older, session] }
+  const file = { format: 'shotbook' as const, version: 11 as const, sessions: [older, session] }
   const { rows, missing, leftOut } = openValues(file, session, catalog, new Map(Object.entries(bullets)))
   return {
     after: withRowsSet(session, rows).groups,
@@ -91,14 +91,18 @@ it('leaves out a target whose holes speak against the cartridge, one not of the 
 })
 
 it('names what the score needs as missing, and takes nothing from an earlier session', () => {
-  const face = { suggestedFaceId: precision }
-  const groups = [shot('a', face), shot('b', face), shot('plain', {})]
+  // another hole than the smallest usual one would touch the line; with a cartridge only the rule is assumed
+  const line = (catalog.faces.find((f) => f.id === 'assra-1')?.rings[1]?.diameter.value ?? 0) / 2
+  const onLine = { shots: [{ x: m((line + 3) / 1000), y: m(0) }] }
+  const [bare, bullet] = [{ ...onLine, suggestedFaceId: 'assra-1' }, { cartridgeId: '38-special' }]
+  expect(openIn([shot('a', bare), shot('b', { ...bare, ...bullet }), shot('plain', {})]).missing).toEqual([
+    ['cartridgeId', ['a']],
+  ])
+  // the usual rule of its face and the smallest usual hole give a score
+  const groups = [shot('a', { suggestedFaceId: precision }), shot('b', { suggestedFaceId: precision })]
   const open = openIn(groups)
-  // the face has other rules at 50 m
-  expect(open.missing).toEqual([['distance', ['a', 'b']]])
+  expect(open.missing).toEqual([])
   expect(open.rows.map(([ids, values]) => [ids, values])).toEqual([[['a', 'b'], { faceId: precision }]])
-  // the pellet of an air gun would score as another hole
-  expect(openIn(groups, { distance: m(25) }).missing).toEqual([['cartridgeId', ['a', 'b']]])
 })
 
 it('takes the only distance of a discipline, and offers what was picked for all to the next target', () => {

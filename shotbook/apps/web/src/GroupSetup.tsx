@@ -1,5 +1,5 @@
 /** What a group is shot with, in one row that opens a sheet. */
-import { useText } from '@rangefoundry/range-ui'
+import { colon, useText } from '@rangefoundry/range-ui'
 import { type Setup, withSetupAt } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { DetailsRow } from './DetailsRow.tsx'
@@ -16,15 +16,12 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
   const follows = useFollows()(session, group)
   const inWords = useDistanceText()(session, group)
   const ownDistance = follows ? undefined : inWords
-  const shows = [
-    t('setup.cartridge'),
-    t('setup.face'),
-    t('setup.distance'),
-    ...(group.disciplineId === undefined ? [] : [t('setup.discipline')]),
-    // nothing is missing without one
-    ...((group.weaponId ?? suggested.weaponId) === undefined ? [] : [t('setup.weapon')]),
-    ...((group.ammunitionId ?? suggested.ammunitionId) === undefined ? [] : [t('setup.ammunition')]),
-  ]
+  const missing = [
+    ...((group.distance ?? inWords) === undefined ? [t('setup.distance')] : []),
+    ...(group.cartridgeId === undefined ? [t('setup.cartridge')] : []),
+    ...(group.weaponId === undefined ? [t('setup.weapon')] : []),
+    ...(group.disciplineId === undefined ? [t('setup.discipline')] : []),
+  ].join(', ')
   /** `setup` in a line, which says when the face is neither set nor suggested; nothing for an empty one. */
   const line = (setup: Setup, distance?: string) =>
     textOf(setup, undefined, distance) &&
@@ -32,13 +29,14 @@ export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, '
   const value = line(group, ownDistance)
   return (
     <DetailsRow
-      label={t('setup.label')}
+      label={value && missing ? `${t('setup.statistics')}${colon(t)}${missing}` : t('setup.statistics')}
+      title={t('setup.statistics')}
       value={value}
       // the missing face is said once
       suggestion={value ? textOf(suggested) : line(suggested)}
       mark={useSetupMarks()({ suggested, from }, !value)}
       id="setup-row"
-      empty={shows.join(', ')}
+      empty={missing}
       action={t('edit')}
       twoLines
       onConfirm={() => change((s) => withSetupAt(s, group.id, suggested))}

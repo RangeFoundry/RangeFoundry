@@ -2,9 +2,9 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { foundNothing, type PhotoScale } from '@rangefoundry/photo-marks'
 import type { Cartridge } from '@rangefoundry/range-catalog'
-import { Fold, shown, unbroken, useText } from '@rangefoundry/range-ui'
+import { Fold, Sheet, shown, unbroken, useText } from '@rangefoundry/range-ui'
 import type { Session, Group as ShotGroup } from '@rangefoundry/session-model'
-import type { ReactElement } from 'react'
+import { type ReactElement, useEffect, useEffectEvent } from 'react'
 import { CartridgePicker } from '../CartridgePicker.tsx'
 import { useSettings } from '../settings.tsx'
 import { scaleText } from './Faces.tsx'
@@ -104,46 +104,75 @@ function useSize({ p, cartridge }: CheckRowsProps): string | undefined {
 export const needsScale = ({ scale, busy, isGuess }: PhotoState): boolean =>
   scale ? foundNothing(scale) || isGuess : busy === undefined
 
-/** The scale and the holes. Without a scale, or with a guess that no question above the button that saves is about, no value is right: the row then stands open and says so. */
-export function ScaleAndHoles(props: CheckRowsProps): ReactElement {
-  const { p, session, group, cartridge, onOtherCartridge } = props
-  const { scale } = p
+/** The scale and the holes in a sheet, which the menu opens; and a row under the photo where no value is right without them: with no scale, or a guess that no line above the button that saves is about, and where the holes speak against the size stated. */
+export function ScaleAndHoles(props: CheckRowsProps & { opened: boolean; onClose: () => void }): ReactElement {
+  const { p, opened, onClose } = props
   const t = useText()
-  const value = [useSource(scale), useSize(props)].filter(Boolean).join(' · ')
-  const isSearching = !scale && p.busy !== undefined
-  const isOpen = needsScale(p) && !scale?.face
+  const value = [useSource(p.scale), useSize(props)].filter(Boolean).join(' · ')
+  const isOpen = needsScale(p) && !p.scale?.face
+  const isAgainst = p.hole !== undefined && sizeToTell(p) !== undefined
+  // what it changed shows on the photo
+  const isBusy = p.busy !== undefined
+  const close = useEffectEvent(onClose)
+  useEffect(() => {
+    if (isBusy) close()
+  }, [isBusy])
+  const parts = <ScaleParts {...props} onByHand={onClose} />
   return (
-    <Fold
-      className="scale-and-holes"
-      open={isOpen}
-      head={
-        <>
-          <Text component="span" size="sm" c="dimmed">
-            {t('photo.scaleAndHoles')}
-          </Text>{' '}
-          <Text component="span" size="sm" fw={700} lh={1.3} py={4} style={{ overflowWrap: 'anywhere' }}>
-            {value}
-          </Text>
-          {(isOpen || (p.hole !== undefined && sizeToTell(p) !== undefined)) && (
-            <span className="photo-check-flag"> · {t('photo.flag')}</span>
-          )}
-        </>
-      }
-    >
-      <Stack gap="sm">
-        {!isSearching && <Text size="sm">{scaleText(scale, t)}</Text>}
-        <Group gap="xs">
-          {p.isGuess && (
-            <Button variant="default" onClick={p.acceptScale}>
-              {t('photo.scaleIsRight')}
-            </Button>
-          )}
-          <Button variant="default" onClick={() => p.setByHand(true)}>
-            {t('photo.setScale')}
+    <>
+      {(isOpen || isAgainst) && (
+        <Fold
+          className="scale-and-holes"
+          open={isOpen}
+          head={
+            <>
+              <Text component="span" size="sm" c="dimmed">
+                {t('photo.scaleAndHoles')}
+              </Text>{' '}
+              <Text component="span" size="sm" fw={700} lh={1.3} py={4} style={{ overflowWrap: 'anywhere' }}>
+                {value}
+              </Text>
+              <span className="photo-check-flag"> · {t('photo.flag')}</span>
+            </>
+          }
+        >
+          {parts}
+        </Fold>
+      )}
+      <Sheet title={t('photo.scaleAndHoles')} opened={opened} onClose={onClose}>
+        <Text fw={700} mb="xs">
+          {value}
+        </Text>
+        {parts}
+      </Sheet>
+    </>
+  )
+}
+
+/** The words on the scale, and what changes it and the size of the holes. */
+function ScaleParts(props: CheckRowsProps & { onByHand: () => void }): ReactElement {
+  const { p, session, group, cartridge, onOtherCartridge, onByHand } = props
+  const t = useText()
+  return (
+    <Stack gap="sm">
+      {(p.scale || p.busy === undefined) && <Text size="sm">{scaleText(p.scale, t)}</Text>}
+      <Group gap="xs">
+        {p.isGuess && (
+          <Button variant="default" onClick={p.acceptScale}>
+            {t('photo.scaleIsRight')}
           </Button>
-        </Group>
-        <HoleSize p={p} session={session} group={group} cartridge={cartridge} onCartridge={onOtherCartridge} />
-      </Stack>
-    </Fold>
+        )}
+        <Button
+          variant="default"
+          onClick={() => {
+            onByHand()
+            p.setByHand(true)
+          }}
+        >
+          {t('photo.setScale')}
+        </Button>
+      </Group>
+      <HoleSize p={p} session={session} group={group} cartridge={cartridge} onCartridge={onOtherCartridge} />
+    </Stack>
   )
 }

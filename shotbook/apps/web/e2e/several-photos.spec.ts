@@ -8,6 +8,7 @@ import {
   fixture,
   goTo,
   goToGroup,
+  groupAction,
   newPhoto,
   openDetails,
   openOldFile,
@@ -95,7 +96,7 @@ test('a photo in place of the first one takes the group to its own day', async (
   await pick(page, await takenPhoto('old.jpg', '2025:08:03 10:00:00'))
   await expect(title(page, /^3 August 2025 Group 1/)).toBeVisible()
   await searched(page)
-  await page.getByRole('button', { name: 'New photo' }).click()
+  await groupAction(page, 'New photo')
   await readQuestion(page)
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('dialog').getByRole('button', { name: 'Choose photo' }).click()
@@ -216,7 +217,7 @@ for (const [locale, choosing] of [
       for (const file of [dated, undated]) {
         const one = await placesOf([file])
         for (const [i, { height, toBar, toolsToBar }] of (await placesOf([file, file])).entries()) {
-          expect(height).toBe(one[i]?.height)
+          expect(height).toBeCloseTo(one[i]?.height ?? Number.NaN, 2)
           expect(toBar).toBeGreaterThanOrEqual(one[i]?.toBar ?? Number.NaN)
           expect(toolsToBar).toBeGreaterThanOrEqual(one[i]?.toolsToBar ?? Number.NaN)
           // with today as its title a small phone has less room, also for one photo

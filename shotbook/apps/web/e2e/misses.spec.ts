@@ -54,7 +54,7 @@ test('a miss counts as a shot of 0, from the session and from the list of shots,
 
   await page.goto('./#/sessions/s/groups/b')
   const values = await openValues(page)
-  const shots = values.getByText('Shots', { exact: true }).locator('..')
+  const shots = values.locator('[data-stat="shots"]')
   await expect(shots).toContainText('4')
   const more = page.getByRole('button', { name: 'More: Missed (scores 0)' })
   const less = page.getByRole('button', { name: 'Take back a miss' })
@@ -70,6 +70,8 @@ test('a miss counts as a shot of 0, from the session and from the list of shots,
 
   // all 10 shots of its discipline are there: none can be missing
   await page.goto('./#/sessions/full/groups/c')
+  await expect(shots).toContainText('10')
+  await openValues(page)
   await expect(page.getByRole('button', { name: 'Show shot 10 on the target' })).toBeVisible()
   await expect(more).toHaveCount(0)
   await page.getByRole('checkbox', { name: 'Flyer: do not count shot 10' }).click()

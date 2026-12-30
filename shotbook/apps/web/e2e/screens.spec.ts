@@ -223,7 +223,9 @@ test('a group on a face shows its ring score', async ({ page }) => {
   const card = await openValues(page)
   await expect(card.getByText('Score', { exact: true })).toBeVisible()
   await expect(card.getByText(/^\d+(\.\d)?$/).first()).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Shots' }).getByRole('columnheader', { name: 'Score' })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Shots', exact: true }).getByRole('columnheader', { name: 'Score' }),
+  ).toBeVisible()
 })
 
 test('the score links to its guide, and Back returns to the group', async ({ page }) => {

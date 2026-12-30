@@ -128,7 +128,7 @@ test('a place and the setup keep the focus when the phone is turned', async ({ p
   // sideways also as wide as a window with the setup in a bar
   await page.setViewportSize({ width: 844, height: 390 })
   await expect(page.locator('.group-grid[data-side]')).toHaveCount(1)
-  const choices = page.locator('.group-top').getByRole('button', { name: /^Setup / })
+  const choices = page.locator('.group-top').getByRole('button', { name: /^For statistics/ })
   await choices.focus()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.group-grid[data-side]')).toHaveCount(0)
@@ -225,6 +225,7 @@ test('a tap picks out a shot on the target and in the list; a flyer stays, and c
   page,
 }, info) => {
   await openGroup(page, info)
+  await openValues(page)
   const line = page.getByRole('button', { name: 'Show shot 2 on the target' })
   const mark = page.locator('[data-shot="1"]')
   await expect(whole(page)).toBeAttached()
@@ -338,7 +339,7 @@ test('a new group starts with the photo; one tap in the setup row confirms what 
   await openGroup(page, info, '2')
   await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible()
   await expect(page.getByText(/, not set yet/).first()).toBeVisible()
-  await page.getByRole('button', { name: /^Confirm Setup/ }).click()
+  await page.getByRole('button', { name: /^Confirm For statistics/ }).click()
   await expect(page.getByText(/, not set yet/)).toHaveCount(0)
   await changeHoles(page)
   await expect(page.getByText(/^Suggested target face, not confirmed/)).toHaveCount(0)

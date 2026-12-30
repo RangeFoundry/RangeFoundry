@@ -35,7 +35,7 @@ const load: OwnAmmunition = { id: 'a', name: 'My load', kind: 'load' }
 const session: Session = { id: 's', date: '2026-12-01', groups: [] }
 const fileOf = (over: Partial<ShotbookFile>): ShotbookFile => ({
   format: 'shotbook',
-  version: 10,
+  version: 11,
   sessions: [],
   ...over,
 })
@@ -155,7 +155,7 @@ describe('the batches of a load', () => {
   })
 
   it('a lot stays beside an own load when the file is opened again, and beside no bought ammunition of the user', () => {
-    expect(lotsIn(shotbookFileSchema.parse(inOldestVersion(used)))).toEqual(lotsIn(used))
+    expect(lotsIn(shotbookFileSchema.parse({ ...inOldestVersion(used), version: 11 }))).toEqual(lotsIn(used))
     expect(inOldestVersion({ ...used, ammunition: [load, { ...load, id: 'b' }] }).version).toBe(10)
     const bought = { ...used, ammunition: (used.ammunition ?? []).map((a) => ({ ...a, kind: 'factory' as const })) }
     expect(lotsIn(shotbookFileSchema.parse(bought)).flat().filter(Boolean)).toEqual([])

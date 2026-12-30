@@ -77,6 +77,7 @@ test('the shot editor has no velocity, and a flyer leaves the velocities alone',
   await newGroup(page, 'Pair')
   await typeShots(page, ['1', '2'], ['3', '4'])
   await addVelocities(page, '790 812.5')
+  await openValues(page)
   await page.getByRole('button', { name: 'Edit shot 1' }).click()
   const sheet = page.getByRole('dialog', { name: 'Shot 1' })
   // X and Y
@@ -105,6 +106,7 @@ test('the row buttons and Delete are within reach, and the sheet passes axe', as
     expect(box?.height).toBeGreaterThanOrEqual(44)
   }
   await page.screenshot({ path: info.outputPath('entries.png'), fullPage: true })
+  await openValues(page)
   await page.getByRole('button', { name: 'Edit shot 1' }).click()
   await expect(
     page.getByRole('dialog', { name: 'Shot 1' }).getByRole('button', { name: 'Delete', exact: true }),
@@ -158,6 +160,7 @@ for (const [way, close] of Object.entries({
   test(`closing the sheet with ${way} keeps the edit, as one step for Undo`, async ({ page }, info) => {
     await start(page)
     await openGroup(page, info, { shots })
+    await openValues(page)
     await page.getByRole('button', { name: 'Edit shot 1' }).click()
     const sheet = page.getByRole('dialog', { name: 'Shot 1' })
     await sheet.getByRole('textbox', { name: 'X (mm)' }).fill('5')
@@ -212,6 +215,7 @@ test('the focus returns to the row, also after the first sheet', async ({ page }
 test('only a value that cannot be read asks before it is dropped, and the rest is kept', async ({ page }, info) => {
   await start(page)
   await openGroup(page, info, { shots })
+  await openValues(page)
   await page.getByRole('button', { name: 'Edit shot 1' }).click()
   const sheet = page.getByRole('dialog', { name: 'Shot 1' })
   const question = page.getByRole('dialog', { name: 'Discard the unreadable value?' })
@@ -233,6 +237,7 @@ test('Done without a change adds no step for Undo, and the sheet keeps its shot 
 }, info) => {
   await start(page)
   await openGroup(page, info, { shots })
+  await openValues(page)
   await page.getByRole('button', { name: 'Edit shot 2' }).click()
   const sheet = page.getByRole('dialog', { name: 'Shot 2' })
   await expect(sheet).toBeVisible()
@@ -304,7 +309,8 @@ test('at 360 px a wide row shows its whole Edit button, and its score beside it'
   await start(page)
   const wide = { x: -0.1205, y: 0.1205 }
   await openGroup(page, info, { shots: [wide, { ...wide, excluded: true, coldBore: true }] })
-  const table = page.getByRole('region', { name: 'Shots' })
+  await openValues(page)
+  const table = page.getByRole('region', { name: 'Shots', exact: true })
   await expect(table.getByRole('columnheader', { name: 'Score' })).toBeVisible()
   await table.scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath('narrow.png'), fullPage: true })

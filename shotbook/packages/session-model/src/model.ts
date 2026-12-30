@@ -67,6 +67,8 @@ export interface Group {
   aim: Point
   step?: Step
   shots: Shot[]
+  /** The bullet that the holes on the photo of these shots look made by, which the app has read from it and nobody has said. Only a group without a cartridge has it, and only where it scores otherwise than with the hole assumed without it. */
+  holeFromPhoto?: Si<'length'>
   /** Shots that hit no paper: each scores 0, and none has a place. Without it nobody said that one missed. */
   misses?: number
   /** In the order they were measured or typed; not tied to `shots`, so the counts may differ. */
@@ -382,6 +384,7 @@ export const groupSchema: z.ZodType<Group> = z
     aim: pointSchema,
     step: stepSchema.exactOptional(),
     shots: z.array(storedShotSchema),
+    holeFromPhoto: quantity('length', true).exactOptional(),
     misses: z.int('expected a whole number').positive('expected at least 1').exactOptional(),
     velocities: z.array(readingSchema).exactOptional(),
     notes: z.unknown().optional(),

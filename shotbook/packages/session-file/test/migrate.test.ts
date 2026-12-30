@@ -36,7 +36,7 @@ it('ends at the file version of the model', () => {
 })
 
 /** Each file was written by the app that first wrote its version, with every field that version has. */
-it.each([5, 6, 7, 8, 9, 10])(
+it.each([5, 6, 7, 8, 9, 10, 11])(
   'opens a version %i file, and writes it in that version again with the same content',
   (v) => {
     const text = readFileSync(new URL(`./fixtures/v${v}.shotbook.json`, import.meta.url), 'utf8')

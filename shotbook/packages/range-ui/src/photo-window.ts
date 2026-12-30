@@ -128,3 +128,68 @@ export function around(points: readonly PhotoPoint[], size: PhotoFrame): PhotoWi
   const w = 1.1 * Math.max(right - left, ((bottom - top) * size.width) / size.height)
   return centred({ x: (left + right) / 2, y: (top + bottom) / 2 }, w, size)
 }
+
+/** The small buttons on the photo, in screen px. */
+export const toolSize = 44
+const toolGap = 4
+const toolRoom = 6
+interface ToolStyle {
+  position: 'absolute'
+  left?: number
+  right?: number
+  top?: number
+  bottom?: number
+  flexDirection: 'column' | 'row'
+  gap: number
+}
+
+/** The first corner of a view of `width` × `height` where the three buttons cover none of the `marks` (all in screen px), in a row or below each other; the one `last` taken while it is free, so that they stay under the finger. */
+export function freeSpot(
+  marks: readonly { x: number; y: number; r: number }[],
+  { width, height }: PhotoSize,
+  last: number | undefined,
+): { index: number; style: ToolStyle } | undefined {
+  const long = 3 * toolSize + 2 * toolGap
+  const spots = [false, true].flatMap((isColumn) =>
+    [
+      [true, true],
+      [true, false],
+      [false, true],
+      [false, false],
+    ].map(([isRight, isBottom]) => {
+      const [w, h] = isColumn ? [toolSize, long] : [long, toolSize]
+      return {
+        left: isRight ? width - w - toolRoom : toolRoom,
+        top: isBottom ? height - h - toolRoom : toolRoom,
+        w,
+        h,
+        isColumn,
+        isRight,
+        isBottom,
+      }
+    }),
+  )
+  const isFree = ({ left, top, w, h }: (typeof spots)[number]) =>
+    left >= 0 &&
+    top >= 0 &&
+    marks.every(
+      (m) =>
+        Math.hypot(m.x - Math.min(Math.max(m.x, left), left + w), m.y - Math.min(Math.max(m.y, top), top + h)) > m.r,
+    )
+  const before = last === undefined ? undefined : spots[last]
+  const index = before && isFree(before) ? last : spots.findIndex(isFree)
+  const spot = index === undefined ? undefined : spots[index]
+  if (index === undefined || !spot) return undefined
+  const { isRight, isBottom, isColumn } = spot
+  return {
+    index,
+    style: {
+      position: 'absolute',
+      // from its own edges, so that they stay on a view that gets smaller
+      ...(isRight ? { right: toolRoom } : { left: toolRoom }),
+      ...(isBottom ? { bottom: toolRoom } : { top: toolRoom }),
+      flexDirection: isColumn ? 'column' : 'row',
+      gap: toolGap,
+    },
+  }
+}

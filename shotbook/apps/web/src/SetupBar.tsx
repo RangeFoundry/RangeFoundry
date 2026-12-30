@@ -312,7 +312,7 @@ function TypedDistance(props: {
 }
 
 /** The distances to pick from, m: those of a discipline with several, else those that fit, recent and usual ones, each once by its `name`. */
-export function useDistances(place: Place, name: (m: number) => string) {
+function useDistances(place: Place, name: (m: number) => string) {
   const t = useText()
   const { file } = useBook()
   const unit = useSettings().display.units.range

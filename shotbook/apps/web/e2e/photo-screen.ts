@@ -1,7 +1,7 @@
 /** What the tests of the photo screen share. */
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
-import { goToGroup, newPhoto, openSetup, readQuestion, setupRow } from './app.ts'
+import { goToGroup, groupAction, newPhoto, openSetup, readQuestion, setupRow } from './app.ts'
 import type { PhotoFile } from './photos.ts'
 
 /** Shows the ways to a new photo for Group 1 of the first session, which has five shots on the 50 m rifle face and a .308 cartridge. */
@@ -47,20 +47,40 @@ export const oneGroup = (page: Page): Promise<void> =>
 /** The open photo with what it is asked and what it goes by. */
 export const screen = (page: Page) => page.getByRole('group', { name: 'Check the holes' })
 
-/** The line under the photo that says what the scale and the size of the holes come from. */
+/** The line under the photo on the scale and the size of the holes, only where no value is right without them. */
 export const scaleRow = (page: Page) => page.locator('.fold-head').filter({ hasText: 'Scale and holes' })
 
-/** Shows what is under that line. */
+const scaleSheet = (page: Page) => page.getByRole('dialog', { name: 'Scale and holes' })
+
+/** Shows the scale and the size of the holes: under that line, or in the sheet that the menu opens. */
 export async function openScale(page: Page): Promise<Locator> {
-  await expect(scaleRow(page)).toBeVisible({ timeout: 30_000 })
+  await expect(photo(page)).toBeVisible({ timeout: 30_000 })
+  // it goes when a search starts or ends
+  await expect(async () => {
+    if ((await scaleRow(page).isVisible()) || (await scaleSheet(page).isVisible())) return
+    await groupAction(page, 'Scale and holes')
+    await expect(scaleSheet(page)).toBeVisible({ timeout: 1000 })
+    await readQuestion(page)
+  }).toPass({ timeout: 30_000 })
+  if (await scaleSheet(page).isVisible()) return scaleSheet(page)
   // where the scale is missing or a guess it stands open, and is no button
   if ((await scaleRow(page).getAttribute('aria-expanded')) === 'false') await scaleRow(page).click()
   return page.locator('.mantine-Paper-root').filter({ has: scaleRow(page) })
 }
 
-/** What the scale comes from, in full. */
+export async function closeScale(page: Page): Promise<void> {
+  if (!(await scaleSheet(page).isVisible())) return
+  await page.keyboard.press('Escape')
+  await expect(scaleSheet(page)).toHaveCount(0)
+}
+
+/** What the scale and the size of the holes come from, in full or in a word. */
 export async function expectScale(page: Page, text: string | RegExp): Promise<void> {
-  await expect((await openScale(page)).getByText(text)).toBeVisible({ timeout: 30_000 })
+  await expect(async () => {
+    const said = (await openScale(page)).getByText(text).first()
+    await expect(said).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 30_000 })
+  await closeScale(page)
 }
 
 export async function setScaleByHand(page: Page): Promise<void> {
@@ -69,6 +89,9 @@ export async function setScaleByHand(page: Page): Promise<void> {
 
 /** What says the values of an open photo, and what saving confirms. */
 export const written = (page: Page) => page.locator('.photo-check-values')
+
+/** The face the rings count by, under an open photo. */
+export const faceRow = (page: Page) => written(page).locator('.photo-check-row').first()
 
 /** The face in the setup of the group, in the one row that names the whole setup, or under an open photo. */
 export const setupFace = (page: Page): Locator =>
@@ -95,15 +118,12 @@ export async function openFaces(page: Page): Promise<Locator> {
 
 /** Opens the question for the number of shots, beside the count of the marks; the first time it comes once no mark is left to check. */
 export async function openShots(page: Page): Promise<Locator> {
-  const way = screen(page)
-    .getByRole('button', {
-      name: /^(Other|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
-    })
-    // before the way to other faces and distances
-    .first()
+  const way = screen(page).getByRole('button', {
+    name: /^(One missing\?|\d+ of \d+ marked\.|\d+ marked(,| and) .+ too many[?.])$/,
+  })
   if (!(await way.isVisible())) await answerAll(page)
   await way.click()
-  const sheet = page.getByRole('dialog', { name: 'How many shots?' })
+  const sheet = page.getByRole('dialog', { name: /^(One missing|How many shots)\?$/ })
   await expect(sheet).toBeVisible()
   await readQuestion(page)
   return sheet

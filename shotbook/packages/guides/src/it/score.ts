@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook somma i tuoi punti secondo le regole della tua disciplina. Non è un risultato ufficiale.',
   steps: [
     {
-      text: 'Apri una rosata con dei colpi e tocca {edit} accanto a {setup.label}, sotto il bersaglio.',
-      note: 'Su uno schermo largo, {setup.label} è a destra del bersaglio.',
+      text: 'Apri una rosata con dei colpi e tocca {setup.statistics}, sotto il bersaglio.',
+      note: 'Su uno schermo largo, {setup.statistics} è a destra del bersaglio.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -36,8 +36,8 @@ export const score: Guide = {
       { name: 'outward', caption: '**Foro intero:** l’anello migliore intorno a tutto il foro. Qui 8.' },
     ],
     points: [
-      '**Quali regole?** Quelle della tua disciplina su questo bersaglio. Senza disciplina, quelle della gara con la distanza più vicina alla tua.',
-      '**Quanto è grande il foro?** Come il calibro di controllo della gara se hai scelto una disciplina, altrimenti come il diametro della palla della tua cartuccia. Se uno non è noto, Shotbook prende l’altro.',
+      '**Quali regole?** Quelle della tua disciplina su questo bersaglio. Senza disciplina, quelle della gara con la distanza più vicina alla tua, e senza distanza quelle abituali del bersaglio.',
+      '**Quanto è grande il foro?** Come il calibro di controllo della gara se hai scelto una disciplina, altrimenti come il diametro della palla della tua cartuccia. Se uno non è noto, Shotbook prende l’altro. Se mancano entrambi, prende la misura che la foto mostra chiaramente, altrimenti la più piccola abituale, e lo dice se un’altra misura darebbe un altro punteggio.',
       '**Più visuali?** Ognuna ha il proprio centro e i propri anelli. I colpi su una visuale di prova e i colpi esclusi non contano né per il punteggio né per la rosata.',
       '**Un colpo ha mancato il bersaglio?** Nell’elenco {shots.title}, sotto i colpi, tocca **+** alla riga {shots.missed}. Fa allora parte dei tuoi colpi e vale 0 punti.',
       '**Punti interi o decimali?** Si conta come nella tua disciplina, quasi sempre in punti interi. Se il bersaglio permette anche i decimali, la somma in decimali sta in piccolo accanto al punteggio. Se la tua disciplina conta i decimali, vedi solo questa somma. Una mouche non aggiunge punti.',
@@ -48,6 +48,6 @@ export const score: Guide = {
     '**Shotbook chiede se misurare di nuovo i colpi.** Hai scelto un bersaglio diverso da prima. Se i colpi sono stati misurati su una foto con gli anelli del vecchio bersaglio, il punteggio non è più giusto: tocca {photo.again.action}. Se la foto non è su questo dispositivo, scattane una nuova.',
     '**Il tuo bersaglio non è nell’elenco.** Tocca {setup.face}, poi {face.add}. Inserisci il diametro del 10, il diametro in più per anello e quello della visuale nera. Shotbook lo tiene su questo dispositivo e lo mette nei file che salvi.',
     '**Non c’è nessun punteggio.** Scegli un bersaglio o conferma quello suggerito. Alcuni bersagli richiedono anche la {setup.distance} o la {setup.discipline}, impostata o confermata. Le sole velocità non hanno punteggio.',
-    '**La misura del foro è sconosciuta.** Scegli il tuo piombino, o una cartuccia con il diametro della palla.',
+    '**Il punteggio si basa su un’ipotesi.** Shotbook non sa quanto sono grandi i tuoi fori, o con quali regole hai sparato. Scegli il tuo piombino, o una cartuccia con il diametro della palla.',
   ],
 }

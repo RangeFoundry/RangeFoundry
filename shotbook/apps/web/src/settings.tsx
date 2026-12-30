@@ -42,7 +42,7 @@ export interface Settings {
 const languageKey = 'shotbook.language'
 const unitsKey = 'shotbook.units'
 const pinsKey = 'shotbook.pins'
-const defaultPins: readonly StatKey[] = ['shots', 'extremeSpread', 'meanRadius', 'score']
+const defaultPins: readonly StatKey[] = ['shots', 'extremeSpread', 'score']
 const statKeys: readonly string[] = [...groupStatKeys, ...velocityStatKeys]
 const isStatKey = (k: unknown): k is StatKey => typeof k === 'string' && statKeys.includes(k)
 
@@ -56,7 +56,7 @@ export function storedLanguage(): Language | undefined {
 export const loadTexts = (choice: Language | undefined): Promise<Translate> =>
   loadTranslate(choice ?? pickLanguage(navigator.languages))
 
-/** The pins stored, or the default four; unknown keys are dropped. */
+/** The pins stored, or the default ones; unknown keys are dropped. */
 function storedPins(): readonly StatKey[] {
   try {
     const value: unknown = JSON.parse(readStored(pinsKey) ?? 'null')

@@ -42,7 +42,7 @@ export const numbers: Guide = {
     ],
   },
   trouble: [
-    '**Du ser inga vinklar.** Ange {setup.distance} högst upp i träffbilden, eller bekräfta förslaget.',
+    '**Du ser inga vinklar.** Ange {setup.distance} under {setup.statistics}, eller bekräfta förslaget.',
     '**Ett skott ska inte räknas.** Bocka för {shots.flyer} bredvid det. Gör det bara om du vet vad som gick fel.',
   ],
 }
