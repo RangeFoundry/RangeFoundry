@@ -6,7 +6,8 @@ import { groupAction, openFile, start } from './app.ts'
 import { facePhoto } from './photos.ts'
 
 const count = 60
-const at = (i: number) => ({ x: (i - 30) / 1000, y: (i % 7) / 1000 })
+// apart enough for a number on each
+const at = (i: number) => ({ x: ((i % 5) - 2) * 0.008, y: Math.floor(i / 5) * 0.008 })
 const names = Array.from({ length: 15 }, (_, i) => `Group ${i + 1}`)
 
 /** The print window itself is not for a test; both ways to it start with this event. */
@@ -97,9 +98,9 @@ test('every group and every shot reaches the paper', async ({ page }, info) => {
   await toPaper(page)
   expect(await onPaper(page.getByRole('rowheader'))).toEqual(names)
   expect(await onPaper(page.locator('figcaption b'))).toEqual(names)
-  // every shot, and of more than 20 the numbers of the two farthest apart
+  // every shot with its number
   expect(await onPaper(page.locator('figure [data-shot]'))).toHaveLength(count + 14 * 5)
-  expect(await onPaper(page.locator('figure [data-numbers] text'))).toHaveLength(2 + 14 * 5)
+  expect(await onPaper(page.locator('figure [data-numbers] text'))).toHaveLength(count + 14 * 5)
 
   await page.emulateMedia({ media: null })
   if (screen) await page.setViewportSize(screen)

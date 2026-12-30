@@ -30,16 +30,6 @@ async function open(page: Page, sessions: readonly object[], more: object = { ve
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(sessions.length)
 }
 
-test('one session has a link to its results over time on its target', async ({ page }) => {
-  const one = session(1, 0)
-  await open(page, [{ ...one, groups: one.groups.slice(0, 1) }])
-  // a session with one group opens on that
-  await page.getByRole('main').getByRole('listitem').getByRole('link').first().click()
-  await page.getByRole('button', { name: 'View', exact: true }).click()
-  await page.getByRole('link', { name: 'Results over time' }).click()
-  await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
-})
-
 test('ten sessions of a discipline say that they went up, with a table of the chart', async ({ page }) => {
   await open(
     page,

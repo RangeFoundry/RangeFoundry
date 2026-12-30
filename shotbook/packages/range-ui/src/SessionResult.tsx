@@ -85,6 +85,8 @@ interface NameProps {
   groupName?: ((id: string) => string) | undefined
   /** How many tens, nines and so on a result has. */
   tally?: ((result: DisciplineResult) => string | undefined) | undefined
+  /** The same as bars, of a result with many shots, under it. */
+  bars?: ((result: DisciplineResult) => ReactNode) | undefined
   /** Stands under the results. */
   children?: ReactNode
 }
@@ -156,6 +158,7 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: string; 
           {note}
         </Text>
       ))}
+      {props.bars?.(result)}
       <Miss {...props} />
       {/* asks for a tap: not on paper */}
       {state === 'tooMany' && (

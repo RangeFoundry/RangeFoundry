@@ -812,7 +812,7 @@ const areaStyle = (size: PhotoSize, fills: boolean): CSSProperties => ({
     : {
         display: 'block',
         margin: '0 auto',
-        width: `min(100%, 60dvh * ${size.width / size.height})`,
+        width: `min(100%, 60svh * ${size.width / size.height})`,
         aspectRatio: `${size.width} / ${size.height}`,
       }),
   borderRadius: 8,
