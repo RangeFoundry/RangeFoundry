@@ -297,7 +297,6 @@ export const fr: Texts = {
   'results.beforeLine': '{n} d’avant : {mean}',
   'results.averageLine': 'moyenne : {mean}',
   'results.own': 'Notes personnelles du tireur. Pas une attestation.',
-  'results.over': 'Résultats au fil du temps',
   'sessions.searchNotLoaded': 'La recherche n’a pas pu être chargée. Vérifiez la connexion, puis rechargez l’app.',
   'sessions.actionsNotLoaded':
     'Les boutons des séances n’ont pas pu être chargés. Vérifiez la connexion, puis rechargez l’app.',
@@ -1680,6 +1679,7 @@ export const fr: Texts = {
   'setup.fromTo': '{from} à {to}',
   'setup.ofDiscipline': 'Distances de la discipline',
   'session.shared': 'Pour tous les groupements',
+  'session.shotWith': 'Tiré avec',
   'session.sharedOwn': 'Les groupements qui ont leur propre valeur la gardent.',
   'session.sharedChanged': 'Changé pour tous les groupements sans valeur propre.',
   'session.rescored': 'Score recalculé : {from} → {to}.',

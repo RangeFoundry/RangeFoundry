@@ -423,7 +423,11 @@ test('the load goes on paper only where it is ticked for this one print, then ea
   const ladder = { id: 's', date: '2026-12-29', test: 'ladder', name: 'Match 40 to 41.6', notes: 'step 0.4 gr', groups }
   await open(page, info, [ladder], { version: 9, ammunition })
   await page.getByRole('link', { name: /Match 40 to/ }).click()
-  await expect(page.getByRole('row').getByRole('link')).toHaveText([/^40\.0\sgr$/, /^41\.2\sgr$/, /^41\.6\sgr$/])
+  await expect(page.getByRole('table', { name: /^Groups by load/ }).getByRole('link')).toHaveText([
+    /^40\.0\sgr$/,
+    /^41\.2\sgr$/,
+    /^41\.6\sgr$/,
+  ])
   const print = page.getByRole('button', { name: 'Print', exact: true })
   const ask = async (isInMenu = info.project.name !== 'desktop') => {
     if (isInMenu) await page.getByRole('button', { name: /^Actions: / }).click()

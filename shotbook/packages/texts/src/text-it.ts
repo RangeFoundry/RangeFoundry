@@ -290,7 +290,6 @@ export const it: Texts = {
   'results.beforeLine': '{n} precedenti: {mean}',
   'results.averageLine': 'media: {mean}',
   'results.own': 'Annotazioni personali del tiratore. Non è un attestato.',
-  'results.over': 'Risultati nel tempo',
   'sessions.searchNotLoaded':
     'Non è stato possibile caricare la ricerca. Controlla la connessione, poi ricarica l’app.',
   'sessions.actionsNotLoaded':
@@ -1663,6 +1662,7 @@ export const it: Texts = {
   'setup.fromTo': 'da {from} a {to}',
   'setup.ofDiscipline': 'Distanze della disciplina',
   'session.shared': 'Per tutte le rosate',
+  'session.shotWith': 'Sparato con',
   'session.sharedOwn': 'Le rosate con un valore proprio lo mantengono.',
   'session.sharedChanged': 'Cambiato per tutte le rosate senza un valore proprio.',
   'session.rescored': 'Punti ricalcolati: {from} → {to}.',

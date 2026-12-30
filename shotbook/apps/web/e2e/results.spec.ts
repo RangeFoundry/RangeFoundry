@@ -76,8 +76,13 @@ test('ten sessions of a discipline say that they went up, with a table of the ch
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 
   await table.getByRole('link').first().click()
-  await main.getByRole('link', { name: 'Results over time' }).click()
+  await expect(main.getByRole('table', { name: 'Shot with' }).getByRole('link')).toHaveText(['38 Special'])
+  await main.getByRole('link', { name: 'Großkaliberpistole .38' }).click()
   await expect(page.getByRole('heading', { name: 'Großkaliberpistole .38', level: 1 })).toBeVisible()
+  // everything, and the way back leads to the session
+  await expect(main).toContainText('10 sessions · 400 shots')
+  await main.locator('.back-line').getByRole('link', { name: '6 October 2026' }).click()
+  await expect(page.getByRole('heading', { name: '6 October 2026', level: 1 })).toBeVisible()
 })
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
