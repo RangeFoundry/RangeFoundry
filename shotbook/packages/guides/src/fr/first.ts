@@ -38,7 +38,7 @@ export const first: Guide = {
     {
       text: 'Touchez {photo.addShots 5}.',
       note: 'Votre bouton affiche votre nombre de coups. Au-dessus, touchez la distance de tir. Enregistrer confirme la cible et les autres valeurs qui s’y trouvent. Quelque chose est faux ? Touchez {photo.changeValues}.',
-      see: 'votre groupement, avec un numéro à côté de chaque coup.',
+      see: 'votre groupement, avec la valeur ou le numéro sur chaque coup.',
       pictures: [{ name: 'save' }],
     },
     {

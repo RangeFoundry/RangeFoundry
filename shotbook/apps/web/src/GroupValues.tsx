@@ -1,6 +1,7 @@
 /** The values of a group: the chosen ones in a strip, and all of them. */
 import { Box, Button, Group, Paper, Text } from '@mantine/core'
 import {
+  Fold,
   type GroupStatKey,
   GroupStats,
   type GroupStatsProps,
@@ -12,7 +13,6 @@ import {
   type VelocityStatsProps,
 } from '@rangefoundry/range-ui'
 import { type ReactElement, type ReactNode, useState } from 'react'
-import { Fold } from './Fold.tsx'
 import { type StatKey, useSettings } from './settings.tsx'
 import { AnchorLink } from './ui.tsx'
 

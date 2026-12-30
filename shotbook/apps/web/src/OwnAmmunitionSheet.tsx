@@ -1,6 +1,6 @@
 /** Entering, changing and deleting ammunition of the user's own. */
 import { Button, Group, NativeSelect, Stack, Text, Textarea, TextInput } from '@mantine/core'
-import { CatalogPicker, Sheet, useText } from '@rangefoundry/range-ui'
+import { CatalogPicker, Fold, Sheet, useText } from '@rangefoundry/range-ui'
 import {
   ammunitionKinds,
   idsUsed,
@@ -20,7 +20,6 @@ import { weightLabel } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
 import { CartridgePicker } from './CartridgePicker.tsx'
 import { useCopying } from './copying.tsx'
-import { Fold } from './Fold.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useAmmunitionList } from './listed-ammunition.ts'
 import { useAmmunitionUnits } from './load-text.ts'

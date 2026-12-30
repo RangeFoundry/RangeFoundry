@@ -300,29 +300,40 @@ describe('TargetView with a photo behind the shots', () => {
   })
 })
 
+const texts = () => [...document.querySelectorAll('[data-numbers] text')].map((e) => e.textContent)
+
 describe('TargetView numbers its shots', () => {
-  it('up to 30, each clear of every hole and of the other numbers', () => {
-    // ten on one hole, and a row of twenty
-    const close = Array.from({ length: 10 }, (_, i) => ({ x: mm(i % 3), y: mm(i / 4) }))
-    const list = [...close, ...some(20, 4).map((p) => ({ x: mm(p.x * 1000 - 38), y: mm(-20) }))]
-    const { container, rerender } = render(<TargetView label="Target" display={metric} face={face} shots={list} />)
-    const texts = () => [...container.querySelectorAll('[data-numbers] text')]
-    expect(texts().map((e) => e.textContent)).toEqual(list.map((_, i) => `${i + 1}`))
-    const boxes = texts().map((e) => {
-      const [x, y, size] = ['x', 'y', 'font-size'].map((a) => Number(e.getAttribute(a))) as [number, number, number]
-      const w = (e.textContent?.length ?? 0) * 0.5 * size
-      return { left: x - w / 2, right: x + w / 2, top: y - 0.7 * size, bottom: y }
-    })
-    for (const [i, b] of boxes.entries()) {
-      for (const { x, y } of list) {
-        const [dx, dy] = [x * 1000, y * -1000]
-        expect(dx > b.left && dx < b.right && dy > b.top && dy < b.bottom).toBe(false)
-      }
-      for (const o of boxes.slice(i + 1))
-        expect(b.left < o.right && o.left < b.right && b.top < o.bottom && o.top < b.bottom).toBe(false)
-    }
-    rerender(<TargetView label="Target" display={metric} face={face} shots={some(31)} />)
+  const onRoom = vi.fn<(room: unknown) => void>()
+  const target = (list: readonly Shot[], more?: Partial<TargetViewProps>) => (
+    <TargetView {...{ label: 'Target', display: metric, face, shots: list, onRoom }} {...more} />
+  )
+
+  it('on their holes, those on one place once, and says how many have room', () => {
+    const { rerender } = render(target([...some(9, 5), { x: mm(0), y: mm(0) }]))
+    expect(texts()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9'])
+    expect(document.querySelector('[data-times]')?.textContent).toBe('×2')
+    expect(onRoom).toHaveBeenLastCalledWith({ of: 'numbers', shown: 10, all: 10 })
+    rerender(target(some(60, 0.1)))
     expect(texts()).toEqual([])
+    expect(onRoom).toHaveBeenLastCalledWith({ of: 'numbers', shown: 0, all: 60 })
+  })
+
+  it('or none at all where not each has room', () => {
+    // two that lie nearly on each other among many free ones
+    const list = [...some(9, 5), { x: mm(0), y: mm(20) }, { x: mm(0.2), y: mm(20) }, { x: mm(0.4), y: mm(20) }]
+    const { rerender } = render(target(list))
+    expect(texts().length).toBeGreaterThan(8)
+    expect(texts().length).toBeLessThan(12)
+    rerender(target(list, { allOrNone: true }))
+    expect(texts()).toEqual([])
+  })
+
+  it('but only of the ring that is lit', () => {
+    const scores = [9, 8, 9].map((value) => ({ value, innerTen: false }))
+    render(target(some(3, 20), { scores, show: ['values'], lit: { value: 9, x: false } }))
+    expect(texts()).toEqual(['9', '9'])
+    expect(document.querySelectorAll('[data-lit]')).toHaveLength(2)
+    expect(document.querySelectorAll('[data-shot][opacity]')).toHaveLength(1)
   })
 })
 

@@ -35,7 +35,7 @@ addEnglish(enResult)
 
 export interface ResultPictureProps
   extends Required<Pick<GroupStatsProps, 'stats' | 'score' | 'countsTenths' | 'open'>>,
-    Pick<TargetViewProps, 'scores'> {
+    Pick<TargetViewProps, 'scores' | 'hole'> {
   session: Session
   group: ShotGroup
   photo: PhotoOfGroup['photo']
@@ -279,6 +279,9 @@ export function ResultPicture(props: ResultPictureProps): ReactElement {
     stats,
     scores: props.scores,
     countsTenths: props.countsTenths,
+    hole: props.hole,
+    // nobody can tap the ones without
+    allOrNone: true,
     // who gets the picture has no words for the other lines; on several bulls each shot was aimed at its own
     show: [
       ...overlays.filter(

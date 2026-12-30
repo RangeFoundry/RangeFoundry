@@ -18,7 +18,10 @@ export function useShown<K extends string>(
 ): Shown<K> {
   const [show, setShow] = useState<readonly K[]>(() => {
     const kept = readStored(name)?.split(' ')
-    return kept ? keys.filter((k) => kept.includes(k)) : start
+    const all = kept ? keys.filter((k) => kept.includes(k)) : start
+    // a device can have kept two of `one`: the later one shows
+    const last = all.findLast((k) => one.includes(k))
+    return all.filter((k) => k === last || !one.includes(k))
   })
   return {
     show,

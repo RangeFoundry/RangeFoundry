@@ -37,7 +37,7 @@ export const first: Guide = {
     {
       text: 'Tippe auf {photo.addShots 5}.',
       note: 'Auf deinem Knopf steht die Zahl deiner Schüsse. Tippe darüber auf die Entfernung, aus der du geschossen hast. Speichern bestätigt die Scheibe und die anderen Werte, die dort stehen. Stimmt etwas nicht? Tippe auf {photo.changeValues}.',
-      see: 'deine Gruppe, mit einer Nummer an jedem Schuss.',
+      see: 'deine Gruppe, mit dem Ringwert oder der Nummer auf jedem Schuss.',
       pictures: [{ name: 'save' }],
     },
     {

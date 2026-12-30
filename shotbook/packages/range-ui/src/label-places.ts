@@ -22,17 +22,11 @@ export interface Label {
   spots: readonly Spot[]
   /** The line it is the value of, as the marks name it. */
   of?: string
-  /** What the text names, when a line has to lead there from a far place: a mark with radius `r`. */
-  from?: (Spot & { r: number }) | undefined
-  /** It shows in any case: with no free place, over a mark. */
-  always?: boolean
 }
 
 export interface PlacedLabel extends Label {
   /** The middle of the text. */
   at: Spot
-  /** From the mark to a text that stands off it. */
-  line?: (Mark & { to: Spot }) | undefined
 }
 
 /** About how wide a bold letter is, in letter heights, rather too wide than too narrow: fonts differ. */
@@ -75,7 +69,7 @@ function clearOf(r: number, [cos, sin]: [number, number], [a, b]: [number, numbe
   return a * cos + b * sin + Math.sqrt(Math.max(r ** 2 - (a * sin - b * cos) ** 2, 0))
 }
 
-interface Area {
+export interface Area {
   x: number
   y: number
   w: number
@@ -122,6 +116,20 @@ function isOn(b: Box, m: Mark): boolean {
   return Math.hypot(dx, dy) < m.r
 }
 
+/** The one of `spots` at which a box of `size` is on the fewest of `marks`, the first of them; one outside `view` only where all are. */
+export function clearestOf(
+  spots: readonly [Spot, ...Spot[]],
+  size: { w: number; h: number },
+  marks: readonly Mark[],
+  view: Area,
+): Spot {
+  const cost = (at: Spot) => {
+    const box = boxAt(at, size)
+    return marks.filter((m) => isOn(box, m)).length + (isInside(box, view) ? 0 : marks.length + 1)
+  }
+  return spots.reduce((a, b) => (cost(b) < cost(a) ? b : a))
+}
+
 /** How far the line `m` runs from `b`; 0 when it runs through it. */
 function distanceTo(b: Box, m: Mark & { to: Spot }): number {
   if (isCrossed(b, { ...m, r: 0 })) return 0
@@ -147,41 +155,17 @@ function isNearest(b: Box, of: string | undefined, marks: readonly Mark[]): bool
   return near(true) < near(false)
 }
 
-/** How far a text may stand from its mark without a line to it, in letter heights. */
-const near = 0.6
-
-/** Each of `labels` at its first free place, in order, clear of the `marks` and inside `view`; one without a free place is left out. One of a line also stands nearer to that than to any other line, so that it is not read as the value of another. One that names a mark stays by it: without a free place it may lie on a line, but not on a round mark. */
+/** Each of `labels` at its first free place, in order, clear of the `marks` and inside `view`; one without a free place is left out. One of a line also stands nearer to that than to any other line, so that it is not read as the value of another. */
 export function placed(labels: readonly Label[], marks: readonly Mark[], view: Area): PlacedLabel[] {
   const boxes: Box[] = []
-  // the line from a mark to its text is one more to stay clear of
-  const taken = [...marks]
-  const round = marks.filter((m) => !m.to)
   return labels.flatMap((label) => {
     const size = textBox(label.text, label.size)
-    /** Its first place clear of the `others`. */
-    const placeIn = (others: readonly Mark[]): PlacedLabel[] => {
-      for (const at of label.spots) {
-        const box = boxAt(at, size)
-        if (!isInside(box, view) || !isFree(box, boxes, others) || !isNearest(box, label.of, marks)) continue
-        const line = label.from && lineTo(label.from, label.size, at, box)
-        // nor does its own line run through a text
-        if (line && others === taken && boxes.some((b) => isOn(b, line))) continue
-        boxes.push(box)
-        if (line) taken.push(line)
-        return [{ ...label, at, line }]
-      }
-      return []
-    }
-    const found = placeIn(taken)
-    const byMark = found.length === 0 && label.from ? placeIn(round) : found
-    return byMark.length === 0 && label.always ? placeIn([]) : byMark
+    const at = label.spots.find((spot) => {
+      const box = boxAt(spot, size)
+      return isInside(box, view) && isFree(box, boxes, marks) && isNearest(box, label.of, marks)
+    })
+    if (!at) return []
+    boxes.push(boxAt(at, size))
+    return [{ ...label, at }]
   })
-}
-
-/** The line from the mark `from` to a text at `at`, when that stands off the mark. */
-function lineTo(from: Spot & { r: number }, size: number, at: Spot, box: Box): PlacedLabel['line'] {
-  const to = { x: Math.min(Math.max(from.x, box.left), box.right), y: Math.min(Math.max(from.y, box.top), box.bottom) }
-  const isFar = Math.hypot(to.x - from.x, to.y - from.y) - from.r >= near * size
-  const k = from.r / Math.hypot(at.x - from.x, at.y - from.y)
-  return isFar ? { x: from.x + (at.x - from.x) * k, y: from.y + (at.y - from.y) * k, r: 0, to } : undefined
 }
