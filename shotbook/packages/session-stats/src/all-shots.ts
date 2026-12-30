@@ -134,12 +134,20 @@ const startOf = (index: number, by: LengthOfTime): number =>
 
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
-/** `shots` in steps of the shortest length that needs few enough of them from the first day to the last; one of too few hits is joined with the next, the last one with that before. */
-function stepsOf(shots: readonly { at: Point; session: Session }[]): HitPosition['steps'] {
+type Dated = { at: Point; session: Session }
+
+/** `shots` in steps of the shortest length that needs few enough of them from the first day to the last, or of a shorter one where a single old session would leave fewer than three. */
+function stepsOf(shots: readonly Dated[]): HitPosition['steps'] {
   const its = shots.filter((s) => s.session.test === undefined)
   const days = its.map((s) => s.session.date).toSorted()
   const [first = '', last = ''] = [days[0], days.at(-1)]
-  const by = lengthsOfTime.find((l) => indexOf(last, l) - indexOf(first, l) < mostSteps) ?? 'year'
+  const fits = lengthsOfTime.findIndex((l) => indexOf(last, l) - indexOf(first, l) < mostSteps)
+  const upTo = lengthsOfTime.slice(0, fits < 0 ? undefined : fits + 1)
+  return upTo.reduceRight<HitPosition['steps']>((found, by) => found ?? stepsBy(its, by), undefined)
+}
+
+/** `its` by the week, month, quarter or year; one of too few hits is joined with the next, the last one with that before. */
+function stepsBy(its: readonly Dated[], by: LengthOfTime): HitPosition['steps'] {
   const parts: { at: number[]; shots: Point[] }[] = []
   const join = (at: number[], more: Point[]) => {
     parts.at(-1)?.at.push(...at)

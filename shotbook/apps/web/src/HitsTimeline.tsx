@@ -30,10 +30,10 @@ function stepName({ first, last, joined }: HitStep, by: Steps['by'], t: Translat
   return t(joined === 2 && by !== 'quarter' ? 'timeline.two' : 'timeline.more', { from, to })
 }
 
-/** The same under the chart: "J–F". */
+/** The same under the chart: "J–F", or the first day of a week, "5 Oct". */
 function shortName({ first, last }: HitStep, by: Steps['by'], language: string): string {
   if (by === 'week')
-    return new Date(first).toLocaleDateString(localeOf(language), { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+    return new Date(first).toLocaleDateString(localeOf(language), { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const [from, to] = [first, last].map((day) =>
     by === 'year' ? day.slice(0, 4) : monthText(monthOf(day), language, 'narrow'),
   )
@@ -136,6 +136,9 @@ function Ceps({ steps: { by, all }, at, width }: { steps: Steps; at: number; wid
 /** Goes from step to step until the last one, a tap, a key or another page. */
 function usePlay(count: number, at: number, onPick: (at: number) => void) {
   const [isPlaying, setPlaying] = useState(false)
+  const isStill = useReducedMotion(false, { getInitialValueInEffect: false })
+  // switched on meanwhile, it takes the button away
+  if (isStill && isPlaying) setPlaying(false)
   useEffect(() => {
     const next = () => {
       onPick(at + 1)
@@ -156,7 +159,12 @@ function usePlay(count: number, at: number, onPick: (at: number) => void) {
     if (!isPlaying && at === count - 1) onPick(0)
     setPlaying(!isPlaying)
   }
-  return { isPlaying, toggle }
+  // a screen reader moves the slider without a key
+  const pick = (next: number) => {
+    setPlaying(false)
+    onPick(next)
+  }
+  return { isPlaying, isStill, toggle, pick }
 }
 
 /** Under the target: the step `at` in words, the button that plays them all, and the chart. */
@@ -172,8 +180,7 @@ export function HitsTimeline(props: {
   const t = useText()
   const { units } = useSettings().display
   const words = useWords(steps)
-  const { isPlaying, toggle } = usePlay(steps.all.length, at, onPick)
-  const isStill = useReducedMotion(false, { getInitialValueInEffect: false })
+  const { isPlaying, isStill, toggle, pick } = usePlay(steps.all.length, at, onPick)
   const width = useWide() ? widths.wide : widths.phone
   return (
     <>
@@ -206,7 +213,7 @@ export function HitsTimeline(props: {
         at={at}
         label={t('timeline.pick')}
         text={words[at]?.sentence}
-        onPick={onPick}
+        onPick={pick}
         from={area.left / width}
         to={(width - 8) / width}
       >
@@ -222,9 +229,11 @@ export function HitsTimeline(props: {
 /** All steps beside each other, for paper: each on its `target`. */
 export function StepTargets(props: {
   steps: Steps
+  /** As for `HitsTimeline`. */
+  isAll: boolean
   target: (step: HitStep, label: string) => ReactNode
 }): ReactElement {
-  const { steps, target } = props
+  const { steps, isAll, target } = props
   const t = useText()
   return (
     <div className="step-targets paper-only">
@@ -238,6 +247,11 @@ export function StepTargets(props: {
           {t('stat.cep')} {unbroken(cep)}
         </Text>
       ))}
+      {!isAll && (
+        <Text size="xs" style={{ gridColumn: '1 / -1' }}>
+          {t('stats.noTests')}
+        </Text>
+      )}
     </div>
   )
 }

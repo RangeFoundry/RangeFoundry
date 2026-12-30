@@ -1192,6 +1192,16 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 }
 
 /* a step of time in words, beside the button that plays them */
+/* the page keeps its place where the picture is replaced: the browser would hold on to what stands under it */
+.hits-on-face * {
+  overflow-anchor: none;
+}
+
+/* what the page keeps free for the strip of a session would scroll the tapped choice away */
+.hits-on-face .mantine-SegmentedControl-input {
+  scroll-margin-top: calc(0.5rem - min(8.5rem, 25dvh));
+}
+
 .step-line {
   display: flex;
   gap: var(--mantine-spacing-sm);
@@ -3146,6 +3156,8 @@ g:focus:not(:focus-visible) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 3mm;
     align-content: start;
+    /* or the upper edges of the targets stay at the foot of the page before */
+    padding-top: 1mm;
   }
 
   .step-targets > * {

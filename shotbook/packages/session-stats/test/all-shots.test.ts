@@ -152,6 +152,8 @@ it('cuts the hits into steps of 40 or more, and loses none', () => {
   // 13 months from end to end, and one more
   expect(stepsOf(Array.from({ length: 13 }, () => 40))?.all).toHaveLength(13)
   expect(stepsOf(Array.from({ length: 14 }, () => 40))?.by).toBe('quarter')
+  // one old session: years would give two steps
+  expect(stepsOf([40, ...Array.from({ length: 76 }, () => 0), 40, 40, 40, 40, 40, 40])?.by).toBe('quarter')
 })
 
 it('says that the centre moved only from 10 sessions on, and only where chance does not do it', () => {

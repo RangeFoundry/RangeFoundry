@@ -45,7 +45,7 @@ import {
 } from '@rangefoundry/session-stats'
 import { addEnglish, enHeat, enHoles, enProgress } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
-import { type ReactElement, useMemo, useState } from 'react'
+import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { ringsOf } from './group-result.ts'
 import { HitsTimeline, StepTargets } from './HitsTimeline.tsx'
 import { useOnPaper } from './print-page.tsx'
@@ -56,8 +56,11 @@ addEnglish(enHeat)
 // what the bars are called
 addEnglish(enHoles)
 
-/** One bull of a sheet of several, on which the shots of all of them are drawn. */
-const oneBull = ({ bulls: _, paper: __, ...face }: TargetFace): TargetFace => face
+/** One bull of a sheet of several, on which the shots of all of them are drawn; any other face as it is. */
+function oneBull(face: TargetFace): TargetFace {
+  const { bulls: _, paper: __, ...bull } = face
+  return hasBulls(face) ? bull : face
+}
 
 /** The `shots` within 1.25 times the outer ring of `face`, for one far off would make the target too small to read; all where no ring says what is far, or where most of them are. */
 function nearOf(shots: readonly Point[], face: TargetFace | undefined): readonly Point[] {
@@ -235,19 +238,22 @@ const crossed = ({ shape, ...rest }: GroupStats): GroupStats => ({
   shape: shape && { ...shape, aim: shape.centre },
 })
 
-/** All hits: where they are densest, and their centre. */
+/** All hits: where they are densest, their centre, and under them what they scored. */
 function Together(props: {
   of: HitPosition
   map: HitMap | undefined
   target: OfTarget
   lit: ReturnType<typeof useScores>['lit']
   isOne: boolean
+  /** The screen shows a step in its place. */
+  onlyPaper: boolean
+  children: ReactNode
 }): ReactElement {
-  const { of, map, target, lit, isOne } = props
+  const { of, map, target, lit, isOne, onlyPaper, children } = props
   const { shots, stats, offset } = of
   const t = useText()
   return (
-    <>
+    <div className={onlyPaper ? 'paper-only' : undefined}>
       <TargetView
         {...target}
         display={useSettings().display}
@@ -264,7 +270,8 @@ function Together(props: {
         <HeatLegend n={shots.length} />
       </div>
       <Centre of={of} isOne={isOne} />
-    </>
+      {children}
+    </div>
   )
 }
 
@@ -331,7 +338,8 @@ function OnFace({ placed, records, faces, name, isChoice, onPaper = false }: OnF
   const zoom = useTargetZoom(viewedOf(shots, face, map), face)
   const scores = useScores(placed, records, faces)
   const isOne = new Set(placed.map((p) => p.session)).size === 1
-  const target = { label: name, zoom, face: face && hasBulls(face) ? oneBull(face) : face }
+  const isAll = !placed.some((p) => p.session.test)
+  const target = { label: name, zoom, face: face && oneBull(face) }
   const show = (next: number | undefined) => {
     scores.onLight(undefined)
     setAt(next)
@@ -340,24 +348,25 @@ function OnFace({ placed, records, faces, name, isChoice, onPaper = false }: OnF
     <div className="hits-on-face" style={{ breakInside: 'avoid' }}>
       <div>
         <Head {...{ placed, name }} n={shots.length} isHidden={isChoice} />
-        {/* its room stays, or the target would jump */}
-        <div style={{ visibility: at === undefined ? undefined : 'hidden' }}>
-          <Scores {...scores} onPaper={onPaper} />
-        </div>
         {steps && !onPaper && <TimeChoice steps={steps} at={at} onPick={show} />}
-        {steps && at !== undefined ? (
-          <>
+        {steps && at !== undefined && (
+          <div className="on-screen">
             <StepTarget step={steps.all[at]} before={steps.all.slice(0, at)} all={shots} target={target} />
-            <HitsTimeline steps={steps} at={at} onPick={setAt} isAll={!placed.some((p) => p.session.test)} />
-          </>
-        ) : (
-          <Together {...{ of, map, target, isOne }} lit={scores.lit} />
+            <HitsTimeline steps={steps} at={at} onPick={setAt} isAll={isAll} />
+          </div>
+        )}
+        {/* paper has it beside all steps, whatever the screen shows */}
+        {(at === undefined || isPrinted) && (
+          <Together {...{ of, map, target, isOne }} lit={scores.lit} onlyPaper={at !== undefined}>
+            <Scores {...scores} onPaper={onPaper} />
+          </Together>
         )}
         {!isOne && <Moved of={of} />}
       </div>
       {steps && isPrinted && (
         <StepTargets
           steps={steps}
+          isAll={isAll}
           target={(step, label) => <StepTarget {...{ step, all: shots }} target={{ ...target, label }} />}
         />
       )}
