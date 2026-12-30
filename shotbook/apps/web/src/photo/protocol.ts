@@ -1,6 +1,6 @@
 /** What the photo screen asks its worker, and what it answers; every point is in px of the working photo, y down. */
 
-import type { FoundMarks, PhotoScale } from '@rangefoundry/photo-marks'
+import type { Area, FoundMarks, PhotoScale } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import type { Point } from '@rangefoundry/shot-groups'
 import { english, type Message } from '@rangefoundry/shotbook-texts'
@@ -60,7 +60,8 @@ export interface Detection extends FoundMarks {
   modelLate?: boolean | undefined
 }
 
-export type StraightenRequest = Pick<PhotoScale, 'toTarget' | 'pxPerM'>
+/** `area`: the part of the target to keep, m; else all that the photo shows. */
+export type StraightenRequest = Pick<PhotoScale, 'toTarget' | 'pxPerM'> & { area?: Area | undefined }
 
 export type Request = { open: File } | { detect: DetectRequest } | { straighten: StraightenRequest }
 /** `error` is a text for the user, or that of an error nobody foresaw. */

@@ -1,5 +1,5 @@
 /** The ammunition of a group, or of all groups of a session: one of the user's own, factory ammunition of the list, or none. */
-import { CatalogPicker, useText } from '@rangefoundry/range-ui'
+import { CatalogPicker, type CatalogPickerProps, useText } from '@rangefoundry/range-ui'
 import { isListedId, ownAmmunition, recent, weaponOf, withOwnAmmunition } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
@@ -12,15 +12,25 @@ import { type OwnPickerProps, sharedIn, useOwnChoice } from './use-own-choice.ts
 addEnglish(enAmmunition)
 
 /** The user's own ammunition, that used last first, then the list, what is for another cartridge after what fits, and at the end the way to enter some; `lot` is suggested with it; while none is set it says that none is needed. */
-export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefined }): ReactElement {
-  const { place, change: _, opened, lot, ...button } = props
+export function AmmunitionPicker(
+  props: OwnPickerProps & {
+    lot: string | undefined
+    label?: string | undefined
+    /** The list alone, which stays open while one after the other is picked, as {@link CatalogPicker} has it. */
+    list?: CatalogPickerProps['list']
+    /** Hears of the one picked, in place of the group. */
+    onPick?: (id: string | undefined) => void
+  },
+): ReactElement {
+  const { place, change: _, opened, lot, onPick, list: alone, ...button } = props
   const t = useText()
   const { file, update } = useBook()
   const textOf = useAmmunitionText()
   const [adding, setAdding] = useState(false)
   /** What was searched for in vain is most likely its name. */
   const [searched, setSearched] = useState('')
-  const { value, used, pick } = useOwnChoice('ammunitionId', props)
+  const { value, used, pick: pickOwn } = useOwnChoice('ammunitionId', props)
+  const pick: typeof pickOwn = onPick ?? pickOwn
   const shotWith = place.group ?? sharedIn(place.session, opened)
   const cartridgeId = shotWith.cartridgeId ?? weaponOf(file, shotWith)?.cartridgeId
   const list = useAmmunitionList(cartridgeId)
@@ -46,7 +56,8 @@ export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefin
     <>
       <CatalogPicker
         {...button}
-        label={t('setup.ammunition')}
+        list={alone}
+        label={props.label ?? t('setup.ammunition')}
         empty={t('weapon.optional')}
         value={value}
         onChange={(id) => {
@@ -73,7 +84,8 @@ export function AmmunitionPicker(props: OwnPickerProps & { lot: string | undefin
             setSearched(query)
             setAdding(true)
           },
-          isLast: true,
+          // the foot of the list goes on to the next one
+          isLast: !alone,
           takesName: true,
         }}
       />

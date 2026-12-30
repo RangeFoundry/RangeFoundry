@@ -2,6 +2,7 @@ import { Box, Button, Checkbox, Group, Paper, SegmentedControl, Text, TextInput 
 import { dayText, dayWords, formatNumber } from '@rangefoundry/locale-format'
 import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
 import {
+  aboutText,
   colon,
   type Display,
   dropSecond,
@@ -134,10 +135,13 @@ function contentText(item: CompareItem, faces: Faces | undefined, t: Translate, 
       .join(' · ')
   }
   const stats = groupStatsOf(group, faces)
-  const { extremeSpread, measured, velocity } = stats
+  const { extremeSpread, measured, velocity, estimated } = stats
   const n = countedShots(stats)
   if (n === 0 && velocity) return t('count.velocities', { n: velocity.count })
-  return [t('count.shots', { n }), extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length)]
+  return [
+    t('count.shots', { n }),
+    extremeSpread && aboutText(shown('length', forSizes(d, measured), extremeSpread.length), estimated),
+  ]
     .filter(Boolean)
     .join(' · ')
 }

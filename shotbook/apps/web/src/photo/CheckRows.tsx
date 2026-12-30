@@ -2,7 +2,7 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { foundNothing, type PhotoScale } from '@rangefoundry/photo-marks'
 import type { Cartridge } from '@rangefoundry/range-catalog'
-import { Fold, shown, useText } from '@rangefoundry/range-ui'
+import { Fold, shown, unbroken, useText } from '@rangefoundry/range-ui'
 import type { Session, Group as ShotGroup } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { CartridgePicker } from '../CartridgePicker.tsx'
@@ -44,6 +44,48 @@ function useSource(scale: PhotoScale | undefined): string {
   if (!scale || foundNothing(scale)) return t('photo.scale.missing')
   if (scale.source === 'measured') return t('scale.twoPoints')
   return scale.face ? t('photo.scale.fromFace') : (scale.object ?? '')
+}
+
+/** How long what gave the scale is; undefined for a face. */
+const useKnown = (scale: PhotoScale | undefined): string | undefined => {
+  const { display } = useSettings()
+  return scale?.known === undefined || scale.face ? undefined : unbroken(shown('length', display, scale.known))
+}
+
+/** What the scale of a sheet with several groups comes from and how long that is, with the way to change it: a wrong one makes all groups wrong. */
+export function ScaleLine({ p, onChange }: { p: PhotoState; onChange: () => void }): ReactElement {
+  const t = useText()
+  const value = [useSource(p.scale), useKnown(p.scale)].filter(Boolean).join(' · ')
+  return (
+    <Group gap="xs" wrap="nowrap" justify="space-between">
+      <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+        <Text component="span" inherit c="dimmed">
+          {t('sheet.scale')}
+        </Text>{' '}
+        <b>{value}</b>
+      </Text>
+      <Button
+        variant="default"
+        px="sm"
+        flex="none"
+        disabled={p.busy !== undefined}
+        aria-label={`${t('photo.changeValues')}: ${t('sheet.scale')}`}
+        onClick={onChange}
+      >
+        {t('photo.changeValues')}
+      </Button>
+    </Group>
+  )
+}
+
+/** A guess of the scale in words, with how long the object is that it was taken from. */
+export function GuessedScale({ p }: { p: PhotoState }): ReactElement {
+  const known = useKnown(p.scale)
+  return (
+    <Text size="sm">
+      {scaleText(p.scale, useText())} {known && <b>{known}</b>}
+    </Text>
+  )
 }
 
 /** The size of the holes: of the bullet stated, else as they look. */

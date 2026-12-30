@@ -104,7 +104,7 @@ for (const [side, x, y] of [
     const values = await openValues(page)
     await expect(values).toContainText(`Score${rings} `)
     // the marks lie 18.4 mm apart at most, and a shot half a bullet outside them
-    const spread = /Extreme spread([\d.]+)/.exec((await values.textContent()) ?? '')?.[1]
+    const spread = /Extreme spread≈?\s?([\d.]+)/.exec((await values.textContent()) ?? '')?.[1]
     expect(Number(spread)).toBeGreaterThan(17)
     expect(Number(spread)).toBeLessThan(24)
   })

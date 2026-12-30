@@ -31,6 +31,8 @@ export interface HoleMark extends Point {
   foundAt?: readonly OldPlace[] | undefined
   /** Left out, but likely one of the shots. */
   clearMiss?: true
+  /** The point of aim on a sheet with several groups that the user gave it, by its id; it stays when the point moves. */
+  point?: string | undefined
   /** Added for a shot in a torn hole that nobody can place, until the user moves it. */
   placeless?: true | undefined
   /** The shot of the group it stands for, when that is measured again: what is said of it stays. */
@@ -70,6 +72,8 @@ export type MarkEdit =
   | { do: 'move'; id: string; to: Point; byKey?: boolean | undefined }
   | { do: 'aim'; to: Point; byKey?: boolean | undefined }
   | { do: 'delete'; ids: readonly string[] }
+  /** The user says that it is a hole of the group at `point`. */
+  | { do: 'give'; id: string; point: string }
   /** The user says these are holes, and those `gone` are none. */
   | { do: 'keep'; ids: readonly string[]; gone?: readonly string[] }
   /** That many more shots missed the paper, or fewer; `all`: none hit. */
@@ -211,6 +215,8 @@ function edited(state: Marking, edit: Exclude<StepEdit, { do: 'show-beside' }>):
       return marks.map((m) =>
         m.id === edit.id ? { ...m, x: edit.to.x, y: edit.to.y, look: 'hand', placeless: undefined } : m,
       )
+    case 'give':
+      return marks.map((m) => (m.id === edit.id ? { ...m, look: 'hand', point: edit.point } : m))
     case 'delete':
     case 'aim':
     case 'miss':

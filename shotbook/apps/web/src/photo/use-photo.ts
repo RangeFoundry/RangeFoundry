@@ -30,6 +30,7 @@ import {
 } from './protocol.ts'
 import { beginSearch, endSearches, keepSearch, searchedBefore } from './searched.ts'
 import type { Said } from './stated.ts'
+import type { Cut } from './use-sheet.ts'
 
 export type ShotsOn = (photo: OpenedPhoto) => Extract<MarkEdit, { do: 'reset' }>['shots']
 
@@ -64,14 +65,14 @@ export interface PhotoState {
   setShots: (n: number | undefined) => void
   /** Opens a photo in place of the one before, with nothing of its marks and scale; one that does not open leaves that one. `shotsOn`: the group's shots as they lie on it, to be measured again. */
   open: (file: File, shotsOn?: ShotsOn) => Promise<void>
-  /** Searches the photo again, with another scale when given; `aim` (px) is the point of aim set with it. */
-  search: (scale?: ScaleChoice, aim?: Point) => Promise<void>
+  /** Searches the photo again, with another scale when given; `aim` (px) is the point of aim set with it, and with `stay` no mark is lost that the new scale does not find. */
+  search: (scale?: ScaleChoice, aim?: Point, stay?: boolean) => Promise<void>
   /** Searches a photo that is not open, for `group`, and keeps what that gives for when it opens. */
   searchAhead: (file: File, load: () => Promise<Said>, group: Group) => Promise<void>
   /** Searches again after the group's face changed: a face picked for the scale before no longer counts. */
   searchAnew: () => Promise<void>
-  /** The photo to keep with `group`, straightened by the scale its shots are placed with; undefined when that fails. */
-  straighten: (group: Group) => Promise<StraightPicture | undefined>
+  /** The photo to keep with `group`, straightened by the scale its shots are placed with, or of a sheet with several the part around its point; undefined when that fails. */
+  straighten: (group: Group, cut?: Cut) => Promise<StraightPicture | undefined>
 }
 
 /** The group's cartridge as an object that may lie on the photo; its case length has to be known. */
@@ -302,11 +303,11 @@ async function straightenOn(
   detector: Detector | undefined,
   group: Group,
   scale: PhotoScale | undefined,
-  aim: Point | undefined,
+  { aim, area }: { aim?: Point | undefined } & Partial<Omit<Cut, 'aim'>>,
 ): Promise<StraightPicture | undefined> {
   const toTarget = scale && onGroup(scale, group, aim)
   try {
-    return toTarget && (await detector?.straighten({ toTarget, pxPerM: scale.pxPerM }))
+    return toTarget && (await detector?.straighten({ toTarget, pxPerM: scale.pxPerM, area }))
   } catch (e) {
     console.error(e)
     return undefined
@@ -335,6 +336,20 @@ async function searchOpen(
   }
 }
 
+/** `aim` (px) was set with the scale; `isNew`: the photo has just opened; `stay`: no mark is lost. */
+interface HowToSearch {
+  aim?: Point | undefined
+  isNew?: boolean
+  stay?: boolean | undefined
+}
+
+/** The size of the holes as the user typed it, by cartridge: Undo of another cartridge brings the size typed for the one before back. */
+function useTypedHole({ cartridgeId: ownId = '' }: Group) {
+  const [typed, setTyped] = useState<Readonly<Record<string, number | undefined>>>({})
+  const setHole: PhotoState['setHole'] = (m, cartridgeId = ownId) => setTyped((all) => ({ ...all, [cartridgeId]: m }))
+  return { typedHole: typed[ownId], setHole }
+}
+
 /** `load` gives the catalogue's faces and what the sessions say of the one on the photo. */
 export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Cartridge | undefined): PhotoState {
   const t = useText()
@@ -347,18 +362,15 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
   const findings = useFindings(group)
   const { noCartridges, setNoCartridges, found, setFound, scale, setScale, choice, setChoice } = findings
   const { marking, edit, setByHand, count } = findings
-  /** By cartridge: Undo of another cartridge brings the size typed for the one before back. */
-  const [typedHoles, setTypedHoles] = useState<Readonly<Record<string, number | undefined>>>({})
-  const ownId = group.cartridgeId ?? ''
-  const typedHole = typedHoles[ownId]
+  const { typedHole, setHole } = useTypedHole(group)
 
-  const searchWith = async (byUser: ScaleChoice | undefined, nextAim?: Point, isNew = false) => {
+  const searchWith = async (byUser: ScaleChoice | undefined, how: HowToSearch = {}) => {
     const run = ++searches.current
     setBusy(byUser ? 'scaling' : 'searching')
     setError(undefined)
     try {
       const { request, failed, shots } = await requestFor(load, group, byUser, typedHole)
-      const result = await searchOpen(detector.current, opened.current, request, isNew)
+      const result = await searchOpen(detector.current, opened.current, request, how.isNew ?? false)
       if (!result || run !== searches.current) return
       setNoCartridges(failed)
       if (!result.scale) {
@@ -372,7 +384,8 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
       // a search that ends while the user sets the scale leaves them there
       setByHand((on) => nothing || (on && !byUser))
       count.suggest(shots)
-      edit({ do: 'found', ...result, shots: count.onPaper(), aim: nextAim, stay: isNewFace(byUser, choice) })
+      const stay = how.stay || isNewFace(byUser, choice)
+      edit({ do: 'found', ...result, shots: count.onPaper(), aim: how.aim, stay })
     } catch (e) {
       if (run !== searches.current) return
       setError(t('photo.searchFailed', { error: textOf(e, t) }))
@@ -382,7 +395,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
     }
   }
 
-  const search = (next?: ScaleChoice, nextAim?: Point) => searchWith(next ?? choice, nextAim)
+  const search: PhotoState['search'] = (next, aim, stay) => searchWith(next ?? choice, { aim, stay })
 
   const open = async (file: File, shotsOn?: ShotsOn) => {
     // a search still running is of the photo before: its result is not wanted
@@ -395,7 +408,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
       if (!next) return
       show(next, file)
       findings.forget(shotsOn?.(next))
-      await searchWith(undefined, undefined, true)
+      await searchWith(undefined, { isNew: true })
     } catch (e) {
       // the photo before stays, and gets the search it was in
       if (interrupted) await search()
@@ -417,11 +430,11 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
     corrected: choice !== undefined || isCorrected(marking),
     ...findings.ofScale,
     hole: typedHole ?? bulletOf(cartridge),
-    setHole: (m, cartridgeId = ownId) => setTypedHoles((all) => ({ ...all, [cartridgeId]: m })),
+    setHole,
     ...findings.shotCount,
     open,
     search,
     searchAnew: () => searchWith(choice?.by === 'face' ? undefined : choice),
-    straighten: (on) => straightenOn(detector.current, on, scale, marking.aim),
+    straighten: (on, cut) => straightenOn(detector.current, on, scale, cut ?? { aim: marking.aim }),
   }
 }

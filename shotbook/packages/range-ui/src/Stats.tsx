@@ -283,7 +283,7 @@ function groupCells(
     {
       key: 'extremeSpread',
       label: t('stat.extremeSpread'),
-      value: length(g.extremeSpread, d),
+      value: ofAll(g.extremeSpread),
       sub: angle(g.extremeSpread, d),
     },
     {
@@ -302,7 +302,8 @@ function groupCells(
       key: 'size',
       label: t('stat.size'),
       // the unit once, so the pair stays short
-      value: g.width && g.height ? shownPair('length', d, g.width.length, g.height.length) : none,
+      value:
+        g.width && g.height ? aboutText(shownPair('length', d, g.width.length, g.height.length), g.estimated) : none,
       sub:
         g.width?.angle !== undefined && g.height?.angle !== undefined
           ? shownPair('correction', d, g.width.angle, g.height.angle)

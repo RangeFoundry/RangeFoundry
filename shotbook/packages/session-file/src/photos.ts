@@ -46,8 +46,8 @@ export interface Unwritten {
 export interface PhotoStore {
   /** The photo of the group; undefined for a group of another file with the same ids. */
   find(sessionId: string, group: Group): Promise<GroupPhoto | undefined>
-  /** Deletes `old` and stores `next` in its place, both or none; either may be missing. */
-  swap(old: GroupPhoto | undefined, next: GroupPhoto | undefined): Promise<PhotoStep>
+  /** Deletes `old` and stores `next` in its place, or several of new groups, all or none; either may be missing. */
+  swap(old: GroupPhoto | undefined, next: GroupPhoto | GroupPhoto[] | undefined): Promise<PhotoStep>
   /** Notes where the shots of the photo's group are now, so that `find` knows the group again; nothing when the photo is gone. */
   follow(photo: GroupPhoto, shots: readonly Point[]): Promise<void>
   /** Deletes the photos of these groups. */
@@ -216,7 +216,7 @@ export function indexedDbPhotos(stored: () => Promise<boolean>, name = 'shotbook
   }
   return {
     find: async (sessionId, group) => (await photosOf(sessionId, [group]))[0],
-    swap: (old, next) => exchange({ out: old ? [old] : [], put: next ? [next] : [] }),
+    swap: (old, next) => exchange({ out: old ? [old] : [], put: next ? [next].flat() : [] }),
     follow: async ({ id }, shots) => {
       await countCleared()
       const kept = await get(id)

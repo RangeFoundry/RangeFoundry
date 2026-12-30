@@ -24,6 +24,7 @@ import { enProgress } from '../src/text-en-progress.ts'
 import { enResult } from '../src/text-en-result.ts'
 import { enScale } from '../src/text-en-scale.ts'
 import { enSharing } from '../src/text-en-sharing.ts'
+import { enSheet } from '../src/text-en-sheet.ts'
 import { enTargets } from '../src/text-en-targets.ts'
 import { enWeapon } from '../src/text-en-weapon.ts'
 import { es } from '../src/text-es.ts'
@@ -54,6 +55,7 @@ const en = {
   ...enResult,
   ...enScale,
   ...enSharing,
+  ...enSheet,
   ...enWeapon,
 }
 const all: Record<string, Texts> = { en, de, fr, it: italian, es, cs, pl, sv }
