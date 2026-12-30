@@ -13,6 +13,7 @@ import {
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, type ReactNode, useMemo } from 'react'
 import {
+  aboutText,
   colon,
   type Display,
   forSizes,
@@ -151,9 +152,9 @@ function countLine(
 /** The size of the smallest group, an angle where the distances differ. */
 export function bestSize({ by, group }: Smallest, display: Display): string {
   const { length = 0, angle = 0 } = group.extremeSpread ?? {}
-  return by === 'angle'
-    ? shown('correction', display, angle)
-    : shown('length', forSizes(display, group.measured), length)
+  const size =
+    by === 'angle' ? shown('correction', display, angle) : shown('length', forSizes(display, group.measured), length)
+  return aboutText(size, group.estimated)
 }
 
 /** That size in a line, of a few shots with their number. */

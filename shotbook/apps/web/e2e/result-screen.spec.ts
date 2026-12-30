@@ -26,6 +26,7 @@ import {
   expectScale,
   leaving,
   marks,
+  oneGroup,
   photo,
   pick,
   pressAdd,
@@ -122,6 +123,7 @@ test('without a scale, or with a guessed one, the row under the photo says so an
   await start(page)
   await pick(page, plainPhoto())
   await searched(page)
+  await oneGroup(page)
   // the way out of it stands open at once
   await expect(page.getByText('No target face and no scale was found on this photo.')).toBeVisible()
   await page.getByRole('button', { name: 'Back to the marks' }).click()

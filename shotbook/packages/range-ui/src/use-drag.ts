@@ -9,15 +9,17 @@ export interface Held {
   held: boolean
   /** It is a finger, and not a mouse. */
   isFinger: boolean
+  /** What the pointer took as it came down: its drag moves that. */
+  grab?: object | undefined
 }
 
 /** How long a finger rests before the loupe comes, ms: longer than a tap. */
 export const holdTime = 300
 
-/** Once the loupe is there, the finger moves it and not the page; nor does a finger that rests open the browser's menu, which would end the drag. */
+/** Once the loupe is there, or with something taken, the finger moves that and not the page; nor does a finger that rests open the browser's menu, which would end the drag. */
 export function useHeldPage(svg: Drawing, start: RefObject<Held | undefined>): void {
   useEffect(() => {
-    const keep = (e: TouchEvent) => start.current?.held && e.cancelable && e.preventDefault()
+    const keep = (e: TouchEvent) => (start.current?.held || start.current?.grab) && e.cancelable && e.preventDefault()
     const noMenu = (e: Event) => start.current?.isFinger && e.preventDefault()
     const events = new AbortController()
     svg.current?.addEventListener('touchmove', keep, { passive: false, signal: events.signal })

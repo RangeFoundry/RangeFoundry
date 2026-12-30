@@ -5,7 +5,7 @@ import { findById } from '@rangefoundry/range-catalog'
 import { type PhotoMark, PhotoView, useText } from '@rangefoundry/range-ui'
 import { farthestTyped, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
-import { addEnglish, enScale } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enScale, enSheet } from '@rangefoundry/shotbook-texts'
 import { type CSSProperties, type ReactElement, type ReactNode, type RefObject, useEffect, useState } from 'react'
 import { useTargetFaces } from '../catalog.ts'
 import { FacePicker } from '../SetupBar.tsx'
@@ -17,6 +17,7 @@ import type { PhotoState } from './use-photo.ts'
 import { Veil } from './Veil.tsx'
 
 addEnglish(enScale)
+addEnglish(enSheet)
 
 /** The points in the order they are tapped. */
 const steps = [
@@ -28,20 +29,30 @@ type PointId = (typeof steps)[number]['id']
 
 const lookOf = (id: PointId | undefined): PhotoMark['look'] => (id === 'aim' ? 'aim' : 'point')
 
-/** The three points on the photo, and the distance between the first two. */
-function useThreePoints(p: PhotoState, photo: OpenedPhoto) {
+type Points = Partial<Record<PointId, Point>>
+
+const areClose = (a: Point | undefined, b: Point | undefined, px: number): boolean =>
+  a !== undefined && b !== undefined && Math.hypot(a.x - b.x, a.y - b.y) < px
+
+/** The point that the next tap sets; the last is asked for only where `asksAim`. */
+const nextOf = (points: Points, asksAim: boolean) => steps.find((s) => !points[s.id] && (asksAim || s.id !== 'aim'))
+
+/** The points on the photo, and the distance between the first two; the third is the point of aim, `asksAim` where the group has one alone; `stay`: no mark is lost with the new scale. */
+export function useThreePoints(p: PhotoState, photo: OpenedPhoto, asksAim = true, stay?: boolean) {
   const t = useText()
-  const [points, setPoints] = useState<Partial<Record<PointId, Point>>>(p.marking.aim ? { aim: p.marking.aim } : {})
+  const [points, setPoints] = useState<Points>(asksAim && p.marking.aim ? { aim: p.marking.aim } : {})
   const [length, setLength] = useState<number>()
   /** The next point was to be placed on one that is there. */
   const [isTaken, setIsTaken] = useState(false)
-  const next = steps.find((s) => !points[s.id])
+  const next = nextOf(points, asksAim)
   const put = (id: string, at: Point) => {
     setIsTaken(false)
     setPoints((all) => ({ ...all, [id]: at }))
   }
   const { a, b, aim } = points
-  const isSame = a !== undefined && b !== undefined && Math.hypot(a.x - b.x, a.y - b.y) < photo.width / 100
+  /** What the next tap is for. */
+  const ask = asksAim ? next?.ask : next && 'sheet.askScale'
+  const isSame = areClose(a, b, photo.width / 100)
   return {
     marks: steps.flatMap((s): PhotoMark[] => {
       const at = points[s.id]
@@ -52,17 +63,18 @@ function useThreePoints(p: PhotoState, photo: OpenedPhoto) {
     places: lookOf(next?.id),
     place: (at: Point) => next && put(next.id, at),
     onTaken: () => setIsTaken(next !== undefined),
-    says: t(isTaken ? 'scale.taken' : (next?.ask ?? 'scale.movePoint')),
+    says: t(isTaken ? 'scale.taken' : (ask ?? 'scale.movePoint')),
     length,
     setLength,
     isSame,
     /** Measures the photo by them; none while something is missing. */
-    use: a && b && aim && length && !isSame ? () => void p.search({ by: 'points', a, b, length }, aim) : undefined,
+    use:
+      a && b && !next && length && !isSame ? () => void p.search({ by: 'points', a, b, length }, aim, stay) : undefined,
   }
 }
 
 /** What is asked for the scale by two points, beside the photo. */
-function PointFields({ points }: { points: ReturnType<typeof useThreePoints> }): ReactElement {
+export function PointFields({ points }: { points: ReturnType<typeof useThreePoints> }): ReactElement {
   const t = useText()
   return (
     <>

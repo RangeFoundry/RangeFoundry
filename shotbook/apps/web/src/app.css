@@ -2465,6 +2465,77 @@ g:focus:not(:focus-visible) {
   border-style: dashed;
 }
 
+/* what is on a sheet: each answer with a line on it */
+.sheet-choice {
+  min-height: 48px;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* the photo is only looked at while the question stands: its buttons leave their room to the answers */
+.photo-check-area[data-sheet="kind"] .photo-check-view .mantine-Group-root {
+  display: none;
+}
+
+.group-grid:not([data-side]):has([data-sheet="kind"]) {
+  --target-height: max(10rem, calc(100dvh - var(--over-photo) - 9.5rem));
+}
+
+.group-grid:not([data-side]):has([data-sheet="holes"]) {
+  --target-height: max(13rem, calc(100dvh - var(--over-photo) - 4rem));
+}
+
+/* on a phone the values take the room of the photo */
+.group-grid:not([data-side]) .photo-check-area[data-past] {
+  display: none;
+}
+
+/* the way back leaves its room to the step */
+.photo-check:has([data-sheet]):not(:has(.photo-check-hole)) .photo-check-other {
+  flex-grow: 1 !important;
+}
+
+/* four in a row, or fewer with long words; the last one no wider than the others */
+.sheet-numbers > .photo-check-answer {
+  flex: 0 0 auto;
+  min-width: calc((100% - 15px) / 4);
+}
+
+.sheet-rows {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* as the number on the photo */
+.sheet-number {
+  flex: none;
+  min-width: 1.75rem;
+  padding-inline: 0.25rem;
+  border-radius: 1rem;
+  background: var(--mantine-color-blue-7);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+.sheet-pick {
+  flex: 1 1 9rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 0.75rem;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.25;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
 /* one line of text, with the room of a finger, up to its neighbours but not over them */
 .photo-check-left-out {
   align-self: flex-start;

@@ -29,6 +29,8 @@ export interface GroupListProps {
   display: Display
   /** The link of a group, such as "#/sessions/abc/groups/def". */
   href: (id: string) => string
+  /** The load or the ammunition that tells a group from the others, in place of the name that the app gave it. */
+  ownText: (group: Group) => string | undefined
   /** What of its setup is not said above the list. */
   setupText: (group: Group) => string
   /** The ring score of a group, when it has one. */
@@ -104,19 +106,32 @@ const HeadText = ({ name, face }: { name: string; face?: string | undefined }) =
 const countText = (shots: number, velocities: number | undefined, t: Translate) =>
   shots === 0 && velocities ? t('count.velocities', { n: velocities }) : t('count.shots', { n: shots })
 
+/** What a group is listed as, and its name below that where it is another. */
+function titleOf({ ownText }: Pick<GroupListProps, 'ownText'>, g: Group, t: Translate) {
+  const [own, name] = [ownText(g), g.name || t('group.unnamed')]
+  return own === undefined ? { title: name } : { title: own, below: name }
+}
+
+const inOneLine = (texts: readonly (string | false | undefined)[]) =>
+  texts
+    .filter((text) => typeof text === 'string')
+    .map(unbroken)
+    .join('\u00a0· ')
+
 /** The groups in rows for a phone, under their stage and its sum: each a link with its shots, its size, its velocity and what it alone was shot with, and at the right its score, else its size. */
 function Rows(props: GroupListProps): ReactElement {
   const { session, sections, stats, display: d, href, setupText, score, waits, faces } = props
   const t = useText()
   const headOf = useHeadOf(props)
   const row = (g: Group) => {
-    const own = stats[session.groups.indexOf(g)]
-    const { shotCount = 0, missCount = 0, extremeSpread, measured, estimated, velocity } = own ?? {}
-    const fired = countedShots({ shotCount, missCount })
+    const st = stats[session.groups.indexOf(g)]
+    const { estimated, velocity } = st ?? {}
+    const fired = st ? countedShots(st) : 0
     const total = score(g)
-    const size = extremeSpread && shown('length', forSizes(d, measured), extremeSpread.length)
+    const size = st && sizeText(st.extremeSpread, forSizes(d, st.measured), estimated)
     const count = countText(fired, velocity?.count, t)
     const setup = setupText(g)
+    const { title, below } = titleOf(props, g, t)
     return (
       <li key={g.id}>
         <a className="session-card group-row" href={href(g.id)}>
@@ -126,18 +141,16 @@ function Rows(props: GroupListProps): ReactElement {
           />
           <Box flex="1 1 6rem" miw={0}>
             <Text fw={700} lh={1.3} style={{ overflowWrap: 'anywhere' }}>
-              {g.name || t('group.unnamed')}
+              {title}
             </Text>{' '}
             <Text size="sm" c="dimmed" lh={1.3}>
-              {[
+              {inOneLine([
+                below,
                 waits(g) && `${t('stat.score')} ${t('score.open')}`,
                 count,
                 total && size && `${t('stat.extremeSpread')} ${size}`,
                 velocity && shown('velocity', d, velocity.mean),
-              ]
-                .filter(Boolean)
-                .map((text) => text && unbroken(text))
-                .join('\u00a0· ')}
+              ])}
             </Text>{' '}
             {setup && (
               <Text size="sm" c="dimmed" lh={1.3} style={{ overflowWrap: 'anywhere' }}>
@@ -203,7 +216,10 @@ function ScoreCell({ total, estimated, isOpen, waits, d }: ScoreCellProps) {
 /** The sizes and velocities that at least one group has. */
 const columnsOf = ({ stats, display: d }: GroupListProps, t: Translate) =>
   [
-    { label: t('stat.extremeSpread'), of: (st: GroupStats) => sizeText(st.extremeSpread, forSizes(d, st.measured)) },
+    {
+      label: t('stat.extremeSpread'),
+      of: (st: GroupStats) => sizeText(st.extremeSpread, forSizes(d, st.measured), st.estimated),
+    },
     {
       label: t('stat.meanRadius'),
       of: (st: GroupStats) => sizeText(st.meanRadius, forSizes(d, st.measured), st.estimated),
@@ -223,6 +239,7 @@ function StringRow(
   const { of: g, hasScore, columns, session, stats, display: d, href, setupText, score, waits, faces } = props
   const t = useText()
   const st = stats[session.groups.indexOf(g)]
+  const { title, below } = titleOf(props, g, t)
   const setup = setupText(g)
   return (
     <Table.Tr>
@@ -233,7 +250,14 @@ function StringRow(
             shots={g.shots.filter((s) => !s.excluded)}
           />
           <Anchor href={href(g.id)} style={{ overflowWrap: 'anywhere', hyphens: 'auto', minWidth: '7rem' }}>
-            {g.name || t('group.unnamed')}
+            <span>
+              {title}{' '}
+              {below && (
+                <Text span display="block" size="xs" c="dimmed">
+                  {below}
+                </Text>
+              )}
+            </span>
           </Anchor>
         </Row>
         {setup && (

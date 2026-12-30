@@ -54,7 +54,7 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
     a === undefined || b === undefined ? '–' : shownPair('length', d, a, b)
   const { dx, dy } = g.aimOffset ?? {}
   return [
-    ['extremeSpread', t('stat.extremeSpread'), length(g.extremeSpread)],
+    ['extremeSpread', t('stat.extremeSpread'), aboutText(length(g.extremeSpread), g.extremeSpread && g.estimated)],
     [
       'offset',
       t('stat.offset'),
@@ -62,7 +62,7 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
     ],
     ['cep', t('stat.cep'), aboutText(length(g.cep), g.cep && g.estimated)],
     ['meanRadius', t('stat.meanRadius'), aboutText(length(g.meanRadius), g.meanRadius && g.estimated)],
-    ['size', t('stat.size'), pair(g.width?.length, g.height?.length)],
+    ['size', t('stat.size'), aboutText(pair(g.width?.length, g.height?.length), g.width && g.estimated)],
     ['sd1', t('overlay.sd', { n: 1 }), ellipseText(g, display, t) ?? '–'],
   ] as const
 }

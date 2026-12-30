@@ -307,7 +307,7 @@ function kindOf(metric: Metric, subjects: readonly Summary[]): MetricKind {
 
 /** That `metric` counts from all places, some of which are estimated in `s`. */
 const aboutIn = (metric: Metric, s: Summary): Pick<Cell, 'estimated'> =>
-  s.estimated && (metric === 'cep' || metric === 'meanRadius') ? { estimated: true } : {}
+  s.estimated && (metric === 'cep' || metric === 'meanRadius' || metric === 'extremeSpread') ? { estimated: true } : {}
 
 /** The entry of `s` against `a`, judged at `limit`, or without `a` that of A itself. */
 function cell(
