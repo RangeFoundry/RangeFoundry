@@ -1959,6 +1959,8 @@ export const pl: Texts = {
   'setup.notWith': 'Nie do: {names}',
   'setup.from.targets': 'Pasuje do wszystkich tarcz, jeszcze niepotwierdzone',
   'setup.from.targetsBut': 'Pasuje do wszystkich tarcz oprócz: {names}, jeszcze niepotwierdzone',
+  'discipline.exact': 'Dokładniej',
+  'discipline.other': 'Inna',
   'photo.batch.nav': 'Zdjęcia',
   'photo.batch.searching': 'Szukanie',
   'photo.batch.toCheck': 'Do sprawdzenia',

@@ -221,7 +221,7 @@ describe('the events of a face', () => {
 describe('a typed decimal', () => {
   it('is one number, not two', () => {
     const numbers = search(disciplines, '1.10').map((d) => [d.number, d.name].join(' '))
-    expect(numbers).toHaveLength(3)
+    expect(numbers).toHaveLength(6)
     for (const n of numbers) expect(n).toContain('1.10')
     expect(search(cartridges, '5.56').map((c) => c.name)).toEqual(['223 Rem.', '5,56 Commercial'])
     expect(search(cartridges, '6.5').map((c) => c.name)).not.toContain('6 x 52 R BB2')

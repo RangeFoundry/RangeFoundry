@@ -9,7 +9,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { disciplineOfTargets } from '../src/session-discipline.ts'
+import { disciplineOfTargets, moreExactly } from '../src/session-discipline.ts'
 import { goingWith, suggestionsIn } from '../src/suggestions.ts'
 
 const catalog = {
@@ -116,4 +116,44 @@ it('takes over no earlier discipline that the other targets do not go with', () 
   }
   expect(suggested(targets(1, precision, {}))).toBe('dsb-25m-standardpistole')
   expect(suggested(targets(1, rapid, {}))).toBeUndefined()
+})
+
+/** What is offered in place of `disciplineId` for `n` targets of five shots. */
+const exactOf = (disciplineId: string, n: number, faceId: string, own: Setup) =>
+  moreExactly(session('old', targets(n, faceId, { ...own, disciplineId })), catalog).map((d) => d.id)
+const pistol = (cartridgeId: string) =>
+  exactOf('dsb-25m-pistole-revolver', 2, precision, { cartridgeId, distance: si<'length'>(25) })
+const fifty = (own: Setup) => exactOf('dsb-gewehr-50m-gk', 6, 'issf-50m-rifle', { distance: si<'length'>(50), ...own })
+
+it('offers for an entry that stood for several the exact ones that fit, first one of each number', () => {
+  const air = { cartridgeId: '4-5-mm-diabolo', distance: si<'length'>(10) }
+  const rifle = (n: number, id = 'dsb-gewehr-10m') => exactOf(id, n, 'issf-10m-air-rifle', air)
+  // 40 shots: the programme that has just as many, then the one of the other number that is not over
+  expect(rifle(8)).toEqual(['dsb-luftgewehr-10m-40', 'dsb-luftgewehr-3-stellung-10m-3x20', 'dsb-luftgewehr-10m-60'])
+  expect(rifle(12).slice(0, 2)).toEqual(['dsb-luftgewehr-10m-60', 'dsb-luftgewehr-3-stellung-10m-3x20'])
+  // sighters among them: the one that is over by the fewest
+  expect(rifle(13)).toEqual(['dsb-luftgewehr-10m-60', 'dsb-luftgewehr-3-stellung-10m-3x20'])
+  expect(rifle(8, 'dsb-luftgewehr-10m-40')).toEqual([])
+  // 1.37 is for 8,15 x 46 R alone, and says no number of shots
+  expect(fifty({ cartridgeId: '8-15-x-46-r' })).toEqual(['dsb-feuerstutzen-50m'])
+  expect(fifty({ cartridgeId: '308-win' })).not.toContain('dsb-feuerstutzen-50m')
+  expect(fifty({}).at(-1)).toBe('dsb-feuerstutzen-50m')
+  // the four 25 m entries differ by cartridge alone
+  expect(['9-mm-luger', '357-magnum', '44-rem-mag', '45-auto'].map(pistol)).toEqual([
+    ['dsb-25m-pistole-9mm'],
+    ['dsb-25m-revolver-357'],
+    ['dsb-25m-revolver-44'],
+    ['dsb-25m-pistole-45'],
+  ])
+  // no cartridge of them: all are left to choose from
+  expect(pistol('38-special')).toHaveLength(4)
+})
+
+it('names the exact one for who has shot the entry that stood for it', () => {
+  const air = { cartridgeId: '4-5-mm-diabolo', distance: si<'length'>(10) }
+  const now = targets(8, 'issf-10m-air-rifle', air)
+  const before = session('before', targets(8, 'issf-10m-air-rifle', { ...air, disciplineId: 'dsb-gewehr-10m' }))
+  const found = of(now, before)
+  expect(found?.isClear).toBe(true)
+  expect(found?.ids[0]).toBe('dsb-luftgewehr-10m-40')
 })

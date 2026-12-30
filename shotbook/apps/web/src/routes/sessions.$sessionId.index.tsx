@@ -33,6 +33,7 @@ import { flushSync } from 'react-dom'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
 import { useCatalogueFailed } from '../catalog.ts'
+import { ExactDiscipline } from '../ExactDiscipline.tsx'
 import { focusTitle } from '../focus-title.ts'
 import { OpenValues } from '../OpenValues.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
@@ -233,6 +234,7 @@ function First({ session, results }: { session: Session; results: SessionResults
           groupName={session.groups.length > 1 ? nameOf : undefined}
         />
       )}
+      {!isTest && <ExactDiscipline session={session} />}
       <Unset session={session} />
       {!isTest && <OpenValues session={session} />}
     </Stack>

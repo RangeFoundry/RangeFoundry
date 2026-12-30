@@ -225,3 +225,64 @@ test('a ladder has a table and no rings, until a discipline is chosen: then the 
     5,
   ])
 })
+
+test('a session of an entry that stood for several offers the exact ones, and Undo brings it back', async ({
+  page,
+}, info) => {
+  const old = { disciplineId: 'dsb-gewehr-10m', faceId: 'issf-10m-air-rifle', cartridgeId: '4-5-mm-diabolo' }
+  const eight = Array.from({ length: 8 }, (_, i) => group(i + 1, 10, old))
+  await openSession(page, info, eight)
+  const offer = page.getByRole('region', { name: 'More exactly' })
+  const score = page.getByRole('region', { name: 'Score' })
+  await expect(score).toContainText('Gewehr 10 m')
+  const rings = await score.textContent()
+  await expect(offer.getByRole('button')).toHaveText([
+    /^1\.10\sLuftgewehr, 40\sSchuss$/,
+    /^1\.20\sLuftgewehr 3-Stellung, 3x20$/,
+    /^1\.10\sLuftgewehr, 60\sSchuss$/,
+    'Other',
+  ])
+  await expectAxe(page)
+  // no button is printed, so its heading is not either
+  await page.emulateMedia({ media: 'print' })
+  await expect(score).toBeVisible()
+  await expect(page.getByText('More exactly')).toBeHidden()
+  await page.emulateMedia({ media: null })
+  await offer.getByRole('button').first().press('Enter')
+  await expect(offer).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(score).toContainText(/Luftgewehr 10\sm, 40 Schuss/)
+  await page.getByRole('button', { name: 'Undo discipline' }).click()
+  await expect(score).toHaveText(rings ?? '')
+
+  // the list starts with all that fit, and a star on the old entry is theirs
+  await page.evaluate(() => localStorage.setItem('shotbook.favourites.discipline', '["dsb-gewehr-10m"]'))
+  await page.reload()
+  await offer.getByRole('button', { name: 'Other' }).press('Enter')
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  const fitting = sheet.getByRole('region', { name: 'More exactly' }).getByRole('listitem')
+  await expect(fitting).toHaveCount(3)
+  await expect(fitting.first().getByRole('button', { pressed: true })).toBeVisible()
+  await expectAxe(page)
+  await fitting.nth(1).getByRole('button').first().press('Enter')
+  await expect(score).toContainText('3-Stellung')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})
+
+test('Other finds the exact entries by the old name, and one of another distance offers that', async ({
+  page,
+}, info) => {
+  const old = { disciplineId: 'dsb-gewehr-50m', faceId: 'issf-50m-rifle', cartridgeId: '22-long-rifle' }
+  await openSession(page, info, [group(1, 50, old)])
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  await page.getByRole('region', { name: 'More exactly' }).getByRole('button', { name: 'Other' }).press('Enter')
+  await sheet.getByRole('searchbox').fill('Gewehr 10 m')
+  const found = sheet.getByRole('region', { name: 'Found' }).getByRole('listitem')
+  await expect(found.first()).toContainText(/^Luftgewehr 10\sm, 20 Schuss/)
+  await sheet.getByRole('searchbox').press('Enter')
+  await expect(page.getByText(/^This discipline is shot with: 10\sm/)).toBeVisible()
+  await page.getByRole('button', { name: 'Use it' }).press('Enter')
+  await expect(page.getByRole('button', { name: /^For all groups / })).toContainText(/10\sm/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})

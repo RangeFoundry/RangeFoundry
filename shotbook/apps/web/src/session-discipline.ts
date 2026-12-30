@@ -3,6 +3,7 @@ import {
   compareDisciplines,
   type Discipline,
   disciplinesFor,
+  exactFor,
   type FitCatalog,
   findById,
   isOwnDiscipline,
@@ -44,10 +45,12 @@ function shotIn(file: ShotbookFile, session: Session, disciplines: readonly Disc
   const last = new Map<string, Group[]>()
   for (const s of before) {
     const ids = disciplinesIn(s)
-    for (const id of ids)
-      if (!last.has(id))
+    // one that is no longer offered was one of those that stand for it now
+    const shot = ids.flatMap((id) => [id, ...exactFor(id, disciplines).map((d) => d.id)].map((as) => [as, id] as const))
+    for (const [as, id] of shot)
+      if (!last.has(as))
         last.set(
-          id,
+          as,
           s.groups.filter((g) => g.disciplineId === id),
         )
     for (const f of new Set(ids.flatMap((id) => federationOf.get(id) ?? [])))
@@ -64,9 +67,9 @@ const fitsOf = perCartridge(
     new Map(disciplinesFor(cartridge, catalog).map(({ discipline, allowed }, i) => [discipline.id, { allowed, i }])),
 )
 
-/** How the targets stand against the programme of `d`: the faces with more shots than it has, those with just as many, and the targets that hold no whole series. `its` are those that go with it, `shotsOf` says how many shots one has. */
+/** How the targets stand against the programme of `d`: the faces with more shots than it has and how many more in all, those with just as many, and the targets that hold no whole series. `its` are those that go with it, `shotsOf` says how many shots one has. */
 function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['faces'], shotsOf: (g: Group) => number) {
-  let [over, full, broken] = [0, 0, 0]
+  let [over, extra, full, broken] = [0, 0, 0, 0]
   // each on one face only: two of a programme may have the same rings
   const on = Map.groupBy(its, (g) => faceOn(g.faceId ?? '', d, faces))
   for (const [faceId, all] of Map.groupBy(d.targets, (t) => t.faceId)) {
@@ -76,11 +79,14 @@ function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['f
     const fired = shots.reduce((a, b) => a + b, 0)
     const programme = stages.reduce((n, t) => n + (t.shots ?? Number.NaN), 0)
     const series = stages[0]?.seriesShots ?? d.seriesShots ?? 1
-    if (fired > programme) over++
+    if (fired > programme) {
+      over++
+      extra += fired - programme
+    }
     if (fired === programme) full++
     broken += shots.filter((n) => n % series > 0).length
   }
-  return { over, full, broken }
+  return { over, extra, full, broken }
 }
 
 /** Gives how many shots of a target count. */
@@ -159,6 +165,28 @@ export function disciplineOfTargets(
     isClear: named !== undefined,
     without: targets.filter((g) => !first?.its.includes(g)),
   }
+}
+
+/** The disciplines that the one set on `session` stood for, those only that fit its targets the best: first the best of each number, then its others. None where it stands for itself. */
+export function moreExactly(session: Session, catalog: FitCatalog): Discipline[] {
+  const [id = session.disciplineId, ...others] = disciplinesIn(session)
+  const exact = others.length > 0 ? [] : exactFor(id, catalog.disciplines)
+  if (exact.length === 0) return []
+  const targets = session.groups.filter((g) => g.faceId !== undefined)
+  const goes = goingWith(targets, catalog)
+  const shotsOf = shotsIn(catalog)
+  const ranked = exact
+    .map((d) => {
+      const its = goes(d)
+      const { extra, full } = programmeFit(d, its, catalog.faces, shotsOf)
+      // a programme without a number of shots says the least
+      const isOpen = d.targets.some((t) => t.shots === undefined)
+      return { d, misfit: [targets.length - its.length, extra], order: [isOpen ? 1 : 0, -full] }
+    })
+    .toSorted((a, b) => compareAll(a.misfit, b.misfit) || compareAll(a.order, b.order) || compareDisciplines(a.d, b.d))
+  const best = ranked.filter((r) => compareAll(r.misfit, ranked[0]?.misfit ?? []) === 0).map(({ d }) => d)
+  const ofNumber = [...Map.groupBy(best, (d) => d.number).values()].flatMap(([first]) => first ?? [])
+  return [...new Set([...ofNumber, ...best])]
 }
 
 /** What stands below: that the one named is not set yet, or the `names` of the targets that several do not go with. */

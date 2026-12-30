@@ -1083,6 +1083,13 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   display: none;
 }
 
+/* small, but as high as a finger needs */
+.exact-discipline .mantine-Button-root {
+  min-height: 44px;
+  padding-inline: 0.625rem;
+  font-size: var(--mantine-font-size-sm);
+}
+
 .group-section {
   padding: 0.375rem 0.625rem;
   border-radius: var(--mantine-radius-sm);

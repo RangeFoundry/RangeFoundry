@@ -15,7 +15,7 @@ test('from a filtered list to a discipline, its face and back, with the filters 
   await start(page)
   await goTo(page, 'Library')
   await page.getByRole('tab', { name: 'Disciplines' }).click()
-  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1926' })).toBeVisible()
 
   const filters = await openFilters(page)
   await filters.locator('summary', { hasText: 'Federation' }).click()
@@ -60,25 +60,25 @@ test('the plain list of disciplines loads no cartridges, one opened from a cartr
   page.on('request', (r) => asked.push(r.url()))
   const cartridgeFiles = () => asked.filter((url) => /\/assets\/cartridge(s|-rules)-[^/]*\.js$/.test(url))
   await page.goto('./#/library?kind=disciplines')
-  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1926' })).toBeVisible()
   expect(cartridgeFiles()).toEqual([])
   await page.goto('./#/library?kind=disciplines&cartridge=9-mm-luger')
-  await expect(page.getByText('1 to 50 of 305')).toBeVisible()
+  await expect(page.getByText('1 to 50 of 306')).toBeVisible()
   expect(cartridgeFiles().length).toBeGreaterThan(0)
 })
 
 test('the last item of an unfiltered list can be reached', async ({ page }) => {
   await page.goto('./#/library?kind=disciplines')
-  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1926' })).toBeVisible()
   const pages = page.getByRole('navigation', { name: 'Pages' })
   await pages.getByRole('button', { name: 'Next page' }).click()
-  await expect(page.getByText('51 to 100 of 1886')).toBeVisible()
-  await pages.getByRole('button', { name: 'Page 38' }).click()
-  await expect(page.getByText('1851 to 1886 of 1886')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Found disciplines' }).getByRole('listitem')).toHaveCount(36)
-  await expect(page).toHaveURL(/page=38/)
+  await expect(page.getByText('51 to 100 of 1926')).toBeVisible()
+  await pages.getByRole('button', { name: 'Page 39' }).click()
+  await expect(page.getByText('1901 to 1926 of 1926')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Found disciplines' }).getByRole('listitem')).toHaveCount(26)
+  await expect(page).toHaveURL(/page=39/)
   await page.goBack()
-  await expect(page.getByText('51 to 100 of 1886')).toBeVisible()
+  await expect(page.getByText('51 to 100 of 1926')).toBeVisible()
 })
 
 test('every federation shot by is among those of the user, and one without a shot is not', async ({ page }, info) => {
@@ -177,7 +177,7 @@ test('a search that finds nothing is cleared with its filters by one button', as
   await expect(page.getByRole('button', { name: 'Print' })).toHaveCount(0)
   // the second tap opens none of the records that come up under it
   await doubleTap(page.getByRole('button', { name: 'Clear search and filters' }))
-  await expect(page.getByRole('heading', { name: 'All 1886' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All 1926' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Search disciplines' })).toHaveValue('')
 })
 
