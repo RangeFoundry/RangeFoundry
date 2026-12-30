@@ -5,6 +5,11 @@ import { type MouseEvent, type PointerEvent as Press, useEffect, useRef } from '
 const soon = 500
 /** A little longer than a double tap: what is pressed after a window closed is often meant, ms. */
 const doubleTap = 350
+/**
+ * How long a guard listens, ms: longer than a slow phone draws, as WebKit ends it before it hands over a tap that waited
+ * for the drawing. Which tap is dropped goes by the time stamps alone.
+ */
+const listening = 10_000
 /** The width of a finger tip, px. */
 const beside = 48
 
@@ -40,7 +45,7 @@ export function dropSecond(first: Tap | undefined): void {
   const drop = (e: globalThis.MouseEvent) => {
     if (e.detail > 1 ? isSecond(e, first, soon) : e.detail > 0 && finger && isSecond(e, first, doubleTap)) dropClick(e)
   }
-  const listen = { capture: true, signal: AbortSignal.timeout(soon) }
+  const listen = { capture: true, signal: AbortSignal.timeout(listening) }
   addEventListener('pointerdown', press, listen)
   addEventListener('click', drop, listen)
 }
@@ -54,11 +59,10 @@ export function dropNext(first: Tap | undefined): void {
   let isAgain = false
   const drop = (e: globalThis.MouseEvent) => {
     if (e.type === 'pointerdown') isAgain = isSecond(e, first, soon)
-    // a key or a screen reader clicks without a press
-    if (isAgain && (e.type !== 'click' || e.detail > 0)) dropClick(e)
+    // the click of a press just in time comes later; a key or a screen reader clicks without a press
+    if (isAgain && e.timeStamp - first.time < 2 * soon && (e.type !== 'click' || e.detail > 0)) dropClick(e)
   }
-  // the click of a press just in time comes later
-  const listen = { capture: true, signal: AbortSignal.timeout(2 * soon) }
+  const listen = { capture: true, signal: AbortSignal.timeout(listening) }
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'click'] as const) addEventListener(type, drop, listen)
 }
 

@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { imprint } from '../playwright.config.ts'
+import { fingersOf, middleOf } from './fingers.ts'
 
 export const fixture = join(import.meta.dirname, 'fixtures', 'two-sessions.shotbook.json')
 
@@ -12,17 +14,27 @@ export const withoutPickers = (page: Page): Promise<unknown> =>
     Object.defineProperty(window, 'showSaveFilePicker', { value: undefined })
   })
 
-/** Two quick taps at the place of `button`, whatever comes up there after the first; two clicks where there is no touch. */
+/**
+ * Two quick taps at the place of `button`, whatever comes up there after the first; two clicks where there is no touch.
+ * They go to Chromium itself: Playwright holds the second back until the page is done with the first, and on a slow
+ * computer that is too late for a double tap.
+ */
 export async function doubleTap(button: Locator): Promise<void> {
   const page = button.page()
   await button.scrollIntoViewIfNeeded()
-  const box = await button.boundingBox()
-  if (!box) throw new Error('nothing to tap')
-  const at = [box.x + box.width / 2, box.y + box.height / 2] as const
-  if ((page.viewportSize()?.width ?? 0) >= 600) return page.mouse.dblclick(...at, { delay: 50 })
-  // counted from the start of the first: a slow computer takes long to handle it, and the second would come too late for a double tap
-  await Promise.all([page.touchscreen.tap(...at), page.waitForTimeout(200)])
-  await page.touchscreen.tap(...at)
+  const at = await middleOf(button)
+  if ((page.viewportSize()?.width ?? 0) >= 600) {
+    await page.mouse.move(at.x, at.y)
+    const client = await page.context().newCDPSession(page)
+    const send = (type: 'mousePressed' | 'mouseReleased', clickCount: number) =>
+      client.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount })
+    const click = (count: number) => Promise.all([send('mousePressed', count), send('mouseReleased', count)])
+    await Promise.all([click(1), wait(100).then(() => click(2))])
+    return
+  }
+  const fingers = await fingersOf(page)
+  const tap = () => Promise.all([fingers('touchStart', [at]), fingers('touchEnd', [])])
+  await Promise.all([tap(), wait(200).then(tap)])
 }
 
 /** Makes Chromium's offer to install the app at each load, which its private windows never do; `window.asked` counts the dialogs. */
