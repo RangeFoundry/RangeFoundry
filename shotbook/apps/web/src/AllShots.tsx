@@ -210,7 +210,7 @@ function OnFace({ placed, records, faces, name, isChoice, onPaper = false }: OnF
   // the newest first
   const days = [...new Set([sessions.at(-1), sessions[0]].flatMap((s) => s?.date ?? []))]
   return (
-    <div>
+    <div style={{ breakInside: 'avoid' }}>
       <Text fw={700} hidden={isChoice}>
         {unbroken(name)}
       </Text>
@@ -261,18 +261,25 @@ interface SpotsProps {
   faces: readonly TargetFace[]
   /** The groups are of several distances, which stand beside the names of the targets. */
   byDistance?: boolean | undefined
+  /** The face the page is about: its pictures are chosen by the distance alone. */
+  onFace?: string | undefined
   /** All targets, one below the other. */
   onPaper?: boolean | undefined
 }
 
 /** The hits on one of the targets, that with most until another is chosen. */
-export function Spots({ spots, records, faces, byDistance = false, onPaper }: SpotsProps): ReactElement {
+export function Spots(props: SpotsProps): ReactElement {
+  const { spots, records, faces, byDistance = false, onFace, onPaper } = props
   const t = useText()
   const { display } = useSettings()
   const nameOf = ({ faceId, distance }: PlacedGroup) => {
     const name = faceId === undefined ? t('position.aim') : (findById(faces, faceId)?.name ?? faceId)
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
+  const optionOf = (p: PlacedGroup) =>
+    p.faceId !== undefined && p.faceId === onFace && p.distance !== undefined
+      ? shown('range', display, p.distance)
+      : nameOf(p)
   const [picked, setPicked] = useState('')
   const sorted = useMemo(() => byHits(spots, records), [spots, records])
   const isChoice = sorted.length > 1 && !onPaper
@@ -283,10 +290,10 @@ export function Spots({ spots, records, faces, byDistance = false, onPaper }: Sp
       {isChoice && (
         <NativeSelect
           className="hits-target"
-          label={t('position.target')}
+          label={t(onFace === undefined ? 'position.target' : 'setup.distance')}
           value={one?.spot}
           onChange={(e) => setPicked(e.currentTarget.value)}
-          data={sorted.flatMap(([p]) => (p ? [{ value: p.spot, label: unbroken(nameOf(p)) }] : []))}
+          data={sorted.flatMap(([p]) => (p ? [{ value: p.spot, label: unbroken(optionOf(p)) }] : []))}
           maw="100%"
           style={{ alignSelf: 'start' }}
         />

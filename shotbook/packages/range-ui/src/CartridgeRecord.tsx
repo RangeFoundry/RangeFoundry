@@ -6,6 +6,7 @@ import { type Figure, recordFigures, type SpecValue } from '@rangefoundry/svg-dr
 import { type PointerEvent, type ReactElement, useMemo, useState } from 'react'
 import { CartridgeDrawing, SimpleOutline } from './CartridgeDrawing.tsx'
 import { drawable } from './cartridge-sheet.ts'
+import { CountedHead, Fold } from './Fold.tsx'
 import { type Display, shown, shownAngle, unbroken } from './format.ts'
 import { useText } from './text.ts'
 
@@ -48,6 +49,9 @@ const meanings = {
   L6: 'cartridge.overallLength',
 } as const
 
+/** What tells one cartridge from another: its rim, its base, its bullet and its lengths. */
+const mainSymbols = new Set(['R1', 'g', 'P1', 'd', 'G1', 'L3', 'l', 'L6'])
+
 const angles = new Set(['delta', 'beta', 'alpha'])
 
 /** What the drawing had to leave out or work out, by the code of its note. */
@@ -82,17 +86,18 @@ const valueText = ({ symbol, value, estimate }: Row, display: Display) => {
 }
 
 function Values(props: {
+  label?: string
   rows: readonly Row[]
   display: Display
   marked?: string | undefined
   onMark?: (symbol: string | undefined) => void
 }): ReactElement {
   const t = useText()
-  const { rows, display, marked, onMark } = props
+  const { label = t('cartridge.dimensions'), rows, display, marked, onMark } = props
   // a finger leaves a row as soon as it lifts: only a mouse takes the mark along
   const leave = (e: PointerEvent) => e.pointerType === 'mouse' && onMark?.(undefined)
   return (
-    <Table aria-label={t('cartridge.dimensions')} verticalSpacing={6} onPointerLeave={leave}>
+    <Table aria-label={label} verticalSpacing={6} onPointerLeave={leave}>
       <Table.Thead>
         <Table.Tr>
           <Table.Th scope="col" colSpan={2}>
@@ -300,7 +305,7 @@ function Lengths({ lengths, display }: { lengths: readonly { name: string; rows:
 export function CartridgeSheets({ cartridge, display }: { cartridge: Cartridge; display: Display }): ReactElement {
   const { spec, figures } = figuresOf(cartridge)
   const figure = usualOf(figures)
-  if (!figure) return <CartridgeRecord cartridge={cartridge} display={display} />
+  if (!figure) return <CartridgeRecord cartridge={cartridge} display={display} isWhole />
   const rows = (variant: string | undefined) => rowsOf(spec.values, variant, cartridge.origin?.estimates)
   const lengths = figures.map(({ variant }) => ({ name: variant ?? '', rows: rows(variant) }))
   return (
@@ -318,8 +323,9 @@ export function CartridgeSheets({ cartridge, display }: { cartridge: Cartridge; 
   )
 }
 
-/** A cartridge of the catalogue: its technical drawing beside the values of its sheet; a dimension tapped or pointed at in one is marked in both. */
-export function CartridgeRecord({ cartridge, display }: { cartridge: Cartridge; display: Display }): ReactElement {
+/** A cartridge of the catalogue: its technical drawing beside the main values of its sheet, with all of them folded below, unless it `isWhole`; a dimension tapped or pointed at in one is marked in both. */
+export function CartridgeRecord(props: { cartridge: Cartridge; display: Display; isWhole?: boolean }): ReactElement {
+  const { cartridge, display, isWhole = false } = props
   const t = useText()
   const { spec, closed, figures } = useMemo(() => figuresOf(cartridge), [cartridge])
   const [variant, setVariant] = useState<string>()
@@ -327,6 +333,8 @@ export function CartridgeRecord({ cartridge, display }: { cartridge: Cartridge; 
   const figure = figures.find((f) => f.variant === variant) ?? usualOf(figures)
   // a pellet has no C.I.P. sheet whose symbols could name its diameter
   const rows = cartridge.kind === 'air' ? [] : rowsOf(spec.values, figure?.variant, cartridge.origin?.estimates)
+  const main = isWhole ? rows : rows.filter((r) => mainSymbols.has(r.symbol))
+  const shared = { display, marked, onMark: setMarked }
   return (
     <>
       <Origin cartridge={cartridge} />
@@ -354,7 +362,16 @@ export function CartridgeRecord({ cartridge, display }: { cartridge: Cartridge; 
             <Undrawn cartridge={cartridge} closed={closed} display={display} />
           )}
         </div>
-        {rows.length > 0 && <Values rows={rows} display={display} marked={marked} onMark={setMarked} />}
+        {rows.length > 0 && (
+          <Stack gap="sm">
+            {main.length > 0 && <Values rows={main} {...shared} />}
+            {main.length < rows.length && (
+              <Fold head={<CountedHead title={t('cartridge.allDimensions')} n={rows.length} />}>
+                <Values label={t('cartridge.allDimensions')} rows={rows} {...shared} />
+              </Fold>
+            )}
+          </Stack>
+        )}
       </SimpleGrid>
     </>
   )

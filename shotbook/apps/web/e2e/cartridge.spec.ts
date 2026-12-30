@@ -14,6 +14,10 @@ import {
   startSession,
 } from './app.ts'
 
+/** Opens what is folded under `name` on the page of a cartridge. */
+const unfold = (page: Page, name: string) =>
+  page.getByRole('button', { name: new RegExp(`^${name}`), expanded: false }).click()
+
 test('from the list to a cartridge and back', async ({ page }) => {
   await start(page)
   await goTo(page, 'Library')
@@ -28,6 +32,7 @@ test('from the list to a cartridge and back', async ({ page }) => {
   const box = await drawing.boundingBox()
   expect(box && box.x >= 0 && box.x + box.width <= (page.viewportSize()?.width ?? 0)).toBe(true)
   await expect(page.getByRole('row', { name: 'L3 Case length 51.18 mm' })).toBeVisible()
+  await unfold(page, 'All dimensions')
   await expect(page.getByRole('row', { name: /Shoulder diameter 11\.53 mm/ })).toBeVisible()
 
   // a tap on a dimension says what it is
@@ -67,6 +72,7 @@ test('a cartridge page writes the units of the settings and names its discipline
   await page.goto('./#/library/cartridges/22-long-rifle')
   await expect(page.getByRole('row', { name: /Overall length 1\.0000 in/ })).toBeVisible()
   await expect(page.getByText('True proportions, dimensions in in.')).toBeVisible()
+  await unfold(page, 'Allowed by the rules')
   await expect(page.getByRole('region', { name: 'Allowed by the rules' }).getByRole('listitem')).toHaveCount(5)
 })
 
@@ -78,6 +84,8 @@ test('the page of a pistol cartridge leads to the disciplines that allow it and 
   const check = page.getByRole('region', { name: 'Check the rule book first' })
   const count = async (group: typeof allowed) =>
     Number(/\d+/.exec((await group.getByRole('link', { name: /^Show all/ }).textContent()) ?? '')?.[0])
+  await unfold(page, 'Allowed by the rules')
+  await unfold(page, 'Check the rule book first')
   const [free, open] = [await count(allowed), await count(check)]
   expect(free).toBeGreaterThan(50)
   expect(open).toBeGreaterThan(50)
@@ -91,6 +99,7 @@ test('the page of a pistol cartridge leads to the disciplines that allow it and 
     /only|own calibres|also limit|not checked/,
   )
   await page.goBack()
+  await unfold(page, 'Allowed by the rules')
   const federation = allowed.getByRole('link', { name: /^BDS \(\d+\)$/ })
   const n = /\d+/.exec((await federation.textContent()) ?? '')?.[0]
   await federation.click()
@@ -131,6 +140,7 @@ test('a cartridge without dimensions or an unknown one says so', async ({ page }
   await expect(page.getByText(/an air gun pellet has no case\..* 4\.50\smm\.$/)).toBeVisible()
   await expect(page.getByRole('main').getByRole('img')).toHaveCount(0)
   // the rules link a pellet to its disciplines, both ways
+  await unfold(page, 'Allowed by the rules')
   await expect(page.getByRole('heading', { name: 'Disciplines', exact: true })).toBeVisible()
   await page
     .getByRole('region', { name: 'Allowed by the rules' })
@@ -160,6 +170,7 @@ test('the cartridge picker links to the page of the chosen cartridge', async ({ 
 
 /** The federations of the first disciplines of a group on the page of 9 mm Luger. */
 async function firstOf(page: Page, group: string): Promise<string[]> {
+  await unfold(page, group)
   const rows = page.getByRole('region', { name: group }).getByRole('listitem')
   await expect(rows).toHaveCount(5)
   const facts = await rows.locator('p:last-child').allTextContents()
@@ -204,6 +215,7 @@ test('the federations shot by before come before those of the country', async ({
 test('a browser language that is no language tag leaves the page working', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { value: ['en-US@posix'] }))
   await page.goto('./#/library/cartridges/9-mm-luger')
+  await unfold(page, 'Allowed by the rules')
   await expect(page.getByRole('region', { name: 'Allowed by the rules' }).getByRole('listitem')).toHaveCount(5)
 })
 

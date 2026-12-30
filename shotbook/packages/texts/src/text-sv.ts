@@ -221,6 +221,7 @@ export const sv: Texts = {
   'stats.byDay': 'Skott per dag',
   'stats.byMonth': 'Skott per månad',
   'stats.byYear': 'Skott per år',
+  'stats.allFaces': 'Varje rad räknar hela grenen, även dess andra tavlor.',
   'stats.dots':
     'Varje gren står för sig. Punkter: dina senaste fullständiga resultat, det nyaste till höger, varje rad med egen skala.',
   'stats.dotsLater': 'Punkter visas här från tre fullständiga pass.',
@@ -1008,6 +1009,7 @@ export const sv: Texts = {
   'cartridge.noteGrooveWidth': 'Måttbladet anger ingen spårbredd; ritningen räknar ut den från spårvinkeln.',
   'cartridge.noteChamfer': 'Måttbladet anger ingen vinkel för flänsens fas; den är ritad i 45°, som på måttbladet.',
   'cartridge.dimensions': 'Mått',
+  'cartridge.allDimensions': 'Alla mått',
   'cartridge.dimension': 'Mått',
   'cartridge.rimDiameter': 'Flänsdiameter',
   'cartridge.beltDiameter': 'Bältesdiameter',
