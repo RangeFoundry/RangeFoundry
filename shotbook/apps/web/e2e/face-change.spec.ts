@@ -190,6 +190,13 @@ test('after a photo was open to measure again, the next question can be answered
   await readQuestion(page)
   await question(page).getByRole('button', { name: 'Measure again on the photo' }).click()
   await searched(page)
+  // what the session is shot as does not wait for the photo
+  await openSetup(page)
+  await setup(page, /^Discipline/).click()
+  await page.getByRole('dialog', { name: 'Discipline' }).getByRole('button', { name: 'Load ladder' }).click()
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Without rings' }).click()
+  await closeSetup(page)
   await page
     .getByRole('group', { name: 'Check the holes' })
     .getByRole('button', { name: /^(Cancel|Keep old)/ })
@@ -199,6 +206,7 @@ test('after a photo was open to measure again, the next question can be answered
   await keepPlaces(page)
   await expect(question(page)).toHaveCount(0)
   await expectSetup(page, /^Target face/, /10m Air Rifle/)
+  await expectSetup(page, /^Discipline/, /Load ladder/)
 })
 
 test('without its photo a group asks before its shots get another face; Undo takes face and places back', async ({

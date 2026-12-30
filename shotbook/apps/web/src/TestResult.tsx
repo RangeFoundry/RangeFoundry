@@ -8,7 +8,6 @@ import {
   type GroupStats,
   type LoadKey,
   type SessionStats,
-  smallSampleShots,
   type TestRow,
   testRows,
   variedIn,
@@ -139,9 +138,10 @@ function useNames(session: Session, rows: readonly TestRow[], key: LoadKey, abou
 /** That few shots say little; nothing once each group has enough. */
 function Chance({ test, rows }: { test: NonNullable<Session['test']>; rows: readonly TestRow[] }): ReactElement | null {
   const t = useText()
-  const counts = [...new Set(rows.map((r) => countedShots(r.stats)).filter((n) => n > 0))]
-  const [n = 0, ...others] = counts
-  if (!counts.some((shots) => shots < smallSampleShots)) return null
+  const shot = rows.filter((r) => countedShots(r.stats) > 0)
+  const [n = 0, ...others] = new Set(shot.map((r) => countedShots(r.stats)))
+  // a miss has no place, so the sizes know less than the shots fired
+  if (!shot.some((r) => r.stats.smallSample)) return null
   return (
     <Text size="sm" c="dimmed">
       {others.length > 0 ? t(`test.few.${test}`) : t(`test.chance.${test}`, { n })}

@@ -1,6 +1,6 @@
 /** The discipline of a session, as all its targets together say. */
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { closeDetails, goTo, openDetails, readQuestion, saveFile } from './app.ts'
+import { closeDetails, closeSetup, goTo, openDetails, openSetup, readQuestion, saveFile } from './app.ts'
 import { expectAxe, group, openSession } from './one-session.ts'
 
 const cartridgeId = '38-special'
@@ -154,6 +154,24 @@ test('the federation tapped above the list of disciplines is kept, and a search 
   await expect(row.getByRole('radio', { name: 'ICFRA' })).toBeChecked()
   await sheet.getByRole('searchbox').fill('1101')
   await expect(sheet.getByRole('region', { name: 'Found' }).getByRole('listitem').first()).toContainText('BDS')
+})
+
+test('in an older session of two disciplines a target without its own leaves the other as it is', async ({
+  page,
+}, info) => {
+  const [a, b] = ['issf-25m-pistol-women', 'issf-25m-standard-pistol'].map((disciplineId, i) => ({
+    ...precision[i],
+    disciplineId,
+  }))
+  await openSession(page, info, [a ?? {}, b ?? {}])
+  await page.goto('./#/sessions/s/groups/g1')
+  await openSetup(page)
+  await openPicker(page)
+  await page.getByRole('dialog', { name: 'Discipline' }).getByRole('button', { name: 'Remove choice' }).click()
+  await closeSetup(page)
+  await goTo(page, 'Sessions')
+  const [{ groups }] = JSON.parse(await saveFile(page)).sessions
+  expect(groups.map((g: typeof a) => g?.disciplineId)).toEqual([undefined, b?.disciplineId])
 })
 
 test('a ladder has a table and no rings, until a discipline is chosen: then the score is back, with every shot', async ({

@@ -381,6 +381,26 @@ export async function printPage(): Promise<void> {
 /** On paper while the page to print is not there: nothing of the screen, which may tell a load. */
 export function NoScreen(): ReactElement {
   const t = useText()
+  // the browser may print the title, which has the name of the session or the group
+  useEffect(() => {
+    let title = ''
+    const before = () => {
+      title ||= document.title
+      document.title = maker
+    }
+    const after = () => {
+      if (title) document.title = title
+      title = ''
+    }
+    window.addEventListener('beforeprint', before)
+    // as useOnPaper has it
+    for (const event of ['pointerdown', 'keydown']) window.addEventListener(event, after)
+    return () => {
+      after()
+      window.removeEventListener('beforeprint', before)
+      for (const event of ['pointerdown', 'keydown']) window.removeEventListener(event, after)
+    }
+  }, [])
   return (
     <style>{`@media print { body > * { display: none !important } body::after { content: "${t('loading.failed')}" } }`}</style>
   )

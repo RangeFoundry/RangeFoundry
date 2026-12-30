@@ -159,15 +159,27 @@ test('the list of sessions prints the ones that the search found, with what it i
   await open(
     page,
     info,
-    places.map((place, i) => ({ id: `s${i}`, date: '2026-11-14', place, groups: i === 0 ? [missed] : [] })),
+    [
+      ...places.map((place, i) => ({ id: `s${i}`, date: '2026-11-14', place, groups: i === 0 ? [missed] : [] })),
+      { id: 'ladder', date: '2026-11-13', name: 'Up to 41.6', test: 'ladder', groups: [] },
+    ],
+    { version: 9 },
   )
   await page.getByRole('searchbox', { name: 'Search sessions' }).fill('north')
-  await expect(page.getByRole('status').getByText('30 of 60')).toBeVisible()
+  await expect(page.getByRole('status').getByText('30 of 61')).toBeVisible()
   expect(await pagesOf(page)).toBe(1)
   await toPaper(page)
   expect(await onPaper(page.locator('.print-sheet').getByRole('rowheader'))).toHaveLength(30)
-  await expect(page.locator('.print-sheet').getByText(/north \(30 of 60/)).toBeVisible()
+  await expect(page.locator('.print-sheet').getByText(/north \(30 of 61/)).toBeVisible()
   await expect(page.locator('.print-sheet').getByRole('cell', { name: '3', exact: true })).toBeVisible()
+
+  // what finds a ladder may be its load
+  await page.emulateMedia({ media: null })
+  await page.getByRole('searchbox', { name: 'Search sessions' }).fill('41.6')
+  await expect(page.getByRole('status').getByText('1 of 61')).toBeVisible()
+  expect(await pagesOf(page)).toBe(1)
+  await expect(page.locator('.print-sheet')).toContainText('1 of 61')
+  await expect(page.locator('.print-sheet')).not.toContainText('41.6')
 })
 
 const shotsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ x: (i % 9) / 1000, y: (i % 7) / 1000 }))

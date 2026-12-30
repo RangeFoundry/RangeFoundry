@@ -171,6 +171,7 @@ export function PrintSessions({ sessions, query }: { sessions: readonly Session[
   const { display } = useSettings()
   const { file } = useBook()
   const linesOf = useLines()
+  const found = t('sessions.found', { n: sessions.length, all: file.sessions.length })
   const heads = [
     t('session.date'),
     t('setup.session'),
@@ -185,7 +186,8 @@ export function PrintSessions({ sessions, query }: { sessions: readonly Session[
       <Title order={1}>{t('nav.sessions')}</Title>
       {query && (
         <Text size="sm">
-          {t('sessions.search')}: {query} ({t('sessions.found', { n: sessions.length, all: file.sessions.length })})
+          {/* what finds a ladder may be its load */}
+          {sessions.some((s) => testOf(s) === 'ladder') ? found : `${t('sessions.search')}: ${query} (${found})`}
         </Text>
       )}
       <Table className="print-list">

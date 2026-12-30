@@ -651,7 +651,7 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
       const next = id === undefined ? undefined : findById(disciplines ?? [], id)
       const set = (all: Session) => {
         // nothing chosen is no test either
-        const s = id === undefined ? withTest(all, undefined) : all
+        const { test: _, ...s } = all
         return group ? withSetupAt(s, group.id, { disciplineId: id }) : withDiscipline(s, id)
       }
       const { groups } = set(session)
