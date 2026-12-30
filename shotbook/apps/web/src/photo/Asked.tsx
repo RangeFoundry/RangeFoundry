@@ -275,8 +275,16 @@ interface OtherProps extends AskedProps {
   asked: Asked
   /** The button that saves confirms what is suggested: not while there is nothing to save, or another step comes first. */
   confirms: boolean
-  onSetup: () => void
+  onSetup: (() => void) | undefined
 }
+
+/** The way to the setup, where there is one. */
+const SetupButton = ({ onSetup, children }: Pick<OtherProps, 'onSetup'> & { children: string }): ReactElement | null =>
+  onSetup ? (
+    <Button id={setupButton} variant="subtle" px={6} flex="none" onClick={onSetup}>
+      {children}
+    </Button>
+  ) : null
 
 /** The values nobody is asked for: those set, those suggested, and the names of the missing ones, with the way to change them. */
 function OtherValues({ session, group, saving, asked, confirms: isConfirmed, onSetup }: OtherProps): ReactElement {
@@ -328,9 +336,7 @@ function OtherValues({ session, group, saving, asked, confirms: isConfirmed, onS
           </Text>
         )}
       </Box>
-      <Button id={setupButton} variant="subtle" px={6} flex="none" onClick={onSetup}>
-        {t(missing.length > 0 ? 'photo.give' : 'photo.changeValues')}
-      </Button>
+      <SetupButton onSetup={onSetup}>{t(missing.length > 0 ? 'photo.give' : 'photo.changeValues')}</SetupButton>
     </Group>
   )
 }

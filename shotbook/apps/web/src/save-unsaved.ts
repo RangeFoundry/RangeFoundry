@@ -76,6 +76,16 @@ export function withSheet(
   return { file: next, session: findSession(next, session.id) }
 }
 
+/** `group` of a sheet with what the user said for its number; in a test of ammunition it has nothing else, also where that number was left open: not what was set for the group the photo came to. */
+export function withOfNumber(
+  group: Group,
+  of: Session['test'] | 'several',
+  { ammunitionId, lot, loadChange }: Pick<Group, 'ammunitionId' | 'lot' | 'loadChange'>,
+): Group {
+  const set = of === 'ammunition' ? withGroupSetup(group, { ammunitionId, lot }) : group
+  return loadChange ? { ...set, loadChange } : set
+}
+
 /** Changes the session of the unsaved group, as {@link Book.update} does one of the file. */
 export const updateUnsaved: Book['update'] = (edit) => {
   const unsaved = unsavedNow()

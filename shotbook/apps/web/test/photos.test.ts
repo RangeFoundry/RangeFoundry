@@ -1,12 +1,13 @@
 import type { GroupPhoto, PhotoStep, PhotoStore } from '@rangefoundry/session-file'
-import { newGroup } from '@rangefoundry/session-model'
+import { newGroup, newSession } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { movePhoto, takePhotos, useGroupPhoto } from '../src/photos.ts'
+import { copyPhotos, movePhoto, takePhotos, useGroupPhoto } from '../src/photos.ts'
 
-const { listeners, load, settle, find, follow, take, copy, swap } = vi.hoisted(() => ({
+const { listeners, before, load, settle, find, follow, take, copy, swap } = vi.hoisted(() => ({
   listeners: new Set<() => void>(),
+  before: { ready: (): Promise<void> | undefined => undefined },
   load: vi.fn<() => void>(),
   settle: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   find: vi.fn<PhotoStore['find']>(),
@@ -16,6 +17,7 @@ const { listeners, load, settle, find, follow, take, copy, swap } = vi.hoisted((
   swap: vi.fn<PhotoStore['swap']>(),
 }))
 vi.mock('../src/autosave.ts', () => ({
+  beforeSessions: (ready: typeof before.ready) => Object.assign(before, { ready }),
   onSessionsStored: (listener: () => void) => listeners.add(listener),
   sessionsStored: () => Promise.resolve(true),
 }))
@@ -123,4 +125,21 @@ describe('the photo of a group that moves to another session', () => {
       vi.useRealTimers()
     }
   })
+})
+
+it('lets the shots go first once the page is hidden while the photo store hangs', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  const hangs = Promise.withResolvers<PhotoStep>()
+  copy.mockImplementation(() => hangs.promise)
+  copyPhotos(newSession('s'), 'other')
+  const over = vi.fn<() => void>()
+  const waits = before.ready()?.then(over)
+  expect(waits).toBeDefined()
+  visibility.mockReturnValue('hidden')
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.waitFor(() => expect(over).toHaveBeenCalledOnce(), { timeout: 200 })
+  // nor does a wait begin on a hidden page
+  copyPhotos(newSession('s'), 'other')
+  expect(before.ready()).toBeUndefined()
+  hangs.resolve({ photos: [], gone: [], back: () => hangs.promise })
 })

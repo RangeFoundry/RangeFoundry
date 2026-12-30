@@ -387,6 +387,20 @@ export const cutOff = (buttons: Locator): Promise<number[]> =>
 export const sideways = (page: Page): Promise<number> =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
+/** Makes a `change`, and loads the page again as soon as its sessions are stored: a phone may end the app just then. */
+export async function reloadOnceStored(page: Page, change: () => Promise<void>): Promise<void> {
+  await page.evaluate(() => {
+    const setItem = Reflect.get(Storage.prototype, 'setItem')
+    Storage.prototype.setItem = function (key, value) {
+      Reflect.apply(setItem, this, [key, value])
+      if (key === 'shotbook.storedAt') setTimeout(() => location.reload())
+    }
+  })
+  const loaded = page.waitForEvent('load')
+  await change()
+  await loaded
+}
+
 /** The text the app keeps in the browser. */
 export const storedText = (page: Page): Promise<string> =>
   page.evaluate(

@@ -41,8 +41,8 @@ export function AmmunitionPicker(
     label?: string | undefined
     /** The list alone, which stays open while one after the other is picked, as {@link CatalogPicker} has it. */
     list?: CatalogPickerProps['list']
-    /** Hears of the one picked, in place of the group. */
-    onPick?: (id: string | undefined) => void
+    /** Hears of the one picked, with its lot, in place of the group. */
+    onPick?: (id: string | undefined, made?: unknown, lot?: string) => void
   },
 ): ReactElement {
   const { place, change: _, opened, lot, onPick, list: alone, ...button } = props

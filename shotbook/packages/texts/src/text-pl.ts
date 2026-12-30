@@ -1794,6 +1794,17 @@ export const pl: Texts = {
     other: '{n} do sprawdzenia',
   },
   'sheet.valueOf': '{what}, nr {n}',
+  'sheet.bulls': {
+    one: '{n} czarne pole, jedna grupa',
+    few: '{n} czarne pola, jedna grupa',
+    many: '{n} czarnych pól, jedna grupa',
+    other: '{n} czarnego pola, jedna grupa',
+  },
+  'sheet.bulls.text': 'Wszystkie strzały to jedna grupa.',
+  'sheet.bulls.split': 'Jedna grupa na czarne pole',
+  'sheet.bulls.one': 'Wszystko jedna grupa',
+  'sheet.bulls.back': 'Z konkurencją wszystkie czarne pola to znów jedna grupa.',
+  'sheet.leave': 'Jeśli zapiszesz teraz, wszystkie strzały będą jedną grupą.',
 
   'camera.take': 'Zrób zdjęcie',
   'camera.shutter': 'Migawka',

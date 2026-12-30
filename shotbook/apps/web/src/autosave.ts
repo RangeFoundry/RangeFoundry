@@ -7,6 +7,7 @@ import {
   type Changes,
   FileReaderError,
   Saver,
+  type SaverEvents,
   ShotbookFileError,
   SlowSaveError,
 } from '@rangefoundry/session-file'
@@ -87,6 +88,7 @@ interface Autosave {
 
 let holds: () => Promise<boolean> = () => Promise.resolve(false)
 const afterSave = new Set<() => void>()
+let before: SaverEvents['before']
 
 /** Whether the sessions as the user has them now are stored: what belongs to them, but is kept elsewhere, must not get ahead of them. */
 export const sessionsStored = (): Promise<boolean> => holds()
@@ -95,6 +97,11 @@ export const sessionsStored = (): Promise<boolean> => holds()
 export const onSessionsStored = (listener: () => void): (() => void) => {
   afterSave.add(listener)
   return () => afterSave.delete(listener)
+}
+
+/** Has each save of the sessions wait for what `ready` gives, which must end soon and never reject. */
+export const beforeSessions = (ready: NonNullable<typeof before>): void => {
+  before = ready
 }
 
 const tellStored = () => {
@@ -111,6 +118,7 @@ export function useAutosave(store: AutosaveStore, file: ShotbookFile, on: boolea
   const [saver] = useState(
     () =>
       new Saver(store, {
+        before: () => before?.(),
         onResult: setError,
         onSaving: (since) => {
           setSavingSince(since)

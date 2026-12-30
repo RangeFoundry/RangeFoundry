@@ -6,6 +6,7 @@ import {
   type HoleMark,
   nearestTo,
   noAims,
+  onBullPoints,
   placer,
   type SheetAims,
   type SheetGroup,
@@ -13,8 +14,9 @@ import {
   type StraightPicture,
   sheetGroups,
 } from '@rangefoundry/photo-marks'
-import type { LoadChange, Session, Shot, Group as ShotGroup } from '@rangefoundry/session-model'
-import type { Point } from '@rangefoundry/shot-groups'
+import type { LoadChange, Session, Setup, Shot, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { FaceBull, Point } from '@rangefoundry/shot-groups'
+import { si } from '@rangefoundry/units'
 import { useState } from 'react'
 import { needsScale } from './CheckRows.tsx'
 import { holePx, holeSizes, type PhotoState } from './use-photo.ts'
@@ -24,19 +26,25 @@ export type SheetOf = NonNullable<Session['test']> | 'several'
 export type SheetStep = 'scale' | 'points' | 'holes' | 'loads'
 
 /** What the user gave the number of a group. */
-export type OfNumber = Pick<ShotGroup, 'ammunitionId' | 'loadChange'>
+export type OfNumber = Pick<ShotGroup, 'ammunitionId' | 'lot' | 'loadChange'>
 
 /** One group to save. */
 export interface SheetShots extends OfNumber {
   /** Its number on the sheet, from 0; one without holes leaves a gap. */
   index: number
   shots: Shot[]
+  /** The centre of its bull; undefined where the group keeps its own. */
+  aim: ShotGroup['aim'] | undefined
   /** The part of the photo around it; undefined when it could not be straightened. */
   picture: StraightPicture | undefined
 }
 export interface SavedSheet {
   of: SheetOf
   groups: SheetShots[]
+  /** The face on the photo, where the group has none yet. */
+  faceId?: string | undefined
+  /** What the user has confirmed with the groups. */
+  confirmed?: Setup | undefined
 }
 
 /** Which part of the open photo to keep with a group, px and m. */
@@ -107,9 +115,11 @@ function useTinyHoles({ scale, marking: { marks } }: PhotoState) {
   return { tiny: size !== undefined && size < holeSizes[0] ? size : undefined, isRight: () => setRight(px) }
 }
 
-/** The step the user is at: the scale comes first where it is missing, and again when they want to look at it. */
-function useSteps(isMissing: boolean) {
-  const [wanted, setWanted] = useState<SheetStep>('points')
+/** The step the user is at: the scale comes first where it is missing, and again when they want to look at it; with the points of a face it is there. */
+function useSteps(p: PhotoState, hasPoints: boolean) {
+  // a guess of the face is confirmed as for one group, with what saving confirms
+  const isMissing = !hasPoints && needsScale(p)
+  const [wanted, setWanted] = useState<SheetStep>(hasPoints ? 'holes' : 'points')
   const [isScaling, setScaling] = useState(false)
   const setStep = (step: SheetStep) => {
     setWanted(step)
@@ -148,10 +158,16 @@ function useQuestions(groups: readonly SheetGroup[]) {
 const groupsOf = ({ scale, marking, hole }: PhotoState, aims: SheetAims): SheetGroup[] =>
   scale && !foundNothing(scale) ? sheetGroups(marking.marks, aims, scale, hole) : []
 
-/** The state of the sheet on the photo `p`; `of`: undefined until the user has said what is on it. */
-export function useSheet(p: PhotoState, of: SheetOf | undefined) {
-  const [aims, setAims] = useState(noAims)
-  const { setStep, ...steps } = useSteps(needsScale(p))
+/** What the user `said`, with the points on the `bulls` that have marks where a group is wanted for each. */
+const aimsOf = ({ scale, marking }: PhotoState, said: SheetAims, bulls: readonly FaceBull[] | undefined): SheetAims =>
+  scale ? onBullPoints({ ...said, bulls }, marking.marks, scale) : said
+
+/** The state of the sheet on the photo `p`; `of`: undefined until the user has said what is on it. `bulls`: those of its face, which are the points of aim then. */
+export function useSheet(p: PhotoState, of: SheetOf | undefined, bulls: readonly FaceBull[] | undefined) {
+  // a hole keeps the point it was given: one set on another visit must not have the id of that
+  const [said, setAims] = useState<SheetAims>(() => ({ ...noAims, lastId: Date.now() }))
+  const aims = aimsOf(p, said, bulls)
+  const { setStep, ...steps } = useSteps(p, bulls !== undefined)
   const [focus, setFocus] = useState<{ id: string; fitTo: Point[] }>()
   const tinyHoles = useTinyHoles(p)
   const groups = groupsOf(p, aims)
@@ -198,16 +214,17 @@ export type SheetState = ReturnType<typeof useSheet>
 export async function sheetShots(
   { p, group }: { p: PhotoState; group: ShotGroup },
   groups: readonly SheetGroup[],
-  ofNumber: (index: number) => OfNumber,
+  ofNumber: (pointId: string) => OfNumber,
 ): Promise<SheetShots[]> {
   const all: SheetShots[] = []
   for (const [index, { point, marks }] of groups.entries()) {
     const place = p.scale && placer(p.scale, group, point)
     if (!place || marks.length === 0) continue
     const shots = marks.map((m) => place(m))
+    const aim = point.onFace && { x: si<'length'>(point.onFace.x), y: si<'length'>(point.onFace.y) }
     // one after the other: each picture takes memory in the worker
-    const picture = await p.straighten(group, { aim: point, area: areaOf(shots, group.aim) })
-    all.push({ ...ofNumber(index), index, shots, picture })
+    const picture = await p.straighten(group, { aim: point, area: areaOf(shots, aim ?? group.aim) })
+    all.push({ ...ofNumber(point.id), index, shots, aim, picture })
   }
   return all
 }

@@ -2,7 +2,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { fixture, openOldFile, readQuestion, start } from './app.ts'
+import { fixture, goTo, openOldFile, readQuestion, reloadOnceStored, start } from './app.ts'
 import { fingersOf, middleOf } from './fingers.ts'
 import { expectAxe, oneGroup, pick, tap } from './photo-screen.ts'
 import { darkened, patches, patchPhoto } from './photos.ts'
@@ -21,22 +21,6 @@ async function allAreHoles(page: Page, then: Locator): Promise<void> {
     await expect(yes.or(then)).toBeVisible()
   }
 }
-
-/** How many photos of groups the browser has stored. */
-const storedPhotos = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const open = indexedDB.open('shotbook-photos')
-        open.addEventListener('success', () => {
-          const count = open.result.transaction('photos').objectStore('photos').count()
-          count.addEventListener('success', () => {
-            open.result.close()
-            resolve(count.result)
-          })
-        })
-      }),
-  )
 
 test('five groups with their loads come from one photo, a hole of one can go to another, and all stay after a reload', async ({
   page,
@@ -83,14 +67,14 @@ test('five groups with their loads come from one photo, a hole of one can go to 
   await page.getByRole('textbox', { name: /^Step/ }).fill('0.3')
   await expect(page.getByRole('textbox', { name: /no\. 5$/ })).toHaveValue('42.7')
   await expectAxe(page, 'loads')
-  await next(page, 'Save 5 groups').click()
+  await reloadOnceStored(page, () => next(page, 'Save 5 groups').click())
 
+  await goTo(page, 'Settings')
+  await expect(page.getByText(/^5 photos of your groups are kept/)).toBeVisible()
+  await goTo(page, 'Sessions')
+  await page.getByRole('main').getByRole('link').first().click()
   await expect(page.getByRole('heading', { name: /^Groups by load/ })).toBeVisible()
   const groups = page.getByRole('row').getByRole('link', { name: /^4[12]\.\d\sgr$/ })
-  await expect(groups).toHaveCount(5)
-  // the photos are stored right after the sessions
-  await expect.poll(() => storedPhotos(page)).toBe(5)
-  await page.reload()
   await expect(groups).toHaveCount(5)
   await expect(groups.nth(1)).toHaveText(/41\.8\sgr/)
   await expect(page.getByText('5 shots per load')).toHaveCount(0)

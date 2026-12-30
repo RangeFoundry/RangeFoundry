@@ -7,6 +7,7 @@ import { store } from '../src/photo-store.ts'
 import { movePhoto } from '../src/photos.ts'
 
 vi.mock('../src/autosave.ts', () => ({
+  beforeSessions: () => undefined,
   onSessionsStored: () => () => undefined,
   sessionsStored: () => Promise.resolve(true),
 }))

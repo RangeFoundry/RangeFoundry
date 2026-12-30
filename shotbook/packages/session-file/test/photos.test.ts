@@ -179,22 +179,49 @@ const changes: [string, (store: PhotoStore) => Promise<unknown>, Group, string |
   ],
   ['adding the shots of a second photo', (store) => store.swap(photoOf(a), photoOf(both, 'next')), both, 'next'],
 ]
-it.each(changes)('%s reaches the disk only once the sessions are stored', async (name, change, after, id) => {
-  await photos(name).swap(undefined, photoOf(a))
-  const sessions = { stored: false }
+it.each(changes)(
+  '%s deletes the photo before only once the sessions are stored, and has put in the next by then',
+  async (name, change, after, id) => {
+    await photos(name).swap(undefined, photoOf(a))
+    const sessions = { stored: false }
+    const store = photos(name, sessions)
+    const onDisk = () => photos(name).find('s', a)
+    await change(store)
+    expect((await store.find('s', after))?.id).toBe(id)
+    await store.settle()
+    // a reload brings back the group with the shots it had: its photo is there, and no other
+    expect((await onDisk())?.id).toBe(photoOf(a).id)
+    // and one of the sessions as they are now finds the next
+    expect((await photos(name).find('s', after))?.id).toBe(id ?? photoOf(a).id)
+    await expect(store.usage()).resolves.toMatchObject({ count: id ? 2 : 1 })
+    sessions.stored = true
+    await store.settle()
+    expect((await photos(name).find('s', after))?.id).toBe(id)
+    await expect(store.usage()).resolves.toMatchObject({ count: id ? 1 : 0 })
+    expect(store.deletes()).toBe(false)
+  },
+)
+
+it('is found on the disk by the shots before and after a move while the sessions are not stored', async () => {
+  const name = 'ahead'
+  const sessions = { stored: true }
   const store = photos(name, sessions)
-  const onDisk = () => photos(name).find('s', a)
-  await change(store)
-  expect((await store.find('s', after))?.id).toBe(id)
-  await store.settle()
-  // a reload brings back the group with the shots it had: its photo is there, and no other
-  expect((await onDisk())?.id).toBe(photoOf(a).id)
-  await expect(store.usage()).resolves.toMatchObject({ count: 1 })
+  const photo = photoOf(a)
+  const empty = { ...a, shots: [] }
+  const found = () =>
+    Promise.all([a, stranger, empty].map(async (g) => (await photos(name).find('s', g)) !== undefined))
+  await store.swap(undefined, photo)
+  sessions.stored = false
+  await store.follow(photo, stranger.shots)
+  expect(await found()).toEqual([true, true, false])
+  sessions.stored = true
+  await store.follow(photo, [])
+  sessions.stored = false
+  await store.follow(photo, a.shots)
+  expect(await found()).toEqual([true, true, true])
   sessions.stored = true
   await store.settle()
-  expect((await photos(name).find('s', after))?.id).toBe(id)
-  await expect(store.usage()).resolves.toMatchObject({ count: id ? 1 : 0 })
-  expect(store.unwritten()).toEqual({ added: [], deletes: false })
+  expect(await found()).toEqual([true, true, false])
 })
 
 it('undoes a change that still waits, and leaves the disk as it was', async () => {
@@ -212,6 +239,7 @@ it('writes nothing that waited once another tab deleted all photos', async () =>
   const sessions = { stored: false }
   const store = photos('waits, cleared', sessions)
   await store.swap(undefined, photoOf(a))
+  await store.follow(photoOf(a), [])
   await photos('waits, cleared').clear()
   sessions.stored = true
   await store.settle()
@@ -223,13 +251,14 @@ it('goes on waiting when the browser refuses what waited', async () => {
   const sessions = { stored: false }
   const store = photos('waits, refused', sessions)
   await store.swap(undefined, photoOf(a))
+  await store.take('s', [a])
   sessions.stored = true
-  const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+  const refused = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => {
     throw new DOMException('no room', 'QuotaExceededError')
   })
   await expect(store.settle()).rejects.toThrow('no room')
-  put.mockRestore()
-  expect(store.unwritten().added.map(({ id }) => id)).toEqual([photoOf(a).id])
+  refused.mockRestore()
+  expect(store.deletes()).toBe(true)
   await store.settle()
-  await expect(store.usage()).resolves.toMatchObject({ count: 1 })
+  await expect(store.usage()).resolves.toMatchObject({ count: 0 })
 })
