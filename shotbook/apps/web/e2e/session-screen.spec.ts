@@ -20,7 +20,7 @@ import {
   readQuestion,
   saveFile,
   sessionAction,
-  setupRow,
+  setupValue,
   sideways,
   start,
   startAtSession,
@@ -605,9 +605,9 @@ test('a new group is offered the distance of the session, also after one with it
   await page.getByRole('button', { name: /^Also for 3 other groups: 100\sm$/ }).click()
   await expect(page.getByRole('button', { name: /^Also for/ })).toHaveCount(0)
   await goToGroup(page, 'Group 1')
-  await expect(setupRow(page)).toHaveText(/100\sm/)
+  await expect(setupValue(page, 'Distance')).toHaveText(/100\sm/)
   await goToGroup(page, 'Group 4')
-  await expect(setupRow(page)).toHaveText(/50\sm/)
+  await expect(setupValue(page, 'Distance')).toHaveText(/50\sm/)
 })
 
 test('turning a tablet while a note is typed leaves its sheet open, and the next letters go into it', async ({

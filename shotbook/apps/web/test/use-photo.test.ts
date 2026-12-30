@@ -1,6 +1,7 @@
 import { loadCartridges, loadTargetFaces } from '@rangefoundry/range-catalog'
 import { expect, it } from 'vitest'
 import { type FaceHints, faceByBullet, isFaceUnclear } from '../src/photo/face-doubt.ts'
+import { sizeRead } from '../src/photo/HoleSize.tsx'
 import type { Detection } from '../src/photo/protocol.ts'
 import { bulletOf, cartridgesOf, likelyCartridges, type PhotoState } from '../src/photo/use-photo.ts'
 
@@ -70,4 +71,14 @@ it('is in doubt between faces of clearly different size, where the holes would b
   const by = (bullet: number) =>
     faceByBullet({ scale, holeSize: 0.0056, sizeClear: true } as unknown as Detection, faces, bullet)?.id
   expect([0.0057, 0.00782, 0.0114].map(by)).toEqual([undefined, large, undefined])
+})
+
+it('scores by the size of the holes on a guessed face, but not while it is in doubt, nor against a size that is said', () => {
+  const p = (hole?: number) =>
+    ({
+      scale: { source: 'guessed', face: { id: 'f', name: '' } },
+      found: { holeSize: 0.009, sizeClear: true },
+      hole,
+    }) as unknown as PhotoState
+  expect([sizeRead(p(), false), sizeRead(p(), true), sizeRead(p(0.0056), false)]).toEqual([0.009, undefined, undefined])
 })

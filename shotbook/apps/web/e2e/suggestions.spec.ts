@@ -21,7 +21,6 @@ import {
   replaceWith,
   saveFile,
   sessionAction,
-  setupRow,
   start,
   startAtSession,
   storedText,
@@ -137,7 +136,6 @@ test('the discipline of a session gives its groups the target face; one shot on 
   await setup(page, 'Discipline').click()
   await choose('issf 25m centre fire pistol')
   await closeSetup(page)
-  if ((page.viewportSize()?.width ?? 0) < 992) await expect(setupRow(page)).toContainText('no target face')
   await openSetup(page)
   const question = page.getByRole('group', { name: /shot on several target faces/ })
   await expectAxe(page)
@@ -201,9 +199,9 @@ test('after a value is confirmed in place of the score by keyboard, the focus is
   await openSession(page, [group, next], [], { cartridgeId: '9-mm-luger', distance: 25 })
   await page.goto('./#/sessions/s/groups/b')
   await page.getByRole('button', { name: 'Confirm target', exact: true }).press('Enter')
-  await expect(setupRow(page)).toBeFocused()
-  await expect(setupRow(page)).toHaveAccessibleName(/25m Precision and 50m Pistol Target/)
-  await expect(setupRow(page)).toBeInViewport()
+  await expect(setup(page, 'Target face')).toBeFocused()
+  await expect(setup(page, 'Target face')).toHaveAccessibleName(/25m Precision and 50m Pistol Target/)
+  await expect(setup(page, 'Target face')).toBeInViewport()
   // the face gives the rings, also while the distance is only suggested
   await expect(page.getByText(/^Score/).first()).toBeVisible()
 })

@@ -11,7 +11,7 @@ import {
   openFile,
   openSetup,
   readQuestion,
-  setupRow,
+  setupValue,
   sideways,
   start,
   startSession,
@@ -211,7 +211,7 @@ test('what was set for a photo goes along to another session, in one step of Und
   await expect(leaving(page)).toHaveCount(0)
   await addMarked(page)
   await expect(undo(page)).toBeDisabled()
-  await expect(setupRow(page)).toContainText('300 m')
+  await expect(setupValue(page, 'Distance')).toContainText('300 m')
   // the session left behind keeps its note to itself
   await expect(note).not.toContainText('Cold barrel')
 })

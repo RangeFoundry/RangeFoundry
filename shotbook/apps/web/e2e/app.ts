@@ -265,6 +265,10 @@ export async function startAtSession(page: Page): Promise<void> {
 
 export const setupRow = (page: Page): Locator => page.getByRole('button', { name: /^For statistics/ })
 
+/** The button of a value in the setup of the group on the screen, which stands open for who has given such values before. */
+export const setupValue = (page: Page, label: string): Locator =>
+  page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
+
 /** The way to the setup under an open photo. */
 const setupButton = (page: Page): Locator => page.locator('#photo-check-setup')
 

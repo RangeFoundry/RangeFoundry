@@ -455,7 +455,8 @@ test('the first target of a session has its setup behind the line under the phot
   await expect(setup(page, 'Cartridge')).toContainText('22 Long Rifle')
   await page.getByRole('dialog', { name: 'For statistics' }).getByRole('button', { name: 'Done' }).press('Enter')
   await searched(page)
-  await expect(page.getByRole('button', { name: /^Actions: / })).toBeFocused()
+  // it is in view for who has given such values before
+  await expect(page.locator('#photo-check-setup')).toBeFocused()
   // saving stores the discipline: it is named
   await expect(written(page)).toContainText(/50m Rifle Prone/i)
   await addMarked(page)
@@ -687,7 +688,7 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   await expect(add(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Back to the marks' }).click()
   if (isPhone(info)) {
-    // hidden under the bar they are not confirmed: the first press brings them into view
+    // the first press saves, also where they are hidden under the bar
     await page.setViewportSize({ width: 320, height: 480 })
     await page.evaluate(() => scrollTo(0, 0))
     const isHidden = async () => {
@@ -699,11 +700,7 @@ test('the cartridge and the distance of a session are suggested on a photo and s
     expect(await isHidden()).toBe(true)
     await page.waitForTimeout(600)
     await press(page, add(page))
-    await expect.poll(isHidden).toBe(false)
-    await expect(add(page)).toBeVisible()
-    await page.screenshot({ path: info.outputPath('shown.png') })
-  }
-  await addMarked(page)
+  } else await addMarked(page)
   await expect(added(page)).toBeVisible()
   await openSetup(page)
   await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger$/)
