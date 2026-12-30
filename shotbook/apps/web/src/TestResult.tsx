@@ -1,7 +1,16 @@
 /** The result of a load ladder or an ammunition test: its groups as small pictures and in one table, none before another for how it shot. */
 import { Anchor, Table, Text, Title, VisuallyHidden } from '@mantine/core'
 import { formatNumber, formatQuantity } from '@rangefoundry/locale-format'
-import { AimThumb, aboutText, colon, type Display, forSizes, reachFromAim, useText } from '@rangefoundry/range-ui'
+import {
+  AimThumb,
+  aboutText,
+  colon,
+  type Display,
+  forSizes,
+  onlySighters,
+  reachFromAim,
+  useText,
+} from '@rangefoundry/range-ui'
 import { type Group, type Session, testOf } from '@rangefoundry/session-model'
 import {
   countedShots,
@@ -163,14 +172,16 @@ interface RowsProps {
 
 /** The groups in the table: a ladder in one row each; an ammunition above its values, as names are long. */
 function Rows({ rows, names, href, d, isLadder }: RowsProps & { isLadder: boolean }): ReactElement {
+  const t = useText()
   /** A finger may tap anywhere on it; the link in it is there for a key. */
   const tap = (id: string) => (href ? { onClick: goTo(href(id)) } : {})
   const all = rows.map(({ group: { id }, stats, load }, i) => {
     const { name, more } = names[i] ?? {}
+    const about = [onlySighters(stats, t), more].filter(Boolean).join(' · ')
     const title = (
       <>
         {href ? <Anchor href={href(id)}>{name}</Anchor> : name}
-        {more && <small>{more}</small>}
+        {about && <small>{about}</small>}
       </>
     )
     return { id, stats, title, isLoad: load !== undefined }

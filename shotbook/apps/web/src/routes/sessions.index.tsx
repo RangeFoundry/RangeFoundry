@@ -116,7 +116,7 @@ const Cards = memo(function Cards(props: {
         if (faces && sessionResults) return sessionResults(file, s, records)
         return s.groups.some((g) => g.faceId) ? null : undefined
       },
-      test: (s: Session) => (parts && parts !== 'failed' ? parts.testText(file, s, display, t) : undefined),
+      test: (s: Session) => (parts && parts !== 'failed' ? parts.testText(file, s, { display, faces }, t) : undefined),
       actions: (s: Session) => parts && parts !== 'failed' && <parts.SessionActions session={s} />,
     }
   }, [file, display, faces, disciplines, cartridges, sessionResults, parts, t])

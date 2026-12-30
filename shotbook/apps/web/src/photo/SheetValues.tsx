@@ -24,17 +24,17 @@ addEnglish(enWeapon)
 
 const loadKeys = ['charge', 'overallLength', 'baseToOgive'] as const satisfies readonly LoadKey[]
 
-/** What the user typed for a ladder, as text; `typed` by the number of the group. */
+/** What the user typed for a ladder, as text; `typed` by the point of the group. */
 interface Typed {
   what: LoadKey
   unit: string | undefined
   first: string
   step: string
-  typed: ReadonlyMap<number, string>
+  typed: ReadonlyMap<string, string>
 }
 
-/** The values of a ladder of `n` groups in the unit of the fields, as the user typed them or as the first and the step give them. */
-function useLadder(n: number) {
+/** The values of a ladder of `groups` in the unit of the fields, as the user typed them or as the first and the step give them. */
+function useLadder(groups: readonly SheetGroup[]) {
   const t = useText()
   const { language } = useSettings().display
   const allUnits = useAmmunitionUnits()
@@ -47,24 +47,25 @@ function useLadder(n: number) {
     const { size } = read(text)
     return size === undefined || !unit ? undefined : size / unit.factor
   }
-  const typed = new Map([...all.typed].map(([i, text]) => [i, inUnit(text)] as const))
+  const typed = new Map([...all.typed].map(([id, text]) => [id, inUnit(text)] as const))
   const step = readNumber(all.step, language)
-  const values = ladderOf(n, { first: inUnit(all.first), step, typed })
-  const textOf = (i: number) => {
-    const value = values[i]
-    return all.typed.get(i) ?? (value === undefined ? '' : plainNumber(value, language))
+  const points = groups.map((g) => g.point)
+  const values = ladderOf(points, { first: inUnit(all.first), step, typed })
+  const textOf = (id: string) => {
+    const value = values.get(id)
+    return all.typed.get(id) ?? (value === undefined ? '' : plainNumber(value, language))
   }
   const wrongStep = all.step.trim() !== '' && step === undefined
   const errors = {
     first: read(all.first).error,
     // it may go down
     step: wrongStep ? (twoReadings(all.step, language, t) ?? t('field.number')) : undefined,
-    of: (i: number) => read(all.typed.get(i) ?? '').error,
+    of: (id: string) => read(all.typed.get(id) ?? '').error,
   }
   return {
     ...all,
     set: (next: Partial<Typed>) => setAll((now) => ({ ...now, ...next })),
-    type: (i: number, text: string) => setAll((now) => ({ ...now, typed: new Map(now.typed).set(i, text) })),
+    type: (id: string, text: string) => setAll((now) => ({ ...now, typed: new Map(now.typed).set(id, text) })),
     units,
     unit: unit?.name ?? '',
     textOf,
@@ -73,11 +74,11 @@ function useLadder(n: number) {
     /** Whether all of it can be read; else it says what cannot. */
     check: (): boolean => {
       setTried(true)
-      return ![errors.first, errors.step, ...values.map((_, i) => errors.of(i))].some((e) => e !== undefined)
+      return ![errors.first, errors.step, ...points.map(({ id }) => errors.of(id))].some((e) => e !== undefined)
     },
-    /** What the group `i` was loaded with. */
-    loadOf: (i: number): OfNumber => {
-      const value = values[i]
+    /** What the group at the point `id` was loaded with. */
+    loadOf: (id: string): OfNumber => {
+      const value = values.get(id)
       return value === undefined || !unit ? {} : { loadChange: { [all.what]: si(value * unit.factor) } }
     },
   }
@@ -102,7 +103,8 @@ function Row({ n, holes, children }: { n: number; holes: string; children: React
 /** What the user reads of the holes of `group`. */
 function useHolesText(): (group: SheetGroup) => string {
   const t = useText()
-  return ({ marks }) => t('sheet.hole.on', { n: marks.length })
+  return ({ marks, point }) =>
+    [t('sheet.hole.on', { n: marks.length }), ...(point.sighter ? [t('discipline.sighters')] : [])].join(' · ')
 }
 
 /** A field for a number, which a phone types with its number keys; `signed` ones may be negative, for which those have no sign. */
@@ -156,10 +158,10 @@ function Ladder({ props, of }: { props: StepProps; of: LadderState }): ReactElem
               aria-label={t('sheet.valueOf', { what: `${name} (${of.unit})`, n: firstNumber + i })}
               inputMode="decimal"
               autoComplete="off"
-              value={of.textOf(i)}
-              error={of.errors.of(i)}
+              value={of.textOf(g.point.id)}
+              error={of.errors.of(g.point.id)}
               rightSection={<span aria-hidden>{of.unit}</span>}
-              onChange={(e) => of.type(i, e.currentTarget.value)}
+              onChange={(e) => of.type(g.point.id, e.currentTarget.value)}
             />
           </Row>
         ))}
@@ -190,9 +192,9 @@ function Ladder({ props, of }: { props: StepProps; of: LadderState }): ReactElem
 /** A second tap of a double tap on a row of the list is not for the next number, ms. */
 const doubleTap = 400
 
-/** The ammunition of each number: the list opens for the first, and a pick goes on to the next. */
+/** The ammunition of each number, by its point: the list opens for the first, and a pick goes on to the next. */
 function useAmmunitionOf({ sheet, kind, goal: { firstNumber } }: StepProps) {
-  const [chosen, setChosen] = useState<ReadonlyMap<number, string | undefined>>(new Map())
+  const [chosen, setChosen] = useState<ReadonlyMap<string, string | undefined>>(new Map())
   const [closed, setClosed] = useState(false)
   const [picked, setAt] = useState<number>()
   const last = useRef(0)
@@ -203,8 +205,11 @@ function useAmmunitionOf({ sheet, kind, goal: { firstNumber } }: StepProps) {
     setClosed(true)
     setAt(i < sheet.groups.length ? i : undefined)
   }
+  const pointId = at === undefined ? undefined : sheet.groups[at]?.point.id
   return {
     chosen,
+    /** What the open list has chosen. */
+    now: pointId === undefined ? undefined : chosen.get(pointId),
     /** The one the list is open for, by its place; undefined while it is closed. */
     at: isHere ? at : undefined,
     n: firstNumber + (at ?? 0),
@@ -216,9 +221,9 @@ function useAmmunitionOf({ sheet, kind, goal: { firstNumber } }: StepProps) {
     next: () => goTo((at ?? 0) + 1),
     pick: (id: string | undefined) => {
       const now = performance.now()
-      if (at === undefined || now - last.current < doubleTap) return
+      if (at === undefined || pointId === undefined || now - last.current < doubleTap) return
       last.current = now
-      setChosen(new Map(chosen).set(at, id))
+      setChosen(new Map(chosen).set(pointId, id))
       goTo(at + 1)
     },
   }
@@ -233,8 +238,7 @@ function Ammunition({ props, of }: { props: StepProps; of: ReturnType<typeof use
   // the title stays while the list closes
   if (of.at !== undefined && shown !== of.n) setShown(of.n)
   const { ammunitionId: _, ...bare } = group
-  const now = of.at === undefined ? undefined : of.chosen.get(of.at)
-  const nameOf = (i: number) => ammunitionOf(file, { ammunitionId: of.chosen.get(i) })?.name
+  const nameOf = ({ point }: SheetGroup) => ammunitionOf(file, { ammunitionId: of.chosen.get(point.id) })?.name
   return (
     <>
       <ul className="sheet-rows">
@@ -242,16 +246,16 @@ function Ammunition({ props, of }: { props: StepProps; of: ReturnType<typeof use
           <Row key={g.point.id} n={goal.firstNumber + i} holes={holesText(g)}>
             <UnstyledButton
               className="sheet-pick"
-              aria-label={`${t('sheet.ammunitionFor', { n: goal.firstNumber + i })}: ${nameOf(i) ?? t('setup.notGiven')}`}
+              aria-label={`${t('sheet.ammunitionFor', { n: goal.firstNumber + i })}: ${nameOf(g) ?? t('setup.notGiven')}`}
               onClick={() => of.open(i)}
             >
-              {nameOf(i) ?? t('choose')}
+              {nameOf(g) ?? t('choose')}
             </UnstyledButton>
           </Row>
         ))}
       </ul>
       <AmmunitionPicker
-        place={{ session, group: { ...bare, ...(now !== undefined && { ammunitionId: now }) } }}
+        place={{ session, group: { ...bare, ...(of.now !== undefined && { ammunitionId: of.now }) } }}
         label={t('sheet.ammunitionFor', { n: shown })}
         opened={undefined}
         suggestion={undefined}
@@ -273,14 +277,14 @@ export function useLoadsStep(props: StepProps, view: ReactElement): StepView {
   const { sheet, goal, kind, isSaving, save } = props
   const { groups } = sheet
   const t = useText()
-  const ladder = useLadder(groups.length)
+  const ladder = useLadder(groups)
   const ammunition = useAmmunitionOf(props)
   const isLadder = kind === 'ladder'
   const onSave = () => {
     if (isLadder && !ladder.check()) return
-    void save(groups, (i) => {
-      if (isLadder) return ladder.loadOf(i)
-      const ammunitionId = ammunition.chosen.get(i)
+    void save(groups, (id) => {
+      if (isLadder) return ladder.loadOf(id)
+      const ammunitionId = ammunition.chosen.get(id)
       return ammunitionId === undefined ? {} : { ammunitionId }
     })
   }
@@ -289,7 +293,7 @@ export function useLoadsStep(props: StepProps, view: ReactElement): StepView {
     isPast: true,
     panel: (
       <>
-        <ScaleLine p={props.p} onChange={sheet.changeScale} />
+        {!props.bulls && <ScaleLine p={props.p} onChange={sheet.changeScale} />}
         {goal.isNew && <Text size="sm">{t('sheet.newSession')}</Text>}
         {isLadder ? <Ladder props={props} of={ladder} /> : <Ammunition props={props} of={ammunition} />}
         <ForAll {...props} />

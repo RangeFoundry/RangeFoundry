@@ -1542,6 +1542,12 @@ export const it: Texts = {
   'sheet.tooSmall': 'La foto è troppo piccola: avvicinati o scatta una foto ogni pochi bollini.',
   'sheet.toCheck': { one: '{n} da controllare', other: '{n} da controllare' },
   'sheet.valueOf': '{what}, n. {n}',
+  'sheet.bulls': { one: '{n} visuale, una rosata', other: '{n} visuali, una rosata' },
+  'sheet.bulls.text': 'Tutti i colpi sono una rosata.',
+  'sheet.bulls.split': 'Una rosata per visuale',
+  'sheet.bulls.one': 'Tutto una rosata',
+  'sheet.bulls.back': 'Con una disciplina tutte le visuali sono di nuovo una rosata.',
+  'sheet.leave': 'Se salvi ora, tutti i colpi diventano una sola rosata.',
 
   'camera.take': 'Scatta foto',
   'camera.shutter': 'Scatta',

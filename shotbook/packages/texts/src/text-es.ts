@@ -1548,6 +1548,12 @@ export const es: Texts = {
   'sheet.tooSmall': 'La foto es demasiado pequeña: acércate o haz una foto para unos pocos parches.',
   'sheet.toCheck': { one: '{n} por revisar', other: '{n} por revisar' },
   'sheet.valueOf': '{what}, n.º {n}',
+  'sheet.bulls': { one: '{n} zona negra, una agrupación', other: '{n} zonas negras, una agrupación' },
+  'sheet.bulls.text': 'Todo es una agrupación.',
+  'sheet.bulls.split': 'Una agrupación por zona negra',
+  'sheet.bulls.one': 'Todo una agrupación',
+  'sheet.bulls.back': 'Con una disciplina, todas las zonas negras vuelven a ser una agrupación.',
+  'sheet.leave': 'Si guardas ahora, todos los disparos serán una sola agrupación.',
 
   'camera.take': 'Hacer foto',
   'camera.shutter': 'Disparar la foto',

@@ -78,7 +78,7 @@ import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
 import { ShotList } from './ShotList.tsx'
-import { movedTo, sheetGoal, updateUnsaved, withSheet, withUnsaved } from './save-unsaved.ts'
+import { movedTo, sheetGoal, updateUnsaved, withOfNumber, withSheet, withUnsaved } from './save-unsaved.ts'
 import { useSettings } from './settings.tsx'
 import { useSetupText } from './setup-text.ts'
 import { ShareSheet } from './share/ShareSheet.tsx'
@@ -535,17 +535,17 @@ function useConfirmSheet({ group, own, undo, suggest, next }: ScreenState) {
   const { update, fileNow } = useBook()
   const disciplines = useDisciplines()
   const navigate = useNavigate()
-  return ({ of, groups }: SavedSheet) => {
+  return ({ of, groups, faceId, confirmed }: SavedSheet) => {
     const now = unsavedNow()
     if (!own || now?.groupId !== group.id || groups.length === 0) return
     const { firstNumber } = sheetGoal(now.session, group.id, of)
     const file = fileNow()
-    const made = groups.map(({ index, shots, ammunitionId, loadChange }, i): Group => {
+    const made = groups.map(({ index, shots, aim, ...ofNumber }, i): Group => {
       const name = t('group.defaultName', { n: firstNumber + index })
-      const shot = { ...withPhotoShots(group, { shots }), id: i === 0 ? group.id : newId(), name }
-      const set = ammunitionId === undefined ? shot : withGroupSetup(shot, { ammunitionId })
-      const loaded = loadChange ? { ...set, loadChange } : set
-      return withPhotoGaps({ file, session: now.session, disciplines }, loaded, suggest.suggested)
+      const taken = withPhotoShots(group, { shots, faceId, ...(aim && { aim }) })
+      const shot = { ...(confirmed ? withConfirmed(taken, confirmed) : taken), id: i === 0 ? group.id : newId(), name }
+      const said = withOfNumber(shot, of, ofNumber)
+      return withPhotoGaps({ file, session: now.session, disciplines }, said, suggest.suggested)
     })
     const { session: to } = withSheet(file, now, { of, groups: made })
     if (!to) return

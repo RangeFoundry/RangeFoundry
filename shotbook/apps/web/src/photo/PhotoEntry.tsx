@@ -27,6 +27,7 @@ import { silentFor } from './detector.ts'
 import { useFacePick } from './Faces.tsx'
 import { hasRoom, savesData } from './files.ts'
 import { sureSize } from './HoleSize.tsx'
+import { type BullsNote, bullsOn, hasDiscipline, usedBulls } from './PerBull.tsx'
 import type { SheetKind, SheetProps } from './SheetKind.tsx'
 import { loadSaid } from './stated.ts'
 import { bulletOf, type PhotoState, type ShotsOn, usePhoto } from './use-photo.ts'
@@ -350,6 +351,7 @@ function useLeave(
   p: PhotoState,
   toSave: ToSave,
   { group, unsaved: own, onClose, onSkip }: Pick<PhotoEntryProps, 'group' | 'unsaved' | 'onClose' | 'onSkip'>,
+  isSheet: boolean,
 ): { leave: () => void; keep: () => void; skip: () => void; saving: Saving; question: ReactElement } {
   const t = useText()
   const [chosen, setLeaving] = useState<'skip' | 'leave' | 'saves'>()
@@ -387,7 +389,7 @@ function useLeave(
           opened={leaving !== undefined || goOn !== undefined}
           rest={endsAll(leaving, own, goOn) && restText(n, t)}
           n={shots.ready ? shots.n : 0}
-          {...{ action: shots.action, warning: shots.warning, own }}
+          {...{ action: shots.action, warning: shots.warning, own, isSheet }}
           corrected={p.corrected}
           onSave={() => {
             stay()
@@ -442,6 +444,8 @@ function LeaveQuestion(props: {
   warning: string | undefined
   /** The user's corrections go too. */
   corrected: boolean
+  /** The photo was split into several groups, which only its own button saves. */
+  isSheet: boolean
   /** The group itself, where it is in no file: it goes too. */
   own: PhotoEntryProps['unsaved']
   /** What becomes of the photos that were to come. */
@@ -450,7 +454,7 @@ function LeaveQuestion(props: {
   onDiscard: () => void
   onClose: () => void
 }): ReactElement {
-  const { opened, action, warning, corrected, own, rest, onSave, onDiscard, onClose } = props
+  const { opened, action, warning, corrected, isSheet, own, rest, onSave, onDiscard, onClose } = props
   const t = useText()
   // the words stay while the question closes
   const [n, setN] = useState(props.n)
@@ -461,7 +465,7 @@ function LeaveQuestion(props: {
     title = t('photo.leave.title')
     text = (
       <>
-        {own ? t('group.leave') : t('photo.leave', { n })} <span>{warning}</span>
+        {own ? t('group.leave') : t('photo.leave', { n })} {isSheet && t('sheet.leave')} <span>{warning}</span>
       </>
     )
   } else if (own?.isChanged) {
@@ -503,15 +507,40 @@ function forgetNext(): void {
   if (batch?.next !== undefined) setBatch({ ...batch, next: undefined })
 }
 
+/** What the user has said of the sheet on the photo `src`; `isPerBull`: with a face, a group for each of its bulls. */
+interface Said {
+  src: string
+  kind: SheetKind | undefined
+  isPerBull?: boolean
+}
+
+/** The bulls of the face on the photo, where a new group is not of a match: one group until the user wants one for each. */
+function perBullOf(
+  { session, group, again, unsaved, suggested, onChange, onHead, onSheet }: PhotoEntryProps,
+  p: PhotoState,
+  faces: readonly TargetFace[] | undefined,
+  [said, setSaid]: readonly [Said | undefined, (said: Said) => void],
+): { sheet?: SheetProps; note?: BullsNote } {
+  const { photo } = p
+  const bulls = bullsOn(p, group, faces)
+  if (!photo || !bulls || !unsaved || unsaved.isExample || again) return {}
+  const { kind = 'one' } = said?.src === photo.src && said.isPerBull ? said : {}
+  if (hasDiscipline(session)) return kind === 'one' ? {} : { note: 'back' }
+  const onKind: SheetProps['onKind'] = (next) => setSaid({ src: photo.src, kind: next, isPerBull: true })
+  if (kind !== 'one') return { sheet: { kind, bulls, onKind, onHead, onSheet, suggested, onChange } }
+  const n = usedBulls(p, bulls)
+  return n > 1 ? { note: { n, split: () => onKind(session.test ?? 'several') } } : {}
+}
+
 /** Whether the photo `p` shows several groups on one sheet: asked where no face is known, but for a photo for a session of such a test; and the way to ask again once the user has said that it is one group. */
 function sheetOf(
   { session, group, again, unsaved, suggested, onChange, onHead, onSheet }: PhotoEntryProps,
   { photo, scale, busy }: PhotoState,
-  said: { src: string; kind: SheetKind | undefined } | undefined,
-  setSaid: (said: { src: string; kind: SheetKind | undefined }) => void,
+  said: Said | undefined,
+  setSaid: (said: Said) => void,
 ): { sheet?: SheetProps; askAgain?: () => void } {
   if (!photo || !unsaved || unsaved.isExample || again || group.faceId !== undefined) return {}
-  const kind = said?.src === photo.src ? said.kind : session.test
+  const kind = said?.src === photo.src && !said.isPerBull ? said.kind : session.test
   if (scale?.face) return {}
   if (kind === 'one') return { askAgain: () => setSaid({ src: photo.src, kind: undefined }) }
   // not before the search has ended: it may find a face
@@ -522,9 +551,14 @@ function sheetOf(
 
 /** The photo, and what is on it where that may be several groups; the marks take a step of Undo. */
 function useSheetPhoto(props: PhotoEntryProps, cartridge: Cartridge | undefined) {
-  const [said, setSaid] = useState<{ src: string; kind: SheetKind | undefined }>()
-  const { p: own, saved } = usePhotoOf(props, cartridge, said?.kind !== undefined && said.kind !== 'one')
-  const { sheet, askAgain } = sheetOf(props, own, said, setSaid)
+  const [said, setSaid] = useState<Said>()
+  const { p: own, saved } = usePhotoOf(
+    props,
+    cartridge,
+    said?.kind !== undefined && said.kind !== 'one' && !said.isPerBull,
+  )
+  const perBull = perBullOf(props, own, useTargetFaces(), [said, setSaid])
+  const { sheet = perBull.sheet, askAgain } = sheetOf(props, own, said, setSaid)
   const p: PhotoState = {
     ...own,
     // its points of aim go with it too
@@ -534,7 +568,7 @@ function useSheetPhoto(props: PhotoEntryProps, cartridge: Cartridge | undefined)
       own.edit(edit)
     },
   }
-  return { p, saved, sheet, askAgain }
+  return { p, saved, sheet, bullsNote: perBull.note, askAgain }
 }
 
 export function PhotoEntry(props: PhotoEntryProps): ReactElement {
@@ -542,7 +576,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   const t = useText()
   const cartridges = useCartridges()
   const cartridge = group.cartridgeId === undefined || !cartridges ? undefined : findById(cartridges, group.cartridgeId)
-  const { p, saved, sheet, askAgain } = useSheetPhoto(props, cartridge)
+  const { p, saved, sheet, bullsNote, askAgain } = useSheetPhoto(props, cartridge)
   const hasStarted = useStart(props, p, cartridge)
   const { photo } = p
   const onOpen: OnPhoto = (file, isTaken) => {
@@ -564,7 +598,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     onConfirm,
     onPickFace: pickFace,
   }
-  const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props)
+  const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props, sheet?.kind !== undefined)
   const toCheck = useOpenBeside(unsaved, group.id)
   const rest = unsaved && restText(toCheck, t)
   const onSkip = rest ? skip : undefined
@@ -586,7 +620,22 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     <>
       <CheckPhoto
         {...props}
-        {...{ p, photo, saved, cartridge, face, saving, offered, setOffered, onOpen, rest, onSkip, sheet, askAgain }}
+        {...{
+          p,
+          photo,
+          saved,
+          cartridge,
+          face,
+          saving,
+          offered,
+          setOffered,
+          onOpen,
+          rest,
+          onSkip,
+          sheet,
+          bullsNote,
+          askAgain,
+        }}
         onPickFace={pickFace}
         onKeep={keep}
         onLeave={leave}

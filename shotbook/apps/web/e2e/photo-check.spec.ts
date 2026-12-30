@@ -1,7 +1,7 @@
 /** The screen that checks a photo: what fits on it, the part of the photo it starts with, and its hints. */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { fixture, openOldFile, readQuestion, sideways, start } from './app.ts'
+import { closeSetup, fixture, goTo, openOldFile, openSetup, readQuestion, saveFile, sideways, start } from './app.ts'
 import { fingersOf, middleOf } from './fingers.ts'
 import {
   add,
@@ -26,6 +26,7 @@ import {
   drawnHoles,
   facePhoto,
   farPhoto,
+  fiveBullsPhoto,
   onPhoto,
   type PhotoFile,
   plainCoinPhoto,
@@ -344,4 +345,57 @@ test('small holes are told by their size on the photo itself, not on the smaller
   const group = { faceId: 'bdmp-bisley-400yd', shots: [] }
   await check(page, await farPhoto(), withGroup(info.outputPath('far.shotbook.json'), group))
   await expect(page.getByText('The holes are only about 5 px wide. Go closer.')).toBeVisible()
+})
+
+/** Opens the photo of five bulls as a new group, and says that all its marks are holes. */
+async function openBulls(page: Page): Promise<Locator> {
+  test.slow()
+  await start(page)
+  await pick(page, await fiveBullsPhoto())
+  await searched(page)
+  await answerAll(page)
+  return page.getByRole('button', { name: 'One group per bull' })
+}
+
+test('one tap makes a group of each bull, which keeps the face and has its bull as point of aim', async ({ page }) => {
+  await (await openBulls(page)).click()
+  await expect(page.getByRole('group', { name: 'Points of aim' }).getByRole('button')).toHaveCount(5)
+  await expectAxe(page, 'a group for each bull')
+  await readQuestion(page)
+  await page.getByRole('button', { name: /^Save 5\sgroups$/ }).click()
+  await expect(page.getByRole('main').getByRole('link', { name: /^Group \d/ })).toHaveCount(5)
+  await goTo(page, 'Sessions')
+  type Saved = { faceId: string; aim: { x: number; y: number }; shots: { x: number; y: number }[] }
+  const groups: Saved[] = JSON.parse(await saveFile(page)).sessions[0].groups
+  // in metres, left to right, top to bottom
+  expect(groups.map(({ faceId, aim }) => [faceId, aim.x, aim.y])).toEqual(
+    [
+      [-0.1365, 0.1365],
+      [0.1365, 0.1365],
+      [0, 0],
+      [-0.1365, -0.1365],
+      [0.1365, -0.1365],
+    ].map((at) => ['bds-z2-50m-zf', ...at]),
+  )
+  for (const { aim, shots } of groups) {
+    expect(shots.length).toBeGreaterThan(0)
+    for (const { x, y } of shots) expect(Math.hypot(x - aim.x, y - aim.y)).toBeLessThan(0.03)
+  }
+})
+
+test('with a discipline all bulls are one group, also where they were split before it was chosen', async ({ page }) => {
+  const split = await openBulls(page)
+  const all = await add(page).textContent()
+  await split.click()
+  await expect(page.getByRole('button', { name: /^Save 5\sgroups$/ })).toBeVisible()
+  await openSetup(page)
+  await page.getByRole('button', { name: /^Discipline / }).press('Enter')
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  await sheet.getByRole('searchbox').fill('50 m Präz. SG SL KK')
+  await sheet.getByRole('region', { name: 'Found' }).getByRole('listitem').first().getByRole('button').first().click()
+  await closeSetup(page)
+  await expect(page.getByText('With a discipline all bulls are one group again')).toBeVisible()
+  await expect(split).toHaveCount(0)
+  await expect(add(page)).toHaveText(all ?? '')
 })
