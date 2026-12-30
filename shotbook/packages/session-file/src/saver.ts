@@ -52,7 +52,7 @@ export class Saver {
 
   /** One save at a time, so that an older file never lands after a newer one; `tried` failed just now. */
   async #run(tried?: ShotbookFile): Promise<void> {
-    const file = this.#latest
+    let file = this.#latest
     if (!file || file === this.#stored || file === tried) {
       this.#busy = false
       this.#since = undefined
@@ -69,6 +69,8 @@ export class Saver {
         this.#waits = true
         await ready
         this.#waits = false
+        // what was changed meanwhile goes too: it must not wait again
+        file = this.#latest ?? file
       }
       await this.#store.save(file)
       this.#stored = file

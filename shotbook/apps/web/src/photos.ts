@@ -21,7 +21,7 @@ function inOrder<T>(work: (photos: Photos) => Promise<T>): Promise<T> {
 }
 
 /** How long the sessions wait for a photo at most, ms: less than what is said to be a slow save. */
-const longPut = 2000
+const longPut = 1000
 /** The last change that may put a photo in, until it has ended. */
 let putting: Promise<unknown> | undefined
 /** {@link inOrder} for a change that may put a photo in: it is on the disk before the sessions that show it, which must change only after this call. */
@@ -32,10 +32,21 @@ function putFirst<T>(work: (photos: Photos) => Promise<T>): Promise<T> {
 }
 /** Waits for `put`, but not again at a later save: it may hang. */
 async function putDone(put: Promise<unknown>): Promise<void> {
-  await Promise.race([put, new Promise((go) => setTimeout(go, longPut))])
+  const ends = new AbortController()
+  const { signal } = ends
+  await Promise.race([
+    put,
+    new Promise((go) => {
+      setTimeout(go, longPut)
+      // a phone may end a hidden app at any time: the shots go first then
+      document.addEventListener('visibilitychange', go, { signal })
+      window.addEventListener('pagehide', go, { signal })
+    }),
+  ])
+  ends.abort()
   if (putting === put) putting = undefined
 }
-beforeSessions(() => putting && putDone(putting))
+beforeSessions(() => (document.visibilityState === 'hidden' ? undefined : putting && putDone(putting)))
 
 const log = (e: unknown) => console.error(e)
 
