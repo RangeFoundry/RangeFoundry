@@ -63,6 +63,30 @@ it('tells why a save failed, does not try again by itself, and does so when aske
   expect(on.onResult).toHaveBeenLastCalledWith(undefined)
 })
 
+it('saves only once what goes before is there, which may ask meanwhile whether the sessions are stored', async () => {
+  const { store, on } = saverWith()
+  const ready = Promise.withResolvers<undefined>()
+  const saver = new Saver(store, { ...on, before: () => ready.promise })
+  saver.save(a, 1)
+  // it must not wait for the save that waits for it
+  await expect(saver.holds({ current: 1 })).resolves.toBe(false)
+  expect(store.save).not.toHaveBeenCalled()
+  ready.resolve(undefined)
+  await expect.poll(() => saver.holds({ current: 1 })).toBe(true)
+  expect(store.save.mock.calls).toEqual([[a]])
+})
+
+it('saves what was changed while it waited in the same save', async () => {
+  const { store, on } = saverWith()
+  const ready = Promise.withResolvers<undefined>()
+  const saver = new Saver(store, { ...on, before: () => ready.promise })
+  saver.save(a, 1)
+  saver.save(b, 2)
+  ready.resolve(undefined)
+  await expect.poll(() => saver.holds({ current: 2 })).toBe(true)
+  expect(store.save.mock.calls).toEqual([[b]])
+})
+
 it('reports a save that does not end as not stored', async () => {
   vi.useFakeTimers()
   const { store, on, saver } = saverWith()

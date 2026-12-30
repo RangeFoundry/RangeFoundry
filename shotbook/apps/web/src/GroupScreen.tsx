@@ -499,11 +499,13 @@ function useConfirm(s: ScreenState, setThen: (then: Then) => void) {
       )
     const n = added.shots.length + Math.max(0, added.misses ?? 0)
     if (own) {
-      const saved = open.saveOwn(after)
-      if (saved) {
-        kept.keep(saved, added, bullet)
-        notePhoto(own.at, { saved: { sessionId: session.id, groupId: saved.id } })
-      }
+      const saved = open.saveOwn((g) => {
+        const next = after(g)
+        // before the session changes, which waits for the photo then
+        if (!own.isExample) kept.keep(next, added, bullet)
+        return next
+      })
+      if (saved) notePhoto(own.at, { saved: { sessionId: session.id, groupId: saved.id } })
       if (ends) setBatch(undefined)
       if (!own.isExample) undo.say({ text: t('entry.photoAdded', { n }) })
     } else
