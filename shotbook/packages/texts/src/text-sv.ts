@@ -1803,6 +1803,7 @@ export const sv: Texts = {
     other: 'Här {here}, annars {others}. Flera skott i det trasiga hålet?',
   },
   'fewer.mark': 'Markera',
+  'fewer.yes': 'Ja',
   'fewer.missed': 'Bom',
   'fewer.right': '{n} stämmer',
   'change.all': 'Ändringar',

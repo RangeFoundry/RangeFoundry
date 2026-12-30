@@ -2059,6 +2059,7 @@ export const pl: Texts = {
     other: 'Tu {here}, na innych {others}. Kilka strzałów w rozdartej przestrzelinie?',
   },
   'fewer.mark': 'Zaznacz',
+  'fewer.yes': 'Tak',
   'fewer.missed': 'Pudło',
   'fewer.right': '{n} się zgadza',
   'change.all': 'Zmiany',

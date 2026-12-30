@@ -1838,6 +1838,7 @@ export const it: Texts = {
     other: 'Qui {here}, sugli altri {others}. Più colpi nel foro strappato?',
   },
   'fewer.mark': 'Segna',
+  'fewer.yes': 'Sì',
   'fewer.missed': 'Mancato',
   'fewer.right': '{n} è giusto',
   'change.all': 'Modifiche',

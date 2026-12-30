@@ -91,5 +91,7 @@ describe('with room in the programme', () => {
     const five = sheet(5, of)
     const shots = five.shots.map((shot, i) => (i === 0 ? { ...shot, excluded: true } : shot))
     expect(asked([...sheets([5, 5, 5], of), { ...five, shots }])).toEqual([])
+    // nor is it asked about beside one that is
+    expect(asked([...sheets([5, 5, 5], of), { ...five, shots: shots.slice(0, 4) }])).toEqual(['4/5'])
   })
 })

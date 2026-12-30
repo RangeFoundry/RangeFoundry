@@ -1858,6 +1858,7 @@ export const fr: Texts = {
     other: 'Ici {here}, ailleurs {others}. Plusieurs coups dans le trou déchiré ?',
   },
   'fewer.mark': 'Marquer',
+  'fewer.yes': 'Oui',
   'fewer.missed': 'Hors cible',
   'fewer.right': '{n} est juste',
   'change.all': 'Changements',

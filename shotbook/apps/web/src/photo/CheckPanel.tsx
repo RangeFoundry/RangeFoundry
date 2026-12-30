@@ -7,7 +7,7 @@ import type { Session, SetupChange, Group as ShotGroup } from '@rangefoundry/ses
 import { canScore, timesAt } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
-import { type ReactElement, useState } from 'react'
+import { type MouseEvent, type ReactElement, useState } from 'react'
 import { AssumedLine } from '../AssumedLine.tsx'
 import { CheckScale } from '../CheckScale.tsx'
 import { type Fewer, FewerAnswers } from '../FewerShots.tsx'
@@ -383,12 +383,12 @@ function Said({
   group,
   torn,
   asks,
-  isMarking,
+  toMark,
 }: Pick<PanelProps, 'p' | 'group' | 'torn'> & {
   /** A question in place of the count. */
   asks: string | undefined
-  /** The user is about to mark one more. */
-  isMarking: boolean
+  /** How many more the user is about to mark. */
+  toMark: number
 }): ReactElement {
   const t = useText()
   const { marks, ofShots } = p.marking
@@ -406,7 +406,7 @@ function Said({
       )}
       {asks ? <b>{asks}</b> : (marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
       {missing > 0 && !none && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
-      {missing === 0 && isMarking && t('photo.tapOthers', { n: 1 })}{' '}
+      {missing === 0 && toMark > 0 && t('photo.tapOthers', { n: toMark })}{' '}
       {estimated > 0 && t('stat.estimated', { n: estimated })}
     </Text>
   )
@@ -438,7 +438,17 @@ function Unmarked(props: Pick<ReadyProps, 'p' | 'group' | 'fewer'> & { onMark: (
   const { p, group, fewer, onMark } = props
   const scores = canScore({ ...group, ...faceOn(p, group) }, useScoring())
   const onMiss = () => p.edit({ do: 'miss', by: 1 })
-  if (fewer) return <FewerAnswers {...{ fewer, onMark, onMiss }} onRight={fewer.onRight} />
+  const onFirst = (e: MouseEvent) => {
+    // the help for a torn hole comes with the number of shots
+    if (fewer?.isTorn) return p.setShots(p.marking.marks.length + missesOf(p, group) + fewer.missing)
+    onMark()
+    // the button goes, and the hole is to be marked there
+    e.currentTarget
+      .closest('.photo-check')
+      ?.querySelector<SVGElement>('svg[role="group"]')
+      ?.focus({ preventScroll: true })
+  }
+  if (fewer) return <FewerAnswers {...{ fewer, onMiss }} onMark={onFirst} onRight={fewer.onRight} />
   return (
     <>
       {asksShots(p) && <ShotCount p={p} onMiss={scores ? onMiss : undefined} onMark={onMark} />}
@@ -460,7 +470,7 @@ function Holes(props: ReadyProps): ReactElement {
   return (
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
-        <Said {...{ p, group, torn, isMarking }} asks={fewer?.says} />
+        <Said {...{ p, group, torn }} asks={fewer?.says} toMark={isMarking ? (props.fewer?.missing ?? 1) : 0} />
         <AllMissed p={p} group={group} />
         <Unmarked {...{ p, group, fewer }} onMark={() => setMarkingAt(p.marking.marks)} />
         {/* with the rings of a face the positions count from its centre */}

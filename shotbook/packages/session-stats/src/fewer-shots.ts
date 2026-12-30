@@ -4,7 +4,7 @@ import { type ScoringRecords, statsOf } from './scoring.ts'
 import { distanceFor, type StageResult, sessionResults } from './session-results.ts'
 import { countedShots } from './stats.ts'
 
-/** The shots that count of a target, with its misses, and those of each other one. */
+/** The shots of a target, with its misses and those the user left out, and those that count of each other one. */
 export interface FewerShots {
   here: number
   others: number
@@ -40,9 +40,8 @@ export function fewerShots(
   const [others = 0] = counts
   if (counts.length < 3 || counts.some((n) => n !== others)) return undefined
   const stats = statsOf(group, r)
-  const here = countedShots(stats)
-  const lost = others - here
   // one that the user left out is not lost
-  const isShort = lost > stats.excludedCount && lost <= mostLost
-  return isShort && hasRoom(stage, lost) ? { here, others } : undefined
+  const here = countedShots(stats) + stats.excludedCount
+  const lost = others - here
+  return lost > 0 && lost <= mostLost && hasRoom(stage, lost) ? { here, others } : undefined
 }

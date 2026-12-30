@@ -41,11 +41,13 @@ const countOf = ({ distance, cartridgeId, ammunitionId, weaponId, disciplineId }
 
 const gunKeys = ['cartridgeId', 'weaponId', 'ammunitionId'] as const satisfies readonly SetupKey[]
 
-/** Whether the cartridge, the weapon and the ammunition of `said` go together: they name one cartridge, or one target of `its` was shot with all of them, as with a conversion kit. */
+/** Whether the cartridge, the weapon and the ammunition of `said` go together: the cartridge is that of the ammunition, and the weapon fires it too, or did on one target of `its`, as with a conversion kit. */
 function isOneGun(file: ShotbookFile, said: Setup, its: readonly Setup[]): boolean {
-  const named = [said.cartridgeId, ammunitionOf(file, said)?.cartridgeId, weaponOf(file, said)?.cartridgeId]
-  const isOne = new Set(named.filter((id) => id !== undefined)).size < 2
-  return isOne || its.some((g) => gunKeys.every((key) => said[key] === undefined || g[key] === said[key]))
+  const shotIn = (x: Setup) => x.cartridgeId ?? ammunitionOf(file, x)?.cartridgeId
+  const [shot, load, fired] = [shotIn(said), ammunitionOf(file, said)?.cartridgeId, weaponOf(file, said)?.cartridgeId]
+  if (shot === undefined) return true
+  if (load !== undefined && load !== shot) return false
+  return fired === undefined || fired === shot || its.some((g) => g.weaponId === said.weaponId && shotIn(g) === shot)
 }
 
 /** What `session` was shot with on the faces that `isOn` names, without what is offered no longer; the lot is of that day. */

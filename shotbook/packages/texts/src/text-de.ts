@@ -1864,6 +1864,7 @@ export const de: Texts = {
     other: 'Hier {here}, sonst {others}. Mehrere Schüsse im ausgerissenen Loch?',
   },
   'fewer.mark': 'Markieren',
+  'fewer.yes': 'Ja',
   'fewer.missed': 'Daneben',
   'fewer.right': '{n} stimmt',
   'change.all': 'Änderungen',

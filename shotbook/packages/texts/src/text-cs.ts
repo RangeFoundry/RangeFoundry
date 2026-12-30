@@ -2002,6 +2002,7 @@ export const cs: Texts = {
     other: 'Tady {here}, jinde {others}. Více ran v roztrženém otvoru?',
   },
   'fewer.mark': 'Označit',
+  'fewer.yes': 'Ano',
   'fewer.missed': 'Mimo',
   'fewer.right': '{n} souhlasí',
   'change.all': 'Změny',

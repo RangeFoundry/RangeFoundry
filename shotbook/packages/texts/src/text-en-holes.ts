@@ -46,6 +46,7 @@ export const enHoles = {
     other: '{here} here, {others} on the others. Several shots in the torn hole?',
   },
   'fewer.mark': 'Mark it',
+  'fewer.yes': 'Yes',
   'fewer.missed': 'It missed',
   'fewer.right': '{n} is right',
 } as const

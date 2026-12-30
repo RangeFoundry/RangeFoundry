@@ -109,7 +109,10 @@ it('leaves out a cartridge, weapon and ammunition of several targets that do not
   const large = { id: 'large', name: 'Large', cartridgeId: '308-win' }
   const own = {
     weapons: [weapon, large],
-    ammunition: [{ id: 'load', kind: 'factory' as const, name: 'Load', cartridgeId: '308-win' }],
+    ammunition: [
+      { id: 'load', kind: 'factory' as const, name: 'Load', cartridgeId: '308-win' },
+      { id: 'small', kind: 'factory' as const, name: 'Small', cartridgeId: '22-long-rifle' },
+    ],
   }
   const shotWith = (...sets: Partial<Group>[]) => [
     session(
@@ -124,5 +127,8 @@ it('leaves out a cartridge, weapon and ammunition of several targets that do not
   expect(values(small, { ammunitionId: 'load' })).toEqual(both)
   expect(values(small, { weaponId: 'w' })).toEqual(usual)
   // one target was shot with both: a conversion kit
-  expect(values({ ...small, weaponId: 'large' })).toEqual({ ...both, ...small, weaponId: 'large' })
+  const kit = { ...small, weaponId: 'large' }
+  expect(values(kit)).toEqual({ ...both, ...kit })
+  // also where another has the ammunition for it
+  expect(values(kit, { ...small, ammunitionId: 'small' })).toEqual({ ...both, ...kit, ammunitionId: 'small' })
 })

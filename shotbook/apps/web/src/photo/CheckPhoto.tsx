@@ -530,8 +530,10 @@ function useSaveAsked(
   const seen = useSaveSeen(panel, photo.src, saving)
   const fewer = useFewer(session, result)
   const isInView = () => {
-    const e = panel.current?.querySelector('[data-fewer]')
-    return e ? isSeen({ e, at: 'start' }) && isSeen({ e, at: 'end' }) : false
+    const words = panel.current?.querySelector('[data-fewer]')
+    // the save bar may cover the answers alone
+    const last = panel.current?.querySelector('.fewer-answers > :last-child')
+    return words && last ? isSeen({ e: words, at: 'start' }) && isSeen({ e: last, at: 'end' }) : false
   }
   const look = useSavedAsRight(fewer, { of: photo.src, isInView, atSaveRef })
   const onSave = () => {

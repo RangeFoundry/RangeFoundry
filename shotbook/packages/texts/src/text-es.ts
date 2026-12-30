@@ -1847,6 +1847,7 @@ export const es: Texts = {
     other: 'Aquí {here}, en los demás {others}. ¿Varios disparos en el agujero rasgado?',
   },
   'fewer.mark': 'Marcar',
+  'fewer.yes': 'Sí',
   'fewer.missed': 'Fallo',
   'fewer.right': '{n} es correcto',
   'change.all': 'Cambios',

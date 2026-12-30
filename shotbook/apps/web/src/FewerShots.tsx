@@ -16,6 +16,10 @@ export interface Fewer {
   says: string
   /** How many shots there are. */
   here: number
+  /** How many more the others have. */
+  missing: number
+  /** They may have gone through a torn hole. */
+  isTorn: boolean
   /** The user says that these are all. */
   onRight: () => void
 }
@@ -39,10 +43,14 @@ export function useFewer(
   )
   if (!fewer) return undefined
   const { here, others } = fewer
+  const missing = others - here
   const holes = group.shots.map(({ x, y, holeDiameter = hole }) => ({ x, y, d: holeDiameter ?? 0 }))
+  const isTorn = tornHole(holes) !== undefined
   return {
-    says: t(tornHole(holes) ? 'fewer.torn' : 'fewer.ask', { n: others - here, here, others }),
+    says: t(isTorn ? 'fewer.torn' : 'fewer.ask', { n: missing, here, others }),
     here,
+    missing,
+    isTorn,
     onRight: () => {
       right.add(group.id)
       setRight(group.id)
@@ -72,7 +80,7 @@ export function useSavedAsRight(
   return look
 }
 
-/** The answers: to mark the hole, to count a miss, or that nothing is missing. */
+/** The answers: to mark the hole, or yes where it is a torn one, to count a miss, or that nothing is missing. */
 export function FewerAnswers(props: {
   fewer: Fewer
   onMark: (e: MouseEvent) => void
@@ -84,7 +92,7 @@ export function FewerAnswers(props: {
   return (
     <Group className="fewer-answers" gap={6}>
       <Button data-once variant="default" onClick={onMark}>
-        {t('fewer.mark')}
+        {t(fewer.isTorn ? 'fewer.yes' : 'fewer.mark')}
       </Button>
       <Button data-once variant="default" onClick={onMiss}>
         {t('fewer.missed')}
