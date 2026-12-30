@@ -1500,7 +1500,7 @@ export const fr: Texts = {
     'À cette échelle, les trous font environ {size} de large, bien moins que n’importe quelle balle. La longueur saisie est-elle juste ?',
   'print.withLoad': 'Imprimer aussi la charge',
   'print.withoutLoad':
-    'Sans la charge, le nom et la note de la séance, la munition et la photo sont aussi omis, car ils peuvent la révéler. Les groupements s’appellent « Groupement 1 », « Groupement 2 »…',
+    'Sans la charge, le nom et la note de la séance, la munition et la photo sont aussi omis, car ils peuvent la révéler. Les groupements s’appellent « Groupement 1 », « Groupement 2 »…',
   'sheet.kind': 'Qu’y a-t-il sur cette feuille ?',
   'sheet.one': 'Un groupement',
   'sheet.one.text': 'Tous les coups sur un seul point visé',
