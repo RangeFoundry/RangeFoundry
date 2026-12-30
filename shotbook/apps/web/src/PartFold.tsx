@@ -13,12 +13,14 @@ export function PartFold(props: {
   says?: string | undefined
   /** Shows what is wrong in it. */
   open?: boolean
+  onOpen?: () => void
   children: ReactNode
 }): ReactElement {
-  const { title, says, open = false, children } = props
+  const { title, says, open = false, onOpen, children } = props
   return (
     <Fold
       open={open}
+      onOpen={onOpen}
       head={
         <span style={{ paddingBlock: '0.4rem', minWidth: 0, overflowWrap: 'anywhere' }}>
           <b>{title}</b>

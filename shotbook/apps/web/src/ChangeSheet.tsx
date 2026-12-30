@@ -20,13 +20,14 @@ import {
   withoutChange,
 } from '@rangefoundry/session-model'
 import { type FormEvent, type ReactElement, useRef, useState } from 'react'
-import { type Amount, AmountField, quantity, useAmount } from './AmountField.tsx'
+import { type Amount, AmountField, heldIn, quantity, useAmount } from './AmountField.tsx'
 import { inchesFirst, lengthUnits, triggerUnits } from './amounts.ts'
 import { useBook } from './book.tsx'
-import { useChangeText, useHeldText } from './change-text.ts'
+import { useChangeText, useHeldText, useStaysText } from './change-text.ts'
+import { useCopying } from './copying.tsx'
 import { DateField } from './DateField.tsx'
 import { filled } from './filled.ts'
-import { OpticField } from './SuggestField.tsx'
+import { OpticField, type PickedOptic } from './SuggestField.tsx'
 import { useSettings } from './settings.tsx'
 import { clickUnits } from './sight.ts'
 import { Confirm } from './ui.tsx'
@@ -47,11 +48,34 @@ function useSide(first: DatedValues) {
   }
   const { click, clickAcross, triggerPull, barrelLength, twist } = sizes
   const isTyped = useRef(false)
+  /** Whether the clicks came with an optic picked here. */
+  const [hasPicked, setPicked] = useState(false)
+  const { copy, typed, question } = useCopying<Pick<PickedOptic, 'click' | 'across'>>(
+    { click: heldIn<'angle'>(click), across: heldIn<'angle'>(clickAcross) },
+    {},
+    (values) => {
+      if ('click' in values) click.setSize(values.click)
+      if ('across' in values) clickAcross.setSize(values.across)
+    },
+  )
   return {
+    question,
+    /** Its clicks come along. */
+    onOptic: ({ click: one, across }: PickedOptic) => {
+      setPicked(true)
+      copy({ click: quantity<'angle'>(one), across: quantity<'angle'>(across) })
+    },
+    /** The clicks of the optic picked before go with its name; those the user entered stay. */
+    onOpticTyped: () => {
+      if (hasPicked) copy({ click: undefined, across: undefined })
+      setPicked(false)
+    },
     texts,
     sizes,
-    touch: () => {
+    touch: (key: DatedKey) => {
       isTyped.current = true
+      if (key === 'click') typed('click')
+      if (key === 'clickAcross') typed('across')
     },
     write: (key: 'optic' | 'muzzle', text: string) => {
       isTyped.current = true
@@ -115,6 +139,7 @@ function SideFields(props: {
       <Text fw={700} mt="xs">
         {title}
       </Text>
+      {of.question}
       {keys.map((key) => {
         if (key === 'optic')
           return (
@@ -124,11 +149,8 @@ function SideFields(props: {
               value={of.texts.optic}
               own={own}
               onChange={write(key)}
-              // a click that is there may be of the other optic: the user sees both fields
-              onPick={({ click, across }) => {
-                if (of.sizes.click.size === undefined) of.sizes.click.setSize(click)
-                if (of.sizes.clickAcross.size === undefined) of.sizes.clickAcross.setSize(across)
-              }}
+              onPick={of.onOptic}
+              onTyped={of.onOpticTyped}
             />
           )
         if (key === 'muzzle')
@@ -150,7 +172,7 @@ function SideFields(props: {
             label={t(sizeLabels[key])}
             isTried={isTried}
             onTyped={() => {
-              of.touch()
+              of.touch(key)
               onTyped()
             }}
           />
@@ -163,14 +185,33 @@ function SideFields(props: {
 interface FormProps {
   weapon: OwnWeapon
   change: WeaponChange | undefined
+  isTyped: boolean
   onTyped: () => void
   onSave: (weapon: OwnWeapon) => void
   onDelete: () => void
 }
 
+/** The values of `parts` to ask for: a click across only where the weapon has or had one, or a side has. */
+function keysOf(weapon: OwnWeapon, parts: WeaponChange['parts'], sides: readonly Side[]): DatedKey[] {
+  const hasAcross =
+    [weapon, ...(weapon.changes ?? []).map((c) => c.was)].some((v) => typeof v.clickAcross === 'number') ||
+    sides.some((s) => s.sizes.clickAcross.size !== undefined)
+  return parts.flatMap((p) => partKeys[p]).filter((key) => key !== 'clickAcross' || hasAcross)
+}
+
+/** Compares what was typed with what `held` anyway, for a new change of today or later: `isSame` where it says nothing else, and `before` with the first value, which else would be taken for not known on the days before. */
+function comparedWith(held: DatedValues, keys: readonly DatedKey[], was: DatedValues, is: DatedValues) {
+  const isSame =
+    keys.length > 0 &&
+    keys.every((key) => (is[key] ?? null) === (held[key] ?? null) && (was[key] ?? is[key]) === is[key])
+  const first = isSame ? keys[0] : undefined
+  return { isSame, before: first && held[first] ? { [first]: held[first], ...was } : was }
+}
+
 /** The values of the form, first those of `change`, or of one of today. */
 function useChange({ weapon, change }: Pick<FormProps, 'weapon' | 'change'>) {
   const { file } = useBook()
+  const staysText = useStaysText()
   const first = change ?? { parts: [], date: today(), note: '', was: {} }
   const [part, setPart] = useState<WeaponChange['parts'][number]>(first.parts[0] ?? 'optic')
   const [date, setDate] = useState(first.date)
@@ -183,11 +224,12 @@ function useChange({ weapon, change }: Pick<FormProps, 'weapon' | 'change'>) {
   const before = useSide(first.was)
   const now = useSide(heldOn(date))
   const parts = change?.parts ?? [part]
-  const hasAcross = [weapon, ...(weapon.changes ?? []).map((c) => c.was)].some((v) => typeof v.clickAcross === 'number')
-  const keys = parts
-    .flatMap((p) => partKeys[p])
-    .filter((key) => key !== 'clickAcross' || hasAcross || now.sizes.clickAcross.size !== undefined)
+  const keys = keysOf(weapon, parts, [before, now])
   const isAsked = isShotOn(file.sessions, weapon.id, date)
+  const held = heldOn(date)
+  const [was, is] = [before.values(keys), now.values(keys)]
+  const compared = !change && date >= today() ? comparedWith(held, keys, was, is) : { isSame: false, before: was }
+  const text = note.trim()
   return {
     part,
     setPart,
@@ -206,7 +248,11 @@ function useChange({ weapon, change }: Pick<FormProps, 'weapon' | 'change'>) {
     keys,
     isAsked,
     isBetween: change !== undefined && !canBeOn(weapon, change.id, date),
-    isUnsaid: part === 'other' && note.trim() === '',
+    /** What the optic of before leaves to the other one. */
+    stays: staysText({ ...(change ? change.was : held), ...was }, is),
+    /** All of it holds already; a new barrel, or what has no values, may look the same. */
+    isNothing: part !== 'barrel' && text === '' && compared.isSame,
+    isUnsaid: part === 'other' && text === '',
     kept: () =>
       withEntered(
         weapon,
@@ -214,10 +260,10 @@ function useChange({ weapon, change }: Pick<FormProps, 'weapon' | 'change'>) {
           id: change?.id ?? newId(),
           date,
           parts: [...parts],
-          ...(note.trim() && { note: note.trim() }),
+          ...(text && { note: text }),
           ...countsOf(isAsked ? side : undefined),
         },
-        { before: before.values(keys), now: now.values(keys) },
+        { before: compared.before, now: is },
       ),
   }
 }
@@ -255,18 +301,19 @@ function DayFields({ of, onTyped }: { of: ReturnType<typeof useChange>; onTyped:
 }
 
 function ChangeForm(props: FormProps): ReactElement {
-  const { weapon, change, onTyped, onSave, onDelete } = props
+  const { weapon, change, isTyped, onTyped, onSave, onDelete } = props
   const t = useText()
   const form = useChange(props)
-  const { part, note, side, before, now, keys, isAsked, isBetween, isUnsaid } = form
+  const { part, note, side, before, now, keys, isAsked, isBetween, isUnsaid, stays } = form
   const [isTried, setTried] = useState(false)
+  const isNothing = change ? !isTyped : form.isNothing
   const noteField = useRef<HTMLTextAreaElement>(null)
   const save = (e: FormEvent) => {
     e.preventDefault()
     const wrong = before.wrong(keys) ?? now.wrong(keys) ?? (isUnsaid ? noteField : undefined)
-    if (!wrong) return onSave(form.kept())
+    if (!wrong && !isNothing) return onSave(form.kept())
     setTried(true)
-    wrong.current?.focus()
+    wrong?.current?.focus()
   }
   const sideProps = { keys, weaponId: weapon.id, isTried, onTyped }
   return (
@@ -288,6 +335,11 @@ function ChangeForm(props: FormProps): ReactElement {
           <>
             <SideFields of={before} title={t('change.was')} {...sideProps} />
             <SideFields of={now} title={t('change.now')} {...sideProps} />
+            {stays.map((text) => (
+              <Text key={text} size="sm">
+                {text}
+              </Text>
+            ))}
           </>
         )}
         <Textarea
@@ -304,6 +356,11 @@ function ChangeForm(props: FormProps): ReactElement {
           }}
         />
         <Group className="sheet-foot" grow>
+          {isTried && isNothing && (
+            <Text role="alert" size="sm" flex="1 0 100%" maw="none">
+              {t('change.nothing')}
+            </Text>
+          )}
           {change && (
             <Button className="words-wrap" variant="default" color="red" onClick={onDelete}>
               {t('delete')}
@@ -354,6 +411,7 @@ export function ChangeSheet(props: {
         <ChangeForm
           weapon={weapon}
           change={change}
+          isTyped={typed}
           onTyped={() => setTyped(true)}
           onSave={(next) => {
             store(next, t('change.saved'))

@@ -15,7 +15,7 @@ import { addEnglish, enChange } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { useBook } from './book.tsx'
 import { Choices } from './Choices.tsx'
-import { useMovedText } from './change-text.ts'
+import { useMovedText, useStaysText } from './change-text.ts'
 import { DateField } from './DateField.tsx'
 
 addEnglish(enChange)
@@ -51,6 +51,7 @@ function WhenForm({ of, onDone }: { of: EditedWeapon; onDone: (weapon: OwnWeapon
   const t = useText()
   const { file } = useBook()
   const movedText = useMovedText()
+  const staysText = useStaysText()
   const [when, setWhen] = useState<'today' | 'otherDay' | 'always'>('today')
   const [day, setDay] = useState(today())
   const [side, setSide] = useState<DaySide>()
@@ -66,7 +67,7 @@ function WhenForm({ of, onDone }: { of: EditedWeapon; onDone: (weapon: OwnWeapon
     <Stack gap="sm">
       <div>
         {isNewBarrel && <Text>{t('change.barrel')}</Text>}
-        {movedText(was, next, true).map((text) => (
+        {[...movedText(was, next, true), ...(keys.includes('optic') ? staysText(before, next) : [])].map((text) => (
           <Text key={text} style={{ overflowWrap: 'anywhere' }}>
             {text}
           </Text>

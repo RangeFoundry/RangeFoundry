@@ -7,7 +7,11 @@ import {
   type WeaponChange,
 } from '@rangefoundry/session-model'
 import type { Use } from '@rangefoundry/session-stats'
-import type { Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enDiscipline, enProgress, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
+
+addEnglish(enDiscipline)
+addEnglish(enProgress)
+addEnglish(enWeapon)
 
 /** "9 sessions · 340 shots · last 13 Dec 2026"; needs the English of `enProgress` and `enWeapon`. */
 export const usedText = ({ sessions, shots, last }: Use, t: Translate): string =>

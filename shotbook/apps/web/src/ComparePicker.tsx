@@ -33,6 +33,7 @@ import { countedShots, type Faces, spread } from '@rangefoundry/session-stats'
 import {
   addEnglish,
   enAmmunition,
+  enProgress,
   type Message,
   message,
   type TextKey,
@@ -46,6 +47,8 @@ import { useSettings } from './settings.tsx'
 import { usePlaceWord, useSetupText } from './setup-text.ts'
 
 addEnglish(enAmmunition)
+// how the results call a session that is not complete
+addEnglish(enProgress)
 
 export const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ')
 

@@ -16,11 +16,13 @@ export function Fold(props: {
   open?: boolean
   /** What is under it shows at first. */
   startsOpen?: boolean
+  /** The user opened it. */
+  onOpen?: (() => void) | undefined
   /** With a class it can be found, and take the focus. */
   className?: string
   children: ReactNode
 }): ReactElement {
-  const { head, open = false, startsOpen = false, className, children } = props
+  const { head, open = false, startsOpen = false, onOpen, className, children } = props
   const [opened, setOpened] = useState(startsOpen)
   const content = useId()
   return (
@@ -32,7 +34,10 @@ export function Fold(props: {
           className="fold-head"
           aria-expanded={opened}
           aria-controls={content}
-          onClick={() => setOpened(!opened)}
+          onClick={() => {
+            setOpened(!opened)
+            if (!opened) onOpen?.()
+          }}
         >
           {head}
           <LineIcon path={opened ? 'M6 15l6-6l6 6' : 'M6 9l6 6l6-6'} />

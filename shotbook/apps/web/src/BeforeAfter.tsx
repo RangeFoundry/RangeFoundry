@@ -1,5 +1,5 @@
 /** What the results say of one change of a weapon: better, worse, no difference, or why there is no answer. */
-import { Button, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { Box, Button, Paper, Stack, Text, Title } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { Facts, forSizes, shown, shownOffset, shownTo, unbroken, useText } from '@rangefoundry/range-ui'
 import type { OwnWeapon } from '@rangefoundry/session-model'
@@ -149,10 +149,16 @@ function KindPart(props: { of: KindEffect; results: Results; weapon: OwnWeapon }
   return (
     <Stack gap="sm">
       <Answer of={of} />
-      <SimpleGrid cols={2} spacing="sm">
+      <Box
+        display="grid"
+        style={{
+          gap: 'var(--mantine-spacing-sm)',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr))',
+        }}
+      >
         <SideTile label={t('change.was')} side={of.before} kind={of.kind} />
         <SideTile label={t('change.now')} side={of.after} kind={of.kind} />
-      </SimpleGrid>
+      </Box>
       <EffectChart of={of} />
       {of.hadPractice && (
         <Hint>
@@ -179,6 +185,11 @@ function Answer({ of }: { of: KindEffect | undefined }): ReactElement {
         {answerText(of, t)}
       </Text>
       <Text>{unbroken(reasonText(of, t))}</Text>
+      {(of?.answer === 'better' || of?.answer === 'worse') && (
+        <Text size="sm" c="dimmed" mt={4}>
+          {t('effect.spell')}
+        </Text>
+      )}
       {of?.isFirst && (
         <Text size="sm" c="dimmed" mt={4}>
           {t('effect.first')}
@@ -252,8 +263,7 @@ export function BeforeAfter(props: {
         </Button>
       )}
       <ChangeSheet
-        // a new form each time
-        key={`${changeId} ${isEditing}`}
+        key={changeId}
         opened={isEditing}
         onClose={() => setEditing(false)}
         weapon={weapon}

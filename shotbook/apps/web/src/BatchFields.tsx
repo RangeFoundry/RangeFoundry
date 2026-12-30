@@ -50,9 +50,11 @@ export const casesText = ({ caseFirings, annealed }: Pick<Batch, 'caseFirings' |
     .join(' · ')
 
 /** The values of the form, first those of `batch`, or of one loaded today, called so. */
-export function useBatchValues(ammunition: OwnAmmunition | undefined, batch: Batch | undefined) {
+export function useBatchValues(of: OwnAmmunition | undefined, batch: Batch | undefined) {
   const t = useText()
   const { language } = useSettings().display
+  // as it was then: once this one is saved, its name is taken while the sheet closes
+  const [ammunition] = useState(of)
   const [first] = useState((): Batch => {
     if (batch) return batch
     const day = dayText(today(), language, 'short')

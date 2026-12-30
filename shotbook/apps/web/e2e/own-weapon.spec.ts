@@ -351,3 +351,61 @@ test('a new click holds from today on, or from an answer to when, and only “Al
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(changes).toHaveCount(1)
 })
+
+test('another optic never keeps the click of the old one unsaid, and a change that says nothing is not stored', async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime('2026-12-27T18:00:00')
+  const path = info.outputPath('optic.shotbook.json')
+  const weapons = [{ id: 'w', name: 'My rifle', optic: 'My sight', click: 1e-4, triggerPull: 0.9 }]
+  const shot = { id: 'g', name: '', aim: { x: 0, y: 0 }, weaponId: 'w', shots: [] }
+  const sessions = [{ id: 's', date: '2026-06-14', groups: [shot] }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 10, weapons, sessions }))
+  await start(page)
+  await openFile(page, path)
+  await expect.poll(() => storedText(page)).toContain('My rifle')
+  const stored = async () => JSON.parse(await storedText(page)).weapons[0]
+
+  await page.goto('./#/library/weapons/w')
+  const main = page.getByRole('main')
+  const add = main.getByRole('button', { name: 'Enter a change' })
+  await add.click()
+  const sheet = page.getByRole('dialog', { name: 'Enter a change' })
+  const after = sheet.getByRole('group', { name: 'After' })
+  const optic = after.getByRole('combobox', { name: 'Optic' })
+  const click = after.getByRole('textbox', { name: '1 click', exact: true })
+  await readQuestion(page)
+  await sheet.getByRole('button', { name: 'Save change' }).click()
+  await expect(sheet.getByRole('alert')).toContainText('Nothing was saved.')
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(add).toBeFocused()
+  expect(await stored()).toEqual(weapons[0])
+
+  await add.click()
+  await readQuestion(page)
+  await optic.fill('A sight of no list')
+  await expect(sheet).toContainText(/1 click: 0\.1\smrad \(stays\)/)
+  await optic.fill('Vortex Viper PST')
+  await page.getByRole('listbox').getByRole('option', { name: /MOA/ }).first().click()
+  const question = page.getByRole('dialog', { name: /^Replace/ })
+  await expect(question).toBeVisible()
+  await expect(click).toHaveValue('0.1')
+  await readQuestion(page)
+  await question.getByRole('button', { name: 'Replace', exact: true }).click()
+  await expect(click).not.toHaveValue('0.1')
+  await expect(sheet).not.toContainText('(stays)')
+  await sheet.getByRole('button', { name: 'Save change' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(add).toBeFocused()
+  await expect.poll(async () => (await stored()).click).toBeGreaterThan(5e-5)
+  expect((await stored()).click).not.toBe(1e-4)
+  expect((await stored()).changes).toMatchObject([{ was: { optic: 'My sight', click: 1e-4 } }])
+
+  // in the form of the weapon the question says it
+  await main.getByRole('button', { name: 'Edit weapon' }).click()
+  const form = page.getByRole('dialog', { name: 'Edit weapon' })
+  await form.getByRole('combobox', { name: 'Optic' }).fill('A sight of no list')
+  await form.getByRole('button', { name: 'Save weapon' }).click()
+  await expect(page.getByRole('dialog', { name: 'From when does this hold?' })).toContainText(/1 click: .*\(stays\)/)
+})

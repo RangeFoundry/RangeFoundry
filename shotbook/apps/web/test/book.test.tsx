@@ -609,6 +609,7 @@ describe('BookProvider and the own targets', () => {
     const shot = { ...b, groups: [{ ...newGroup('g', 'g'), faceId: 'x' }] }
     pickFile([a, shot], 5, [theirs])
     await act(() => book.current.open())
+    act(() => book.current.answer('replace'))
     const [added, mine] = book.current.file.faces ?? []
     expect(mine).toEqual(face('x'))
     expect(added).toEqual({ ...theirs, id: expect.not.stringMatching(/^x$/) })
@@ -634,8 +635,9 @@ describe('BookProvider and the own targets', () => {
     act(() => book.current.update((f) => withoutOwnFace(withOwnFace(withOwnFace(f, face('a')), face('b')), 'b')))
     pickFile([a, b], 5, [face('c')])
     await act(() => book.current.open())
-    // there is no session to lose
-    expect(book.current.asking).toBeUndefined()
+    // there is no session to lose, but what the user entered is in no file
+    expect(book.current.asking).toBe('replace')
+    act(() => book.current.answer('replace'))
     expect(ids(book.current.file)).toEqual(['a', 'b'])
     expect(book.current.file.faces?.map((f) => f.id)).toEqual(['c', 'a', 'b'])
     expect(ownFaces(book.current.file).map((f) => f.id)).toEqual(['c', 'a'])

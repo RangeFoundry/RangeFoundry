@@ -8,7 +8,6 @@ import {
   indexedDbAutosave,
   loadFileReader,
   type OldFile,
-  oneSession,
   ShotbookFileError,
   sessionFileName,
   sessionToAdd,
@@ -389,6 +388,10 @@ async function overwrites(mine: SavedAs | undefined, to: SavedAs): Promise<boole
   return isMine
 }
 
+/** Gives the file of `session` alone, which the part that writes files makes. */
+const alone = (session: Session, file: ShotbookFile, withLoads?: boolean) => async () =>
+  (await loadFileReader()).oneSession(session, file, withLoads)
+
 /** Writes files one can save to; `saving` until each is written, refused or cancelled. Of a download nobody knows more than that it began: `downloaded` says that `file` went into the last one. Notes when a file held the sessions, `isInFile` while one does. */
 function useWriting(
   setFailure: (failure: Failure) => void,
@@ -401,9 +404,9 @@ function useWriting(
   const [downloads, setDownloads] = useState<ShotbookFile>()
   const downloaded = file === downloads
   useNoteSame(!isEmptyFile(file) && (isInFile || downloaded), heldAt)
-  /** `isAll`: whether `what` still is the list on the screen once it is written. */
+  /** `isAll`: whether `of` still is the list on the screen once it is written. */
   const write = async (
-    what: ShotbookFile,
+    of: ShotbookFile | (() => Promise<ShotbookFile>),
     to: SavedAs | undefined,
     onWritten: (to: SavedAs) => Promise<void>,
     isAll = () => false,
@@ -412,6 +415,7 @@ function useWriting(
     setFailure(undefined)
     setRunning((n) => n + 1)
     try {
+      const what = typeof of === 'function' ? await of() : of
       const saved = await saveFile(what, to, t('file.kind'))
       if (saved && !saved.handle) setDownloads(what)
       else if (saved) await onWritten(saved)
@@ -551,7 +555,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
   const reload = useLeaving(dirty && !isEmptyFile(file), (unread.notStored ?? storing.notStored) === undefined)
   const { onWritten, ...opening } = useOpening({
     file,
-    loses: (dirty && file.sessions.length > 0) || loadError !== undefined,
+    loses: (dirty && !isEmptyFile(file)) || loadError !== undefined,
     held: old !== undefined,
     readStored,
     update,
@@ -578,7 +582,7 @@ export function BookProvider({ children, store }: { children: ReactNode; store?:
     return write(file, opened, onWrittenAll, () => mine === list.current)
   }
   const saveSession = (session: Session, withLoads?: boolean) =>
-    write(oneSession(session, file, withLoads), { name: sessionFileName(session) }, onOther)
+    write(alone(session, file, withLoads), { name: sessionFileName(session) }, onOther)
 
   const state = { file, list: listNumber, ready, old, dirty, fileName: opened?.name, notice, saving, downloaded }
   const actions = { update: change, ...undoing, saveSession, startFresh, reload, acceptLosses: () => setOld(undefined) }

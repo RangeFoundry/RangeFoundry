@@ -182,6 +182,10 @@ a.words-wrap {
   width: 45%;
 }
 
+.facts td {
+  overflow-wrap: anywhere;
+}
+
 /* as high as a finger, in the room its row has anyway */
 .facts td > a {
   padding-block: 13px;
@@ -2377,6 +2381,11 @@ g:focus:not(:focus-visible) {
   background: var(--mantine-color-body);
 }
 
+/* buttons that do not fit side by side stand one above the other */
+.sheet-foot > .mantine-Button-root {
+  max-width: none;
+}
+
 /* what has the focus is not hidden behind it (WCAG 2.4.11) */
 .mantine-Drawer-content:has(.sheet-foot) {
   scroll-padding-bottom: 5rem;
@@ -3138,7 +3147,8 @@ g:focus:not(:focus-visible) {
     display: none !important;
   }
 
-  .notices {
+  .notices,
+  .undo-notice {
     display: none;
   }
 

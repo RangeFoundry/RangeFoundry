@@ -631,3 +631,42 @@ test('loaded again a load stays one entry with two lots, and what was shot with 
   ])
   expect(sessions).toContainEqual(first)
 })
+
+test('the lot of a new load is stored once its fold was opened, and not before', async ({ page }) => {
+  await page.clock.setFixedTime('2026-06-02T10:00:00')
+  await start(page)
+  const add = async (name: string, looks: boolean) => {
+    await page.goto('./#/library?kind=ammunition')
+    await page.getByRole('button', { name: 'New ammunition' }).click()
+    const form = page.getByRole('dialog', { name: 'New ammunition' })
+    await form.getByRole('textbox', { name: 'Name' }).fill(name)
+    await form.getByRole('combobox', { name: 'Kind' }).selectOption('Own load')
+    const fold = form.getByRole('button', { name: /^This lot/ })
+    if (looks) {
+      await fold.click()
+      const lot = await form.getByRole('textbox', { name: 'Name of the lot' }).inputValue()
+      await fold.click()
+      await expect(fold).toContainText(lot)
+    }
+    await form.getByRole('button', { name: 'Save ammunition' }).click()
+    await expect(form).toHaveCount(0)
+  }
+  await add('Seen', true)
+  await add('Not seen', false)
+  await expect
+    .poll(async () => JSON.parse(await storedText(page)).ammunition)
+    .toMatchObject([
+      { name: 'Seen', batches: [{ lot: expect.stringContaining('2026'), loadedOn: '2026-06-02' }] },
+      { name: 'Not seen' },
+    ])
+  expect(JSON.parse(await storedText(page)).ammunition[1]).not.toHaveProperty('batches')
+
+  // the row of a lot that gets another name is a new one: the focus goes on beside it
+  await page.goto('./#/library?kind=ammunition')
+  await page.getByRole('link', { name: 'Seen', exact: true }).click()
+  await page.getByRole('list', { name: 'Lots' }).getByRole('button').click()
+  await page.getByRole('textbox', { name: 'Name of the lot' }).fill('Summer')
+  await page.getByRole('button', { name: 'Save lot' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'New lot' })).toBeFocused()
+})

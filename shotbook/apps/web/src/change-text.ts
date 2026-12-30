@@ -73,6 +73,19 @@ export function useMovedText(): (was: DatedValues, now: DatedValues, hasNames?: 
       })
 }
 
+/** Gives what an optic other than the one of `was` keeps of it: "1 click: 0.1 mrad (stays)". */
+export function useStaysText(): (was: DatedValues, now: DatedValues) => string[] {
+  const t = useText()
+  const valueText = useValueText()
+  return (was, now) =>
+    (was.optic ?? undefined) === (now.optic ?? undefined)
+      ? []
+      : (['click', 'clickAcross'] as const).flatMap((key) => {
+          const value = was[key] === now[key] ? valueText(key, now) : undefined
+          return value === undefined ? [] : `${t(labels[key])}${colon(t)}${t('change.stays', { value })}`
+        })
+}
+
 /** Gives the values of `held` with their names: "Trigger pull: 1,500 g". */
 export function useHeldText(): (held: DatedValues) => string {
   const t = useText()

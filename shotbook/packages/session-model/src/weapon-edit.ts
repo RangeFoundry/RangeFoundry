@@ -18,11 +18,13 @@ const parts: readonly Part[] = ['optic', 'trigger', 'barrel', 'muzzle', 'stock',
 
 const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-/** The values of `before` that are others in `next`, or gone: from when that holds has to be asked. One filled in for the first time was only not noted before; a suppressor was not there. */
-export const askingKeys = (before: OwnWeapon, next: OwnWeapon): DatedKey[] =>
-  datedKeys.filter(
-    (key) => key !== 'otherShots' && !isSame(before[key], next[key]) && (before[key] !== undefined || key === 'muzzle'),
-  )
+/** The values of `before` that are others in `next`, or gone: from when that holds has to be asked. One filled in for the first time was only not noted before, unless another of its part is asked for: it came with that one. A suppressor was not there. */
+export function askingKeys(before: OwnWeapon, next: OwnWeapon): DatedKey[] {
+  const changed = datedKeys.filter((key) => key !== 'otherShots' && !isSame(before[key], next[key]))
+  const asks = changed.filter((key) => before[key] !== undefined || key === 'muzzle')
+  const parted = Object.values(partKeys).filter((keys) => keys.some((key) => asks.includes(key)))
+  return changed.filter((key) => parted.some((keys) => keys.includes(key)))
+}
 
 /** Whether a session with the weapon `id` is on `date`: nobody but the user knows on which side of a change of that day it is. */
 export const isShotOn = (sessions: readonly Session[], id: string, date: string): boolean =>
@@ -66,7 +68,7 @@ export function withEdit(before: OwnWeapon, next: OwnWeapon, { isNewBarrel, ...c
 /**
  * `weapon` with `change`, new or in place of the one with its id, as the user said what held `before` and after it. Where
  * nothing is said of the time before, it is what held that day if that is something else, and else not known. A value
- * nobody said anything of is not a part of it, but for the first one of what was changed.
+ * nobody said anything of is not a part of it; where that is all of them, the first one of what was changed is.
  */
 export function withEntered(
   weapon: OwnWeapon,
@@ -75,13 +77,12 @@ export function withEntered(
 ): OwnWeapon {
   const old = weapon.changes?.find((c) => c.id === change.id)
   const held: DatedValues = { ...weaponOn(weapon, change.date), ...(old && valuesAfter(weapon, change.id)) }
-  const isPart = (key: DatedKey, isAbout: boolean) => {
-    const isSaid = before[key] !== undefined || !isSame(now[key] ?? null, held[key] ?? null)
-    return isSaid || (isAbout && now[key] !== undefined) || (old !== undefined && key in old.was)
-  }
-  const keys = change.parts.flatMap((part) =>
-    partKeys[part].filter((key, i) => isPart(key, i === 0 && part !== 'barrel')),
-  )
+  const isSaid = (key: DatedKey) => before[key] !== undefined || !isSame(now[key] ?? null, held[key] ?? null)
+  const keys = change.parts.flatMap((part) => {
+    const own = partKeys[part]
+    const said = own.filter((key) => isSaid(key) || (old !== undefined && key in old.was))
+    return said.length > 0 || part === 'barrel' ? said : own.slice(0, 1).filter((key) => now[key] !== undefined)
+  })
   const wasOf = (key: DatedKey) => before[key] ?? (old || isSame(now[key], held[key]) ? null : (held[key] ?? null))
   const was: DatedValues = Object.fromEntries(keys.map((key) => [key, wasOf(key)]))
   const after: DatedValues = Object.fromEntries(keys.map((key) => [key, now[key] ?? null]))

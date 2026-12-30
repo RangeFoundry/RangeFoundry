@@ -126,6 +126,9 @@ export const en = {
     other: 'All {n} sessions on this device will be replaced. What you have not saved to a file is lost.',
   },
   'file.replace.action': 'Open and replace',
+  'file.replace.own.title': 'Open this file?',
+  'file.replace.own':
+    'Your own weapons, loads, target faces and disciplines stay. One that is in the file too will be as it is there: what you changed on it and have not saved to a file is lost.',
   'file.saveFirst': 'Save first',
   'file.same.title': 'This session is already on this device',
   'file.same.inFile': 'In the file: {what}',

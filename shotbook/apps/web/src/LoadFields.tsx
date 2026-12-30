@@ -126,6 +126,8 @@ function LoadParts({ of }: { of: Form }): ReactElement {
           title={t('ammunition.part.batch')}
           says={batch.isTouched ? batch.draft.lot : t('ammunition.part.batch.empty')}
           open={isTried && batch.isTouched && batch.wrong !== undefined}
+          // its name and day are filled in: who sees them and leaves them means them
+          onOpen={batch.touch}
         >
           <BatchFields
             of={batch}

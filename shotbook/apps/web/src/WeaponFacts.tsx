@@ -2,7 +2,7 @@
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import type { Cartridge } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, unbroken, useText } from '@rangefoundry/range-ui'
-import type { OwnWeapon } from '@rangefoundry/session-model'
+import { type OwnWeapon, today, weaponBy } from '@rangefoundry/session-model'
 import type { ReactElement } from 'react'
 import { type AmountUnit, amountText, inchesFirst, lengthUnits, rangeUnits, triggerUnits } from './amounts.ts'
 import { useBook } from './book.tsx'
@@ -16,7 +16,8 @@ export function WeaponFacts(props: {
   cartridge: Cartridge | undefined
   shotsInAll: number
 }): ReactElement {
-  const { weapon, link, cartridge, shotsInAll } = props
+  const { link, cartridge, shotsInAll } = props
+  const weapon = weaponBy(props.weapon, today())
   const t = useText()
   const { file } = useBook()
   const { display } = useSettings()

@@ -4,7 +4,7 @@ import { dayText } from '@rangefoundry/locale-format'
 import { RecordRows, Sheet, unbroken, useText } from '@rangefoundry/range-ui'
 import { type Batch, newestBatches, type OwnAmmunition, withBatch, withoutBatch } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition, enFace } from '@rangefoundry/shotbook-texts'
-import { type FormEvent, type ReactElement, useState } from 'react'
+import { type FormEvent, type ReactElement, useRef, useState } from 'react'
 import { BatchFields, casesText, partsOf, useBatchValues } from './BatchFields.tsx'
 import { useBook } from './book.tsx'
 import { useSettings } from './settings.tsx'
@@ -56,8 +56,9 @@ function BatchSheet(props: {
   onClose: () => void
   ammunition: OwnAmmunition
   batch: Batch | undefined
+  onClosed: () => void
 }): ReactElement {
-  const { opened, onClose, ammunition, batch } = props
+  const { opened, onClose, ammunition, batch, onClosed } = props
   const t = useText()
   const { update } = useBook()
   const [typed, setTyped] = useState(false)
@@ -74,11 +75,14 @@ function BatchSheet(props: {
         title={batch?.lot ?? t('batch.add')}
         opened={opened}
         onClose={() => (typed ? setAsking('discard') : close())}
+        onExitTransitionEnd={onClosed}
         closeOnEscape={!asking}
         // one tap beside it is soon done, and no wish to stop
         closeOnClickOutside={false}
       >
         <BatchForm
+          // a new form for each lot
+          key={batch?.lot}
           ammunition={ammunition}
           batch={batch}
           onTyped={() => setTyped(true)}
@@ -111,6 +115,7 @@ export function Batches({ ammunition }: { ammunition: OwnAmmunition }): ReactEle
   const { language } = useSettings().display
   const [open, setOpen] = useState(false)
   const [batch, setBatch] = useState<Batch>()
+  const add = useRef<HTMLButtonElement>(null)
   const show = (next?: Batch) => {
     setBatch(next)
     setOpen(true)
@@ -157,17 +162,20 @@ export function Batches({ ammunition }: { ammunition: OwnAmmunition }): ReactEle
         />
       )}
       {!ammunition.retired && (
-        <Button className="words-wrap" variant="default" mt="sm" onClick={() => show()}>
+        <Button ref={add} className="words-wrap" variant="default" mt="sm" onClick={() => show()}>
           {t('batch.add')}
         </Button>
       )}
       <BatchSheet
-        // a new form for each lot
-        key={`${batch?.lot} ${open}`}
         opened={open}
         onClose={() => setOpen(false)}
         ammunition={ammunition}
         batch={batch}
+        onClosed={() => {
+          // the row of a lot that was renamed or deleted is gone, and the focus with it
+          const { activeElement } = document
+          if (activeElement === document.body || activeElement?.closest('[role="dialog"]')) add.current?.focus()
+        }}
       />
     </>
   )

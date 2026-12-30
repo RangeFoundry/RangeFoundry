@@ -11,7 +11,9 @@ import { type Results, useResults } from './Results.tsx'
 /** A change as the list has it. */
 export type ChangeRow = { id: string; date: string } & Looked
 
-/** All changes of `weapon`, the last first; of one day those the user entered first. `effectsOf` is undefined while the catalogue loads. */
+const isLot = ({ run }: ChangeRow) => run?.kind === 'lot'
+
+/** All changes of `weapon`, the last first, but those of new lots after all others: there may be many; of one day those the user entered first. `effectsOf` is undefined while the catalogue loads. */
 export function useChanges(weapon: OwnWeapon): {
   rows: ChangeRow[]
   results: Results | null
@@ -27,7 +29,7 @@ export function useChanges(weapon: OwnWeapon): {
     const rows: ChangeRow[] = [
       ...changes.toReversed().map((change) => ({ id: change.id, date: change.date, change })),
       ...runs.map((run) => ({ id: run.id, date: run.first.date, run })),
-    ].toSorted((a, b) => b.date.localeCompare(a.date))
+    ].toSorted((a, b) => Number(isLot(a)) - Number(isLot(b)) || b.date.localeCompare(a.date))
     if (!results || rows.length === 0) return { rows, results, effectsOf: undefined }
     const r = results.records
     const days = weaponDays(file, weapon.id, r, names)

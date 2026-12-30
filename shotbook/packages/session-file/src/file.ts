@@ -133,3 +133,5 @@ export function serialiseShotbook(file: ShotbookFile): string {
   if (bytes > maxFileBytes) throw tooLarge(bytes)
   return text
 }
+
+export { oneSession } from './passed-on.ts'

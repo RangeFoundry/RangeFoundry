@@ -24,7 +24,8 @@ export function WeaponChanges({ weapon }: { weapon: OwnWeapon }): ReactElement {
   const [shown, button] = useFirst(rows)
   const [isAdding, setAdding] = useState(false)
   const isBeside = useBeside()
-  const oldest = rows.at(-1)
+  // those of new lots stand after the others
+  const [oldest] = rows.map((row) => row.date).toSorted()
   return (
     <>
       {oldest ? (
@@ -74,16 +75,10 @@ export function WeaponChanges({ weapon }: { weapon: OwnWeapon }): ReactElement {
       )}
       {oldest && !weapon.retired && (
         <Text size="sm" c="dimmed" mt="xs">
-          {unbroken(t('change.first', { date: dayText(oldest.date, language) }))}
+          {unbroken(t('change.first', { date: dayText(oldest, language) }))}
         </Text>
       )}
-      <ChangeSheet
-        // a new form each time
-        key={`${isAdding}`}
-        opened={isAdding}
-        onClose={() => setAdding(false)}
-        weapon={weapon}
-      />
+      <ChangeSheet opened={isAdding} onClose={() => setAdding(false)} weapon={weapon} />
     </>
   )
 }

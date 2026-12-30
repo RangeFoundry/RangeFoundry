@@ -39,6 +39,17 @@ export function weaponOn(weapon: OwnWeapon, date: string): OwnWeapon {
   return withValues(weapon, Object.assign({}, ...later.toReversed().map((c) => c.was)))
 }
 
+/** `weapon` as it is at the end of `date`, whatever its sessions of that day: without the changes that are still to come. */
+export function weaponBy(weapon: OwnWeapon, date: string): OwnWeapon {
+  const isToCome = (c: WeaponChange) => c.date > date
+  const changes = weapon.changes ?? []
+  const then = weaponOn({ ...weapon, changes: changes.filter(isToCome) }, date)
+  return withChanges(
+    then,
+    changes.filter((c) => !isToCome(c)),
+  )
+}
+
 const has = (change: WeaponChange, key: DatedKey) => key in change.was
 
 /** `weapon` with `changes`, or without the field where there is none. */
