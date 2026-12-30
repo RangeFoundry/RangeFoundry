@@ -144,7 +144,7 @@ test('without a face the scale is set by two points and the aim point', async ({
   await openPhoto(page)
   await pick(page, plainPhoto())
   await searched(page)
-  await expect(page.getByText('No target face and no scale was found on this photo.')).toBeVisible()
+  await expect(page.getByText('The size of the 50m Rifle Target on this photo is missing.')).toBeVisible()
   const use = page.getByRole('button', { name: 'Use this scale' })
   // the points are 448 px apart: at 75 mm the drawn holes show at 0.75 of the .308 bullet, as holes in paper do
   await tap(page, { x: 0.1, y: 0.5 })

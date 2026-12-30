@@ -12,7 +12,7 @@ import { withCentreLook } from './centre-look.ts'
 import { MAYBE_BELOW, UNSURE } from './confidence-tier.ts'
 import { findFace } from './face-search.ts'
 import { type FaceLabel, type FlaggedRegion, type HoleProposal, HoleSizeError, searchArea } from './hole-detection.ts'
-import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother, isNear } from './hole-size.ts'
+import { clearlyWorks, type HoleSize, holeSizeOf, holeSizeOn, isAnother, isNear, named } from './hole-size.ts'
 import type { RgbaImage } from './image.ts'
 import { holeDetector, type InferencePort, type ProposalRequest, type Proposals } from './inference-port.ts'
 import { learnedDetector, type RunModel, UntrainedScaleError } from './learned-detector.ts'
@@ -33,6 +33,7 @@ import {
   isCentreOf,
   isPlaced,
   isSheet,
+  isWeak,
   lightCentre,
   type PrintedFace,
   SCALE_TOLERANCE,
@@ -40,7 +41,14 @@ import {
   TIE,
 } from './target-face.ts'
 import { paperEdge, paperOutline, paperRectangle } from './target-paper.ts'
-import { type BestTarget, bestTarget, fallbackHole, searchFaceAndObject, sizeByHoles } from './target-source.ts'
+import {
+  type BestTarget,
+  bestTarget,
+  checkedObject,
+  fallbackHole,
+  searchFaceAndObject,
+  sizeByHoles,
+} from './target-source.ts'
 
 /** The faces and cartridges to look for; `holeDiameter` (m, the bullet's) tells faces of the same ring ratios apart and sizes holes on a sheet without a face; default `fallbackHole`. `prefer` holds face ids, the likeliest first: they order a guess among faces of the same ring pattern and never make one certain. `common` holds face ids, the most widely shot first: of a face and a larger one of which it is the centre, a photo of a centre sheet tells no difference. The alternatives come in the order of both, as far as a light centre on the photo leaves it open. */
 export type DetectTargetOptions<F extends PrintedFace> = {
@@ -80,6 +88,12 @@ export type TargetScale<F extends PrintedFace = PrintedFace> = {
   /** The fitted face, else the face whose sheet the paper is taken for. */
   face?: F | undefined
   fit?: FaceFit<F> | undefined
+  /** The fit of the face rests on too little to be more than a guess: fewer than three rings, or a black area of which only a part of the edge shows. */
+  weak?: true | undefined
+  /** Only a part of the edge of the black area shows. */
+  hidden?: true | undefined
+  /** The scale to look for the holes by, where that of a weak face could be far off: `detectHoles` still gives them on the face. */
+  holesBy?: TargetScale<F> | undefined
   /** Other faces the photo may show: their rings fit about as well at another size, or explain more of the rings seen. */
   alternatives?: F[] | undefined
   /** The black area the search found, as `photoQuality` takes it; absent when it found none. */
@@ -160,14 +174,11 @@ function toTargetOf({ face, bull, toFace }: FaceFit): Matrix {
   return mul3(shift(at), mul3([1e-3, 0, 0, 0, 1e-3, 0, 0, 0, 1], toFace))
 }
 
-/**
- * Finds the target on `image` (RGBA; best at most `FACE_LONG` px on its longer side): the face search, else the reference
- * object, else the paper; without a paper edge the classical detector's holes size the sheet. Rejects with the detector's
- * `RangeError` for an invalid image.
- */
-export async function detectTarget<F extends PrintedFace>(
+/** The target on `image`; with `clear` no face that is weak. */
+async function targetOn<F extends PrintedFace>(
   image: RgbaImage,
   { faces, cartridges, holeDiameter, prefer, common }: DetectTargetOptions<F>,
+  clear: boolean,
 ): Promise<DetectedTarget<F>> {
   const holeSize = holeDiameter ?? fallbackHole
   const paper = paperOutline(image)
@@ -176,6 +187,7 @@ export async function detectTarget<F extends PrintedFace>(
     faces,
     cartridges,
     holeMm: holeSize * 1000,
+    clear,
   })
   let best = bestTarget(found, paper, foundObject, { calibrated: false, faces, paperEdge: shows })
   if (best?.source === 'paper' && !shows) {
@@ -189,7 +201,7 @@ export async function detectTarget<F extends PrintedFace>(
   // unreachable: an uncalibrated sheet always gets the paper at least
   if (!best) throw new Error('No target: the paper search returned nothing')
   const target = {
-    ...targetOf(best, paper),
+    ...targetOf(best, found, paper),
     ...judged(image, best, found, { faces, object: foundObject }),
     black: found.black,
     paper,
@@ -200,11 +212,31 @@ export async function detectTarget<F extends PrintedFace>(
   if (!likelier) return likeliestFirst(image, target, { prefer, common })
   const guess = {
     ...target,
-    ...targetOf({ source: 'guessed', fit: likelier.fit }, paper),
+    ...targetOf({ source: 'guessed', fit: likelier.fit }, found, paper),
     alternatives: likelier.alternatives,
   }
   return likeliestFirst(image, guess, { prefer, common })
 }
+
+/** `scale`, one of a weak face with the scale to look for the holes by: what the photo shows without that face. */
+export async function withHoleScale<F extends PrintedFace, S extends TargetScale<F>>(
+  image: RgbaImage,
+  scale: S,
+  options: DetectTargetOptions<F>,
+): Promise<S> {
+  if (!scale.weak || scale.holesBy || (!scale.hidden && scale.fit && isOnlyBlack(scale.fit))) return scale
+  return { ...scale, holesBy: await targetOn(image, options, true) }
+}
+
+/**
+ * Finds the target on `image` (RGBA; best at most `FACE_LONG` px on its longer side): the face search, else the reference
+ * object, else the paper; without a paper edge the classical detector's holes size the sheet. Rejects with the detector's
+ * `RangeError` for an invalid image.
+ */
+export const detectTarget = async <F extends PrintedFace>(
+  image: RgbaImage,
+  options: DetectTargetOptions<F>,
+): Promise<DetectedTarget<F>> => withHoleScale(image, await targetOn(image, options, false), options)
 
 type Likely = Pick<DetectTargetOptions<PrintedFace>, 'prefer' | 'common'>
 
@@ -323,14 +355,19 @@ function judged<F extends PrintedFace>(
   return { source: best.source === 'detected' ? ('guessed' as const) : best.source, alternatives }
 }
 
+const weakBy = (search: FaceSearch, fit: FaceFit): Pick<TargetScale, 'weak' | 'hidden'> => ({
+  weak: isWeak(search, fit) || undefined,
+  hidden: search.hidden || undefined,
+})
+
 function noneIfTooSmall(error: unknown): undefined {
   if (!(error instanceof HoleSizeError)) throw error
 }
 
-function targetOf<F extends PrintedFace>(best: BestTarget<F>, paper: readonly Point[]) {
+function targetOf<F extends PrintedFace>(best: BestTarget<F>, search: FaceSearch<F>, paper: readonly Point[]) {
   if ('fit' in best) {
     const fit = edgeFit(best.fit)
-    return { toTarget: toTargetOf(fit), pxPerM: 1000 * fit.pxPerMm, face: fit.face, fit }
+    return { toTarget: toTargetOf(fit), pxPerM: 1000 * fit.pxPerMm, face: fit.face, fit, ...weakBy(search, fit) }
   }
   if ('object' in best) {
     const { pxPerMm } = best.object
@@ -349,12 +386,20 @@ function targetOf<F extends PrintedFace>(best: BestTarget<F>, paper: readonly Po
   }
 }
 
-/** The scale of `face` with its `alternatives`, and whether one of the `others` fits clearly better. */
+/** Whether another face of `search` than that of `found` fits clearly better: `weakly` when it is weak itself. By its rings alone: where black areas lie, which may be sheets pinned side by side, speaks for the user's pick, never against it. */
+function outdoneIn(search: FaceSearch, found: FaceFit): 'clearly' | 'weakly' | undefined {
+  const scoreOf = (id?: string) => search.ranked.find((r) => r.id === id)?.score ?? 0
+  const lead = scoreOf(search.ranked[0]?.id) - scoreOf(found.face.id)
+  if (!search.fits.length || isSheet(found) || lead <= TIE) return undefined
+  return search.fits.every((f) => isWeak(search, f)) ? 'weakly' : 'clearly'
+}
+
+/** The scale of `face` with its `alternatives`, and whether one of the `others` outdoes it. */
 function fitOf<F extends PrintedFace>(
   image: RgbaImage,
   face: F,
   others: readonly F[] | undefined,
-): { scale: TargetScale<F> & { fit: FaceFit<F> }; outdone: boolean } | undefined {
+): { scale: TargetScale<F> & { fit: FaceFit<F> }; outdone: 'clearly' | 'weakly' | undefined } | undefined {
   // a pick overrules `photoSearch: false`, which only keeps a face out of the automatic search
   const picked = { ...face, photoSearch: true }
   const search = others && findFace(image, [picked, ...others.filter((f) => f.id !== face.id)])
@@ -370,12 +415,10 @@ function fitOf<F extends PrintedFace>(
     face,
     fit,
     black: own.black,
+    ...weakBy(own, found),
     ...(alternatives && { alternatives }),
   }
-  const scoreOf = (id?: string) => search?.ranked.find((r) => r.id === id)?.score ?? 0
-  // by its rings alone: where black areas lie, which may be sheets pinned side by side, speaks for the user's pick, never against it
-  const outdone = !!search?.fits.length && !isSheet(found) && scoreOf(search.ranked[0]?.id) - scoreOf(face.id) > TIE
-  return { scale, outdone }
+  return { scale, outdone: search && outdoneIn(search, found) }
 }
 
 /**
@@ -403,19 +446,20 @@ function bestOf<F extends PrintedFace>(image: RgbaImage, stated: readonly F[]): 
   return stated.find((f) => f.id === search.fits[0]?.face.id)
 }
 
-/** The `alternatives` to `face` that a sure coin or card allows, all without one; undefined when it does not allow `face` itself. Looked for where there are alternatives or the scale is `rough`. */
+/** The `alternatives` to `face` that a sure coin or card allows, all without one; undefined when it does not allow `face` itself. Looked for where there are alternatives or the scale is `weak`. */
 function ofKnownSize<F extends PrintedFace>(
   image: RgbaImage,
-  { pxPerM }: TargetScale<F>,
+  { pxPerM, fit, weak }: TargetScale<F>,
   {
     face,
     alternatives = [],
-    rough,
     cartridges,
-  }: { face: F; alternatives: F[] | undefined; rough: boolean } & Pick<DetectTargetOptions<F>, 'cartridges'>,
+  }: { face: F; alternatives: F[] | undefined } & Pick<DetectTargetOptions<F>, 'cartridges'>,
 ): F[] | undefined {
-  const object =
-    alternatives.length || rough ? findReferenceObject(image, { cartridges, paper: paperOutline(image) }) : undefined
+  const found =
+    alternatives.length || weak ? findReferenceObject(image, { cartridges, paper: paperOutline(image) }) : undefined
+  // against `face` alone: one of many alternatives has the size of any ruler
+  const object = checkedObject(found, fit ? [fit] : [])
   if (!object?.sure) return alternatives
   // px per mm if the black area were that of `f`
   const sizeAs = (f: F) => ((pxPerM / 1000) * face.blackDiameter.value) / f.blackDiameter.value
@@ -423,18 +467,28 @@ function ofKnownSize<F extends PrintedFace>(
   return agrees(face) ? alternatives.filter(agrees) : undefined
 }
 
+/** Whether `fit` is that of a face that never shows more than its black area. */
+const isOnlyBlack = ({ face, approximate }: FaceFit): boolean =>
+  approximate && face.photoSearch === false && hasOnlyBlack(face)
+
+/** Whether a `weak` fit of a stated face may stand: any dark disc looks like the black area of a face, but not of one higher than wide. */
+function mayStand({ face, approximate }: FaceFit, insist: boolean | undefined, isOutdone: boolean): boolean {
+  // the photo never shows more of it
+  if (face.photoSearch === false && hasOnlyBlack(face)) return true
+  return !isOutdone && (!approximate || (insist === true && !face.blackHeight))
+}
+
 /** The fit of a face the user has stated, where it may stand, and whether it is in doubt. */
 function statedFit<F extends PrintedFace>(
   image: RgbaImage,
   face: F,
   { faces, insist }: { faces: readonly F[] | undefined; insist: boolean | undefined },
-): { scale: TargetScale<F>; rough: boolean; doubtful: boolean } | undefined {
+): { scale: TargetScale<F>; doubtful: boolean } | undefined {
   const found = fitOf(image, face, faces)
   if (!found || (found.outdone && !insist)) return undefined
-  // the black area alone is a guess, and only for a face with no rings to go by: any dark disc looks like one
-  const rough = found.scale.fit.approximate
-  if (rough && !(face.photoSearch === false && hasOnlyBlack(face))) return undefined
-  return { scale: found.scale, rough, doubtful: rough || found.outdone }
+  const { scale, outdone } = found
+  if (scale.weak && !mayStand(scale.fit, insist, outdone === 'clearly')) return undefined
+  return { scale, doubtful: scale.weak === true || outdone !== undefined }
 }
 
 /**
@@ -443,8 +497,9 @@ function statedFit<F extends PrintedFace>(
  * named in `alternatives`. The scale is `guessed` when another ring pattern, or a second stated face, fits about as well.
  * Undefined when no stated face fits, another one fits clearly better, or a sure coin or card gives another size.
  * A face with `photoSearch: false`, a round black and too few rings to be placed by is also taken by its black area alone, as a guess.
+ * Any face is a guess that stands on two rings, or on a black area of which only a part of the edge shows.
  * With `insist`, as when the user chose the face on seeing the photo, one that fits as well raises no doubt, and one that fits
- * clearly better only makes it a guess.
+ * clearly better only makes it a guess; the black area alone is then enough for a guess where the photo shows no other face.
  */
 export function statedScale<F extends PrintedFace>(
   image: RgbaImage,
@@ -455,7 +510,7 @@ export function statedScale<F extends PrintedFace>(
   const found = face && statedFit(image, face, { faces, insist })
   if (!found) return undefined
   const { alternatives, ...own } = found.scale
-  const left = ofKnownSize(image, own, { face, alternatives, rough: found.rough, cartridges })
+  const left = ofKnownSize(image, own, { face, alternatives, cartridges })
   if (!left) return undefined
   const doubt =
     found.doubtful || left.some((f) => !insist && (!samePattern(f, face) || stated.some((s) => s.id === f.id)))
@@ -650,21 +705,24 @@ export async function detectHoles<F extends PrintedFace>(
   target: TargetScale<F>,
   { holeDiameter, exact, model, onProgress }: DetectHolesOptions,
 ): Promise<DetectedHoles<F>> {
+  const by = holeScale(target)
   const requestFor = (expectedHoleDiameter: number): ProposalRequest => ({
     image,
-    pxPerM: target.pxPerM,
+    pxPerM: by.pxPerM,
     expectedHoleDiameter,
     auto: true,
-    ...(target.fit && { face: labelOf(target.fit, expectedHoleDiameter * 1000) }),
+    ...(by.fit && { face: labelOf(by.fit, expectedHoleDiameter * 1000) }),
     ...(onProgress && { onProgress }),
   })
   const searched = holeDiameter ?? fallbackHole
-  const learned = model && (await foundBy(model, target, requestFor, { holeDiameter, exact }))
+  const learned = model && (await foundBy(model, by, requestFor, { holeDiameter, exact }))
   const found = learned?.found ?? (await classicalHoles(requestFor(searched)))
   const size = learned?.size ?? { bullet: searched, diameter: searched }
-  const told = toldBy(image, target, size, holeDiameter)
+  const told = toldBy(image, target, sizeOn(target, size, holeDiameter), holeDiameter)
   const used = told.target ?? target
-  const holePx = size.diameter * target.pxPerM
+  // a weak face does not tell which marks lie off the target
+  const place = holeScale(target, used)
+  const holePx = size.diameter * by.pxPerM
   const across = markPx(holePx, { stated: holeDiameter, told: told.size }, used)
   const placed = (p: HoleProposal) => ({ ...p, ...edge(p), diameter: learned ? across : p.diameter })
   const isToCheck = (p: HoleProposal) => learned?.toCheck?.has(p)
@@ -672,7 +730,7 @@ export async function detectHoles<F extends PrintedFace>(
   // the classical detector marks too much, not too little
   const missed = learned ? missedHoles(found, holePx).map((p) => ({ ...placed(p), sure: false, found: false })) : []
   // what the second model is sure of tells as well whether the paper and the rings were found right, so it is lowered after
-  const all = withoutOff(used, onTarget<Candidate>(image, used.fit, [...marks, ...missed], holePx)).map(lowered)
+  const all = withoutOff(place, onTarget<Candidate>(image, place.fit, [...marks, ...missed], holePx)).map(lowered)
   const marksOf = (which: (m: Candidate) => boolean) => all.filter(which).map((m) => markOf(m, used))
   return {
     marks: marksOf((m) => m.found && m.off !== 'left-out'),
@@ -708,6 +766,22 @@ const markPx = (
   { stated, told }: { stated: number | undefined; told: number | undefined },
   { pxPerM }: TargetScale,
 ): number => (stated === undefined ? holePx : (told ?? stated) * pxPerM)
+
+/** The scale to look for the holes on `target` by, else `own`. */
+const holeScale = <F extends PrintedFace>(target: TargetScale<F>, own = target): TargetScale<F> => target.holesBy ?? own
+
+/** `size` on the face of `target`, where another scale was used to measure it; as it is where nothing was measured. */
+function sizeOn<F extends PrintedFace>(
+  target: TargetScale<F>,
+  size: HoleSize<F>,
+  stated: number | undefined,
+): HoleSize<F> {
+  const { holesBy: by } = target
+  if (!by) return size
+  if (size.diameter === fallbackHole || size.diameter === stated)
+    return { bullet: size.diameter, diameter: size.diameter }
+  return named({ diameter: (size.diameter * by.pxPerM) / target.pxPerM, clear: size.clear === true }, target, stated)
+}
 
 /** What the size of the holes tells against the `stated` bullet and the face at hand. */
 function toldBy<F extends PrintedFace>(

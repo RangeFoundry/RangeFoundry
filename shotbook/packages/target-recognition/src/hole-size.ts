@@ -184,7 +184,7 @@ async function measured(
 }
 
 /** The bullet that leaves holes of about `diameter` (m of the face at hand): the `stated` one on that face, else on another one, then a common one likewise; without one the holes name their own size, which is not clear, as the scale is likely off. */
-function named<F extends PrintedFace>(
+export function named<F extends PrintedFace>(
   { diameter, clear }: { diameter: number; clear: boolean },
   { face, alternatives = [] }: { face?: F | undefined; alternatives?: readonly F[] | undefined },
   stated: number | undefined,

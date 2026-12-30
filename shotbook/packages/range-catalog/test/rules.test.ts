@@ -4,14 +4,16 @@ import {
   type CartridgeRule,
   excludes,
   findById,
+  isWideBore,
   loadCartridgeRules,
   loadCartridges,
+  loadDisciplines,
   objectionTo,
 } from '../src/index.ts'
 import { covers, settles } from '../src/rules.ts'
 import { withinStated } from '../src/stated-calibre.ts'
 
-const [cartridges, rules] = await Promise.all([loadCartridges(), loadCartridgeRules()])
+const [cartridges, rules, disciplines] = await Promise.all([loadCartridges(), loadCartridgeRules(), loadDisciplines()])
 
 type Answer = 'allowed' | 'limits' | 'no'
 
@@ -729,4 +731,18 @@ describe('what is said against a cartridge', () => {
       'fros-ordonnantie-100m-grendel',
     ])
   })
+})
+
+it('knows by name each discipline whose rule takes a shot cartridge as one with holes wider than a bullet', () => {
+  const shot = cartridges.filter((c) => c.kind === 'shot')
+  const ids = rules.filter((r) => shot.some((c) => covers(r, c))).flatMap((r) => r.disciplines)
+  expect(ids.length).toBeGreaterThan(0)
+  expect(ids.filter((id) => !isWideBore(findById(disciplines, id) ?? { name: '' }))).toEqual([])
+  expect(isWideBore(findById(disciplines, 'issf-25m-pistol') ?? { name: 'musket' })).toBe(false)
+})
+
+it('knows the musket and matchlock matches of the MLAIC by their names, and none of its rifle matches', () => {
+  const wide = disciplines.filter((d) => d.federation === 'mlaic' && isWideBore(d)).map((d) => d.id)
+  expect(wide.toSorted()).toEqual(['mlaic-1-miquelet', 'mlaic-14-tanegashima', 'mlaic-16-hizadai', 'mlaic-28-tanzutsu'])
+  expect(isWideBore(findById(disciplines, 'rfedeto-mlaic-miguelete') ?? { name: '' })).toBe(true)
 })

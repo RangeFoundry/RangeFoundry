@@ -80,6 +80,9 @@ export const TIE = 0.5
 export const SCALE_TOLERANCE = 0.2
 /** A face needs the black edge and at least this many matched rings. */
 export const MIN_RINGS = 3
+/** So many are enough for a guess where the black fills at least this share of the photo's longer side, as the outer rings are out of view, and for a face the user picked. */
+const FEW_RINGS = 2
+const CLOSE_UP = 0.6
 /** The search stops at a fit this good (score), else it tries every black area candidate. */
 const SURE = 3
 /** A fit is applied without a question with this many rings matched and this score. */
@@ -598,11 +601,18 @@ function planeFromOne(e: Ellipse, radius: number, outer: number, black: number):
   )
 }
 
-/** Undefined when the ellipses do not rectify to the face's circles (rms above 1.5 % of the black radius); `blacks` the centers of every black area, image px. */
+/** `blacks` the centers of every black area, image px; `least` the matched rings a fit needs. */
+type Seen = { blacks: readonly Point[]; least: number }
+
+/** The matched rings that a face needs about `black`, with `clear` one that is not weak. */
+const leastRings = (black: Ellipse, { width, height }: RgbaImage, clear: boolean | undefined): number =>
+  !clear && 2 * meanRadius(black) >= CLOSE_UP * Math.max(width, height) ? FEW_RINGS : MIN_RINGS
+
+/** Undefined when the ellipses do not rectify to the face's circles (rms above 1.5 % of the black radius). */
 function fitFace<F extends PrintedFace = PrintedFace>(
   black: Ellipse,
   match: FaceMatch<F>,
-  blacks: readonly Point[],
+  { blacks, least }: Seen,
 ): FaceFit<F> | undefined {
   const face = match.face
   const blackRadius = face.blackDiameter.value / 2
@@ -615,7 +625,7 @@ function fitFace<F extends PrintedFace = PrintedFace>(
     const plane = planeFromEllipses(members, outer, blackRadius)
     if (plane && plane.rms <= MAX_RMS * blackRadius) return placedOnSheet({ ...plane, face }, blacks)
     // the ring that rectifies worst is a false match (a numeral, a fit through a crossing): without it
-    if (!plane || members.length <= MIN_RINGS + 1) return undefined
+    if (!plane || members.length <= least + 1) return undefined
     const worst = members
       .map((m, i) => ({ i, misfit: i ? misfitOf(m, plane.toFace) : -1 }))
       .reduce((a, b) => (b.misfit > a.misfit ? b : a), { i: 0, misfit: -1 }).i
@@ -821,6 +831,8 @@ function misfitOf(m: Member, toFace: Matrix): number {
 export type FaceSearch<F extends PrintedFace = PrintedFace> = {
   /** The black area found, image px. */
   black?: Ellipse
+  /** Only a part of its edge shows, so what is fitted to it is a guess. */
+  hidden?: boolean | undefined
   /** The black edge and the ring lines found, image px: what the user sees when no face fits. */
   ellipses: Ellipse[]
   /** The rings found (without the black edge), for a fit of a face the user picks. */
@@ -857,13 +869,13 @@ export function confidenceOf(
 function alikeOf<F extends PrintedFace = PrintedFace>(
   black: Ellipse,
   ranked: FaceMatch<F>[],
-  { scale, blacks }: { scale: number | undefined; blacks: readonly Point[] },
+  { scale, ...seen }: { scale: number | undefined } & Seen,
 ): FaceFit<F>[] {
   const [top] = ranked
   if (scale || !top) return []
   return ranked
     .filter((m) => top.matched.every((t) => m.matched.some((x) => x.ring === t.ring)))
-    .map((m) => fitFace(black, m, blacks))
+    .map((m) => fitFace(black, m, seen))
     .filter((f): f is FaceFit<F> => !!f)
     .toSorted((a, b) => a.outer - b.outer)
 }
@@ -911,10 +923,10 @@ function possible<F extends PrintedFace>(
   image: RgbaImage,
   black: Ellipse,
   ranked: readonly FaceMatch<F>[],
-  blacks: readonly Point[],
+  seen: Seen,
 ): FaceMatch<F>[] {
   const isDark = (m: FaceMatch<F>) => {
-    const fit = m.matched.length >= MIN_RINGS ? fitFace(black, m, blacks) : undefined
+    const fit = m.matched.length >= seen.least ? fitFace(black, m, seen) : undefined
     return fit !== undefined && lightCentre(image, fit) < 0
   }
   const dark = ranked.filter(isDark)
@@ -930,42 +942,47 @@ const fitsOf = <F extends PrintedFace>(
   image: RgbaImage,
   black: Ellipse,
   ranked: readonly FaceMatch<F>[],
-  { top, blacks }: { top: FaceMatch<F>; blacks: readonly Point[] },
+  { top, ...seen }: { top: FaceMatch<F> } & Seen,
 ): FaceFit<F>[] =>
   ranked
-    .filter((m) => m.matched.length >= MIN_RINGS)
+    .filter((m) => m.matched.length >= seen.least)
     .flatMap((m) => {
       const tied = m.score >= top.score - TIE
       const near = !!m.face.bulls && m.matched.length >= top.matched.length - 1
-      const fit = tied || near ? fitFace(black, m, blacks) : undefined
+      const fit = tied || near ? fitFace(black, m, seen) : undefined
       return fit && (tied || isSheet(fit)) ? [fit] : []
     })
     .toSorted((a, b) => lightCentre(image, b) - lightCentre(image, a))
     // a sheet whose other faces lie where its bulls do comes before a twin without bulls
     .toSorted((a, b) => Number(isPlaced(b)) - Number(isPlaced(a)))
 
+/** Whether `fit` rests on too little to be more than a guess: a black area partly `hidden`, or alone, or with fewer than `MIN_RINGS` rings. */
+export const isWeak = ({ hidden }: Pick<FaceSearch, 'hidden'>, fit: FacePlane): boolean =>
+  // the black edge is one of the ellipses
+  hidden === true || fit.ellipses <= MIN_RINGS
+
 /** The fits of one black area: of the sheet its bulls tell, else of the faces that tie; undefined without one. */
 function fittedOf<F extends PrintedFace>(
   image: RgbaImage,
   black: Ellipse,
   matches: readonly FaceMatch<F>[],
-  { scale, blacks }: { scale: number | undefined; blacks: readonly Point[] },
+  { scale, ...seen }: { scale: number | undefined } & Seen,
 ): Pick<FaceSearch<F>, 'fits' | 'alike' | 'sure'> | undefined {
-  const ranked = possible(image, black, matches, blacks)
+  const ranked = possible(image, black, matches, seen)
   const top = nth(ranked, 0)
-  const tied = fitsOf(image, black, ranked, { top, blacks })
+  const tied = fitsOf(image, black, ranked, { top, ...seen })
   const sheets = sheetsOf(tied)
   if (sheets.length) return { fits: sheets, alike: sheets, sure: sheets.length === 1 }
   if (!tied.length) return undefined
   return {
     fits: tied,
-    alike: alikeOf(black, ranked, { scale, blacks }),
+    alike: alikeOf(black, ranked, { scale, ...seen }),
     sure: tied.length === 1 && isSure(top),
   }
 }
 
 /** The black areas of a photo and the ring lines around them. */
-type Areas = { areas: Ellipse[]; linesAt: (area: Ellipse) => ReturnType<typeof ringLines> }
+type Areas = { areas: (Ellipse & { hidden: boolean })[]; linesAt: (area: Ellipse) => ReturnType<typeof ringLines> }
 
 /** By photo: one search asks for them up to four times, with other faces or another scale. */
 const areasByPhoto = new WeakMap<RgbaImage, Areas>()
@@ -977,7 +994,7 @@ function areasOf(image: RgbaImage): Areas {
   const coarse = grayGrid(image, s0)
   const lines = new Map<Ellipse, ReturnType<typeof ringLines>>()
   const found: Areas = {
-    areas: blackAreas(coarse).map((a) => toImageEllipse(coarse, a.ellipse)),
+    areas: blackAreas(coarse).map((a) => ({ ...toImageEllipse(coarse, a.ellipse), hidden: a.hidden })),
     linesAt: (area) => {
       const at = lines.get(area) ?? ringLines(image, area)
       lines.set(area, at)
@@ -988,13 +1005,20 @@ function areasOf(image: RgbaImage): Areas {
   return found
 }
 
+/** The black areas of `image`, with `clear` those whose edge shows. */
+function areasSeen(image: RgbaImage, clear: boolean | undefined): Areas {
+  const { areas, linesAt } = areasOf(image)
+  return { areas: clear ? areas.filter((a) => !a.hidden) : areas, linesAt }
+}
+
 /** The face search of `findFace` (`face-search.ts`) at one scale, or none. */
 export function searchFaces<F extends PrintedFace = PrintedFace>(
   image: RgbaImage,
   faces: readonly F[],
   scale: number | undefined,
+  clear?: boolean,
 ): FaceSearch<F> {
-  const { areas, linesAt } = areasOf(image)
+  const { areas, linesAt } = areasSeen(image, clear)
   const blacks = areas.map((e) => ({ x: e.centreX, y: e.centreY }))
   let result: FaceSearch<F> = {
     ellipses: [],
@@ -1011,17 +1035,19 @@ export function searchFaces<F extends PrintedFace = PrintedFace>(
     const { black, rings: lines } = linesAt(cand)
     const rings = clearOf(black, areas, lines)
     const ranked = matchFaces(black, rings, faces, { frame: image, scale })
-    const search = unfitted(black, rings, blacks, ranked)
+    const search = unfitted({ black, hidden: cand.hidden }, rings, blacks, ranked)
     if (!result.black) result = search
+    const least = leastRings(black, image, clear)
     const top = ranked[0]
-    if (!top || top.matched.length < MIN_RINGS) {
+    if (!top || top.matched.length < least) {
       // a ringed target that no face matches: another black area (its bull) is no better
       if (search.ellipses.length > MIN_RINGS) break
       continue
     }
-    const fitted = top.score > bestScore && fittedOf(image, black, ranked, { scale, blacks })
+    const fitted = top.score > bestScore && fittedOf(image, black, ranked, { scale, blacks, least })
     if (!fitted) continue
-    ;[result, bestScore] = [{ ...search, ...fitted }, top.score]
+    const sure = fitted.sure && fitted.fits.every((f) => !isWeak(search, f))
+    ;[result, bestScore] = [{ ...search, ...fitted, sure }, top.score]
     if (top.score >= SURE) break
   }
   return result
@@ -1051,13 +1077,14 @@ function sheetsOf<F extends PrintedFace>(fits: readonly FaceFit<F>[]): FaceFit<F
 
 /** The search of one black area before any face is fitted: the faces ranked, no fit. */
 function unfitted<F extends PrintedFace = PrintedFace>(
-  black: Ellipse,
+  { black, hidden }: { black: Ellipse; hidden: boolean },
   rings: Ring[],
   blacks: Point[],
   ranked: readonly FaceMatch<F>[],
 ): FaceSearch<F> {
   return {
     black,
+    hidden,
     ellipses: [black, ...concentric(black, rings).map((r) => r.ellipse)],
     rings,
     blacks,
@@ -1077,11 +1104,12 @@ function unfitted<F extends PrintedFace = PrintedFace>(
 /** Whether the best match is applied without a question when its face is the only one of the `fits`. */
 const isSure = (top: FaceMatch): boolean => top.matched.length >= SURE_RINGS && top.score >= SURE_SCORE
 
-/** With `MIN_RINGS` matched rings the pencil gives the plane, else the edge of a round black alone (approximate). None for a face without a black. */
+/** With `FEW_RINGS` matched rings the pencil gives the plane, else the edge of a round black alone (approximate). None for a face without a black. */
 export function fitPicked<F extends PrintedFace = PrintedFace>(search: FaceSearch<F>, face: F): FaceFit<F> | undefined {
   if (!search.black || face.blackDiameter.value === 0) return undefined
   const match = nth(matchFaces(search.black, search.rings, [face]), 0)
-  const full = match.matched.length >= MIN_RINGS ? fitFace(search.black, match, search.blacks) : undefined
+  const seen = { blacks: search.blacks, least: FEW_RINGS }
+  const full = match.matched.length >= FEW_RINGS ? fitFace(search.black, match, seen) : undefined
   if (full) return full
   // a square black is found as an ellipse of another size
   if (face.blackShape === 'square') return undefined
@@ -1132,6 +1160,7 @@ export function onPhoto<F extends PrintedFace = PrintedFace>(
   })
   return {
     ...(search.black && { black: e(search.black) }),
+    hidden: search.hidden,
     ellipses: search.ellipses.map(e),
     rings: search.rings.map((r) => ({ ...r, ellipse: e(r.ellipse) })),
     blacks: search.blacks.map(p),

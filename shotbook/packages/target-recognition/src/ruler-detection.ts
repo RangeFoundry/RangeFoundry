@@ -398,7 +398,8 @@ function buildRulerFit(o: {
     kind: 'ruler',
     id: 'ruler-mm',
     name: 'mm',
-    sure: true,
+    // rows of numbers and hatching look like one: `checkedObject` holds it against the face
+    sure: false,
     score: clamp(0.92 * Math.min(1, bestScore / 0.55) * strength * Math.exp(-fit.residualRel / 0.05), 0, 1),
     pxPerMm: fit.pxPerMm,
     centre: atS(nth(tracked, midIdx) * scan.stepS),

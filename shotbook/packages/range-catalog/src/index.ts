@@ -10,7 +10,16 @@ export { type Fit, type FitCatalog, fits, type Setup, type SetupPart } from './f
 export * from './list-values.ts'
 export * from './named-cartridges.ts'
 export * from './own-face.ts'
-export { allows, cartridgesOf, type DisciplineFit, disciplinesFor, excludes, objectionTo, settles } from './rules.ts'
+export {
+  allows,
+  cartridgesOf,
+  type DisciplineFit,
+  disciplinesFor,
+  excludes,
+  isWideBore,
+  objectionTo,
+  settles,
+} from './rules.ts'
 export * from './search.ts'
 
 type Schemas = typeof import('./catalog.ts')

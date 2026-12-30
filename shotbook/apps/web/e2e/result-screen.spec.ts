@@ -37,7 +37,7 @@ import {
   tap,
   written,
 } from './photo-screen.ts'
-import { facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, plainPhoto } from './photos.ts'
+import { barePhoto, facePhoto, lightCentrePhoto, onPhoto, type PhotoFile, plainPhoto } from './photos.ts'
 
 const isDesktop = (info: TestInfo) => info.project.name === 'desktop'
 const undo = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Undo', exact: true })
@@ -130,6 +130,32 @@ test('without a scale, or with a guessed one, the row under the photo says so an
   await expect(scaleRow(page)).toHaveText(/not set.*check/)
   await expect(scaleRow(page)).not.toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByRole('button', { name: 'Set scale by hand' })).toBeVisible()
+})
+
+test('a face picked for a photo that shows none stays the choice, and only its size is missing', async ({ page }) => {
+  await start(page)
+  await pick(page, await barePhoto())
+  await searched(page)
+  await oneGroup(page)
+  const by = page.getByRole('radiogroup', { name: 'Set the scale by' })
+  await by.getByText('Target face').click()
+  await page.getByRole('button', { name: /^Target face on the photo/ }).click()
+  const list = page.getByRole('dialog', { name: 'Target face on the photo' })
+  await list.getByRole('searchbox').fill('50m rifle')
+  await readQuestion(page)
+  await list
+    .getByRole('button', { name: /^50m Rifle Target/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'Fit this face' }).click()
+  await expect(page.getByText(/^This face cannot be measured on this photo\. Mark two points/)).toBeVisible()
+
+  await by.getByText('Two points').click()
+  for (const x of [0.1, 0.9, 0.5]) await tap(page, { x, y: 0.5 })
+  await page.getByRole('textbox', { name: 'Distance between the points (mm)' }).fill('75')
+  await page.getByRole('button', { name: 'Use this scale' }).click()
+  await searched(page)
+  await expect(setupFace(page)).toContainText('50m Rifle Target')
 })
 
 test('a guessed scale says so, and is accepted with the face it goes by', async ({ page }) => {

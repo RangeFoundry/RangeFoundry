@@ -35,6 +35,8 @@ export interface DetectRequest {
   cartridges: readonly ReferenceCartridge[]
   /** The user chose the stated face with the photo in view: it stands, as a guess, also when another fits better. */
   insist: boolean
+  /** Ids of the faces on which the holes may be wider than those of a bullet: of muskets and shotguns. */
+  wide: readonly string[]
   /** Ids of the faces the user is likely to shoot, the likeliest first: they only order a guess. */
   prefer: readonly string[]
   /** Ids of all faces, those the most federations shoot first: which of two a sheet with only the inner rings is taken for. */

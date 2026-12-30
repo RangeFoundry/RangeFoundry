@@ -5,6 +5,7 @@ import {
   faceFederations,
   faceIn,
   findById,
+  isWideBore,
   loadDisciplines,
   loadFederations,
   loadTargetFaces,
@@ -75,7 +76,19 @@ export interface Said {
   /** All faces, the ones the most federations of the user's country shoot first, then the most of all. */
   common: string[]
   insist: boolean
+  /** Ids of the faces on which the holes may be those of a musket or a shotgun. */
+  wide: string[]
   shots: number | undefined
+}
+
+/** The ids of the faces that only muskets and shotguns shoot; of all where the discipline of `group` is one for these. */
+function wideFaces(group: Group, catalog: Catalog): string[] {
+  const own = disciplineOf(group, catalog)
+  const isWide = ({ id }: TargetFace) => {
+    const uses = catalog.disciplines.filter((d) => d.targets.some((t) => t.faceId === id))
+    return uses.length > 0 && uses.every(isWideBore)
+  }
+  return catalog.faces.filter((f) => (own ? isWideBore(own) : isWide(f))).map((f) => f.id)
 }
 
 /** The records of a list; none when it does not load, as the photo can be searched without them. */
@@ -116,6 +129,7 @@ export async function loadSaid(from: {
       { disciplines, federations, region: from.region },
     ).map((f) => f.id),
     insist: from.chosen,
+    wide: wideFaces(from.group, catalog),
     shots: statedShots(from.group, disciplines),
   }
 }

@@ -134,6 +134,20 @@ it('lets the search know the targets the user entered, a replaced one only for a
   expect(await known(group('old'))).toEqual(['old', 'new'])
 })
 
+const wideFor = async (disciplineId?: string) => {
+  const from = { favourites: [], chosen: false, region: undefined, language: 'de' } as const
+  return (await loadSaid({ ...from, group: { ...group(), ...(disciplineId && { disciplineId }) } })).wide
+}
+
+it('expects holes wider than those of a bullet on the faces of a discipline for muskets, else only on faces shot by no other', async () => {
+  const musket = catalog.disciplines.find((d) => /musk/i.test(d.name))
+  expect((await wideFor(musket?.id)).length).toBe(catalog.faces.length)
+  expect(await wideFor('issf-25m-pistol')).toEqual([])
+  const always = await wideFor()
+  expect(always).toContain('dsb-nr6-musket-50m')
+  expect(always).not.toContain('issf-25m-precision-50m-pistol')
+})
+
 const shotsFor = (g: Group, disciplineId: string) => statedShots({ ...g, disciplineId }, catalog.disciplines)
 
 it('expects as many shots as velocities, else the series stated for its face, else no count', () => {

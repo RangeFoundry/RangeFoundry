@@ -3,9 +3,9 @@ import { useSyncExternalStore } from 'react'
 import type { Detection, DetectRequest } from './protocol.ts'
 
 /** What the user or the sessions said for the search. */
-const saidIn = ({ scale, faces, insist, cartridges, holeDiameter }: DetectRequest): string => {
+const saidIn = ({ scale, faces, insist, wide, cartridges, holeDiameter }: DetectRequest): string => {
   const ids = [scale.by === 'search' ? scale.stated : [], faces].map((all) => all.map((f) => f.id))
-  return JSON.stringify([ids, insist, cartridges, holeDiameter])
+  return JSON.stringify([ids, insist, wide, cartridges, holeDiameter])
 }
 
 interface Searched {

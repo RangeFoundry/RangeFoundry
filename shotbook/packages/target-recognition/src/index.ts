@@ -14,6 +14,7 @@ export {
   statedScale,
   type TargetScale,
   type UnresolvedRegion,
+  withHoleScale,
 } from './detect.ts'
 export { type Grid, grayGrid, shareInside } from './face-image.ts'
 export { findFace } from './face-search.ts'

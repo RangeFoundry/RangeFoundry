@@ -146,16 +146,18 @@ function usePhotoOf(
       language,
     })
   }
-  const own = usePhoto(load, group, cartridge)
+  /** Makes it the group's where that has none, without a new search: the photo was searched for it already. */
+  const take = (faceId: string | undefined) => {
+    if (faceId === undefined || group.faceId !== undefined) return
+    if (last.current) last.current.faceId = faceId
+    onSameFace(faceId)
+  }
+  const own = usePhoto(load, group, { cartridge, onUnmeasured: (face) => take(face.id) })
   const p: PhotoState = {
     ...own,
     acceptScale: () => {
       own.acceptScale()
-      const faceId = own.scale?.face?.id
-      if (faceId === undefined || group.faceId !== undefined) return
-      // the marks stand on this face already: no new search
-      if (last.current) last.current.faceId = faceId
-      onSameFace(faceId)
+      take(own.scale?.face?.id)
     },
   }
   useEffect(() => {
