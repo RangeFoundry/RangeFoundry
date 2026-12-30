@@ -47,6 +47,7 @@ const noSearch = {
   search: never,
   searchAhead: never,
   searchAnew: never,
+  patches: () => Promise.resolve([]),
   straighten: never,
 } satisfies Omit<PhotoState, 'marking' | 'edit'>
 const words = { move: 'holes.move', drag: 'holes.drag', delete: 'holes.delete' } as const

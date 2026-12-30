@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { fixture, goTo, openOldFile, readQuestion, reloadOnceStored, start } from './app.ts'
 import { fingersOf, middleOf } from './fingers.ts'
-import { expectAxe, oneGroup, pick, tap } from './photo-screen.ts'
+import { expectAxe, oneGroup, pick, placesOf, tap } from './photo-screen.ts'
 import { darkened, patches, patchPhoto } from './photos.ts'
 
 /** The one button of the bar, whatever the step asks. */
@@ -119,6 +119,44 @@ async function setPoints(page: Page, n: number): Promise<void> {
   await next(page, `Use ${n} points`).click()
   await readQuestion(page)
 }
+
+test('of three points suggested two are taken, one of them by key, and the third is saved nowhere', async ({
+  page,
+}) => {
+  test.slow()
+  await start(page)
+  await pick(page, await patchPhoto(false, 3))
+  await page.getByRole('button', { name: /^Several groups/ }).click({ timeout: 30_000 })
+  await readQuestion(page)
+  await tap(page, { x: 0.01, y: 0.7 })
+  await tap(page, { x: 0.99, y: 0.7 })
+  await page.getByRole('textbox', { name: /^Distance between/ }).fill('294')
+  await next(page, 'Use this scale').click()
+  const offers = page.getByRole('button', { name: /^Suggested point, / })
+  await expect(offers).toHaveCount(3, { timeout: 30_000 })
+  await readQuestion(page)
+  await expectAxe(page, 'suggested points')
+  await expect(next(page, 'Use 0 points')).toBeDisabled()
+  // a little beside the middle: the point goes there all the same
+  await tap(page, { x: (patches[1].x - 15) / 1500, y: (patches[1].y + 15) / 1800 })
+  const [first] = await placesOf(page.getByRole('button', { name: 'Point of aim 1' }))
+  expect(Math.hypot((first?.x ?? 0) - patches[1].x, (first?.y ?? 0) - patches[1].y)).toBeLessThan(15)
+  await page.getByRole('button', { name: 'Suggested point, top left, 1 of 2' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Point of aim 2' })).toBeFocused()
+  await expect(offers).toHaveCount(1)
+  await expect(page.getByText(/^The dashed circles are suggestions\./)).toBeVisible()
+
+  await next(page, 'Use 2 points').click()
+  await expect(offers).toHaveCount(0)
+  await readQuestion(page)
+  await next(page, 'Holes are right').click()
+  const save = next(page, /^Save 2\sgroups/)
+  await allAreHoles(page, save)
+  await readQuestion(page)
+  await save.click()
+  await expect(page.getByRole('main').getByRole('link', { name: /^Group \d/ })).toHaveCount(2)
+})
 
 test('a mistyped scale is seen beside the loads, and another one keeps the points, the holes and the loads', async ({
   page,
