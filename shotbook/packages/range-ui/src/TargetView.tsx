@@ -1172,6 +1172,12 @@ function pickedIn(props: ShotsProps, plate: Plate | undefined, mark: number) {
     : undefined
 }
 
+/** The heat map on a photo; on a drawn face it lies under the shots. */
+const Outlines = (
+  props: Pick<TargetViewProps, 'heat' | 'photo' | 'display'> & { bull: ShotsProps['group']['bull'] },
+): ReactElement | null =>
+  props.heat && props.photo ? <HeatMap of={props.heat} bull={props.bull} display={props.display} onPhoto /> : null
+
 /** The shots with their plates and all texts. A hole lies on its plate, or where it is larger under it. */
 function Shots(shotsProps: ShotsProps): ReactElement {
   const { of: props, zoom, taps, px, leastSize, group, heat, shownAim } = shotsProps
@@ -1210,6 +1216,8 @@ function Shots(shotsProps: ShotsProps): ReactElement {
     <>
       {platesOf(false)}
       <ShotMarks {...props} {...{ taps, view, follow, marks, plates, px, isUnder }} lit={isLit} />
+      {/* over the rings of the holes, which would hide it where the hits are densest */}
+      <Outlines {...{ heat, photo }} bull={group.bull} display={props.display} />
       {platesOf(true)}
       <GroupTexts
         {...group}
@@ -1285,7 +1293,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
         {props.trail && <Trail centres={props.trail} r={view.r * 0.022} />}
         {face && zoom.isSheet && <Bulls face={face} view={view} shown={zoom.bull} onShow={zoom.showBull} />}
         {shownAim && <Cross p={mm(shownAim)} r={view.r} label={t('target.aim')} />}
-        <Shots of={props} {...{ zoom, taps, px, leastSize, group, heat }} shownAim={shownAim} />
+        <Shots of={props} {...{ zoom, taps, px, leastSize, group, heat, shownAim }} />
       </svg>
       {interactive && <KeysHint id={hint} hasShots={shots.length > 0} isSheet={zoom.isSheet} />}
       <Controls
@@ -1322,18 +1330,18 @@ export function Behind(props: BehindProps): ReactElement {
   )
 }
 
-/** What lies behind the shots, with the `heat` map: under it a drawn face is pale, and its lines lie over it. */
+/** What lies behind the shots, with the `heat` map of a drawn face: under it the face is pale, and its lines lie over it. */
 function Ground(
   props: BehindProps & { heat: HitMap | undefined; bull: ReturnType<typeof groupIn>['group']['bull'] },
 ): ReactElement {
   const { heat, bull, ...behind } = props
   const { face, photo, display } = behind
-  if (!heat) return <Behind {...behind} />
+  if (!heat || photo) return <Behind {...behind} />
   return (
-    <g style={photo ? undefined : paleFace}>
+    <g style={paleFace}>
       <Behind {...behind} />
-      <HeatMap of={heat} bull={bull} display={display} onPhoto={photo !== undefined} />
-      {face && !photo && <FaceLines face={face} />}
+      <HeatMap of={heat} bull={bull} display={display} />
+      {face && <FaceLines face={face} />}
     </g>
   )
 }

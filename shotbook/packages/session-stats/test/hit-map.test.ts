@@ -51,6 +51,11 @@ it('shows two clusters as two areas', () => {
   expect(mapOf(hitsAround(100)).half).toHaveLength(1)
 })
 
+it('keeps two clusters apart also with one hit far off', () => {
+  const { half, most } = mapOf([...hitsAround(60, [-0.04, 0.04]), at(0.9, -0.7)])
+  expect([half.length, most.length]).toEqual([2, 2])
+})
+
 it('has closed lines of numbers around hits on one point, and in one row', () => {
   const [point, row] = [
     Array.from({ length: 60 }, () => at(0.1, 0.1)),

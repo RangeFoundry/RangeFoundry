@@ -1,6 +1,7 @@
 import { Text } from '@mantine/core'
 import { fromHits, mostOnMap } from '@rangefoundry/session-stats'
 import type { ReactElement } from 'react'
+import { overlayColours } from './CompareOverlay.tsx'
 import { useText } from './text.ts'
 
 /** On paper the variables stand in, with a dashed edge in place of the colours. */
@@ -10,16 +11,17 @@ export const heatColours = {
   edge: 'var(--heat-edge, #8a2c04)',
 }
 
-/** What the areas and the dots of the heat map of `n` hits are, or below as many as it needs that a curve stands for it. */
-export function HeatLegend({ n }: { n: number }): ReactElement {
+/** What the areas and the dots of the heat map of `n` hits are, or below as many as it needs that a curve stands for it. On a photo it has outlines alone, and each hole its ring. */
+export function HeatLegend({ n, onPhoto = false }: { n: number; onPhoto?: boolean | undefined }): ReactElement {
   const t = useText()
   if (n < fromHits) return <Text size="sm">{t('heat.below', { n: fromHits })}</Text>
+  const lookOf = (colour: string) =>
+    onPhoto ? { fill: 'none', stroke: colour, strokeWidth: 2.5 } : { fill: colour, stroke: heatColours.edge }
+  const hasRest = n > mostOnMap && !onPhoto
   const samples = [
-    { key: 'heat.half', fill: heatColours.half, stroke: heatColours.edge, rx: 2 },
-    { key: 'heat.most', fill: heatColours.most, stroke: heatColours.edge, rx: 2 },
-    ...(n > mostOnMap
-      ? [{ key: 'heat.rest' as const, fill: 'var(--mantine-color-blue-filled)', stroke: 'none', rx: 6 }]
-      : []),
+    { key: 'heat.half', ...lookOf(heatColours.half), rx: 2 },
+    { key: 'heat.most', ...lookOf(heatColours.most), rx: 2 },
+    ...(hasRest ? [{ key: 'heat.rest' as const, fill: overlayColours[0], stroke: 'none', rx: 6 }] : []),
   ] as const
   return (
     <>
@@ -35,6 +37,15 @@ export function HeatLegend({ n }: { n: number }): ReactElement {
       </Text>
       <Text size="sm" className="paper-only">
         {t('heat.paper')}
+        {hasRest && (
+          <>
+            {' · '}
+            <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+              <circle cx={4} cy={4} r={2.5} fill={overlayColours[0]} />
+            </svg>{' '}
+            {t('heat.rest')}
+          </>
+        )}
       </Text>
     </>
   )

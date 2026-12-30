@@ -29,11 +29,16 @@ function varianceOf(values: readonly number[]): number {
   return values.reduce((a, v) => a + (v - mean) ** 2, 0) / (values.length - 1)
 }
 
-/** The least and the greatest of `values`, but no farther than `reach` from the middle one: the grid would be too coarse for the others. */
-function endsOf(values: readonly number[], reach: number): [number, number] {
-  const sorted = values.toSorted((a, b) => a - b)
-  const [low = 0, middle = 0, high = 0] = [sorted[0], sorted[sorted.length >> 1], sorted.at(-1)]
-  return [Math.max(low, middle - reach), Math.min(high, middle + reach)]
+const sdOf = (hits: readonly Point[]) =>
+  Math.sqrt((varianceOf(hits.map((p) => p.x)) + varianceOf(hits.map((p) => p.y))) / 2)
+
+const middleOf = (values: readonly number[]) => values.toSorted((a, b) => a - b)[values.length >> 1] ?? 0
+
+/** `hits` without those farther than 4 SD from the middle one: a single hit far off would blur the map of all others. */
+function nearOf(hits: readonly Point[]): readonly Point[] {
+  const [x, y] = [middleOf(hits.map((p) => p.x)), middleOf(hits.map((p) => p.y))]
+  const reach = 4 * sdOf(hits)
+  return hits.filter((p) => Math.abs(p.x - x) <= reach && Math.abs(p.y - y) <= reach)
 }
 
 /** The values at the points of a grid that starts at `x`, `y`, in rows; 0 at its edge, so that every line closes. */
@@ -77,20 +82,14 @@ function smoothed(values: Float64Array, kernel: readonly number[], next: number)
   return to
 }
 
-/** How dense the hits are, each spread as a round normal curve with the SD `h`. */
-function gridOf(hits: readonly Point[], h: number, reach: number): Grid {
-  const [left, right] = endsOf(
-    hits.map((p) => p.x),
-    reach,
-  )
-  const [low, high] = endsOf(
-    hits.map((p) => p.y),
-    reach,
-  )
-  const step = (Math.max(right - left, high - low) + 6 * h) / (size - 1)
+/** How dense the hits `near` each other are, each spread as a round normal curve with the SD `h`. */
+function gridOf(near: readonly Point[], h: number): Grid {
+  const [xs, ys] = [near.map((p) => p.x), near.map((p) => p.y)]
+  const [left, low] = [Math.min(...xs), Math.min(...ys)]
+  const step = (Math.max(Math.max(...xs) - left, Math.max(...ys) - low) + 6 * h) / (size - 1)
   const place = { x: left - 3 * h, y: low - 3 * h, step }
   const counts = new Float64Array(size * size)
-  for (const p of hits) for (const { at, share } of around(place, p)) counts[at] = (counts[at] ?? 0) + share
+  for (const p of near) for (const { at, share } of around(place, p)) counts[at] = (counts[at] ?? 0) + share
   const kernel = numbers.map((k) => Math.exp(-((k * step) ** 2) / (2 * h * h)))
   const values = smoothed(smoothed(counts, kernel, 1), kernel, size)
   for (const i of numbers) for (const at of [i, i * size, i * size + size - 1, (size - 1) * size + i]) values[at] = 0
@@ -145,10 +144,10 @@ export function hitMap(hits: readonly Point[], hole = 0): HitMap | undefined {
   const n = hits.length
   if (n < fromHits) return undefined
   const [xs, ys] = [hits.map((p) => p.x), hits.map((p) => p.y)]
-  const sd = Math.sqrt((varianceOf(xs) + varianceOf(ys)) / 2)
+  const near = nearOf(hits)
   // the usual rule for two axes; hits on one point, of a hole nobody knows, are 0.2 mm wide
-  const h = Math.max(sd * n ** (-1 / 6), hole / 2, 1e-4)
-  const grid = gridOf(hits, h, 4 * sd)
+  const h = Math.max(sdOf(near) * n ** (-1 / 6), hole / 2, 1e-4)
+  const grid = gridOf(near, h)
   const own = hits.map((p) => valueAt(grid, p)).toSorted((a, b) => b - a)
   /** Between the last hit of the densest `share` and the next one. */
   const levelOf = (share: number) => {

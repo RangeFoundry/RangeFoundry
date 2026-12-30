@@ -69,7 +69,7 @@ export function Background({ look }: { look: Pick<TargetLook, 'onPhoto' | 'setOn
 
 /** Under the target: what lies behind the shots, and unless their holes are changed the whole target or the shots, and what of the values shows. */
 export function LookChips(
-  props: Omit<OnTargetProps, 'children'> & { look: TargetLook; hasPhoto: boolean; isEditing: boolean },
+  props: Omit<OnTargetProps, 'children' | 'onPhoto'> & { look: TargetLook; hasPhoto: boolean; isEditing: boolean },
 ): ReactElement | null {
   const { look, hasPhoto, isEditing, ...ofTarget } = props
   const { change } = ofTarget
@@ -83,7 +83,7 @@ export function LookChips(
       </Group>
     ) : null
   return (
-    <ShowOnTarget {...ofTarget}>
+    <ShowOnTarget {...ofTarget} onPhoto={hasPhoto && look.onPhoto}>
       {background}
       <WholeTargetButton zoom={look.zoom} points={shots} />
     </ShowOnTarget>
@@ -125,6 +125,8 @@ interface ShownOnTarget {
   overlays: Overlays
   /** The shots have a ring score. */
   scored: boolean
+  /** They lie on their photo. */
+  onPhoto: boolean
 }
 
 interface OnTargetProps extends ShownOnTarget {
@@ -222,10 +224,10 @@ function InSheet({ children, change, ...props }: OnTargetProps): ReactElement {
 }
 
 /** The values that a tap draws on the target. */
-function Overlaid({ group, stats, overlays, scored }: ShownOnTarget): ReactElement {
+function Overlaid({ group, stats, overlays, scored, onPhoto }: ShownOnTarget): ReactElement {
   const { display } = useSettings()
   const face = faceOf(shotFaceId(group), useTargetFaces())
-  return <TargetOptions {...overlays} {...{ stats, display, scored }} sheet={hasBulls(face)} />
+  return <TargetOptions {...overlays} {...{ stats, display, scored, onPhoto }} sheet={hasBulls(face)} />
 }
 
 /** Escape lets go of the mark, or ends the change of the holes, also from a control of the target, or of the open photo, that stands elsewhere. */

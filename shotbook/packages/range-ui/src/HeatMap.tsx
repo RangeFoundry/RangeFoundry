@@ -14,7 +14,7 @@ const line = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const, stroke
 export function HeatMap(props: {
   of: HitMap
   bull: { x: number; y: number }
-  onPhoto: boolean
+  onPhoto?: boolean
   display: Display
 }): ReactElement {
   const { of, bull, onPhoto, display } = props

@@ -19,6 +19,8 @@ export interface TargetOptionsProps {
   scored?: boolean
   /** The target is a sheet of several bulls, on which the lines show for one bull at a time. */
   sheet?: boolean
+  /** The photo is the background, on which the heat map looks different. */
+  onPhoto?: boolean
 }
 
 /** How the line of `of` looks on the target. */
@@ -69,14 +71,19 @@ function valuesOf(g: GroupStats, display: Display, t: Translate) {
 }
 
 /** What the lines that are on mean, and how far to trust them. */
-function Meaning({ stats: g, show, sheet }: Pick<TargetOptionsProps, 'stats' | 'show' | 'sheet'>): ReactElement {
+function Meaning({
+  stats: g,
+  show,
+  sheet,
+  onPhoto,
+}: Pick<TargetOptionsProps, 'stats' | 'show' | 'sheet' | 'onPhoto'>): ReactElement {
   const t = useText()
   const has = (...keys: OverlayKey[]) => keys.some((key) => show.includes(key))
   const isRough = has('sd1', 'sd2', 'sd3', 'density') && g.shotCount > 0 && g.shotCount < fewForEllipse
   return (
     <Text component="div" size="sm" aria-live="polite">
       {has('sd1', 'sd2', 'sd3') && <div>{t('overlay.sdMeaning')}</div>}
-      {has('density') && <HeatLegend n={g.shotCount} />}
+      {has('density') && <HeatLegend n={g.shotCount} onPhoto={onPhoto} />}
       {isRough && <b>{t('overlay.few', { n: fewForEllipse })}</b>}
       {sheet && show.some((key) => !['numbers', 'values', 'aim'].includes(key)) && <div>{t('overlay.onBull')}</div>}
     </Text>
@@ -126,7 +133,7 @@ const moreLines = ['size', 'sd1', 'sd2', 'sd3'] as const
 
 /** The values of a group; a tap on one draws it on the target or takes it away. */
 export function TargetOptions(props: TargetOptionsProps): ReactElement {
-  const { stats, show, onToggle, scored = false, sheet = false } = props
+  const { stats, show, onToggle, scored = false, sheet = false, onPhoto = false } = props
   const t = useText()
   const label = useId()
   const option = (key: OverlayKey) => ({
@@ -198,7 +205,7 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
           ['sd3', t('overlay.sd', { n: 3 })],
         ])}
       </Fold>
-      <Meaning stats={stats} show={show} sheet={sheet} />
+      <Meaning {...{ stats, show, sheet, onPhoto }} />
     </Stack>
   )
 }
