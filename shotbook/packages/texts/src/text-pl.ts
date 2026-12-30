@@ -234,6 +234,7 @@ export const pl: Texts = {
   'stats.byDay': 'Strzały według dni',
   'stats.byMonth': 'Strzały według miesięcy',
   'stats.byYear': 'Strzały według lat',
+  'stats.allFaces': 'Każdy wiersz liczy całą konkurencję, także jej inne tarcze.',
   'stats.dots':
     'Każda konkurencja jest osobno. Punkty: twoje ostatnie pełne wyniki, najnowszy po prawej, każdy wiersz z własną skalą.',
   'stats.dotsLater': 'Punkty pojawiają się tu od trzech pełnych treningów.',
@@ -1101,6 +1102,7 @@ export const pl: Texts = {
   'cartridge.noteGrooveWidth': 'Karta nie podaje szerokości rowka; rysunek oblicza ją z kąta rowka.',
   'cartridge.noteChamfer': 'Karta nie podaje kąta fazy kryzy; faza jest narysowana pod kątem 45°, jak w karcie.',
   'cartridge.dimensions': 'Wymiary',
+  'cartridge.allDimensions': 'Wszystkie wymiary',
   'cartridge.dimension': 'Wymiar',
   'cartridge.rimDiameter': 'Średnica kryzy',
   'cartridge.beltDiameter': 'Średnica pasa',

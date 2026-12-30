@@ -226,6 +226,7 @@ export const cs: Texts = {
   'stats.byDay': 'Rány podle dnů',
   'stats.byMonth': 'Rány podle měsíců',
   'stats.byYear': 'Rány podle let',
+  'stats.allFaces': 'Každý řádek počítá celou disciplínu, i její ostatní terče.',
   'stats.dots':
     'Každá disciplína stojí sama za sebe. Body: vaše poslední úplné výsledky, nejnovější vpravo, každý řádek s vlastním měřítkem.',
   'stats.dotsLater': 'Body se tu ukážou od tří úplných střeleb.',
@@ -1082,6 +1083,7 @@ export const cs: Texts = {
   'cartridge.noteGrooveWidth': 'List neuvádí šířku drážky; výkres ji počítá z úhlu drážky.',
   'cartridge.noteChamfer': 'List neuvádí úhel zkosení okraje; je nakreslené pod 45° jako v listu.',
   'cartridge.dimensions': 'Rozměry',
+  'cartridge.allDimensions': 'Všechny rozměry',
   'cartridge.dimension': 'Rozměr',
   'cartridge.rimDiameter': 'Průměr okraje',
   'cartridge.beltDiameter': 'Průměr nákružku',

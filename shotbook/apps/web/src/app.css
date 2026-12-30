@@ -3139,7 +3139,6 @@ g:focus:not(:focus-visible) {
     display: grid;
     grid-template-columns: 5fr 8fr;
     gap: 5mm;
-    break-inside: avoid;
   }
 
   .step-targets {

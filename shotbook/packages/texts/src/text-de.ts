@@ -229,6 +229,7 @@ export const de: Texts = {
   'stats.byDay': 'Schüsse je Tag',
   'stats.byMonth': 'Schüsse je Monat',
   'stats.byYear': 'Schüsse je Jahr',
+  'stats.allFaces': 'Jede Zeile zählt die ganze Disziplin, auch ihre anderen Scheiben.',
   'stats.dots':
     'Jede Disziplin steht für sich. Punkte: deine letzten vollständigen Ergebnisse, rechts das neueste, jede Reihe mit eigener Skala.',
   'stats.dotsLater': 'Punkte stehen hier ab drei vollständigen Sitzungen.',
@@ -1048,6 +1049,7 @@ export const de: Texts = {
     'Das Maßblatt nennt keine Rillenbreite; die Zeichnung berechnet sie aus dem Rillenwinkel.',
   'cartridge.noteChamfer': 'Das Maßblatt nennt keinen Winkel für die Randfase; sie ist wie dort mit 45° gezeichnet.',
   'cartridge.dimensions': 'Maße',
+  'cartridge.allDimensions': 'Alle Maße',
   'cartridge.dimension': 'Maß',
   'cartridge.rimDiameter': 'Randdurchmesser',
   'cartridge.beltDiameter': 'Gürteldurchmesser',

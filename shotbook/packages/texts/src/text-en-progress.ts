@@ -34,6 +34,7 @@ export const enProgress = {
   'stats.byDay': 'Shots per day',
   'stats.byMonth': 'Shots per month',
   'stats.byYear': 'Shots per year',
+  'stats.allFaces': 'Each row counts the whole discipline, its other targets too.',
   'stats.dots':
     'Each discipline stands alone. Dots: your last complete results, the newest on the right, each row on its own scale.',
   'stats.dotsLater': 'Dots show from three complete sessions on.',

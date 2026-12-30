@@ -9,7 +9,7 @@ addEnglish(enDiscipline)
 /** The heading over the details, and the line of `facts` with the way to it. */
 export function useDetails(): {
   heading: ReactElement
-  line: (facts: readonly (string | false | undefined)[]) => ReactElement
+  line: (facts?: readonly (string | false | undefined)[]) => ReactElement
 } {
   const t = useText()
   const details = useRef<HTMLHeadingElement>(null)
@@ -23,7 +23,7 @@ export function useDetails(): {
         {t('discipline.details')}
       </Title>
     ),
-    line: (facts) => (
+    line: (facts = []) => (
       <Box mt="-sm" mb="sm">
         <Text size="sm" c="dimmed">
           {facts
