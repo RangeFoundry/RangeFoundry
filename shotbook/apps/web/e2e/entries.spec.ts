@@ -258,7 +258,7 @@ test('Done without a change adds no step for Undo, and the sheet keeps its shot 
       }),
   )
   await sheet.getByRole('button', { name: 'Done' }).click()
-  expect(await seen).toEqual(['Shot 2 · 10\u00a0X, 2 fields'])
+  expect(await seen).toEqual(['Shot 2 · 10, 2 fields'])
   await expect(undo(page)).toBeDisabled()
 })
 
