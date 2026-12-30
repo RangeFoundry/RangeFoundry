@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Vystřelte s každou sestavou skupinu.',
-      note: 'Zachovejte stejnou vzdálenost i počet ran. S každou sestavou vystřelte aspoň 15 ran, lépe 20, a 35, když měříte i rychlosti. Při menším počtu může náhoda rozdíl zakrýt.',
+      note: 'Střílejte s oběma ve stejný den a střídavě: pět s A, pět s B a znovu. Zachovejte stejnou vzdálenost i počet ran. S každou sestavou vystřelte aspoň 15 ran, lépe 20, a 35, když měříte i rychlosti. Při menším počtu může náhoda rozdíl zakrýt.',
     },
     {
       text: 'Do pole {session.notes} napište, co jste změnili.',

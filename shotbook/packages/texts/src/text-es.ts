@@ -719,6 +719,7 @@ export const es: Texts = {
   'compare.compared': 'Valores comparados',
   'compare.within':
     'Los tamaños y la desviación estándar de las velocidades de una sesión se calculan dentro de sus agrupaciones, cada una respecto a su propio centro o media. Su dispersión máxima y su radio medio son la media de los de sus agrupaciones.',
+  'compare.days': 'Disparos de días distintos: el día también puede marcar una diferencia.',
   'compare.aboutCentre': 'Disparos respecto al centro de cada agrupación',
   'compare.target': 'Disparos de las agrupaciones comparadas',
   'compare.onlyDifferences': 'Solo diferencias',
@@ -1560,16 +1561,17 @@ export const es: Texts = {
   'test.mean': 'Media',
   'test.height': 'Altura',
   'test.side': 'Lado',
-  'test.chance.ladder': {
-    one: '{n} disparo por carga: tales diferencias pueden ser casualidad.',
-    other: '{n} disparos por carga: tales diferencias pueden ser casualidad.',
-  },
-  'test.chance.ammunition': {
-    one: '{n} disparo por munición: tales diferencias pueden ser casualidad.',
-    other: '{n} disparos por munición: tales diferencias pueden ser casualidad.',
-  },
-  'test.few.ladder': 'Pocos disparos por carga: tales diferencias pueden ser casualidad.',
-  'test.few.ammunition': 'Pocos disparos por munición: tales diferencias pueden ser casualidad.',
+  'test.same.ladder': 'Con una misma carga',
+  'test.same.ammunition': 'Con una misma munición',
+  'test.chance.twice': '{same}, la mayor de {groups} agrupaciones de {n} disparos suele medir el doble que la menor.',
+  'test.chance.times':
+    '{same}, la mayor de {groups} agrupaciones de {n} disparos suele medir {times} veces lo que la menor.',
+  'test.chance.two': '{same}, la mayor de 2 agrupaciones de {n} disparos suele medir {times} veces lo que la otra.',
+  'test.chance.unequal':
+    '{same}, las agrupaciones salen de distinto tamaño, y con más disparos suelen ser más grandes.',
+  'test.all.ladder': 'Todas las cargas juntas',
+  'test.all.ammunition': 'Todas las municiones juntas',
+  'test.all.about': 'Cada agrupación en torno a su propio centro',
   'test.range': '{from} a {to}',
   'count.loads': { one: '{n} carga', other: '{n} cargas' },
   'count.kinds': { one: '{n} tipo', other: '{n} tipos' },

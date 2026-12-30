@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Oddaj grupę strzałów z każdego zestawu.',
-      note: 'Zachowaj tę samą odległość i liczbę strzałów. Oddaj co najmniej po 15, lepiej po 20, a po 35, jeśli mierzysz też prędkości. Przy mniejszej liczbie przypadek może ukryć różnicę.',
+      note: 'Strzelaj z obu tego samego dnia i na zmianę: pięć z A, pięć z B i od nowa. Zachowaj tę samą odległość i liczbę strzałów. Oddaj co najmniej po 15, lepiej po 20, a po 35, jeśli mierzysz też prędkości. Przy mniejszej liczbie przypadek może ukryć różnicę.',
     },
     {
       text: 'W polu {session.notes} zapisz, co się zmieniło.',

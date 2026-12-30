@@ -718,6 +718,7 @@ export const it: Texts = {
   'compare.compared': 'Valori confrontati',
   'compare.within':
     'Le dimensioni e la deviazione standard delle velocità di una sessione sono calcolate dentro le sue rosate, ognuna intorno al proprio centro o alla propria media. La sua dispersione massima e il suo raggio medio sono la media di quelli delle sue rosate.',
+  'compare.days': 'Colpi di giorni diversi: anche il giorno può fare la differenza.',
   'compare.aboutCentre': 'Colpi intorno al centro di ogni rosata',
   'compare.target': 'Colpi delle rosate confrontate',
   'compare.onlyDifferences': 'Solo differenze',
@@ -1554,16 +1555,18 @@ export const it: Texts = {
   'test.mean': 'Media',
   'test.height': 'Altezza',
   'test.side': 'Lato',
-  'test.chance.ladder': {
-    one: '{n} colpo per carica: differenze simili possono essere un caso.',
-    other: '{n} colpi per carica: differenze simili possono essere un caso.',
-  },
-  'test.chance.ammunition': {
-    one: '{n} colpo per munizione: differenze simili possono essere un caso.',
-    other: '{n} colpi per munizione: differenze simili possono essere un caso.',
-  },
-  'test.few.ladder': 'Pochi colpi per carica: differenze simili possono essere un caso.',
-  'test.few.ammunition': 'Pochi colpi per munizione: differenze simili possono essere un caso.',
+  'test.same.ladder': 'Con una sola e stessa carica',
+  'test.same.ammunition': 'Con una sola e stessa munizione',
+  'test.chance.twice':
+    '{same}, la più grande di {groups} rosate da {n} colpi è di solito grande il doppio della più piccola.',
+  'test.chance.times':
+    '{same}, la più grande di {groups} rosate da {n} colpi è di solito grande {times} volte la più piccola.',
+  'test.chance.two': '{same}, la più grande di 2 rosate da {n} colpi è di solito grande {times} volte l’altra.',
+  'test.chance.unequal':
+    '{same}, le rosate hanno dimensioni diverse, e più colpi danno di solito una rosata più grande.',
+  'test.all.ladder': 'Tutte le cariche insieme',
+  'test.all.ammunition': 'Tutte le munizioni insieme',
+  'test.all.about': 'Ogni rosata intorno al proprio centro',
   'test.range': 'da {from} a {to}',
   'count.loads': { one: '{n} carica', other: '{n} cariche' },
   'count.kinds': { one: '{n} tipo', other: '{n} tipi' },

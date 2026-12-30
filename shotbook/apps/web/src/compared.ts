@@ -74,6 +74,8 @@ export function useCompared(chosen: readonly CompareItem[]) {
         ? [`${letters[i]}, ${groups.map((g) => g.name || t('group.unnamed')).join(', ')}${colon(t)}${t('stat.failed')}`]
         : [],
     ),
+    /** That the picks are of different days, which no test here takes into account. */
+    days: new Set(chosen.map((c) => c.session.date)).size > 1 ? t('compare.days') : undefined,
     /** One more line of how the values are worked out. */
     note: chosen.some((c) => !c.group) ? t('compare.within') : undefined,
   }

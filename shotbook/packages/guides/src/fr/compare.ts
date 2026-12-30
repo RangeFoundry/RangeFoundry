@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Tirez un groupement avec chaque configuration.',
-      note: 'Gardez la même distance et le même nombre de coups. Tirez au moins 15 coups avec chacune, de préférence 20, et 35 si vous mesurez aussi les vitesses. Avec moins, le hasard peut cacher la différence.',
+      note: 'Tirez les deux le même jour et en alternance : cinq coups avec A, cinq avec B, et on recommence. Gardez la même distance et le même nombre de coups. Tirez au moins 15 coups avec chacune, de préférence 20, et 35 si vous mesurez aussi les vitesses. Avec moins, le hasard peut cacher la différence.',
     },
     {
       text: 'Sous {session.notes}, écrivez ce que vous avez changé.',
