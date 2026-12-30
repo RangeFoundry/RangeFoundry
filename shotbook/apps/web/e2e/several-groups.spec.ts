@@ -22,6 +22,22 @@ async function allAreHoles(page: Page, then: Locator): Promise<void> {
   }
 }
 
+/** How many photos of groups the browser has stored. */
+const storedPhotos = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open('shotbook-photos')
+        open.addEventListener('success', () => {
+          const count = open.result.transaction('photos').objectStore('photos').count()
+          count.addEventListener('success', () => {
+            open.result.close()
+            resolve(count.result)
+          })
+        })
+      }),
+  )
+
 test('five groups with their loads come from one photo, a hole of one can go to another, and all stay after a reload', async ({
   page,
 }) => {
@@ -71,6 +87,8 @@ test('five groups with their loads come from one photo, a hole of one can go to 
 
   const groups = page.getByRole('link', { name: /4[12]\.\d\sgr/ })
   await expect(groups).toHaveCount(5)
+  // the photos are stored right after the sessions
+  await expect.poll(() => storedPhotos(page)).toBe(5)
   await page.reload()
   await expect(groups).toHaveCount(5)
   await expect(groups.nth(1)).toHaveText(/41\.8\sgr/)
