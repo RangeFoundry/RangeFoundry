@@ -1,5 +1,5 @@
 /** A photo without a known face, where one sheet may hold several groups: the question what is on it, then its points of aim, its holes and what each group was shot with. */
-import { Stack, Text, UnstyledButton } from '@mantine/core'
+import { Button, Stack, Text, UnstyledButton } from '@mantine/core'
 import { shownTo, useText } from '@rangefoundry/range-ui'
 import type { Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
@@ -122,15 +122,19 @@ function useTinyStep({ step, tinyHoles, changeScale }: SheetState, view: ReactEl
   const { display } = useSettings()
   const { tiny, isRight } = tinyHoles
   if (tiny === undefined || step === 'scale') return undefined
+  const size = shownTo('length', display, tiny, display.units.length.symbol === 'in' ? 2 : 1).replaceAll(' ', '\u00a0')
   return {
     view,
     panel: (
-      <Text role="alert">
-        {t('test.tinyHoles', { size: shownTo('length', display, tiny, display.units.length.symbol === 'in' ? 2 : 1) })}
-      </Text>
+      <>
+        <Text role="alert">{t('test.tinyHoles', { size })}</Text>
+        {/* its words are too long for the bar on a small phone */}
+        <Button variant="default" onClick={isRight}>
+          {t('photo.scaleIsRight')}
+        </Button>
+      </>
     ),
     first: { words: t('photo.setScale'), onClick: changeScale },
-    other: { words: t('photo.scaleIsRight'), isMain: false, onClick: isRight },
   }
 }
 

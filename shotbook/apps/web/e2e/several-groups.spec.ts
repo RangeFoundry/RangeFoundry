@@ -132,7 +132,7 @@ test('a mistyped scale is seen beside the loads, and another one keeps the point
   await expect(page.getByRole('alert').getByText(/about 0\.\d\smm wide/)).toBeVisible({ timeout: 30_000 })
   await expectAxe(page, 'tiny holes')
   await readQuestion(page)
-  await next(page, 'The scale is right').click()
+  await page.getByRole('button', { name: 'The scale is right' }).click()
   await expect(next(page, 'Use 0 points')).toBeVisible()
   await expect(page.getByText(/Two points · 29\.40\smm/)).toBeVisible()
   await readQuestion(page)
