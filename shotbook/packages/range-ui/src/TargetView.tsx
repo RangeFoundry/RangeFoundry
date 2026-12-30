@@ -3,7 +3,15 @@ import { useMergedRef, useResizeObserver } from '@mantine/hooks'
 import { formatNumber } from '@rangefoundry/locale-format'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { farthestTyped, type Point, type Shot } from '@rangefoundry/session-model'
-import { bullOf, type GroupStats, type NamedBull, type RingScore, timesAt } from '@rangefoundry/session-stats'
+import {
+  bullOf,
+  type GroupStats,
+  type HitMap,
+  mostOnMap,
+  type NamedBull,
+  type RingScore,
+  timesAt,
+} from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import {
   type Area,
@@ -36,6 +44,7 @@ import {
 import { type Overlay, OverlayCircles, OverlayValues, overlayColours, reachOf } from './CompareOverlay.tsx'
 import { bullName, type Display, isX, type RingCount, ringTexts, scoreText, shownPlace } from './format.ts'
 import { GroupLines, GroupTexts, type OverlayKey } from './GroupOverlay.tsx'
+import { HeatMap } from './HeatMap.tsx'
 import { goneTo, isBrowserKey } from './keys.ts'
 import { isOnPlace, markOf, type Plate, PlateShape, photoLine, type Room, ringValues, usePlates } from './Plates.tsx'
 import { nearest, type PhotoWindow, panned, pinched, showing, windowHeight } from './photo-window.ts'
@@ -79,6 +88,8 @@ export interface TargetViewProps {
   stats?: GroupStats | undefined
   /** At first the numbers of the shots and the point of aim. */
   show?: readonly OverlayKey[]
+  /** With `density` in `show` it stands in for the curve of that: the hits of `stats`, which on a drawing makes the face pale. */
+  heat?: HitMap | undefined
   /** The ring score of each shot, which the one that is picked out shows, and with `values` in `show` each; `countsTenths` as its discipline counts. */
   scores?: readonly RingScore[] | undefined
   countsTenths?: boolean
@@ -125,13 +136,21 @@ const lines = {
   green: 'var(--face-line, var(--mantine-color-green-8))',
 }
 
+/** The face under a heat map: paper on a dark page too. */
+const paleFace: CSSProperties & Record<'--face-black' | '--face-line', string> = {
+  '--face-black': '#e9ecef',
+  '--face-line': 'var(--heat-line, #868e96)',
+}
+
 /** A filled zone or a line of a bull; `thin` lines for a small picture. */
 function ZoneShape({ shape, thin }: { shape: BullShape; thin?: boolean | undefined }): ReactElement {
   const { w, h, corner, arch, triangle, x = 0, y, fill, line } = shape
+  // the edge of the black is a line only where the black is pale
+  const lineWidth = shape.key === 'black' ? 2 : 1
   const common = {
     fill: fill ? fills[fill] : 'none',
     stroke: line ? lines[line] : 'none',
-    strokeWidth: line && thin ? 0.5 : 1,
+    strokeWidth: line && thin ? 0.5 : lineWidth,
     vectorEffect: 'non-scaling-stroke' as const,
   }
   let zone = <ellipse rx={w / 2} ry={h / 2} {...common} />
@@ -162,6 +181,22 @@ export function Face({ face, thin }: { face: TargetFace; thin?: boolean }): Reac
     </svg>
   )
 }
+
+/** The lines of the face alone, with one around the black. */
+const FaceLines = ({ face }: { face: TargetFace }): ReactElement => (
+  <g aria-hidden="true" pointerEvents="none">
+    {centresOf(face).map((c) => (
+      <g key={`${c.x} ${c.y}`} transform={`translate(${c.x} ${-c.y})`}>
+        {bullShapes(face)
+          .map(({ fill: _, ...shape }) => (shape.key === 'black' ? { ...shape, line: 'black' as const } : shape))
+          .filter((shape) => shape.line)
+          .map((shape) => (
+            <ZoneShape key={shape.key} shape={shape} />
+          ))}
+      </g>
+    ))}
+  </g>
+)
 
 /** The part to show, as {@link areaOf}, or the whole photo of a group without a face; none for a plain grid. */
 const partOf = ({ face, photo }: TargetViewProps, bull: NamedBull | undefined, interactive: boolean) =>
@@ -205,7 +240,8 @@ const Photo = (props: {
 }
 
 /** Marker of overlay `i`: circle, square, triangle or diamond, so the subjects differ by more than colour. */
-function Marker({ i, x, y, r }: { i: number; x: number; y: number; r: number }): ReactElement {
+function Marker(props: { i: number; x: number; y: number; r: number; edged?: boolean }): ReactElement {
+  const { i, x, y, r, edged = false } = props
   const fill = overlayColours[i % 4]
   const shape = i % 4
   if (shape === 1) return <rect x={x - r} y={y - r} width={2 * r} height={2 * r} fill={fill} />
@@ -217,7 +253,8 @@ function Marker({ i, x, y, r }: { i: number; x: number; y: number; r: number }):
     return (
       <polygon points={`${x},${y - r * 1.3} ${x + r * 1.3},${y} ${x},${y + r * 1.3} ${x - r * 1.3},${y}`} fill={fill} />
     )
-  return <circle cx={x} cy={y} r={r} fill={fill} />
+  const edge = edged && { stroke: '#fff', strokeWidth: 1, vectorEffect: 'non-scaling-stroke' as const }
+  return <circle cx={x} cy={y} r={r} fill={fill} {...edge} />
 }
 
 /** The marker of overlay `index` beside its name. */
@@ -294,6 +331,8 @@ interface ShotMarkProps {
   plate: Plate | undefined
   /** Whether it stands out among the others, or they do; without it none does. */
   lit: boolean | undefined
+  /** Seen only while it is picked out or has the focus. */
+  hidden: boolean
   /** The shot that Tab goes to. */
   tabStop: boolean
   onFocus: (by: Focus) => void
@@ -505,6 +544,7 @@ function ShotMark(props: ShotMarkProps): ReactElement {
     } else return
     e.preventDefault()
   }
+  const pale = lit === false ? 0.35 : undefined
   return (
     <g
       role={interactive ? 'button' : 'img'}
@@ -512,7 +552,7 @@ function ShotMark(props: ShotMarkProps): ReactElement {
       aria-label={shotLabel(props, t)}
       data-shot={i}
       style={{ outline: 'none' }}
-      opacity={lit === false ? 0.35 : undefined}
+      opacity={props.hidden && !props.picked && !focused ? 0 : pale}
       onKeyDown={(e) => interactive && keys(e)}
       onFocus={(e) => {
         const by = props.byPointer() ? 'pointer' : focusOf(e)
@@ -705,36 +745,64 @@ const drawnOf = (overlays: readonly Overlay[]) =>
 const manyShots = 500
 
 /** `shots` as dots of the radius `r`, mm. */
-const Dots = ({ shots, r }: { shots: readonly Point[]; r: number }): ReactElement => (
+const Dots = (props: { shots: readonly Point[]; r: number; colour?: string | undefined }): ReactElement => (
   <path
     // Safari draws no dot for a line without a length
-    d={shots
+    d={props.shots
       .map(drawn)
       .map((p) => `M${p.x.toFixed(2)} ${p.y.toFixed(2)}h.001`)
       .join('')}
-    stroke={overlayColours[0]}
-    strokeWidth={2 * r}
+    stroke={props.colour ?? overlayColours[0]}
+    strokeWidth={2 * props.r}
     strokeLinecap="round"
   />
 )
 
-/** The CEP and the shots of each subject, and nothing to tap. */
-function Overlays({ overlays, r }: { overlays: readonly Overlay[]; r: number }): ReactElement {
+/** The shots of a subject that stand out, each with a ring around it. */
+const Lit = ({ shots, r, px }: { shots: readonly Point[]; r: number; px: number }): ReactElement => (
+  <g data-lit>
+    <Dots shots={shots} r={r + 3 * px} colour="#fff" />
+    <Dots shots={shots} r={r + 2 * px} colour="var(--mantine-color-orange-8)" />
+    <Dots shots={shots} r={r} />
+  </g>
+)
+
+/** Whether the map stands for most of the shots, which are too many to be drawn on it. On a photo they stay. */
+const isCrowded = (heat: HitMap | undefined, photo: TargetViewProps['photo']): heat is HitMap =>
+  heat !== undefined && !photo && heat.hits.length > mostOnMap
+
+/** The hits that are drawn on their map: of many only those outside its areas. */
+const onMap = ({ hits, covers }: HitMap) => (hits.length > mostOnMap ? hits.filter((p) => !covers(p)) : hits)
+
+/** The CEP and the shots of each subject, and nothing to tap. Of the first only what its map does not say. */
+function Overlays(props: {
+  overlays: readonly Overlay[]
+  heat: HitMap | undefined
+  r: number
+  px: number
+}): ReactElement {
+  const { overlays, heat, r, px } = props
   const t = useText()
+  const shotsOf = (o: Overlay, i: number) => (heat && i === 0 ? onMap(heat) : o.shots)
   return (
     <>
       <OverlayCircles overlays={overlays} />
       {drawnOf(overlays).map(({ o, i }) => (
         <g key={o.label} aria-label={t('target.overlay', { name: o.label, n: o.shots.length })} role="img">
-          {i === 0 && o.shots.length > manyShots ? (
-            // smaller, as they lie over each other
-            <Dots shots={o.shots} r={r / 2} />
-          ) : (
-            o.shots.map(drawn).map((p, j) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
-              <Marker key={j} i={i} x={p.x} y={p.y} r={r} />
-            ))
-          )}
+          <g opacity={o.lit && 0.35}>
+            {i === 0 && shotsOf(o, i).length > manyShots ? (
+              // smaller, as they lie over each other
+              <Dots shots={shotsOf(o, i)} r={r / 2} />
+            ) : (
+              shotsOf(o, i)
+                .map(drawn)
+                .map((p, j) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
+                  <Marker key={j} i={i} x={p.x} y={p.y} r={heat ? r / 2 : r} edged={heat !== undefined} />
+                ))
+            )}
+          </g>
+          {o.lit && <Lit shots={o.lit} r={r / 2} px={px} />}
         </g>
       ))}
     </>
@@ -893,6 +961,8 @@ export function scoreWords(
 /** The shots as buttons, one of them in the tab order: the last one that had the focus. */
 function ShotMarks(
   props: Omit<TargetViewProps, 'lit'> & {
+    /** Whether the heat map stands for the shot at an index. */
+    isUnder: (index: number) => boolean
     taps: ReturnType<typeof useShotTaps>
     view: View
     follow: (p: Point) => void
@@ -923,6 +993,7 @@ function ShotMarks(
           px={px}
           plate={photo ? undefined : plates.find((p) => p.r !== undefined && isOnPlace(p.shot, shot))}
           lit={props.lit(index)}
+          hidden={props.isUnder(index)}
           score={scoreWords(props, index, t)}
           times={times[index] ?? 0}
           byPointer={taps.byPointer}
@@ -1032,7 +1103,7 @@ const sumOf = (plates: readonly Plate[]) => plates.reduce((n, p) => n + p.times,
 /** The plates of the shots with their texts, and what to say of their room. On a whole sheet of several bulls there are none. */
 function useShotPlates(
   props: TargetViewProps,
-  at: { view: View; base: View; px: number; bull: NamedBull | undefined },
+  at: { view: View; base: View; px: number; bull: NamedBull | undefined; heat: HitMap | undefined },
 ) {
   const { shots = none, hole, face, photo, onRoom, allOrNone = false } = props
   const isSheet = hasBulls(face) && !at.bull
@@ -1052,7 +1123,8 @@ function useShotPlates(
   const [all, shown] = [sumOf(stacks), sumOf(stacks.filter((p) => p.r !== undefined))]
   const isLeft = allOrNone ? shown < all : stacks.filter((p) => p.r !== undefined).length < leastOf(stacks.length)
   const plates = isLeft ? stacks.map((p) => ({ ...p, r: undefined })) : stacks
-  const of = wanted?.of
+  // where the map stands for most of them it says nothing how many have room
+  const of = isCrowded(at.heat, photo) ? undefined : wanted?.of
   const tell = useEffectEvent(() => {
     if (isSheet) onRoom?.('sheet')
     else onRoom?.(of && { of, shown: isLeft ? 0 : shown, all })
@@ -1070,9 +1142,10 @@ function useShotPlates(
 const none: readonly Shot[] = []
 
 /** What to draw of the group. On a sheet of several bulls it is laid over the `bull` that is shown: there is no place for it on the whole sheet. */
-function groupIn({ show = plain, stats, face, aim }: TargetViewProps, bull: NamedBull | undefined) {
+function groupIn({ show = plain, stats, face, aim, heat }: TargetViewProps, bull: NamedBull | undefined) {
   const isPlaced = !hasBulls(face) || bull !== undefined
   return {
+    heat: isPlaced && show.includes('density') ? heat : undefined,
     shownAim: show.includes('aim') ? aim : undefined,
     group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show },
   }
@@ -1085,6 +1158,7 @@ interface ShotsProps {
   px: number
   leastSize: number
   group: ReturnType<typeof groupIn>['group']
+  heat: HitMap | undefined
   shownAim: Point | undefined
 }
 
@@ -1098,18 +1172,30 @@ function pickedIn(props: ShotsProps, plate: Plate | undefined, mark: number) {
     : undefined
 }
 
+/** The heat map on a photo; on a drawn face it lies under the shots. */
+const Outlines = (
+  props: Pick<TargetViewProps, 'heat' | 'photo' | 'display'> & { bull: ShotsProps['group']['bull'] },
+): ReactElement | null =>
+  props.heat && props.photo ? <HeatMap of={props.heat} bull={props.bull} display={props.display} onPhoto /> : null
+
 /** The shots with their plates and all texts. A hole lies on its plate, or where it is larger under it. */
 function Shots(shotsProps: ShotsProps): ReactElement {
-  const { of: props, zoom, taps, px, leastSize, group, shownAim } = shotsProps
-  const { shots = [], face, photo } = props
+  const { of: props, zoom, taps, px, leastSize, group, heat, shownAim } = shotsProps
+  const { shots = [], face, photo, overlays = [] } = props
   const { view, follow } = zoom
-  const { plates, texts, isBare } = useShotPlates(props, { view, base: zoom.base, px, bull: zoom.bull })
+  const { plates, texts, isBare } = useShotPlates(props, { view, base: zoom.base, px, bull: zoom.bull, heat })
   const marks = shots.map((shot) => ({
     ...drawn(shot),
     r: markOf(shot, props.hole, { least: 2.5 * px, unknown: view.r * 0.025 }),
   }))
   const isLit = litOf(props)
-  const shownPlates = plates.filter((p) => isLit(p.index) !== false)
+  const isUnder = (i: number) => {
+    const shot = shots[i]
+    // on a photo each hole keeps its ring
+    if (!isCrowded(heat, photo) || !shot || shot.excluded) return false
+    return heat.covers({ x: si(shot.x - group.bull.x), y: si(shot.y - group.bull.y) })
+  }
+  const shownPlates = plates.filter((p) => isLit(p.index) !== false && !isUnder(p.index))
   const picked = props.selected === undefined ? undefined : shots[props.selected]
   const pickedOn = picked && plates.find((p) => isOnPlace(p.shot, picked))
   const isOver = (p: Plate) => photo !== undefined || (marks[p.index]?.r ?? 0) > (p.r ?? 0)
@@ -1129,7 +1215,9 @@ function Shots(shotsProps: ShotsProps): ReactElement {
   return (
     <>
       {platesOf(false)}
-      <ShotMarks {...props} {...{ taps, view, follow, marks, plates, px }} lit={isLit} />
+      <ShotMarks {...props} {...{ taps, view, follow, marks, plates, px, isUnder }} lit={isLit} />
+      {/* over the rings of the holes, which would hide it where the hits are densest */}
+      <Outlines {...{ heat, photo }} bull={group.bull} display={props.display} />
       {platesOf(true)}
       <GroupTexts
         {...group}
@@ -1140,7 +1228,7 @@ function Shots(shotsProps: ShotsProps): ReactElement {
         plates={shownPlates
           // the frame says how many lie there
           .map((p) => ({ plate: p === pickedOn ? { ...p, times: 1 } : p, text: texts[p.index] ?? '' }))}
-        rings={face && !photo && isBare ? ringValues(face, 11 * px, 15 * px) : []}
+        rings={face && !photo && (isBare || (heat && overlays.length > 0)) ? ringValues(face, 11 * px, 15 * px) : []}
         picked={pickedIn(shotsProps, pickedOn, marks[props.selected ?? 0]?.r ?? 0)}
         letters={Lettering}
       />
@@ -1163,7 +1251,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
   const { svg } = taps
   const [loaded, onLoad] = useState<string>()
   const { ref, leastSize, px } = useLeastSize(svg, view)
-  const { shownAim, group } = groupIn(props, zoom.bull)
+  const { shownAim, group, heat } = groupIn(props, zoom.bull)
   const behind = { face, photo, view, loaded, onLoad, display: props.display, angleAt, leastSize }
   usePinch(svg, interactive, {
     onStart: zoom.onStart,
@@ -1193,14 +1281,19 @@ export function TargetView(props: TargetViewProps): ReactElement {
         }}
         {...taps.handlers}
       >
-        <Behind {...behind} />
-        <Overlays overlays={overlays} r={view.r * 0.025} />
+        <Ground {...behind} heat={heat} bull={group.bull} />
+        <Overlays {...{ overlays, heat, px }} r={view.r * 0.025} />
         <OverlayValues {...{ overlays, view, angleAt, leastSize }} display={props.display} letters={Lettering} />
-        <GroupLines {...group} view={view} shots={shots} />
+        <GroupLines
+          {...group}
+          view={view}
+          shots={overlays.length > 0 ? undefined : shots}
+          hasMap={heat !== undefined}
+        />
         {props.trail && <Trail centres={props.trail} r={view.r * 0.022} />}
         {face && zoom.isSheet && <Bulls face={face} view={view} shown={zoom.bull} onShow={zoom.showBull} />}
         {shownAim && <Cross p={mm(shownAim)} r={view.r} label={t('target.aim')} />}
-        <Shots of={props} {...{ zoom, taps, px, leastSize, group }} shownAim={shownAim} />
+        <Shots of={props} {...{ zoom, taps, px, leastSize, group, heat, shownAim }} />
       </svg>
       {interactive && <KeysHint id={hint} hasShots={shots.length > 0} isSheet={zoom.isSheet} />}
       <Controls
@@ -1234,6 +1327,22 @@ export function Behind(props: BehindProps): ReactElement {
       {!ready && (face ? <Face face={face} /> : <Grid {...props} />)}
       {photo && <Photo photo={photo} loaded={ready} onLoad={() => onLoad(photo.src)} />}
     </>
+  )
+}
+
+/** What lies behind the shots, with the `heat` map of a drawn face: under it the face is pale, and its lines lie over it. */
+function Ground(
+  props: BehindProps & { heat: HitMap | undefined; bull: ReturnType<typeof groupIn>['group']['bull'] },
+): ReactElement {
+  const { heat, bull, ...behind } = props
+  const { face, photo, display } = behind
+  if (!heat || photo) return <Behind {...behind} />
+  return (
+    <g style={paleFace}>
+      <Behind {...behind} />
+      <HeatMap of={heat} bull={bull} display={display} />
+      {face && <FaceLines face={face} />}
+    </g>
   )
 }
 

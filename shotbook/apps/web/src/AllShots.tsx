@@ -1,12 +1,18 @@
 /** Where the hits lie over time: the shots of several sessions on their target, how close together, and how their centre went. */
-import { NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { Box, NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { useWindowEvent } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import {
   aboutText,
   type Display,
   forSizes,
+  HeatLegend,
   hasBulls,
+  isWindowOpen,
+  isX,
+  RingBars,
+  ringCounts,
   shown,
   shownOffset,
   Tally,
@@ -22,20 +28,29 @@ import {
   countedShots,
   fewForEllipse,
   groupTotal,
+  type HitMap,
   type HitPosition,
+  hitMap,
   hitPosition,
+  hitScores,
   type PlacedGroup,
   type ScoringRecords,
   type ShotGroup,
+  scoreOf,
   shotScores,
   spotsOf,
   statsOf,
 } from '@rangefoundry/session-stats'
-import { addEnglish, enProgress } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enHeat, enHoles, enProgress } from '@rangefoundry/shotbook-texts'
+import { si } from '@rangefoundry/units'
 import { type ReactElement, useMemo, useState } from 'react'
+import { ringsOf } from './group-result.ts'
 import { useSettings } from './settings.tsx'
 
 addEnglish(enProgress)
+addEnglish(enHeat)
+// what the bars are called
+addEnglish(enHoles)
 
 /** One bull of a sheet of several, on which the shots of all of them are drawn. */
 const oneBull = ({ bulls: _, paper: __, ...face }: TargetFace): TargetFace => face
@@ -49,6 +64,15 @@ function nearOf(shots: readonly Point[], face: TargetFace | undefined): readonly
   const reach = 1.25 / 2000
   const near = shots.filter((p) => Math.abs(p.x) <= diameter.value * reach && Math.abs(p.y) <= height.value * reach)
   return near.length * 2 > shots.length ? near : shots
+}
+
+/** What the picture starts at: the densest three quarters of many hits and the whole black, else the shots near the face. */
+function viewedOf(shots: readonly Point[], face: TargetFace | undefined, map: HitMap | undefined): readonly Point[] {
+  if (!map) return nearOf(shots, face)
+  const w = face?.blackDiameter.value ?? 0
+  const h = face?.blackHeight?.value ?? w
+  const black = [-1, 1].map((side) => ({ x: si<'length'>((side * w) / 2000), y: si<'length'>((side * h) / 2000) }))
+  return [...map.most.flat(), ...black]
 }
 
 /** Whether the centre moved from the older sessions to the newer ones, or from how many on that shows. */
@@ -77,49 +101,53 @@ function Moved({ of, d }: { of: HitPosition; d: Display }): ReactElement {
   )
 }
 
-/** The shots of `placed`, which are of one spot, on `face`, or on a grid around the point of aim, with their density, their centre and those of the sessions. */
-function OnFace(props: {
-  placed: readonly PlacedGroup[]
-  records: ScoringRecords
-  face: TargetFace | undefined
-  name: string
-}): ReactElement {
-  const { placed, records, face, name } = props
-  const t = useText()
+/** The diameter of the holes of `placed`, m, the largest where they differ; 0 where nothing says it. */
+const holeOf = (placed: readonly PlacedGroup[], records: ScoringRecords) =>
+  placed.reduce((most, { group }) => {
+    const score = scoreOf(group, records)
+    const own = Math.max(0, ...group.shots.map((s) => s.holeDiameter ?? 0))
+    return Math.max(most, own, (score && !('issue' in score) && score.hole) || 0)
+  }, 0)
+
+/** What the shots of `placed` scored: a bar for each ring, of a few in one line. Nothing where some of them have no score, or lie around their point of aim, where there are no rings. */
+function useScores(placed: readonly PlacedGroup[], records: ScoringRecords, faces: readonly TargetFace[]) {
   const { display } = useSettings()
-  const of = useMemo(() => hitPosition(placed, records), [placed, records])
+  const [litName, onLight] = useState<string>()
+  const [one] = placed
+  const isOnFace = one?.faceId !== undefined
+  const groups = placed.map((p) => p.group)
+  // every shot, as in the picture, also where only the best of a match count
+  const scores = shotScores({ groups }, records)
+  const isAll = isOnFace && scores.length === groups.reduce((n, g) => n + countedShots(statsOf(g, records)), 0)
+  const inTenths = groups.every((g) => groupTotal(g, records)?.countsTenths)
+  const misses = groups.reduce((n, g) => n + (g.misses ?? 0), 0)
+  const bars = isAll ? ringCounts(scores, ringsOf(faces, one?.faceId), display, misses) : undefined
+  const lit = bars?.find((ring) => ring.name === litName)
+  useWindowEvent('keydown', (e) => {
+    if (e.key === 'Escape' && lit && !e.defaultPrevented && !isWindowOpen()) onLight(undefined)
+  })
+  const each = lit && groups.flatMap((g) => hitScores(g, records) ?? [])
+  return {
+    tally: isAll ? tallyText(scores, inTenths, display) : undefined,
+    bars,
+    lit: lit && each && { name: lit.name, has: (i: number) => each[i]?.value === lit.value && isX(each[i]) === lit.x },
+    onLight,
+  }
+}
+
+/** Where the centre lies, and how it went; of `isOne` session only where it lies. */
+function Centre({ of, isOne }: { of: HitPosition; isOne: boolean }): ReactElement {
+  const t = useText()
+  const d = forSizes(useSettings().display, true)
   const { shots, stats, offset, trail, moved, several } = of
-  const { shape } = stats
-  const zoom = useTargetZoom(nearOf(shots, face), face)
-  const d = forSizes(display, true)
-  const isOff = offset && (offset.x !== 0 || offset.y !== 0)
-  const sessions = [...new Set(placed.map((p) => p.session))]
-  // the newest first
-  const days = [...new Set([sessions.at(-1), sessions[0]].flatMap((s) => s?.date ?? []))]
+  const clear = offset && (offset.x !== 0 || offset.y !== 0) ? offset : undefined
+  const at = isOne ? stats.shape?.centre : clear
   return (
-    <div>
-      <Text size="sm" mb={4}>
-        {[
-          t('results.sessions', { n: sessions.length }),
-          t('count.shots', { n: shots.length }),
-          days.map((day) => dayText(day, display.language)).join(' – '),
-        ].join(' · ')}
-      </Text>
-      <TargetView
-        label={name}
-        display={display}
-        face={face && hasBulls(face) ? oneBull(face) : face}
-        overlays={[{ label: t('stat.shots'), shots }]}
-        // the cross alone: a line to it, or its distance, would say a direction; the shots are drawn already
-        stats={{ ...stats, aimOffset: undefined, shape: shape && { ...shape, shots: [], aim: shape.centre } }}
-        show={offset ? ['density', 'offset'] : ['density']}
-        trail={trail?.centres}
-        zoom={zoom}
-      />
+    <>
       {offset && (
         <Text size="sm">
-          {isOff
-            ? t('results.centre', { place: aboutText(shownOffset('length', d, offset, t), stats.estimated) })
+          {at
+            ? t('results.centre', { place: aboutText(shownOffset('length', d, at, t), stats.estimated) })
             : t('results.centreOpen')}
         </Text>
       )}
@@ -131,91 +159,121 @@ function OnFace(props: {
         </Text>
       )}
       {shots.length < fewForEllipse && <Text size="sm">{t('overlay.few', { n: fewForEllipse })}</Text>}
-    </div>
-  )
-}
-
-/** What the shots scored, in tenths where all of the groups count them; nothing where some of them have no score, or lie around their point of aim, where there are no rings. */
-function Scores(props: { of: readonly PlacedGroup[]; records: ScoringRecords }): ReactElement | null {
-  const { of, records } = props
-  const { display } = useSettings()
-  if (of.some((p) => p.faceId === undefined)) return null
-  const groups = of.map((p) => p.group)
-  // every shot, as in the picture, also where only the best of a match count
-  const scores = shotScores({ groups }, records)
-  const isAll = scores.length === groups.reduce((n, g) => n + countedShots(statsOf(g, records)), 0)
-  const inTenths = groups.every((g) => groupTotal(g, records)?.countsTenths)
-  return <Tally of={isAll ? tallyText(scores, inTenths, display) : undefined} />
-}
-
-/** The groups of each target with hits of two sessions, that with most hits first. */
-const byHits = (of: readonly PlacedGroup[], records: ScoringRecords): PlacedGroup[][] => {
-  const hitsOn = (placed: readonly PlacedGroup[]) =>
-    placed.reduce((n, p) => n + (statsOf(p.group, records).shape?.shots.length ?? 0), 0)
-  return spotsOf(of).toSorted((a, b) => hitsOn(b) - hitsOn(a))
-}
-
-/** How many groups are `left` out, and how the pictures are read, unless there `isNone`. */
-function Notes({ left, isNone }: { left: number; isNone: boolean }): ReactElement {
-  const t = useText()
-  return (
-    <>
-      {left > 0 && (
-        <Text size="sm" c="dimmed">
-          {t('position.open', { groups: t('count.groups', { n: left }) })}
-        </Text>
-      )}
-      {!isNone && (
-        <Text size="sm" c="dimmed">
-          {`${t('position.sight')} ${t('overlay.densityMeaning')}`}
-        </Text>
-      )}
     </>
   )
 }
 
-/** One target, in one piece on paper: its name, its results, then its hits. */
-function Spot(
-  props: Parameters<typeof OnFace>[0] & {
-    /** The field above it says the name. */
-    isChoice: boolean
-  },
-): ReactElement {
-  const { isChoice, ...of } = props
+/** The bars of the scores, and with `onLight` as buttons; of a few shots what each scored. */
+function Scores(
+  props: Pick<ReturnType<typeof useScores>, 'bars' | 'tally' | 'lit' | 'onLight'> & { onPaper: boolean },
+) {
+  const { bars, tally, lit, onLight, onPaper } = props
+  const t = useText()
+  if (!bars) return <Tally of={tally} />
   return (
-    <Stack gap="xs" style={{ breakInside: 'avoid' }}>
-      <Text fw={700} hidden={isChoice}>
-        {unbroken(of.name)}
-      </Text>
-      <Scores of={of.placed} records={of.records} />
-      <OnFace {...of} />
-    </Stack>
+    <Box my="xs">
+      {onPaper ? (
+        <RingBars of={bars} label={tally ?? ''} />
+      ) : (
+        <RingBars of={bars} label={t('stat.score')} lit={lit?.name} onLight={onLight} />
+      )}
+    </Box>
   )
 }
 
-/** The hits of the groups `of`, newest first, on one target, that with most hits until another is chosen. Nothing without two sessions on one: a single one has its shots on its own page. Where nothing is drawn for want of `open` groups, it says what they wait for. */
-export function AllShots(props: {
-  of: readonly PlacedGroup[]
-  /** Those left out until their distance or their face is known. */
-  open?: readonly ShotGroup[]
-  title?: string
+interface OnFaceProps {
+  placed: readonly PlacedGroup[]
+  records: ScoringRecords
+  faces: readonly TargetFace[]
+  name: string
+  /** The field above it says the name. */
+  isChoice: boolean
+  /** There is nothing to tap. */
+  onPaper?: boolean | undefined
+}
+
+/** The shots of `placed`, which are of one spot, on their face, or on a grid around the point of aim: what they scored, where they are densest, their centre and those of the sessions. */
+function OnFace({ placed, records, faces, name, isChoice, onPaper = false }: OnFaceProps): ReactElement {
+  const t = useText()
+  const { display } = useSettings()
+  const of = useMemo(() => hitPosition(placed, records), [placed, records])
+  const { shots, stats, offset, trail } = of
+  const { shape } = stats
+  const faceId = placed[0]?.faceId
+  const face = faceId === undefined ? undefined : findById(faces, faceId)
+  const map = useMemo(() => hitMap(shots, holeOf(placed, records)), [shots, placed, records])
+  const zoom = useTargetZoom(viewedOf(shots, face, map), face)
+  const scores = useScores(placed, records, faces)
+  const { lit } = scores
+  const sessions = [...new Set(placed.map((p) => p.session))]
+  const isOne = sessions.length === 1
+  // the newest first
+  const days = [...new Set([sessions.at(-1), sessions[0]].flatMap((s) => s?.date ?? []))]
+  return (
+    <div style={{ breakInside: 'avoid' }}>
+      <Text fw={700} hidden={isChoice}>
+        {unbroken(name)}
+      </Text>
+      <Text size="sm" mb={4}>
+        {[
+          ...(isOne ? [] : [t('results.sessions', { n: sessions.length })]),
+          t('count.shots', { n: shots.length }),
+          ...(isOne ? [] : [days.map((day) => dayText(day, display.language)).join(' – ')]),
+        ].join(' · ')}
+      </Text>
+      <Scores {...scores} onPaper={onPaper} />
+      <TargetView
+        label={name}
+        display={display}
+        face={face && hasBulls(face) ? oneBull(face) : face}
+        overlays={[{ label: t('stat.shots'), shots, lit: lit && shots.filter((_, i) => lit.has(i)) }]}
+        // the cross alone: a line to it, or its distance, would say a direction
+        stats={{ ...stats, aimOffset: undefined, shape: shape && { ...shape, aim: shape.centre } }}
+        // where the lit hits lie, not where all do
+        show={[...(lit ? [] : (['density'] as const)), ...(offset ? (['offset'] as const) : [])]}
+        heat={map}
+        // that of the map says it
+        noLegend={map !== undefined}
+        trail={trail?.centres}
+        zoom={zoom}
+      />
+      {/* its room stays, or the page would jump */}
+      <div style={{ visibility: map && lit ? 'hidden' : undefined }}>
+        <HeatLegend n={shots.length} />
+      </div>
+      <Centre of={of} isOne={isOne} />
+    </div>
+  )
+}
+
+/** `spots`, that with most hits first. */
+const byHits = (spots: PlacedGroup[][], records: ScoringRecords): PlacedGroup[][] => {
+  const hitsOn = (placed: readonly PlacedGroup[]) =>
+    placed.reduce((n, p) => n + (statsOf(p.group, records).shape?.shots.length ?? 0), 0)
+  return spots.toSorted((a, b) => hitsOn(b) - hitsOn(a))
+}
+
+interface SpotsProps {
+  /** The groups of each target. */
+  spots: PlacedGroup[][]
   records: ScoringRecords
   /** Those of `records`, to draw. */
   faces: readonly TargetFace[]
   /** The groups are of several distances, which stand beside the names of the targets. */
-  byDistance?: boolean
+  byDistance?: boolean | undefined
   /** The face the page is about: its pictures are chosen by the distance alone. */
   onFace?: string | undefined
   /** All targets, one below the other. */
-  onPaper?: boolean
-}): ReactElement | null {
-  const { of, open = [], records, faces, byDistance = false, onFace, onPaper = false } = props
+  onPaper?: boolean | undefined
+}
+
+/** The hits on one of the targets, that with most until another is chosen. */
+export function Spots(props: SpotsProps): ReactElement {
+  const { spots, records, faces, byDistance = false, onFace, onPaper } = props
   const t = useText()
   const { display } = useSettings()
-  const faceOf = ({ faceId = '' }: PlacedGroup) => findById(faces, faceId)
-  const nameOf = (p: PlacedGroup) => {
-    const { faceId, distance } = p
-    const name = faceId === undefined ? t('position.aim') : (faceOf(p)?.name ?? faceId)
+  const nameOf = ({ faceId, distance }: PlacedGroup) => {
+    const name = faceId === undefined ? t('position.aim') : (findById(faces, faceId)?.name ?? faceId)
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
   const optionOf = (p: PlacedGroup) =>
@@ -223,36 +281,69 @@ export function AllShots(props: {
       ? shown('range', display, p.distance)
       : nameOf(p)
   const [picked, setPicked] = useState('')
-  const spots = useMemo(() => byHits(of, records), [of, records])
-  const placed = spots.find(([p]) => p?.spot === picked) ?? spots[0]
-  const [one] = placed ?? []
-  const isChoice = spots.length > 1 && !onPaper
-  const sessions = new Set([...of, ...open].map((p) => p.session))
-  if (!placed && (open.length === 0 || sessions.size < 2)) return null
+  const sorted = useMemo(() => byHits(spots, records), [spots, records])
+  const isChoice = sorted.length > 1 && !onPaper
+  const chosen = sorted.find(([p]) => p?.spot === picked) ?? sorted[0] ?? []
+  const [one] = chosen
   return (
-    <Stack component="section" gap="xs" maw={480}>
-      <Title order={2} size="h4">
-        {props.title ?? t('position.title')}
-      </Title>
+    <>
       {isChoice && (
         <NativeSelect
           className="hits-target"
           label={t(onFace === undefined ? 'position.target' : 'setup.distance')}
           value={one?.spot}
           onChange={(e) => setPicked(e.currentTarget.value)}
-          data={spots.flatMap(([p]) => (p ? [{ value: p.spot, label: unbroken(optionOf(p)) }] : []))}
+          data={sorted.flatMap(([p]) => (p ? [{ value: p.spot, label: unbroken(optionOf(p)) }] : []))}
           maw="100%"
           style={{ alignSelf: 'start' }}
         />
       )}
-      {spots.flatMap((all) => {
-        const [first] = all
-        if (!first || !(onPaper || all === placed)) return []
-        // other shots start with a view of their own
-        const key = all.map((p) => `${p.session.id} ${p.group.id}`).join()
-        return <Spot key={key} {...{ placed: all, records, isChoice }} face={faceOf(first)} name={nameOf(first)} />
-      })}
-      <Notes left={open.length} isNone={!placed} />
+      {(onPaper ? sorted : [chosen]).map(
+        (placed) =>
+          placed[0] && (
+            <OnFace
+              // other shots start with a view of their own
+              key={placed.map((p) => `${p.session.id} ${p.group.id}`).join()}
+              {...{ placed, records, faces, isChoice, onPaper }}
+              name={nameOf(placed[0])}
+            />
+          ),
+      )}
+    </>
+  )
+}
+
+/** The hits of the groups `of`, newest first, on their targets. Nothing without two sessions on one: a single one has its shots on its own page. Where nothing is drawn for want of `open` groups, it says what they wait for. */
+export function AllShots(
+  props: Omit<SpotsProps, 'spots'> & {
+    of: readonly PlacedGroup[]
+    /** Those left out until their distance or their face is known. */
+    open?: readonly ShotGroup[]
+    title?: string
+  },
+): ReactElement | null {
+  const { of, open = [], title, ...ofSpots } = props
+  const t = useText()
+  const spots = useMemo(() => spotsOf(of), [of])
+  const isNone = spots.length === 0
+  const sessions = new Set([...of, ...open].map((p) => p.session))
+  if (isNone && (open.length === 0 || sessions.size < 2)) return null
+  return (
+    <Stack component="section" gap="xs" maw={480}>
+      <Title order={2} size="h4">
+        {title ?? t('position.title')}
+      </Title>
+      {!isNone && <Spots spots={spots} {...ofSpots} />}
+      {open.length > 0 && (
+        <Text size="sm" c="dimmed">
+          {t('position.open', { groups: t('count.groups', { n: open.length }) })}
+        </Text>
+      )}
+      {!isNone && (
+        <Text size="sm" c="dimmed">
+          {t('position.sight')}
+        </Text>
+      )}
     </Stack>
   )
 }

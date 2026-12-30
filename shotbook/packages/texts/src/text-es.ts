@@ -499,7 +499,15 @@ export const es: Texts = {
   'overlay.axes': 'largo {long}, corto {short}',
   'overlay.sdMeaning':
     'Con una dispersión normal, unos 39 de 100 disparos caen dentro de 1 SD, 86 dentro de 2 SD y 99 dentro de 3 SD.',
-  'overlay.densityMeaning': 'Densidad: cuanto más intenso el color, más disparos caen ahí con una dispersión normal.',
+  'heat.title': 'Mapa de calor',
+  'heat.half': 'La mitad de los impactos',
+  'heat.most': 'tres cuartos',
+  'heat.rest': 'los demás',
+  'heat.below':
+    'Densidad: calculada a partir de la dispersión. Desde {n} impactos se muestra aquí el mapa de calor de los propios impactos.',
+  'heat.paper': 'Línea continua: la mitad de los impactos; discontinua: tres cuartos',
+  'heat.label': 'Mapa de calor de {n} impactos, centro {place}',
+  'session.allTargets': 'Todos los blancos juntos',
   'overlay.few': 'Con menos de {n} disparos, SD y densidad son inciertas.',
   'overlay.onBull':
     'Toca una zona negra del blanco para ver estas líneas. Los disparos de las otras zonas se ven pálidos.',

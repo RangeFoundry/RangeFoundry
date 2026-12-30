@@ -504,8 +504,15 @@ export const fr: Texts = {
   'overlay.axes': 'long {long}, court {short}',
   'overlay.sdMeaning':
     'Avec une dispersion normale, environ 39 coups sur 100 tombent dans 1 SD, 86 dans 2 SD et 99 dans 3 SD.',
-  'overlay.densityMeaning':
-    'Densité : plus la couleur est forte, plus il y tombe de coups avec une dispersion normale.',
+  'heat.title': 'Carte de chaleur',
+  'heat.half': 'La moitié des impacts',
+  'heat.most': 'trois quarts',
+  'heat.rest': 'les autres',
+  'heat.below':
+    'Densité : calculée à partir de la dispersion. À partir de {n} impacts, la carte de chaleur des impacts eux-mêmes s’affiche ici.',
+  'heat.paper': 'Trait plein : la moitié des impacts, tirets : trois quarts',
+  'heat.label': 'Carte de chaleur de {n} impacts, centre {place}',
+  'session.allTargets': 'Toutes les cibles ensemble',
   'overlay.few': 'Avec moins de {n} coups, SD et densité sont incertaines.',
   'overlay.onBull': 'Touchez un visuel de la cible pour voir ces lignes. Les coups des autres visuels sont pâles.',
   'target.overlay': { one: '{name} : {n} coup', other: '{name} : {n} coups' },

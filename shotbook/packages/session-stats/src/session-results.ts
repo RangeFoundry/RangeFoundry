@@ -161,6 +161,12 @@ function eachOf(group: Group, r: ScoringRecords): Scored['each'] {
   return [...hits, ...Array.from({ length: group.misses ?? 0 }, () => ({ value: 0, decimal: 0, innerTen: false }))]
 }
 
+/** What each hit of `group` that counts scored, in their order; undefined where not all of them have a score. */
+export function hitScores(group: Group, r: ScoringRecords): ShotScore[] | undefined {
+  const [each, hits = []] = [eachOf(group, r), statsOf(group, r).shape?.shots]
+  return each.length === hits.length + (group.misses ?? 0) ? each.slice(0, hits.length) : undefined
+}
+
 /** What each shot that a result is the sum of scored, the highest first; of a group alone, of all its shots that count. */
 export function shotScores(
   { groups, state, best }: Pick<DisciplineResult, 'groups'> & Partial<Pick<DisciplineResult, 'state' | 'best'>>,

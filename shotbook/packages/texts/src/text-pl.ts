@@ -529,7 +529,14 @@ export const pl: Texts = {
   'overlay.axes': 'długa {long}, krótka {short}',
   'overlay.sdMeaning':
     'Przy normalnym rozrzucie około 39 na 100 strzałów trafia w obręb 1 SD, 86 w obręb 2 SD, a 99 w obręb 3 SD.',
-  'overlay.densityMeaning': 'Gęstość: im mocniejszy kolor, tym więcej strzałów trafia tam przy normalnym rozrzucie.',
+  'heat.title': 'Mapa cieplna',
+  'heat.half': 'Połowa trafień',
+  'heat.most': 'trzy czwarte',
+  'heat.rest': 'pozostałe',
+  'heat.below': 'Gęstość: obliczona z rozrzutu. Od tylu trafień jest tu mapa cieplna z samych trafień: {n}.',
+  'heat.paper': 'Linia ciągła: połowa trafień, przerywana: trzy czwarte',
+  'heat.label': 'Mapa cieplna, liczba trafień: {n}, środek {place}',
+  'session.allTargets': 'Wszystkie tarcze razem',
   'overlay.few': 'Przy mniej niż {n} strzałach SD i gęstość są niepewne.',
   'overlay.onBull': 'Dotknij czarnego pola na tarczy, aby zobaczyć te linie. Strzały z innych pól są blade.',
   'target.overlay': {
