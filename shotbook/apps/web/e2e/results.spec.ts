@@ -143,6 +143,29 @@ test('hits without a discipline follow the weapon and the period of the page, wh
   await expect(period).toHaveValue('week')
 })
 
+test('the hits go month by month with the keys, and nothing plays with reduced motion', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the same on a wide page')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(
+    page,
+    Array.from({ length: 8 }, (_, i) => session(i + 1, i % 2 ? 0 : 10)),
+  )
+  await page.goto('./#/library/disciplines/dsb-25m-grosskaliber-38')
+  const hits = hitsOf(page)
+  await hits.getByText('By month').click()
+  // 20 shots a month on this target: two make a step
+  const slider = hits.getByRole('slider', { name: 'Step in the chart' })
+  await expect(slider).toHaveAttribute('aria-valuetext', /^July and August 2026: 40\sshots\. Centre .* right\. CEP /)
+  await expect(hits.getByRole('button', { name: 'Play' })).toHaveCount(0)
+  const before = hits.locator('[data-trail] > g')
+  await expect(before).toHaveCount(3)
+  await slider.press('ArrowLeft')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^May and June 2026: /)
+  await expect(hits.locator('[aria-live]')).toHaveText(/^May and June 2026: /)
+  await expect(before).toHaveCount(2)
+  await expectAxe(page, 'hits by month')
+})
+
 const load = (id: string, primer: string) => ({ id, name: 'My load', kind: 'load', load: { primer } })
 
 test('ammunition of one name is told apart in the filter: of all, of a weapon and on its own page', async ({

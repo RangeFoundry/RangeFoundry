@@ -1,11 +1,10 @@
 /** Where the hits lie over time: the shots of several sessions on their target, how close together, and how their centre went. */
-import { Box, NativeSelect, Stack, Text, Title } from '@mantine/core'
+import { Box, NativeSelect, SegmentedControl, Stack, Text, Title } from '@mantine/core'
 import { useWindowEvent } from '@mantine/hooks'
 import { dayText } from '@rangefoundry/locale-format'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import {
   aboutText,
-  type Display,
   forSizes,
   HeatLegend,
   hasBulls,
@@ -17,6 +16,7 @@ import {
   shownOffset,
   Tally,
   TargetView,
+  type TargetViewProps,
   tallyText,
   unbroken,
   useTargetZoom,
@@ -27,9 +27,11 @@ import {
   changeFrom,
   countedShots,
   fewForEllipse,
+  type GroupStats,
   groupTotal,
   type HitMap,
   type HitPosition,
+  type HitStep,
   hitMap,
   hitPosition,
   hitScores,
@@ -45,6 +47,8 @@ import { addEnglish, enHeat, enHoles, enProgress } from '@rangefoundry/shotbook-
 import { si } from '@rangefoundry/units'
 import { type ReactElement, useMemo, useState } from 'react'
 import { ringsOf } from './group-result.ts'
+import { HitsTimeline, StepTargets } from './HitsTimeline.tsx'
+import { useOnPaper } from './print-page.tsx'
 import { useSettings } from './settings.tsx'
 
 addEnglish(enProgress)
@@ -76,9 +80,11 @@ function viewedOf(shots: readonly Point[], face: TargetFace | undefined, map: Hi
 }
 
 /** Whether the centre moved from the older sessions to the newer ones, or from how many on that shows. */
-function Moved({ of, d }: { of: HitPosition; d: Display }): ReactElement {
+function Moved({ of }: { of: HitPosition }): ReactElement | null {
   const t = useText()
-  const { moved, several, stats } = of
+  const d = forSizes(useSettings().display, true)
+  const { offset, moved, several, stats } = of
+  if (!offset) return null
   if (!moved)
     return (
       <Text size="sm" {...(!several && { c: 'dimmed' })}>
@@ -135,11 +141,11 @@ function useScores(placed: readonly PlacedGroup[], records: ScoringRecords, face
   }
 }
 
-/** Where the centre lies, and how it went; of `isOne` session only where it lies. */
+/** Where the centre of all shots lies. Of `isOne` session nothing says whether that may be chance. */
 function Centre({ of, isOne }: { of: HitPosition; isOne: boolean }): ReactElement {
   const t = useText()
   const d = forSizes(useSettings().display, true)
-  const { shots, stats, offset, trail, moved, several } = of
+  const { shots, stats, offset } = of
   const clear = offset && (offset.x !== 0 || offset.y !== 0) ? offset : undefined
   const at = isOne ? stats.shape?.centre : clear
   return (
@@ -149,13 +155,6 @@ function Centre({ of, isOne }: { of: HitPosition; isOne: boolean }): ReactElemen
           {at
             ? t('results.centre', { place: aboutText(shownOffset('length', d, at, t), stats.estimated) })
             : t('results.centreOpen')}
-        </Text>
-      )}
-      {/* many sessions in one month have no trail, but may have moved */}
-      {(trail || moved || several) && <Moved of={of} d={d} />}
-      {trail && (
-        <Text size="sm" c="dimmed">
-          {t(`position.${trail.step}`)}
         </Text>
       )}
       {shots.length < fewForEllipse && <Text size="sm">{t('overlay.few', { n: fewForEllipse })}</Text>}
@@ -192,56 +191,176 @@ interface OnFaceProps {
   onPaper?: boolean | undefined
 }
 
-/** The shots of `placed`, which are of one spot, on their face, or on a grid around the point of aim: what they scored, where they are densest, their centre and those of the sessions. */
-function OnFace({ placed, records, faces, name, isChoice, onPaper = false }: OnFaceProps): ReactElement {
+/** The name, how many sessions and shots, and from when to when. */
+function Head({
+  placed,
+  n,
+  name,
+  isHidden,
+}: {
+  placed: OnFaceProps['placed']
+  n: number
+  name: string
+  isHidden: boolean
+}) {
   const t = useText()
-  const { display } = useSettings()
-  const of = useMemo(() => hitPosition(placed, records), [placed, records])
-  const { shots, stats, offset, trail } = of
-  const { shape } = stats
-  const faceId = placed[0]?.faceId
-  const face = faceId === undefined ? undefined : findById(faces, faceId)
-  const map = useMemo(() => hitMap(shots, holeOf(placed, records)), [shots, placed, records])
-  const zoom = useTargetZoom(viewedOf(shots, face, map), face)
-  const scores = useScores(placed, records, faces)
-  const { lit } = scores
+  const { language } = useSettings().display
   const sessions = [...new Set(placed.map((p) => p.session))]
-  const isOne = sessions.length === 1
   // the newest first
   const days = [...new Set([sessions.at(-1), sessions[0]].flatMap((s) => s?.date ?? []))]
+  const isOne = sessions.length === 1
   return (
-    <div>
-      <Text fw={700} hidden={isChoice}>
+    <>
+      <Text fw={700} hidden={isHidden}>
         {unbroken(name)}
       </Text>
       <Text size="sm" mb={4}>
         {[
           ...(isOne ? [] : [t('results.sessions', { n: sessions.length })]),
-          t('count.shots', { n: shots.length }),
-          ...(isOne ? [] : [days.map((day) => dayText(day, display.language)).join(' – ')]),
+          t('count.shots', { n }),
+          ...(isOne ? [] : [days.map((day) => dayText(day, language)).join(' – ')]),
         ].join(' · ')}
       </Text>
-      <Scores {...scores} onPaper={onPaper} />
+    </>
+  )
+}
+
+/** What the picture of all hits and those of the steps have in common. */
+type OfTarget = Pick<TargetViewProps, 'face' | 'zoom' | 'label'>
+
+/** With the cross alone: a line to it, or its distance, would say a direction. */
+const crossed = ({ shape, ...rest }: GroupStats): GroupStats => ({
+  ...rest,
+  aimOffset: undefined,
+  shape: shape && { ...shape, aim: shape.centre },
+})
+
+/** All hits: where they are densest, and their centre. */
+function Together(props: {
+  of: HitPosition
+  map: HitMap | undefined
+  target: OfTarget
+  lit: ReturnType<typeof useScores>['lit']
+  isOne: boolean
+}): ReactElement {
+  const { of, map, target, lit, isOne } = props
+  const { shots, stats, offset } = of
+  const t = useText()
+  return (
+    <>
       <TargetView
-        label={name}
-        display={display}
-        face={face && hasBulls(face) ? oneBull(face) : face}
+        {...target}
+        display={useSettings().display}
         overlays={[{ label: t('stat.shots'), shots, lit: lit && shots.filter((_, i) => lit.has(i)) }]}
-        // the cross alone: a line to it, or its distance, would say a direction
-        stats={{ ...stats, aimOffset: undefined, shape: shape && { ...shape, aim: shape.centre } }}
+        stats={crossed(stats)}
         // where the lit hits lie, not where all do
         show={[...(lit ? [] : (['density'] as const)), ...(offset ? (['offset'] as const) : [])]}
         heat={map}
         // that of the map says it
         noLegend={map !== undefined}
-        trail={trail?.centres}
-        zoom={zoom}
       />
       {/* its room stays, or the page would jump */}
       <div style={{ visibility: map && lit ? 'hidden' : undefined }}>
         <HeatLegend n={shots.length} />
       </div>
       <Centre of={of} isOne={isOne} />
+    </>
+  )
+}
+
+/** The hits of one step of time, its centre and its CEP, with the centres `before` it. */
+function StepTarget(props: {
+  step: HitStep | undefined
+  /** None of one that is beside all others, on paper. */
+  before?: readonly HitStep[]
+  all: readonly Point[]
+  target: OfTarget
+}): ReactElement | null {
+  const { step, before = [], all, target } = props
+  const t = useText()
+  const { display } = useSettings()
+  if (!step) return null
+  return (
+    <TargetView
+      {...target}
+      display={display}
+      overlays={[{ label: t('stat.shots'), shots: step.stats.shape?.shots ?? [] }]}
+      stats={crossed(step.stats)}
+      show={['cep', 'offset']}
+      step={{ before: before.flatMap((s) => s.stats.shape?.centre ?? []), all, isSmall: !props.before }}
+      noLegend
+    />
+  )
+}
+
+/** All hits, or those of one step of time. */
+function TimeChoice(props: {
+  steps: NonNullable<HitPosition['steps']>
+  /** Of the step that is picked, at first the last one; none for all hits. */
+  at: number | undefined
+  onPick: (at: number | undefined) => void
+}): ReactElement {
+  const { steps, at, onPick } = props
+  const t = useText()
+  return (
+    <SegmentedControl
+      className="on-screen"
+      fullWidth
+      mb="xs"
+      aria-label={t('position.title')}
+      value={at === undefined ? 'all' : 'steps'}
+      onChange={(next) => onPick(next === 'steps' ? steps.all.length - 1 : undefined)}
+      data={[
+        { value: 'all', label: t('timeline.all') },
+        { value: 'steps', label: t(`timeline.${steps.by}`) },
+      ]}
+    />
+  )
+}
+
+/** The shots of `placed`, which are of one spot, on their face, or on a grid around the point of aim: all together, with what they scored, or step by step in time. */
+function OnFace({ placed, records, faces, name, isChoice, onPaper = false }: OnFaceProps): ReactElement {
+  const isPrinted = useOnPaper() || onPaper
+  const of = useMemo(() => hitPosition(placed, records), [placed, records])
+  const { shots, steps } = of
+  /** The step that is picked; none while all hits show. */
+  const [at, setAt] = useState<number>()
+  const faceId = placed[0]?.faceId
+  const face = faceId === undefined ? undefined : findById(faces, faceId)
+  const map = useMemo(() => hitMap(shots, holeOf(placed, records)), [shots, placed, records])
+  const zoom = useTargetZoom(viewedOf(shots, face, map), face)
+  const scores = useScores(placed, records, faces)
+  const isOne = new Set(placed.map((p) => p.session)).size === 1
+  const target = { label: name, zoom, face: face && hasBulls(face) ? oneBull(face) : face }
+  const show = (next: number | undefined) => {
+    scores.onLight(undefined)
+    setAt(next)
+  }
+  return (
+    <div className="hits-on-face">
+      <div>
+        <Head {...{ placed, name }} n={shots.length} isHidden={isChoice} />
+        {/* its room stays, or the target would jump */}
+        <div style={{ visibility: at === undefined ? undefined : 'hidden' }}>
+          <Scores {...scores} onPaper={onPaper} />
+        </div>
+        {steps && !onPaper && <TimeChoice steps={steps} at={at} onPick={show} />}
+        {steps && at !== undefined ? (
+          <>
+            <StepTarget step={steps.all[at]} before={steps.all.slice(0, at)} all={shots} target={target} />
+            <HitsTimeline steps={steps} at={at} onPick={setAt} isAll={!placed.some((p) => p.session.test)} />
+          </>
+        ) : (
+          <Together {...{ of, map, target, isOne }} lit={scores.lit} />
+        )}
+        {!isOne && <Moved of={of} />}
+      </div>
+      {steps && isPrinted && (
+        <StepTargets
+          steps={steps}
+          target={(step, label) => <StepTarget {...{ step, all: shots }} target={{ ...target, label }} />}
+        />
+      )}
     </div>
   )
 }
