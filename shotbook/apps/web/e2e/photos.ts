@@ -104,6 +104,23 @@ export const lightCentrePhoto = async (faceId = 'bds-z9-25m-kurzwaffe', diameter
   return jpeg(await sheet.jpeg({ quality: 90 }).toBuffer(), 'light-centre.jpg')
 }
 
+/** The 25 m precision target so near that its black is cut off on the left, with five 9 mm holes, most of them low: the app says that the target is cut off. */
+export const cutOffPhoto = async (): Promise<PhotoFile> => {
+  const at = [24, 31, 61, 8, 15, -55, 52, -68, -20, -30]
+  const { image } = render({
+    face: faceById('issf-25m-precision-50m-pistol'),
+    line: 0.5,
+    noise: 2,
+    holes: at.flatMap((x, i) => (i % 2 === 0 ? [{ x, y: at[i + 1] ?? 0, diameter: 9.03 }] : [])),
+    holeGrey: 205,
+    torn: true,
+    camera: { width: 1200, height: 1600, pxPerMm: 7.5, tilt: 2, depth: 4, at: { x: 400, y: 800 } },
+  })
+  const raw = { width: image.width, height: image.height, channels: 4 } as const
+  const sheet = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
+  return jpeg(await sheet.jpeg({ quality: 90 }).toBuffer(), 'cut-off.jpg')
+}
+
 /** A catalogue face filling a photo `height` px high, with `holes` mm holes across in its black area. */
 const filled = async (id: string, holes: number[], height: number, line: number): Promise<PhotoFile> => {
   const drawnFace = faceById(id)

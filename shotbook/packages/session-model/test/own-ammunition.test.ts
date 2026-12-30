@@ -65,7 +65,7 @@ it('a changed load goes with its ammunition, and Undo brings both back', () => {
 it('ammunition says its cartridge, and is suggested until it is deleted', () => {
   const next = newGroup('n', 'N')
   const session: Session = { id: 's', date: '2026-12-28', ammunitionId: 'a', groups: [group, next] }
-  const file: ShotbookFile = withOwnAmmunition({ format: 'shotbook', version: 10, sessions: [session] }, own)
+  const file: ShotbookFile = withOwnAmmunition({ format: 'shotbook', version: 11, sessions: [session] }, own)
   expect(suggestionsFor(file, session, next)).toMatchObject({ ammunitionId: 'a' })
   const set = { ...next, ammunitionId: 'a' }
   expect(suggestionsFor(file, session, set).cartridgeId).toBe('c')
@@ -75,7 +75,7 @@ it('ammunition says its cartridge, and is suggested until it is deleted', () => 
 
 const file = (ammunition: OwnAmmunition): ShotbookFile => ({
   format: 'shotbook',
-  version: 10,
+  version: 11,
   sessions: [],
   ammunition: [ammunition],
 })
@@ -119,7 +119,7 @@ it('ammunition of the list is suggested for the next group, is nobody’s own, a
     ammunitionId: listed.id,
     groups: [{ ...newGroup('g', 'G'), ammunitionId: listed.id }, next],
   }
-  const used = withOwnAmmunition({ format: 'shotbook', version: 10, sessions: [session] }, listed)
+  const used = withOwnAmmunition({ format: 'shotbook', version: 11, sessions: [session] }, listed)
   expect(suggestionsFor(used, session, next)).toMatchObject({ ammunitionId: listed.id })
   expect(ownAmmunition(used)).toEqual([])
   // a name corrected in the list is no value of the user's
@@ -136,11 +136,11 @@ it('ammunition of the list is suggested for the next group, is nobody’s own, a
   expect(withOthers(lotted, given).session.groups[1]).toMatchObject({ ammunitionId: listed.id, lot: 'L7' })
   expect(lotsOf(noted, listed.id)).toEqual(['L7'])
   expect(inOldestVersion(noted).version).toBe(9)
-  expect(shotbookFileSchema.parse({ ...inOldestVersion(noted), version: 10 })).toEqual(noted)
+  expect(shotbookFileSchema.parse({ ...inOldestVersion(noted), version: 11 })).toEqual(noted)
   // so is what a session tries
   const tried: ShotbookFile = { ...file(own), sessions: [{ id: 's', date: '2026-12-29', test: 'ladder', groups: [] }] }
   expect(inOldestVersion(tried).version).toBe(9)
-  expect(shotbookFileSchema.parse({ ...inOldestVersion(tried), version: 10 })).toEqual(tried)
+  expect(shotbookFileSchema.parse({ ...inOldestVersion(tried), version: 11 })).toEqual(tried)
   // bought ammunition of the user's own has its lot itself
   const twice = {
     ...noted,

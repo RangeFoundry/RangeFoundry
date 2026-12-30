@@ -32,12 +32,12 @@ export const first: Guide = {
     },
     {
       text: 'Sous la photo, vérifiez quelle cible est choisie.',
-      note: 'Ce n’est pas celle sur laquelle vous avez tiré ? Touchez la vôtre. La taille de votre groupement en dépend.',
+      note: 'Ce n’est pas celle sur laquelle vous avez tiré ? Touchez {photo.changeValues}, puis la vôtre. La taille de votre groupement en dépend.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Touchez {photo.addShots 5}.',
-      note: 'Votre bouton affiche votre nombre de coups. Au-dessus, touchez la distance de tir. Enregistrer confirme la cible et les autres valeurs qui s’y trouvent. Quelque chose est faux ? Touchez {photo.changeValues}.',
+      note: 'Votre bouton affiche votre nombre de coups. Au-dessus se trouvent votre score et la taille de votre groupement. Vous pourrez indiquer la distance et la cartouche plus tard. Enregistrer confirme la cible et les autres valeurs qui s’y trouvent. Quelque chose est faux ? Touchez {photo.changeValues}.',
       see: 'votre groupement, avec la valeur ou le numéro sur chaque coup.',
       pictures: [{ name: 'save' }],
     },

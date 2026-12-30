@@ -9,7 +9,15 @@ import {
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { cartridgeOpen, compare, groupTotal, pointsPerShot, scoreOf, sessionResults } from '../src/index.ts'
+import {
+  cartridgeOpen,
+  compare,
+  groupTotal,
+  pointsPerShot,
+  scoreOf,
+  sessionResults,
+  withPhotoHole,
+} from '../src/index.ts'
 
 const mm = (x: number) => si<'length'>(x / 1000)
 const faces = await loadTargetFaces()
@@ -33,7 +41,7 @@ const total = (g: Group, r: Parameters<typeof scoreOf>[1]) => {
 }
 
 const resultsOf = (groups: Group[], r: Parameters<typeof sessionResults>[2], of: Session = session) =>
-  sessionResults({ format: 'shotbook', version: 10, sessions: [] }, { ...of, groups }, r).results
+  sessionResults({ format: 'shotbook', version: 11, sessions: [] }, { ...of, groups }, r).results
 
 describe('scoreOf', () => {
   it('takes the face event nearest the distance, with its gauge', () => {
@@ -48,9 +56,9 @@ describe('scoreOf', () => {
       distance: { value: 10_000, unit: 'm' },
       targets: [{ faceId: 'issf-10m-air-rifle', eventId: 'no-such-event' }],
     }
-    // an unknown event has no gauge: the hole size comes from the cartridge, else there is none
+    // an unknown event has no gauge: the hole size comes from the cartridge, else it is the usual one
     const g = { ...group, disciplineId: 'd', cartridgeId: 'c' }
-    expect(total(g, { faces, disciplines: [discipline] })).toBe('hole-size')
+    expect(total(g, { faces, disciplines: [discipline] })).toBe(19)
     const cartridge: Cartridge = { id: 'c', name: 'C', bulletDiameter: { value: 4.5 } }
     expect(total(g, { faces, disciplines: [discipline], cartridges: [cartridge] })).toBe(19)
   })
@@ -60,7 +68,6 @@ describe('scoreOf', () => {
     const target = { faceId: 'issf-10m-air-rifle', eventId: 'no-such-event' }
     const disciplines = [{ id: 'd', targets: [target] }]
     const cartridges = [{ id: 'c', bulletDiameter: { value: 4.5 } }]
-    expect(total(g, { faces, disciplines })).toBe('hole-size')
     expect(total(g, { faces, disciplines, cartridges })).toBe(19)
     expect(total(g, { faces, disciplines, cartridges: [{ id: 'c', bulletDiameter: { value: 11 } }] })).toBe(20)
     expect(total(g, { faces, disciplines: [], cartridges: [] })).toBe(19)
@@ -118,11 +125,11 @@ describe('an old group whose discipline moved to a new face with the same rings'
     ])
   })
 
-  it('says without a cartridge that the hole size is unknown, and guesses none', async () => {
+  it('takes the smallest usual hole without a cartridge, and says so', async () => {
     const r = { faces, disciplines: await loadDisciplines(), cartridges: await loadCartridges() }
     const { cartridgeId: __, ...bare } = old
-    expect(total(bare, r)).toBe('hole-size')
-    expect(total({ ...bare, distance: mm(25_000) }, r)).toBe('hole-size')
+    for (const g of [bare, { ...bare, distance: mm(25_000) }])
+      expect(scoreOf(g, r)).toMatchObject({ score: { total: 9 }, assumed: { hole: 0.0056 } })
   })
 })
 
@@ -192,15 +199,15 @@ describe('a group without a discipline on a face that got more events', async ()
     const g = { ...near, faceId: 'f', shots: at(14) }
     expect(total({ ...g, distance: mm(25_000) }, { faces: [face] })).toBe(9)
     expect(total({ ...g, distance: mm(200_000) }, { faces: [face] })).toBe(10)
-    expect(total(g, { faces: [face] })).toBe('no-distance')
+    expect(scoreOf(g, { faces: [face] })).toMatchObject({ score: { total: 9 }, assumed: { hole: 0.0056 } })
     expect(total({ ...g, shots: at(0) }, { faces: [{ ...face, events: face.events.slice(1) }] })).toBe(10)
-    expect(total(g, { faces: [{ ...face, events: [event('near', 25), event('other', 50)] }] })).toBe('hole-size')
+    expect(total(g, { faces: [{ ...face, events: [event('near', 25), event('other', 50)] }] })).toBe(9)
   })
 
-  it('asks for the distance where only some events say how large the hole is', () => {
+  it('needs no distance where only some events say how large the hole is', () => {
     // one of its events has an air gun hole
     const g = { ...near, faceId: 'dsu-b4', shots: at(0) }
-    expect(total(g, records)).toBe('no-distance')
+    expect(total(g, records)).toBe(10)
     expect(total({ ...g, cartridgeId: '4-5-mm-diabolo' }, records)).toBe(10)
   })
 
@@ -223,19 +230,25 @@ describe('a group without a discipline on a face that got more events', async ()
 })
 
 describe('scoreOf with something missing', () => {
-  it('says that it needs a distance only where the face has several events and no discipline chose one', () => {
+  it('needs a distance only where no rule of the face is usual and they count the shots otherwise', () => {
     const { distance: _, ...near } = group
-    // 28.5 mm off, where the holes of its events count 9 or 10
-    const several = { ...near, faceId: 'issf-25m-precision-50m-pistol', shots: [{ x: mm(28.5), y: mm(0) }] }
-    const one = faces.find((f) => f.events.length === 1 && f.rings.length > 0)
-    expect(total(several, { faces })).toBe('no-distance')
-    expect(total({ ...near, faceId: one?.id ?? '' }, { faces })).not.toBe('no-distance')
+    const scored = (faceId: string, x: number) =>
+      scoreOf({ ...near, faceId, shots: [{ x: mm(x), y: mm(0) }] }, { faces })
+    // by the centre in one of its two events, by the edge in the other
+    expect(scored('assra-1', 0)).toMatchObject({ score: {} })
+    const rings = faces.find((f) => f.id === 'assra-1')?.rings ?? []
+    const line = (rings[1]?.diameter.value ?? 0) / 2
+    expect(scored('assra-1', line + 1)).toEqual({ issue: { code: 'no-distance', params: {} } })
   })
 
   it('reads nothing from the session: its values are only suggestions', () => {
-    const { distance: _, ...near } = { ...group, faceId: 'issf-25m-precision-50m-pistol' }
-    const said = { ...session, distance: mm(25_000), disciplineId: 'd', cartridgeId: 'c' }
-    expect(resultsOf([near], { faces }, said)).toEqual([])
+    const { distance: _, ...near } = {
+      ...group,
+      faceId: 'issf-25m-precision-50m-pistol',
+      shots: [{ x: mm(28.5), y: mm(0) }],
+    }
+    const said = { ...session, distance: mm(25_000), disciplineId: 'd', cartridgeId: '9-mm-luger' }
+    expect(resultsOf([near], { faces }, said)).toMatchObject([{ disciplineId: undefined, score: { rings: 9 } }])
   })
 
   it('has no score without a face, or before the faces load', () => {
@@ -384,34 +397,156 @@ describe('points per shot', () => {
   })
 })
 
+/** Without a distance. */
+const { distance: __, ...undistanced } = group
+const scoredAt = (faceId: string, x: number, more: Partial<Group> = {}) => {
+  const score = scoreOf({ ...undistanced, faceId, shots: [{ x: mm(x), y: mm(0) }], ...more }, catalogue)
+  if (!score || 'issue' in score) throw new Error('no score')
+  return score
+}
+
+describe('the hole read from the photo', () => {
+  it('is kept only where it gives other rings and no cartridge is said', () => {
+    const faceId = 'issf-25m-precision-50m-pistol'
+    const hole = 0.00903
+    const { faceId: ___, ...plain } = undistanced
+    const shot = (x: number, more: Partial<Group> = {}): Group => ({
+      ...plain,
+      suggestedFaceId: faceId,
+      shots: [{ x: mm(x), y: mm(0) }],
+      ...more,
+    })
+    const read = withPhotoHole(shot(28.5), hole, catalogue)
+    expect(read).toEqual({ ...shot(28.5), holeFromPhoto: hole })
+    expect(scoreOf({ ...read, faceId }, catalogue)).toMatchObject({
+      score: { total: 10 },
+      assumed: { hole, fromPhoto: true },
+    })
+    // also where it is the size that would be assumed: it is known now
+    const small = withPhotoHole(shot(28.5), 0.0056, catalogue)
+    expect(scoreOf({ ...small, faceId }, catalogue)).toMatchObject({ assumed: { hole: 0.0056, fromPhoto: true } })
+    // the same rings with every hole, a cartridge, or nothing read
+    const said = shot(28.5, { cartridgeId: '9-mm-luger' })
+    for (const [g, size] of [
+      [shot(0), hole],
+      [said, hole],
+      [read, undefined],
+    ] as const)
+      expect(withPhotoHole(g, size, catalogue)).not.toHaveProperty('holeFromPhoto')
+  })
+
+  it('comes after a cartridge said, and after the hole that a discipline rules', () => {
+    const read = { holeFromPhoto: mm(9.03), cartridgeId: '22-long-rifle' }
+    expect(scoredAt('issf-25m-precision-50m-pistol', 28.5, read).score.total).toBe(9)
+    const air = { ...group, shots: [{ x: mm(2.8), y: mm(0) }] }
+    expect(scoreOf({ ...air, holeFromPhoto: mm(9) }, catalogue)).toEqual(scoreOf(air, catalogue))
+  })
+})
+
+// the ring from 40 mm across on, of a face without gauges
+const face = (id: string, metres: number) => ({
+  id: 'f',
+  rings: [
+    { value: 1, diameter: { value: 100 } },
+    { value: 2, diameter: { value: 40 } },
+  ],
+  events: [{ id, distance: { value: metres * 1000 }, scoring: 'touch' as const }],
+})
+
+const assumedAt = (x: number, id: string, metres: number) => {
+  const score = scoreOf(
+    { ...undistanced, faceId: 'f', shots: [{ x: mm(x), y: mm(0) }] },
+    { ...catalogue, faces: [face(id, metres)] },
+  )
+  return score && !('issue' in score) ? score.assumed : score
+}
+
+describe('what a score assumes', () => {
+  it('is nothing where every hole shot on the face gives the same ring; then no tenth is sure', () => {
+    const middle = scoredAt('issf-50m-rifle', 2.4)
+    expect(middle.score.total).toBe(10)
+    expect(middle.assumed).toBeUndefined()
+    expect(middle.score.decimalTotal).toBeUndefined()
+    // an air rifle face is shot with one size
+    expect(scoredAt('issf-10m-air-rifle', 2.4)).toMatchObject({ score: { total: 10, decimalTotal: 10 } })
+  })
+
+  it('is the smallest usual hole where another one gives other rings, and nothing once the cartridge is said', () => {
+    // 28.5 mm off: a 10 with 9 mm
+    const faceId = 'issf-25m-precision-50m-pistol'
+    expect(scoredAt(faceId, 28.5)).toMatchObject({ score: { total: 9 }, assumed: { hole: 0.0056 } })
+    const said = scoredAt(faceId, 28.5, { cartridgeId: '9-mm-luger' })
+    expect(said.score.total).toBe(10)
+    expect(said.assumed?.hole).toBeUndefined()
+  })
+
+  it('is that the edge counts, where some rules of the face take the centre', () => {
+    const faceId = 'issf-25m-precision-50m-pistol'
+    expect(scoredAt(faceId, 28.5, { cartridgeId: '9-mm-luger' }).assumed).toEqual({ byEdge: true })
+    expect(scoredAt(faceId, 0, { cartridgeId: '9-mm-luger' }).assumed).toBeUndefined()
+    // the distance and the cartridge settle it, whatever other rules at that distance say
+    const said = scoredAt(faceId, 28.5, { cartridgeId: '9-mm-luger', distance: mm(25_000) })
+    expect(said.score).toMatchObject({ total: 10, decimalTotal: 10 })
+    expect(said.assumed).toBeUndefined()
+  })
+})
+
+describe('a hole that nobody said', () => {
+  it('gives no tenths at a distance, and says so where the discipline counts tenths', () => {
+    const faceId = 'issf-25m-precision-50m-pistol'
+    const [far, x] = [{ distance: mm(25_000) }, 40]
+    const rings = scoredAt(faceId, x, far)
+    expect(rings.assumed).toBeUndefined()
+    expect(rings.score.total).toBe(9)
+    expect(rings.score.decimalTotal).toBeUndefined()
+    const own = { ...catalogue, disciplines: [{ id: 'own', tenths: true, targets: [{ faceId }] }] }
+    const g: Group = { ...group, ...far, faceId, disciplineId: 'own', shots: [{ x: mm(x), y: mm(0) }] }
+    expect(scoreOf(g, own)).toMatchObject({ score: { total: 9 }, assumed: { hole: 0.0056 } })
+    expect(scoreOf({ ...g, cartridgeId: '9-mm-luger' }, own)).not.toHaveProperty('assumed')
+  })
+
+  it('names a ring that only the pellet or the ball of a musket would change, by the hole it took before', () => {
+    // touched with 5.6 mm and not with 4.5
+    expect([10, 25].map((metres) => assumedAt(22.5, 'air', metres))).toEqual([{ hole: 0.0056 }, undefined])
+    // touched with 14.7 mm alone
+    expect(['dsb-muskete-50-m', 'rifle'].map((id) => assumedAt(26.5, id, 50))).toEqual([{ hole: 0.0056 }, undefined])
+  })
+})
+
 describe('cartridgeOpen', () => {
   const said = { ...session, cartridgeId: 'c' }
   const cartridge: Cartridge = { id: 'c', name: 'C', bulletDiameter: { value: 5.6 } }
   const same: Cartridge = { ...cartridge, bulletDiameter: { value: 4.5 } }
   const open = (g: Group, s: Session = said, more: object = { cartridges: [cartridge] }) =>
-    cartridgeOpen({ format: 'shotbook', version: 10, sessions: [{ ...s, groups: [g] }] }, { ...s, groups: [g] }, g, {
+    cartridgeOpen({ format: 'shotbook', version: 11, sessions: [{ ...s, groups: [g] }] }, { ...s, groups: [g] }, g, {
       faces,
       ...more,
     })
 
-  it('holds while a cartridge is suggested that scores with another hole', () => {
-    expect(open(group)).toBe(true)
-    expect(open({ ...group, cartridgeId: 'c' })).toBe(false)
+  // a 9 with a pellet, a 10 with the 5.6 mm of the cartridge
+  const near = { ...group, shots: [{ x: mm(2.8), y: mm(0) }] }
+
+  it('holds while a cartridge is suggested that gives other rings', () => {
+    expect(open(near)).toBe(true)
+    expect(open({ ...near, cartridgeId: 'c' })).toBe(false)
     // a group from a photo leaves it open, and its score rests on the gauge of the event all the same
-    expect(open({ ...group, leftOpen: ['cartridgeId'] })).toBe(true)
+    expect(open({ ...near, leftOpen: ['cartridgeId'] })).toBe(true)
+    // the same rings: nothing is open
+    expect(open({ ...near, shots: [{ x: mm(0), y: mm(0) }] })).toBe(false)
     // none was used before: the hole of the event is the pellet of an air gun
-    expect(open(group, session)).toBe(false)
+    expect(open(near, session)).toBe(false)
   })
 
-  it('holds without a cartridge before it where the event of the face is no air gun', () => {
-    const smallbore = { ...group, faceId: 'issf-50m-rifle', distance: mm(50_000) }
+  it('holds without a cartridge before it where another hole of the face gives other rings', () => {
+    const smallbore = { ...group, faceId: 'issf-50m-rifle', distance: mm(50_000), shots: [{ x: mm(8.2), y: mm(0) }] }
     expect(open(smallbore, session)).toBe(true)
     expect(open({ ...smallbore, cartridgeId: 'c' }, session)).toBe(false)
+    expect(open({ ...smallbore, shots: [{ x: mm(0), y: mm(0) }] }, session)).toBe(false)
   })
 
   it('does not hold where the cartridge changes no hole', () => {
-    expect(open(group, said, { cartridges: [same] })).toBe(false)
-    expect(open(group, said, { cartridges: [{ id: 'c', name: 'C' }] })).toBe(false)
+    expect(open(near, said, { cartridges: [same] })).toBe(false)
+    expect(open(near, said, { cartridges: [{ id: 'c', name: 'C' }] })).toBe(false)
     // the event of a discipline says the hole
     const eventId = faces.find((f) => f.id === group.faceId)?.events[0]?.id ?? ''
     const discipline: Discipline = {
@@ -422,7 +557,7 @@ describe('cartridgeOpen', () => {
       targets: [{ faceId: 'issf-10m-air-rifle', eventId }],
     }
     const more = { cartridges: [cartridge], disciplines: [discipline] }
-    expect(open({ ...group, disciplineId: 'd' }, said, more)).toBe(false)
+    expect(open({ ...near, disciplineId: 'd' }, said, more)).toBe(false)
   })
 
   it('needs a score', () => {
@@ -465,9 +600,9 @@ describe('air gun faces with the pellet and no discipline', async () => {
     expect(total({ ...one, disciplineId, cartridgeId: '9-mm-luger' }, records)).toBe(ring)
   })
 
-  it('a discipline for two sizes of pellet needs the pellet', () => {
+  it('a discipline for two sizes of pellet scores with the smallest usual hole until the pellet is said', () => {
     const one = { ...group, faceId: 'dsu-b3', disciplineId: 'dsu-dlg-1' }
-    expect(total(one, records)).toBe('hole-size')
+    expect(scoreOf(one, records)).toMatchObject({ hole: 0.0056 })
     expect(total({ ...one, cartridgeId: '5-5-mm-diabolo' }, records)).toBeGreaterThan(0)
   })
 

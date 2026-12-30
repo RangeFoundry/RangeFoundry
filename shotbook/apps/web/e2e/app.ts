@@ -127,6 +127,7 @@ export async function saveFile(page: Page): Promise<string> {
 
 /** Opens the sheet of a shot or a velocity, presses each of `buttons` in it, and waits until it is closed. */
 export async function editEntry(page: Page, entry: string, ...buttons: string[]): Promise<void> {
+  if (entry.startsWith('shot')) await openValues(page)
   await page.getByRole('button', { name: `Edit ${entry}`, exact: true }).click()
   // the sheet of all velocities is open behind it
   const sheet = page.getByRole('dialog', { name: new RegExp(`^${entry}( |$)`, 'i') })
@@ -152,6 +153,7 @@ export async function newPhoto(page: Page): Promise<void> {
 
 /** Opens the sheet that adds shots by X and Y. */
 export async function openShotForm(page: Page): Promise<Locator> {
+  await openValues(page)
   await page.getByRole('button', { name: 'Add by X and Y' }).click()
   const sheet = page.getByRole('dialog', { name: 'Add by X and Y' })
   await expect(sheet.getByRole('textbox', { name: 'X (mm)' })).toBeFocused()
@@ -198,10 +200,10 @@ export async function goToGroup(page: Page, name = 'Group 1'): Promise<void> {
   await expect(title).toBeVisible()
 }
 
-/** Shows all values of the group on the screen. */
+/** Shows the shots and all values of the group on the screen. */
 export async function openValues(page: Page): Promise<Locator> {
-  const values = page.getByRole('region', { name: 'All values' })
-  const button = values.getByRole('button', { name: 'All values' })
+  const values = page.getByRole('region', { name: 'Shots and all values' })
+  const button = values.getByRole('button', { name: 'Shots and all values' })
   if ((await button.getAttribute('aria-expanded')) === 'false') await button.click()
   return values
 }
@@ -236,13 +238,17 @@ export async function groupAction(
     | 'Print'
     | 'Rename group'
     | 'New photo'
+    | 'Scale and holes'
+    | 'For statistics'
     | 'Add group'
     | 'Move to another session'
     | 'Remove photo'
     | 'Delete group',
 ): Promise<void> {
   // the screen of the session has a menu of that name too, and is there until the one of the group is
-  await expect(page.getByRole('heading', { name: / Group /, level: 1 })).toBeVisible()
+  const group = page.getByRole('heading', { name: / Group /, level: 1 })
+  // bulls that are saved as groups of their own have the photo's name there
+  await expect(group.or(page.locator('.photo-check')).first()).toBeVisible()
   // the menu has the way to the session only where no button leads there
   const button = page.getByRole('link', { name: 'To the session', exact: true })
   if (action === 'Show session' && (await button.isVisible())) return button.click()
@@ -257,20 +263,24 @@ export async function startAtSession(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible()
 }
 
-export const setupRow = (page: Page): Locator => page.getByRole('button', { name: /^Setup/ })
+export const setupRow = (page: Page): Locator => page.getByRole('button', { name: /^For statistics/ })
+
+/** The button of a value in the setup of the group on the screen, which stands open for who has given such values before. */
+export const setupValue = (page: Page, label: string): Locator =>
+  page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: new RegExp(`^${label}`) })
 
 /** The way to the setup under an open photo. */
-export const setupButton = (page: Page): Locator =>
-  page.locator('.photo-check-values').getByRole('button', { name: /^(Set|Change)$/ })
+const setupButton = (page: Page): Locator => page.locator('#photo-check-setup')
 
-/** Shows the setup of the group on the screen in its sheet: from its row, or from the line under an open photo. */
+/** Shows the setup of the group on the screen in its sheet: from its row, or from the line under an open photo, or the menu where that has none. */
 export async function openSetup(page: Page): Promise<void> {
   const setup = page.getByRole('group', { name: 'Setup' })
   const way = setupRow(page).or(setupButton(page))
-  // one of the two is there as soon as the group is
-  await expect(setup.or(way).first()).toBeVisible()
+  // one of them is there as soon as the group is
+  await expect(setup.or(way).or(page.locator('.photo-check')).first()).toBeVisible()
   if (await setup.isVisible()) return
-  await way.click()
+  if (await way.isVisible()) await way.click()
+  else await groupAction(page, 'For statistics')
   await expect(setup).toBeVisible()
   // the sheet drops the second tap of a double tap at the place of its row
   await readQuestion(page)
@@ -278,7 +288,7 @@ export async function openSetup(page: Page): Promise<void> {
 
 /** Closes that sheet, where there is one. */
 export async function closeSetup(page: Page): Promise<void> {
-  const sheet = page.getByRole('dialog', { name: 'Setup' })
+  const sheet = page.getByRole('dialog', { name: 'For statistics' })
   if (!(await sheet.isVisible())) return
   await sheet.getByRole('button', { name: 'Done' }).click()
   await expect(sheet).toHaveCount(0)

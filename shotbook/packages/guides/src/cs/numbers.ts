@@ -42,7 +42,7 @@ export const numbers: Guide = {
     ],
   },
   trouble: [
-    '**Nevidíte žádné úhly.** Nahoře ve skupině zadejte {setup.distance}, nebo potvrďte návrh.',
+    '**Nevidíte žádné úhly.** Pod {setup.statistics} zadejte {setup.distance}, nebo potvrďte návrh.',
     '**Jedna rána se nemá počítat.** Zaškrtněte u ní {shots.flyer}. Udělejte to, jen když víte, co se pokazilo.',
   ],
 }

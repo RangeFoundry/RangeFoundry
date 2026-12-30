@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook sumuje Twoje punkty według zasad Twojej konkurencji. To nie jest oficjalny wynik.',
   steps: [
     {
-      text: 'Otwórz grupę ze strzałami i stuknij {edit} przy polu {setup.label}, pod tarczą.',
-      note: 'Na szerokim ekranie pole {setup.label} jest po prawej stronie tarczy.',
+      text: 'Otwórz grupę ze strzałami i stuknij {setup.statistics}, pod tarczą.',
+      note: 'Na szerokim ekranie pole {setup.statistics} jest po prawej stronie tarczy.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -40,8 +40,8 @@ export const score: Guide = {
       },
     ],
     points: [
-      '**Które zasady?** Zasady Twojej konkurencji dla tej tarczy. Bez wybranej konkurencji obowiązują zasady tej, której odległość jest najbliższa Twojej.',
-      '**Jak duża jest przestrzelina?** Taka jak kalibromierz konkurencji, jeśli ją wybierzesz, a w innym razie taka jak średnica pocisku Twojego naboju. Gdy jedno nie jest znane, Shotbook bierze drugie.',
+      '**Które zasady?** Zasady Twojej konkurencji dla tej tarczy. Bez wybranej konkurencji obowiązują zasady tej, której odległość jest najbliższa Twojej, a bez odległości typowe zasady tarczy.',
+      '**Jak duża jest przestrzelina?** Taka jak kalibromierz konkurencji, jeśli ją wybierzesz, a w innym razie taka jak średnica pocisku Twojego naboju. Gdy jedno nie jest znane, Shotbook bierze drugie. Gdy nie są znane oba, bierze rozmiar, który wyraźnie widać na zdjęciu, a w innym razie najmniejszy typowy, i mówi o tym, jeśli inny rozmiar dałby inne punkty.',
       '**Kilka czarnych pól?** Każde ma własny środek i pierścienie. Strzały na polu próbnym i strzały wykluczone nie liczą się ani do wyniku, ani do grupy.',
       '**Strzał nie trafił w tarczę?** Na liście {shots.title}, pod strzałami, stuknij **+** przy {shots.missed}. Należy wtedy do Twoich strzałów i daje 0 punktów.',
       '**Pełne punkty czy dziesiętne?** Liczy się tak jak w Twojej konkurencji, najczęściej w pełnych punktach. Jeśli tarcza pozwala też na wartości dziesiętne, ich suma jest podana obok małym drukiem. Jeśli Twoja konkurencja liczy wartości dziesiętne, widzisz tylko tę sumę. Wewnętrzna dziesiątka nie dodaje punktów.',
@@ -52,6 +52,6 @@ export const score: Guide = {
     '**Shotbook pyta, czy zmierzyć strzały ponownie.** Wybrana jest inna tarcza niż wcześniej. Jeśli strzały zmierzono na zdjęciu według pierścieni poprzedniej, punkty są teraz błędne: stuknij {photo.again.action}. Jeśli zdjęcia nie ma na tym urządzeniu, zrób nowe.',
     '**Twojej tarczy nie ma na liście.** Stuknij {setup.face}, a potem {face.add}. Wpisz średnicę dziesiątki, o ile szerszy jest każdy pierścień, i średnicę czarnego pola. Shotbook zachowa ją na tym urządzeniu i doda do zapisywanych plików.',
     '**Nie ma punktów.** Wybierz tarczę albo potwierdź proponowaną. Przy niektórych tarczach trzeba też ustawić lub potwierdzić pole {setup.distance} lub {setup.discipline}. Same prędkości nie dają punktów.',
-    '**Rozmiar przestrzeliny jest nieznany.** Wybierz swój śrut albo nabój ze średnicą pocisku.',
+    '**Punkty opierają się na założeniu.** Shotbook nie wie, jak duże są Twoje przestrzeliny ani według jakich zasad strzelasz. Wybierz swój śrut albo nabój ze średnicą pocisku.',
   ],
 }

@@ -47,8 +47,10 @@ interface CellData<K extends string> {
   /** Small on a line below the value, also in the strip. */
   below?: string | undefined
   sub?: ReactNode
-  /** Its text takes a whole row of the grid, and may wrap. */
+  /** Its text takes a whole row of the grid. */
   wide?: boolean
+  /** A line of it may end between two values. */
+  wraps?: boolean
 }
 
 const pinIcon = (
@@ -95,7 +97,7 @@ function Cell<K extends string>({ cell, pins }: { cell: CellData<K>; pins: PinPr
           lh={1.2}
           style={{
             fontVariantNumeric: 'tabular-nums',
-            ...(!cell.wide && { whiteSpace: 'nowrap' }),
+            ...(!cell.wraps && { whiteSpace: 'nowrap' }),
           }}
         >
           {lined(cell.value)}
@@ -163,8 +165,6 @@ export interface GroupStatsProps extends PinProps<GroupStatKey> {
   countsTenths?: boolean
   /** Stands in the strip in place of a score that lacks its face or a distance. */
   scoreMissing?: ReactNode
-  /** Stands in the strip in place of its first value that needs a scale. */
-  sizesMissing?: ReactNode
   /** What the values rest on that the user has not confirmed. */
   open?: readonly ('score.cartridgeOpen' | 'stat.faceOpen' | 'stat.scaleOpen')[]
   /** Why there are no angles, where that is not for a distance to be set. */
@@ -300,6 +300,7 @@ function groupCells(
     },
     {
       key: 'size',
+      wraps: true,
       label: t('stat.size'),
       // the unit once, so the pair stays short
       value:
@@ -312,6 +313,7 @@ function groupCells(
     {
       key: 'offset',
       wide: true,
+      wraps: true,
       label: t('stat.offset'),
       value: offset
         ? aboutText(shownOffset('length', d, { x: offset.dx.length, y: offset.dy.length }, t), g.estimated)
@@ -349,7 +351,6 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
     countsTenths: _,
     open = [],
     scoreMissing: __,
-    sizesMissing,
     noAngles: ___,
     suggested: ____,
     move,
@@ -357,10 +358,7 @@ export function GroupStats(props: GroupStatsProps): ReactElement {
   } = props
   const t = useText()
   const cells = groupCells({ stats: g, move }, forSizes(d, g.measured), t, score && scoreCell(score, props, t))
-  if (pins.show) {
-    const first = sizesMissing && cells.find((c) => c.key !== 'shots' && pins.show?.includes(c.key))
-    return <Cells cells={cells.map((c) => (c === first ? { ...c, value: sizesMissing } : c))} pins={pins} />
-  }
+  if (pins.show) return <Cells cells={cells} pins={pins} />
   const noAngles = angleNote(props, t)
   return (
     <Box>

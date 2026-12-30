@@ -224,6 +224,8 @@ export const pl: Texts = {
   'results.tooFew': 'Czy robisz postępy, można powiedzieć od tylu treningów: {n}. Dotąd {counted}.',
   'results.tooFewWhole': 'Czy robisz postępy, można powiedzieć od tylu pełnych treningów: {n}. Dotąd {counted}.',
   'results.chartFrom': 'Wykres pojawi się, gdy tyle treningów będzie miało dość strzałów: {n}.',
+  'results.assumed':
+    'Treningi z punktami na podstawie założenia nie liczą się do wykresu, średniej, najlepszego wyniku i liczby trafień w pierścieniach.',
   'results.leftOut': {
     one: '{n} trening jest na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić jego części.',
     few: '{n} treningi są na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić ich części.',
@@ -386,6 +388,7 @@ export const pl: Texts = {
   'field.twoReadings': 'Wpisz {grouped} albo {decimal}.',
 
   'setup.label': 'Warunki strzelania',
+  'setup.statistics': 'Do statystyk',
   'setup.session': 'Trening',
   'setup.cartridge': 'Nabój',
   'setup.face': 'Tarcza',
@@ -472,9 +475,9 @@ export const pl: Texts = {
   'group.deleted': 'Usunięto grupę.',
   'group.delete.text': 'Jej strzały, prędkości i zdjęcie zostaną usunięte z tego urządzenia.',
   'group.pinned': 'Przypięte wartości',
-  'group.pinHint': 'Wybierz w części Wszystkie wartości te, które mają tu być.',
+  'group.pinHint': 'Wybierz w części „Strzały i wszystkie wartości” te, które mają tu być.',
   'group.chooseValues': 'Wybierz wartości',
-  'group.statistics': 'Wszystkie wartości',
+  'group.statistics': 'Strzały i wszystkie wartości',
 
   'result.picture': 'Wynik jako obraz',
   print: 'Drukuj',
@@ -689,7 +692,10 @@ export const pl: Texts = {
   'score.byCentre': 'Punkty według środka każdej przestrzeliny.',
   'score.byHole': 'Punkty dla przestrzeliny o średnicy {diameter}.',
   'stat.scaleOpen': 'Skala nie jest potwierdzona.',
-  'score.cartridgeOpen': 'Nabój nie jest potwierdzony.',
+  'score.cartridgeOpen': 'Punkty na podstawie założenia.',
+  'score.byEdge': 'Liczy się krawędź',
+  'score.assumedHole': 'Punkty dla {size}, założenie',
+  'score.photoHole': 'Punkty dla {size}, ze zdjęcia',
   'score.soFar': 'Wynik częściowy, {n} z {all} tarcz',
   'score.waiting': {
     one: '{n} tarcza jeszcze niepotwierdzona',
@@ -1410,8 +1416,7 @@ export const pl: Texts = {
   'photo.faces.other': 'A może to jedna z tych?',
   'photo.faces.all': 'Wszystkie tarcze',
   'photo.faces.wide': 'szerokość {width}',
-  'photo.faces.sameRings':
-    'Te tarcze innego rozmiaru wyglądają na zdjęciu tak samo. Stuknij jedną z nich, jeśli to do niej strzelasz:',
+  'photo.faces.sameRings': 'Te tarcze wyglądają na zdjęciu tak samo. Stuknij jedną z nich, jeśli to do niej strzelasz:',
   'photo.changeFace.title': 'Zmienić tarczę grupy?',
   'photo.changeFace':
     'Jej wcześniejsze strzały zostaną na swoich miejscach i będą punktowane na tarczy {face}, dopóki nie zapiszesz tego zdjęcia.',
@@ -1520,11 +1525,11 @@ export const pl: Texts = {
   'photo.changeValues': 'Zmień',
   'photo.notYet': 'Nic nie jest jeszcze zapisane: sprawdź, co teraz widać, a potem zapisz.',
   'photo.whichFace': 'Jaka tarcza?',
-  'photo.whichDistance': 'Jaka odległość?',
-  'photo.looksSame': 'Wygląda tak samo',
+  'photo.fromPhoto': 'ze zdjęcia',
+  'photo.probably': 'Prawdopodobnie',
+  'photo.oneMissing.hole': 'Zaznacz przestrzelinę na zdjęciu',
+  'photo.oneMissing': 'Brakuje?',
   'photo.anotherFace': 'Inna',
-  'photo.anotherDistance': 'Inna',
-  'photo.give': 'Podaj',
   'photo.save': 'Zapisz {n}',
   'photo.unchecked': {
     one: '{n} do sprawdzenia',
@@ -1588,7 +1593,6 @@ export const pl: Texts = {
     other: '{n} strzału w tę przestrzelinę',
   },
   'photo.howMany': 'Ile strzałów?',
-  'photo.moreShots': 'Było więcej strzałów?',
   'photo.otherNumber': 'Inna liczba',
   'photo.flag': 'sprawdź',
   'photo.scale.fromFace': 'Według tarczy',

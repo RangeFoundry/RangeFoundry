@@ -75,7 +75,7 @@ test('the guide to velocities leads from a pasted column to mean and SD', async 
   await sheet.getByRole('button', { name: named('Add 5'), exact: true }).click()
   await expect(sheet).toBeHidden()
   await closeDetails(page)
-  named('All values')
+  named('Shots and all values')
   const statistics = await openValues(page)
   await expect(statistics.getByText('813 m/s')).toBeVisible()
   await expect(statistics.getByText('3.5 m/s')).toBeVisible()

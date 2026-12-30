@@ -42,3 +42,9 @@ export function offerOf(
   }
   return Object.keys(offer).length > 0 ? offer : undefined
 }
+
+/** Whether the user has given a distance, a cartridge, a weapon or a discipline before: the statistics need them. */
+export const hasStatistics = ({ sessions }: ShotbookFile): boolean =>
+  sessions.some((s) =>
+    [s, ...s.groups].some((x) => [x.distance, x.cartridgeId, x.weaponId, x.disciplineId].some((v) => v !== undefined)),
+  )

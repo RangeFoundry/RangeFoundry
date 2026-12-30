@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Debajo de la foto, comprueba qué blanco está elegido.',
-      note: '¿No es el blanco al que has tirado? Toca el tuyo. El tamaño de tu agrupación depende de eso.',
+      note: '¿No es el blanco al que has tirado? Toca {photo.changeValues} y después el tuyo. El tamaño de tu agrupación depende de eso.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Toca {photo.addShots 5}.',
-      note: 'En tu botón aparece tu propio número. Encima, toca la distancia desde la que has tirado. Al guardar confirmas el blanco y los demás valores que aparecen ahí. ¿Hay algo mal? Toca {photo.changeValues}.',
+      note: 'En tu botón aparece tu propio número. Encima están tu puntuación y el tamaño de tu agrupación. La distancia y el cartucho puedes indicarlos más tarde. Al guardar confirmas el blanco y los demás valores que aparecen ahí. ¿Hay algo mal? Toca {photo.changeValues}.',
       see: 'tu agrupación, con el valor o el número en cada disparo.',
       pictures: [{ name: 'save' }],
     },

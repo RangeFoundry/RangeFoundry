@@ -61,6 +61,7 @@ export const fields: {
     aim: always(5),
     step: always(5),
     shots: always(5),
+    holeFromPhoto: always(11),
     misses: always(6),
     velocities: always(5),
   },

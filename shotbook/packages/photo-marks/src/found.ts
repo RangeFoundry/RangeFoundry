@@ -14,6 +14,8 @@ export interface PhotoScale {
   misfit?: boolean | undefined
   /** The face is in doubt, whatever was said on another target: the photo shows little of it, or its holes are too wide for a bullet. */
   weak?: boolean | undefined
+  /** Its holes are too wide for a bullet, and no musket or shotgun is known to be shot on it. */
+  tooWide?: boolean | undefined
   /** Other faces the photo may show, which the user can say it is. */
   alternatives?: readonly TargetFace[] | undefined
   /** The reference object that gave the scale. */

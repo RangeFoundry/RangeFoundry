@@ -36,10 +36,19 @@ it('ends at the file version of the model', () => {
 })
 
 /** Each file was written by the app that first wrote its version, with every field that version has. */
-it.each([5, 6, 7, 8, 9, 10])(
+it.each([5, 6, 7, 8, 9, 10, 11])(
   'opens a version %i file, and writes it in that version again with the same content',
   (v) => {
     const text = readFileSync(new URL(`./fixtures/v${v}.shotbook.json`, import.meta.url), 'utf8')
     expect(JSON.parse(serialiseShotbook(parseShotbook(text)))).toEqual(JSON.parse(text))
   },
 )
+
+it('a hole read from a photo that no shot leaves is dropped, and the file opens', () => {
+  const text = readFileSync(new URL('./fixtures/v11.shotbook.json', import.meta.url), 'utf8')
+  const holesIn = (size: string) =>
+    parseShotbook(text.replace('"holeFromPhoto": 0.00903', `"holeFromPhoto": ${size}`)).sessions.flatMap((s) =>
+      s.groups.flatMap((g) => g.holeFromPhoto ?? []),
+    )
+  expect(['0.00903', '1e9', '0', '"9 mm"'].map(holesIn)).toEqual([[0.00903], [], [], []])
+})

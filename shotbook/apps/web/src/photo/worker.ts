@@ -133,7 +133,10 @@ async function open(file: File): Promise<OpenedPhoto> {
   return { width, height, picture: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) }
 }
 
-type Scaled = Pick<PhotoScale, 'source' | 'object' | 'ruler' | 'known' | 'alternatives' | 'misfit' | 'weak'> & {
+type Scaled = Pick<
+  PhotoScale,
+  'source' | 'object' | 'ruler' | 'known' | 'alternatives' | 'misfit' | 'weak' | 'tooWide'
+> & {
   target: TargetScale<TargetFace>
 }
 
@@ -247,7 +250,7 @@ function shownBy(scale: Scaled, { size = 0, target }: DetectedHoles<TargetFace>,
   const chosen = target ? { ...scale, target, alternatives: target.alternatives, weak: target.weak } : scale
   const { face } = chosen.target.fit ?? {}
   if (!face || size <= widestHole || wide.includes(face.id)) return chosen
-  return { ...chosen, source: 'guessed', weak: true }
+  return { ...chosen, source: 'guessed', weak: true, tooWide: true }
 }
 
 /** Whether the user set the scale by a face of which only the black area shows, all of it: its size is then their word, also for the holes. */

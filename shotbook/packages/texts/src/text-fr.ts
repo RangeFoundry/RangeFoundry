@@ -221,6 +221,8 @@ export const fr: Texts = {
   'results.tooFewWhole':
     'À partir de {n} séances complètes, on peut dire si vous progressez. Pour l’instant : {counted}.',
   'results.chartFrom': 'Le graphique commence à {n} séances avec assez de coups.',
+  'results.assumed':
+    'Les séances au score basé sur une supposition ne comptent pas pour le graphique, la moyenne, le meilleur résultat et les impacts par zone.',
   'results.leftOut': {
     one: '{n} séance est dans la liste mais pas dans le graphique : trop peu de coups, ou ses parties ne se distinguent pas.',
     other:
@@ -377,6 +379,7 @@ export const fr: Texts = {
   'field.twoReadings': 'Tapez {grouped} ou {decimal}.',
 
   'setup.label': 'Configuration',
+  'setup.statistics': 'Pour les statistiques',
   'setup.session': 'Séance',
   'setup.cartridge': 'Cartouche',
   'setup.face': 'Cible',
@@ -458,9 +461,9 @@ export const fr: Texts = {
   'group.deleted': 'Groupement supprimé.',
   'group.delete.text': 'Ses coups, ses vitesses et sa photo sont supprimés de cet appareil.',
   'group.pinned': 'Statistiques épinglées',
-  'group.pinHint': 'Choisissez dans Toutes les valeurs celles à garder ici.',
+  'group.pinHint': 'Choisissez dans « Coups et toutes les valeurs » celles à garder ici.',
   'group.chooseValues': 'Choisir les valeurs',
-  'group.statistics': 'Toutes les valeurs',
+  'group.statistics': 'Coups et toutes les valeurs',
 
   'result.picture': 'Résultat en image',
   print: 'Imprimer',
@@ -646,7 +649,10 @@ export const fr: Texts = {
   'score.byCentre': 'Score selon le centre de chaque impact.',
   'score.byHole': 'Score avec un impact de {diameter}.',
   'stat.scaleOpen': 'L’échelle n’est pas confirmée.',
-  'score.cartridgeOpen': 'La cartouche n’est pas confirmée.',
+  'score.cartridgeOpen': 'Score avec une supposition.',
+  'score.byEdge': 'Le bord compte',
+  'score.assumedHole': 'Score avec {size}, supposé',
+  'score.photoHole': 'Score avec {size}, d’après la photo',
   'score.soFar': 'Total provisoire, {n} sur {all} cibles',
   'score.waiting': { one: '{n} cible encore à confirmer', other: '{n} cibles encore à confirmer' },
   'score.open': 'à confirmer',
@@ -1329,8 +1335,7 @@ export const fr: Texts = {
   'photo.faces.other': 'Ou était-ce l’une de celles-ci ?',
   'photo.faces.all': 'Toutes les cibles',
   'photo.faces.wide': 'largeur {width}',
-  'photo.faces.sameRings':
-    'Ces cibles d’une autre taille ont le même aspect sur la photo. Touchez-en une si vous avez tiré dessus :',
+  'photo.faces.sameRings': 'Ces cibles ont le même aspect sur la photo. Touchez-en une si vous avez tiré dessus :',
   'photo.changeFace.title': 'Changer la cible du groupement ?',
   'photo.changeFace':
     'Ses coups précédents gardent leur place et sont comptés sur la cible {face} jusqu’à ce que vous enregistriez cette photo.',
@@ -1421,11 +1426,11 @@ export const fr: Texts = {
   'photo.changeValues': 'Modifier',
   'photo.notYet': 'Rien n’est encore enregistré : vérifiez ce qui s’affiche maintenant, puis enregistrez.',
   'photo.whichFace': 'Quelle cible ?',
-  'photo.whichDistance': 'Quelle distance ?',
-  'photo.looksSame': 'Même aspect',
+  'photo.fromPhoto': 'd’après la photo',
+  'photo.probably': 'Probablement',
+  'photo.oneMissing.hole': 'Marquer un impact sur la photo',
+  'photo.oneMissing': 'Il en manque ?',
   'photo.anotherFace': 'Autre',
-  'photo.anotherDistance': 'Autre',
-  'photo.give': 'Indiquer',
   'photo.save': 'Enregistrer {n}',
   'photo.unchecked': { one: '{n} non vérifié', other: '{n} non vérifiés' },
   'photo.addNone': 'Enregistrer les coups',
@@ -1462,7 +1467,6 @@ export const fr: Texts = {
     other: '{n} coups dans ce trou',
   },
   'photo.howMany': 'Combien de coups ?',
-  'photo.moreShots': 'Plus de coups tirés ?',
   'photo.otherNumber': 'Autre',
   'photo.flag': 'à vérifier',
   'photo.scale.fromFace': 'D’après la cible',

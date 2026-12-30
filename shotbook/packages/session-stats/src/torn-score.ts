@@ -76,7 +76,7 @@ function endsOf(places: readonly Point[], margin: number, middle: Spot, far: num
 /** The values of `shots` of `group` as its discipline counts them; none where it does not score. */
 function valuesOf(group: Group, shots: readonly Point[], inTenths: boolean, r: ScoringRecords): number[] {
   const scored = scoreOf({ ...group, shots: [...shots] }, r)
-  if (!scored || 'issue' in scored) return []
+  if (!scored || 'issue' in scored || scored.assumed) return []
   return scored.score.shots.map((s: RingScore) => (inTenths ? (s.decimal ?? s.value) : s.value))
 }
 

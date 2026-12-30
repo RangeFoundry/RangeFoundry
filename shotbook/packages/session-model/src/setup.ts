@@ -299,9 +299,14 @@ export const withSetupOf = ({ test: _now, ...session }: Session, was: Session): 
   groups: session.groups.map((group) => {
     const before = was.groups.find((g) => g.id === group.id)
     if (!before) return group
-    const { leftOpen: _, loadChange: __, ...rest } = group
-    const { leftOpen, loadChange } = before
-    return { ...withSetup(rest, saidForAll(before)), ...(leftOpen && { leftOpen }), ...(loadChange && { loadChange }) }
+    const { leftOpen: _, loadChange: __, holeFromPhoto: ___, ...rest } = group
+    const { leftOpen, loadChange, holeFromPhoto } = before
+    return {
+      ...withSetup(rest, saidForAll(before)),
+      ...(leftOpen && { leftOpen }),
+      ...(loadChange && { loadChange }),
+      ...(holeFromPhoto !== undefined && { holeFromPhoto }),
+    }
   }),
 })
 
@@ -316,11 +321,16 @@ export function withSetup<T extends Setup>(item: T, values: SetupChange): T {
   return next
 }
 
-/** `group` with each of `values` set, or cleared where it is undefined: a cleared value stays open. Shots keep a cleared face as `suggestedFaceId`: it is offered no longer, but their places may come from its rings. A change of the load goes with the ammunition it was one of. */
-export function withGroupSetup(
-  { leftOpen = [], suggestedFaceId, loadChange, ...group }: Group,
-  values: SetupChange,
-): Group {
+/** The hole read from the photo of `was`, where it still counts on the group `next`, once `values` are set: no cartridge says it, and the face is the one it was measured by. */
+function keptHole(was: Group, values: SetupChange, next: Setup): Pick<Group, 'holeFromPhoto'> {
+  const { holeFromPhoto, faceId, suggestedFaceId } = was
+  const isMeasured = values.faceId === undefined || values.faceId === (faceId ?? suggestedFaceId)
+  return holeFromPhoto !== undefined && next.cartridgeId === undefined && isMeasured ? { holeFromPhoto } : {}
+}
+
+/** `group` with each of `values` set, or cleared where it is undefined: a cleared value stays open. Shots keep a cleared face as `suggestedFaceId`: it is offered no longer, but their places may come from its rings. A change of the load goes with the ammunition it was one of, and the hole read from the photo once there is a cartridge, or another face than it was measured by. */
+export function withGroupSetup(was: Group, values: SetupChange): Group {
+  const { leftOpen = [], suggestedFaceId, loadChange, holeFromPhoto: _, ...group } = was
   const cleared = group.shots.length > 0 && values.faceId === undefined ? (group.faceId ?? suggestedFaceId) : undefined
   const measured = 'faceId' in values ? cleared : suggestedFaceId
   const next = withSetup(group, values)
@@ -329,6 +339,7 @@ export function withGroupSetup(
   return {
     ...next,
     ...(loadChange && isLoaded && { loadChange }),
+    ...keptHole(was, values, next),
     // gone once the user has said what the face is
     ...(measured !== undefined && { suggestedFaceId: measured }),
     ...(open.length > 0 && { leftOpen: open }),

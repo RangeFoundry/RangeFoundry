@@ -67,6 +67,8 @@ export interface Group {
   aim: Point
   step?: Step
   shots: Shot[]
+  /** The bullet that the holes on the photo of these shots look made by, which the app has read from it and nobody has said. Only a group without a cartridge has it, and only where its rings rest on the size of the holes. */
+  holeFromPhoto?: Si<'length'>
   /** Shots that hit no paper: each scores 0, and none has a place. Without it nobody said that one missed. */
   misses?: number
   /** In the order they were measured or typed; not tied to `shots`, so the counts may differ. */
@@ -351,14 +353,23 @@ const loadChangeSchema: z.ZodType<LoadChange> = z
   .strictObject(loadSizes)
   .refine((change) => Object.keys(change).length === 1, 'expected one value')
 
+/** A group in a file, before what it no longer holds is dropped. */
+type StoredGroup = Omit<Group, 'shots' | 'holeFromPhoto'> & { shots: StoredShot[]; holeFromPhoto?: unknown } & WithNotes
+
+/** Wider than any shot leaves, m: a slug has less than 20 mm. */
+const noHole = 0.03
+/** Whether a hole read from a photo can be one; the file opens without it otherwise, as nobody has said it. */
+const isHole = (size: unknown): size is Si<'length'> => typeof size === 'number' && size > 0 && size < noHole
+
 /** `group` without notes on it and its shots, and with the velocities its shots hold moved to the front of its list, each with the flags of its shot, so the velocity statistics stay the same. */
-function asKept({ notes: _, ...group }: Omit<Group, 'shots'> & { shots: StoredShot[] } & WithNotes): Group {
+function asKept({ notes: _, holeFromPhoto, ...group }: StoredGroup): Group {
   const moved = group.shots.flatMap(({ velocity, excluded, coldBore }): Reading[] =>
     velocity === undefined ? [] : [{ velocity, ...(excluded && { excluded }), ...(coldBore && { coldBore }) }],
   )
   return {
     ...group,
     shots: group.shots.map(({ velocity: _velocity, notes: _notes, ...shot }) => shot),
+    ...(isHole(holeFromPhoto) && { holeFromPhoto }),
     ...(moved.length > 0 && { velocities: [...moved, ...(group.velocities ?? [])] }),
   }
 }
@@ -382,6 +393,7 @@ export const groupSchema: z.ZodType<Group> = z
     aim: pointSchema,
     step: stepSchema.exactOptional(),
     shots: z.array(storedShotSchema),
+    holeFromPhoto: z.unknown().optional(),
     misses: z.int('expected a whole number').positive('expected at least 1').exactOptional(),
     velocities: z.array(readingSchema).exactOptional(),
     notes: z.unknown().optional(),

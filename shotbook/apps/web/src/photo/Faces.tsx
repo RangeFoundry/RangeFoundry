@@ -6,11 +6,10 @@ import { TargetThumb, useText } from '@rangefoundry/range-ui'
 import type { Session, Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
-import { useFavourites } from '../CartridgePicker.tsx'
-import { regionOf, useCatalogue, useFaceSize, useFaceUses, useTargetFaces } from '../catalog.ts'
+import { useOfferOrder } from '../alike-faces.ts'
+import { useFaceSize, useFaceUses, useTargetFaces } from '../catalog.ts'
 import { FacePicker } from '../SetupBar.tsx'
 import { Confirm, wrapping } from '../ui.tsx'
-import { offeredFaces, statedFaces } from './stated.ts'
 import type { PhotoState } from './use-photo.ts'
 
 /** Where the scale comes from, in words. */
@@ -71,20 +70,6 @@ export function useFacePick(
   }
 }
 
-/** Puts the faces that look the same on the photo in the order to offer them: those of the group's discipline and the favourites first. */
-export function useOfferOrder(
-  p: PhotoState,
-  group: ShotGroup,
-): (faces: readonly TargetFace[]) => readonly TargetFace[] {
-  const { language } = useText()
-  const { favourites } = useFavourites('face')
-  const catalogue = useCatalogue()
-  if (!catalogue) return (faces) => faces
-  const likely = [...statedFaces(group, catalogue).map((f) => f.id), ...favourites]
-  const seen = findById(catalogue.faces, p.scale?.face?.id ?? '')
-  return (faces) => offeredFaces(faces, likely, { ...catalogue, region: regionOf(language) }, seen)
-}
-
 /** The faces the photo may show, to tap the one that was shot; `onPick` makes it the group's. The `suggested` one comes first and says so, then those of the group's discipline and the favourites. */
 export function FaceList(props: {
   p: PhotoState
@@ -97,7 +82,7 @@ export function FaceList(props: {
 }): ReactElement {
   const { p, session, group, title, suggested, onPick } = props
   const t = useText()
-  const inOrder = useOfferOrder(p, group)
+  const inOrder = useOfferOrder(group, p.scale?.face?.id)
   const usesOf = useFaceUses()
   const sizeOf = useFaceSize()
   const faces = useTargetFaces() ?? []

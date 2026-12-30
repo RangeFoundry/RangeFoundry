@@ -1,5 +1,5 @@
 /** The number of shots on the target, beside the count of the marks: the user gives it, and it is trusted. */
-import { Anchor, Button, Group, NumberInput, Stack } from '@mantine/core'
+import { Anchor, Button, Group, NumberInput, Stack, Text } from '@mantine/core'
 import { Sheet, useText } from '@rangefoundry/range-ui'
 import type { Group as ShotGroup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, useState } from 'react'
@@ -27,6 +27,8 @@ export function ShotSheet(props: {
   opened: boolean
   onGive: (n: number | undefined) => void
   onClose: () => void
+  /** Stands above the numbers. */
+  children?: ReactNode
 }): ReactElement {
   const { shots, suggested, opened, onGive, onClose } = props
   const t = useText()
@@ -34,6 +36,7 @@ export function ShotSheet(props: {
   return (
     <Sheet title={title} opened={opened} onClose={onClose}>
       <Stack gap="sm">
+        {props.children}
         {suggested !== undefined && (
           <Button variant="light" onClick={() => onGive(suggested)}>
             {t('setup.suggestion')}: {t('count.shots', { n: suggested })}
@@ -79,32 +82,32 @@ function OwnNumber({ shots, onGive }: { shots: number | undefined; onGive: (n: n
   )
 }
 
-/** Asks for the number of shots, if there were more `than` the holes: a few likely ones, and the way to any other; or shows the count in `children`, to change it. */
+/** The way to a shot that has no mark, or to the number of shots: a button, or the count in `children`, to change it. */
 export function ShotCount({
   p,
-  than = 0,
   missedBy,
+  onMiss,
+  onMark,
   children,
 }: {
   p: PhotoState
-  than?: number
   /** The group that all of them count as misses of, as none hit the target. */
   missedBy?: ShotGroup | undefined
+  /** Counts one more as a miss; none where nothing scores. */
+  onMiss?: (() => void) | undefined
+  /** The user wants to mark a hole on the photo. */
+  onMark?: (() => void) | undefined
   children?: ReactNode
 }): ReactElement {
   const t = useText()
   const [opened, setOpened] = useState(false)
-  const { suggestedShots: suggested } = p
-  const likely = [...new Set([...(suggested === undefined ? [] : [suggested]), ...common])]
-    .filter((n) => n > than)
-    .slice(0, 2)
-    .toSorted((a, b) => a - b)
   const open = () => setOpened(true)
+  const close = () => setOpened(false)
   const give = (n: number | undefined) => {
     // first: the number brings marks to check up to it
     if (missedBy) p.edit({ do: 'miss', by: n === undefined ? -p.marking.misses : n - missesOf(p, missedBy), all: true })
     p.setShots(n)
-    setOpened(false)
+    close()
   }
   return (
     <>
@@ -121,18 +124,44 @@ export function ShotCount({
           {children}
         </Anchor>
       ) : (
-        <Group role="group" aria-label={t('photo.howMany')} gap={6}>
-          {likely.map((n) => (
-            <Button key={n} data-once variant="default" px="sm" onClick={() => give(n)}>
-              {n}
-            </Button>
-          ))}
-          <Button variant="default" px="sm" aria-haspopup="dialog" onClick={open}>
-            {t('photo.otherNumber')}
-          </Button>
-        </Group>
+        <Button variant="default" aria-haspopup="dialog" onClick={open}>
+          {t('photo.oneMissing')}
+        </Button>
       )}
-      <ShotSheet shots={p.shots} suggested={suggested} opened={opened} onGive={give} onClose={() => setOpened(false)} />
+      <ShotSheet
+        title={t(children ? 'photo.howMany' : 'photo.oneMissing')}
+        shots={p.shots}
+        suggested={p.suggestedShots}
+        opened={opened}
+        onGive={give}
+        onClose={close}
+      >
+        {!children && (
+          <>
+            <Button
+              variant="default"
+              onClick={() => {
+                onMark?.()
+                close()
+              }}
+            >
+              {t('photo.oneMissing.hole')}
+            </Button>
+            {onMiss && (
+              <Button
+                variant="default"
+                onClick={() => {
+                  onMiss()
+                  close()
+                }}
+              >
+                {t('score.miss')}
+              </Button>
+            )}
+            <Text fw={700}>{t('photo.howMany')}</Text>
+          </>
+        )}
+      </ShotSheet>
     </>
   )
 }

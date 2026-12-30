@@ -46,6 +46,8 @@ export interface SavedSheet {
   faceId?: string | undefined
   /** What the user has confirmed with the groups. */
   confirmed?: Setup | undefined
+  /** The hole to score by while no cartridge says it, m. */
+  hole?: number | undefined
 }
 
 /** Which part of the open photo to keep with a group, px and m. */

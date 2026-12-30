@@ -2,7 +2,7 @@
 import type { ShotbookFile } from './model.ts'
 
 /** The file format version this package describes. */
-export const fileVersion = 10
+export const fileVersion = 11
 
 /** A file with no sessions. */
 export const emptyShotbookFile = (): ShotbookFile => ({ format: 'shotbook', version: fileVersion, sessions: [] })

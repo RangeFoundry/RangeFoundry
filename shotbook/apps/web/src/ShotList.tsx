@@ -6,7 +6,7 @@ import { type Session, type Shot, type Group as ShotGroup, shotFaceId, withMisse
 import { canScore, scoreOf, sessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { useBlocker } from '@tanstack/react-router'
-import { type ReactElement, type ReactNode, useRef, useState } from 'react'
+import { type ReactElement, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
 import { EntryList, type usePicked } from './EntryList.tsx'
 import { focusTitle } from './focus-title.ts'
@@ -121,8 +121,6 @@ interface ShotListProps
   session: Session
   /** The shot whose sheet is open; the target opens one too. */
   picking: ReturnType<typeof usePicked<Shot>>
-  /** The way to change the holes, where it stands here. */
-  change: ReactNode
 }
 
 /** The diameter of the holes of `group` that do not say their own, m; undefined where nobody knows. */
@@ -145,13 +143,7 @@ export function ShotList(props: ShotListProps): ReactElement {
   return (
     <EntryList
       title={t('shots.title')}
-      action={
-        <Group gap={4}>
-          {/* it goes once pressed: a second click must not hit the button beside it */}
-          {props.change}
-          <AddShot onAdd={(shot) => edit((g) => ({ ...g, shots: [...g.shots, shot] }))} />
-        </Group>
-      }
+      action={<AddShot onAdd={(shot) => edit((g) => ({ ...g, shots: [...g.shots, shot] }))} />}
       kind="shot"
       sayMore={(index) => {
         const score = scores?.[index]

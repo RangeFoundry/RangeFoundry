@@ -6,7 +6,7 @@ const mm = (value: number) => toSi('length', value)
 
 const file = (): ShotbookFile => ({
   format: 'shotbook',
-  version: 10,
+  version: 11,
   sessions: [
     {
       id: 's1',
@@ -44,7 +44,7 @@ const issues = (data: unknown) =>
 
 it('accepts a file and keeps every field', () => {
   expect(shotbookFileSchema.parse(file())).toEqual(file())
-  expect(shotbookFileSchema.parse(emptyShotbookFile())).toEqual({ format: 'shotbook', version: 10, sessions: [] })
+  expect(shotbookFileSchema.parse(emptyShotbookFile())).toEqual({ format: 'shotbook', version: 11, sessions: [] })
 })
 
 it('holds positions, distances and velocities in SI units', () => {
@@ -91,7 +91,7 @@ it('refuses a bad date, format and version', () => {
   if (session) session.date = '20.12.2026'
   expect(issues(data)).toEqual([
     'format: expected format "shotbook"',
-    'version: expected version 10',
+    'version: expected version 11',
     'sessions.0.date: expected a date as YYYY-MM-DD',
   ])
 })

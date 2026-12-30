@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook zählt deine Ringe nach den Regeln deiner Disziplin zusammen. Das ist kein amtliches Ergebnis.',
   steps: [
     {
-      text: 'Öffne eine Gruppe mit Schüssen und tippe unter der Scheibe bei {setup.label} auf {edit}.',
-      note: 'Auf einem breiten Bildschirm steht {setup.label} rechts neben der Scheibe.',
+      text: 'Öffne eine Gruppe mit Schüssen und tippe unter der Scheibe auf {setup.statistics}.',
+      note: 'Auf einem breiten Bildschirm steht {setup.statistics} rechts neben der Scheibe.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -36,8 +36,8 @@ export const score: Guide = {
       { name: 'outward', caption: '**Ganzes Loch:** der beste Ring, in dem das ganze Loch liegt. Hier 8.' },
     ],
     points: [
-      '**Welche Regeln?** Die deiner Disziplin auf dieser Scheibe. Hast du keine gewählt, nimmt Shotbook die Regeln der Disziplin, deren Entfernung deiner am nächsten kommt.',
-      '**Wie groß ist das Loch?** So groß wie der Schusslochprüfer deiner Disziplin, wenn du eine gewählt hast, sonst wie der Geschossdurchmesser deiner Patrone. Ist eins davon unbekannt, nimmt Shotbook das andere.',
+      '**Welche Regeln?** Die deiner Disziplin auf dieser Scheibe. Hast du keine gewählt, nimmt Shotbook die Regeln der Disziplin, deren Entfernung deiner am nächsten kommt, und ohne Entfernung die üblichen dieser Scheibe.',
+      '**Wie groß ist das Loch?** So groß wie der Schusslochprüfer deiner Disziplin, wenn du eine gewählt hast, sonst wie der Geschossdurchmesser deiner Patrone. Ist eins davon unbekannt, nimmt Shotbook das andere. Fehlt beides, nimmt es die Größe, die das Foto klar zeigt, sonst die kleinste übliche, und sagt das, wenn eine andere Größe andere Ringe gäbe.',
       '**Mehrere Spiegel?** Jeder hat seine eigene Mitte und seine eigenen Ringe. Schüsse auf einen Probespiegel und nicht gewertete Schüsse zählen weder für die Ringe noch für die Gruppe.',
       '**Ein Schuss ging daneben?** Tippe in der Liste {shots.title} unter den Schüssen bei {shots.missed} auf **+**. Er gehört dann zu deinen Schüssen und zählt 0 Ringe.',
       '**Ganze Ringe oder Zehntel?** Gezählt wird wie in deiner Disziplin, meistens in ganzen Ringen. Erlaubt die Scheibe auch Zehntel, steht deren Summe klein daneben. Zählt deine Disziplin Zehntel, siehst du nur diese Summe. Ein Innenzehner bringt keine zusätzlichen Ringe.',
@@ -48,6 +48,6 @@ export const score: Guide = {
     '**Shotbook fragt, ob es die Schüsse neu messen soll.** Du hast eine andere Scheibe gewählt als vorher. Wurden die Schüsse auf einem Foto nach den Ringen der alten Scheibe gemessen, stimmt die Wertung nicht mehr: Tippe auf {photo.again.action}. Ist das Foto nicht auf diesem Gerät, mach ein neues.',
     '**Deine Scheibe fehlt in der Liste.** Tippe auf {setup.face}, dann auf {face.add}. Gib den Durchmesser der 10 ein, um wie viel er je Ring wächst, und den Durchmesser des Spiegels. Shotbook behält sie auf diesem Gerät und nimmt sie in die Dateien auf, die du speicherst.',
     '**Shotbook zeigt keine Ringe.** Wähle eine Scheibe oder bestätige die vorgeschlagene. Bei manchen Scheiben musst du auch die {setup.distance} oder die {setup.discipline} angeben oder bestätigen. Für Geschwindigkeiten allein gibt es keine Ringe.',
-    '**Die Lochgröße ist unbekannt.** Wähle dein Diabolo oder eine Patrone mit Geschossdurchmesser.',
+    '**Die Ringe beruhen auf einer Annahme.** Shotbook weiß nicht, wie groß deine Löcher sind oder nach welchen Regeln du geschossen hast. Wähle dein Diabolo oder eine Patrone mit Geschossdurchmesser.',
   ],
 }

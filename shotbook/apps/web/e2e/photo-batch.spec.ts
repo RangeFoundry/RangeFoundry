@@ -3,8 +3,8 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import type { Session } from '@rangefoundry/session-model'
 import { closeSetup, goTo, openFile, openSetup, readQuestion, saveFile, start } from './app.ts'
-import { addMarked, choose, expectAxe, leaving, marks, openFaces, searched } from './photo-screen.ts'
-import { takenPhoto } from './photos.ts'
+import { addMarked, choose, expectAxe, leaving, marks, openFaces, searched, tap } from './photo-screen.ts'
+import { onPhoto, takenPhoto } from './photos.ts'
 
 const taken = (n: number) => takenPhoto(`${n}.jpg`, `2025:08:03 1${n}:00:00`)
 const at = (page: Page, n: number) => page.getByRole('heading', { name: `Photo ${n} of 3`, level: 1 })
@@ -350,16 +350,14 @@ test('a cartridge that the holes on the photos speak against is set on none of t
   await start(page)
   await choose(page, [await taken(0), await taken(1)])
   await searched(page)
-  // the scale is a guess, of which nothing is kept until the user says yes
+  // a hole that touches the ring 4 only where the bullet is no small one: its cartridge stays to say
+  await tap(page, onPhoto({ x: 0, y: 56.6 }))
   await addMarked(page)
   await expect(page.getByRole('heading', { name: 'Photo 2 of 2', level: 1 })).toBeVisible()
   await searched(page)
+  await tap(page, onPhoto({ x: 0, y: 56.6 }))
   await addMarked(page)
   const box = page.getByRole('region', { name: 'Still open' })
-  await box.getByRole('button', { name: 'Set distance' }).click()
-  await readQuestion(page)
-  await page.getByRole('dialog', { name: 'Distance' }).getByRole('textbox').fill('50')
-  await page.keyboard.press('Enter')
   await box.getByRole('button', { name: 'Choose cartridge' }).click()
   await readQuestion(page)
   const search = page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox')
@@ -370,5 +368,5 @@ test('a cartridge that the holes on the photos speak against is set on none of t
   await expect(box.getByText('The holes look smaller than 45 Auto, about 8 mm.')).toHaveCount(2)
   await goTo(page, 'Sessions')
   const [session] = await saved(page)
-  expect(session?.groups.map((g) => [g.cartridgeId, g.distance])).toEqual([1, 2].map(() => [undefined, 50]))
+  expect(session?.groups.map((g) => g.cartridgeId)).toEqual([undefined, undefined])
 })

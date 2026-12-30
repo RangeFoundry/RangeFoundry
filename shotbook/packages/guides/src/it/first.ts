@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Sotto la foto, controlla quale bersaglio è scelto.',
-      note: 'Non è quello su cui hai sparato? Tocca il tuo. La dimensione della rosata dipende da questo.',
+      note: 'Non è quello su cui hai sparato? Tocca {photo.changeValues}, poi il tuo. La dimensione della rosata dipende da questo.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Tocca {photo.addShots 5}.',
-      note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Sopra, tocca la distanza da cui hai sparato. Salvando confermi il bersaglio e gli altri valori che trovi lì. Qualcosa non va? Tocca {photo.changeValues}.',
+      note: 'Sul tuo pulsante vedi il numero dei tuoi colpi. Sopra trovi il tuo punteggio e la dimensione della rosata. La distanza e la cartuccia puoi indicarle più tardi. Salvando confermi il bersaglio e gli altri valori che trovi lì. Qualcosa non va? Tocca {photo.changeValues}.',
       see: 'la tua rosata, con il valore o il numero su ogni colpo.',
       pictures: [{ name: 'save' }],
     },

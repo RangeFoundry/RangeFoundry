@@ -115,6 +115,8 @@ for (const language of ['English', 'Deutsch', 'Polski'])
       await page.setViewportSize(size)
       const at = `${size.width}x${size.height}`
       const table = page.locator('.shot-table')
+      // the fold stands open once it was opened
+      if (!(await table.isVisible())) await page.locator('.fold-head').last().click()
       await expect(table).toBeVisible()
       expect(await sideways(page), at).toBeLessThanOrEqual(0)
       // twice the 14 px at 100 %; the table scrolls by itself

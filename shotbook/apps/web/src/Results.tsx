@@ -231,7 +231,7 @@ function Tiles({
   const [last] = of
   if (!last) return null
   const [lastText, bestText, everText] = [last, progress.best, ever].map((r) => r && outOf(r, display, t))
-  const isBest = last.state === 'complete' && lastText === everText
+  const isBest = last.state === 'complete' && !last.cartridgeOpen && lastText === everText
   return (
     <div className="results-tiles">
       <Tile
@@ -240,6 +240,7 @@ function Tiles({
         large={isDone(last)}
         notes={[
           isDone(last) ? undefined : stateText(last, t),
+          last.cartridgeOpen ? t('score.cartridgeOpen') : undefined,
           isBest ? t('results.bestYet') : bestText && t('results.bestScore', { score: unbroken(bestText) }),
         ].filter((note) => note !== undefined)}
       />
@@ -275,7 +276,12 @@ function ResultRows(
         const isSet = r !== undefined && isDone(r)
         const [day, name] = [dayText(session.date, display.language), shownName(session)]
         const facts = [name && day, session.place].filter(Boolean).join(' · ')
-        const notes = [facts, r && !isSet ? stateText(r, t) : undefined, r && fromText(r, records, t)].filter(Boolean)
+        const notes = [
+          facts,
+          r && !isSet ? stateText(r, t) : undefined,
+          r?.cartridgeOpen ? t('score.cartridgeOpen') : undefined,
+          r && fromText(r, records, t),
+        ].filter(Boolean)
         return (
           <Table.Tr key={`${session.id} ${groups[0]?.id}`}>
             <Table.Td className="link-line" style={{ overflowWrap: 'anywhere' }}>
@@ -323,12 +329,14 @@ function InTime(props: {
       return value === undefined ? [] : [{ result, perShot: value }]
     })
     .slice(0, limit)
-  const leftOut = perShot.length - counted
+  const assumed = of.filter((r) => r.cartridgeOpen).length
+  const leftOut = perShot.length - counted - assumed
   const whyLeftOut = whole ? t('results.onlyComplete') : t('results.leftOut', { n: leftOut })
   // of the best 10 of 13 there is no fair value with 12 shots or 14
   const ofBest = of.find((r) => r.best !== undefined && r.programme !== undefined)
   const notes = [
     ofBest?.best !== undefined && t('score.best', { n: ofBest.best }),
+    assumed > 0 && t('results.assumed'),
     leftOut > 0 && (ofBest?.programme === undefined ? whyLeftOut : t('results.onlyFull', { n: ofBest.programme })),
     points.some((p) => p.result.state === 'incomplete' && p.result.stages.length > 1) && t('results.weighted'),
   ].filter((note) => typeof note === 'string')
@@ -439,6 +447,7 @@ function PaperTable(
             shownName(session),
             session.place,
             r.state === 'complete' ? undefined : stateText(r, t),
+            r.cartridgeOpen && t('score.cartridgeOpen'),
             fromText(r, records, t),
           ].filter(Boolean)
           return (

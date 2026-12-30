@@ -21,7 +21,6 @@ import {
   replaceWith,
   saveFile,
   sessionAction,
-  setupRow,
   start,
   startAtSession,
   storedText,
@@ -32,6 +31,7 @@ import {
   deleteMarks,
   discard,
   expectScale,
+  faceRow,
   openPhoto,
   pick,
   saveOnLeaving,
@@ -136,7 +136,6 @@ test('the discipline of a session gives its groups the target face; one shot on 
   await setup(page, 'Discipline').click()
   await choose('issf 25m centre fire pistol')
   await closeSetup(page)
-  if ((page.viewportSize()?.width ?? 0) < 992) await expect(setupRow(page)).toContainText('no target face')
   await openSetup(page)
   const question = page.getByRole('group', { name: /shot on several target faces/ })
   await expectAxe(page)
@@ -200,12 +199,10 @@ test('after a value is confirmed in place of the score by keyboard, the focus is
   await openSession(page, [group, next], [], { cartridgeId: '9-mm-luger', distance: 25 })
   await page.goto('./#/sessions/s/groups/b')
   await page.getByRole('button', { name: 'Confirm target', exact: true }).press('Enter')
-  await expect(setupRow(page)).toBeFocused()
-  await expect(setupRow(page)).toHaveAccessibleName(/25m Precision and 50m Pistol Target/)
-  await expect(setupRow(page)).toBeInViewport()
-  await page.getByRole('button', { name: 'Confirm 25 m', exact: true }).press('Enter')
-  await expect(setupRow(page)).toBeFocused()
-  await expect(setupRow(page)).toHaveAccessibleName(/25 m/)
+  await expect(setup(page, 'Target face')).toBeFocused()
+  await expect(setup(page, 'Target face')).toHaveAccessibleName(/25m Precision and 50m Pistol Target/)
+  await expect(setup(page, 'Target face')).toBeInViewport()
+  // the face gives the rings, also while the distance is only suggested
   await expect(page.getByText(/^Score/).first()).toBeVisible()
 })
 
@@ -279,9 +276,6 @@ test('a new session gets the last one as suggestions, saves none of them, and it
   expect(Object.keys(saved).toSorted()).toEqual(['date', 'groups', 'id'])
 })
 
-/** The face above Save that is suggested. */
-const suggestedAbove = (page: Page) => page.locator('#photo-check-face > [data-suggested]')
-
 test('a face the photo search recognised is suggested, with no score until it is confirmed', async ({ page }) => {
   await openSession(
     page,
@@ -299,7 +293,7 @@ test('a face the photo search recognised is suggested, with no score until it is
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles(await airRiflePhoto())
-  await expect(suggestedAbove(page)).toContainText('10m Air Rifle Target', { timeout: 30_000 })
+  await expect(faceRow(page)).toContainText('10m Air Rifle Target, from the photo', { timeout: 30_000 })
   await tap(page, { x: 0.5, y: 0.5 })
   await saveOnLeaving(page)
   const open = async () => {
@@ -347,7 +341,7 @@ test('a second photo of another face takes the place of one not confirmed', asyn
   await pick(page, await facePhoto())
   await searched(page)
   await expectScale(page, /^Scale: the /)
-  await expect(suggestedAbove(page)).toContainText('50m Rifle Target')
+  await expect(faceRow(page)).toContainText('50m Rifle Target')
   await tap(page, { x: 0.5, y: 0.5 })
   await saveOnLeaving(page)
   await openSetup(page)
@@ -373,7 +367,7 @@ test('a second photo of another face keeps the first face, once confirmed, and s
   await pick(page, await facePhoto())
   await searched(page)
   await expectScale(page, /^Scale: a guess/)
-  await expect(suggestedAbove(page)).toContainText('50m Rifle Target')
+  await expect(faceRow(page)).toContainText('50m Rifle Target')
   await tap(page, { x: 0.5, y: 0.5 })
   await addMarked(page)
   await expect(page.getByRole('button', { name: 'Change holes', exact: true })).toBeVisible()
@@ -452,33 +446,35 @@ test('the shots of a recognised sheet of several bulls lie on it before it is co
   await expect(page.getByText(/Each shot counts from its own bull/)).toHaveCount(0)
 })
 
-test('a score says that its cartridge is not confirmed, wherever it stands, and beside it is the way to choose one', async ({
+test('a score says that it rests on an assumption, wherever it stands, and beside it is the way to choose one', async ({
   page,
 }) => {
+  // an 8 with the 5.6 mm of the face, a 9 with the cartridge of the session
   const shots = [
     { x: 0, y: 0 },
-    { x: 0.03, y: 0 },
+    { x: 0.01602, y: 0 },
   ]
   const { cartridgeId: _, ...open } = { ...noShots, shots, faceId: 'issf-50m-rifle' }
   await openSession(page, [open, { ...open, id: 'h', name: 'Group 2', cartridgeId: '308-win' }])
   await goToGroup(page)
-  const note = page.getByText('The cartridge is not confirmed.', { exact: true })
+  const note = page.getByText('Scored on an assumption.', { exact: true })
   await openValues(page)
   await expect(page.getByText(/^Scored with a hole of 5\.60 mm/)).toBeVisible()
-  // beside the pinned score, and with all values
-  await expect(note).toHaveCount(2)
+  // with all values; beside the pinned score is what it assumes
+  await expect(note).toHaveCount(1)
+  await expect(page.locator('.assumed-line')).toContainText('Scored with 5.6 mm, assumed')
   await groupAction(page, 'Show session')
   await expect(page.getByText(/^Score(\s|$)/).first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Still open' })).toContainText('Group 1223 Rem.From the session')
   await goTo(page, 'Sessions')
-  await expect(link(page, /14 November 2026/)).toContainText(/Score.*The cartridge is not confirmed\./)
+  await expect(link(page, /14 November 2026/)).toContainText(/Score.*Scored on an assumption\./)
   await page.goto(`./#/compare?pick=${encodeURIComponent('["s/g","s/h"]')}`)
-  await expect(page.getByText('A: The cartridge is not confirmed.')).toBeVisible()
+  await expect(page.getByText('A: Scored on an assumption.')).toBeVisible()
   await expectAxe(page)
   await goTo(page, 'Sessions')
   await link(page, /14 November 2026/).click()
   await goToGroup(page)
-  await page.getByRole('button', { name: 'Choose cartridge' }).click()
+  await page.locator('.assumed-line').getByRole('button').click()
   await page.getByRole('searchbox').fill('308 win')
   await page.getByRole('searchbox').press('Enter')
   await expect(note).toHaveCount(0)

@@ -30,7 +30,7 @@ const on = (id: string, stage: 'precision-50m' | 'rapid-fire', weaponId?: string
 })
 const file: ShotbookFile = {
   format: 'shotbook',
-  version: 10,
+  version: 11,
   sessions: [
     { id: 'both', date: '2026-12-03', groups: [on('1', 'precision-50m', 'a'), on('2', 'rapid-fire', 'b')] },
     { id: 'one', date: '2026-12-02', groups: [on('3', 'precision-50m', 'a'), on('4', 'rapid-fire', 'a')] },

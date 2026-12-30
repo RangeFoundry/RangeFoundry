@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook adds up your rings by the rules of your discipline. This is not an official result.',
   steps: [
     {
-      text: 'Open a group with shots and tap {edit} next to {setup.label}, below the target.',
-      note: 'On a wide screen, {setup.label} is to the right of the target.',
+      text: 'Open a group with shots and tap {setup.statistics}, below the target.',
+      note: 'On a wide screen, {setup.statistics} is to the right of the target.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -33,8 +33,8 @@ export const score: Guide = {
       { name: 'outward', caption: '**Outward:** the best ring around the whole hole. Here 8.' },
     ],
     points: [
-      '**Which rules?** Those of your discipline on this face. Without a discipline, those of the event nearest to your distance.',
-      '**How large is the hole?** As large as the scoring gauge of the event if you chose a discipline, else as the bullet diameter of your cartridge. If one is unknown, Shotbook takes the other.',
+      '**Which rules?** Those of your discipline on this face. Without a discipline, those of the event nearest to your distance, and without a distance the usual ones of the face.',
+      '**How large is the hole?** As large as the scoring gauge of the event if you chose a discipline, else as the bullet diameter of your cartridge. If one is unknown, Shotbook takes the other. If both are, it takes the size the photo clearly shows, or else the smallest usual one, and says so where another size would give other rings.',
       '**Several bulls?** Each one has its own centre and rings. Shots on a sighting bull and excluded shots count neither for the score nor for the group.',
       '**A shot missed the target?** Tap **+** at {shots.missed}, below the shots in the list {shots.title}. It is then one of your shots and scores 0.',
       '**Whole rings or tenths?** The score counts the way your discipline does, mostly in whole rings. If the target face allows tenths too, their sum stands beside the score in small type. If your discipline counts tenths, you see only that sum. An inner ten adds no points.',
@@ -45,6 +45,6 @@ export const score: Guide = {
     '**Shotbook asks whether to measure the shots again.** You chose another target face than before. If the shots were measured on a photo by the rings of the old one, their score is now wrong: tap {photo.again.action}. If the photo is not on this device, take a new one.',
     '**Your target is not in the list.** Tap {setup.face}, then {face.add}. Enter the diameter of the 10, the step and the black. Shotbook keeps it on this device and puts it in the files you save.',
     '**There is no score.** Choose a target face or confirm the suggested one. Some faces also need the {setup.distance} or the {setup.discipline}, set or confirmed. Velocities alone have no score.',
-    '**The hole size is unknown.** Choose your air gun pellet, or a cartridge with a bullet diameter.',
+    '**The score rests on an assumption.** Shotbook does not know how large your holes are, or which rules you shot by. Choose your air gun pellet, or a cartridge with a bullet diameter.',
   ],
 }

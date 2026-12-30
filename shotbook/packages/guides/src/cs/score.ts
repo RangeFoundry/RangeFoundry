@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook sečte vaše body podle pravidel vaší disciplíny. Není to oficiální výsledek.',
   steps: [
     {
-      text: 'Otevřete skupinu s ranami a pod terčem klepněte u položky {setup.label} na {edit}.',
-      note: 'Na široké obrazovce najdete {setup.label} vpravo vedle terče.',
+      text: 'Otevřete skupinu s ranami a pod terčem klepněte na {setup.statistics}.',
+      note: 'Na široké obrazovce najdete {setup.statistics} vpravo vedle terče.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -33,8 +33,8 @@ export const score: Guide = {
       { name: 'outward', caption: '**Celý zásah:** nejlepší kruh kolem celého zásahu. Zde 8.' },
     ],
     points: [
-      '**Podle kterých pravidel?** Podle pravidel vaší disciplíny na tomto terči. Když žádnou nevyberete, platí pravidla té, jejíž vzdálenost je nejblíž vaší.',
-      '**Jak velký je zásah?** Jako kalibr pro hodnocení ve vaší disciplíně, pokud jste ji vybrali, jinak jako průměr střely vašeho náboje. Když jedno není známo, Shotbook vezme druhé.',
+      '**Podle kterých pravidel?** Podle pravidel vaší disciplíny na tomto terči. Když žádnou nevyberete, platí pravidla té, jejíž vzdálenost je nejblíž vaší, a bez vzdálenosti obvyklá pravidla terče.',
+      '**Jak velký je zásah?** Jako kalibr pro hodnocení ve vaší disciplíně, pokud jste ji vybrali, jinak jako průměr střely vašeho náboje. Když jedno není známo, Shotbook vezme druhé. Když není známo ani jedno, vezme velikost, kterou fotka jasně ukazuje, jinak nejmenší obvyklou, a řekne to, pokud by jiná velikost dala jiné body.',
       '**Více černých středů?** Každý má svůj střed a kruhy. Rány na nástřelný střed a vyřazené rány se nepočítají do bodů ani do skupiny.',
       '**Rána šla mimo terč?** V seznamu {shots.title} klepněte pod ranami u {shots.missed} na **+**. Patří pak k vašim ranám a má 0 bodů.',
       '**Celé body, nebo desetiny?** Počítá se jako ve vaší disciplíně, většinou v celých bodech. Pokud terč umožňuje i desetiny, je součet na desetiny malým písmem vedle bodů. Pokud vaše disciplína počítá desetiny, vidíte jen tento součet. Vnitřní desítka body nepřidá.',
@@ -45,6 +45,6 @@ export const score: Guide = {
     '**Shotbook se ptá, zda má rány změřit znovu.** Vybrali jste jiný terč než předtím. Pokud byly rány změřeny na fotce podle kruhů starého terče, body teď nesedí: klepněte na {photo.again.action}. Pokud fotka není v tomto zařízení, pořiďte novou.',
     '**Váš terč v seznamu není.** Klepněte na {setup.face}, pak na {face.add}. Zadejte průměr desítky, o kolik je každý kruh širší, a průměr černého středu. Shotbook ho uloží v tomto zařízení a přidá do souborů, které ukládáte.',
     '**Nejsou tam žádné body.** Vyberte terč, nebo potvrďte navržený. Některé terče potřebují i údaj {setup.distance} nebo {setup.discipline}, zadaný nebo potvrzený. Samotné rychlosti body nemají.',
-    '**Velikost zásahu není známa.** Vyberte svou diabolku, nebo náboj s průměrem střely.',
+    '**Body vycházejí z předpokladu.** Shotbook neví, jak velké jsou vaše zásahy nebo podle kterých pravidel jste stříleli. Vyberte svou diabolku, nebo náboj s průměrem střely.',
   ],
 }

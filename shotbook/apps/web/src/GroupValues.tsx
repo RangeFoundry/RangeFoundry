@@ -25,42 +25,24 @@ interface ValuesProps extends Pick<GroupStatsProps, 'score' | 'countsTenths'> {
   stats: GroupStatsProps['stats'] & VelocityStatsProps['stats']
 }
 
-/** The chosen values, which stay in view while the page scrolls; dashed while they are of a photo not saved yet. */
+/** The chosen values, which stay in view while the page scrolls. */
 export function PinnedStats(
   props: ValuesProps &
-    Pick<GroupStatsProps, 'scoreMissing' | 'sizesMissing'> & {
-      isDraft: boolean
-      /** While the score rests on a hole nobody said: the way to say it. */
-      chooseCartridge: ReactNode
+    Pick<GroupStatsProps, 'scoreMissing'> & {
+      /** What the score assumes, with the way to say it. */
+      assumed: ReactNode
     },
 ): ReactElement {
-  const { stats, tally, isDraft, chooseCartridge, ...ofScore } = props
+  const { stats, tally, assumed, ...ofScore } = props
   const t = useText()
   const { display, pins } = useSettings()
   return (
-    <Paper
-      className="stats-strip"
-      data-draft={isDraft || undefined}
-      withBorder
-      shadow="xs"
-      px="xs"
-      py={4}
-      aria-label={t('group.pinned')}
-      role="region"
-    >
+    <Paper className="stats-strip" withBorder shadow="xs" px="xs" py={4} aria-label={t('group.pinned')} role="region">
       <Box className="stats-strip-cells">
         <GroupStats stats={stats} display={display} {...ofScore} show={pins.filter(isGroupKey)} />
         <VelocityStats stats={stats} display={display} show={pins.filter(isVelocityKey)} />
       </Box>
-      {chooseCartridge && pins.includes('score') && (
-        <div className="stats-strip-note">
-          <Text span size="xs">
-            {t('score.cartridgeOpen')}
-          </Text>
-          {chooseCartridge}
-        </div>
-      )}
-      {!chooseCartridge && !isDraft && pins.includes('score') && <Tally of={tally} />}
+      {pins.includes('score') && (assumed ?? <Tally of={tally} />)}
       {stats.failed && (
         <Text size="sm" fw={700}>
           {t('stat.failed')}
@@ -75,18 +57,23 @@ export function PinnedStats(
   )
 }
 
-/** All values, once the row is tapped, with what of them to draw on the target; Choose values shows the pins that put them in the strip. */
+/** The shots and all values, once the row is tapped, with what of them to draw on the target; Choose values shows the pins that put them in the strip. */
 export function AllValues(
-  props: ValuesProps & Pick<GroupStatsProps, 'open' | 'suggested' | 'noAngles' | 'move'>,
+  props: ValuesProps &
+    Pick<GroupStatsProps, 'open' | 'suggested' | 'noAngles' | 'move'> & {
+      /** The list of the shots, above the values. */
+      children: ReactNode
+    },
 ): ReactElement {
-  const { stats, tally, open, suggested, noAngles, move, ...ofScore } = props
+  const { stats, tally, open, suggested, noAngles, move, children, ...ofScore } = props
   const t = useText()
   const { display, pins, togglePin } = useSettings()
   const [choosing, setChoosing] = useState(false)
   const onPin = choosing && { onPin: togglePin }
   return (
     <section aria-label={t('group.statistics')}>
-      <Fold head={<Text fw={700}>{t('group.statistics')}</Text>}>
+      <Fold isKept startsOpen={stats.shotCount === 0} head={<Text fw={700}>{t('group.statistics')}</Text>}>
+        {children}
         <Group gap="xs" mb="xs">
           <Button variant="default" aria-pressed={choosing} onClick={() => setChoosing(!choosing)}>
             {choosing ? t('done') : t('group.chooseValues')}

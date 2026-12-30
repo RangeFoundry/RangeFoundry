@@ -111,7 +111,7 @@ it('shows groups without a discipline as one sum, with no state', () => {
   const open = { programme: undefined, state: undefined }
   const faces = [stage('', 5, { ...open, max: 50 }), stage('', 5, { ...open, max: 50, faceId: 'g' })]
   expect(shown([match(faces, { ...open, disciplineId: undefined, max: 100, cartridgeOpen: true })])).toBe(
-    'Score | 90 of 100 | The cartridge is not confirmed.',
+    'Score | 90 of 100 | Scored on an assumption.',
   )
 })
 

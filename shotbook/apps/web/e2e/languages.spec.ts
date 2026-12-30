@@ -78,9 +78,9 @@ const plainSpaces = (text: string) => text.replaceAll('\u00a0', ' ')
 const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 
 /** Each text of a language as a pattern, whole and for each part between bold marks and links; a placeholder is a group. */
-const patternsOf = (texts: Texts, language: Language): RegExp[] =>
+const patternsOf = (texts: Readonly<Record<string, string | object>>, language: Language): RegExp[] =>
   [
-    ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))),
+    ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values<string>({ ...text }))),
     imprintScope[language],
     ...Object.values(privacyPolicies[language]).flatMap((part) =>
       typeof part === 'string' ? [part] : [part.title, ...part.text],
@@ -105,7 +105,9 @@ const isPlain = (text: string) => !/\p{L}{3}/u.test(text.replaceAll(/(?<!\p{L})(
 
 /** A check of one text: from the language's file, whose placeholder values are checked too, or data. */
 function checkerOf(texts: Texts, language: Language): (text: string) => boolean {
-  const patterns = patternsOf(texts, language)
+  // the score of a session says of how many groups it is
+  const scoreIn = `${texts['stat.score']} ${texts['sessions.scoreIn']}`
+  const patterns = patternsOf({ ...texts, 'sessions.scoreIn': scoreIn }, language)
   const months = (['long', 'short'] as const).flatMap((month) =>
     Array.from({ length: 12 }, (_, m) =>
       new Date(2026, m, 1).toLocaleDateString(language, { day: 'numeric', month }).replace(/^1\.? /, ''),
@@ -159,8 +161,10 @@ function checkerOf(texts: Texts, language: Language): (text: string) => boolean 
       isNoted(clean) ||
       // a label can end with its unit in brackets, a filter's option with its count, or with the letters of the compared it is about
       (/ \((mm|°C|\d+|[A-D](, [A-D])*)\)$/.test(clean) && isKnown(clean.replace(/ \([^)]+\)$/, ''))) ||
-      // or a value after its name: "Geschw. Mittel 896", whose unit is the next placeholder
-      (/ \d[\d.,]*$/.test(clean) && isKnown(clean.replace(/ \d[\d.,]*$/, ''))) ||
+      // or a value after its name: "Geschw. Mittel 896", whose unit is the next placeholder, or "Beste Gruppe 69,3 mm"
+      (/ \d[\d.,]*( mm)?$/.test(clean) && isKnown(clean.replace(/ \d[\d.,]*( mm)?$/, ''))) ||
+      // or stand behind another text
+      (clean.startsWith('· ') && isKnown(clean.slice(2))) ||
       // or two sentences, each a text of its own
       [...clean.matchAll(/: |, |; | · |\n|(?<=\.) /g)].some(
         ({ index, 0: mark }) => isKnown(clean.slice(0, index)) && isKnown(clean.slice(index + mark.length)),
@@ -310,6 +314,9 @@ async function pickDiscipline(walk: Walk): Promise<void> {
 /** Types shots into the sheet for X and Y, which stays open. */
 async function typeShots(walk: Walk, ...xs: string[]): Promise<void> {
   const { page, t } = walk
+  const values = page.getByRole('button', { name: t('group.statistics'), exact: true })
+  await expect(values).toBeVisible()
+  if ((await values.getAttribute('aria-expanded')) === 'false') await values.click()
   await press(walk, t('shot.addByXY'))
   for (const x of xs) {
     await page.getByRole('textbox', { name: 'X (mm)' }).fill(x)
@@ -318,23 +325,34 @@ async function typeShots(walk: Walk, ...xs: string[]): Promise<void> {
   }
 }
 
-/** Shows the setup of the group in its sheet: from its row, or from the line under an open photo. */
+/** Presses `key` in the menu over an open photo. */
+async function photoAction({ page, t }: Omit<Walk, 'check'>, key: 'setup.statistics' | 'photo.scaleAndHoles') {
+  await page.getByRole('button', { name: t('session.actions', { session: '' }).trim() }).click()
+  await readQuestion(page)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: t(key), exact: true })
+    .click()
+}
+
+/** Shows the setup of the group in its sheet: from its row, or from the line under an open photo or its menu. */
 async function openSetup({ page, t }: Walk): Promise<void> {
   const setup = page.getByRole('group', { name: t('setup.label') })
   const row = page
     .locator('button[aria-haspopup="dialog"]')
-    .and(page.getByRole('button', { name: new RegExp(`^${escaped(t('setup.label'))}`) }))
+    .and(page.getByRole('button', { name: new RegExp(`^${escaped(t('setup.statistics'))}`) }))
   const way = row.or(page.locator('#photo-check-setup'))
-  await expect(setup.or(way).first()).toBeVisible()
+  await expect(setup.or(way).or(page.locator('.photo-check')).first()).toBeVisible()
   if (await setup.isVisible()) return
-  await way.click()
+  if (await way.isVisible()) await way.click()
+  else await photoAction({ page, t }, 'setup.statistics')
   await expect(setup).toBeVisible()
   // the sheet drops the second tap of a double tap at the place of its row
   await readQuestion(page)
 }
 
 async function closeSetup({ page, t }: Walk): Promise<void> {
-  const sheet = page.getByRole('dialog', { name: t('setup.label') })
+  const sheet = page.getByRole('dialog', { name: t('setup.statistics') })
   if (await sheet.isVisible()) await sheet.getByRole('button', { name: t('done'), exact: true }).click()
   await expect(sheet).toHaveCount(0)
 }
@@ -380,7 +398,6 @@ async function editShots(walk: Walk): Promise<void> {
   await press(walk, t('velocities.discard.action'))
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await closeDialog(walk)
-  await page.getByRole('button', { name: t('group.statistics'), exact: true }).click()
   await check('group')
   await press(walk, t('shot.edit', { n: 1 }))
   await expect(page.getByRole('dialog')).toBeVisible()
@@ -459,8 +476,6 @@ async function enterPhoto(walk: Walk): Promise<void> {
   await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
   await check('photo-marks')
   await checkPhotoNarrow(walk)
-  // open, as the scale is a guess
-  await expect(page.locator('.fold-head').filter({ hasText: t('photo.scaleAndHoles') })).toBeVisible()
   // the setup names the other faces it may be
   await openSetup(walk)
   await page
@@ -479,7 +494,7 @@ async function enterPhoto(walk: Walk): Promise<void> {
   await expect(searching(page, t('photo.searching'))).toBeHidden({ timeout: 90_000 })
   await expect(page.getByText(t('photo.onlyFaceSaved'))).toBeVisible()
   await check('photo-face-changed')
-  await page.locator('.scale-and-holes > [aria-expanded="false"]').click()
+  await photoAction(walk, 'photo.scaleAndHoles')
   await check('photo-scale-row')
   await press(walk, t('photo.setScale'))
   await check('photo-scale')
@@ -511,7 +526,10 @@ async function sharePhoto({ page, t, check }: Walk): Promise<void> {
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // another face, with shots in the group, asks first
-  await page.locator('#photo-check-face > [aria-pressed="false"]').first().click()
+  await page.locator('#photo-check-face .mantine-Button-root').last().click()
+  const list = page.getByRole('dialog', { name: t('setup.face') })
+  // the one on the photo is the first
+  await list.getByRole('listitem').nth(1).getByRole('button').first().click()
   const other = page.getByRole('dialog', { name: t('photo.changeFace.title') })
   await expect(other).toBeVisible()
   await check('photo-change-face', '[role="dialog"]')

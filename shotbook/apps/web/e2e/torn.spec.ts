@@ -28,8 +28,6 @@ async function check(page: Page, info: TestInfo, file: PhotoFile): Promise<numbe
   await pick(page, file)
   await searched(page)
   await answerAll(page)
-  const isRight = screen(page).getByRole('group', { name: 'Which target face?' }).getByRole('button').first()
-  if (await isRight.isVisible()) await isRight.click()
   return 10 - (await marks(page).count())
 }
 
@@ -39,7 +37,7 @@ test('shots missing in one torn hole are added with one press, and saved as shot
   const missing = await check(page, info, await tornPhoto(4, 3))
   expect(missing).toBeGreaterThan(1)
   await expect(screen(page)).not.toContainText('in this hole')
-  await screen(page).getByRole('button', { name: '10', exact: true }).click()
+  await giveShots(page, 10)
   await expect(screen(page)).toContainText('Is a hole outside the line? Tap there first.')
   await expect(screen(page)).toContainText(`The other ${missing} score 10 each, wherever they are in this hole.`)
   await expectAxe(page, 'torn hole')

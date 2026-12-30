@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook additionne vos points selon les règles de votre discipline. Ce n’est pas un résultat officiel.',
   steps: [
     {
-      text: 'Ouvrez un groupement avec des coups et touchez {edit} à côté de {setup.label}, sous la cible.',
-      note: 'Sur un écran large, {setup.label} se trouve à droite de la cible.',
+      text: 'Ouvrez un groupement avec des coups et touchez {setup.statistics}, sous la cible.',
+      note: 'Sur un écran large, {setup.statistics} se trouve à droite de la cible.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -36,8 +36,8 @@ export const score: Guide = {
       { name: 'outward', caption: '**Impact entier :** la meilleure zone autour de tout l’impact. Ici 8.' },
     ],
     points: [
-      '**Quelles règles ?** Celles de votre discipline sur cette cible. Sans discipline, celles de l’épreuve dont la distance est la plus proche de la vôtre.',
-      '**Quelle taille a l’impact ?** Celle de la jauge de l’épreuve si vous avez choisi une discipline, sinon le diamètre du projectile de votre cartouche. Si l’un des deux est inconnu, Shotbook prend l’autre.',
+      '**Quelles règles ?** Celles de votre discipline sur cette cible. Sans discipline, celles de l’épreuve dont la distance est la plus proche de la vôtre, et sans distance, les règles habituelles de la cible.',
+      '**Quelle taille a l’impact ?** Celle de la jauge de l’épreuve si vous avez choisi une discipline, sinon le diamètre du projectile de votre cartouche. Si l’un des deux est inconnu, Shotbook prend l’autre. Si les deux le sont, il prend la taille que la photo montre clairement, sinon la plus petite taille courante, et le dit si une autre donnait un autre score.',
       '**Plusieurs visuels ?** Chacun a son centre et ses zones. Les coups sur un visuel d’essai et les coups exclus ne comptent ni pour le score ni pour le groupement.',
       '**Un coup hors cible ?** Dans la liste {shots.title}, sous les coups, touchez **+** à la ligne {shots.missed}. Il fait alors partie de vos coups et vaut 0 point.',
       '**Points entiers ou dixièmes ?** Le score se compte comme dans votre discipline, le plus souvent en points entiers. Si la cible permet aussi les dixièmes, leur total est écrit en petit à côté. Si votre discipline compte les dixièmes, vous ne voyez que ce total. Une mouche n’ajoute pas de point.',
@@ -48,6 +48,6 @@ export const score: Guide = {
     '**Shotbook demande s’il faut mesurer à nouveau les coups.** Vous avez choisi une autre cible qu’avant. Si les coups ont été mesurés sur une photo avec les zones de l’ancienne, le score n’est plus juste : touchez {photo.again.action}. Si la photo n’est pas sur cet appareil, prenez-en une nouvelle.',
     '**Votre cible n’est pas dans la liste.** Touchez {setup.face}, puis {face.add}. Saisissez le diamètre du 10, le diamètre ajouté par zone et le diamètre du visuel. Shotbook la garde sur cet appareil et la met dans les fichiers que vous enregistrez.',
     '**Il n’y a pas de score.** Choisissez une cible ou confirmez celle qui est suggérée. Certaines cibles demandent aussi la {setup.distance} ou la {setup.discipline}, indiquée ou confirmée. Des vitesses seules n’ont pas de score.',
-    '**La taille de l’impact est inconnue.** Choisissez votre plomb, ou une cartouche avec un diamètre de projectile.',
+    '**Le score repose sur une supposition.** Shotbook ne sait pas quelle taille ont vos impacts, ni selon quelles règles vous avez tiré. Choisissez votre plomb, ou une cartouche avec un diamètre de projectile.',
   ],
 }

@@ -173,7 +173,7 @@ it('offers a face the user has cleared only where the photo of the group shows i
   expect(photoSuggestions(cleared, now, { faceId: precision }, catalog)).toEqual({ faceId: precision })
 })
 
-const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 10, sessions })
+const file = (sessions: Session[]): ShotbookFile => ({ format: 'shotbook', version: 11, sessions })
 
 it('leaves open what the photo did not suggest once the shots are saved, and what an earlier group would say otherwise', () => {
   const photo: Group = { ...group, faceId: precision }
@@ -305,13 +305,16 @@ it('confirms with the shots what is suggested, but nothing that the holes, the f
   const distance = si<'length'>(25)
   const noWeapon: Setup = { faceId: precision, cartridgeId: '9-mm-luger', distance }
   const all: Setup = { ...noWeapon, weaponId: 'w' }
-  const withShots = (seen: Seen, now: Session = empty, own = group, suggestion = all) =>
+  const shotAt: Session = { ...empty, distance }
+  const withShots = (seen: Seen, now: Session = shotAt, own = group, suggestion = all) =>
     confirmedWith({ session: now, group: own }, seen, suggestion, catalog)
   // a weapon only as on the target before, with the same face
   expect(withShots({ faceId: precision })).toEqual(noWeapon)
+  // a distance that only goes with the face nobody has said
+  expect(withShots({ faceId: precision }, empty)).toEqual({ faceId: precision, cartridgeId: '9-mm-luger' })
   const before: Group = { ...group, id: 'before', faceId: precision, weaponId: 'w' }
-  expect(withShots({ faceId: precision }, { ...empty, groups: [before, group] })).toEqual(all)
-  expect(withShots({ faceId: precision }, { ...empty, groups: [group, before] })).toEqual(noWeapon)
+  expect(withShots({ faceId: precision }, { ...shotAt, groups: [before, group] })).toEqual(all)
+  expect(withShots({ faceId: precision }, { ...shotAt, groups: [group, before] })).toEqual(noWeapon)
   // a lot only as on the target before, never that of a later one
   const listed = { id: 'list:a', name: 'Match', kind: 'factory' as const, retired: true as const }
   const own = { ...before, ammunitionId: listed.id }

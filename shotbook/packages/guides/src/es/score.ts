@@ -4,8 +4,8 @@ export const score: Guide = {
   result: 'Shotbook suma tus puntos según las reglas de tu disciplina. No es un resultado oficial.',
   steps: [
     {
-      text: 'Abre una agrupación con disparos y toca {edit} junto a {setup.label}, debajo del blanco.',
-      note: 'En una pantalla ancha, {setup.label} está a la derecha del blanco.',
+      text: 'Abre una agrupación con disparos y toca {setup.statistics}, debajo del blanco.',
+      note: 'En una pantalla ancha, {setup.statistics} está a la derecha del blanco.',
       pictures: [{ name: 'setup' }],
     },
     {
@@ -36,8 +36,8 @@ export const score: Guide = {
       { name: 'outward', caption: '**Impacto entero:** la mejor zona que rodea todo el impacto. Aquí 8.' },
     ],
     points: [
-      '**¿Qué reglas?** Las de tu disciplina en este blanco. Sin disciplina, las de la prueba con la distancia más cercana a la tuya.',
-      '**¿Qué tamaño tiene el impacto?** El del calibre de comprobación de la prueba si has elegido una disciplina; si no, el diámetro de la bala de tu cartucho. Si uno no se conoce, Shotbook toma el otro.',
+      '**¿Qué reglas?** Las de tu disciplina en este blanco. Sin disciplina, las de la prueba con la distancia más cercana a la tuya, y sin distancia, las habituales de este blanco.',
+      '**¿Qué tamaño tiene el impacto?** El del calibre de comprobación de la prueba si has elegido una disciplina; si no, el diámetro de la bala de tu cartucho. Si uno no se conoce, Shotbook toma el otro. Si no se conoce ninguno, toma el tamaño que la foto muestra con claridad o, si no, el menor habitual, y lo dice si otro tamaño diera otra puntuación.',
       '**¿Varias zonas negras?** Cada una tiene su centro y sus zonas. Los disparos en una zona negra de prueba y los excluidos no cuentan ni para la puntuación ni para la agrupación.',
       '**¿Un disparo no ha dado en el blanco?** En la lista {shots.title}, debajo de los disparos, toca **+** en {shots.missed}. Es entonces uno de tus disparos y vale 0 puntos.',
       '**¿Puntos enteros o décimas?** Se cuenta como en tu disciplina, casi siempre en puntos enteros. Si el blanco permite también décimas, la suma con décimas aparece al lado en pequeño. Si tu disciplina cuenta décimas, solo ves esa suma. Una mosca (diez interior) no da puntos adicionales.',
@@ -48,6 +48,6 @@ export const score: Guide = {
     '**Shotbook pregunta si debe medir de nuevo los disparos.** Has elegido un blanco distinto al de antes. Si los disparos se midieron en una foto con las zonas del anterior, la puntuación ya no es correcta: toca {photo.again.action}. Si la foto no está en este dispositivo, haz una nueva.',
     '**Tu blanco no está en la lista.** Toca {setup.face} y después {face.add}. Escribe el diámetro del 10, el diámetro añadido por zona y el de la zona negra. Shotbook lo guarda en este dispositivo y lo incluye en los archivos que guardas.',
     '**No hay puntuación.** Elige un blanco o confirma el sugerido. Algunos blancos necesitan también la {setup.distance} o la {setup.discipline}, indicada o confirmada. Las velocidades solas no puntúan.',
-    '**No se conoce el tamaño del impacto.** Elige tu balín, o un cartucho con diámetro de bala.',
+    '**La puntuación se basa en una suposición.** Shotbook no sabe qué tamaño tienen tus impactos ni con qué reglas has tirado. Elige tu balín, o un cartucho con diámetro de bala.',
   ],
 }

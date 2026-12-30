@@ -15,7 +15,7 @@ import { useFavourites } from '../CartridgePicker.tsx'
 import { regionOf, useCartridges, useTargetFaces } from '../catalog.ts'
 import { useLeaving } from '../leaving.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
-import { type Seen, targetBefore } from '../photo-suggestions.ts'
+import { type Seen, saidCartridge, targetBefore } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { dropSharedPhoto, sharedPhoto } from '../shared-photo.ts'
 import { AnchorLink, Question } from '../ui.tsx'
@@ -56,6 +56,8 @@ export interface PhotoEntryProps {
   onMarks: CheckPhotoProps['onMarks']
   /** Opens the setup of the group. */
   onSetup: () => void
+  asked: CheckPhotoProps['asked']
+  onAsked: CheckPhotoProps['onAsked']
   /** The marks take a step of Undo. */
   onStep: () => void
   /** What the photo shows, to suggest for the group; undefined until it is searched, and once it is gone. */
@@ -140,6 +142,7 @@ function usePhotoOf(
       group,
       own: file.faces,
       before: targetBefore(session, group)?.faceId,
+      cartridgeId: saidCartridge(session, group, file),
       favourites,
       chosen: faceChanged || again !== undefined,
       region: regionOf(language),
@@ -197,6 +200,7 @@ function useAhead({ session, unsaved }: Pick<PhotoEntryProps, 'session' | 'unsav
           group,
           own: file.faces,
           before: last ?? targetBefore(own.session, group)?.faceId,
+          cartridgeId: saidCartridge(own.session, group, file),
           favourites,
           chosen: false,
           region: regionOf(language),

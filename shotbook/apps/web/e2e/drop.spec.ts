@@ -5,6 +5,7 @@ import {
   fillPlace,
   fixture,
   goTo,
+  groupAction,
   openOldFile,
   openSetup,
   openShotForm,
@@ -102,7 +103,7 @@ test('a mouse is told that a photo can be dropped, at the start and for another 
   await page.getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles(await facePhoto())
   await expect(photo(page)).toBeVisible({ timeout: 30_000 })
-  await page.getByRole('button', { name: 'New photo' }).click()
+  await groupAction(page, 'New photo')
   const sheet = page.getByRole('dialog', { name: 'Change photo' })
   await expect(sheet.getByRole('button', { name: 'Choose photo' })).toBeVisible()
   await expect(sheet.getByText('or drop it here')).toHaveCount(mouse ? 1 : 0)

@@ -220,6 +220,8 @@ export const de: Texts = {
   'results.tooFew': 'Ob du besser wirst, lässt sich ab {n} Sitzungen sagen. Bisher {counted}.',
   'results.tooFewWhole': 'Ob du besser wirst, lässt sich ab {n} vollständigen Sitzungen sagen. Bisher {counted}.',
   'results.chartFrom': 'Das Diagramm beginnt mit {n} Sitzungen, die genug Schüsse haben.',
+  'results.assumed':
+    'Mit einer Annahme gewertete Sitzungen zählen nicht für Diagramm, Schnitt, bestes Ergebnis und Treffer je Ring.',
   'results.leftOut': {
     one: '{n} Sitzung steht in der Liste, aber nicht im Diagramm: zu wenige Schüsse, oder die Teile lassen sich nicht trennen.',
     other:
@@ -374,6 +376,7 @@ export const de: Texts = {
   'field.twoReadings': 'Gib {grouped} oder {decimal} ein.',
 
   'setup.label': 'Aufbau',
+  'setup.statistics': 'Für die Statistik',
   'setup.session': 'Sitzung',
   'setup.cartridge': 'Patrone',
   'setup.face': 'Scheibe',
@@ -455,9 +458,9 @@ export const de: Texts = {
   'group.deleted': 'Gruppe gelöscht.',
   'group.delete.text': 'Ihre Schüsse, ihre Geschwindigkeiten und ihr Foto werden von diesem Gerät gelöscht.',
   'group.pinned': 'Angeheftete Werte',
-  'group.pinHint': 'Wähle unter Alle Werte, welche hier bleiben.',
+  'group.pinHint': 'Wähle unter „Schüsse und alle Werte“, welche hier bleiben.',
   'group.chooseValues': 'Werte wählen',
-  'group.statistics': 'Alle Werte',
+  'group.statistics': 'Schüsse und alle Werte',
 
   'result.picture': 'Ergebnis als Bild',
   print: 'Drucken',
@@ -646,7 +649,10 @@ export const de: Texts = {
   'score.byCentre': 'Gewertet nach der Mitte jedes Schusslochs.',
   'score.byHole': 'Gewertet mit einem Schussloch von {diameter}.',
   'stat.scaleOpen': 'Der Maßstab ist nicht bestätigt.',
-  'score.cartridgeOpen': 'Die Patrone ist nicht bestätigt.',
+  'score.cartridgeOpen': 'Mit einer Annahme gewertet.',
+  'score.byEdge': 'Rand zählt',
+  'score.assumedHole': 'Gewertet mit {size}, angenommen',
+  'score.photoHole': 'Gewertet mit {size}, vom Foto',
   'score.soFar': 'Zwischenstand aus {n} von {all} Scheiben',
   'score.waiting': { one: '{n} Scheibe noch offen', other: '{n} Scheiben noch offen' },
   'score.open': 'offen',
@@ -1334,7 +1340,7 @@ export const de: Texts = {
   'photo.faces.all': 'Alle Scheiben',
   'photo.faces.wide': '{width} breit',
   'photo.faces.sameRings':
-    'Diese Scheiben in anderer Größe sehen auf dem Foto gleich aus. Tippe auf eine, wenn du auf sie geschossen hast:',
+    'Diese Scheiben sehen auf dem Foto gleich aus. Tippe auf eine, wenn du auf sie geschossen hast:',
   'photo.changeFace.title': 'Scheibe der Gruppe ändern?',
   'photo.changeFace':
     'Die früheren Schüsse behalten ihre Lage und werden auf der Scheibe {face} gewertet, bis du dieses Foto speicherst.',
@@ -1425,11 +1431,11 @@ export const de: Texts = {
   'photo.changeValues': 'Ändern',
   'photo.notYet': 'Noch nichts gespeichert: Prüfe, was jetzt zu sehen ist, und speichere dann.',
   'photo.whichFace': 'Welche Scheibe?',
-  'photo.whichDistance': 'Welche Entfernung?',
-  'photo.looksSame': 'Sieht gleich aus',
+  'photo.fromPhoto': 'vom Foto',
+  'photo.probably': 'Vermutlich',
+  'photo.oneMissing.hole': 'Loch auf dem Foto markieren',
+  'photo.oneMissing': 'Fehlt eins?',
   'photo.anotherFace': 'Andere',
-  'photo.anotherDistance': 'Andere',
-  'photo.give': 'Angeben',
   'photo.save': '{n} speichern',
   'photo.unchecked': { one: '{n} ungeprüft', other: '{n} ungeprüft' },
   'photo.addNone': 'Schüsse speichern',
@@ -1466,7 +1472,6 @@ export const de: Texts = {
     other: '{n} Schüsse in dieses Loch',
   },
   'photo.howMany': 'Wie viele Schüsse?',
-  'photo.moreShots': 'Mehr geschossen?',
   'photo.otherNumber': 'Andere',
   'photo.flag': 'prüfen',
   'photo.scale.fromFace': 'Von der Scheibe',

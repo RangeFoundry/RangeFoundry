@@ -128,3 +128,52 @@ export function around(points: readonly PhotoPoint[], size: PhotoFrame): PhotoWi
   const w = 1.1 * Math.max(right - left, ((bottom - top) * size.width) / size.height)
   return centred({ x: (left + right) / 2, y: (top + bottom) / 2 }, w, size)
 }
+
+/** The small buttons on the photo, in screen px: `room` around them takes no tap for the photo, as a finger that misses one is no hole. */
+export const toolSize = 44
+const toolGap = 4
+const toolRoom = 8
+export interface ToolStyle {
+  position: 'absolute'
+  left?: number
+  right?: number
+  top?: number
+  bottom?: number
+  flexDirection: 'column' | 'row'
+  gap: number
+  padding: number
+}
+
+/** The first corner of a view of `width` × `height` where the three buttons and their room cover none of the `marks` (all in screen px), in a row or below each other; undefined where every one has marks. */
+export function freeSpot(
+  marks: readonly { x: number; y: number; r: number }[],
+  { width, height }: PhotoSize,
+): ToolStyle | undefined {
+  const short = toolSize + 2 * toolRoom
+  const long = 3 * toolSize + 2 * toolGap + 2 * toolRoom
+  const corners = [
+    { right: 0, bottom: 0 },
+    { right: 0, top: 0 },
+    { left: 0, bottom: 0 },
+    { left: 0, top: 0 },
+  ]
+  const spots = [false, true].flatMap((isColumn) => corners.map((corner) => ({ isColumn, corner })))
+  const spot = spots.find(({ isColumn, corner }) => {
+    const [w, h] = isColumn ? [short, long] : [long, short]
+    const left = 'right' in corner ? width - w : 0
+    const top = 'bottom' in corner ? height - h : 0
+    const isClear = (m: (typeof marks)[number]) =>
+      Math.hypot(m.x - between(m.x, left, left + w), m.y - between(m.y, top, top + h)) > m.r
+    return left >= 0 && top >= 0 && marks.every(isClear)
+  })
+  return (
+    spot && {
+      position: 'absolute',
+      // from its own edges, so that they stay on a view that gets smaller
+      ...spot.corner,
+      flexDirection: spot.isColumn ? 'column' : 'row',
+      gap: toolGap,
+      padding: toolRoom,
+    }
+  )
+}

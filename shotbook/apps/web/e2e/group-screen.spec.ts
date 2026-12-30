@@ -12,7 +12,7 @@ import {
   openSetup,
   openValues,
   readQuestion,
-  setupRow,
+  setupValue,
   sideways,
   start,
   whole,
@@ -128,7 +128,7 @@ test('a place and the setup keep the focus when the phone is turned', async ({ p
   // sideways also as wide as a window with the setup in a bar
   await page.setViewportSize({ width: 844, height: 390 })
   await expect(page.locator('.group-grid[data-side]')).toHaveCount(1)
-  const choices = page.locator('.group-top').getByRole('button', { name: /^Setup / })
+  const choices = setupValue(page, 'Cartridge')
   await choices.focus()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.group-grid[data-side]')).toHaveCount(0)
@@ -225,6 +225,7 @@ test('a tap picks out a shot on the target and in the list; a flyer stays, and c
   page,
 }, info) => {
   await openGroup(page, info)
+  await openValues(page)
   const line = page.getByRole('button', { name: 'Show shot 2 on the target' })
   const mark = page.locator('[data-shot="1"]')
   await expect(whole(page)).toBeAttached()
@@ -283,7 +284,7 @@ test('an open list of the setup stays when the phone is turned, and when a wide 
   await page.keyboard.press('Escape')
   await expect(search).toHaveCount(0)
   await closeSetup(page)
-  await expect(setupRow(page)).toBeVisible()
+  await expect(setupValue(page, 'Cartridge')).toBeVisible()
 })
 
 test('the offer of a discipline waits for its answer while the setup is closed', async ({ page }, info) => {
@@ -312,7 +313,7 @@ test('a phone held sideways has the whole target beside all else, under two line
   await openGroup(page, info)
   const face = await boxOf(target(page))
   expect(face.bottom).toBeLessThanOrEqual(390)
-  expect((await boxOf(setupRow(page))).x).toBeGreaterThan(face.right)
+  expect((await boxOf(setupValue(page, 'Cartridge'))).x).toBeGreaterThan(face.right)
   expect((await boxOf(whole(page))).bottom).toBeLessThanOrEqual(390)
   const title = await boxOf(page.getByRole('heading', { level: 1 }))
   for (const name of ['Undo', 'Actions: Group 1']) {
@@ -332,13 +333,11 @@ test('a phone held sideways has the whole target beside all else, under two line
   await expect(page.getByRole('link', { name: 'Group 2' }).first()).toBeVisible()
 })
 
-test('a new group starts with the photo; one tap in the setup row confirms what it suggests', async ({
-  page,
-}, info) => {
+test('a new group starts with the photo; one tap in the setup confirms what it suggests', async ({ page }, info) => {
   await openGroup(page, info, '2')
   await expect(page.getByRole('button', { name: 'Choose photo' })).toBeVisible()
   await expect(page.getByText(/, not set yet/).first()).toBeVisible()
-  await page.getByRole('button', { name: /^Confirm Setup/ }).click()
+  await page.getByRole('button', { name: 'Use all suggestions' }).click()
   await expect(page.getByText(/, not set yet/)).toHaveCount(0)
   await changeHoles(page)
   await expect(page.getByText(/^Suggested target face, not confirmed/)).toHaveCount(0)

@@ -126,7 +126,8 @@ export function openValues(
   const lacks = ({ id }: Group) => {
     const g = then.groups.find((x) => x.id === id)
     if (!g) return null
-    if (!awaitsScore(file, then, g, catalog)) return cartridgeOpen(file, then, g, catalog) ? 'cartridgeId' : null
+    if (!awaitsScore(file, then, g, catalog))
+      return g.cartridgeId === undefined && cartridgeOpen(file, then, g, catalog) ? 'cartridgeId' : null
     // one of a target just set is offered in the next turn
     if (g.faceId === undefined)
       return ofThisSession(suggestionsIn(file, then, g, lists)).suggested.faceId === undefined ? 'faceId' : null

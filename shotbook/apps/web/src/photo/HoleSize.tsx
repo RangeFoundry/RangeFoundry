@@ -13,15 +13,18 @@ import { useCartridges } from '../catalog.ts'
 import { useFits } from '../fits.ts'
 import { useSettings } from '../settings.tsx'
 import { UnitField } from '../ui.tsx'
+import { sizeFound } from './face-doubt.ts'
 import { roughly, sizeText } from './size-text.ts'
 import { bulletOf, cartridgesOf, holeSizes, isHoleSize, likelyCartridges, type PhotoState } from './use-photo.ts'
 
-/** The common bullet the holes clearly speak for, m. */
-export const sizeFound = ({ found, scale }: PhotoState): number | undefined =>
-  found?.sizeClear && scale && !foundNothing(scale) ? found.holeSize : undefined
-
 /** The size that the holes clearly speak for, m, on a scale that is no guess, as the size would be one too. */
 export const sureSize = (p: PhotoState): number | undefined => (p.scale && !isGuess(p.scale) ? sizeFound(p) : undefined)
+
+/** The size to score by while no cartridge says it: what the holes clearly speak for, unless another one is typed; on a guessed scale only where the face is not `inDoubt`. */
+export function sizeRead(p: PhotoState, inDoubt: boolean): number | undefined {
+  const size = inDoubt ? sureSize(p) : sizeFound(p)
+  return size !== undefined && p.hole !== undefined && isAnother(size, p.hole) ? undefined : size
+}
 
 /** The size to name: to suggest while none is stated, or against the stated one. */
 export function sizeToTell(p: PhotoState): number | undefined {

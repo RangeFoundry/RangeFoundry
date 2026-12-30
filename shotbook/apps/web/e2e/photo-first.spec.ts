@@ -16,7 +16,6 @@ import {
   openValues,
   readQuestion,
   saveFile,
-  setupButton,
   showAll,
   start,
   startSession,
@@ -26,15 +25,17 @@ import {
   addMarked,
   answerAll,
   discard as cancel,
+  closeScale,
   expectAxe,
   expectScale,
+  faceRow,
   giveShots,
   leaving,
   oneGroup,
+  openScale,
   pick,
   press,
   pressAdd,
-  scaleRow,
   searched,
   searching,
   setScaleByHand,
@@ -383,7 +384,7 @@ test('the photo screen names the session and its setup, and changes both before 
   // the name that is to be confirmed is not cut
   const window = page.viewportSize()
   await page.setViewportSize({ width: 360, height: 640 })
-  const face = written(page).locator('[data-confirmed]')
+  const face = faceRow(page)
   await expect(face).toContainText('50m Rifle Target')
   const cut = await face.evaluate((e) => [...e.querySelectorAll('*')].map((c) => c.scrollWidth - c.clientWidth))
   expect(Math.max(...cut)).toBeLessThanOrEqual(0)
@@ -412,19 +413,14 @@ test('the photo screen names the session and its setup, and changes both before 
   await expect(distance(page)).toContainText('300 m')
   await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)
   await closeSetup(page)
-  // scored with the gauge of the event, as nobody said the cartridge
-  await openValues(page)
-  await expect(page.getByRole('main').getByText('The cartridge is not confirmed.', { exact: true })).toHaveCount(2)
+  // every hole shot on the face gives the same rings: nothing is assumed
+  await expect(page.locator('.assumed-line')).toHaveCount(0)
   await back(page, 'Sessions').click()
-  await expect(page.getByRole('main').getByRole('link', { name: /The cartridge is not confirmed\./ })).toHaveCount(1)
   const sessions = await saved(page)
   expect(sessions[0]).toEqual(before)
   expect(sessions.at(-1)).toMatchObject({ distance: 300, groups: [{ name: 'Group 1', distance: 300 }] })
   for (const key of ['name', ...setupKeys.filter((k) => k !== 'distance')])
     expect(sessions.at(-1)).not.toHaveProperty(key)
-  const picked = [sessions.at(-1), before].map((s) => `${s.id}/${s.groups[0].id}`)
-  await page.goto(`./#/compare?pick=${encodeURIComponent(JSON.stringify(picked))}`)
-  await expect(page.getByText('A: The cartridge is not confirmed.')).toBeVisible()
 })
 
 test('the first target of a session has its setup behind the line under the photo, with the discipline shot last', async ({
@@ -446,8 +442,8 @@ test('the first target of a session has its setup behind the line under the phot
   await searched(page)
   await answerAll(page)
   // saving would not confirm the discipline
-  await expect(written(page)).toContainText(/Still open: .*Discipline/)
-  await setupButton(page).press('Enter')
+  await expect(written(page)).not.toContainText('Prone')
+  await openSetup(page)
   await expect(setup(page, 'Discipline')).toHaveText(/50m Rifle Prone.*not set yet/i)
   await readQuestion(page)
   await setup(page, 'Confirm Discipline').press('Enter')
@@ -457,10 +453,10 @@ test('the first target of a session has its setup behind the line under the phot
   await page.getByRole('searchbox').press('Enter')
   await expect(page.getByRole('searchbox')).toHaveCount(0)
   await expect(setup(page, 'Cartridge')).toContainText('22 Long Rifle')
-  await page.getByRole('dialog', { name: 'Setup' }).getByRole('button', { name: 'Done' }).press('Enter')
-  // the photo is searched again for these holes, which draws the button anew
+  await page.getByRole('dialog', { name: 'For statistics' }).getByRole('button', { name: 'Done' }).press('Enter')
   await searched(page)
-  await expect(setupButton(page)).toBeFocused()
+  // it is in view for who has given such values before
+  await expect(page.locator('#photo-check-setup')).toBeFocused()
   // saving stores the discipline: it is named
   await expect(written(page)).toContainText(/50m Rifle Prone/i)
   await addMarked(page)
@@ -484,7 +480,7 @@ test('nothing of the last group shows before, during or after the search of a ph
   await expect(old).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('during.png') })
   await searched(page)
-  await expect(scaleRow(page)).toHaveText(/About 9 mm, on a guessed scale/)
+  await expectScale(page, /About 9 mm, on a guessed scale/)
   await answerAll(page)
   await inSetup(page, async () => {
     await expect(setup(page, 'Target face')).toHaveText(/Z9.*not set yet/)
@@ -692,8 +688,8 @@ test('the cartridge and the distance of a session are suggested on a photo and s
   await expect(add(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Back to the marks' }).click()
   if (isPhone(info)) {
-    // hidden under the bar they are not confirmed: the first press brings them into view
-    await page.setViewportSize({ width: 320, height: 568 })
+    // the first press saves, also where they are hidden under the bar
+    await page.setViewportSize({ width: 320, height: 480 })
     await page.evaluate(() => scrollTo(0, 0))
     const isHidden = async () => {
       const [box, bar] = await Promise.all(
@@ -704,11 +700,7 @@ test('the cartridge and the distance of a session are suggested on a photo and s
     expect(await isHidden()).toBe(true)
     await page.waitForTimeout(600)
     await press(page, add(page))
-    await expect.poll(isHidden).toBe(false)
-    await expect(add(page)).toBeVisible()
-    await page.screenshot({ path: info.outputPath('shown.png') })
-  }
-  await addMarked(page)
+  } else await addMarked(page)
   await expect(added(page)).toBeVisible()
   await openSetup(page)
   await expect(setup(page, 'Cartridge')).toHaveText(/9 mm Luger$/)
@@ -762,21 +754,19 @@ test('saving confirms the target and the distance written above the button, but 
     expect(isFirst).toBe(true)
   }
   await next(await facePhoto())
-  await expect(written(page)).toContainText('Suggestion: 50m Rifle Target · 50 m')
-  await expect(written(page)).toContainText('Still open: Cartridge')
+  await expect(written(page)).toContainText('Probably 50m Rifle Target')
+  await expect(written(page)).toContainText('Suggestion: 50 m')
   await expect(add(page)).toHaveText(/^Save /)
   await pressAdd(page)
   await expect(added(page)).toBeVisible()
   await expect(strip(page).getByText(/^Score/)).toBeVisible()
   // nothing to confirm; no cartridge was set for either target
-  await expect(strip(page).getByRole('button')).toHaveText(['Choose cartridge'])
+  await expect(strip(page).getByRole('button')).toHaveCount(0)
 
   await next(await pistolPhoto())
   await expect(written(page)).toContainText('10m Air Pistol Target')
-  // the distance is asked for, and none is chosen
-  const answers = written(page).getByRole('group', { name: 'Which distance?' })
-  await expect(answers.getByRole('button', { name: '50 m', exact: true })).toHaveAttribute('aria-pressed', 'false')
-  await expect(answers.locator('[aria-pressed="true"], [data-suggested]')).toHaveCount(0)
+  // a distance shot on another target is no suggestion for this one
+  await expect(written(page)).not.toContainText('50 m')
 })
 
 test("a session's cartridge that the photo speaks against is not suggested, nor once it is saved", async ({
@@ -867,7 +857,7 @@ test('what is set on an earlier group later is not suggested on a saved photo gr
 
 test('for holes of .45 the size stands for .40 to .45, and Cartridge lists those first', async ({ page }, info) => {
   await photoIn(page, info, {}, await lightCentrePhoto('issf-25m-precision-50m-pistol', 11.43))
-  await expect(scaleRow(page)).toHaveText(/About 11 mm, on a guessed scale/)
+  await expectScale(page, /About 11 mm, on a guessed scale/)
   await openSetup(page)
   await setup(page, 'Cartridge').click()
   const first = page.getByRole('dialog', { name: 'Cartridge' }).getByRole('region').first()
@@ -885,7 +875,8 @@ test('a photo whose holes do not tell their size suggests no cartridge', async (
   await expect(page.getByRole('group', { name: /^Photo:/ })).toBeVisible({ timeout: 30_000 })
   await searched(page)
   await expect(page.getByText(/^\d+ holes? marked/)).toBeVisible()
-  await expect(scaleRow(page)).not.toHaveText(/About \d/)
+  await expect((await openScale(page)).getByText(/About \d/)).toHaveCount(0)
+  await closeScale(page)
   await answerAll(page)
   await openSetup(page)
   await expect(setup(page, 'Cartridge')).toHaveText(/Choose/)

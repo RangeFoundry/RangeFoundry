@@ -542,11 +542,11 @@ test('shots without a score stand with the choice of their target and their dist
     [
       pistol(1, true, known),
       pistol(2, false, { ...known, ...a }),
-      pistol(3, false, a, b),
-      pistol(4, false, { ...known, ...a }, b),
+      pistol(3, false, { ...a, ...excluded }, { ...b, ...excluded }),
+      pistol(4, false, { ...known, ...a }, { ...b, ...excluded }),
       pistol(5, false, { ...known, ...b }),
       // the third choice, which has no result
-      pistol(9, false, { faceId: 'nra-b-33', distance: 15.24 }),
+      pistol(9, false, { faceId: 'nra-b-33', distance: 15.24, ...excluded }),
       rifle(6, false, {}),
       rifle(7, true, {}),
       rifle(8, true, excluded),
@@ -580,6 +580,53 @@ test('results print also when the rules on cartridges do not load', async ({ pag
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeEnabled()
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await expect(page.locator('.print-sheet').getByText('Not a certificate.')).toBeAttached()
+})
+
+const assumed = (month: number, cartridgeId?: string) => {
+  const { groups, ...rest } = session(month, 0)
+  const shot = groups.map(({ cartridgeId: _, ...g }) => ({
+    ...g,
+    cartridgeId,
+    disciplineId: 'bdmp-dg-1',
+    // near a line of the rings
+    shots: Array.from({ length: 20 }, () => ({ x: 0.0285, y: 0 })),
+  }))
+  return { ...rest, disciplineId: 'bdmp-dg-1', groups: shot.slice(0, 1) }
+}
+
+test('a session scored on an assumption says so in the list, as the last one and on paper, and does not count', async ({
+  page,
+}) => {
+  const says = 'Scored on an assumption.'
+  await open(
+    page,
+    [1, 2, 3].map((month) => assumed(month)),
+  )
+  await page.goto('./#/stats')
+  await expect(page.getByRole('list', { name: 'Disciplines' })).toContainText(says)
+  await page.goto('./#/library/disciplines/bdmp-dg-1')
+  const main = page.getByRole('main')
+  await expect(main.locator('.results-tiles')).toContainText(says)
+  await expect(main.getByRole('region', { name: 'Sessions' }).getByText(says)).toHaveCount(3)
+  await expect(main).toContainText('do not count for the chart, the average, the best result and the hits per ring.')
+  await expect(main).not.toContainText('Best')
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.print-list').getByText(says)).toHaveCount(3)
+})
+
+test('the hits per ring leave out a session scored on an assumption, which the picture keeps', async ({ page }) => {
+  await open(page, [assumed(1), assumed(2, '9-mm-luger'), assumed(3, '9-mm-luger')])
+  await page.goto('./#/library/disciplines/bdmp-dg-1')
+  const hits = hitsOf(page)
+  await expect(hits).toContainText('3 sessions · 60 shots')
+  const ring = hits.locator('.ring-bars').getByRole('button')
+  await expect(ring).toHaveCount(1)
+  await expect(ring).toHaveAccessibleName(/40 shots/)
+  // a tap lights only the hits it counts
+  await ring.click()
+  // one path with a dot for each
+  await expect(hits.locator('[data-lit] path').last()).toHaveAttribute('d', /^(M[^M]+){40}$/)
 })
 
 test('the paper has every result, also those the screen leaves out at first, and then the rules', async ({ page }) => {

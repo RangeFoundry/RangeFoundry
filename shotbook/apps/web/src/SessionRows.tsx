@@ -58,7 +58,9 @@ export function SessionRows(props: {
                 </Text>
                 {result && !isSet && (
                   <Text size="sm" c="dimmed">
-                    {stateText(result, t)}
+                    {[stateText(result, t), result.cartridgeOpen && t('score.cartridgeOpen')]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </Text>
                 )}
               </>

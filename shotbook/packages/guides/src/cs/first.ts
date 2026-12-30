@@ -31,12 +31,12 @@ export const first: Guide = {
     },
     {
       text: 'Pod fotkou zkontrolujte, který terč je vybraný.',
-      note: 'Není to ten, na který jste stříleli? Klepněte na ten svůj. Závisí na tom velikost skupiny.',
+      note: 'Není to ten, na který jste stříleli? Klepněte na {photo.changeValues} a pak na ten svůj. Závisí na tom velikost skupiny.',
       pictures: [{ name: 'face' }],
     },
     {
       text: 'Klepněte na {photo.addShots 5}.',
-      note: 'Na tlačítku uvidíte svůj počet ran. Nad ním klepněte na vzdálenost, ze které jste stříleli. Uložením potvrdíte terč a ostatní hodnoty, které tam jsou. Není něco správně? Klepněte na {photo.changeValues}.',
+      note: 'Na tlačítku uvidíte svůj počet ran. Nad ním jsou vaše body a velikost skupiny. Vzdálenost a náboj můžete zadat později. Uložením potvrdíte terč a ostatní hodnoty, které tam jsou. Není něco správně? Klepněte na {photo.changeValues}.',
       see: 'svou skupinu s hodnotou nebo číslem na každé ráně.',
       pictures: [{ name: 'save' }],
     },

@@ -113,7 +113,7 @@ describe('SessionList', () => {
     )
     const [first, second] = screen.getAllByRole('link') as [HTMLElement, HTMLElement]
     expect(first.textContent).toMatch(
-      /Load A2 June 202617\sof 600\s· 50m Rifle\s· 18\.5\sin tenths\s· 2\sof 60\sshotsc1\s· 100\smScore in 1\sof 2\sgroups\s· 2\sgroups\s· 4\sshots\s· Best group 20\.00\smm \(2\sshots\)The cartridge is not confirmed\.$/,
+      /Load A2 June 202617\sof 600\s· 50m Rifle\s· 18\.5\sin tenths\s· 2\sof 60\sshotsc1\s· 100\smScore in 1\sof 2\sgroups\s· 2\sgroups\s· 4\sshots\s· Best group 20\.00\smm \(2\sshots\)Scored on an assumption\.$/,
     )
     expect(second.textContent).not.toContain('not confirmed')
     expect(second.textContent).toMatch(/1 May 202620\.00 mmBest group \(2 shots\)c1\s· 100\sm2\sgroups\s· 4\sshots$/)
@@ -151,7 +151,7 @@ describe('SessionList of groups that differ', () => {
     const all = { ...resultsOf({ max: 20 }), groups: 1 }
     const { rerender } = render(<SessionList {...props} href={({ id }) => id} results={() => all} />)
     expect(screen.getByRole('link').textContent).toMatch(
-      /17\sof 20\s· Score\s· 18\.5\sin tenths.*1\sgroup\s· 2\sshots.*The cartridge is not confirmed/,
+      /17\sof 20\s· Score\s· 18\.5\sin tenths.*1\sgroup\s· 2\sshots.*Scored on an assumption/,
     )
     rerender(<SessionList {...props} href={({ id }) => id} results={() => resultsOf()} />)
     expect(screen.getByRole('link').textContent).not.toMatch(/Score|not confirmed/)

@@ -11,6 +11,7 @@ import {
   openFile,
   openOldFile,
   openSetup,
+  openValues,
   readQuestion,
   saveFile,
   start,
@@ -115,6 +116,7 @@ test('a photo measured by the wrong face is measured again by the right one, as 
   }
   await addMarked(page)
   await expect(photo(page)).toHaveCount(0)
+  await openValues(page)
   for (const n of [1, 2]) {
     await page.getByRole('button', { name: `Edit shot ${n}`, exact: true }).click()
     const editor = page.getByRole('dialog', { name: `Shot ${n}` })

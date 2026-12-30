@@ -215,7 +215,7 @@ for (const { name, faceId, shots, words, colours, view, aims } of [
       { x: -0.0926, y: 0.25 },
     ],
     words:
-      'Shots: 3. Extreme spread: 141.01 mm. 1 shot lies outside the view. Under 5 shots: sizes are rough. Each shot is measured from its own bull. 14 November 2026.',
+      'Shots: 3. Score: 20 (1 inner ten). Extreme spread: 141.01 mm. 1 shot lies outside the view. Under 5 shots: sizes are rough. Each shot is measured from its own bull. Bull 1 holds 2 shots, but the rules allow 1. The score counts them all. 14 November 2026.',
     colours: [],
     view: '-187.328 -145.8 408.456 291.6',
     aims: 0,

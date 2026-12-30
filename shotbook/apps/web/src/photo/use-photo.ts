@@ -20,6 +20,7 @@ import type { Translate } from '@rangefoundry/shotbook-texts'
 import { fallbackHole, isAnother, isNear, type ReferenceCartridge } from '@rangefoundry/target-recognition'
 import { type Dispatch, useEffect, useReducer, useRef, useState } from 'react'
 import { type Detector, startDetector } from './detector.ts'
+import { faceByBullet } from './face-doubt.ts'
 import {
   type Detection,
   type DetectRequest,
@@ -148,19 +149,30 @@ async function requestFor(
   group: Group,
   scale: ScaleChoice | undefined,
   typedHole: number | undefined,
-): Promise<{ request: DetectRequest; failed: boolean; shots: number | undefined }> {
-  const [{ stated, shots, ...said }, { cartridge, failed }] = await Promise.all([load(), cartridgeOf(group)])
+): Promise<{ request: DetectRequest; bullet: number | undefined; failed: boolean; shots: number | undefined }> {
+  const [{ stated, shots, bullet, ...said }, { cartridge, failed }] = await Promise.all([load(), cartridgeOf(group)])
+  const holeDiameter = searchable(typedHole ?? bulletOf(cartridge))
   return {
     request: {
       ...said,
       scale: scale ?? { by: 'search', stated },
       cartridges: referenceOf(cartridge),
       ...(cartridge?.kind === 'shot' && { wide: said.faces.map((f) => f.id) }),
-      holeDiameter: searchable(typedHole ?? bulletOf(cartridge)),
+      holeDiameter,
     },
+    bullet: holeDiameter ?? bullet,
     failed: failed && typedHole === undefined,
     shots,
   }
+}
+
+/** What a search gives; where the `bullet`, m, fits only another face that looks the same as the one it guessed, what it gives with that one. */
+async function detected(detector: Detector, request: DetectRequest, bullet: number | undefined): Promise<Detection> {
+  const first = await detector.detect(request)
+  const other = request.scale.by === 'search' ? faceByBullet(first, request.faces, bullet) : undefined
+  if (!other) return first
+  const second = await detector.detect({ ...request, prefer: [other.id, ...request.prefer] })
+  return second.scale?.face?.id === other.id ? second : first
 }
 
 /** The diameter a mark placed by hand is drawn with, px. */
@@ -186,14 +198,14 @@ function useDetector() {
     }
   }, [])
   const searchAhead: PhotoState['searchAhead'] = async (file, load, group) => {
-    const { request } = await requestFor(load, group, undefined, undefined)
+    const { request, bullet } = await requestFor(load, group, undefined, undefined)
     if (!isOpen.current || searchedBefore(file, request)) return
     const own = startDetector(() => undefined)
     ahead.current = own
     const end = beginSearch(file)
     try {
       await own.open(file)
-      keepSearch(file, request, await own.detect(request))
+      keepSearch(file, request, await detected(own, request, bullet))
     } finally {
       own.close(true)
       ahead.current = undefined
@@ -324,7 +336,7 @@ const isNewFace = (next: ScaleChoice | undefined, now: ScaleChoice | undefined) 
 async function searchOpen(
   detector: Detector | undefined,
   file: File | undefined,
-  request: DetectRequest,
+  { request, bullet }: { request: DetectRequest; bullet: number | undefined },
   isNew: boolean,
 ): Promise<Detection | undefined> {
   if (!file) return undefined
@@ -332,7 +344,7 @@ async function searchOpen(
   if (before) return before
   const end = beginSearch(file)
   try {
-    const found = await detector?.detect(request)
+    const found = detector && (await detected(detector, request, bullet))
     if (found) keepSearch(file, request, found)
     return found
   } finally {
@@ -379,8 +391,8 @@ export function usePhoto(load: () => Promise<Said>, group: Group, { cartridge, o
     setBusy(byUser ? 'scaling' : 'searching')
     setError(undefined)
     try {
-      const { request, failed, shots } = await requestFor(load, group, byUser, typedHole)
-      const result = await searchOpen(detector.current, opened.current, request, how.isNew ?? false)
+      const { failed, shots, ...asked } = await requestFor(load, group, byUser, typedHole)
+      const result = await searchOpen(detector.current, opened.current, asked, how.isNew ?? false)
       // a worker that still loads its model answers after the photo was closed
       if (!result || !isOpen.current || run !== searches.current) return
       setNoCartridges(failed)

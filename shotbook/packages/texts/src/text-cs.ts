@@ -216,6 +216,8 @@ export const cs: Texts = {
   'results.tooFew': 'Jestli se zlepšujete, se dá říct od tohoto počtu střeleb: {n}. Zatím {counted}.',
   'results.tooFewWhole': 'Jestli se zlepšujete, se dá říct od tohoto počtu úplných střeleb: {n}. Zatím {counted}.',
   'results.chartFrom': 'Graf se ukáže, až bude mít dost ran tento počet střeleb: {n}.',
+  'results.assumed':
+    'Střelby hodnocené podle předpokladu se nepočítají do grafu, průměru, nejlepšího výsledku ani do počtu zásahů v kruzích.',
   'results.leftOut': {
     one: '{n} střelba je v seznamu, ale ne v grafu: málo ran, nebo nelze rozlišit její části.',
     few: '{n} střelby jsou v seznamu, ale ne v grafu: málo ran, nebo nelze rozlišit jejich části.',
@@ -377,6 +379,7 @@ export const cs: Texts = {
   'field.twoReadings': 'Napište {grouped} nebo {decimal}.',
 
   'setup.label': 'Podmínky střelby',
+  'setup.statistics': 'Pro statistiku',
   'setup.session': 'Střelba',
   'setup.cartridge': 'Náboj',
   'setup.face': 'Terč',
@@ -462,9 +465,9 @@ export const cs: Texts = {
   'group.deleted': 'Skupina smazána.',
   'group.delete.text': 'Její rány, rychlosti a fotka budou z tohoto zařízení smazány.',
   'group.pinned': 'Připnuté hodnoty',
-  'group.pinHint': 'V části Všechny hodnoty vyberte, které tu chcete mít.',
+  'group.pinHint': 'V části „Rány a všechny hodnoty“ vyberte, které tu chcete mít.',
   'group.chooseValues': 'Vybrat hodnoty',
-  'group.statistics': 'Všechny hodnoty',
+  'group.statistics': 'Rány a všechny hodnoty',
 
   'result.picture': 'Výsledek jako obrázek',
   print: 'Vytisknout',
@@ -675,7 +678,10 @@ export const cs: Texts = {
   'score.byCentre': 'Hodnoceno podle středu každého zásahu.',
   'score.byHole': 'Hodnoceno se zásahem o průměru {diameter}.',
   'stat.scaleOpen': 'Měřítko není potvrzeno.',
-  'score.cartridgeOpen': 'Náboj není potvrzen.',
+  'score.cartridgeOpen': 'Hodnoceno podle předpokladu.',
+  'score.byEdge': 'Počítá se okraj',
+  'score.assumedHole': 'Hodnoceno s {size}, předpoklad',
+  'score.photoHole': 'Hodnoceno s {size}, z fotky',
   'score.soFar': 'Průběžný součet, {n} z {all} terčů',
   'score.waiting': {
     one: '{n} terč zatím nepotvrzen',
@@ -1385,8 +1391,7 @@ export const cs: Texts = {
   'photo.faces.other': 'Nebo to byl některý z těchto?',
   'photo.faces.all': 'Všechny terče',
   'photo.faces.wide': 'šířka {width}',
-  'photo.faces.sameRings':
-    'Tyto terče jiné velikosti vypadají na fotce stejně. Klepněte na některý, pokud jste stříleli na něj:',
+  'photo.faces.sameRings': 'Tyto terče vypadají na fotce stejně. Klepněte na některý, pokud jste stříleli na něj:',
   'photo.changeFace.title': 'Změnit terč skupiny?',
   'photo.changeFace':
     'Její dřívější rány zůstanou na svém místě a budou se bodovat na terči {face}, dokud tuto fotku neuložíte.',
@@ -1495,11 +1500,11 @@ export const cs: Texts = {
   'photo.changeValues': 'Změnit',
   'photo.notYet': 'Zatím není nic uloženo: zkontrolujte, co je teď vidět, a pak uložte.',
   'photo.whichFace': 'Který terč?',
-  'photo.whichDistance': 'Jaká vzdálenost?',
-  'photo.looksSame': 'Vypadá stejně',
+  'photo.fromPhoto': 'z fotky',
+  'photo.probably': 'Pravděpodobně',
+  'photo.oneMissing.hole': 'Označit zásah na fotce',
+  'photo.oneMissing': 'Chybí nějaký?',
   'photo.anotherFace': 'Jiný',
-  'photo.anotherDistance': 'Jiná',
-  'photo.give': 'Zadat',
   'photo.save': 'Uložit {n}',
   'photo.unchecked': {
     one: '{n} ke kontrole',
@@ -1563,7 +1568,6 @@ export const cs: Texts = {
     other: '{n} ran do tohoto otvoru',
   },
   'photo.howMany': 'Kolik ran?',
-  'photo.moreShots': 'Bylo ran víc?',
   'photo.otherNumber': 'Jiný počet',
   'photo.flag': 'zkontrolovat',
   'photo.scale.fromFace': 'Podle terče',

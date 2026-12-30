@@ -26,7 +26,6 @@ import { useBook } from '../book.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import type { MainStep } from './AddShots.tsx'
-import { needsScale } from './CheckRows.tsx'
 import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
@@ -61,7 +60,7 @@ interface Known {
 /** Whether the rings of the face lie on the photo, and all shots without a mark may be on them. */
 const isOnRings = (p: PhotoState, set: ShotGroup): boolean => {
   const face = p.scale?.face
-  if (!face || face.bullUnknown || needsScale(p) || set.faceId !== face.id) return false
+  if (!face || face.bullUnknown || set.faceId !== face.id) return false
   // else some of them may be among the marks left out
   return !leftOutOf(p.marking).some((m) => m.clearMiss)
 }

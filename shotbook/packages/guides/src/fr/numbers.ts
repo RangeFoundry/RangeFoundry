@@ -42,7 +42,7 @@ export const numbers: Guide = {
     ],
   },
   trouble: [
-    '**Vous ne voyez pas d’angles.** Indiquez la {setup.distance} en haut du groupement, ou confirmez celle qui est suggérée.',
+    '**Vous ne voyez pas d’angles.** Indiquez la {setup.distance} sous {setup.statistics}, ou confirmez celle qui est suggérée.',
     '**Un coup ne doit pas compter.** Cochez {shots.flyer} à côté. Faites-le seulement si vous savez ce qui a mal tourné.',
   ],
 }

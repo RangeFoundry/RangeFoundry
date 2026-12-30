@@ -23,7 +23,7 @@ function all(...of: (Partial<OwnAmmunition> & { group?: Partial<Group> })[]) {
     ...group,
   }))
   const sessions = [{ id: 's', date: '2026-01-01', groups }]
-  return loadDifferences(itemsOf({ format: 'shotbook', version: 10, sessions, ammunition }, 'groups'), { ammunition })
+  return loadDifferences(itemsOf({ format: 'shotbook', version: 11, sessions, ammunition }, 'groups'), { ammunition })
 }
 /** The only one, undefined where there is none or another. */
 const between = (...of: Parameters<typeof all>) => {

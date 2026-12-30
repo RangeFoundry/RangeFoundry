@@ -149,7 +149,7 @@ it('reads no change of size from the number of shots', () => {
         })),
       }
     })
-    const file = { format: 'shotbook' as const, version: 10 as const, sessions }
+    const file = { format: 'shotbook' as const, version: 11 as const, sessions }
     const [effect] = look(weaponDays(file, 'w', {}, names), change(20))
     expect(effect).toMatchObject({ kind: 'size', distance: 100 })
     if (effect?.answer === 'better' || effect?.answer === 'worse') wrong++

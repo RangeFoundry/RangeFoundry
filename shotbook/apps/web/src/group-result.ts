@@ -3,24 +3,31 @@ import type { TargetFace } from '@rangefoundry/range-catalog'
 import { ringCounts, tallyText } from '@rangefoundry/range-ui'
 import type { Group, Session, Setup } from '@rangefoundry/session-model'
 import {
+  type Assumed,
+  type AssumedScore,
   cartridgeOpen,
   countsTenths,
   faceOpen,
-  type GroupScoreResult,
+  type GroupScoring,
   groupTotal,
   scoreOf,
   shotScores,
   statsOf,
 } from '@rangefoundry/session-stats'
+import { si } from '@rangefoundry/units'
 import { useBook } from './book.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 
-export const noFace: GroupScoreResult = { issue: { code: 'no-face', params: {} } }
+export const noFace: GroupScoring = { issue: { code: 'no-face', params: {} } }
 
 /** The values of the rings of the face `id`. */
 export const ringsOf = (faces: readonly TargetFace[] = [], id: string | undefined): readonly number[] =>
   faces.find((f) => f.id === id)?.rings.map((ring) => ring.value) ?? []
+
+/** What `score` assumes; where it `isOpen`, as the cartridge used before would score otherwise, the hole is as good as assumed. */
+const assumedIn = (score: AssumedScore, isOpen: boolean): Assumed | undefined =>
+  score.assumed ?? (isOpen ? { hole: si(score.hole) } : undefined)
 
 /** Gives the result of a group with what is `suggested` for it. */
 export function useGroupResult() {
@@ -33,6 +40,7 @@ export function useGroupResult() {
     const score = lacksFace ? noFace : scoreOf(group, scoring)
     const counted = lacksFace ? [] : shotScores({ groups: [group] }, scoring)
     const scored = score && !('issue' in score) ? score : undefined
+    const assumed = scored && assumedIn(scored, cartridgeOpen(file, session, group, scoring))
     return {
       stats: statsOf(group, scoring),
       score,
@@ -48,8 +56,9 @@ export function useGroupResult() {
       ),
       /** How many shots scored each ring, where they are more than are written one by one. */
       bars: ringCounts(counted, ringsOf(scoring.faces, group.faceId), display, group.misses),
+      assumed,
       open: [
-        ...(cartridgeOpen(file, session, group, scoring) ? (['score.cartridgeOpen'] as const) : []),
+        ...(assumed ? (['score.cartridgeOpen'] as const) : []),
         ...(faceOpen(group, scoring) ? (['stat.faceOpen'] as const) : []),
       ],
     }

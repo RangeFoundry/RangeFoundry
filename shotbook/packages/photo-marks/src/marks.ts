@@ -410,9 +410,9 @@ export interface PhotoShots {
   picture?: StraightPicture | undefined
 }
 
-/** `group` with the shots of a photo in place of its own, and the face they count from, to confirm unless the user has: that of the shots replaced goes with them. */
+/** `group` with the shots of a photo in place of its own, and the face they count from, to confirm unless the user has: that of the shots replaced goes with them, as does the hole read from their photo. */
 export const withPhotoShots = (group: Group, { shots, misses = 0, aim, faceId, faceConfirmed }: PhotoShots): Group => {
-  const { suggestedFaceId: _, ...rest } = group
+  const { suggestedFaceId: _, holeFromPhoto: __, ...rest } = group
   const suggested = withPhotoFace({ ...rest, shots: [] }, faceId)
   // not where the group keeps another face
   const isSure = faceConfirmed === true && faceId !== undefined && suggested.suggestedFaceId === faceId

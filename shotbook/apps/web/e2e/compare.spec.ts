@@ -3,10 +3,12 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page, type TestInfo, test } from '@playwright/test'
 import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
 import {
+  closeSetup,
   cutOff,
   doubleText,
   goTo,
   openFile,
+  openSetup,
   pick,
   pickList,
   saveFile,
@@ -108,7 +110,7 @@ test('a group without a distance: the page says so and where to set it, not that
   await page.screenshot({ path: info.outputPath('nowhere.png') })
 })
 
-test('a suggested distance is not called missing: Compare and the score say to confirm it, and one tap does', async ({
+test('a suggested distance is not called missing: Compare says to confirm it, and one tap in the setup does', async ({
   page,
 }, info) => {
   const group = { aim: { x: 0, y: 0 }, faceId: 'issf-25m-precision-50m-pistol', cartridgeId: '9-mm-luger' }
@@ -125,8 +127,9 @@ test('a suggested distance is not called missing: Compare and the score say to c
   // the size it knows is there
   await expect(page.getByRole('row', { name: /^Extreme spread \(mm\) [\d.]+ [\d.]+ –$/ })).toBeVisible()
   await page.goto('./#/sessions/s/groups/g2')
-  await page.getByRole('button', { name: 'Confirm 25 m' }).click()
-  await expect(page.getByText(/^Score/).first()).toBeVisible()
+  await openSetup(page)
+  await page.getByRole('button', { name: /^Confirm Distance: 25/ }).click()
+  await closeSetup(page)
   await page.goto(address('s/g1', 's/g2'))
   await expect(page.getByRole('row', { name: /^Extreme spread/ })).toBeVisible()
   await expect(page.getByText(/only suggested/)).toHaveCount(0)

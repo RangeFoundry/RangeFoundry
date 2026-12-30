@@ -11,7 +11,7 @@ import {
   openFile,
   openSetup,
   readQuestion,
-  setupRow,
+  setupValue,
   sideways,
   start,
   startSession,
@@ -21,12 +21,14 @@ import {
   add,
   addMarked,
   answerAll,
+  closeScale,
   discard,
   expectAxe,
   expectScale,
   leaving,
   marks,
   oneGroup,
+  openScale,
   photo,
   pick,
   pressAdd,
@@ -115,7 +117,7 @@ test.describe('while the search takes long', () => {
     // the hole of the user stays beside those found
     await expect(own(page)).toHaveCount(1)
     expect(await marks(page).count()).toBeGreaterThan(5)
-    await expect(scaleRow(page)).toContainText('308 Win.')
+    await expectScale(page, /308 Win\./)
   })
 })
 
@@ -162,24 +164,21 @@ test('a guessed scale says so, and is accepted with the face it goes by', async 
   await start(page)
   await pick(page, await lightCentrePhoto())
   await searched(page)
-  await expect(scaleRow(page)).toContainText('on a guessed scale')
+  await expectScale(page, /on a guessed scale/)
   await expectScale(page, /^Scale: a guess\./)
 
   // one of the holes may be to check, which comes before the face
   await answerAll(page)
-  const right = page.getByRole('group', { name: 'Which target face?' }).getByRole('button').first()
-  await expect(right).toBeInViewport({ ratio: 1 })
   await expectAxe(page, 'a guessed scale')
-  await right.click()
+  await (await openScale(page)).getByRole('button', { name: 'The scale is right' }).click()
+  await closeScale(page)
   // the row says it as of a scale the photo shows clearly, and the face is the group's; Undo takes the yes back
-  await expect(scaleRow(page)).toContainText('From the face')
-  await expect(scaleRow(page)).not.toContainText(/guess|check/)
+  await expectScale(page, /^From the face(?!.*guess)/)
   await expect(setupFace(page)).toContainText('BDS-Kurzwaffenscheibe')
   await undo(page).click()
-  await expect(scaleRow(page)).toContainText('guess', { timeout: 30_000 })
+  await expectScale(page, /^Scale: a guess\./)
   await redo(page).click()
-  await expect(scaleRow(page)).toContainText('From the face', { timeout: 30_000 })
-  await expect(scaleRow(page)).not.toContainText(/guess|check/)
+  await expectScale(page, /^From the face(?!.*guess)/)
   // it is not asked again
   await pressAdd(page)
   await expect(page.getByText(/^\d+ shots saved\.$/)).toBeVisible()
@@ -238,7 +237,7 @@ test('what was set for a photo goes along to another session, in one step of Und
   await expect(leaving(page)).toHaveCount(0)
   await addMarked(page)
   await expect(undo(page)).toBeDisabled()
-  await expect(setupRow(page)).toContainText('300 m')
+  await expect(setupValue(page, 'Distance')).toContainText('300 m')
   // the session left behind keeps its note to itself
   await expect(note).not.toContainText('Cold barrel')
 })
@@ -421,17 +420,15 @@ for (const language of ['en', 'de'] as const)
 test.describe('in German', () => {
   test.use({ locale: 'de' })
 
-  test('the words of the photo screen fit 320 px, and the row says what the scale comes from', async ({
-    page,
-  }, info) => {
+  test('the words of the photo screen fit 320 px, and one says that the face is a guess', async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('./')
     const chooser = page.waitForEvent('filechooser')
     await page.getByRole('button', { name: 'Foto auswählen' }).click()
     await (await chooser).setFiles(await facePhoto())
     await expect(page.getByRole('button', { name: /^\d+ Schüsse speichern$/ })).toBeEnabled({ timeout: 30_000 })
-    await expect(page.getByText('Maßstab und Löcher')).toBeVisible()
-    await expect(page.locator('.fold-head').filter({ hasText: 'Von der Scheibe' })).toBeVisible()
+    const t = await loadTranslate('de')
+    await expect(page.locator('.photo-check-values')).toContainText(`${t('photo.probably')} DSB Nr. 3`)
     expect(await sideways(page)).toBeLessThanOrEqual(0)
     const cut = await page
       .locator('main :is(button, .stats-strip-cells)')
@@ -439,4 +436,29 @@ test.describe('in German', () => {
     expect(cut).toEqual([])
     await page.screenshot({ path: info.outputPath('german.png'), fullPage: true })
   })
+})
+
+test('a score by the size of the holes on the photo says so, also after the app is opened again, until a cartridge is chosen', async ({
+  page,
+}) => {
+  await start(page)
+  await pick(page, await lightCentrePhoto())
+  await searched(page)
+  await answerAll(page)
+  // no size is read off by a scale that is a guess
+  await (await openScale(page)).getByRole('button', { name: 'The scale is right' }).click()
+  await closeScale(page)
+  const line = page.locator('.assumed-line')
+  await expect(line).toContainText('Scored with 9 mm, from the photo')
+  await addMarked(page)
+  await expect(photo(page)).toHaveCount(0)
+  await expect(line).toContainText('Scored with 9 mm, from the photo')
+  await page.reload()
+  await expect(line).toContainText('Scored with 9 mm, from the photo')
+  await line.getByRole('button', { name: /^Change/ }).click()
+  const list = page.getByRole('dialog', { name: 'Cartridge' })
+  await list.getByRole('searchbox').fill('9 mm luger')
+  await list.getByRole('searchbox').press('Enter')
+  await expect(list).toHaveCount(0)
+  await expect(line).toHaveCount(0)
 })

@@ -5,6 +5,7 @@ import {
   closeSetup,
   fixture,
   goTo,
+  groupAction,
   openOldFile,
   openSetup,
   openValues,
@@ -18,10 +19,12 @@ import {
   addMarked,
   answer,
   answerAll,
+  closeScale,
   deleteMarks,
   discard,
   expectAxe,
   expectScale,
+  faceRow,
   giveShots,
   leaving,
   marks,
@@ -162,7 +165,7 @@ test('without a face the scale is set by two points and the aim point', async ({
   // the scan has seven holes, one at px 380, 350, found at the size they show at
   await expect(marks(page)).toHaveCount(7)
   // but not so clearly that the app would say so
-  await expect(scaleRow(page)).not.toContainText('check')
+  await expect(scaleRow(page)).toHaveCount(0)
   await expect(add(page)).toHaveText('Replace with 7 shots')
   await pressAdd(page)
   const shots = await savedShots(page)
@@ -367,7 +370,7 @@ async function pickBdmp(page: Page, m: number, hasShots = false): Promise<void> 
   if (hasShots) await sayChange(page)
   await closeSetup(page)
 }
-const sameRings = /^The photo looks the same for these faces of another size/
+const sameRings = /^The photo looks the same for these faces\./
 /** The shots of the group, as its statistics tell. */
 const savedCount = async (page: Page) =>
   Number(
@@ -427,7 +430,7 @@ async function openBdmp(page: Page, file: string, more: { faceId?: string | unde
   await searched(page)
 }
 
-test('a group with shots but no face asks before it takes the face tapped in the question above Save', async ({
+test('a group with shots but no face asks before it takes another face than the one on the photo', async ({
   page,
 }, info) => {
   await openBdmp(page, info.outputPath('faceless.shotbook.json'), { faceId: undefined })
@@ -436,7 +439,11 @@ test('a group with shots but no face asks before it takes the face tapped in the
   const now = page.getByText(/^The group’s face is now/)
   /** Another face than the one asked about. */
   const tapOther = async () => {
-    await page.locator('#photo-check-face > .photo-check-answer:not([data-suggested])').first().click()
+    await page.locator('#photo-check-face > button').last().click()
+    await readQuestion(page)
+    const same = page.getByRole('dialog', { name: 'Target face' }).getByRole('region', { name: sameRings })
+    // the one on the photo is the first
+    await same.getByRole('listitem').nth(1).getByRole('button').first().click()
     await readQuestion(page)
   }
   await tapOther()
@@ -615,11 +622,13 @@ test('the holes on a sheet of many bulls are saved on their bulls', async ({ pag
 })
 
 test('a group face of another ring pattern stays a guess', async ({ page }, info) => {
+  // many marks to answer on, one after the other
+  test.slow()
   await searchFor(page, info.outputPath('wrong.shotbook.json'), 'bdmp-nr5', await bisleyPhoto())
   await expectScale(page, /^Scale: a guess\. .*Nr\. 5.*, but others fit too\.$/)
   await answerAll(page)
   // the face of the group stands above Save, which confirms it
-  await expect(page.locator('#photo-check-face > [aria-pressed="true"]')).toContainText('Nr. 5')
+  await expect(faceRow(page)).toContainText('Nr. 5')
   await page.waitForTimeout(600)
   await expectAxe(page, 'the question for the face')
   await pressAdd(page)
@@ -706,7 +715,7 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
 
   await pickOther(page)
   await expect(page.getByText('The group’s cartridge is now 4,5 mm Diabolo.')).toBeVisible()
-  await expect(scaleRow(page)).toHaveText('Scale and holes From the face · 4.50 mm · 4,5 mm Diabolo')
+  await expectScale(page, 'From the face · 4.50 mm · 4,5 mm Diabolo')
   await expect(page.getByText(/^No shot is saved yet\./)).toBeVisible()
   await page.getByRole('button', { name: 'Undo cartridge' }).click()
   await expect(scaleRow(page)).toHaveText(/ 9\.03 mm · 9 mm Luger.*check$/)
@@ -717,13 +726,13 @@ test('the holes of an air pistol are found with 9 mm Luger set, and another cart
   await diameter(page).fill('8')
   await expect(page.getByText('The holes look smaller than 8.00 mm, about 4.5 mm.')).toBeVisible()
   await pickOther(page)
-  await expect(scaleRow(page)).toContainText('4.50 mm')
+  await expectScale(page, '4.50 mm')
   // Undo brings the typed size back with its cartridge
   await page.getByRole('button', { name: 'Undo cartridge' }).click()
   await openScale(page)
   await expect(diameter(page)).toHaveValue('8.00')
   await pickOther(page)
-  await expect(scaleRow(page)).toContainText('4.50 mm')
+  await expectScale(page, '4.50 mm')
   await searched(page)
   await pressAdd(page)
   await openValues(page)
@@ -774,7 +783,7 @@ test('marks off the rings are asked about once shown, last and alone, and one co
   await holes.first().click()
   await expect(answer(page)).toHaveText('1 is a hole, 3 not')
   // another photo starts with none tapped, though its marks have the same ids
-  await page.getByRole('button', { name: 'New photo' }).click()
+  await groupAction(page, 'New photo')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('dialog').getByRole('button', { name: 'Choose photo' }).click()
   await (await chooser).setFiles(await pistolPhoto())
@@ -817,7 +826,7 @@ test('only holes on the target count: none in the backstop, and a miss on the pa
 }, info) => {
   // the list has no air pistol pellet: this bullet is 4.65 mm wide
   await openPistol(page, info.outputPath('pellet.shotbook.json'), '4-6-x-30')
-  await expect(scaleRow(page)).not.toContainText('check')
+  await expect(scaleRow(page)).toHaveCount(0)
   const out = [...pistolSheet.backstop, pistolSheet.pin, pistolSheet.miss]
   for (const p of out) expect(await marksAt(page, p)).toEqual([])
   const before = Number((await add(page).textContent())?.match(/\d+/)?.[0])
@@ -930,7 +939,7 @@ test('Keep of a face whose rings do not match says so, keeps the marks to check,
   await searchFor(page, info.outputPath('misfit.shotbook.json'), 'issf-300m-rifle', await airRiflePhoto())
   const found = await marks(page).count()
   expect(found).toBeGreaterThanOrEqual(5)
-  await tap(page, { x: 0.9, y: 0.9 })
+  await tap(page, { x: 0.1, y: 0.9 })
   await page.getByRole('button', { name: 'Keep 300m Rifle Target' }).click()
   await searched(page)
   const why = 'Scale: a guess. The rings on the photo do not match the 300m Rifle Target.'
@@ -939,7 +948,7 @@ test('Keep of a face whose rings do not match says so, keeps the marks to check,
   await answerAll(page)
   // it stands above Save, which confirms it
   await expect(page.locator('.photo-check-values').getByText(why)).toBeVisible()
-  await expect(page.locator('#photo-check-face > [aria-pressed="true"]')).toContainText('300m Rifle Target')
+  await expect(faceRow(page)).toContainText('300m Rifle Target')
 })
 
 test('held sideways, Save where it stands takes no guessed scale whose question is out of view', async ({
@@ -947,9 +956,11 @@ test('held sideways, Save where it stands takes no guessed scale whose question 
 }, info) => {
   test.slow()
   await page.setViewportSize({ width: 844, height: 390 })
-  await searchFor(page, info.outputPath('sideways.shotbook.json'), 'bdmp-nr5', await bisleyPhoto())
+  await searchFor(page, info.outputPath('sideways.shotbook.json'), 'issf-300m-rifle', await airRiflePhoto())
+  await page.getByRole('button', { name: 'Keep 300m Rifle Target' }).click()
+  await searched(page)
   await answerAll(page)
-  const face = page.locator('#photo-check-face > [aria-pressed="true"]')
+  const face = page.locator('.photo-check-values [data-confirmed]').first()
   await expect(face).not.toBeInViewport({ ratio: 1 })
   await press(page, add(page))
   await expect(face).toBeInViewport({ ratio: 1 })
@@ -1053,7 +1064,8 @@ test('a guessed face is a suggestion in the setup, and counts only with a tap', 
   test.slow()
   await openLightCentre(page, info.outputPath('light.shotbook.json'))
   const same = (await openFaces(page)).getByRole('region').first()
-  await expect(same.getByRole('listitem').first()).toContainText('25m Precision and 50m Pistol Target')
+  await expect(same.getByRole('listitem').first()).toContainText('BDS-Kurzwaffenscheibe (Z9)')
+  await expect(same.getByRole('listitem').nth(1)).toContainText('25m Precision and 50m Pistol Target')
   // a face kept out of the search is not offered with them
   await expect(same.getByRole('listitem').filter({ hasText: 'PL12' })).toHaveCount(0)
   await page.waitForTimeout(600)
@@ -1072,14 +1084,15 @@ test('with no bullet said, the size of the holes is a suggestion in the fields, 
   page,
 }, info) => {
   await openLightCentre(page, info.outputPath('light.shotbook.json'))
-  await expect(scaleRow(page)).toHaveText(/ About 9 mm, on a guessed scale$/)
-  const sheet = await openScale(page)
+  await expectScale(page, /About 9 mm, on a guessed scale$/)
+  await openScale(page)
   await expect(diameter(page)).toHaveValue('')
   await expect(diameter(page)).toHaveAttribute('placeholder', '9.00')
   await expect(looksLike(page)).toContainText('The holes look about 9 mm wide; the bullet can be a little larger.')
   await expect(page.getByText('This size rests on a guessed scale.', { exact: true })).toBeVisible()
   await page.waitForTimeout(600)
   await expectAxe(page, 'the suggested bullet')
+  await closeScale(page)
   // others make the same hole
   const cartridge = page.getByRole('group', { name: 'Setup' }).getByRole('button', { name: /^Cartridge/ })
   await openSetup(page)
@@ -1092,10 +1105,11 @@ test('with no bullet said, the size of the holes is a suggestion in the fields, 
   await expect(list).toHaveCount(0)
   await closeSetup(page)
 
-  await sheet.getByRole('button', { name: 'Confirm Bullet diameter: 9.00' }).click()
+  await (await openScale(page)).getByRole('button', { name: 'Confirm Bullet diameter: 9.00' }).click()
   await expect(diameter(page)).toHaveValue('9.00')
   await expect(looksLike(page)).toHaveCount(0)
   await diameter(page).fill('')
+  await closeScale(page)
   await openSetup(page)
   await cartridge.click()
   // it comes up where the tap that opened the list was: at once it would be a double tap
@@ -1105,7 +1119,7 @@ test('with no bullet said, the size of the holes is a suggestion in the fields, 
     .first()
     .click()
   await closeSetup(page)
-  await expect(scaleRow(page)).toHaveText(/ 9\.03 mm · 9 mm Luger/)
+  await expectScale(page, /9\.03 mm · 9 mm Luger/)
 })
 
 for (const way of ['the close button', 'Back', 'a link'] as const)
@@ -1207,14 +1221,14 @@ test('Back once more while the shots are saved goes one page back, not two', asy
   await expect(page.getByRole('link', { name: 'Group 1' }).first()).toBeVisible()
 })
 
-test('on a phone 320 px wide the question shows the whole name of the face', async ({ page }, info) => {
+test('on a phone 320 px wide the whole name of the face is shown', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phones')
   await page.setViewportSize({ width: 320, height: 568 })
   // the face with the same rings and a black centre
   const issf = await lightCentrePhoto('issf-25m-precision-50m-pistol')
   await searchOn(page, info.outputPath('narrow.shotbook.json'), { cartridgeId: undefined, faceId: undefined }, issf)
   await answerAll(page)
-  const name = written(page).getByRole('button').getByText('25m Precision and 50m Pistol Target')
+  const name = faceRow(page).getByText('25m Precision and 50m Pistol Target')
   const cut = await name.evaluate((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
   expect(cut).toBe(false)
   await page.screenshot({ path: info.outputPath('narrow.png') })
@@ -1255,7 +1269,7 @@ test('the focus stays on the screen when the control that had it goes', async ({
   await pick(page, await facePhoto())
   await searched(page)
   await expect(photo(page)).toBeFocused()
-  await scaleRow(page).press('Enter')
+  await openScale(page)
   await page.getByRole('button', { name: 'Set scale by hand' }).press('Enter')
   await expect(page.getByRole('button', { name: 'Back to the marks' })).toBeVisible()
   await expect(photo(page)).toBeFocused()
@@ -1370,7 +1384,7 @@ test.describe('without the hole model', () => {
     // the first search still waits for the model
     await expect(searching(page)).toBeVisible()
     await page.getByRole('button', { name: 'Use this scale' }).click()
-    await expect(scaleRow(page)).toContainText('Two points', { timeout: 8000 })
+    await expectScale(page, 'Two points')
     await expect(page.getByRole('alert').filter({ hasText: 'is still downloading' })).toBeVisible()
     await expect(add(page)).toBeEnabled()
     // the download is given up after 20 s, and the note says so
@@ -1405,7 +1419,7 @@ test.describe('without the hole model', () => {
     await pick(page, await facePhoto())
     await enterScale(page)
     await page.getByRole('button', { name: 'Use this scale' }).click()
-    await expect(scaleRow(page)).toContainText('Two points', { timeout: 8000 })
+    await expectScale(page, 'Two points')
     release(undefined)
     await expect(page.getByRole('alert').filter({ hasText: 'came after this search' })).toBeVisible()
     await searchAgain(page)

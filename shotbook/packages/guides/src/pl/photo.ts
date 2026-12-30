@@ -24,11 +24,6 @@ export const photo: Guide = {
       ],
     },
     {
-      text: 'Wybierz swój {setup.cartridge}.',
-      note: 'Teraz Shotbook wie, jak duże są przestrzeliny, i szuka ponownie, jeśli to pomaga. Jeśli zaproponuje rozmiar, potwierdź go tylko wtedy, gdy to rozmiar Twojego pocisku.',
-      pictures: [{ name: 'cartridge' }],
-    },
-    {
       text: 'Pod zdjęciem wskaż, na których obrazkach jest przestrzelina.',
       note: 'Tych znaków Shotbook nie jest pewien, więc jeszcze się nie liczą. Przy jednym obrazku stuknij {photo.isHole} lub {photo.noneHoles 1}. Gdy jest ich kilka, stuknij najpierw każdy, na którym nie ma przestrzeliny, a potem przycisk z odpowiedzią. Znaki poza pierścieniami są już przekreślone: stuknij je tylko wtedy, gdy jest tam przestrzelina. Nie ma obrazków? Wtedy nie ma czego sprawdzać.',
       pictures: [{ name: 'unsure' }],
@@ -39,14 +34,19 @@ export const photo: Guide = {
       pictures: [{ name: 'missed' }],
     },
     {
+      text: 'Sprawdź rozmiar przestrzelin.',
+      note: 'Shotbook liczy punkty dla rozmiaru, który odczyta ze zdjęcia, albo dla typowego. Podaje go tylko wtedy, gdy inny rozmiar dałby inne punkty. To nie Twój? Stuknij {photo.changeValues} i wybierz swój {setup.cartridge}.',
+      pictures: [{ name: 'cartridge' }],
+    },
+    {
       text: 'Policz jeszcze raz, a potem stuknij {photo.addShots 5}.',
       see: 'swoje strzały na zdjęciu.',
     },
   ],
   trouble: [
-    '**Przestrzeliny się stykają.** Mogą mieć wspólny znak albo nie mieć żadnego. Pod zdjęciem wybierz liczbę strzałów. Potem stuknij tam, gdzie są pozostałe. Jeśli jest tam już znak, stuknij {photo.markAgain}. Wielu strzałów w jednej rozdartej przestrzelinie Shotbook nie rozróżni: rób zdjęcia między seriami albo weź nową tarczę.',
+    '**Przestrzeliny się stykają.** Mogą mieć wspólny znak albo nie mieć żadnego. Pod zdjęciem stuknij {photo.oneMissing} i wybierz liczbę strzałów. Potem stuknij tam, gdzie są pozostałe. Jeśli jest tam już znak, stuknij {photo.markAgain}. Wielu strzałów w jednej rozdartej przestrzelinie Shotbook nie rozróżni: rób zdjęcia między seriami albo weź nową tarczę.',
     '**Dwa strzały w jednej przestrzelinie.** Stuknij jej znak, a potem {photo.markAgain}.',
-    '**Shotbook wybrał złą tarczę.** Niektóre mają te same pierścienie w innym rozmiarze. Stuknij {setup.face}, a potem tę, do której strzelasz. Jeśli strzały są już zapisane, Shotbook zapyta, czy zmierzyć je ponownie na ich zdjęciu.',
+    '**Shotbook wybrał złą tarczę.** Niektóre mają te same pierścienie w innym rozmiarze. Pod zdjęciem stuknij {photo.changeValues} obok tarczy, a potem tę, do której strzelasz. Jeśli strzały są już zapisane, wybierz ją w polu {setup.statistics}: Shotbook zapyta, czy zmierzyć je ponownie na ich zdjęciu.',
     '**Przy pierwszym zdjęciu trwa to trochę dłużej.** Model do wyszukiwania przestrzelin pobiera się raz, około 1,6 MB: sam, krótko po otwarciu Shotbooka, albo przy pierwszym zdjęciu. Potem zdjęcia działają też bez połączenia.',
   ],
 }

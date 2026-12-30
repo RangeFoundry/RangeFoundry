@@ -17,8 +17,9 @@ import {
   VelocityStats,
 } from '@rangefoundry/range-ui'
 import type { PictureName } from '@rangefoundry/shotbook-guides'
-import { addEnglish, enCompare, enHoles } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enCompare, enHoles, enScale } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
+import { holeText } from './AssumedLine.tsx'
 import { useTargetFaces } from './catalog.ts'
 import { type DrawingName, Drawn, Finger } from './guide-pictures.tsx'
 import { holes, score, session, setups, speeds, stats } from './guide-sample.ts'
@@ -28,6 +29,7 @@ import { Icon, MenuButton, wrapping } from './ui.tsx'
 
 addEnglish(enCompare)
 addEnglish(enHoles)
+addEnglish(enScale)
 
 /** Nothing: what the buttons in a picture do. */
 const still = () => {}
@@ -86,24 +88,32 @@ function Unsure(): ReactElement {
   )
 }
 
-/** The answer that stands below an open photo. */
+/** The line below an open photo that names its target face. */
 function Face(): ReactElement {
   const t = useText()
   return (
-    <div className="photo-check-answer" data-suggested>
-      <b>{useFaceName()}</b> <small>{t('setup.from.photo')}</small>
+    <div className="photo-check-row">
+      <Text size="sm">
+        <b>{useFaceName()}</b>, {t('photo.fromPhoto')}
+      </Text>
+      <Tap>
+        <Button variant="default">{t('photo.changeValues')}</Button>
+      </Tap>
     </div>
   )
 }
 
-/** The one row that holds the setup of a group with an open photo. */
+/** The line below the score that says which hole it assumes. */
 function Cartridge(): ReactElement {
   const t = useText()
-  const label = [t('setup.cartridge'), t('setup.face'), t('setup.distance')].join(', ')
+  const { display } = useSettings()
   return (
-    <Tap>
-      <ValueButton label={label} value={useFaceName()} onClick={still} />
-    </Tap>
+    <div className="assumed-line photo-check-row">
+      <Text size="sm">{t('score.assumedHole', { size: holeText(display, 0.009) })}</Text>
+      <Tap>
+        <Button variant="default">{t('photo.changeValues')}</Button>
+      </Tap>
+    </div>
   )
 }
 
@@ -429,7 +439,7 @@ function Setup(): ReactElement {
   const values = ['22 Long Rifle', shown('range', display, 50), faceName].join(' · ')
   return (
     <Tap>
-      <ValueButton label={t('setup.label')} value={values} twoLines action={t('edit')} onClick={still} />
+      <ValueButton label={t('setup.statistics')} value={values} twoLines action={t('edit')} onClick={still} />
     </Tap>
   )
 }

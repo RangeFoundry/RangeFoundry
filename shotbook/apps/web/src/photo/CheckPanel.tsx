@@ -3,19 +3,22 @@ import { Button, Group, SimpleGrid, Text, UnstyledButton } from '@mantine/core'
 import { counted, foundNothing, type HoleMark, isOffRings, leftOutOf, placer } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import { ShotCut, shownPlace, useText } from '@rangefoundry/range-ui'
-import type { Session, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { Session, SetupChange, Group as ShotGroup } from '@rangefoundry/session-model'
 import { canScore, timesAt } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
 import { type ReactElement, useState } from 'react'
+import { AssumedLine } from '../AssumedLine.tsx'
 import { CheckScale } from '../CheckScale.tsx'
+import type { GroupResult } from '../group-result.ts'
 import { useGroupLayout } from '../layout.ts'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import type { MainStep, Saving } from './AddShots.tsx'
-import { type Asked, Values } from './Asked.tsx'
+import { Values } from './Asked.tsx'
+import { CheckResult } from './CheckResult.tsx'
 import { needsScale } from './CheckRows.tsx'
-import { foundNone } from './HoleSize.tsx'
+import { foundNone, useSizeList } from './HoleSize.tsx'
 import { type BullsNote, PerBull } from './PerBull.tsx'
 import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
 import type { Torn } from './torn.ts'
@@ -61,10 +64,11 @@ interface PanelProps {
   torn: Torn | undefined
 }
 
-/** What the questions above the button that saves need. */
+/** What stands above the button that saves needs. */
 interface ReadyProps extends PanelProps {
   session: Session
-  asked: Asked
+  /** What the marks give; none while something of it is still to say. */
+  result: GroupResult | undefined
   isExample: boolean
   /** What to say of several bulls with shots. */
   bullsNote: BullsNote | undefined
@@ -72,6 +76,7 @@ interface ReadyProps extends PanelProps {
   onSplit: () => void
   onPickFace: (face: TargetFace) => void
   onDistance: (m: number | undefined) => void
+  onSet: (values: SetupChange) => void
   onSetup: () => void
 }
 
@@ -366,11 +371,19 @@ function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving 
   )
 }
 
-/** Whether to ask if there were more shots than marks: not without any mark. */
+/** Whether to offer the way to a hole without a mark: not without any mark. */
 const asksShots = (p: PhotoState) => p.marking.marks.length > 0 && !p.marking.ofShots && !isGiven(p)
 
 /** How many holes are marked, and what of the shots without a mark. */
-function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): ReactElement {
+function Said({
+  p,
+  group,
+  torn,
+  isMarking,
+}: Pick<PanelProps, 'p' | 'group' | 'torn'> & {
+  /** The user is about to mark one more. */
+  isMarking: boolean
+}): ReactElement {
   const t = useText()
   const { marks, ofShots } = p.marking
   const missing = missingShots(p, group)
@@ -387,16 +400,22 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
       )}
       {(marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
       {missing > 0 && !none && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
-      {estimated > 0 && t('stat.estimated', { n: estimated })} {asksShots(p) && t('photo.moreShots')}
+      {missing === 0 && isMarking && t('photo.tapOthers', { n: 1 })}{' '}
+      {estimated > 0 && t('stat.estimated', { n: estimated })}
     </Text>
   )
+}
+
+/** The face of the group, or the one on the photo, which saving confirms. */
+const faceOn = ({ scale }: PhotoState, group: ShotGroup): Pick<ShotGroup, 'faceId'> => {
+  const faceId = group.faceId ?? scale?.face?.id
+  return faceId === undefined ? {} : { faceId }
 }
 
 /** With no hole found, or every mark taken away: the way to give the number of shots that all missed, where a face scores them: that of the group, or the one on the photo, which saving confirms. */
 function AllMissed({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement | null {
   const t = useText()
-  const faceId = group.faceId ?? p.scale?.face?.id
-  const scores = canScore({ ...group, ...(faceId !== undefined && { faceId }) }, useScoring())
+  const scores = canScore({ ...group, ...faceOn(p, group) }, useScoring())
   const hasMarks = p.marking.marks.length > 0 || p.marking.ofShots
   if (!p.scale || foundNothing(p.scale) || hasMarks || allMissed(p) || !scores) return null
   return (
@@ -408,22 +427,27 @@ function AllMissed({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement 
   )
 }
 
-/** With nothing left to check: the shots that lack a mark, or the question whether there were more, and what is saved. */
-function Ready(props: ReadyProps): ReactElement {
+/** How many holes there are, with the ways to those without a mark, and what of them stands apart. */
+function Holes(props: ReadyProps): ReactElement {
   const { p, group, editing, saving, torn } = props
   const t = useText()
   const { side } = useGroupLayout()
-  const { marks } = p.marking
+  /** The marks when the user chose to mark one more: the hint goes with the next change of them. */
+  const [markingAt, setMarkingAt] = useState<typeof p.marking.marks>()
+  const scores = canScore({ ...group, ...faceOn(p, group) }, useScoring())
   const hasScale = p.scale !== undefined && !foundNothing(p.scale)
-  // what the shots in a torn hole score is known once the scale is no guess
-  const asks = (p.isGuess || !torn?.add) && saving.n > 0
-  const asked = asks ? props.asked : { ...props.asked, face: false, distance: false }
   return (
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
-        <Said {...{ p, group, torn }} />
+        <Said {...{ p, group, torn }} isMarking={markingAt === p.marking.marks} />
         <AllMissed p={p} group={group} />
-        {asksShots(p) && <ShotCount p={p} than={counted(marks).length + missesOf(p, group)} />}
+        {asksShots(p) && (
+          <ShotCount
+            p={p}
+            onMiss={scores ? () => p.edit({ do: 'miss', by: 1 }) : undefined}
+            onMark={() => setMarkingAt(p.marking.marks)}
+          />
+        )}
         <Miss p={p} group={group} />
         {/* with the rings of a face the positions count from its centre */}
         {p.scale && !p.scale.face && p.marking.aim && (
@@ -437,7 +461,29 @@ function Ready(props: ReadyProps): ReactElement {
       <PerBull note={saving.needsFace ? undefined : props.bullsNote} onSplit={props.onSplit} />
       {torn && <InTorn torn={torn} saving={saving} />}
       <LeftOut p={p} />
-      {!props.isExample && <Values {...props} asked={asked} confirms={asks} />}
+    </>
+  )
+}
+
+/** With nothing left to check: what the marks give, and what is saved with them. */
+function Ready(props: ReadyProps): ReactElement {
+  const { session, group, saving, torn, result, isExample } = props
+  const top = useSizeList(props)
+  const holes = <Holes {...props} />
+  return (
+    <>
+      {result && <CheckResult {...{ result, session, group }} onDistance={props.onDistance} />}
+      {isExample ? (
+        holes
+      ) : (
+        // the shots in a torn hole come first
+        <Values {...props} confirms={!torn?.add && saving.n > 0}>
+          {holes}
+        </Values>
+      )}
+      {result?.assumed && !isExample && (
+        <AssumedLine {...{ session, group, top }} assumed={result.assumed} onSet={props.onSet} />
+      )}
     </>
   )
 }

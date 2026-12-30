@@ -2,7 +2,7 @@ import { loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/
 import type { Group, Session, ShotbookFile } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { describe, expect, it } from 'vitest'
-import { type PastResult, progressOf, resultsByDiscipline, sizesByCartridge } from '../src/index.ts'
+import { type PastResult, progressOf, resultsByDiscipline, sizesByCartridge, weaponDays } from '../src/index.ts'
 
 const mm = (x: number) => si<'length'>(x / 1000)
 const [faces, disciplines, cartridges] = await Promise.all([loadTargetFaces(), loadDisciplines(), loadCartridges()])
@@ -25,7 +25,7 @@ const on = (faceId: string | undefined, count: number, right: number, discipline
 })
 const fileOf = (...sessions: [date: string, ...groups: Group[]][]): ShotbookFile => ({
   format: 'shotbook',
-  version: 10,
+  version: 11,
   sessions: sessions.map(([date, ...groups]) => ({ id: date, date, groups })),
 })
 const progressIn = (id: string, ...groups: Group[]) =>
@@ -126,6 +126,25 @@ describe('a change', () => {
     expect(counted).toBe(23)
     expect(compared).toEqual({ n: 10, last: 9.5, before: 9, change: 'higher' })
   })
+})
+
+it('sessions scored on an assumption show no change, no mean and no best result, for a discipline or a weapon', () => {
+  const id = 'bdmp-dg-1'
+  const days = Array.from({ length: 12 }, (_, i): [string, Group] => {
+    const { cartridgeId: __, ...group } = on('issf-25m-precision-50m-pistol', 0, 0, id)
+    const shots = [79, 40, 12, 60].flatMap((x) => Array.from({ length: 5 }, () => ({ x: mm(x), y: mm(0) })))
+    const said = i < 6 && { cartridgeId: '9-mm-luger' }
+    return [`2026-11-${10 + i}`, { ...group, weaponId: 'w', shots, ...said }]
+  })
+  const file = fileOf(...days)
+  const [results = []] = resultsByDiscipline(file, records).values()
+  expect(results.map((r) => r.cartridgeOpen)).toEqual(Array.from({ length: 12 }, (_, i) => i < 6))
+  const { perShot, counted, compared, best } = progressOf(results)
+  expect({ counted, compared }).toEqual({ counted: 6, compared: undefined })
+  expect(perShot.slice(0, 6)).toEqual(Array.from({ length: 6 }, () => undefined))
+  expect(best?.cartridgeOpen).not.toBe(true)
+  const values = weaponDays(file, 'w', records, { idNow: (x) => x, ammunition: [] }).map((d) => d.values.length)
+  expect(values).toEqual([1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0])
 })
 
 describe('the best result', () => {
