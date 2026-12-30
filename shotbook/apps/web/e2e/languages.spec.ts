@@ -625,6 +625,13 @@ async function otherPlaces(walk: Walk): Promise<void> {
   }
 }
 
+/** Opens what is folded away in the sheet. */
+async function unfold(page: Page): Promise<void> {
+  const folded = page.getByRole('dialog').locator('.fold-head[aria-expanded="false"]')
+  await expect(folded.first()).toBeVisible()
+  while ((await folded.count()) > 0) await folded.first().click()
+}
+
 /** The weapons: the list of guns, a page of one, the form for one of the user's own, one, its page and the question before it goes. */
 async function weapon({ page, t, check }: Walk): Promise<void> {
   await page.goto('./#/library?kind=weapons')
@@ -641,12 +648,25 @@ async function weapon({ page, t, check }: Walk): Promise<void> {
     .getByRole('dialog')
     .getByRole('textbox', { name: t('session.name') })
     .fill('1')
-  await page.getByRole('button', { name: t('weapon.more') }).click()
+  await unfold(page)
   await check('weapon-form')
   await page.getByRole('button', { name: t('weapon.save') }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '1', exact: true, level: 1 })).toBeVisible()
   await check('weapon')
+  await page.getByRole('button', { name: t('change.add') }).click()
+  await check('change-form')
+  await page
+    .getByRole('dialog')
+    .getByRole('textbox', { name: t('weapon.notes') })
+    .fill('1')
+  await page.getByRole('button', { name: t('change.save') }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await check('weapon-changes')
+  await page.locator('a[href*="/changes/"]').first().click()
+  await expect(page.getByRole('button', { name: t('change.edit') })).toBeVisible()
+  await check('change')
+  await page.goBack()
   await page.getByRole('button', { name: t('delete'), exact: true }).click()
   await check('weapon-delete')
   await page
@@ -674,13 +694,19 @@ async function ammunition({ page, t, check }: Walk): Promise<void> {
   await form.getByRole('combobox', { name: t('ammunition.kind') }).selectOption('pellet')
   await check('ammunition-form-pellet')
   await form.getByRole('combobox', { name: t('ammunition.kind') }).selectOption('load')
-  await form.getByRole('button', { name: t('weapon.more') }).click()
   await form.getByRole('textbox', { name: t('ammunition.charge') }).fill('42')
+  await unfold(page)
   await check('ammunition-form-load')
   await page.getByRole('button', { name: t('ammunition.save') }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '1', exact: true, level: 1 })).toBeVisible()
   await check('ammunition')
+  await page.getByRole('button', { name: t('batch.add') }).click()
+  await unfold(page)
+  await check('batch-form')
+  await page.getByRole('button', { name: t('batch.save') }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await check('batches')
   await page.getByRole('button', { name: t('delete'), exact: true }).click()
   await check('ammunition-delete')
   await page
