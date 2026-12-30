@@ -1311,6 +1311,8 @@ export const it: Texts = {
   'photo.scale.face': 'Scala: il bersaglio {face} nella foto.',
   'photo.scale.object': 'Scala: l’oggetto {object} nella foto.',
   'photo.scale.objectGuessed': 'Scala: una stima, da un oggetto che sembra {object}.',
+  'photo.scale.ruler': 'Scala: una stima, da qualcosa che sembra un righello.',
+  'photo.ruler': 'Righello',
   'photo.faces.other': 'O era uno di questi?',
   'photo.faces.all': 'Tutti i bersagli',
   'photo.faces.wide': 'larghezza {width}',

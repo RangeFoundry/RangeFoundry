@@ -18,6 +18,8 @@ export interface PhotoScale {
   alternatives?: readonly TargetFace[] | undefined
   /** The reference object that gave the scale. */
   object?: string | undefined
+  /** That object is a ruler, whose name says nothing. */
+  ruler?: boolean | undefined
   /** How long that object is, or the distance the user typed, m. */
   known?: number | undefined
   /** The outer ring and black area of every bull seen. */

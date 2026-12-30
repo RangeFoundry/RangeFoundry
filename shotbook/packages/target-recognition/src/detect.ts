@@ -90,6 +90,8 @@ export type TargetScale<F extends PrintedFace = PrintedFace> = {
   fit?: FaceFit<F> | undefined
   /** The fit of the face rests on too little to be more than a guess: fewer than three rings, or a black area of which only a part of the edge shows. */
   weak?: true | undefined
+  /** Only a part of the edge of the black area shows. */
+  hidden?: true | undefined
   /** The scale to look for the holes by, where that of a weak face could be far off: `detectHoles` still gives them on the face. */
   holesBy?: TargetScale<F> | undefined
   /** Other faces the photo may show: their rings fit about as well at another size, or explain more of the rings seen. */
@@ -222,8 +224,7 @@ export async function withHoleScale<F extends PrintedFace, S extends TargetScale
   scale: S,
   options: DetectTargetOptions<F>,
 ): Promise<S> {
-  // by its black area alone only the user takes a face, whose word is all there is
-  if (!scale.weak || scale.fit?.approximate || scale.holesBy) return scale
+  if (!scale.weak || scale.holesBy || (scale.fit && isOnlyBlack(scale.fit))) return scale
   return { ...scale, holesBy: await targetOn(image, options, true) }
 }
 
@@ -354,8 +355,9 @@ function judged<F extends PrintedFace>(
   return { source: best.source === 'detected' ? ('guessed' as const) : best.source, alternatives }
 }
 
-const weakBy = (search: FaceSearch, fit: FaceFit): Pick<TargetScale, 'weak'> => ({
+const weakBy = (search: FaceSearch, fit: FaceFit): Pick<TargetScale, 'weak' | 'hidden'> => ({
   weak: isWeak(search, fit) || undefined,
+  hidden: search.hidden || undefined,
 })
 
 function noneIfTooSmall(error: unknown): undefined {
@@ -464,6 +466,10 @@ function ofKnownSize<F extends PrintedFace>(
   const agrees = (f: F) => Math.abs(sizeAs(f) / object.pxPerMm - 1) <= SCALE_TOLERANCE
   return agrees(face) ? alternatives.filter(agrees) : undefined
 }
+
+/** Whether `fit` is that of a face that never shows more than its black area. */
+const isOnlyBlack = ({ face, approximate }: FaceFit): boolean =>
+  approximate && face.photoSearch === false && hasOnlyBlack(face)
 
 /** Whether a `weak` fit of a stated face may stand: any dark disc looks like the black area of a face, but not of one higher than wide. */
 function mayStand({ face, approximate }: FaceFit, insist: boolean | undefined, isOutdone: boolean): boolean {

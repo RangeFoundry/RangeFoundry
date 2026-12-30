@@ -1318,6 +1318,8 @@ export const es: Texts = {
   'photo.scale.face': 'Escala: el blanco {face} de la foto.',
   'photo.scale.object': 'Escala: el objeto {object} de la foto.',
   'photo.scale.objectGuessed': 'Escala: una estimación, por un objeto que parece {object}.',
+  'photo.scale.ruler': 'Escala: una estimación, por algo que parece una regla.',
+  'photo.ruler': 'Regla',
   'photo.faces.other': '¿O era uno de estos?',
   'photo.faces.all': 'Todos los blancos',
   'photo.faces.wide': '{width} de ancho',

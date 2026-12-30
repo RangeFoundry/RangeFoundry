@@ -133,7 +133,7 @@ async function open(file: File): Promise<OpenedPhoto> {
   return { width, height, picture: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) }
 }
 
-type Scaled = Pick<PhotoScale, 'source' | 'object' | 'known' | 'alternatives' | 'misfit' | 'weak'> & {
+type Scaled = Pick<PhotoScale, 'source' | 'object' | 'ruler' | 'known' | 'alternatives' | 'misfit' | 'weak'> & {
   target: TargetScale<TargetFace>
 }
 
@@ -154,6 +154,7 @@ async function searched(image: RgbaImage, request: DetectRequest): Promise<Scale
     source,
     alternatives,
     object: referenceObject?.name,
+    ruler: referenceObject?.kind === 'ruler',
     known: known && known / 1000,
     weak: target.weak,
   }
@@ -249,12 +250,16 @@ function shownBy(scale: Scaled, { size = 0, target }: DetectedHoles<TargetFace>,
   return { ...chosen, source: 'guessed', weak: true }
 }
 
+/** Whether the user set the scale by a face of which only the black area shows, all of it: its size is then their word, also for the holes. */
+const isSetByHand = ({ target }: Scaled, { scale }: DetectRequest): boolean =>
+  scale.by === 'face' && target.fit?.approximate === true && !target.hidden
+
 async function detect(request: DetectRequest, id: number): Promise<Detection> {
   stopIfReplaced(id)
   if (!photo) throw new Error('No photo is open.')
   const scale = await scaled(photo, request)
   if (!scale) return { marks: [], missed: [], beside: { marks: [], missed: [] }, regions: [] }
-  const holeTarget = await withHoleScale(photo, scale.target, request)
+  const holeTarget = isSetByHand(scale, request) ? scale.target : await withHoleScale(photo, scale.target, request)
   const { found, ...problem } = await holesOn(photo, holeTarget, request, id)
   const { target, ...rest } = shownBy(scale, found, request)
   const toImage = invertMatrix(target.toTarget)

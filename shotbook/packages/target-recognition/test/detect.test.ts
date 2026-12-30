@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadTargetFaces } from '@rangefoundry/range-catalog'
-import { applyMatrix, scoreGroupOnFace } from '@rangefoundry/shot-groups'
+import { applyMatrix, invertMatrix, scoreGroupOnFace } from '@rangefoundry/shot-groups'
 import { describe, expect, it } from 'vitest'
 import { onnxRun } from '../scripts/holdout-gate.mts'
-import { detectHoles, detectTarget, measuredScale, pickedScale, statedScale } from '../src/detect.ts'
+import { detectHoles, detectTarget, measuredScale, pickedScale, statedScale, withHoleScale } from '../src/detect.ts'
 import { matchHoles } from '../src/hole-matching.ts'
 import type { RgbaImage } from '../src/image.ts'
 import type { RunModel } from '../src/learned-detector.ts'
@@ -676,6 +676,34 @@ it.each([
   for (const p of at)
     expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - p.x, m.y * 1000 - p.y)))).toBeLessThan(1.5)
 })
+
+it.each(['nra-b-6', 'issf-10m-air-rifle', 'issf-300m-rifle'])(
+  'keeps all holes of a dark disc with %s picked, whatever size that gives them',
+  async (id) => {
+    const at = [
+      [-30, 22],
+      [18, 45],
+      [45, -33],
+      [-52, -45],
+      [8, -12],
+    ].map(([x = 0, y = 0]) => ({ x, y }))
+    const photo = render({
+      ...printed,
+      face: withRings('nra-b-6', 203.2),
+      camera: { width: 1200, height: 900, pxPerMm: 2.4 },
+      holes: at.map((p) => ({ ...p, diameter: 7.6 })),
+      holeGrey: 205,
+      torn: true,
+    }).image
+    const picked = defined(statedScale(photo, [faceById(id)], { faces, insist: true }))
+    const target = await withHoleScale(photo, picked, { faces })
+    const { marks } = await detectHoles(photo, target, { model: await bothModels() })
+    const toImage = invertMatrix(target.toTarget)
+    const onPhoto = marks.map((m) => applyMatrix(toImage, m))
+    for (const p of at)
+      expect(Math.min(...onPhoto.map((q) => Math.hypot(q.x - 600 - 2.4 * p.x, q.y - 450 + 2.4 * p.y)))).toBeLessThan(5)
+  },
+)
 
 describe('a black area that shows little of its face', () => {
   const covered = render({

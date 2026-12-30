@@ -43,7 +43,8 @@ function useSource(scale: PhotoScale | undefined): string {
   const t = useText()
   if (!scale || foundNothing(scale)) return t('photo.scale.missing')
   if (scale.source === 'measured') return t('scale.twoPoints')
-  return scale.face ? t('photo.scale.fromFace') : (scale.object ?? '')
+  if (scale.face) return t('photo.scale.fromFace')
+  return scale.ruler ? t('photo.ruler') : (scale.object ?? '')
 }
 
 /** How long what gave the scale is; undefined for a face. */

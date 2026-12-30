@@ -95,8 +95,8 @@ export interface DisciplineFit {
 /** A pistol shot as a carbine: a special match, whatever its firearm. The data has no mark for it, only the names. */
 const withStock = /anschlagschaft|carbine kit/i
 
-/** Whether `discipline` is shot with a musket or a shotgun, whose holes can be wider than those of all other guns. The data has no mark for it, only the names. */
-export const isWideBore = ({ name }: Pick<Discipline, 'name'>): boolean => /musk|flinte/i.test(name)
+/** Whether `discipline` is shot with a musket, a matchlock or a shotgun, whose holes can be wider than those of all other guns. The data has no mark for it, only the names. */
+export const isWideBore = ({ name }: Pick<Discipline, 'name'>): boolean => /musk|luntenschlo|flinte/i.test(name)
 
 const firearmOf: Partial<Record<CartridgeKind, Discipline['firearm']>> = { rifle: 'rifle', handgun: 'pistol' }
 

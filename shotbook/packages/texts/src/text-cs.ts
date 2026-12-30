@@ -1379,6 +1379,8 @@ export const cs: Texts = {
   'photo.scale.face': 'Měřítko: terč {face} na fotce.',
   'photo.scale.object': 'Měřítko: předmět {object} na fotce.',
   'photo.scale.objectGuessed': 'Měřítko: odhad podle předmětu, který vypadá jako {object}.',
+  'photo.scale.ruler': 'Měřítko: odhad podle něčeho, co vypadá jako pravítko.',
+  'photo.ruler': 'Pravítko',
   'photo.faces.other': 'Nebo to byl některý z těchto?',
   'photo.faces.all': 'Všechny terče',
   'photo.faces.wide': 'šířka {width}',

@@ -143,7 +143,9 @@ it('expects holes wider than those of a bullet on the faces of a discipline for 
   const musket = catalog.disciplines.find((d) => /musk/i.test(d.name))
   expect((await wideFor(musket?.id)).length).toBe(catalog.faces.length)
   expect(await wideFor('issf-25m-pistol')).toEqual([])
-  expect(await wideFor()).not.toContain('issf-25m-precision-50m-pistol')
+  const always = await wideFor()
+  expect(always).toContain('dsb-nr6-musket-50m')
+  expect(always).not.toContain('issf-25m-precision-50m-pistol')
 })
 
 const shotsFor = (g: Group, disciplineId: string) => statedShots({ ...g, disciplineId }, catalog.disciplines)

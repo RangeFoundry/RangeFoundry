@@ -1404,6 +1404,8 @@ export const pl: Texts = {
   'photo.scale.face': 'Skala: tarcza {face} na zdjęciu.',
   'photo.scale.object': 'Skala: przedmiot {object} na zdjęciu.',
   'photo.scale.objectGuessed': 'Skala: szacunek na podstawie przedmiotu, który wygląda jak {object}.',
+  'photo.scale.ruler': 'Skala: szacunek na podstawie czegoś, co wygląda jak linijka.',
+  'photo.ruler': 'Linijka',
   'photo.faces.other': 'A może to jedna z tych?',
   'photo.faces.all': 'Wszystkie tarcze',
   'photo.faces.wide': 'szerokość {width}',

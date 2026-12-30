@@ -1327,6 +1327,8 @@ export const de: Texts = {
   'photo.scale.face': 'Maßstab: die Scheibe {face} auf dem Foto.',
   'photo.scale.object': 'Maßstab: Vergleichsobjekt {object} auf dem Foto.',
   'photo.scale.objectGuessed': 'Maßstab: geschätzt, nach einem Objekt, das wie {object} aussieht.',
+  'photo.scale.ruler': 'Maßstab: geschätzt, nach etwas, das wie ein Lineal aussieht.',
+  'photo.ruler': 'Lineal',
   'photo.faces.other': 'Oder war es eine von diesen?',
   'photo.faces.all': 'Alle Scheiben',
   'photo.faces.wide': '{width} breit',
