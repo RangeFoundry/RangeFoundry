@@ -67,7 +67,7 @@ function useSessionSearch(sessions: readonly Session[]) {
   const search = useSearch(isLong)
   const failed = search === 'failed'
   const find = useMemo(
-    () => (search && search !== 'failed' ? search.sessionFinder(file, t.language, cartridges, disciplines) : undefined),
+    () => (search && search !== 'failed' ? search.sessionFinder(file, t, cartridges, disciplines) : undefined),
     [search, file, cartridges, disciplines, t],
   )
   if (sessions !== seen) {
@@ -101,6 +101,7 @@ const Cards = memo(function Cards(props: {
   const { display } = useSettings()
   const { faces, disciplines, cartridges } = useScoring()
   const sessionResults = useSessionResults()
+  const t = useText()
   // the same functions while a search is typed, else each card is drawn anew
   const card = useMemo(() => {
     const records = { faces, disciplines, cartridges }
@@ -115,9 +116,10 @@ const Cards = memo(function Cards(props: {
         if (faces && sessionResults) return sessionResults(file, s, records)
         return s.groups.some((g) => g.faceId) ? null : undefined
       },
+      test: (s: Session) => (parts && parts !== 'failed' ? parts.testText(file, s, { display, faces }, t) : undefined),
       actions: (s: Session) => parts && parts !== 'failed' && <parts.SessionActions session={s} />,
     }
-  }, [file, display, faces, disciplines, cartridges, sessionResults, parts])
+  }, [file, display, faces, disciplines, cartridges, sessionResults, parts, t])
   // each part of the catalogue that loads draws all cards anew: between what the user does, and once for several parts
   const late = useDeferredValue(card)
   return <SessionList sessions={sessions} found={found} months={months} {...late} />

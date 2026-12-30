@@ -6,6 +6,7 @@ import { createPortal, flushSync } from 'react-dom'
 import { useCatalogueFailed } from './catalog.ts'
 import printCss from './print.css?inline'
 import { printIcon } from './print.tsx'
+import { takesLoad } from './print-load.tsx'
 import { useScoring } from './scoring.ts'
 import { canPrint, maker, printPage } from './ui.tsx'
 
@@ -20,11 +21,14 @@ const pageOf = (text: string) => `@page {
 /** `text` as a string of CSS inside a style element. */
 const cssText = (text: string) => `"${text.replaceAll(/["\\<\n\r\f]/g, (c) => `\\${c.codePointAt(0)?.toString(16)} `)}"`
 
-/** Whether the page to print is there: from just before the browser takes it to the next touch or key. */
-export function useOnPaper(): boolean {
-  const [isOn, setOn] = useState(false)
+/** Whether the page to print is there: from just before the browser takes it to the next touch or key; and whether that has the load. */
+export function useOnPaper(): false | { withLoad: boolean } {
+  const [isOn, setOn] = useState<false | { withLoad: boolean }>(false)
   useEffect(() => {
-    const before = () => flushSync(() => setOn(true))
+    const before = () => {
+      const withLoad = takesLoad()
+      flushSync(() => setOn({ withLoad }))
+    }
     // not `afterprint`: an iPhone fires it while its print window is still open (WebKit bug 245171)
     const after = () => setOn(false)
     window.addEventListener('beforeprint', before)

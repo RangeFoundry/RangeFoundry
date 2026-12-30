@@ -1,10 +1,11 @@
 /** A photo without a known face, where one sheet may hold several groups: the question what is on it, then its points of aim, its holes and what each group was shot with. */
-import { Stack, Text, UnstyledButton } from '@mantine/core'
+import { Button, Stack, Text, UnstyledButton } from '@mantine/core'
 import type { TargetFace } from '@rangefoundry/range-catalog'
-import { useText } from '@rangefoundry/range-ui'
+import { shownTo, useText } from '@rangefoundry/range-ui'
 import type { Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { sheetGoal } from '../save-unsaved.ts'
+import { useSettings } from '../settings.tsx'
 import type { Change } from '../undo.tsx'
 import { type MainStep, SaveShots, type Saving } from './AddShots.tsx'
 import type { Asked } from './Asked.tsx'
@@ -13,7 +14,7 @@ import type { OpenedPhoto } from './protocol.ts'
 import { usePointsStep, useSheetPicture } from './SheetPoints.tsx'
 import { useLoadsStep } from './SheetValues.tsx'
 import type { PhotoState } from './use-photo.ts'
-import { type SavedSheet, type SheetOf, type SheetStep, sheetShots, useSheet } from './use-sheet.ts'
+import { type SavedSheet, type SheetOf, type SheetState, type SheetStep, sheetShots, useSheet } from './use-sheet.ts'
 
 /** What the user says is on the sheet; `one`: the group goes on as any other. */
 export type SheetKind = 'one' | SheetOf
@@ -130,6 +131,28 @@ function useSave({ p, group, kind, bulls, saving, onSheet }: SheetScreenProps) {
   return { isSaving, save }
 }
 
+/** Asks about a scale by which no bullet made the holes, before anything goes on by it. */
+function useTinyStep({ step, tinyHoles, changeScale }: SheetState, view: ReactElement): StepView | undefined {
+  const t = useText()
+  const { display } = useSettings()
+  const { tiny, isRight } = tinyHoles
+  if (tiny === undefined || step === 'scale') return undefined
+  const size = shownTo('length', display, tiny, display.units.length.symbol === 'in' ? 2 : 1).replaceAll(' ', '\u00a0')
+  return {
+    view,
+    panel: (
+      <>
+        <Text role="alert">{t('test.tinyHoles', { size })}</Text>
+        {/* its words are too long for the bar on a small phone */}
+        <Button variant="default" onClick={isRight}>
+          {t('photo.scaleIsRight')}
+        </Button>
+      </>
+    ),
+    first: { words: t('photo.setScale'), onClick: changeScale },
+  }
+}
+
 export function SheetScreen(props: SheetScreenProps): ReactElement {
   const { p, session, group, kind, onKind, area } = props
   const t = useText()
@@ -165,7 +188,8 @@ export function SheetScreen(props: SheetScreenProps): ReactElement {
   const ofStep = step === 'loads' ? ofLoads : ofPoints
   // a photo for a session of such a test skips the question: its first step says them
   const [first] = useState(kind && step)
-  const now = kind === undefined ? ofQuestion : ofStep
+  const ofTiny = useTinyStep(sheet, picture)
+  const now = kind === undefined ? ofQuestion : (ofTiny ?? ofStep)
   return (
     <>
       <div

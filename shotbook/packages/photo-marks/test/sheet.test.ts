@@ -178,6 +178,12 @@ describe('the values of a ladder', () => {
     expect(ladderOf(4, { first: 2, step: 0.1, typed: own })).toEqual([2, 5, undefined, 2.3])
   })
 
+  it('passes over a point for sighting shots, which has only what was typed for it', () => {
+    const skips = new Set([0, 2])
+    expect(ladderOf(5, { first: 1, step: 0.1, typed, skips })).toEqual([undefined, 1, undefined, 1.1, 1.2])
+    expect(ladderOf(3, { first: 1, step: 0.1, typed: new Map([[0, 7]]), skips })).toEqual([7, 1, undefined])
+  })
+
   it('is empty without a first value, and has only that without a step', () => {
     expect(ladderOf(2, { step: 0.1, typed })).toEqual([undefined, undefined])
     expect(ladderOf(2, { first: 1, typed })).toEqual([1, undefined])

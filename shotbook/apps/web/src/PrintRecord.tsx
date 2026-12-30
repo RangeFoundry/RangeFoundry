@@ -43,9 +43,11 @@ import type { ReactElement, ReactNode } from 'react'
 import { useBook } from './book.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useCatalogueFailed, useTargetFaces } from './catalog.ts'
 import type { OwnSession } from './OwnStats.tsx'
+import { withoutLoads } from './print-load.tsx'
 import { PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
 import { useSettings } from './settings.tsx'
 import { needsHole, useDisciplinesOf } from './shot-disciplines.ts'
+import { NoScreen } from './ui.tsx'
 
 /** What was shot with a record or on it. */
 interface Listed {
@@ -368,6 +370,7 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
 /** Each session with the record `name`. */
 function ListedSessions({ name, words, listed, hits }: Listed & { name: string }): ReactElement {
   const t = useText()
+  const { file } = useBook()
   const { language } = useSettings().display
   const n = listed.filter((s) => s.shots > 0).length
   return (
@@ -381,7 +384,7 @@ function ListedSessions({ name, words, listed, hits }: Listed & { name: string }
         numbers={[2]}
         rows={listed.map(({ session: s, shots }) => [
           dayText(s.date, language),
-          [shownName(s), s.place].filter(Boolean).join(' · '),
+          [shownName(withoutLoads(file, s, t)), s.place].filter(Boolean).join(' · '),
           formatNumber(shots, 0, language),
         ])}
       />
@@ -459,6 +462,7 @@ function Printable(props: {
   return (
     <>
       <PrintNow disabled={!isThere || (!whole && !failed)} />
+      {!isThere && <NoScreen />}
       {isOn && isThere && (
         <PrintPage foot={before?.title ?? title} whole={whole}>
           {before?.pages}

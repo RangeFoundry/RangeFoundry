@@ -1,7 +1,7 @@
 import { dayText, monthYearText } from '@rangefoundry/locale-format'
 import { loadDisciplines } from '@rangefoundry/range-catalog'
 import { emptyShotbookFile } from '@rangefoundry/session-model'
-import { isLanguage, languageNames } from '@rangefoundry/shotbook-texts'
+import { isLanguage, languageNames, loadTranslate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
 import { sessionFinder } from '../src/session-search.ts'
@@ -12,8 +12,8 @@ const file = { ...emptyShotbookFile(), sessions: dates.map((date) => ({ id: date
 
 it.each(Object.keys(languageNames).filter(isLanguage))(
   'in %s each month is found as its heading and as its date says it',
-  (language) => {
-    const find = sessionFinder(file, language, undefined)
+  async (language) => {
+    const find = sessionFinder(file, await loadTranslate(language), undefined)
     const found = (query: string) => find(query).map((s) => s.date)
     for (const date of dates) {
       // a word also finds those that begin with it: in Czech June (červen) finds July (červenec)
@@ -26,7 +26,7 @@ it.each(Object.keys(languageNames).filter(isLanguage))(
   },
 )
 
-it('finds the sessions of a discipline by its name', () => {
+it('finds the sessions of a discipline, and of a ladder, by its name', async () => {
   const [discipline] = disciplines
   if (!discipline) throw new Error('no discipline in the catalogue')
   const shot = {
@@ -40,7 +40,11 @@ it('finds the sessions of a discipline by its name', () => {
   }
   const [first, ...others] = file.sessions
   if (!first) throw new Error('no session')
-  const find = sessionFinder({ ...file, sessions: [{ ...first, groups: [shot] }, ...others] }, 'en', [], disciplines)
+  const [ladder, ...rest] = others
+  if (!ladder) throw new Error('no second session')
+  const sessions = [{ ...first, groups: [shot] }, { ...ladder, test: 'ladder' as const }, ...rest]
+  const find = sessionFinder({ ...file, sessions }, await loadTranslate('en'), [], disciplines)
+  expect(find('load ladder').map((s) => s.id)).toEqual([ladder.id])
   expect(find(discipline.name).map((s) => s.id)).toEqual([first.id])
   expect(find('lx-77').map((s) => s.id)).toEqual([first.id])
 })

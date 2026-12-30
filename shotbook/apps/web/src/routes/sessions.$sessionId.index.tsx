@@ -11,6 +11,7 @@ import {
   readName,
   type Session,
   shownName,
+  testOf,
   withField,
   withMisses,
   withSession,
@@ -48,6 +49,7 @@ import { useSettings } from '../settings.tsx'
 import { useGroupText, useOwnShot, withoutLoad } from '../setup-text.ts'
 import { useSessionDistance } from '../stages.ts'
 import { useSuggestions } from '../suggestions.ts'
+import { TestResult } from '../TestResult.tsx'
 import { UndoNotice } from '../UndoNotice.tsx'
 import { AnchorLink, ButtonLink, PageHead, titleWrap } from '../ui.tsx'
 
@@ -98,13 +100,15 @@ function NameField(props: {
   )
 }
 
-/** The name of a session with its date below, or the date alone; a tap opens a field to name it. */
+/** The name of a session, or the ladder or test it is, with its date below, or the date alone; a tap opens a field to name it. */
 function SessionTitle({
   session,
+  test,
   place,
   onRename,
 }: {
   session: Session
+  test: string | undefined
   /** Stands beside the date where the row that has it is far below. */
   place: string | undefined
   onRename: (name: string | undefined) => void
@@ -114,7 +118,7 @@ function SessionTitle({
   const [editing, setEditing] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const date = dayText(session.date, display.language)
-  const name = shownName(session)
+  const name = shownName(session) ?? test
   const open = () => setEditing(true)
   return (
     <Box miw={0} flex="1 1 12rem" display="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
@@ -172,7 +176,8 @@ function Unset({ session }: { session: Session }): ReactElement | null {
   const { update } = useBook()
   const { faces, disciplines } = useScoring()
   const inWords = useSessionDistance()(session)
-  const asksDiscipline = useOnceTrue(disciplineOf(session) === undefined)
+  const isTest = testOf(session) !== undefined
+  const asksDiscipline = useOnceTrue(!isTest && disciplineOf(session) === undefined) && !isTest
   // one with several distances says them once the catalogue is there
   const asksDistance = useOnceTrue(inWords === undefined && faces !== undefined && disciplines !== undefined)
   const setup: Omit<SetupBarProps, 'group'> = {
@@ -203,6 +208,7 @@ function Unset({ session }: { session: Session }): ReactElement | null {
 function First({ session, results }: { session: Session; results: SessionResults | undefined }): ReactElement {
   const t = useText()
   const { update } = useBook()
+  const isTest = testOf(session) !== undefined
   const nameOf = (id: string) => session.groups.find((g) => g.id === id)?.name || t('group.unnamed')
   const onMiss = (id: string) => {
     const n = (session.groups.find((g) => g.id === id)?.misses ?? 0) + 1
@@ -218,11 +224,11 @@ function First({ session, results }: { session: Session; results: SessionResults
   }
   return (
     <Stack className="session-first" gap="sm">
-      {results && results.results.length > 0 && (
+      {!isTest && results && results.results.length > 0 && (
         <SessionScore of={results} onMiss={onMiss} groupName={session.groups.length > 1 ? nameOf : undefined} />
       )}
       <Unset session={session} />
-      <OpenValues session={session} />
+      {!isTest && <OpenValues session={session} />}
     </Stack>
   )
 }
@@ -238,13 +244,15 @@ function Groups(props: {
   const { file } = useBook()
   const scoring = useScoring()
   const [textOf, ownOf] = [useGroupText(), useOwnShot()]
+  const href = (id: string) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`
+  if (testOf(session)) return <TestResult {...{ session, stats, href }} />
   return (
     <GroupList
       session={session}
       sections={sectionsOf(session.groups, results)}
       stats={stats.groups}
       display={d}
-      href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
+      href={href}
       ownText={(g) => ownOf(session, g)}
       setupText={(g) => textOf(session, ownOf(session, g) === undefined ? g : withoutLoad(g))}
       score={(g) => groupTotal(g, scoring)}
@@ -303,6 +311,14 @@ function NotFound(): ReactElement {
   )
 }
 
+/** What all groups of the session say together; a test has no rings, so no target either. */
+const OfAll = (props: Parameters<typeof AllVelocities>[0]): ReactElement => (
+  <Stack className="session-all" gap="md">
+    <AllVelocities {...props} />
+    {!testOf(props.session) && <SessionHits key={props.session.id} session={props.session} />}
+  </Stack>
+)
+
 function SessionScreen(): ReactElement {
   const t = useText()
   const { sessionId } = Route.useParams()
@@ -323,17 +339,20 @@ function SessionScreen(): ReactElement {
   const { disciplines } = scoring
   const results = faces && disciplines ? sessionResults(file, session, scoring) : undefined
   const shared = disciplineOf(session)
+  const of = testOf(session)
+  const test = of && t(`sheet.${of}`)
   const withoutPhoto = <AddGroup session={session} />
   return (
     <>
       <PageHead
-        title={shownName(session) ?? dayText(session.date, display.language)}
+        title={shownName(session) ?? test ?? dayText(session.date, display.language)}
         heading={
           // on a phone the menu stays beside a long name
           <Group gap="sm" justify="space-between" flex={phone ? 1 : undefined} miw={0}>
             <SessionTitle
               key={session.id}
               session={session}
+              test={test}
               place={phone ? session.place : undefined}
               onRename={(name) => edit((s) => withField(s, 'name', name))}
             />
@@ -374,10 +393,7 @@ function SessionScreen(): ReactElement {
           <SessionNote session={session} onChange={(text) => edit((s) => withField(s, 'notes', text))} />
           <PlaceAndWeather session={session} edit={edit} />
         </Stack>
-        <Stack className="session-all" gap="md">
-          <AllVelocities session={session} stats={stats} d={display} />
-          <SessionHits key={session.id} session={session} />
-        </Stack>
+        <OfAll session={session} stats={stats} d={display} />
       </div>
       {phone && <PhotoBar onStart={startPhoto} />}
       <UndoNotice undo={book} />

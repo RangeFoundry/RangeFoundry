@@ -14,6 +14,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { type Searchable, search } from '@rangefoundry/range-catalog'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import {
+  type ComponentProps,
   Fragment,
   type MouseEvent,
   type ReactElement,
@@ -71,6 +72,8 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   favourites?: readonly string[]
   /** Without it no record has a star. */
   onToggleFavourite?: (id: string) => void
+  /** Records without a star that stand under `title` above everything else, which has the title `rest`; a search finds them as the others. */
+  above?: { title: string; ids: readonly string[]; rest: string } | undefined
   /** A section above the favourites. */
   top?: ChoiceSection | undefined
   /** Sections after the favourites, such as recent choices; a record is listed once, in the first section that has it, but for the section of the group chosen. Among equal matches of a search their records are as near as the nearest, and their order decides after whole words. */
@@ -245,7 +248,7 @@ function AddButton(props: {
   )
 }
 
-function SectionHead(props: { title: string; note: string | undefined; action: ReactNode }): ReactElement {
+function SectionHead(props: { title: string; note?: string | undefined; action?: ReactNode }): ReactElement {
   const { title, note, action } = props
   return (
     <>
@@ -307,7 +310,8 @@ type ListedProps = CatalogPickerProps & { records: readonly Choice[] }
 
 /** The sections to show, or the one of what `query` finds, and the row of groups above them. */
 function listedIn(props: ListedProps, starred: readonly string[], query: string, t: Translate) {
-  const { records, top, first = [] } = props
+  const { records, above, top, first = [] } = props
+  const isAbove = (r: Choice) => above?.ids.includes(r.id) ?? false
   const groups = props.groups && groupsIn(records, props.groups)
   const group = groups?.value ?? ''
   const favourite = { title: t('picker.favourites'), ids: starred }
@@ -315,9 +319,11 @@ function listedIn(props: ListedProps, starred: readonly string[], query: string,
   const found = foundIn(all, records, query, group)
   const answer = t(found?.length === 0 ? 'picker.nothingFound' : 'picker.found')
   const chosen = { title: group, note: undefined, choices: records.filter((r) => r.group === group) }
-  const listed = (group ? [chosen, ...all.slice(0, -1)] : all).filter((s) => s.choices.length > 0)
+  const listed = (group ? [chosen, ...all.slice(0, -1)] : all)
+    .map((s) => ({ ...s, choices: s.choices.filter((c) => !isAbove(c)) }))
+    .filter((s) => s.choices.length > 0)
   const sections = found ? [{ title: answer, note: undefined, choices: found }] : listed
-  return { groups, found, answer, sections }
+  return { groups, found, answer, sections, above: found ? [] : records.filter(isAbove) }
 }
 
 /** Goes on without a pick. */
@@ -412,6 +418,21 @@ function NothingFound(props: {
   )
 }
 
+/** What stands above everything else, and the title of the rest; nothing while a search finds them. */
+function Above(props: { of: CatalogPickerProps['above'] } & ComponentProps<typeof Rows>): ReactElement | null {
+  const { of, ...rows } = props
+  if (!of || rows.choices.length === 0) return null
+  return (
+    <>
+      <Box component="section" aria-label={of.title}>
+        <SectionHead title={of.title} />
+        <Rows {...rows} />
+      </Box>
+      <SectionHead title={of.rest} />
+    </>
+  )
+}
+
 /** The search field and the list in the sheet. */
 function Choices(props: ChoicesProps): ReactElement {
   const { label, value, favourites = [], onToggleFavourite, top, first = [], note, add } = props
@@ -420,7 +441,7 @@ function Choices(props: ChoicesProps): ReactElement {
   const field = useRef<HTMLInputElement>(null)
   // the order at opening: a tapped star moves no row under the finger
   const [starred] = useState(favourites)
-  const { groups, found, answer, sections } = listedIn(props, starred, query, t)
+  const { groups, found, answer, sections, above } = listedIn(props, starred, query, t)
   // its row names the other section it belongs to
   const reasonsOf = (id: string, listedUnder: string) =>
     [top, first.find((s) => s.ids.includes(id))]
@@ -431,6 +452,19 @@ function Choices(props: ChoicesProps): ReactElement {
     if (choice?.opensForm) props.onForm()
     else props.onDone()
   }
+  const rowOf = (listedUnder: string) => (c: Choice) => (
+    <ChoiceRow
+      key={c.id}
+      choice={c}
+      current={c.id === value}
+      favourite={favourites.includes(c.id)}
+      reasons={reasonsOf(c.id, listedUnder)}
+      onPick={() => pick(c)}
+      onToggleFavourite={
+        onToggleFavourite && !props.above?.ids.includes(c.id) ? () => onToggleFavourite(c.id) : undefined
+      }
+    />
+  )
   // in the row of the first title, to leave the room to the list
   const remove = (value !== undefined || props.clears) && (
     <Button className="words-wrap" variant="subtle" size="sm" px="xs" onClick={() => pick()}>
@@ -452,6 +486,7 @@ function Choices(props: ChoicesProps): ReactElement {
         {/* a new one for each search: the same text again would not be said */}
         {found && <span key={query}>{found.length > 0 ? `${answer}: ${found.length}` : answer}</span>}
       </VisuallyHidden>
+      <Above of={props.above} choices={above} renderRow={rowOf('')} />
       {groups && <GroupRow {...groups} />}
       {note && <Text size="sm">{note}</Text>}
       <AddButton {...ofAdd} />
@@ -460,21 +495,7 @@ function Choices(props: ChoicesProps): ReactElement {
         <Box key={title} component="section" aria-label={title}>
           <SectionHead title={title} note={below} action={i === 0 && remove} />
           {/* a new search starts at the top of its list */}
-          <Rows
-            key={query}
-            choices={choices}
-            renderRow={(c) => (
-              <ChoiceRow
-                key={c.id}
-                choice={c}
-                current={c.id === value}
-                favourite={favourites.includes(c.id)}
-                reasons={reasonsOf(c.id, title)}
-                onPick={() => pick(c)}
-                onToggleFavourite={onToggleFavourite && (() => onToggleFavourite(c.id))}
-              />
-            )}
-          />
+          <Rows key={query} choices={choices} renderRow={rowOf(title)} />
         </Box>
       ))}
       {found?.length === 0 ? (

@@ -19,7 +19,7 @@ import type { FaceBull, Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
 import { useState } from 'react'
 import { needsScale } from './CheckRows.tsx'
-import { holePx, type PhotoState } from './use-photo.ts'
+import { holePx, holeSizes, type PhotoState } from './use-photo.ts'
 
 /** What a sheet with several groups holds: a test of loads or of ammunition, or groups that nothing ties together. */
 export type SheetOf = NonNullable<Session['test']> | 'several'
@@ -106,6 +106,15 @@ function shownFor({ group: { point, marks }, toCheck, unclear }: SheetQuestion, 
   return { key, fitTo: other ? [...all, ...around(other.point, [], d)] : all }
 }
 
+/** How wide the holes come out, m, where by the two points of the user they are far smaller than any bullet makes them: the length is mistyped. `isRight`: the user says it is not. */
+function useTinyHoles({ scale, marking: { marks } }: PhotoState) {
+  const [right, setRight] = useState<number>()
+  const px = scale && !foundNothing(scale) && scale.source === 'measured' ? scale.pxPerM : undefined
+  const middle = marks.map((m) => m.d).toSorted((a, b) => a - b)[Math.floor(marks.length / 2)]
+  const size = px && middle && px !== right ? middle / px : undefined
+  return { tiny: size !== undefined && size < holeSizes[0] ? size : undefined, isRight: () => setRight(px) }
+}
+
 /** The step the user is at: the scale comes first where it is missing, and again when they want to look at it; with the points of a face it is there. */
 function useSteps(p: PhotoState, hasPoints: boolean) {
   // a guess of the face is confirmed as for one group, with what saving confirms
@@ -159,6 +168,7 @@ export function useSheet(p: PhotoState, of: SheetOf | undefined, bulls: readonly
   const aims = aimsOf(p, said, bulls)
   const { setStep, ...steps } = useSteps(p, bulls !== undefined)
   const [focus, setFocus] = useState<{ id: string; fitTo: Point[] }>()
+  const tinyHoles = useTinyHoles(p)
   const groups = groupsOf(p, aims)
   const { asks, setAsks, ...questions } = useQuestions(groups)
   const { question } = questions
@@ -175,6 +185,7 @@ export function useSheet(p: PhotoState, of: SheetOf | undefined, bulls: readonly
   return {
     ...steps,
     ...questions,
+    tinyHoles,
     go,
     aims,
     setAims,

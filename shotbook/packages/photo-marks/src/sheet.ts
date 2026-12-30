@@ -213,13 +213,16 @@ export interface Ladder {
   step?: number | undefined
   /** The values typed or emptied one by one, by the index of their point. */
   typed: ReadonlyMap<number, number | undefined>
+  /** Points that get no value but a typed one, and take none from the others: those for sighting shots. */
+  skips?: ReadonlySet<number> | undefined
 }
 
 /** The `n` values of a ladder: the first and the step give those the user has not typed; one that is no size, as a file holds none below 0, stays empty. Arithmetic on the user's own numbers, and no word on what a value means. */
-export const ladderOf = (n: number, { first, step, typed }: Ladder): (number | undefined)[] =>
+export const ladderOf = (n: number, { first, step, typed, skips = new Set() }: Ladder): (number | undefined)[] =>
   Array.from({ length: n }, (_, i) => {
     if (typed.has(i)) return typed.get(i)
-    const isGiven = first !== undefined && (step !== undefined || i === 0)
-    const value = isGiven ? Number((first + i * (step ?? 0)).toFixed(4)) : 0
+    const steps = i - [...skips].filter((s) => s < i).length
+    const isGiven = !skips.has(i) && first !== undefined && (step !== undefined || steps === 0)
+    const value = isGiven ? Number((first + steps * (step ?? 0)).toFixed(4)) : 0
     return value > 0 ? value : undefined
   })

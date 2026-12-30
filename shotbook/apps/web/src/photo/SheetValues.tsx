@@ -33,8 +33,8 @@ interface Typed {
   typed: ReadonlyMap<number, string>
 }
 
-/** The values of a ladder of `n` groups in the unit of the fields, as the user typed them or as the first and the step give them. */
-function useLadder(n: number) {
+/** The values of a ladder of `groups` in the unit of the fields, as the user typed them or as the first and the step give them. */
+function useLadder(groups: readonly SheetGroup[]) {
   const t = useText()
   const { language } = useSettings().display
   const allUnits = useAmmunitionUnits()
@@ -49,7 +49,8 @@ function useLadder(n: number) {
   }
   const typed = new Map([...all.typed].map(([i, text]) => [i, inUnit(text)] as const))
   const step = readNumber(all.step, language)
-  const values = ladderOf(n, { first: inUnit(all.first), step, typed })
+  const skips = new Set(groups.flatMap((g, i) => (g.point.sighter ? [i] : [])))
+  const values = ladderOf(groups.length, { first: inUnit(all.first), step, typed, skips })
   const textOf = (i: number) => {
     const value = values[i]
     return all.typed.get(i) ?? (value === undefined ? '' : plainNumber(value, language))
@@ -274,7 +275,7 @@ export function useLoadsStep(props: StepProps, view: ReactElement): StepView {
   const { sheet, goal, kind, isSaving, save } = props
   const { groups } = sheet
   const t = useText()
-  const ladder = useLadder(groups.length)
+  const ladder = useLadder(groups)
   const ammunition = useAmmunitionOf(props)
   const isLadder = kind === 'ladder'
   const onSave = () => {

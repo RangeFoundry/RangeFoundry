@@ -328,6 +328,7 @@ export function GroupPages(props: {
   photo: PhotoOfGroup['photo']
   /** The name of the session, or its date. */
   title: string
+  withLoad: boolean
 }): ReactElement | null {
   const { session, group, photo, title } = props
   const t = useText()
@@ -335,7 +336,7 @@ export function GroupPages(props: {
   const [result] = useResults(session, [group])
   const mainOf = useMainValue()
   const drawnWith = useDrawnWith()
-  const valuesOf = useGroupValues()
+  const valuesOf = useGroupValues(props.withLoad)
   const tableOf = useShotTable()
   if (!result) return null
   const { face, hole } = drawnWith(group, result)
