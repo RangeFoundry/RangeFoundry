@@ -1738,6 +1738,8 @@ export const sv: Texts = {
   'setup.notWith': 'Inte till: {names}',
   'setup.from.targets': 'Hör till alla tavlor, inte bekräftat än',
   'setup.from.targetsBut': 'Hör till alla tavlor utom {names}, inte bekräftat än',
+  'discipline.exact': 'Mer exakt',
+  'discipline.other': 'Annan',
   'photo.batch.nav': 'Foton',
   'photo.batch.searching': 'Söks',
   'photo.batch.toCheck': 'Att kontrollera',

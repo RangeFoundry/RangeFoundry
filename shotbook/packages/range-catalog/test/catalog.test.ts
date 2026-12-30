@@ -8,6 +8,7 @@ import {
   type Discipline,
   disciplinesFor,
   disciplinesNaming,
+  exactFor,
   type FaceRing,
   findById,
   loadCartridgeRules,
@@ -47,7 +48,7 @@ it('marks as estimates only sizes the cartridge has', () => {
 
 describe('data', () => {
   it('loads every kind once', async () => {
-    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([661, 295, 1886, 85])
+    expect([cartridges.length, faces.length, disciplines.length, federations.length]).toEqual([661, 295, 1926, 85])
     expect(await loadCartridges()).toBe(cartridges)
   })
 
@@ -113,6 +114,30 @@ it('scores the precision stage of each Kombi and of its percussion counterpart a
       number.startsWith('61') ? number.replace(/2$/, '1') : number.replace(/^(.)./, '$10'),
     )
   }
+})
+
+it('keeps the DSB entries that stood for several, hidden, with an exact one for each of their numbers', () => {
+  // saved sessions and favourites point to them
+  const old = [
+    'dsb-gewehr-10m',
+    'dsb-gewehr-15m',
+    'dsb-gewehr-50m',
+    'dsb-gewehr-50m-gk',
+    'dsb-gewehr-100m',
+    'dsb-gewehr-100m-gk',
+    'dsb-gewehr-300m',
+    'dsb-10m-pistole',
+    'dsb-25m-pistole-revolver',
+  ]
+  for (const id of old) {
+    const entry = findById(disciplines, id)
+    expect(entry?.hidden, id).toBe(true)
+    const exact = exactFor(id, disciplines)
+    expect(new Set(exact.map((d) => d.number)), id).toEqual(new Set(entry?.number?.split('/')))
+    // one that counted tenths would change the rings of a session that takes it
+    expect(exact.filter((d) => d.tenths !== entry?.tenths).map((d) => d.id)).toEqual([])
+  }
+  expect(exactFor('dsb-luftgewehr-10m-40', disciplines)).toEqual([])
 })
 
 it('has the BDS disciplines on the targets the handbook names', () => {
@@ -397,7 +422,7 @@ describe('disciplinesNaming', () => {
   it('finds the disciplines of a cartridge, not those of a shorter name in it', () => {
     expect(naming('32-s-w-long')).toEqual(['bkv-1015', 'bkv-1115', 'bds-1015', 'bds-1115'])
     expect(naming('32-s-w')).toEqual([])
-    expect(naming('22-long-rifle')).toHaveLength(115)
+    expect(naming('22-long-rifle')).toHaveLength(124)
   })
 
   it('leaves out the pellets, whose names are those of the guns', () => {
@@ -475,7 +500,7 @@ describe('air gun pellets and their disciplines', () => {
     expect(pellets('dsu-dlg-1')).toEqual(['4-5-mm-diabolo', '5-5-mm-diabolo'])
     expect(pellets('issf-50m-rifle-prone')).toEqual([])
     // ten of them, of the NSF and the NSRA, also allow .22 lr
-    expect(shotWith('4-5-mm-diabolo')).toHaveLength(216)
+    expect(shotWith('4-5-mm-diabolo')).toHaveLength(224)
     expect(shotWith('5-5-mm-diabolo')).toHaveLength(14)
   })
 

@@ -144,7 +144,7 @@ test('the library finds faces and disciplines by their federation, as the picker
   await goTo(page, 'Library')
   await page.getByRole('tab', { name: 'Disciplines' }).click()
   await page.getByRole('textbox', { name: 'Search disciplines' }).fill('dsb 1.10')
-  await expect(page.getByText('2 found')).toBeVisible()
+  await expect(page.getByText('5 found')).toBeVisible()
   await page.getByRole('tab', { name: 'Target faces' }).click()
   await page.getByRole('textbox', { name: 'Search target faces' }).fill('issf 50m rifle')
   await expect(page.getByRole('link', { name: '50m Rifle Target' })).toBeVisible()

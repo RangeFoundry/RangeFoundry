@@ -1795,6 +1795,8 @@ export const de: Texts = {
   'setup.notWith': 'Nicht zu: {names}',
   'setup.from.targets': 'Passt zu allen Scheiben, noch nicht bestätigt',
   'setup.from.targetsBut': 'Passt zu allen Scheiben außer {names}, noch nicht bestätigt',
+  'discipline.exact': 'Genauer',
+  'discipline.other': 'Andere',
   'photo.batch.nav': 'Fotos',
   'photo.batch.searching': 'Wird gesucht',
   'photo.batch.toCheck': 'Zu prüfen',

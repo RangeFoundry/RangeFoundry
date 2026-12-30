@@ -2,7 +2,14 @@
 import { Box, Button, CloseButton, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import { plainNumber, type Unit, unitsOf } from '@rangefoundry/locale-format'
-import { type Discipline, findById, objectionTo, ownTargetFace, type TargetFace } from '@rangefoundry/range-catalog'
+import {
+  type Discipline,
+  exactFor,
+  findById,
+  objectionTo,
+  ownTargetFace,
+  type TargetFace,
+} from '@rangefoundry/range-catalog'
 import {
   CatalogPicker,
   type CatalogPickerProps,
@@ -175,7 +182,8 @@ export function DisciplinePicker({
   }): ReactElement {
   const t = useText()
   const { file } = useBook()
-  const favourites = useFavourites('discipline')
+  const disciplines = useDisciplines() ?? []
+  const favourites = useFavourites('discipline', (id) => exactFor(id, disciplines).map((d) => d.id))
   const own = ownDisciplines(file).map((d) => d.id)
   const first = sectionsFirst(
     useFits('disciplineId', place),
@@ -637,7 +645,7 @@ const leavesFace = (group: ShotGroup, picked: Discipline | undefined): boolean =
   group.shots.length > 0 && !group.suggestedFaceId && facesOf(picked).length > 0
 
 /** Sets or clears the discipline of `session`, from its `group` or for all of it, and keeps what the one just picked offers. */
-function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarProps, keyof Suggested>) {
+export function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarProps, keyof Suggested>) {
   const t = useText()
   const disciplines = useDisciplines()
   const faces = useTargetFaces()
@@ -681,6 +689,28 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
   }
 }
 
+/** What the discipline just picked for a session is shot with, where that has something else. */
+export function SessionOffer(
+  props: Pick<SetupBarProps, 'change' | 'opened'> & { offer: Offer | undefined; onEnd: () => void },
+): ReactElement {
+  const { offer, change, opened, onEnd } = props
+  return (
+    // the whole width where the picker stands beside something
+    <Box aria-live="polite" style={{ gridColumn: '1 / -1' }}>
+      {offer && (
+        <OfferNote
+          offer={offer}
+          onUse={() => {
+            change((s) => setAt(s, undefined, offer, opened))
+            onEnd()
+          }}
+          onKeep={onEnd}
+        />
+      )}
+    </Box>
+  )
+}
+
 /** The discipline of a session in one row, for all its groups; `noTests` where it can only be one with rings. */
 export function SessionDiscipline(
   props: Pick<SetupBarProps, 'session' | 'change' | 'opened' | keyof Suggested> & { noTests?: boolean },
@@ -706,19 +736,7 @@ export function SessionDiscipline(
         change={props.noTests ? undefined : change}
         {...byTargets}
       />
-      {/* the whole width where the picker stands beside something */}
-      <Box aria-live="polite" style={{ gridColumn: '1 / -1' }}>
-        {offer && (
-          <OfferNote
-            offer={offer}
-            onUse={() => {
-              change((s) => setAt(s, undefined, offer, props.opened))
-              endOffer()
-            }}
-            onKeep={endOffer}
-          />
-        )}
-      </Box>
+      <SessionOffer offer={offer} change={change} opened={props.opened} onEnd={endOffer} />
     </>
   )
 }
