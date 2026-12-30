@@ -220,6 +220,7 @@ export const de: Texts = {
   'results.tooFew': 'Ob du besser wirst, lässt sich ab {n} Sitzungen sagen. Bisher {counted}.',
   'results.tooFewWhole': 'Ob du besser wirst, lässt sich ab {n} vollständigen Sitzungen sagen. Bisher {counted}.',
   'results.chartFrom': 'Das Diagramm beginnt mit {n} Sitzungen, die genug Schüsse haben.',
+  'results.assumed': 'Mit einer Annahme gewertete Sitzungen zählen nicht für Diagramm, Schnitt und bestes Ergebnis.',
   'results.leftOut': {
     one: '{n} Sitzung steht in der Liste, aber nicht im Diagramm: zu wenige Schüsse, oder die Teile lassen sich nicht trennen.',
     other:

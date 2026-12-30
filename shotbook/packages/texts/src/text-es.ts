@@ -217,6 +217,8 @@ export const es: Texts = {
   'results.tooFew': 'A partir de {n} sesiones se puede decir si mejoras. Hasta ahora {counted}.',
   'results.tooFewWhole': 'A partir de {n} sesiones completas se puede decir si mejoras. Hasta ahora {counted}.',
   'results.chartFrom': 'El gráfico empieza con {n} sesiones que tengan suficientes disparos.',
+  'results.assumed':
+    'Las sesiones puntuadas con una suposición no cuentan para el gráfico, la media ni el mejor resultado.',
   'results.leftOut': {
     one: '{n} sesión está en la lista pero no en el gráfico: muy pocos disparos, o sus partes no se distinguen.',
     other: '{n} sesiones están en la lista pero no en el gráfico: muy pocos disparos, o sus partes no se distinguen.',

@@ -213,6 +213,7 @@ export const sv: Texts = {
   'results.tooFew': 'Om du blir bättre går att säga från {n} pass. Hittills {counted}.',
   'results.tooFewWhole': 'Om du blir bättre går att säga från {n} fullständiga pass. Hittills {counted}.',
   'results.chartFrom': 'Diagrammet börjar med {n} pass som har tillräckligt många skott.',
+  'results.assumed': 'Pass med poäng enligt ett antagande räknas inte i diagrammet, medelvärdet och bästa resultatet.',
   'results.leftOut': {
     one: '{n} pass finns i listan men inte i diagrammet: för få skott, eller så går dess delar inte att skilja åt.',
     other: '{n} pass finns i listan men inte i diagrammet: för få skott, eller så går deras delar inte att skilja åt.',

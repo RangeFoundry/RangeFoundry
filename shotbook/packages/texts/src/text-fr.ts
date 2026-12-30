@@ -221,6 +221,8 @@ export const fr: Texts = {
   'results.tooFewWhole':
     'À partir de {n} séances complètes, on peut dire si vous progressez. Pour l’instant : {counted}.',
   'results.chartFrom': 'Le graphique commence à {n} séances avec assez de coups.',
+  'results.assumed':
+    'Les séances au score basé sur une supposition ne comptent pas pour le graphique, la moyenne et le meilleur résultat.',
   'results.leftOut': {
     one: '{n} séance est dans la liste mais pas dans le graphique : trop peu de coups, ou ses parties ne se distinguent pas.',
     other:

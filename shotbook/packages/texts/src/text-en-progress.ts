@@ -21,6 +21,7 @@ export const enProgress = {
   'results.tooFew': 'Whether you are getting better shows from {n} sessions on. So far {counted}.',
   'results.tooFewWhole': 'Whether you are getting better shows from {n} complete sessions on. So far {counted}.',
   'results.chartFrom': 'The chart starts with {n} sessions that have enough shots.',
+  'results.assumed': 'Sessions scored on an assumption do not count for the chart, the average and the best result.',
   'results.leftOut': {
     one: '{n} session is in the list but not in the chart: too few shots, or its stages cannot be told apart.',
     other: '{n} sessions are in the list but not in the chart: too few shots, or their stages cannot be told apart.',

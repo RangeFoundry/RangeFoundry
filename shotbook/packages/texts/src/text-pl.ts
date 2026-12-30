@@ -224,6 +224,8 @@ export const pl: Texts = {
   'results.tooFew': 'Czy robisz postępy, można powiedzieć od tylu treningów: {n}. Dotąd {counted}.',
   'results.tooFewWhole': 'Czy robisz postępy, można powiedzieć od tylu pełnych treningów: {n}. Dotąd {counted}.',
   'results.chartFrom': 'Wykres pojawi się, gdy tyle treningów będzie miało dość strzałów: {n}.',
+  'results.assumed':
+    'Treningi z punktami na podstawie założenia nie liczą się do wykresu, średniej i najlepszego wyniku.',
   'results.leftOut': {
     one: '{n} trening jest na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić jego części.',
     few: '{n} treningi są na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić ich części.',

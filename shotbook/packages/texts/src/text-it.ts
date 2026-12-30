@@ -216,6 +216,8 @@ export const it: Texts = {
   'results.tooFew': 'Se stai migliorando si può dire da {n} sessioni in poi. Finora {counted}.',
   'results.tooFewWhole': 'Se stai migliorando si può dire da {n} sessioni complete in poi. Finora {counted}.',
   'results.chartFrom': 'Il grafico comincia da {n} sessioni con abbastanza colpi.',
+  'results.assumed':
+    'Le sessioni con punteggio basato su una supposizione non contano per il grafico, la media e il risultato migliore.',
   'results.leftOut': {
     one: '{n} sessione è nell’elenco ma non nel grafico: troppo pochi colpi, o le sue parti non si distinguono.',
     other: '{n} sessioni sono nell’elenco ma non nel grafico: troppo pochi colpi, o le loro parti non si distinguono.',

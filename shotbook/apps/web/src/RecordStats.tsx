@@ -97,7 +97,9 @@ export function rowsOf(
 }
 
 const completeOf = ({ shots }: Row) =>
-  shots.flatMap(({ result }) => (result?.state === 'complete' ? result : [])).slice(0, mostDots)
+  shots
+    .flatMap(({ result }) => (result?.state === 'complete' && !result.cartridgeOpen ? result : []))
+    .slice(0, mostDots)
 
 /** The last result, what is to be said of it, and from three complete ones on their dots. */
 function LastResult({ of }: { of: Row }): ReactElement | null {
@@ -111,6 +113,7 @@ function LastResult({ of }: { of: Row }): ReactElement | null {
   const notes = [
     // a discipline without a number of shots has no state, but may wait for targets
     soFar(result, t) ?? (state && t(`results.${state}`)),
+    result.cartridgeOpen && t('score.cartridgeOpen'),
     // the row has the day of the last session, which may have no result
     session.date !== of.shots[0]?.session.date && dayText(session.date, display.language, 'short'),
   ].filter(Boolean)

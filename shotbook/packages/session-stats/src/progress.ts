@@ -67,7 +67,7 @@ export interface Progress {
   compared?: SetAgainst
   /** The mean of all of them, while they are too few to compare. */
   mean?: number
-  /** The highest of the complete results, of equal ones the first shot. */
+  /** The highest of the complete results that rest on no assumption, of equal ones the first shot. */
   best?: PastResult
   /** The shots of the programme that count and the most they score, where all results with points per shot share both and `chartFrom` of them are complete: only these count then, with the points of the whole session, and nothing is worked out for the others. `estimated`: whether tenths of an estimated place are in the mean of the last results, and of those before. */
   whole?: { shots: number; max: number; estimated: { last: boolean; before: boolean } }
@@ -91,10 +91,12 @@ const pointsOf = ({ score }: Pick<StageResult, 'score'>, inTenths: boolean) =>
  * the easy stage does not look like a good one. Undefined where a stage has less than half its shots, or nothing tells
  * the shots of several stages apart and the programme is not complete; without a known programme, with fewer than
  * `enoughShots`. Where only the best shots of a programme count, it is theirs, and undefined with a shot less or more:
- * the mean of all shots is lower than that of the best ones.
+ * the mean of all shots is lower than that of the best ones. Undefined too where a part of it rests on an assumption:
+ * against results with the cartridge it would show a change that is none.
  */
 export function perShotOf(result: DisciplineResult, inTenths: boolean): number | undefined {
   const { best, programme, shots, stages, state } = result
+  if (result.cartridgeOpen) return undefined
   if (best !== undefined) return state === 'complete' ? pointsOf(result, inTenths) / best : undefined
   if (programme === undefined) return shots < enoughShots ? undefined : pointsOf(result, inTenths) / shots
   const isMixed = state !== 'complete' && stages.some((s) => s.names.length > 1)
@@ -153,15 +155,16 @@ export function progressOf(results: readonly PastResult[]): Progress {
   const inTenths = results.every((r) => r.score?.countsTenths)
   const all = results.map((r) => perShotOf(r, inTenths))
   const programme = programmeOf(results.filter((_, i) => all[i] !== undefined))
-  const isWhole = programme !== undefined && results.filter((r) => r.state === 'complete').length >= chartFrom
+  const complete = results.filter((r) => r.state === 'complete' && !r.cartridgeOpen)
+  const isWhole = programme !== undefined && complete.length >= chartFrom
   const perShot = isWhole ? all.map((x, i) => (results[i]?.state === 'complete' ? x : undefined)) : all
   const values = perShot.filter((x) => x !== undefined)
   const compared = setAgainst(values, { most: mostCompared, limit: changeLimit })
   const counted = results.filter((_, i) => perShot[i] !== undefined)
   const n = compared?.n ?? counted.length
   const isAbout = (of: readonly PastResult[]) => inTenths && of.some((r) => r.estimated)
-  const best = results
-    .filter((r) => r.state === 'complete' && r.max !== undefined)
+  const best = complete
+    .filter((r) => r.max !== undefined)
     .toReversed()
     .reduce<PastResult | undefined>((a, r) => (a && pointsOf(a, inTenths) >= pointsOf(r, inTenths) ? a : r), undefined)
   return {

@@ -582,6 +582,35 @@ test('results print also when the rules on cartridges do not load', async ({ pag
   await expect(page.locator('.print-sheet').getByText('Not a certificate.')).toBeAttached()
 })
 
+const assumed = (month: number) => {
+  const { groups, ...rest } = session(month, 0)
+  const shot = groups.map(({ cartridgeId: _, ...g }) => ({
+    ...g,
+    disciplineId: 'bdmp-dg-1',
+    // near a line of the rings
+    shots: Array.from({ length: 20 }, () => ({ x: 0.0285, y: 0 })),
+  }))
+  return { ...rest, disciplineId: 'bdmp-dg-1', groups: shot.slice(0, 1) }
+}
+
+test('a session scored on an assumption says so in the list, as the last one and on paper, and does not count', async ({
+  page,
+}) => {
+  const says = 'Scored on an assumption.'
+  await open(page, [1, 2, 3].map(assumed))
+  await page.goto('./#/stats')
+  await expect(page.getByRole('list', { name: 'Disciplines' })).toContainText(says)
+  await page.goto('./#/library/disciplines/bdmp-dg-1')
+  const main = page.getByRole('main')
+  await expect(main.locator('.results-tiles')).toContainText(says)
+  await expect(main.getByRole('region', { name: 'Sessions' }).getByText(says)).toHaveCount(3)
+  await expect(main).toContainText('do not count for the chart, the average and the best result.')
+  await expect(main).not.toContainText('Best')
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.print-list').getByText(says)).toHaveCount(3)
+})
+
 test('the paper has every result, also those the screen leaves out at first, and then the rules', async ({ page }) => {
   const all = Array.from({ length: 41 }, (_, i) => ({ ...session(1 + (i % 12), 0), id: `n${i}` }))
   await open(page, all)
