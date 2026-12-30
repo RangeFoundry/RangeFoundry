@@ -1060,7 +1060,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   min-width: 0;
 }
 
-.session-first:empty {
+:is(.session-first, .session-all):empty {
   display: none;
 }
 
@@ -1143,6 +1143,8 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 /* how many shots scored each ring: the count over its bar, the ring below */
 .ring-bars {
   display: flex;
+  /* only where the numbers have no room beside each other: hundreds of hits in large text */
+  flex-wrap: wrap;
   gap: 2px;
   align-items: flex-end;
   font-size: var(--mantine-font-size-xs);
@@ -1161,7 +1163,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   flex: 1 1 0;
   flex-direction: column-reverse;
   align-items: center;
-  min-width: 0;
+  min-width: min-content;
   max-width: 3rem;
   min-height: 44px;
   font-size: inherit;
@@ -1187,6 +1189,20 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   .ring-bar {
     background: var(--mantine-color-orange-8);
   }
+}
+
+/* a sample stays with its words */
+.heat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  margin-block: 0.25rem;
+}
+
+.heat-legend > span {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
 }
 
 /* the ways to look at the target, under it: they cover no hole */
@@ -3126,6 +3142,14 @@ g:focus:not(:focus-visible) {
     --mantine-color-blue-light: var(--mantine-color-blue-0);
     --mantine-color-blue-light-color: var(--mantine-color-blue-8);
     --mantine-color-default-hover: var(--mantine-color-gray-0);
+  }
+
+  /* told apart without a colour */
+  :root {
+    --heat-half: #adb5bd;
+    --heat-most: #dee2e6;
+    --heat-edge: #000;
+    --heat-dash: 5 3;
   }
 
   /* a table over the end of a page grows by the head on the next one: the row of a grid does not, and what follows would lie over it */

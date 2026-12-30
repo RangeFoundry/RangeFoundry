@@ -38,7 +38,7 @@ import {
   withSetupAt,
 } from '@rangefoundry/session-model'
 import { smallSampleShots } from '@rangefoundry/session-stats'
-import { addEnglish, enHoles, type Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enHeat, enHoles, type Translate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { type MouseEvent, type ReactElement, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -105,6 +105,7 @@ import {
 import { Velocities } from './Velocities.tsx'
 
 addEnglish(enHoles)
+addEnglish(enHeat)
 
 /** The photo of the group; its removal is a step of Undo. */
 function useKeptPhoto(
@@ -673,8 +674,8 @@ function Pinned({ s }: { s: ScreenState }): ReactElement {
   return (
     <PinnedStats
       {...{ stats, score, countsTenths: tenths }}
-      // the bars under the target say it
-      tally={bars ? undefined : tally}
+      // the bars under the target say it, which are there with a hole
+      tally={bars && group.shots.length > 0 ? undefined : tally}
       isDraft={open.isOpen}
       sizesMissing={open.marks?.checkScale && <CheckScale />}
       scoreMissing={

@@ -14,8 +14,8 @@ import {
   WholeTargetButton,
 } from '@rangefoundry/range-ui'
 import { type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
-import type { GroupStats, RingScore } from '@rangefoundry/session-stats'
-import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import { type GroupStats, hitMap, type RingScore } from '@rangefoundry/session-stats'
+import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTargetFaces } from './catalog.ts'
 import { EditHoles } from './LazyPhotoEntry.tsx'
@@ -69,7 +69,7 @@ export function Background({ look }: { look: Pick<TargetLook, 'onPhoto' | 'setOn
 
 /** Under the target: what lies behind the shots, and unless their holes are changed the whole target or the shots, and what of the values shows. */
 export function LookChips(
-  props: Omit<OnTargetProps, 'children'> & { look: TargetLook; hasPhoto: boolean; isEditing: boolean },
+  props: Omit<OnTargetProps, 'children' | 'onPhoto'> & { look: TargetLook; hasPhoto: boolean; isEditing: boolean },
 ): ReactElement | null {
   const { look, hasPhoto, isEditing, ...ofTarget } = props
   const { change } = ofTarget
@@ -83,7 +83,7 @@ export function LookChips(
       </Group>
     ) : null
   return (
-    <ShowOnTarget {...ofTarget}>
+    <ShowOnTarget {...ofTarget} onPhoto={hasPhoto && look.onPhoto}>
       {background}
       <WholeTargetButton zoom={look.zoom} points={shots} />
     </ShowOnTarget>
@@ -125,6 +125,8 @@ interface ShownOnTarget {
   overlays: Overlays
   /** The shots have a ring score. */
   scored: boolean
+  /** They lie on their photo. */
+  onPhoto: boolean
 }
 
 interface OnTargetProps extends ShownOnTarget {
@@ -222,10 +224,10 @@ function InSheet({ children, change, ...props }: OnTargetProps): ReactElement {
 }
 
 /** The values that a tap draws on the target. */
-function Overlaid({ group, stats, overlays, scored }: ShownOnTarget): ReactElement {
+function Overlaid({ group, stats, overlays, scored, onPhoto }: ShownOnTarget): ReactElement {
   const { display } = useSettings()
   const face = faceOf(shotFaceId(group), useTargetFaces())
-  return <TargetOptions {...overlays} {...{ stats, display, scored }} sheet={hasBulls(face)} />
+  return <TargetOptions {...overlays} {...{ stats, display, scored, onPhoto }} sheet={hasBulls(face)} />
 }
 
 /** Escape lets go of the mark, or ends the change of the holes, also from a control of the target, or of the open photo, that stands elsewhere. */
@@ -243,6 +245,9 @@ export function TargetPanel(props: TargetPanelProps): ReactElement {
   const t = useText()
   const { display } = useSettings()
   const faces = useTargetFaces()
+  const hits = overlays.show.includes('density') ? stats.shape?.shots : undefined
+  const hole = Math.max(props.hole ?? 0, ...group.shots.map((s) => s.holeDiameter ?? 0))
+  const heat = useMemo(() => hits && hitMap(hits, hole), [hits, hole])
   return (
     <div className="group-target">
       {isEditing ? (
@@ -257,7 +262,8 @@ export function TargetPanel(props: TargetPanelProps): ReactElement {
           shots={group.shots}
           aim={group.aim}
           stats={stats}
-          show={overlays.show}
+          show={heat && props.lit ? overlays.show.filter((key) => key !== 'density') : overlays.show}
+          heat={heat}
           zoom={look.zoom}
           scores={scores}
           countsTenths={countsTenths}

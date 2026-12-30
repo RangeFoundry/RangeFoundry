@@ -506,7 +506,14 @@ export const de: Texts = {
   'overlay.axes': 'lang {long}, kurz {short}',
   'overlay.sdMeaning':
     'Bei normaler Streuung liegen etwa 39 von 100 Schüssen innerhalb von 1 SD, 86 innerhalb von 2 SD und 99 innerhalb von 3 SD.',
-  'overlay.densityMeaning': 'Dichte: Je kräftiger die Farbe, desto mehr Schüsse landen dort bei normaler Streuung.',
+  'heat.title': 'Heatmap',
+  'heat.half': 'Hälfte der Treffer',
+  'heat.most': 'drei Viertel',
+  'heat.rest': 'die übrigen',
+  'heat.below': 'Dichte: aus der Streuung berechnet. Ab {n} Treffern steht hier die Heatmap aus den Treffern selbst.',
+  'heat.paper': 'Durchgezogen: Hälfte der Treffer, gestrichelt: drei Viertel',
+  'heat.label': 'Heatmap aus {n} Treffern, Mitte {place}',
+  'session.allTargets': 'Alle Scheiben zusammen',
   'overlay.few': 'Unter {n} Schüssen sind SD und Dichte unsicher.',
   'overlay.onBull':
     'Tippe auf der Scheibe auf einen Spiegel, um diese Linien zu sehen. Schüsse anderer Spiegel sind blass.',
