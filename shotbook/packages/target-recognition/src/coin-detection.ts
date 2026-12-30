@@ -18,6 +18,7 @@ import {
   ellipseSquareCorners,
   type ReferenceObjectChoice,
   type ReferenceObjectFit,
+  trust,
 } from './reference-types.ts'
 
 type Rgb = [number, number, number]
@@ -47,7 +48,7 @@ export function findCoin(image: RgbaImage, grid: ColorGrid, paper?: readonly Poi
     const refined = refineColorEllipse(image, cand.ellipse)
     if (!refined) continue
     const fit = classifyCoin(image, refined, hint)
-    if (fit && (!best || fit.score > best.score)) best = fit
+    if (fit && (!best || trust(fit) > trust(best))) best = fit
   }
   return best
 }
@@ -257,7 +258,8 @@ function classifyCoin(
   const { ellipse, support, relRms } = refined
   const bg = bandRgb(image, ellipse, 1.15, 1.38)
   // A coin lies on light target paper, not inside a black diamond or bullseye.
-  if (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2] < 105) return undefined
+  const paperLuma = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]
+  if (paperLuma < 105) return undefined
   const core = colorStats(bandRgb(image, ellipse, 0.08, 0.56), bg)
   const ring = colorStats(bandRgb(image, ellipse, 0.76, 0.92), bg)
   if (!metallicCoinColors(core, ring)) return undefined
@@ -270,7 +272,7 @@ function classifyCoin(
     kind: 'coin',
     id: top.id,
     name: top.name,
-    sure: picked.sure,
+    sure: picked.sure && isMetal(top.id, core, ring, ring.luma / paperLuma),
     score: clamp(picked.classBonus * geom, 0, 1),
     pxPerMm: top.pxPerMm,
     centre: { x: ellipse.centreX, y: ellipse.centreY },
@@ -287,6 +289,15 @@ function metallicCoinColors(core: ColorStats, ring: ColorStats): boolean {
   if (meanLuma < 58 && maxSat < 0.18) return false
   if (maxSat < 0.09) return false
   return !(maxSat > 0.78 && Math.max(core.red, ring.red) > 0.36)
+}
+
+/** How red a part is for its yellow: about 0.3 for brass, more for copper and for red or orange print. */
+const redness = ({ red, yellow }: ColorStats): number => (red < 0.14 ? 0 : red / Math.max(yellow, 0.01))
+
+/** Whether the parts have the two metals of the 1 € or 2 € coin `id`, not black, grey or red print of nearly its colors; `rimLight`: the rim's brightness over the paper's. */
+function isMetal(id: string, core: ColorStats, ring: ColorStats, rimLight: number): boolean {
+  const [brass, nickel] = id === '1eur' ? [ring, core] : [core, ring]
+  return rimLight > 0.22 && redness(brass) < 0.52 && brass.luma >= 0.65 * nickel.luma
 }
 
 function pickCoinType(
@@ -323,7 +334,8 @@ function pickMonochromeCoin(
   if (hueRatio >= 0.52 && red >= 0.14)
     return {
       order: ['5c', '20c', '10c', '50c', '1eur', '2eur'],
-      sure: hueRatio >= 0.6,
+      // 1 c, 2 c and orange stickers look the same
+      sure: false,
       classBonus: 0.88,
     }
   const gold: EuroCoinId[] = ['50c', '20c', '10c']

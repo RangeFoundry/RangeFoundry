@@ -246,7 +246,7 @@ function rulerPainter(o: RulerPaintOptions): (x: number, y: number) => Rgb | nul
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
-describe('findReferenceObject: Euro coins (sure types)', () => {
+describe('findReferenceObject: Euro coins told by their color', () => {
   const views = [
     { name: 'front', tilt: 0, yaw: 0, roll: 0 },
     { name: 'tilt 20 deg, rolled 15', tilt: 20, yaw: 0, roll: 15 },
@@ -274,7 +274,8 @@ describe('findReferenceObject: Euro coins (sure types)', () => {
         const fit = findReferenceObject(image)
         expect(fit).toBeDefined()
         if (!fit) return
-        expect([fit.kind, fit.id, fit.sure]).toEqual(['coin', id, true])
+        // copper may be a smaller coin
+        expect([fit.kind, fit.id, fit.sure]).toEqual(['coin', id, id !== '5c'])
         expect(Math.abs(fit.pxPerMm / directionalScale(h, { x: 30, y: -18 }, 1, 0) - 1)).toBeLessThan(0.02)
         const cal = calibrate([toReference(fit.calibration)], 0, fit.centre)
         const a = toTarget(cal, project(h, { x: -20, y: 20 }))
@@ -311,7 +312,7 @@ describe('findReferenceObject: Euro coin disambiguation and guessed choices', ()
       return [f?.kind, f?.id, f?.sure]
     }
     expect(detect('1eur')).toEqual(['coin', '1eur', true])
-    expect(detect('5c')).toEqual(['coin', '5c', true])
+    expect(detect('5c')).toEqual(['coin', '5c', false])
     for (const id of ['50c', '20c'] as const) {
       const [kind, gotId, sure] = detect(id)
       expect([kind, sure]).toEqual(['coin', false])
@@ -334,6 +335,34 @@ describe('findReferenceObject: Euro coin disambiguation and guessed choices', ()
       if (!choice) return
       const trueMajor = directionalScale(h, { x: 20, y: -10 }, 1, 0)
       expect(Math.abs(choice.pxPerMm / trueMajor - 1)).toBeLessThan(0.02)
+    }
+  })
+})
+
+describe('findReferenceObject: round patches', () => {
+  it('asks about a grey patch with a red middle and a black one with a brownish middle, and still finds the 2 € beside it', () => {
+    const cam: Camera = { width: 1200, height: 900, pxPerMm: 6.5, depth: 5 }
+    const patches: [ring: Rgb, middle: Rgb][] = [
+      [
+        [90, 90, 92],
+        [120, 50, 45],
+      ],
+      [
+        [30, 30, 32],
+        [62, 54, 36],
+      ],
+    ]
+    for (const [ring, middle] of patches) {
+      const patch = (x: number, y: number): Rgb | null => {
+        const d = Math.hypot(x + 40, y)
+        if (d > 20) return null
+        return d < 13 ? middle : ring
+      }
+      const coin = coinPainter('2eur', 40, 0)
+      const alone = findReferenceObject(renderPlane({ cam, paint: patch }).image)
+      const beside = findReferenceObject(renderPlane({ cam, paint: (x, y) => patch(x, y) ?? coin(x, y) }).image)
+      expect(alone?.sure ?? false).toBe(false)
+      expect([beside?.id, beside?.sure, (beside?.pxPerMm ?? 0).toFixed(1)]).toEqual(['2eur', true, '6.5'])
     }
   })
 })

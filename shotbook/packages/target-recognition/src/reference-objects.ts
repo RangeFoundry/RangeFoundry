@@ -5,12 +5,13 @@ import { findCartridge } from './cartridge-detection.ts'
 import { findCoin } from './coin-detection.ts'
 import { buildColorGrid } from './foreground-grid.ts'
 import type { RgbaImage } from './image.ts'
-import type {
-  ReferenceCalibration,
-  ReferenceCartridge,
-  ReferenceObjectChoice,
-  ReferenceObjectFit,
-  ReferenceObjectKind,
+import {
+  type ReferenceCalibration,
+  type ReferenceCartridge,
+  type ReferenceObjectChoice,
+  type ReferenceObjectFit,
+  type ReferenceObjectKind,
+  trust,
 } from './reference-types.ts'
 import { findRuler } from './ruler-detection.ts'
 
@@ -47,7 +48,7 @@ export function findReferenceObject(
 }
 
 function rankKey(fit: ReferenceObjectFit): number {
-  return (fit.sure ? 1 : 0.65) * fit.score * KIND_WEIGHT[fit.kind]
+  return trust(fit) * KIND_WEIGHT[fit.kind]
 }
 
 /** Maps a reference object fit from a resized crop (`k` work px per photo px, starting at `(x0, y0)`) back to photo px. */
