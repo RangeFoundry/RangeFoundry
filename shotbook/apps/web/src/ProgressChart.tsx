@@ -6,8 +6,9 @@ import type { PastResult, Progress } from '@rangefoundry/session-stats'
 import { type ComponentProps, type MouseEvent, type ReactElement, type ReactNode, useState } from 'react'
 import { AnchorLink } from './ui.tsx'
 
-const height = 200
-const area = { left: 40, top: 22, bottom: height - 24 }
+export const height = 200
+/** Over the scale it stays empty, for the marks of what was changed. */
+export const area = { left: 40, top: 22, bottom: height - 24 }
 /** Up to so many points have their value beside them: more would run into each other. */
 const mostNamed = 8
 

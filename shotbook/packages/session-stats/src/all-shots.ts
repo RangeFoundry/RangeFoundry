@@ -75,8 +75,20 @@ export function placedGroups(
 export const spotsOf = (placed: readonly PlacedGroup[]): PlacedGroup[][] =>
   [...Map.groupBy(placed, (p) => p.spot).values()].filter((of) => of.some((p) => p.session !== of[0]?.session))
 
-/** What one point of a trail is the centre of: more than a session where these are too many to tell apart. */
-export type TrailStep = 'session' | 'month' | 'quarter' | 'year'
+/** How long a step of time is, the shortest first. */
+const lengthsOfTime = ['week', 'month', 'quarter', 'year'] as const
+export type LengthOfTime = (typeof lengthsOfTime)[number]
+
+/** The hits of a week, a month, a quarter or a year, or of several of them one after the other. */
+export interface HitStep {
+  /** The first and the last day of the calendar that it covers. */
+  first: string
+  last: string
+  /** So many weeks, months, quarters or years with hits are in it. */
+  joined: number
+  /** Those of its hits as one group, aimed at the middle; intervals at 0.9. */
+  stats: GroupStats
+}
 
 /** The shots of one spot. */
 export interface HitPosition {
@@ -86,8 +98,8 @@ export interface HitPosition {
   stats: GroupStats
   /** How far their centre lies from the middle, m: 0 on an axis where that may be chance. None where the shots come from several distances, by the discipline or by what the groups say: in mm they are no common measure. */
   offset?: Point
-  /** The centres one after the other, the oldest first; none without an `offset` or with a single one. */
-  trail?: { step: TrailStep; centres: Point[] }
+  /** The hits step by step, the oldest first, without those of a load ladder or an ammunition test; none without an `offset`, or of fewer than three steps. */
+  steps?: { by: LengthOfTime; all: HitStep[] }
   /** The centre of the last `n` sessions from that of the `n` before, m, from `changeFrom` sessions on: 0 on an axis where that may be chance. */
   moved?: Point & { n: number }
   /** Why there is no `moved` from as many sessions on: another weapon, ammunition, load or cartridge has another centre, which would look like a shift. */
@@ -99,31 +111,68 @@ const meanOf = (points: readonly Readonly<Record<'x' | 'y', number>>[], axis: 'x
 
 const centreOf = (points: readonly Point[]): Point => ({ x: si(meanOf(points, 'x')), y: si(meanOf(points, 'y')) })
 
-/** So many points of a trail at most: a year has 13 months with the two it begins and ends in. */
-const mostCentres = 13
+/** So many steps at most: a year has 13 months with the two it begins and ends in. */
+const mostSteps = 13
 
-const steps: Record<TrailStep, (s: Session) => unknown> = {
-  session: (s) => s,
-  month: ({ date }) => date.slice(0, 7),
-  quarter: ({ date }) => `${date.slice(0, 4)} ${Math.ceil(Number(date.slice(5, 7)) / 3)}`,
-  year: ({ date }) => date.slice(0, 4),
+/** So many hits a step has at least: the CEP of 40 is by chance up to 13 % off, that of 20 up to 19 %. */
+const leastHits = 40
+
+const dayLength = 86_400_000
+const months = { month: 1, quarter: 3, year: 12 } as const
+
+/** The number of the week, from Monday on, or of the month, the quarter or the year that `day` is in, counted from 1970. */
+function indexOf(day: string, by: LengthOfTime): number {
+  const at = new Date(day)
+  // 1 January 1970 was a Thursday
+  if (by === 'week') return Math.floor((at.getTime() / dayLength + 3) / 7)
+  return Math.floor(((at.getUTCFullYear() - 1970) * 12 + at.getUTCMonth()) / months[by])
 }
 
-type Trail = NonNullable<HitPosition['trail']>
+/** The first day of the one with that number, in ms. */
+const startOf = (index: number, by: LengthOfTime): number =>
+  by === 'week' ? (index * 7 - 3) * dayLength : Date.UTC(1970, index * months[by], 1)
 
-/** The centres of `shots`, newest first, one for each `step`. */
-const centresBy = (shots: readonly { at: Point; session: Session }[], step: TrailStep): Trail => ({
-  step,
-  centres: [...Map.groupBy(shots, (s) => steps[step](s.session)).values()]
-    .map((its) => centreOf(its.map((s) => s.at)))
-    .toReversed(),
-})
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
-/** The trail of `shots`, newest first, in the smallest step that leaves few enough points. */
-function trailOf(shots: readonly { at: Point; session: Session }[]): Trail | undefined {
-  const all = (['session', 'month', 'quarter', 'year'] as const).map((step) => centresBy(shots, step))
-  const trail = all.find((t) => t.centres.length <= mostCentres) ?? all.at(-1)
-  return trail && trail.centres.length > 1 ? trail : undefined
+type Dated = { at: Point; session: Session }
+
+/** `shots` in steps of the shortest length that needs few enough of them from the first day to the last, or of a shorter one where a single old session would leave fewer than three. */
+function stepsOf(shots: readonly Dated[]): HitPosition['steps'] {
+  const its = shots.filter((s) => s.session.test === undefined)
+  const days = its.map((s) => s.session.date).toSorted()
+  const [first = '', last = ''] = [days[0], days.at(-1)]
+  const fits = lengthsOfTime.findIndex((l) => indexOf(last, l) - indexOf(first, l) < mostSteps)
+  const upTo = lengthsOfTime.slice(0, fits < 0 ? undefined : fits + 1)
+  return upTo.reduceRight<HitPosition['steps']>((found, by) => found ?? stepsBy(its, by), undefined)
+}
+
+/** `its` by the week, month, quarter or year; one of too few hits is joined with the next, the last one with that before. */
+function stepsBy(its: readonly Dated[], by: LengthOfTime): HitPosition['steps'] {
+  const parts: { at: number[]; shots: Point[] }[] = []
+  const join = (at: number[], more: Point[]) => {
+    parts.at(-1)?.at.push(...at)
+    parts.at(-1)?.shots.push(...more)
+  }
+  const isFew = () => (parts.at(-1)?.shots.length ?? leastHits) < leastHits
+  for (const [index, of] of [...Map.groupBy(its, (s) => indexOf(s.session.date, by))].toSorted(([a], [b]) => a - b)) {
+    if (!isFew()) parts.push({ at: [], shots: [] })
+    join(
+      [index],
+      of.map((s) => s.at),
+    )
+  }
+  const rest = isFew() ? parts.pop() : undefined
+  if (rest) join(rest.at, rest.shots)
+  if (parts.length < 3) return undefined
+  return {
+    by,
+    all: parts.map((part) => ({
+      first: isoDay(startOf(part.at[0] ?? 0, by)),
+      last: isoDay(startOf((part.at.at(-1) ?? 0) + 1, by) - dayLength),
+      joined: part.at.length,
+      stats: groupStats({ id: '', name: '', aim: middle, shots: part.shots }, 0.9),
+    })),
+  }
 }
 
 /** The chance below which a change of the centre is shown, for both axes together as for a change of the results. */
@@ -174,14 +223,14 @@ export function hitPosition(placed: readonly PlacedGroup[], r: ScoringRecords): 
     const isSame = Math.sign(mean) === Math.sign(meanOf(days, axis))
     return si<'length'>(clear.includes(axis) && isSame ? mean : 0)
   }
-  const trail = trailOf(all)
+  const steps = stepsOf(all)
   const several = days.length < changeFrom ? undefined : severalIn(placed)
   const moved = several ? undefined : movedIn(days)
   return {
     shots,
     stats,
     offset: { x: on('x'), y: on('y') },
-    ...(trail && { trail }),
+    ...(steps && { steps }),
     ...(moved && { moved }),
     ...(several && { several }),
   }

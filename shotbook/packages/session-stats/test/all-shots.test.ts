@@ -119,14 +119,41 @@ const monthly = (right: readonly number[], over: (i: number) => Partial<Group> =
   return hitPosition(placedGroups(sessions, records, () => true).placed, records)
 }
 
-const upTo = (n: number) => Array.from({ length: n }, (_, i) => i)
+/** The steps of sessions in the months from November 2025 on, each with as many hits as `counts` says, every hit at a place of its own. */
+const stepsOf = (counts: readonly number[], test?: 'ladder') => {
+  const sessions = counts.map((n, i) => ({
+    ...day(1, [
+      on(
+        precision,
+        Array.from({ length: n }, (_, k) => i * 100 + k),
+      ),
+    ]),
+    id: `s${i}`,
+    date: new Date(Date.UTC(2025, 10 + i, 10)).toISOString().slice(0, 10),
+    ...(i === 0 && test && { test }),
+  }))
+  return hitPosition(placedGroups(sessions, records, () => true).placed, records).steps
+}
 
-it('draws one centre a session, the oldest first, and of too many one a quarter or a year', () => {
-  const { trail } = monthly(upTo(13))
-  expect(trail?.step).toBe('session')
-  expect(trail?.centres.map((c) => Math.round(c.x * 1000 - 0.5))).toEqual(upTo(13))
-  expect(monthly(upTo(14)).trail).toMatchObject({ step: 'quarter', centres: { length: 5 } })
-  expect(monthly(upTo(60)).trail).toMatchObject({ step: 'year', centres: { length: 5 } })
+it('cuts the hits into steps of 40 or more, and loses none', () => {
+  const steps = stepsOf([20, 20, 60, 10, 40])
+  expect(steps?.by).toBe('month')
+  expect(steps?.all.map((s) => [s.first, s.last, s.joined, s.stats.shotCount])).toEqual([
+    ['2025-11-01', '2025-12-31', 2, 40],
+    ['2026-01-01', '2026-01-31', 1, 60],
+    ['2026-02-01', '2026-03-31', 2, 50],
+  ])
+  const places = steps?.all.flatMap((s) => s.stats.shape?.shots.map((p) => Math.round(p.x * 1000)) ?? [])
+  expect(new Set(places).size).toBe(150)
+  // the last few go to the step before; two steps are none, and a ladder is in no step
+  expect(stepsOf([40, 40, 40, 39])?.all.map((s) => s.stats.shotCount)).toEqual([40, 40, 79])
+  expect(stepsOf([40, 40, 39])).toBeUndefined()
+  expect(stepsOf([40, 40, 40], 'ladder')).toBeUndefined()
+  // 13 months from end to end, and one more
+  expect(stepsOf(Array.from({ length: 13 }, () => 40))?.all).toHaveLength(13)
+  expect(stepsOf(Array.from({ length: 14 }, () => 40))?.by).toBe('quarter')
+  // one old session: years would give two steps
+  expect(stepsOf([40, ...Array.from({ length: 76 }, () => 0), 40, 40, 40, 40, 40, 40])?.by).toBe('quarter')
 })
 
 it('says that the centre moved only from 10 sessions on, and only where chance does not do it', () => {
