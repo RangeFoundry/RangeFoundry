@@ -12,6 +12,7 @@ import { OwnRecord, useOwnStats } from '../OwnStats.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
 import { readStats } from '../stats-address.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
+import { PrintButton } from '../ui.tsx'
 import { WeaponChanges } from '../WeaponChanges.tsx'
 import { WeaponFacts } from '../WeaponFacts.tsx'
 
@@ -38,7 +39,7 @@ function WeaponScreen(): ReactElement {
   return (
     <>
       <div className={isBeside ? 'weapon-beside' : undefined}>
-        {isBeside && <div>{page}</div>}
+        {isBeside ? <div>{page}</div> : <OwnWeaponPage id={weaponId} isPaper />}
         <div>
           <Outlet />
         </div>
@@ -48,7 +49,8 @@ function WeaponScreen(): ReactElement {
   )
 }
 
-function OwnWeaponPage({ id }: { id: string }): ReactElement {
+/** The page of a weapon; with `isPaper` only what it prints, for a screen of its own that has none. */
+function OwnWeaponPage({ id, isPaper = false }: { id: string; isPaper?: boolean }): ReactElement {
   const t = useText()
   const { file, ready } = useBook()
   const address = Route.useSearch()
@@ -65,6 +67,14 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
   const factsOf = (weapon: OwnWeapon, link: RecordLink) => (
     <WeaponFacts {...{ weapon, link }} cartridge={cartridgeOf(weapon)} shotsInAll={stats.shotsInAll} />
   )
+  const print = (weapon: OwnWeapon) => ({
+    own: weapon,
+    ...stats.printed,
+    // on paper a name leads nowhere
+    facts: factsOf(weapon, (_, { name }) => name),
+    whole: stats.isNamed && (weapon.cartridgeId === undefined || cartridges !== undefined),
+  })
+  if (isPaper) return <div hidden>{found && <PrintButton of={print(found)} />}</div>
   return (
     <>
       <RecordPage
@@ -72,13 +82,7 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
         loaded={ready}
         record={found?.retired && !stats.isUsed ? undefined : found}
         unknown={t('weapon.unknown')}
-        print={(weapon) => ({
-          own: weapon,
-          ...stats.printed,
-          // on paper a name leads nowhere
-          facts: factsOf(weapon, (_, { name }) => name),
-          whole: stats.isNamed && (weapon.cartridgeId === undefined || cartridges !== undefined),
-        })}
+        print={print}
       >
         {(weapon) => (
           <OwnRecord

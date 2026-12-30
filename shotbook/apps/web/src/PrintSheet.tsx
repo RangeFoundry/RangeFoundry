@@ -4,7 +4,7 @@ import { dayText } from '@rangefoundry/locale-format'
 import { CompareGrid, forCompared, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
 import type { CompareItem } from '@rangefoundry/session-compare'
 import { type Group, type Session, shownName, testOf } from '@rangefoundry/session-model'
-import { type ReactElement, type ReactNode, useLayoutEffect } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useBook } from './book.tsx'
 import { useLoadDifferenceText } from './ComparePicker.tsx'
 import { useCompared } from './compared.ts'
@@ -13,10 +13,9 @@ import { SessionPages } from './PrintSession.tsx'
 import { TestPages } from './PrintTest.tsx'
 import type { PhotoOfGroup } from './photos.ts'
 import { itemWithoutLoads, withoutLoads } from './print-load.tsx'
-import { PrintPage, useOnPaper } from './print-page.tsx'
+import { PrintPage, useOnPaper, usePaperTitle } from './print-page.tsx'
 import { onlyTexts, printKeys, useGroupValues } from './print-parts.tsx'
 import { useSettings } from './settings.tsx'
-import { maker } from './ui.tsx'
 
 export { hasLoad, PrintQuestion } from './print-load.tsx'
 
@@ -117,17 +116,6 @@ function Pages({ of, withLoad }: { of: Printed; withLoad: boolean }): ReactEleme
       <ComparePages chosen={of.chosen} />
     </PrintPage>
   )
-}
-
-/** Names the tab while it is printed: the browser may print that, and names the file by it. */
-function usePaperTitle(title: string | undefined): void {
-  useLayoutEffect(() => {
-    const before = document.title
-    if (title) document.title = `${title}, ${maker}`
-    return () => {
-      if (title) document.title = before
-    }
-  }, [title])
 }
 
 /** The pages of `of` while they are printed. Those with a photo are there before: it takes its time to load, and the print command of the browser waits for nothing. */

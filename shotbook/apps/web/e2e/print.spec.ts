@@ -405,23 +405,36 @@ test('without the target faces the paper says that the catalogue is missing', as
   expect(await onPaper(page.getByText(/^The catalogue could not be loaded/))).toHaveLength(1)
 })
 
+/** What tells the load of a ladder in each of its texts. */
+const grain = 6.479891e-5
+const ammunition = [
+  { id: 'own', name: 'Match 40', kind: 'load', lot: 'LX77', load: { charge: 40 * grain, powder: 'N140' } },
+]
+const groups = [41.6, 41.2, undefined].map((gr, i) => ({
+  id: `g${i}`,
+  name: i === 0 ? 'Best 41.6' : `Group ${i + 1}`,
+  aim: { x: 0, y: 0 },
+  ammunitionId: 'own',
+  ...(gr !== undefined && { loadChange: { charge: gr * grain } }),
+  position: 'prone',
+  rest: 'bag, 41.6',
+  shots: Array.from({ length: 3 }, (_, n) => at(n)),
+}))
+const ladder = { id: 's', date: '2026-12-29', test: 'ladder', name: 'Match 40 to 41.6', notes: 'step 0.4 gr', groups }
+const changes = [{ id: 'c', date: '2026-12-01', parts: ['other'], note: 'now N140', was: {} }]
+
+/** All of the page and of its foot, which is in its last style, and the title that the browser may print. */
+const wordsOf = (page: Page) =>
+  page.locator('.print-sheet').evaluate((e) => {
+    const all = e.cloneNode(true)
+    if (all instanceof Element) all.querySelector('style')?.remove()
+    return `${document.title} ${all.textContent}`
+  })
+
 test('the load goes on paper only where it is ticked for this one print, then each group has its own', async ({
   page,
 }, info) => {
-  const grain = 6.479891e-5
-  const ammunition = [
-    { id: 'own', name: 'Match 40', kind: 'load', lot: 'LX77', load: { charge: 40 * grain, powder: 'N140' } },
-  ]
-  const groups = [41.6, 41.2, undefined].map((gr, i) => ({
-    id: `g${i}`,
-    name: i === 0 ? 'Best 41.6' : `Group ${i + 1}`,
-    aim: { x: 0, y: 0 },
-    ammunitionId: 'own',
-    ...(gr !== undefined && { loadChange: { charge: gr * grain } }),
-    shots: Array.from({ length: 3 }, (_, n) => at(n)),
-  }))
-  const ladder = { id: 's', date: '2026-12-29', test: 'ladder', name: 'Match 40 to 41.6', notes: 'step 0.4 gr', groups }
-  await open(page, info, [ladder], { version: 9, ammunition })
+  await open(page, info, [ladder], { version: 10, ammunition, weapons: [{ id: 'w', name: 'My rifle', changes }] })
   await page.getByRole('link', { name: /Match 40 to/ }).click()
   await expect(page.getByRole('row').getByRole('link')).toHaveText([/^40\.0\sgr$/, /^41\.2\sgr$/, /^41\.6\sgr$/])
   const print = page.getByRole('button', { name: 'Print', exact: true })
@@ -436,13 +449,7 @@ test('the load goes on paper only where it is ticked for this one print, then ea
   }
   const paper = page.locator('.print-sheet')
   const told = /(?<![\d.])4[01]|0\.4 |LX77|N140|Match|\bgr\b/
-  /** All of the page and of its foot, which is in its last style, and the title that the browser may print. */
-  const words = () =>
-    paper.evaluate((e) => {
-      const all = e.cloneNode(true)
-      if (all instanceof Element) all.querySelector('style')?.remove()
-      return `${document.title} ${all.textContent}`
-    })
+  const words = () => wordsOf(page)
   const plain = async () => {
     await expect(paper.getByRole('table', { includeHidden: true })).toBeAttached()
     expect(await words()).not.toMatch(told)
@@ -452,6 +459,7 @@ test('the load goes on paper only where it is ticked for this one print, then ea
   await untilPrinted(page, () => dialog.getByRole('button', { name: 'Print', exact: true }).click())
   await plain()
   await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText(['Group 1', 'Group 2', 'Group 3'])
+  await expect(paper).toContainText('prone')
   await page.keyboard.press('Shift')
   await expect(page).toHaveTitle(/^Match 40/)
 
@@ -464,6 +472,7 @@ test('the load goes on paper only where it is ticked for this one print, then ea
     /^41\.6\sgr/,
   ])
   await expect(paper).toContainText(/N140.*LX77/)
+  await expect(paper).toContainText('bag, 41.6')
   // the print command of the browser, with no touch or key before it
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await plain()
@@ -491,4 +500,13 @@ test('the load goes on paper only where it is ticked for this one print, then ea
     await expect(paper).toContainText('Load ladder', { timeout: 100 })
   }).toPass()
   await plain()
+
+  // a change has the paper of its weapon, also where that is not beside it
+  await page.goto('./#/library/weapons/w/changes/c')
+  await expect(page.getByText(/now N140/).first()).toBeVisible()
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+    await expect(paper).toContainText('My rifle', { timeout: 100 })
+  }).toPass()
+  expect(await words()).not.toMatch(told)
 })

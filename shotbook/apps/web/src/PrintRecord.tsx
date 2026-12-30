@@ -44,7 +44,7 @@ import { useBook } from './book.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useCatalogueFailed, useTargetFaces } from './catalog.ts'
 import type { OwnSession } from './OwnStats.tsx'
 import { withoutLoads } from './print-load.tsx'
-import { PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
+import { PrintNow, PrintPage, useOnPaper, usePaperTitle } from './print-page.tsx'
 import { useSettings } from './settings.tsx'
 import { needsHole, useDisciplinesOf } from './shot-disciplines.ts'
 import { NoScreen } from './ui.tsx'
@@ -447,6 +447,12 @@ function titleOf(of: CatalogueRecord): string {
   return 'discipline' in of ? of.discipline.name : of.federation.name
 }
 
+/** Names the tab by what is on paper: the screen may have the title of a change, which may tell a load. */
+function PaperTitle({ title }: { title: string }): null {
+  usePaperTitle(title)
+  return null
+}
+
 /** Print, once its `page` is loaded, `whole` or as far as it can be, or what stands `before` it alone where it cannot, and the page under its title while it is printed. */
 function Printable(props: {
   title: string
@@ -458,13 +464,15 @@ function Printable(props: {
   const { title, page, whole = true, before } = props
   const isOn = useOnPaper()
   const failed = useCatalogueFailed()
+  const first = before?.title ?? title
   const isThere = page !== undefined || (before !== undefined && failed)
   return (
     <>
       <PrintNow disabled={!isThere || (!whole && !failed)} />
       {!isThere && <NoScreen />}
       {isOn && isThere && (
-        <PrintPage foot={before?.title ?? title} whole={whole}>
+        <PrintPage foot={first} whole={whole}>
+          <PaperTitle title={first} />
           {before?.pages}
           {page && (
             <Title order={1} size="h2" {...(before && { style: { breakBefore: 'page' } })}>

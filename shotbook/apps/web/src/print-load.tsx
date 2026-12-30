@@ -5,6 +5,9 @@ import type { CompareItem } from '@rangefoundry/session-compare'
 import {
   ammunitionOf,
   type Group,
+  placeKeys,
+  positions,
+  rests,
   type Session,
   type ShotbookFile,
   testOf,
@@ -47,13 +50,19 @@ function printWithLoad(): void {
 
 const plain = (g: Group): Group => withField(withField(g, 'loadChange', undefined), 'lot', undefined)
 
-/** `session` as every paper without its loads shows it. In a ladder everything may tell them: its groups are numbered in the order of the table, and its name, its note and its ammunition are left out. */
+const listed: readonly string[] = [...positions, ...rests]
+
+/** `of` without a position or a rest in the user's own words. */
+const withoutOwnPlace = <T extends Group | Session>(of: T): T =>
+  placeKeys.reduce((all, key) => (listed.includes(all[key] ?? '') ? all : withField(all, key, undefined)), of)
+
+/** `session` as every paper without its loads shows it. In a ladder everything may tell them: its groups are numbered in the order of the table, and its name, its note, its ammunition and a position in own words are left out. */
 export function withoutLoads(file: ShotbookFile, session: Session, t: Translate): Session {
   if (testOf(session) !== 'ladder') return { ...session, groups: session.groups.map(plain) }
-  const { name: _, notes: __, ammunitionId: ___, lot: ____, ...rest } = session
+  const { name: _, notes: __, ammunitionId: ___, lot: ____, ...rest } = withoutOwnPlace(session)
   const groups = testOrder(file, session).map(
     ({ group }, i): Group => ({
-      ...withField(plain(group), 'ammunitionId', undefined),
+      ...withField(plain(withoutOwnPlace(group)), 'ammunitionId', undefined),
       name: t('group.defaultName', { n: i + 1 }),
     }),
   )
