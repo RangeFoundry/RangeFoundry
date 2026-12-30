@@ -1,14 +1,35 @@
-/** What a group is shot with, in one row that opens a sheet. */
+/** What a group is shot with: in one row that opens a sheet, or unfolded for who has given such values before. */
+import { Stack, Text } from '@mantine/core'
 import { colon, useText } from '@rangefoundry/range-ui'
 import { type Setup, withSetupAt } from '@rangefoundry/session-model'
-import type { ReactElement } from 'react'
+import { type ReactElement, useState } from 'react'
+import { useBook } from './book.tsx'
 import { DetailsRow } from './DetailsRow.tsx'
 import { SetupBar, type SetupBarProps } from './SetupBar.tsx'
+import { hasStatistics } from './setup.ts'
 import { useSetupMarks } from './setup-marks.tsx'
 import { useGroupLine } from './setup-text.ts'
 import { useDistanceText, useFollows } from './stages.ts'
 
-export function GroupSetup(props: SetupBarProps & Required<Pick<SetupBarProps, 'group'>>): ReactElement {
+type GroupSetupProps = SetupBarProps & Required<Pick<SetupBarProps, 'group'>>
+
+export function GroupSetup(props: GroupSetupProps): ReactElement {
+  const t = useText()
+  const { file } = useBook()
+  // as it was before: the first value is given in the sheet, which must not go meanwhile
+  const [isUnfolded] = useState(() => hasStatistics(file))
+  if (!isUnfolded) return <FoldedSetup {...props} />
+  return (
+    <Stack gap={4}>
+      <Text size="sm" fw={700}>
+        {t('setup.statistics')}
+      </Text>
+      <SetupBar {...props} />
+    </Stack>
+  )
+}
+
+function FoldedSetup(props: GroupSetupProps): ReactElement {
   const { session, group, suggested, from, change } = props
   const t = useText()
   const textOf = useGroupLine()

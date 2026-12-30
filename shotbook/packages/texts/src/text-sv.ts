@@ -443,7 +443,7 @@ export const sv: Texts = {
   'group.deleted': 'Träffbilden borttagen.',
   'group.delete.text': 'Dess skott, hastigheter och foto tas bort från den här enheten.',
   'group.pinned': 'Fästa värden',
-  'group.pinHint': 'Välj under Alla värden de du vill ha här.',
+  'group.pinHint': 'Välj under ”Skott och alla värden” de du vill ha här.',
   'group.chooseValues': 'Välj värden',
   'group.statistics': 'Skott och alla värden',
 

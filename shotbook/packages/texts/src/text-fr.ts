@@ -461,7 +461,7 @@ export const fr: Texts = {
   'group.deleted': 'Groupement supprimé.',
   'group.delete.text': 'Ses coups, ses vitesses et sa photo sont supprimés de cet appareil.',
   'group.pinned': 'Statistiques épinglées',
-  'group.pinHint': 'Choisissez dans Toutes les valeurs celles à garder ici.',
+  'group.pinHint': 'Choisissez dans « Coups et toutes les valeurs » celles à garder ici.',
   'group.chooseValues': 'Choisir les valeurs',
   'group.statistics': 'Coups et toutes les valeurs',
 

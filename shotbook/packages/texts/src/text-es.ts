@@ -455,7 +455,7 @@ export const es: Texts = {
   'group.deleted': 'Agrupación eliminada.',
   'group.delete.text': 'Sus disparos, sus velocidades y su foto se eliminan de este dispositivo.',
   'group.pinned': 'Estadísticas fijadas',
-  'group.pinHint': 'Elige en Todos los valores los que quieras tener aquí.',
+  'group.pinHint': 'Elige en «Disparos y todos los valores» los que quieras tener aquí.',
   'group.chooseValues': 'Elegir valores',
   'group.statistics': 'Disparos y todos los valores',
 

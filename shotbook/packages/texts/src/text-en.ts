@@ -345,7 +345,7 @@ export const en = {
   'group.deleted': 'Group deleted.',
   'group.delete.text': 'Its shots, velocities and photo are deleted from this device.',
   'group.pinned': 'Pinned statistics',
-  'group.pinHint': 'Choose values under All values to keep them here.',
+  'group.pinHint': 'Choose values under “Shots and all values” to keep them here.',
   'group.chooseValues': 'Choose values',
   'group.statistics': 'Shots and all values',
   'result.picture': 'Result as picture',

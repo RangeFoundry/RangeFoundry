@@ -375,7 +375,15 @@ function InTorn({ torn: { totals, add }, saving }: { torn: Torn; saving: Saving 
 const asksShots = (p: PhotoState) => p.marking.marks.length > 0 && !p.marking.ofShots && !isGiven(p)
 
 /** How many holes are marked, and what of the shots without a mark. */
-function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): ReactElement {
+function Said({
+  p,
+  group,
+  torn,
+  isMarking,
+}: Pick<PanelProps, 'p' | 'group' | 'torn'> & {
+  /** The user is about to mark one more. */
+  isMarking: boolean
+}): ReactElement {
   const t = useText()
   const { marks, ofShots } = p.marking
   const missing = missingShots(p, group)
@@ -392,6 +400,7 @@ function Said({ p, group, torn }: Pick<PanelProps, 'p' | 'group' | 'torn'>): Rea
       )}
       {(marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
       {missing > 0 && !none && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
+      {missing === 0 && isMarking && t('photo.tapOthers', { n: 1 })}{' '}
       {estimated > 0 && t('stat.estimated', { n: estimated })}
     </Text>
   )
@@ -423,14 +432,22 @@ function Holes(props: ReadyProps): ReactElement {
   const { p, group, editing, saving, torn } = props
   const t = useText()
   const { side } = useGroupLayout()
+  /** The marks when the user chose to mark one more: the hint goes with the next change of them. */
+  const [markingAt, setMarkingAt] = useState<typeof p.marking.marks>()
   const scores = canScore({ ...group, ...faceOn(p, group) }, useScoring())
   const hasScale = p.scale !== undefined && !foundNothing(p.scale)
   return (
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
-        <Said {...{ p, group, torn }} />
+        <Said {...{ p, group, torn }} isMarking={markingAt === p.marking.marks} />
         <AllMissed p={p} group={group} />
-        {asksShots(p) && <ShotCount p={p} onMiss={scores ? () => p.edit({ do: 'miss', by: 1 }) : undefined} />}
+        {asksShots(p) && (
+          <ShotCount
+            p={p}
+            onMiss={scores ? () => p.edit({ do: 'miss', by: 1 }) : undefined}
+            onMark={() => setMarkingAt(p.marking.marks)}
+          />
+        )}
         <Miss p={p} group={group} />
         {/* with the rings of a face the positions count from its centre */}
         {p.scale && !p.scale.face && p.marking.aim && (

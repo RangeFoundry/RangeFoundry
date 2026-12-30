@@ -464,7 +464,7 @@ export const cs: Texts = {
   'group.deleted': 'Skupina smazána.',
   'group.delete.text': 'Její rány, rychlosti a fotka budou z tohoto zařízení smazány.',
   'group.pinned': 'Připnuté hodnoty',
-  'group.pinHint': 'V části Všechny hodnoty vyberte, které tu chcete mít.',
+  'group.pinHint': 'V části „Rány a všechny hodnoty“ vyberte, které tu chcete mít.',
   'group.chooseValues': 'Vybrat hodnoty',
   'group.statistics': 'Rány a všechny hodnoty',
 

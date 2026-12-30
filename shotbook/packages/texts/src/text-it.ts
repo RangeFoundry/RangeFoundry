@@ -454,7 +454,7 @@ export const it: Texts = {
   'group.deleted': 'Rosata eliminata.',
   'group.delete.text': 'I suoi colpi, le sue velocità e la sua foto vengono eliminati da questo dispositivo.',
   'group.pinned': 'Statistiche fissate',
-  'group.pinHint': 'Scegli in Tutti i valori quelli da tenere qui.',
+  'group.pinHint': 'Scegli in «Colpi e tutti i valori» quelli da tenere qui.',
   'group.chooseValues': 'Scegli i valori',
   'group.statistics': 'Colpi e tutti i valori',
 

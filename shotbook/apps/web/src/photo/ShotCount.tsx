@@ -87,6 +87,7 @@ export function ShotCount({
   p,
   missedBy,
   onMiss,
+  onMark,
   children,
 }: {
   p: PhotoState
@@ -94,6 +95,8 @@ export function ShotCount({
   missedBy?: ShotGroup | undefined
   /** Counts one more as a miss; none where nothing scores. */
   onMiss?: (() => void) | undefined
+  /** The user wants to mark a hole on the photo. */
+  onMark?: (() => void) | undefined
   children?: ReactNode
 }): ReactElement {
   const t = useText()
@@ -135,7 +138,13 @@ export function ShotCount({
       >
         {!children && (
           <>
-            <Button variant="default" onClick={close}>
+            <Button
+              variant="default"
+              onClick={() => {
+                onMark?.()
+                close()
+              }}
+            >
               {t('photo.oneMissing.hole')}
             </Button>
             {onMiss && (

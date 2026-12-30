@@ -44,6 +44,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { type MouseEvent, type ReactElement, type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { AssumedLine } from './AssumedLine.tsx'
+import { useAlikeFaces } from './alike-faces.ts'
 import { BatchNav } from './BatchNav.tsx'
 import { BatchSetup } from './BatchSetup.tsx'
 import { type LeftAt, leftAt, notePhoto, openBeside, placeIn, useNextPhoto } from './batch.ts'
@@ -763,6 +764,9 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
   const { session, group, own, open, changeSetup, kept, suggest } = s
   const { suggested, from, asksFace } = suggest
   const offered = useOffered()
+  const alike = useAlikeFaces(group)
+  // as before the photo was saved
+  const faces = kept.photo ? alike : undefined
   if (own?.isExample)
     return (
       <div className="group-top">
@@ -780,7 +784,7 @@ function GroupTop({ s }: { s: ScreenState }): ReactElement {
         </>
       ) : (
         <Stack gap={4}>
-          <GroupSetup {...{ session, group, suggested, from, asksFace, offered, change: changeSetup }} />
+          <GroupSetup {...{ session, group, suggested, from, asksFace, offered, faces, change: changeSetup }} />
           {s.others.offer}
         </Stack>
       )}

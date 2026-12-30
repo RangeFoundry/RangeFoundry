@@ -475,7 +475,7 @@ export const pl: Texts = {
   'group.deleted': 'Usunięto grupę.',
   'group.delete.text': 'Jej strzały, prędkości i zdjęcie zostaną usunięte z tego urządzenia.',
   'group.pinned': 'Przypięte wartości',
-  'group.pinHint': 'Wybierz w części Wszystkie wartości te, które mają tu być.',
+  'group.pinHint': 'Wybierz w części „Strzały i wszystkie wartości” te, które mają tu być.',
   'group.chooseValues': 'Wybierz wartości',
   'group.statistics': 'Strzały i wszystkie wartości',
 

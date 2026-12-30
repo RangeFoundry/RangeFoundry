@@ -457,7 +457,7 @@ export const de: Texts = {
   'group.deleted': 'Gruppe gelöscht.',
   'group.delete.text': 'Ihre Schüsse, ihre Geschwindigkeiten und ihr Foto werden von diesem Gerät gelöscht.',
   'group.pinned': 'Angeheftete Werte',
-  'group.pinHint': 'Wähle unter Alle Werte, welche hier bleiben.',
+  'group.pinHint': 'Wähle unter „Schüsse und alle Werte“, welche hier bleiben.',
   'group.chooseValues': 'Werte wählen',
   'group.statistics': 'Schüsse und alle Werte',
 
