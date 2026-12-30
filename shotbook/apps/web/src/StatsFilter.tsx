@@ -293,8 +293,8 @@ function useChosen(address: StatsAddress, idsOf: IdsOf, own: FilterKind | undefi
 export function useStatsFilter(props: {
   of: readonly Session[]
   idsOf: IdsOf
-  /** That of the page itself, which it has no filter for. */
-  own?: FilterKind
+  /** What the page itself is about, which it has no filter for. */
+  own?: { kind: FilterKind; id: string }
   period: Period
   address: StatsAddress
   onChange: (address: StatsAddress) => void
@@ -302,18 +302,19 @@ export function useStatsFilter(props: {
   const { of, idsOf, own, period, address, onChange } = props
   const t = useText()
   const day = today()
-  const chosen = useChosen(address, idsOf, own)
+  const chosen = useChosen(address, idsOf, own?.kind)
   const now = useMemo(() => inPeriod(of, period, day), [of, period, day])
   const { sessions, groups } = useMemo(() => {
     const cut = cutTo(now, (g) => isOf(g, chosen, idsOf))
     return { sessions: cut, groups: new Set(cut.flatMap((s) => s.groups)) }
   }, [now, chosen, idsOf])
-  const fields = useFields({ of, now, chosen, idsOf, own })
+  const fields = useFields({ of, now, chosen, idsOf, own: own?.kind })
   const offered = useMemo(() => periodsWith(of, day), [of, day])
   // with one alone there is nothing to choose, unless it leaves something out
   const periods = offered.length > 1 || now.length < of.length ? withPeriod(offered, period) : []
   // with what is not chosen: a discipline shot only as a stage is known once the scoring records are loaded
   const said = { ...address, ...chosen }
+  const all: Chosen = own ? { ...chosen, [own.kind]: own.id } : chosen
   const kept = address.period && { period: address.period }
   const names = fields.flatMap(({ kind, id, options }) => {
     const name = options.find((o) => o.id === id)?.name
@@ -332,7 +333,12 @@ export function useStatsFilter(props: {
     /** The period and the filters in words. */
     words: [t(`period.${period}`), ...names].join(' · '),
     /** What some of `results` are left out for. */
-    mixedIn: (results: readonly PastResult[]) => mixedKinds(results, groups, chosen, idsOf),
+    mixedIn: (results: readonly PastResult[]) => mixedKinds(results, groups, all, idsOf),
+    /** What the page of a record of `kind` is narrowed by, to say what its row says: by all but that. */
+    linkTo: (kind: FilterKind): StatsAddress => {
+      const { [kind]: _, ...others } = all
+      return { ...others, period }
+    },
     /** Nothing is left of what there is. */
     nothing: sessions.length === 0 && of.length > 0 && (
       // without a filter it is the period that leaves nothing
@@ -353,14 +359,17 @@ export function useStatsFilter(props: {
   }
 }
 
-/** Why results are left out of the numbers, for each of the `kinds` that leaves some out. */
+export type StatsFilter = ReturnType<typeof useStatsFilter>
+
+/** Why results are left out of the numbers, where one of the `kinds` leaves some out. */
 export function LeftOut({ kinds }: { kinds: readonly FilterKind[] }): ReactElement | null {
   const t = useText()
   const said = kinds.filter((kind) => kind !== 'discipline')
-  if (said.length === 0) return null
+  const [one] = said
+  if (!one) return null
   return (
     <Text size="sm" c="dimmed">
-      {said.map((kind) => t(`${kind}.alone`)).join(' ')}
+      {t(said.length > 1 ? 'stats.alone' : `${one}.alone`)}
     </Text>
   )
 }

@@ -240,6 +240,8 @@ export const de: Texts = {
   'cartridge.all': 'Alle Patronen',
   'cartridge.alone':
     'Ringe: nur Sitzungen, die allein mit dieser Patrone geschossen wurden. Alles andere: alle ihre Gruppen.',
+  'stats.alone':
+    'Ringe: nur Sitzungen, die allein mit dieser Auswahl geschossen wurden. Alles andere: alle ihre Gruppen.',
   'results.allSessions': 'Gilt für alle Sitzungen, nicht nur den Zeitraum.',
   'results.onlyUnfiltered': 'Ob du besser wirst, steht hier nur ohne Filter.',
   'stats.noTests': 'Ladeleitern und Munitionstests zählen hier nicht mit.',
@@ -248,6 +250,7 @@ export const de: Texts = {
   'stats.allAmmunition': 'Alle deine Munition',
   'stats.none': 'Hier siehst du, wie viel und wie du schießt, sobald eine Sitzung Schüsse hat.',
   'position.title': 'Trefferlage',
+  'position.target': 'Scheibe',
   'position.session': 'Punkte: die Mitte jeder Sitzung, ältere blasser, die letzte größer.',
   'position.month': 'Punkte: die Mitte jedes Monats, ältere blasser, die letzte größer.',
   'position.quarter': 'Punkte: die Mitte jedes Quartals, ältere blasser, die letzte größer.',
@@ -855,9 +858,7 @@ export const de: Texts = {
   'sight.down': '{by} tief',
   'weapon.unknown': 'Diese Waffe ist nicht in deiner Liste.',
   'weapon.copy': 'Als meine Waffe hinzufügen',
-  'weapon.kept':
-    'Diese Waffe hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',
-  'weapon.noSessions': 'Noch nichts damit geschossen.',
+  'weapon.isOwn': 'Eigene Waffe',
   'weapon.delete.title': 'Diese Waffe löschen?',
   'weapon.delete.text': 'Du kannst sie nicht mehr wählen. Gruppen, die damit geschossen wurden, behalten ihren Namen.',
   'weapon.deleted': 'Waffe gelöscht.',
@@ -893,8 +894,7 @@ export const de: Texts = {
   'ammunition.listed':
     'Dieser Eintrag ist aus der Liste und lässt sich nicht ändern. Das Los trägst du in der Sitzung unter der Munition ein. Für einen anderen Wert leg daraus einen eigenen an.',
   'ammunition.copy': 'Eigenen daraus anlegen',
-  'ammunition.kept':
-    'Diese Munition hast du eingegeben. Sie bleibt auf diesem Gerät und kommt in die Dateien, die du speicherst.',
+  'ammunition.isOwn': 'Eigene Munition',
   'ammunition.delete.title': 'Diese Munition löschen?',
   'ammunition.delete.text':
     'Du kannst sie nicht mehr wählen. Gruppen, die damit geschossen wurden, behalten ihren Namen.',

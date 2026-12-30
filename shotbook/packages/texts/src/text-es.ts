@@ -237,6 +237,8 @@ export const es: Texts = {
   'cartridge.all': 'Todos los cartuchos',
   'cartridge.alone':
     'Puntuación: solo las sesiones disparadas únicamente con este cartucho. Todo lo demás: todas sus agrupaciones.',
+  'stats.alone':
+    'Puntuación: solo las sesiones disparadas únicamente con esta selección. Todo lo demás: todas sus agrupaciones.',
   'results.allSessions': 'Vale para todas las sesiones, no solo para el periodo.',
   'results.onlyUnfiltered': 'Si mejoras se indica aquí solo sin filtro.',
   'stats.noTests': 'Las escaleras de carga y las pruebas de munición no cuentan aquí.',
@@ -245,6 +247,7 @@ export const es: Texts = {
   'stats.allAmmunition': 'Toda tu munición',
   'stats.none': 'Aquí ves cuánto y cómo tiras en cuanto una sesión tiene disparos.',
   'position.title': 'Posición de los impactos',
+  'position.target': 'Blanco',
   'position.session': 'Puntos: el centro de cada sesión, los más antiguos más pálidos, el último más grande.',
   'position.month': 'Puntos: el centro de cada mes, los más antiguos más pálidos, el último más grande.',
   'position.quarter': 'Puntos: el centro de cada trimestre, los más antiguos más pálidos, el último más grande.',
@@ -846,8 +849,7 @@ export const es: Texts = {
   'sight.down': '{by} abajo',
   'weapon.unknown': 'Esta arma no está en tu lista.',
   'weapon.copy': 'Añadir a mis armas',
-  'weapon.kept': 'Esta arma la has introducido tú. Se queda en este dispositivo y va en los archivos que guardas.',
-  'weapon.noSessions': 'Aún no hay nada disparado con ella.',
+  'weapon.isOwn': 'Arma propia',
   'weapon.delete.title': '¿Eliminar esta arma?',
   'weapon.delete.text': 'Ya no podrás elegirla. Las agrupaciones disparadas con ella conservan su nombre.',
   'weapon.deleted': 'Arma eliminada.',
@@ -883,8 +885,7 @@ export const es: Texts = {
   'ammunition.listed':
     'Esta entrada es de la lista y no se puede cambiar. El lote se anota en la sesión, debajo de la munición. Para otro valor, crea la tuya a partir de ella.',
   'ammunition.copy': 'Crear la mía a partir de ella',
-  'ammunition.kept':
-    'Esta munición la has introducido tú. Se queda en este dispositivo y va en los archivos que guardas.',
+  'ammunition.isOwn': 'Munición propia',
   'ammunition.delete.title': '¿Eliminar esta munición?',
   'ammunition.delete.text': 'Ya no podrás elegirla. Las agrupaciones disparadas con ella conservan su nombre.',
   'ammunition.deleted': 'Munición eliminada.',

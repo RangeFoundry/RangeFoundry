@@ -235,6 +235,8 @@ export const it: Texts = {
   'cartridge.all': 'Tutte le cartucce',
   'cartridge.alone':
     'Punteggi: solo le sessioni sparate soltanto con questa cartuccia. Tutto il resto: tutte le sue rosate.',
+  'stats.alone':
+    'Punteggi: solo le sessioni sparate soltanto con questa selezione. Tutto il resto: tutte le sue rosate.',
   'results.allSessions': 'Vale per tutte le sessioni, non solo per il periodo.',
   'results.onlyUnfiltered': 'Se stai migliorando è indicato qui solo senza filtro.',
   'stats.noTests': 'Le scale di carica e i test delle munizioni qui non contano.',
@@ -243,6 +245,7 @@ export const it: Texts = {
   'stats.allAmmunition': 'Tutte le tue munizioni',
   'stats.none': 'Qui vedi quanto e come spari, appena una sessione ha dei colpi.',
   'position.title': 'Posizione dei colpi',
+  'position.target': 'Bersaglio',
   'position.session': 'Punti: il centro di ogni sessione, i più vecchi più chiari, l’ultimo più grande.',
   'position.month': 'Punti: il centro di ogni mese, i più vecchi più chiari, l’ultimo più grande.',
   'position.quarter': 'Punti: il centro di ogni trimestre, i più vecchi più chiari, l’ultimo più grande.',
@@ -844,8 +847,7 @@ export const it: Texts = {
   'sight.down': '{by} in basso',
   'weapon.unknown': 'Questa arma non è nel tuo elenco.',
   'weapon.copy': 'Aggiungi alle mie armi',
-  'weapon.kept': 'Hai inserito tu questa arma. Resta su questo dispositivo e va nei file che salvi.',
-  'weapon.noSessions': 'Ancora nessun colpo sparato con questa arma.',
+  'weapon.isOwn': 'Arma personale',
   'weapon.delete.title': 'Eliminare questa arma?',
   'weapon.delete.text': 'Non potrai più sceglierla. Le rosate sparate con questa arma ne mantengono il nome.',
   'weapon.deleted': 'Arma eliminata.',
@@ -880,7 +882,7 @@ export const it: Texts = {
   'ammunition.listed':
     'Questa voce è dell’elenco e non si può modificare. Il lotto si annota nella sessione, sotto le munizioni. Per un altro valore, creane una tua da questa.',
   'ammunition.copy': 'Crea la mia da questa',
-  'ammunition.kept': 'Hai inserito tu queste munizioni. Restano su questo dispositivo e vanno nei file che salvi.',
+  'ammunition.isOwn': 'Munizioni personali',
   'ammunition.delete.title': 'Eliminare queste munizioni?',
   'ammunition.delete.text': 'Non potrai più sceglierle. Le rosate sparate con queste munizioni ne mantengono il nome.',
   'ammunition.deleted': 'Munizioni eliminate.',

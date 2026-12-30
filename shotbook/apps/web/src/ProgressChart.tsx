@@ -74,6 +74,8 @@ export interface ProgressChartProps {
   points: readonly Point[]
   progress: Progress
   display: Display
+  /** With a filter there is no word on whether the last results differ from those before, so these have no line. */
+  isNarrowed: boolean
   /** As wide as the paper. */
   onPaper?: boolean | undefined
 }
@@ -82,9 +84,10 @@ export interface ProgressChartProps {
 function Legend(props: {
   points: ProgressChartProps['points']
   progress: Progress
+  isNarrowed: boolean
   shown: ReturnType<typeof chartText>
 }): ReactElement {
-  const { points, shown } = props
+  const { points, isNarrowed, shown } = props
   const { compared, mean, whole } = props.progress
   const { last = false, before = false } = whole?.estimated ?? {}
   const t = useText()
@@ -103,9 +106,11 @@ function Legend(props: {
           <Key sample={<path d="M0 6H20" {...line} />}>
             {t('results.lastLine', { n: compared.n, mean: shown(compared.last, last) })}
           </Key>
-          <Key sample={<path d="M0 6H20" {...line} strokeDasharray={dashes} />}>
-            {t('results.beforeLine', { n: compared.n, mean: shown(compared.before, before) })}
-          </Key>
+          {!isNarrowed && (
+            <Key sample={<path d="M0 6H20" {...line} strokeDasharray={dashes} />}>
+              {t('results.beforeLine', { n: compared.n, mean: shown(compared.before, before) })}
+            </Key>
+          )}
         </>
       )}
       {mean !== undefined && (
@@ -251,12 +256,13 @@ function scaleFor(points: readonly Point[], unit: number): readonly number[] {
 /** The means as lines: of the last sessions and of those before, or of all `count`. */
 function Means(props: {
   progress: Progress
+  isNarrowed: boolean
   count: number
   step: number
   x: (i: number) => number
   y: (value: number) => number
 }): ReactElement {
-  const { progress, count, step, x, y } = props
+  const { progress, isNarrowed, count, step, x, y } = props
   const { compared, mean } = progress
   /** Over the `n` points before the last `after`. */
   const level = (value: number, n: number, after: number, dash?: string) => {
@@ -271,7 +277,7 @@ function Means(props: {
   }
   return (
     <>
-      {compared && count > compared.n && level(compared.before, compared.n, compared.n, dashes)}
+      {compared && !isNarrowed && count > compared.n && level(compared.before, compared.n, compared.n, dashes)}
       {compared && level(compared.last, compared.n, 0)}
       {mean !== undefined && level(mean, count, 0)}
     </>
@@ -305,7 +311,7 @@ function Values(props: {
 
 /** The chart, with the means that the statement over it names as lines; a tap or the arrows pick a point. */
 export function ProgressChart(props: ProgressChartProps): ReactElement {
-  const { points, progress, display, onPaper = false } = props
+  const { points, progress, display, isNarrowed, onPaper = false } = props
   const t = useText()
   const [at, pick] = usePicked(points)
   const picked = onPaper ? undefined : points[at]
@@ -336,7 +342,7 @@ export function ProgressChart(props: ProgressChartProps): ReactElement {
         y={(value) => y(value / unit)}
         shown={(value) => formatNumber(value, whole ? 0 : 2, language)}
       />
-      <Means {...{ progress, step, x, y }} count={points.length} />
+      <Means {...{ progress, isNarrowed, step, x, y }} count={points.length} />
       {picked && (
         <circle cx={x(at)} cy={y(picked.perShot)} r={r + 4} fill="none" stroke="currentColor" strokeWidth={2} />
       )}
@@ -359,7 +365,7 @@ export function ProgressChart(props: ProgressChartProps): ReactElement {
         chart
       )}
       {picked && <PickedPoint of={picked} display={display} />}
-      <Legend points={points} progress={progress} shown={shown} />
+      <Legend {...{ points, progress, isNarrowed, shown }} />
     </Box>
   )
 }

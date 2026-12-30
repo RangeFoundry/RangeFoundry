@@ -1,7 +1,7 @@
 import { formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { Facts, type RecordLink, useText } from '@rangefoundry/range-ui'
-import { isListedId, type OwnWeapon, ownWeapons } from '@rangefoundry/session-model'
+import { isListedId, type OwnWeapon, weaponOf } from '@rangefoundry/session-model'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { amountText, lengthUnits } from '../amounts.ts'
@@ -9,12 +9,11 @@ import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { GunPage } from '../GunPage.tsx'
 import { RecordPage, recordLink } from '../library-links.tsx'
-import { OwnStats } from '../OwnStats.tsx'
+import { OwnRecord, useOwnStats } from '../OwnStats.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
 import { useSettings } from '../settings.tsx'
 import { clickUnits } from '../sight.ts'
 import { readStats } from '../stats-address.ts'
-import { shotsWith } from '../weapon-use.ts'
 
 export const Route = createFileRoute('/library/weapons/$weaponId')({
   component: WeaponScreen,
@@ -33,9 +32,17 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
   const address = Route.useSearch()
   const navigate = Route.useNavigate()
   const cartridges = useCartridges()
+  const stats = useOwnStats('weapon', {
+    id,
+    address,
+    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+  })
+  // a deleted one has its page while groups name it
+  const found = weaponOf(file, { weaponId: id })
+  const cartridgeOf = ({ cartridgeId = '' }: OwnWeapon) => findById(cartridges ?? [], cartridgeId)
   const factsOf = (weapon: OwnWeapon, link: RecordLink) => {
     const { cartridgeId, notes, click, barrelLength, variant } = weapon
-    const cartridge = cartridgeId === undefined ? undefined : findById(cartridges ?? [], cartridgeId)
+    const cartridge = cartridgeOf(weapon)
     return (
       <Facts
         label={weapon.name}
@@ -51,7 +58,7 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
             t('weapon.notes'),
             notes && <span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{notes}</span>,
           ],
-          [t('stat.shotsInAll'), formatNumber(shotsWith(file.sessions, weapon.id), 0, display.language)],
+          [t('stat.shotsInAll'), formatNumber(stats.shotsInAll, 0, display.language)],
         ]}
       />
     )
@@ -60,27 +67,23 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
     <RecordPage
       kind="weapons"
       loaded={ready}
-      record={ownWeapons(file).find((w) => w.id === id)}
+      record={found?.retired && !stats.isUsed ? undefined : found}
       unknown={t('weapon.unknown')}
       print={(weapon) => ({
         own: weapon,
-        usedAs: 'weaponId',
+        ...stats.printed,
         // on paper a name leads nowhere
         facts: factsOf(weapon, (_, { name }) => name),
-        whole: weapon.cartridgeId === undefined || cartridges !== undefined,
+        whole: stats.isNamed && (weapon.cartridgeId === undefined || cartridges !== undefined),
       })}
     >
       {(weapon) => (
-        <>
-          {factsOf(weapon, recordLink)}
-          <OwnWeaponActions weapon={weapon} />
-          <OwnStats
-            of="weapon"
-            id={weapon.id}
-            address={address}
-            onChange={(search) => void navigate({ search, replace: true, resetScroll: false })}
-          />
-        </>
+        <OwnRecord
+          stats={stats}
+          line={[t('weapon.isOwn'), cartridgeOf(weapon)?.name]}
+          facts={factsOf(weapon, recordLink)}
+          actions={!weapon.retired && <OwnWeaponActions weapon={weapon} />}
+        />
       )}
     </RecordPage>
   )

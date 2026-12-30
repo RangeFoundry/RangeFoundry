@@ -37,23 +37,23 @@ import {
   TargetView,
   useText,
 } from '@rangefoundry/range-ui'
-import { newestFirst, type ShotbookFile, shownName } from '@rangefoundry/session-model'
+import { shownName } from '@rangefoundry/session-model'
 import { usesOf } from '@rangefoundry/session-stats'
 import type { ReactElement, ReactNode } from 'react'
 import { useBook } from './book.tsx'
 import { useCartridgeRules, useCartridges, useCatalogue, useCatalogueFailed, useTargetFaces } from './catalog.ts'
+import type { OwnSession } from './OwnStats.tsx'
 import { PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
 import { useSettings } from './settings.tsx'
 import { needsHole, useDisciplinesOf } from './shot-disciplines.ts'
-import { shotsWith } from './weapon-use.ts'
 
 /** A weapon or ammunition of the user's own, with its facts. */
 interface PrintableOwn {
   own: { id: string; name: string }
-  /** How a group names it. */
-  usedAs: 'weaponId' | 'ammunitionId'
-  /** Where it is not the open one as it stands. */
-  file?: ShotbookFile
+  /** The period and the filters in words; none of what was never used. */
+  words: string | undefined
+  /** The sessions left by them, newest first, each with its shots. */
+  listed: readonly OwnSession[]
   facts: ReactElement
   /** Whether all of them are loaded. */
   whole: boolean
@@ -360,23 +360,23 @@ function FederationPage({ of: federation, catalogue }: { of: Federation; catalog
 }
 
 /** A weapon or ammunition: its facts, and each session with it. */
-function OwnPage({ own, usedAs, file, facts }: Omit<PrintableOwn, 'whole'>): ReactElement {
+function OwnPage({ own, words, listed, facts }: Omit<PrintableOwn, 'whole'>): ReactElement {
   const t = useText()
   const { language } = useSettings().display
-  const book = useBook()
-  const sessions = newestFirst(file ?? book.file).filter((s) => s.groups.some((g) => g[usedAs] === own.id))
+  const n = listed.filter((s) => s.shots > 0).length
   return (
     <>
       <Box className="print-record">{facts}</Box>
-      {sessions.length === 0 && <Text>{t('weapon.noSessions')}</Text>}
+      {words && <Text>{words}</Text>}
+      {words && listed.length === 0 && <Text>{t('stats.nothing')}</Text>}
       <Rows
-        title={{ text: t('nav.sessions'), n: sessions.length, of: own.name }}
+        title={{ text: t('nav.sessions'), ...(n > 0 && { n }), of: own.name }}
         heads={[t('session.date'), t('setup.session'), t('stat.shots')]}
         numbers={[2]}
-        rows={sessions.map((s) => [
+        rows={listed.map(({ session: s, shots }) => [
           dayText(s.date, language),
           [shownName(s), s.place].filter(Boolean).join(' · '),
-          formatNumber(shotsWith([s], own.id, usedAs), 0, language),
+          formatNumber(shots, 0, language),
         ])}
       />
     </>

@@ -240,6 +240,8 @@ test('factory ammunition of the list is referred to: the same one in two groups 
   await page.getByRole('textbox', { name: /Ammunition/ }).fill('geco hexagon 124 9mm')
   await page.getByRole('link', { name: 'GECO Hexagon' }).first().click()
   const main = page.getByRole('main')
+  // with what its row says
+  await expect(main).toContainText(/Factory ammunition · 9\smm\sLuger.*Sessions1Shots2Last14\sNov\s2026/)
   await expect(main.getByRole('table', { name: 'GECO Hexagon' })).toContainText('MakerGECO')
   await expect(main.getByRole('table', { name: 'GECO Hexagon' })).toContainText('Shots in all2')
   await expect(main.getByRole('link', { name: /14 November 2026|Range/ })).toBeVisible()

@@ -450,7 +450,7 @@ export function ListedAmmunitionActions({ listed }: { listed: AmmunitionValues }
   )
 }
 
-/** Below what is known of `ammunition`: where it is kept, and the buttons to change it. */
+/** Below what is known of `ammunition`: the buttons to change it. */
 export function OwnAmmunitionActions({ ammunition }: { ammunition: OwnAmmunition }): ReactElement {
   const t = useText()
   const { update } = useBook()
@@ -459,7 +459,6 @@ export function OwnAmmunitionActions({ ammunition }: { ammunition: OwnAmmunition
   const [deleting, setDeleting] = useState(false)
   return (
     <>
-      <Text mb="md">{t('ammunition.kept')}</Text>
       <Group gap="xs">
         <Button className="words-wrap" variant="default" onClick={() => setEditing(true)}>
           {t('ammunition.edit')}
