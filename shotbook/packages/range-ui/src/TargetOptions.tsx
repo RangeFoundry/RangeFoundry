@@ -1,11 +1,12 @@
 import { Checkbox, SegmentedControl, SimpleGrid, Stack, Text, UnstyledButton } from '@mantine/core'
 import { formatQuantity } from '@rangefoundry/locale-format'
-import { fewForEllipse, type GroupStats } from '@rangefoundry/session-stats'
+import { fewForEllipse, fromHits, type GroupStats } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useId } from 'react'
 import { Fold } from './Fold.tsx'
 import { aboutText, type Display, forSizes, shown, shownOffset, shownPair, unbroken } from './format.ts'
 import { Cased, type OverlayKey, overlayLines } from './GroupOverlay.tsx'
+import { HeatLegend } from './HeatLegend.tsx'
 import { useText } from './text.ts'
 
 export interface TargetOptionsProps {
@@ -75,7 +76,7 @@ function Meaning({ stats: g, show, sheet }: Pick<TargetOptionsProps, 'stats' | '
   return (
     <Text component="div" size="sm" aria-live="polite">
       {has('sd1', 'sd2', 'sd3') && <div>{t('overlay.sdMeaning')}</div>}
-      {has('density') && <div>{t('overlay.densityMeaning')}</div>}
+      {has('density') && <HeatLegend n={g.shotCount} />}
       {isRough && <b>{t('overlay.few', { n: fewForEllipse })}</b>}
       {sheet && show.some((key) => !['numbers', 'values', 'aim'].includes(key)) && <div>{t('overlay.onBull')}</div>}
     </Text>
@@ -187,7 +188,7 @@ export function TargetOptions(props: TargetOptionsProps): ReactElement {
       />
       {row([
         ['aim', t('target.aim')],
-        ['density', t('overlay.density')],
+        ['density', t(stats.shotCount < fromHits ? 'overlay.density' : 'heat.title')],
       ])}
       {tiles(['extremeSpread', 'offset', 'cep', 'meanRadius'])}
       <Fold head={<Text fw={700}>{t('overlay.moreLines')}</Text>} startsOpen={moreLines.some((k) => show.includes(k))}>

@@ -11,6 +11,8 @@ import { useText } from './text.ts'
 export interface Overlay {
   label: string
   shots: readonly Point[]
+  /** Those that stand out: the others are pale. */
+  lit?: readonly Point[] | undefined
   /** Its letter on the target, beside its CEP and its stray shots. */
   letter?: string | undefined
   /** The radius of its CEP, m. */

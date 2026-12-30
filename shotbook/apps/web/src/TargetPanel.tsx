@@ -14,8 +14,8 @@ import {
   WholeTargetButton,
 } from '@rangefoundry/range-ui'
 import { type Group as ShotGroup, shotFaceId } from '@rangefoundry/session-model'
-import type { GroupStats, RingScore } from '@rangefoundry/session-stats'
-import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import { type GroupStats, hitMap, type RingScore } from '@rangefoundry/session-stats'
+import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTargetFaces } from './catalog.ts'
 import { EditHoles } from './LazyPhotoEntry.tsx'
@@ -243,6 +243,9 @@ export function TargetPanel(props: TargetPanelProps): ReactElement {
   const t = useText()
   const { display } = useSettings()
   const faces = useTargetFaces()
+  const hits = overlays.show.includes('density') ? stats.shape?.shots : undefined
+  const hole = Math.max(props.hole ?? 0, ...group.shots.map((s) => s.holeDiameter ?? 0))
+  const heat = useMemo(() => hits && hitMap(hits, hole), [hits, hole])
   return (
     <div className="group-target">
       {isEditing ? (
@@ -257,7 +260,8 @@ export function TargetPanel(props: TargetPanelProps): ReactElement {
           shots={group.shots}
           aim={group.aim}
           stats={stats}
-          show={overlays.show}
+          show={heat && props.lit ? overlays.show.filter((key) => key !== 'density') : overlays.show}
+          heat={heat}
           zoom={look.zoom}
           scores={scores}
           countsTenths={countsTenths}

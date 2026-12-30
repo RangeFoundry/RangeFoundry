@@ -37,6 +37,12 @@ export const readsLow = (shots: number): boolean => shots >= 3 && shots <= 5
 /** Below this many included shots, the ellipses of the SD are uncertain. */
 export const fewForEllipse = 10
 
+/** From so many hits on a map shows where they are densest; below, two areas are chance too often, and the bell curve of the spread stands for them. */
+export const fromHits = 50
+
+/** So many hits are drawn on their map; of more only those outside its areas. */
+export const mostOnMap = 100
+
 /** Two-sided confidence interval in SI. */
 export interface Range<K extends QuantityKind> {
   lower: Si<K>

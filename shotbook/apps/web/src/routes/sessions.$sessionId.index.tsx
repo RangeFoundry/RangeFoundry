@@ -39,6 +39,7 @@ import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { usePrint } from '../print.tsx'
 import { SessionActions } from '../SessionActions.tsx'
 import { PlaceAndWeather, SharedSetup } from '../SessionDetails.tsx'
+import { SessionHits } from '../SessionHits.tsx'
 import { SessionNote } from '../SessionNote.tsx'
 import { SessionScore } from '../SessionScore.tsx'
 import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
@@ -268,7 +269,7 @@ function AllVelocities(props: { session: Session; stats: SessionStats; d: Displa
   const t = useText()
   if (!props.session.groups.some((g) => g.velocities?.length)) return null
   return (
-    <Paper withBorder p="sm" className="session-all">
+    <Paper withBorder p="sm">
       <Title order={2} size="h4" mb="xs">
         {t('session.allVelocities')}
       </Title>
@@ -372,7 +373,10 @@ function SessionScreen(): ReactElement {
           <SessionNote session={session} onChange={(text) => edit((s) => withField(s, 'notes', text))} />
           <PlaceAndWeather session={session} edit={edit} />
         </Stack>
-        <AllVelocities session={session} stats={stats} d={display} />
+        <Stack className="session-all" gap="md">
+          <AllVelocities session={session} stats={stats} d={display} />
+          <SessionHits key={session.id} session={session} />
+        </Stack>
       </div>
       {phone && <PhotoBar onStart={startPhoto} />}
       <UndoNotice undo={book} />

@@ -376,7 +376,6 @@ export const en = {
   'overlay.axes': 'long {long}, short {short}',
   'overlay.sdMeaning':
     'With normal scatter, about 39 of 100 shots land inside 1 SD, 86 inside 2 SD and 99 inside 3 SD.',
-  'overlay.densityMeaning': 'Density: the stronger the colour, the more shots land there with normal scatter.',
   'overlay.few': 'Under {n} shots, SD and density are uncertain.',
   'overlay.onBull': 'Tap a bull on the target to see these lines. Shots from other bulls are drawn pale.',
   'target.overlay': { one: '{name}: {n} shot', other: '{name}: {n} shots' },

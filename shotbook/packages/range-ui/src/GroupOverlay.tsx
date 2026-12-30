@@ -161,9 +161,11 @@ function boxOf({ box }: GroupShape, at: (p: Drawn) => Drawn) {
   )
 }
 
-/** The lines of `show`, under the shots. `shots` are those on the target: the group counts a shot of another bull too, which is drawn pale where it counts. */
-export function GroupLines(props: GroupOverlayProps & { shots: readonly Shot[] }): ReactElement | null {
-  const { stats, show, bull, view, shots } = props
+/** The lines of `show`, under the shots. `shots` are those on the target: the group counts a shot of another bull too, which is drawn pale where it counts; without them all are drawn. With `hasMap` a heat map stands for the density. */
+export function GroupLines(
+  props: GroupOverlayProps & { shots: readonly Shot[] | undefined; hasMap: boolean },
+): ReactElement | null {
+  const { stats, show, bull, view, shots, hasMap } = props
   const s = stats?.shape
   if (!s) return null
   const at = drawnFrom(bull)
@@ -175,14 +177,16 @@ export function GroupLines(props: GroupOverlayProps & { shots: readonly Shot[] }
   }
   const has = (key: OverlayKey) => show.includes(key)
   const box = has('size') && boxOf(s, at)
-  const elsewhere = s.shots.filter((p) => !shots.some((o) => Math.hypot(o.x - p.x - bull.x, o.y - p.y - bull.y) < 1e-6))
+  const elsewhere = shots
+    ? s.shots.filter((p) => !shots.some((o) => Math.hypot(o.x - p.x - bull.x, o.y - p.y - bull.y) < 1e-6))
+    : []
   const circles = (['meanRadius', 'cep'] as const).flatMap((key) => {
     const size = stats[key]
     return size && has(key) ? [{ key, r: size.length * 1000 }] : []
   })
   return (
     <g aria-hidden="true" pointerEvents="none" data-group-lines>
-      {e && has('density') && <Density {...e} />}
+      {e && has('density') && !hasMap && <Density {...e} />}
       <Elsewhere at={elsewhere.map(at)} r={view.r * 0.022} />
       {e && <Sds {...e} show={show} />}
       {box && (

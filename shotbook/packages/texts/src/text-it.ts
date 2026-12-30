@@ -497,7 +497,15 @@ export const it: Texts = {
   'overlay.axes': 'lungo {long}, corto {short}',
   'overlay.sdMeaning':
     'Con una dispersione normale, circa 39 colpi su 100 cadono entro 1 SD, 86 entro 2 SD e 99 entro 3 SD.',
-  'overlay.densityMeaning': 'Densità: più il colore è intenso, più colpi vi cadono con una dispersione normale.',
+  'heat.title': 'Mappa di calore',
+  'heat.half': 'Metà dei colpi',
+  'heat.most': 'tre quarti',
+  'heat.rest': 'gli altri',
+  'heat.below':
+    'Densità: calcolata dalla dispersione. Da {n} colpi in poi qui c’è la mappa di calore dei colpi stessi.',
+  'heat.paper': 'Linea continua: metà dei colpi, tratteggiata: tre quarti',
+  'heat.label': 'Mappa di calore di {n} colpi, centro {place}',
+  'session.allTargets': 'Tutti i bersagli insieme',
   'overlay.few': 'Con meno di {n} colpi, SD e densità sono incerte.',
   'overlay.onBull':
     'Tocca una visuale del bersaglio per vedere queste linee. I colpi delle altre visuali sono pallidi.',
