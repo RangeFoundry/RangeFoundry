@@ -1,7 +1,7 @@
 /** The head of the group screen: the way back, the session and the group, Undo and the menu. */
 import { Group, Text, Title, VisuallyHidden } from '@mantine/core'
 import { dayText, localeOf } from '@rangefoundry/locale-format'
-import { forSizes, scoreWords, shown, UndoButtons, unbroken, useText } from '@rangefoundry/range-ui'
+import { aboutText, forSizes, scoreWords, shown, UndoButtons, unbroken, useText } from '@rangefoundry/range-ui'
 import { type Session, type Group as ShotGroup, shownName } from '@rangefoundry/session-model'
 import { countedShots } from '@rangefoundry/session-stats'
 import { Fragment, type ReactElement, type ReactNode, useState } from 'react'
@@ -95,10 +95,14 @@ export function HolesLine(props: {
   const { stats, score } = result
   const t = useText()
   const { display } = useSettings()
-  const { extremeSpread: size, measured } = stats
+  const { extremeSpread: size, measured, estimated } = stats
   const values = [
     score && !('issue' in score) && ([t('stat.score'), scoreWords(score, result, display, t).counted] as const),
-    size && ([t('stat.extremeSpread'), shown('length', forSizes(display, measured), size.length)] as const),
+    size &&
+      ([
+        t('stat.extremeSpread'),
+        aboutText(shown('length', forSizes(display, measured), size.length), estimated),
+      ] as const),
   ].filter((v) => v !== undefined && v !== false)
   return (
     <div className="holes-line">
@@ -142,6 +146,8 @@ interface HeadProps {
   /** The screen has a button to the session. */
   hasWayBack: boolean
   newPhoto: GroupMenuProps['newPhoto']
+  /** The kind of a photo with several groups, and the step it is at. */
+  sheet: { title: string; step: string } | undefined
   /** The holes are changed, and all else is hidden: Undo stands beside Done. */
   isAlone: boolean
 }
@@ -161,13 +167,19 @@ function Steps({ undo, isOpen }: Pick<HeadProps, 'undo' | 'isOpen'>): ReactEleme
   return last.is && <UndoButtons history={undo} />
 }
 
+/** The room of the title: a line of its own above a strip. */
+const roomOf = (hasStrip: boolean) =>
+  hasStrip ? { gap: '0 var(--mantine-spacing-xs)', flex: '1 1 100%' } : { gap: 'sm', flex: '1 1 8rem' }
+
 export function GroupHead(props: HeadProps): ReactElement {
   const { session, group, edit, undo, onRemovePhoto, picture, print, own, isOpen, next } = props
   const t = useText()
   const { display } = useSettings()
   const { side, low } = useGroupLayout()
-  const title = titleOf(session, display.language)
-  const name = group.name || t('group.unnamed')
+  const { title, step: name } = props.sheet ?? {
+    title: titleOf(session, display.language),
+    step: group.name || t('group.unnamed'),
+  }
   const from = t('nav.sessions')
   const back = (
     <AnchorLink to="/sessions" {...(low && { 'aria-label': from })}>
@@ -177,9 +189,7 @@ export function GroupHead(props: HeadProps): ReactElement {
   const strip = stripOf(props, side)
   const isUnsaved = isOpen || own !== undefined
   const hasStrip = !side && strip !== undefined
-  const { gap, flex } = hasStrip
-    ? { gap: '0 var(--mantine-spacing-xs)', flex: '1 1 100%' }
-    : { gap: 'sm', flex: '1 1 8rem' }
+  const { gap, flex } = roomOf(hasStrip)
   return (
     <PageHead
       tight

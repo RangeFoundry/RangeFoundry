@@ -92,7 +92,7 @@ export const placeAt = (p: PhotoState, at: Point, photo: PanelProps['photo']) =>
   p.edit({ do: 'place', at, d: newHole(p, photo), on: markUnder(p, at) })
 
 /** So many marks are asked about at a time: more are not looked at one by one. */
-const atOnce = 4
+export const atOnce = 4
 
 /** The marks to check next: first those on the rings, and only then the ones off them, which are seldom holes: no answer is about both. */
 function toCheckNow({ marking, scale }: PhotoState): { marks: HoleMark[]; areOff: boolean; n: number } {
@@ -103,13 +103,13 @@ function toCheckNow({ marking, scale }: PhotoState): { marks: HoleMark[]; areOff
   return { marks: (areOff ? all : on).slice(0, atOnce), areOff, n: all.length }
 }
 
-/** The answer on the marks to check: one on the rings is a hole unless the user crosses it out, one off them only when the user says so. */
-export function useAnswer(p: PhotoState) {
+/** The answer on the marks to check, those of `now`: one on the rings is a hole unless the user crosses it out, one off them only when the user says so. */
+export function useAnswer(p: PhotoState, now = toCheckNow(p)) {
   const t = useText()
   const [said, setSaid] = useState<ReadonlyMap<string, boolean>>(new Map())
   // the marks of another photo have the same ids
   const keyOf = (m: HoleMark) => `${p.photo?.src} ${m.id}`
-  const { marks, areOff, n } = toCheckNow(p)
+  const { marks, areOff, n } = now
   const isHole = (m: HoleMark) => said.get(keyOf(m)) ?? !areOff
   const holes = marks.filter(isHole)
   const none = marks.length - holes.length
@@ -150,7 +150,7 @@ type Answer = ReturnType<typeof useAnswer>
 const mm = (px: number) => si<'length'>(px / 1000)
 
 /** The marks past the edge of the paper or off the rings, which are no shots on the target, or a miss: a tap brings them to check. */
-function LeftOut({ p }: Pick<PanelProps, 'p'>): ReactElement | null {
+export function LeftOut({ p }: Pick<PanelProps, 'p'>): ReactElement | null {
   const t = useText()
   const n = leftOutOf(p.marking).length
   if (n === 0) return null
@@ -170,7 +170,13 @@ function LeftOut({ p }: Pick<PanelProps, 'p'>): ReactElement | null {
 }
 
 /** The marks to check, enlarged: a tap crosses one out, or takes it back; one alone has its two answers in the bar. */
-function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Answer }): ReactElement {
+export function ToCheck({
+  p,
+  photo,
+  group,
+  saving,
+  answer,
+}: Pick<PanelProps, 'p' | 'photo' | 'group'> & { saving?: Saving; answer: Answer }): ReactElement {
   const t = useText()
   const labelOf = useMarkLabel(p, group)
   const { marks, areOff, n, isHole, flip } = answer
@@ -201,9 +207,11 @@ function ToCheck({ p, photo, group, saving, answer }: PanelProps & { answer: Ans
             <span>{t(isHole(m) ? 'photo.hole' : 'photo.notHole')}</span>
           </UnstyledButton>
         ))}
-        <Button data-once variant="subtle" px={6} disabled={!saving.ready} onClick={() => saving.ask(true)}>
-          {saving.action}
-        </Button>
+        {saving && (
+          <Button data-once variant="subtle" px={6} disabled={!saving.ready} onClick={() => saving.ask(true)}>
+            {saving.action}
+          </Button>
+        )}
       </Group>
     </>
   )

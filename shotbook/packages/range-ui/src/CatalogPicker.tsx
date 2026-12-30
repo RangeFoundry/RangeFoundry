@@ -20,6 +20,7 @@ import {
   type ReactNode,
   type Ref,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -84,6 +85,8 @@ export interface CatalogPickerProps extends Pick<ValueButtonProps, 'mark' | 'id'
   add?: { text: string; run: (query: string) => void; isLast?: boolean; takesName?: true } | undefined
   /** The text of a button that opens the list, in place of the chosen record. */
   action?: string | undefined
+  /** The list alone, without a button that opens it: a pick leaves it open, for the next thing to pick for, which has another `label`; `foot` goes on without one. */
+  list?: { opened: boolean; onClose: () => void; foot: { text: string; onClick: () => void } } | undefined
 }
 
 /** The height of the head of a sheet, which grows with large text, and under which the search field stays in view. */
@@ -317,6 +320,22 @@ function listedIn(props: ListedProps, starred: readonly string[], query: string,
   return { groups, found, answer, sections }
 }
 
+/** Goes on without a pick. */
+const Foot = ({ text, onClick }: NonNullable<CatalogPickerProps['list']>['foot']): ReactElement => (
+  <Group className="sheet-foot" grow>
+    <Button
+      className="words-wrap"
+      variant="default"
+      onClick={(e) => {
+        dropSecond(tapOf(e))
+        onClick()
+      }}
+    >
+      {text}
+    </Button>
+  </Group>
+)
+
 interface ChoicesProps extends ListedProps {
   onDone: () => void
   /** Closes the list for a form. */
@@ -470,59 +489,69 @@ function Choices(props: ChoicesProps): ReactElement {
       ) : (
         <AddButton {...ofAdd} isLast />
       )}
+      {props.list && <Foot {...props.list.foot} />}
     </Stack>
   )
 }
 
 /** Shows the chosen catalogue record (cartridge, target face, discipline); a tap opens a sheet to pick another: favourites and recent ones first, or by a search for its name, alias, abbreviation or number, best match first. */
 export function CatalogPicker(props: CatalogPickerProps): ReactElement {
-  const { label, records, value, suggestion, action, onConfirm = props.onChange } = props
+  const { label, records, value, suggestion, action, list, onConfirm = props.onChange } = props
   const t = useText()
-  const [open, setOpen] = useState(false)
+  const [isOpen, setOpen] = useState(false)
+  const open = list?.opened ?? isOpen
   const opener = useRef<HTMLButtonElement>(null)
+  // no button tells of a list that is opened from outside
+  const onOpened = useEffectEvent(() => props.onOpen?.())
+  useEffect(() => {
+    if (list?.opened) onOpened()
+  }, [list?.opened])
   const show = (e: MouseEvent<HTMLButtonElement>) => {
     opener.current = e.currentTarget
     props.onOpen?.()
     setOpen(true)
   }
-  const close = () => setOpen(false)
+  const close = () => (list ? list.onClose() : setOpen(false))
   const nameOf = (id: string | undefined) =>
     id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
+  const button = action ? (
+    <Button
+      variant="default"
+      h="auto"
+      mih="var(--button-height)"
+      py={8}
+      styles={{ label: { whiteSpace: 'normal' } }}
+      disabled={!records}
+      onClick={show}
+    >
+      {action}
+    </Button>
+  ) : (
+    <ValueButton
+      label={label}
+      value={records ? nameOf(value) : t(props.failed ? 'loading.failed' : 'loading.shown')}
+      suggestion={nameOf(suggestion)}
+      mark={props.mark}
+      id={props.id}
+      empty={props.empty}
+      // a long name of a target face is told from the next one by its end
+      twoLines
+      onConfirm={() => suggestion !== undefined && onConfirm(suggestion)}
+      disabled={!records}
+      onClick={show}
+    />
+  )
   return (
     <>
-      {action ? (
-        <Button
-          variant="default"
-          h="auto"
-          mih="var(--button-height)"
-          py={8}
-          styles={{ label: { whiteSpace: 'normal' } }}
-          disabled={!records}
-          onClick={show}
-        >
-          {action}
-        </Button>
-      ) : (
-        <ValueButton
-          label={label}
-          value={records ? nameOf(value) : t(props.failed ? 'loading.failed' : 'loading.shown')}
-          suggestion={nameOf(suggestion)}
-          mark={props.mark}
-          id={props.id}
-          empty={props.empty}
-          // a long name of a target face is told from the next one by its end
-          twoLines
-          onConfirm={() => suggestion !== undefined && onConfirm(suggestion)}
-          disabled={!records}
-          onClick={show}
-        />
-      )}
+      {!list && button}
       <Sheet title={label} opened={open} onClose={close} size="85dvh">
         {records && (
           <Choices
+            // a new search for the next one
+            key={list && label}
             {...props}
             records={records}
-            onDone={close}
+            onDone={list ? () => undefined : close}
             onForm={() => {
               // the form gives the focus back to what has it now, and the list is gone by then
               opener.current?.focus({ preventScroll: true })

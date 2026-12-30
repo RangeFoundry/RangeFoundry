@@ -12,13 +12,15 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { movedTo, updateUnsaved, withUnsaved } from '../src/save-unsaved.ts'
+import { movedTo, sheetGoal, updateUnsaved, withSheet, withUnsaved } from '../src/save-unsaved.ts'
 import { groupOf, setUnsaved, unsavedIn, unsavedNow } from '../src/unsaved.ts'
 
 const group = (id: string, over: Partial<Group> = {}): Group => ({ ...newGroup(id, id), ...over })
 const session = (id: string, over: Partial<Session>): Session => ({ ...newSession(id), ...over })
 const fileOf = (...sessions: Session[]): ShotbookFile => ({ ...emptyShotbookFile(), sessions })
 const name = (n: number) => `Group ${n}`
+/** As a group of a test: it has no discipline. */
+const bare = ({ disciplineId: _, ...rest }: Group): Group => rest
 
 const old = session('old', { date: '2020-01-01', cartridgeId: 'x', groups: [group('a')] })
 const last = session('last', { date: '2020-02-01', groups: [group('a', { faceId: 'f' }), group('b')] })
@@ -114,6 +116,40 @@ it('goes into its session as that is now, or adds the session where there is non
   expect(saved?.groups.map((g) => g.disciplineId)).toEqual(['d', 'd'])
   // another file was opened meanwhile: the groups of the other file stay out of it
   expect(withUnsaved(fileOf(old), own, shot).sessions).toEqual([old, { ...own.session, groups: [shot] }])
+})
+
+it('puts a ladder in a session of its own on a day that has another one, and a second photo of it in the same', () => {
+  const pistol = session('pistol', { disciplineId: 'p', groups: [group('a', { disciplineId: 'p' })] })
+  const own = unsavedIn(fileOf(pistol), 'camera', name)
+  const first = groupOf(own) ?? group('')
+  const shot = [{ ...first, distance: si<'length'>(100) }, group('l2')]
+  const { file, session: ladder } = withSheet(fileOf(pistol), own, { of: 'ladder', groups: shot })
+  expect(file.sessions).toEqual([pistol, ladder])
+  expect(ladder).toMatchObject({ date: today(), test: 'ladder', distance: 100 })
+  expect(ladder?.groups.map((g) => [g.id, g.disciplineId])).toEqual([
+    [first.id, undefined],
+    ['l2', undefined],
+  ])
+  const again = unsavedIn(file, 'camera', name, { from: ladder?.id ?? '' })
+  const more = [groupOf(again) ?? group(''), group('l4')]
+  const after = withSheet(file, again, { of: 'ladder', groups: more })
+  expect(after.file.sessions).toEqual([pistol, { ...ladder, groups: [...shot.map(bare), ...more] }])
+  // a photo from outside does not go into the ladder
+  expect(unsavedIn(after.file, 'camera', name).session.id).toBe('pistol')
+  expect(unsavedIn(fileOf(session('l', { test: 'ladder' })), 'camera', name).session.id).not.toBe('l')
+})
+
+it('goes on from the highest number of a test, as a point without holes leaves one out', () => {
+  const now = session('now', { test: 'ladder', groups: ['Group 1', 'Gruppe 3', 'Group 4', 'own'].map((g) => group(g)) })
+  expect(sheetGoal(now, 'own', 'ladder')).toEqual({ isNew: false, firstNumber: 5 })
+})
+
+it('adds several groups that nothing ties together to the session of the photo', () => {
+  const now = session('now', { groups: [group('a')] })
+  const own = unsavedIn(fileOf(now), 'camera', name)
+  const made = [groupOf(own) ?? group(''), group('b')]
+  const { file } = withSheet(fileOf(now), own, { of: 'several', groups: made })
+  expect(file.sessions).toEqual([{ ...now, groups: [...now.groups, ...made] }])
 })
 
 it('tells that something was set, and not where that changes nothing', () => {

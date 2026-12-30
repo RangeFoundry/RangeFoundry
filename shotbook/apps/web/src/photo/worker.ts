@@ -127,7 +127,9 @@ async function open(file: File): Promise<OpenedPhoto> {
   return { width, height, picture: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) }
 }
 
-type Scaled = Pick<PhotoScale, 'source' | 'object' | 'alternatives' | 'misfit'> & { target: TargetScale<TargetFace> }
+type Scaled = Pick<PhotoScale, 'source' | 'object' | 'known' | 'alternatives' | 'misfit'> & {
+  target: TargetScale<TargetFace>
+}
 
 /** The scale found by a search: the faces the user has said were shot, unless another one fits clearly better, then every face. */
 async function searched(image: RgbaImage, request: DetectRequest): Promise<Scaled> {
@@ -140,14 +142,15 @@ async function searched(image: RgbaImage, request: DetectRequest): Promise<Scale
   }
   const target = await detectTarget(image, { faces, cartridges, holeDiameter, prefer, common })
   const { source, alternatives, referenceObject } = target
-  return { target, source, alternatives, object: referenceObject?.name }
+  const known = referenceObject?.choices.find((c) => c.id === referenceObject.id)?.sizeMm
+  return { target, source, alternatives, object: referenceObject?.name, known: known && known / 1000 }
 }
 
 async function scaled(image: RgbaImage, request: DetectRequest): Promise<Scaled | undefined> {
   const { scale } = request
   if (scale.by === 'search') return searched(image, request)
   if (scale.by === 'points')
-    return { target: measuredScale(scale.a, scale.b, scale.length, scale.a), source: 'measured' }
+    return { target: measuredScale(scale.a, scale.b, scale.length, scale.a), source: 'measured', known: scale.length }
   const fitting = pickedScale(image, scale.face, request.faces)
   const target = fitting ?? pickedScale(image, scale.face)
   return target && { target, source: 'picked', misfit: !fitting }
@@ -269,9 +272,9 @@ async function detect(request: DetectRequest, id: number): Promise<Detection> {
 }
 
 /** The open photo to keep with the group; drawn anew, so nothing of the camera's data goes with it. */
-async function straighten({ toTarget, pxPerM }: StraightenRequest): Promise<StraightPicture> {
+async function straighten({ toTarget, pxPerM, area }: StraightenRequest): Promise<StraightPicture> {
   if (!photo) throw new Error('No photo is open.')
-  const { image, ...place } = straightened(photo, toTarget, pxPerM, keptLong)
+  const { image, ...place } = straightened(photo, toTarget, { pxPerM, longest: keptLong, area })
   const canvas = new OffscreenCanvas(image.width, image.height)
   const context = canvas.getContext('2d')
   if (!context) throw new PhotoError(message('photo.cannotDraw'))

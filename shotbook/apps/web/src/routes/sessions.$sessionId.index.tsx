@@ -44,7 +44,7 @@ import { SessionScore } from '../SessionScore.tsx'
 import { SessionDiscipline, SessionDistance, type SetupBarProps } from '../SetupBar.tsx'
 import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
-import { useGroupText } from '../setup-text.ts'
+import { useGroupText, useOwnShot, withoutLoad } from '../setup-text.ts'
 import { useSessionDistance } from '../stages.ts'
 import { useSuggestions } from '../suggestions.ts'
 import { UndoNotice } from '../UndoNotice.tsx'
@@ -236,7 +236,7 @@ function Groups(props: {
   const { session, stats, results = { results: [] }, d } = props
   const { file } = useBook()
   const scoring = useScoring()
-  const textOf = useGroupText()
+  const [textOf, ownOf] = [useGroupText(), useOwnShot()]
   return (
     <GroupList
       session={session}
@@ -244,7 +244,8 @@ function Groups(props: {
       stats={stats.groups}
       display={d}
       href={(id) => `#/sessions/${encodeURIComponent(session.id)}/groups/${encodeURIComponent(id)}`}
-      setupText={(g) => textOf(session, g)}
+      ownText={(g) => ownOf(session, g)}
+      setupText={(g) => textOf(session, ownOf(session, g) === undefined ? g : withoutLoad(g))}
       score={(g) => groupTotal(g, scoring)}
       cartridgeOpen={(g) => cartridgeOpen(file, session, g, scoring)}
       waits={(g) => awaitsScore(file, session, g, scoring)}

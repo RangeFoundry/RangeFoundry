@@ -91,6 +91,10 @@ export const useBatch = (): Batch | undefined => useSyncExternalStore(watch, () 
 export const sessionsOn = (file: ShotbookFile, day: string): Session[] =>
   newestFirst(file).filter((s) => s.date === day)
 
+/** That to put a group in from outside: one of a test takes only what the user adds to it there. */
+export const sessionFor = (file: ShotbookFile, day: string): Session | undefined =>
+  sessionsOn(file, day).find((s) => s.test === undefined)
+
 export type NameOf = (n: number) => string
 
 /** Where a photo goes: `from` is the session the user came from, `into` another one to put it in. */
@@ -110,7 +114,7 @@ export function unsavedIn(
   { from, day = today(), taken, at, into = from, setup = {}, disciplines }: Goal = {},
 ): Unsaved {
   const session =
-    (into === undefined ? undefined : findSession(file, into)) ?? sessionsOn(file, day)[0] ?? newSession(newId(), day)
+    (into === undefined ? undefined : findSession(file, into)) ?? sessionFor(file, day) ?? newSession(newId(), day)
   const ofSession = nextDiscipline(session, disciplines)
   const group = withSetup(newGroup(newId(), nameOf(session.groups.length + 1)), { disciplineId: ofSession })
   const withIt = { ...session, groups: [...session.groups, group] }
