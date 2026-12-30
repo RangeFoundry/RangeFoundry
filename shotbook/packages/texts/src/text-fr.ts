@@ -1535,6 +1535,7 @@ export const fr: Texts = {
   'scale.title': 'Régler l’échelle',
   'scale.by': 'Régler l’échelle par',
   'scale.notFound': 'Ni cible ni échelle trouvée sur cette photo.',
+  'scale.sizeMissing': 'Il manque la taille de la cible {face} sur cette photo.',
   'scale.twoPoints': 'Deux points',
   'scale.first': 'Premier point',
   'scale.second': 'Deuxième point',

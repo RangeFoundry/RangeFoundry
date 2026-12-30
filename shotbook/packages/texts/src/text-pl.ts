@@ -1676,6 +1676,7 @@ export const pl: Texts = {
   'scale.title': 'Ustaw skalę',
   'scale.by': 'Ustaw skalę przez',
   'scale.notFound': 'Na tym zdjęciu nie znaleziono tarczy ani skali.',
+  'scale.sizeMissing': 'Na tym zdjęciu brakuje rozmiaru tarczy {face}.',
   'scale.twoPoints': 'Dwa punkty',
   'scale.first': 'Pierwszy punkt',
   'scale.second': 'Drugi punkt',

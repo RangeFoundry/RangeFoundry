@@ -1528,6 +1528,7 @@ export const es: Texts = {
   'scale.title': 'Ajustar la escala',
   'scale.by': 'Ajustar la escala con',
   'scale.notFound': 'En esta foto no se ha encontrado ni un blanco ni una escala.',
+  'scale.sizeMissing': 'En esta foto falta el tamaño del blanco {face}.',
   'scale.twoPoints': 'Dos puntos',
   'scale.first': 'Primer punto',
   'scale.second': 'Segundo punto',

@@ -643,10 +643,81 @@ it('statedScale guesses a card whose black area alone shows on the photo', () =>
   expect(stated(photo.image, card.id)).toBeUndefined()
 })
 
-it('statedScale takes no dark disc for the black area of a face whose rings a photo would show', () => {
-  const disc = { ...faceById('nra-b-6'), rings: faceById('nra-b-6').rings.filter((r) => r.diameter.value === 203.2) }
-  const photo = render({ face: disc, camera: { width: 1200, height: 900, pxPerMm: 1 }, line: 0.6, noise: 2 })
-  expect(stated(photo.image, 'nra-b-6')).toBeUndefined()
+const withRings = (id: string, ...diameters: number[]) => {
+  const all = faceById(id)
+  return { ...all, innerTen: undefined, rings: all.rings.filter((r) => diameters.includes(r.diameter.value)) }
+}
+
+const pistol = faceById('issf-25m-precision-50m-pistol')
+const printed = { line: 0.6, noise: 2 }
+// of the colour of the paper, on the edge of the black
+const cards = [
+  { x: 100, y: 0, width: 90, height: 150, grey: 226 },
+  { x: -80, y: 80, width: 70, height: 60, grey: 226 },
+]
+const twoRings = withRings(pistol.id, 200, 100, 50)
+
+it.each([
+  ['its edge partly covered', { face: pistol, camera: { width: 1200, height: 900, pxPerMm: 3.2 }, marks: cards }],
+  ['two rings in a close-up', { face: twoRings, camera: { width: 1100, height: 1000, pxPerMm: 4.4 } }],
+])('gives the places of the holes on the face, though they are looked for without it, with %s', async (_, shown) => {
+  const at = [
+    [-20, 15],
+    [12, 30],
+    [30, -22],
+    [-35, -30],
+    [5, -8],
+  ].map(([x = 0, y = 0]) => ({ x, y }))
+  const holes = at.map((p) => ({ ...p, diameter: 9.03 }))
+  const photo = render({ ...printed, ...shown, holes, holeGrey: 205, torn: true }).image
+  const target = await detectTarget(photo, { faces })
+  expect([target.source, target.holesBy?.fit]).toEqual(['guessed', undefined])
+  const { marks } = await detectHoles(photo, target, { model: await bothModels() })
+  for (const p of at)
+    expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - p.x, m.y * 1000 - p.y)))).toBeLessThan(1.5)
+})
+
+describe('a black area that shows little of its face', () => {
+  const covered = render({
+    ...printed,
+    face: pistol,
+    camera: { width: 1200, height: 900, pxPerMm: 3.2 },
+    marks: cards,
+  }).image
+  const closeUp = render({ ...printed, face: twoRings, camera: { width: 1100, height: 1000, pxPerMm: 4.4 } }).image
+
+  it.each([
+    ['its edge partly covered', covered, 3200],
+    ['two rings in a close-up', closeUp, 4400],
+  ])('is a guess, also when the user stated it, with %s', async (_, photo, pxPerM) => {
+    const found = await detectTarget(photo, { faces })
+    for (const scale of [found, defined(statedScale(photo, [pistol], { faces, insist: true }))]) {
+      expect([scale.source, scale.face?.id, scale.weak]).toEqual(['guessed', pistol.id, true])
+      expect(scale.pxPerM / pxPerM).toBeCloseTo(1, 1)
+    }
+  })
+
+  it('is no face with two rings while the photo could show more', async () => {
+    const photo = render({ ...printed, face: twoRings, camera: { width: 1500, height: 1000, pxPerMm: 4 } }).image
+    expect((await detectTarget(photo, { faces })).fit).toBeUndefined()
+  })
+
+  it('takes a dark disc for the black area only of a face the user picked on seeing the photo, as a guess', () => {
+    const disc = withRings('nra-b-6', 203.2)
+    const photo = render({ ...printed, face: disc, camera: { width: 1200, height: 900, pxPerMm: 1 } }).image
+    expect(stated(photo, 'nra-b-6')).toBeUndefined()
+    const picked = statedScale(photo, [faceById('nra-b-6')], { faces, insist: true })
+    expect([picked?.source, picked?.weak, picked?.fit?.approximate]).toEqual(['guessed', true, true])
+    expect(defined(picked).pxPerM / 1000).toBeCloseTo(1, 1)
+  })
+
+  it.each(['issf-10m-air-rifle', 'issf-25m-rapid-fire-pistol'])(
+    'does not make %s out of the black area of a face that shows clearly',
+    (id) => {
+      const photo = catalogueShot(pistol.id, 400)
+      expect(statedScale(photo, [faceById(id)], { faces, insist: true })).toBeUndefined()
+    },
+  )
 })
 
 it('statedScale takes no round paster for the black of a face whose black is higher than wide', () => {
@@ -664,6 +735,7 @@ it('statedScale takes no round paster for the black of a face whose black is hig
   const camera = { width: 1200, height: 900, pxPerMm: 3 }
   const photo = render({ face: oval, camera, black: grey, rings: false, marks, noise: 2 })
   expect(stated(photo.image, oval.id)).toBeUndefined()
+  expect(statedScale(photo.image, [oval], { faces, insist: true })).toBeUndefined()
 })
 
 describe('statedScale', () => {

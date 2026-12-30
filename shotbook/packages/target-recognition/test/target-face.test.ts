@@ -271,9 +271,9 @@ describe('findFace with a known scale', () => {
     ]
     const { image: shot } = render({ ...sc, holes, holeGrey: 150 })
     expect(ids(findFace(shot, [base, large]))).toEqual(['issf-25m-precision-50m-pistol', 'large'])
-    expect(ids(findFace(shot, [base, large], undefined, 9))).toEqual(['issf-25m-precision-50m-pistol'])
+    expect(ids(findFace(shot, [base, large], undefined, { hole: 9 }))).toEqual(['issf-25m-precision-50m-pistol'])
     // the same holes from a bullet three times as wide: the face three times as large
-    expect(ids(findFace(shot, [base, large], undefined, 27))).toEqual(['large'])
+    expect(ids(findFace(shot, [base, large], undefined, { hole: 27 }))).toEqual(['large'])
   })
 })
 
@@ -301,8 +301,8 @@ describe('findFace with a known scale on a tilted photo and beside a face with m
     ]
     const tilted = { ...sc.camera, tilt: 50, yaw: 0, roll: 20 }
     const { image: shot } = render({ ...sc, camera: tilted, holes, holeGrey: 150 })
-    expect(ids(findFace(shot, [base, large], undefined, 9))).toEqual(['issf-25m-precision-50m-pistol'])
-    expect(ids(findFace(shot, [base, large], undefined, 27))).toEqual(['large'])
+    expect(ids(findFace(shot, [base, large], undefined, { hole: 9 }))).toEqual(['issf-25m-precision-50m-pistol'])
+    expect(ids(findFace(shot, [base, large], undefined, { hole: 27 }))).toEqual(['large'])
   })
 
   it('offers a face that matches the same rings as an equal choice, though its further rings cut its score', () => {

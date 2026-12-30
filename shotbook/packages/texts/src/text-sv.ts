@@ -1494,6 +1494,7 @@ export const sv: Texts = {
   'scale.title': 'Ställ in skalan',
   'scale.by': 'Ställ in skalan med',
   'scale.notFound': 'Ingen tavla och ingen skala hittades på det här fotot.',
+  'scale.sizeMissing': 'Storleken på tavlan {face} saknas på det här fotot.',
   'scale.twoPoints': 'Två punkter',
   'scale.first': 'Första punkten',
   'scale.second': 'Andra punkten',

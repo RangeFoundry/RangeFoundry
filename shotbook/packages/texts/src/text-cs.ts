@@ -1651,6 +1651,7 @@ export const cs: Texts = {
   'scale.title': 'Nastavit měřítko',
   'scale.by': 'Nastavit měřítko pomocí',
   'scale.notFound': 'Na této fotce nebyl nalezen terč ani měřítko.',
+  'scale.sizeMissing': 'Na této fotce chybí velikost terče {face}.',
   'scale.twoPoints': 'Dva body',
   'scale.first': 'První bod',
   'scale.second': 'Druhý bod',

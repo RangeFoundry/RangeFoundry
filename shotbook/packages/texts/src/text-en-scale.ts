@@ -3,6 +3,7 @@ export const enScale = {
   'scale.title': 'Set the scale',
   'scale.by': 'Set the scale by',
   'scale.notFound': 'No target face and no scale was found on this photo.',
+  'scale.sizeMissing': 'The size of the {face} on this photo is missing.',
   'scale.first': 'First point',
   'scale.second': 'Second point',
   'scale.askFirst': '1 of 3: tap one end of a distance you know, such as an edge of the paper.',

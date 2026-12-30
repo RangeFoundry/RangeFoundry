@@ -10,6 +10,7 @@ const request = (prefer: string[], faces = [seen, alike, other]): DetectRequest 
   faces,
   cartridges: [],
   insist: false,
+  wide: [],
   prefer,
   common: [],
 })

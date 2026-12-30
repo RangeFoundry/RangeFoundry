@@ -1542,6 +1542,7 @@ export const de: Texts = {
   'scale.title': 'Maßstab einstellen',
   'scale.by': 'Maßstab einstellen über',
   'scale.notFound': 'Auf diesem Foto wurde keine Scheibe und kein Maßstab gefunden.',
+  'scale.sizeMissing': 'Auf diesem Foto fehlt die Größe der Scheibe {face}.',
   'scale.twoPoints': 'Zwei Punkte',
   'scale.first': 'Erster Punkt',
   'scale.second': 'Zweiter Punkt',

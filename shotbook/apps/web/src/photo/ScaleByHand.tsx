@@ -1,7 +1,7 @@
 /** The scale of a photo set by hand: the target face picked from the catalogue, or two points with a known distance and the aim point. */
 import { Alert, Button, Group, SegmentedControl, Stack, Text } from '@mantine/core'
 import { foundNothing } from '@rangefoundry/photo-marks'
-import { findById } from '@rangefoundry/range-catalog'
+import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import { type PhotoMark, PhotoView, useText } from '@rangefoundry/range-ui'
 import { farthestTyped, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
@@ -125,6 +125,18 @@ function WaySwitch({ way, setWay }: { way: Way; setWay: (way: Way) => void }): R
   )
 }
 
+/** Says that the search left the scale to the user, and that only the size is missing where the group has its `own` face. */
+function NotFound({ p, own }: { p: PhotoState; own: TargetFace | undefined }): ReactElement | null {
+  const t = useText()
+  // an error says it already
+  if (p.busy !== undefined || p.error || (p.scale && !foundNothing(p.scale))) return null
+  return (
+    <Alert color="orange" variant="outline" p="xs">
+      {own ? t('scale.sizeMissing', { face: own.name }) : t('scale.notFound')}
+    </Alert>
+  )
+}
+
 /** The photo, what is asked beside it, and the bar that takes the scale or goes back to the marks. */
 export function ScaleByHand(props: {
   p: PhotoState
@@ -174,11 +186,7 @@ export function ScaleByHand(props: {
         </div>
       </div>
       <Stack className="photo-check-panel photo-check-hand" gap={6}>
-        {p.busy === undefined && (!p.scale || foundNothing(p.scale)) && (
-          <Alert color="orange" variant="outline" p="xs">
-            {t('scale.notFound')}
-          </Alert>
-        )}
+        <NotFound p={p} own={findById(faces ?? [], group.faceId ?? '')} />
         <WaySwitch way={way} setWay={setWay} />
         {isByFace ? (
           // else it grows with the panel

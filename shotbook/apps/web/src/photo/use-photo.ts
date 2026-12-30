@@ -12,7 +12,7 @@ import {
   type PhotoScale,
   type StraightPicture,
 } from '@rangefoundry/photo-marks'
-import { type Cartridge, findById, loadCartridges } from '@rangefoundry/range-catalog'
+import { type Cartridge, findById, loadCartridges, type TargetFace } from '@rangefoundry/range-catalog'
 import { useText } from '@rangefoundry/range-ui'
 import type { Group } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
@@ -155,6 +155,7 @@ async function requestFor(
       ...said,
       scale: scale ?? { by: 'search', stated },
       cartridges: referenceOf(cartridge),
+      ...(cartridge?.kind === 'shot' && { wide: said.faces.map((f) => f.id) }),
       holeDiameter: searchable(typedHole ?? bulletOf(cartridge)),
     },
     failed: failed && typedHole === undefined,
@@ -353,8 +354,14 @@ function useTypedHole({ cartridgeId: ownId = '' }: Group) {
   return { typedHole: typed[ownId], setHole }
 }
 
+interface Around {
+  cartridge: Cartridge | undefined
+  /** Gets a face the user picked for the scale that the photo gives no size for. */
+  onUnmeasured: (face: TargetFace) => void
+}
+
 /** `load` gives the catalogue's faces and what the sessions say of the one on the photo. */
-export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Cartridge | undefined): PhotoState {
+export function usePhoto(load: () => Promise<Said>, group: Group, { cartridge, onUnmeasured }: Around): PhotoState {
   const t = useText()
   const { detector, ofWorker } = useDetector()
   /** Counts the searches: only the newest one changes the screen. */
@@ -377,8 +384,8 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
       if (!result || run !== searches.current) return
       setNoCartridges(failed)
       if (!result.scale) {
-        setError(t('photo.faceMisfit'))
-        return
+        if (byUser?.by === 'face') onUnmeasured(byUser.face)
+        return setError(t('photo.faceMisfit'))
       }
       setChoice(byUser)
       setFound(result)

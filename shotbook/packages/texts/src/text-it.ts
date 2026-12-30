@@ -1523,6 +1523,7 @@ export const it: Texts = {
   'scale.title': 'Imposta la scala',
   'scale.by': 'Imposta la scala con',
   'scale.notFound': 'In questa foto non è stato trovato né un bersaglio né una scala.',
+  'scale.sizeMissing': 'In questa foto manca la dimensione del bersaglio {face}.',
   'scale.twoPoints': 'Due punti',
   'scale.first': 'Primo punto',
   'scale.second': 'Secondo punto',

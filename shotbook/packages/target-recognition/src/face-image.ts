@@ -411,7 +411,7 @@ export function shareInside(e: Ellipse, w: number, h: number): number {
 const MIN_BLACK = 400
 
 /** Nine thresholds and robust ellipse fits, because a single Otsu threshold failed on shadow and glare. */
-export function blackAreas(grid: Grid): Array<Blob & { stable: number }> {
+export function blackAreas(grid: Grid): BlackArea[] {
   const lo = quantile(grid.grey, 0.02)
   const hi = quantile(grid.grey, 0.98)
   if (hi - lo < 40) return []
@@ -468,27 +468,41 @@ function paperAround(grid: Grid, e: Ellipse, t: number): number {
   return total ? light / total : 0
 }
 
-/** The clean blobs with paper about them ranked best first, each a distinct ellipse. */
-function rankDistinct(grid: Grid, all: readonly Blob[]): Array<Blob & { stable: number }> {
-  const rated = all
-    .filter(
-      (b) =>
-        !b.rough &&
-        b.relativeRms <= 0.025 &&
-        b.outlineInlierShare >= 0.7 &&
-        b.rimDarkShare >= 0.6 &&
-        paperAround(grid, b.ellipse, b.threshold) >= 0.6,
-    )
+/** Whether the outline of `b` is that of a black area with paper about it. */
+const isClean = (grid: Grid, b: Blob): boolean =>
+  !b.rough &&
+  b.relativeRms <= 0.025 &&
+  b.outlineInlierShare >= 0.7 &&
+  b.rimDarkShare >= 0.6 &&
+  paperAround(grid, b.ellipse, b.threshold) >= 0.6
+
+/** Whether `b` is a black area of which something covers a part of the edge, or the photo cuts it: less of the outline is enough where all else agrees better. */
+const isHidden = (grid: Grid, b: Blob): boolean =>
+  !b.rough &&
+  b.relativeRms <= 0.004 &&
+  b.outlineInlierShare >= 0.45 &&
+  b.rimDarkShare >= 0.7 &&
+  paperAround(grid, b.ellipse, b.threshold) >= 0.8
+
+/** A black area; `hidden`: only a part of its edge shows. */
+type BlackArea = Blob & { stable: number; hidden: boolean }
+
+/** The blobs with paper about them ranked best first, each a distinct ellipse: the clean ones, and the partly hidden ones that are none of these. */
+function rankDistinct(grid: Grid, all: readonly Blob[]): BlackArea[] {
+  const clean = all.filter((b) => isClean(grid, b))
+  const hidden = all.filter((b) => isHidden(grid, b) && !clean.some((c) => sameEllipse(c.ellipse, b.ellipse)))
+  const rated = [...clean, ...hidden]
     .map((b) => {
       const stable = new Set(all.filter((o) => sameEllipse(b.ellipse, o.ellipse)).map((o) => o.threshold)).size
       return {
         ...b,
         stable,
+        hidden: hidden.includes(b),
         key: b.area * b.rimDarkShare * b.outlineInlierShare * Math.exp(-b.relativeRms / 0.01) * (1 + 0.1 * stable),
       }
     })
     .toSorted((a, b) => b.key - a.key)
-  const out: Array<Blob & { stable: number }> = []
+  const out: BlackArea[] = []
   for (const b of rated) if (!out.some((o) => sameEllipse(o.ellipse, b.ellipse))) out.push(b)
   return out
 }

@@ -287,6 +287,7 @@ function replaced({ name, shots }: ShotGroup, hasOld: boolean | undefined, t: Tr
 /** Whether the user has said on the target `before` which of the faces that differ in size it is. */
 export const isSaid = (scale: PhotoState['scale'], { faceId }: Setup, before: ShotGroup | undefined): boolean =>
   scale?.source === 'guessed' &&
+  !scale.weak &&
   !scale.misfit &&
   !scale.face?.approximate &&
   faceId !== undefined &&
