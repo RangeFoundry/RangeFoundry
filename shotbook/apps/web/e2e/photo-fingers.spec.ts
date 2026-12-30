@@ -141,10 +141,10 @@ test('the page stays under a finger that rested on the whole photo', async ({ pa
   const touch = await fingersOf(page)
   const scrolled = () => page.evaluate(() => scrollY)
   await photo(page).scrollIntoViewIfNeeded()
-  // on the photo itself: the room below it is free for the buttons
+  // on the photo itself, on the left: the buttons stand on its right side
   const box = await photo(page).locator('image').first().boundingBox()
   if (!box) throw new Error('no photo')
-  const from = { x: box.x + box.width - 12, y: box.y + box.height - 8 }
+  const from = { x: box.x + 60, y: box.y + box.height - 8 }
   const top = await scrolled()
   await touch('touchStart', [from])
   await expect(loupe(page)).toBeVisible()
