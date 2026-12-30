@@ -40,11 +40,14 @@ export function sizeToTell(p: PhotoState): number | undefined {
 const anotherSize = 1.2
 /** The holes that a bullet leaves, m. */
 const [narrowest, widest] = [0.004, 0.013]
+/** The ball of a musket and a slug leave wider ones, but none as wide as this, m. */
+const tooWide = 0.02
 
-/** Whether the photo shows one of the other faces as well that is clearly larger or smaller, and its holes would be those of a bullet there too: only the user knows which it is. */
-export function fitsAnotherSize({ scale, ...p }: PhotoState, faces: readonly TargetFace[]): boolean {
+/** Whether the holes on the photo are none that a shot leaves on its face, or it shows another face as well that is clearly larger or smaller, on which they would be those of a bullet too: only the user knows which it is. */
+export function isFaceUnclear({ scale, ...p }: PhotoState, faces: readonly TargetFace[]): boolean {
   const own = findById(faces, scale?.face?.id ?? '')
   const size = sizeFound({ ...p, scale })
+  if (own && size !== undefined && (size < narrowest || size > tooWide)) return true
   return (scale?.alternatives ?? []).some((f) => {
     if (!own || f.photoSearch === false) return false
     const ratio = f.blackDiameter.value / own.blackDiameter.value

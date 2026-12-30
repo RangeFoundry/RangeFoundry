@@ -14,7 +14,7 @@ import type { Reason } from '../open-values.ts'
 import { confirmedWith, whyOpen } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
-import { fitsAnotherSize, sizeFound, sizeRead } from './HoleSize.tsx'
+import { isFaceUnclear, sizeFound, sizeRead } from './HoleSize.tsx'
 import { missingShots } from './ShotCount.tsx'
 import type { PhotoState } from './use-photo.ts'
 
@@ -293,9 +293,9 @@ export const worstOf = ({ found }: PhotoState) => found?.quality?.slice(0, 2) ??
 
 const isBlurry = (p: PhotoState): boolean => worstOf(p).some((q) => q.problem === 'blur')
 
-/** Whether the user is to say which face it is: a blurred photo may look like another one, and one of another size may fit as well. */
+/** Whether the user is to say which face it is: a blurred photo may look like another one, and one of another size may fit as well or better. */
 const isInDoubt = (p: PhotoState, catalog: ReturnType<typeof useFitCatalog>): boolean =>
-  isBlurry(p) || (p.isGuess && fitsAnotherSize(p, catalog?.faces ?? []))
+  isBlurry(p) || (p.isGuess && isFaceUnclear(p, catalog?.faces ?? []))
 
 /** What saving confirms, and why it leaves a value open; without a `catalog` nothing. Where the face is `inDoubt`, neither it nor the distance that goes with it, as the user says which it is. */
 function confirmsOf(

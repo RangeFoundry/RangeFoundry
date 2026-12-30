@@ -78,9 +78,9 @@ const plainSpaces = (text: string) => text.replaceAll('\u00a0', ' ')
 const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 
 /** Each text of a language as a pattern, whole and for each part between bold marks and links; a placeholder is a group. */
-const patternsOf = (texts: Texts, language: Language): RegExp[] =>
+const patternsOf = (texts: Readonly<Record<string, string | object>>, language: Language): RegExp[] =>
   [
-    ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))),
+    ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values<string>({ ...text }))),
     imprintScope[language],
     ...Object.values(privacyPolicies[language]).flatMap((part) =>
       typeof part === 'string' ? [part] : [part.title, ...part.text],
@@ -106,7 +106,7 @@ const isPlain = (text: string) => !/\p{L}{3}/u.test(text.replaceAll(/(?<!\p{L})(
 /** A check of one text: from the language's file, whose placeholder values are checked too, or data. */
 function checkerOf(texts: Texts, language: Language): (text: string) => boolean {
   // the score of a session says of how many groups it is
-  const scoreIn = [texts['stat.score'], texts['sessions.scoreIn']].join(' ')
+  const scoreIn = `${texts['stat.score']} ${texts['sessions.scoreIn']}`
   const patterns = patternsOf({ ...texts, 'sessions.scoreIn': scoreIn }, language)
   const months = (['long', 'short'] as const).flatMap((month) =>
     Array.from({ length: 12 }, (_, m) =>
