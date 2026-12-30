@@ -96,7 +96,7 @@ function ShotFacePage({ id }: { id: string }): ReactElement {
   const stats = useOwnStats('face', {
     id,
     address: Route.useSearch(),
-    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+    onChange: (search) => void navigate({ search, state: true, replace: true, resetScroll: false }),
   })
   return <FacePage id={id} stats={stats} />
 }

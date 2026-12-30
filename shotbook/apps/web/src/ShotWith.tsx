@@ -28,7 +28,7 @@ export function ShotWith({ session }: { session: Session }): ReactElement | null
     const rows = all.map(({ id, name }) => (
       <Fragment key={id}>
         {hasPage(kind, id) ? recordLink(list, { id, name }, {}, session.id) : name}
-        {kind === 'ammunition' && all.some((o) => o.id !== id && o.name === name) && <small>{detailOf(id)}</small>}
+        {kind === 'ammunition' && all.some((o) => o.id !== id && o.name === name) && <small> {detailOf(id)}</small>}
       </Fragment>
     ))
     // several under each other are each as high as a finger

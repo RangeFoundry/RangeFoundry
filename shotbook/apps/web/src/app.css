@@ -189,7 +189,7 @@ a.words-wrap {
 
 /* the name of a result looks as without a link, and is as high too */
 .score-name > a {
-  padding-block: 13px;
+  padding-block: 14px;
   font: inherit;
 }
 

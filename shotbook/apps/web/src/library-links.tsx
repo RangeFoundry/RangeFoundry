@@ -80,7 +80,7 @@ function Back({ kind }: { kind: LibraryKind }): ReactElement {
   const { file } = useBook()
   const { language } = useSettings().display
   const state = useLocation({ select: (l) => l.state.session })
-  // a filter set on the page replaces its address, and the state with it
+  // as the page opened: while the next one loads, the address is that of the next
   const [from] = useState(state)
   const session = from === undefined ? undefined : findSession(file, from)
   if (session)
