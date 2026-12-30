@@ -291,13 +291,11 @@ function metallicCoinColors(core: ColorStats, ring: ColorStats): boolean {
   return !(maxSat > 0.78 && Math.max(core.red, ring.red) > 0.36)
 }
 
-/** How red a part is for its yellow: about 0.3 for brass, 0.6 to 1.1 for copper, more for an orange sticker. */
+/** How red a part is for its yellow: about 0.3 for brass, more for copper and for red or orange print. */
 const redness = ({ red, yellow }: ColorStats): number => (red < 0.14 ? 0 : red / Math.max(yellow, 0.01))
 
-/** Whether the parts have the metals of a sure coin `id`, not black or red print of nearly its colors; `rimLight`: the rim's brightness over the paper's. */
+/** Whether the parts have the two metals of the 1 € or 2 € coin `id`, not black or red print of nearly its colors; `rimLight`: the rim's brightness over the paper's. */
 function isMetal(id: string, core: ColorStats, ring: ColorStats, rimLight: number): boolean {
-  // a black bull in warm light looks like dark copper
-  if (id === '5c') return rimLight > 0.4 && (redness(core) + redness(ring)) / 2 <= 1.2
   return rimLight > 0.22 && redness(id === '1eur' ? ring : core) < 0.52
 }
 
@@ -335,7 +333,8 @@ function pickMonochromeCoin(
   if (hueRatio >= 0.52 && red >= 0.14)
     return {
       order: ['5c', '20c', '10c', '50c', '1eur', '2eur'],
-      sure: hueRatio >= 0.6,
+      // 1 c, 2 c and orange stickers look the same
+      sure: false,
       classBonus: 0.88,
     }
   const gold: EuroCoinId[] = ['50c', '20c', '10c']

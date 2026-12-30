@@ -246,7 +246,7 @@ function rulerPainter(o: RulerPaintOptions): (x: number, y: number) => Rgb | nul
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
-describe('findReferenceObject: Euro coins (sure types)', () => {
+describe('findReferenceObject: Euro coins told by their color', () => {
   const views = [
     { name: 'front', tilt: 0, yaw: 0, roll: 0 },
     { name: 'tilt 20 deg, rolled 15', tilt: 20, yaw: 0, roll: 15 },
@@ -274,7 +274,8 @@ describe('findReferenceObject: Euro coins (sure types)', () => {
         const fit = findReferenceObject(image)
         expect(fit).toBeDefined()
         if (!fit) return
-        expect([fit.kind, fit.id, fit.sure]).toEqual(['coin', id, true])
+        // copper may be a smaller coin
+        expect([fit.kind, fit.id, fit.sure]).toEqual(['coin', id, id !== '5c'])
         expect(Math.abs(fit.pxPerMm / directionalScale(h, { x: 30, y: -18 }, 1, 0) - 1)).toBeLessThan(0.02)
         const cal = calibrate([toReference(fit.calibration)], 0, fit.centre)
         const a = toTarget(cal, project(h, { x: -20, y: 20 }))
@@ -311,7 +312,7 @@ describe('findReferenceObject: Euro coin disambiguation and guessed choices', ()
       return [f?.kind, f?.id, f?.sure]
     }
     expect(detect('1eur')).toEqual(['coin', '1eur', true])
-    expect(detect('5c')).toEqual(['coin', '5c', true])
+    expect(detect('5c')).toEqual(['coin', '5c', false])
     for (const id of ['50c', '20c'] as const) {
       const [kind, gotId, sure] = detect(id)
       expect([kind, sure]).toEqual(['coin', false])
