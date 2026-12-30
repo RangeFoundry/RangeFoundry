@@ -1,10 +1,9 @@
 /** What the sessions already say about the face on a photo. */
 import {
   type Discipline,
-  type Federation,
-  faceFederations,
   faceIn,
   findById,
+  loadCartridges,
   loadDisciplines,
   loadFederations,
   loadTargetFaces,
@@ -12,52 +11,8 @@ import {
   type TargetFace,
 } from '@rangefoundry/range-catalog'
 import type { Group, OwnFace } from '@rangefoundry/session-model'
-import { type Catalog, disciplineOf } from './used-federations.ts'
-
-/** The faces the user has said were shot: the group's, else those of its discipline. */
-export function statedFaces(group: Group, catalog: Catalog): TargetFace[] {
-  const own = catalog.faces.filter((f) => f.id === group.faceId)
-  if (own.length > 0) return own
-  const ids = disciplineOf(group, catalog)?.targets.map((t) => t.faceId)
-  return catalog.faces.filter((f) => ids?.includes(f.id))
-}
-
-/** What tells how widely a face is shot: `region` is the user's country. */
-interface Uses {
-  disciplines: readonly Discipline[]
-  federations: readonly Federation[]
-  region: string | undefined
-}
-
-const rare = (f: TargetFace) => Number(f.photoSearch === false)
-
-/** The rings of a face with their sizes: faces with the same ones score a shot alike. */
-const ringsOf = (f: TargetFace | undefined) => f?.rings.map((r) => `${r.value}:${r.diameter.value}`).join(' ')
-
-/** `faces` in the order to offer them: those with the very rings of the `seen` one, then those of the ids in `likely`, then those with a black area as large as that of the seen one, then the common ones, which the most federations of the user's country shoot, then the most of all, and last those kept out of the photo search. */
-export function offeredFaces(
-  faces: readonly TargetFace[],
-  likely: readonly string[],
-  { disciplines, federations, region }: Uses,
-  seen?: TargetFace,
-): TargetFace[] {
-  const uses = faceFederations(faces, disciplines)
-  const place = ({ id }: TargetFace) => (likely.includes(id) ? likely.indexOf(id) : likely.length)
-  const home = new Set(federations.filter((f) => f.country === region).map((f) => f.id))
-  const use = ({ id }: TargetFace) => uses.get(id)?.length ?? 0
-  const homeUse = ({ id }: TargetFace) => uses.get(id)?.filter((f) => home.has(f)).length ?? 0
-  const other = (f: TargetFace) => Number(f.blackDiameter.value !== seen?.blackDiameter.value)
-  const differs = (f: TargetFace) => Number(ringsOf(f) !== ringsOf(seen))
-  return faces.toSorted(
-    (a, b) =>
-      differs(a) - differs(b) ||
-      place(a) - place(b) ||
-      rare(a) - rare(b) ||
-      other(a) - other(b) ||
-      homeUse(b) - homeUse(a) ||
-      use(b) - use(a),
-  )
-}
+import { offeredFaces, statedFaces } from '../alike-faces.ts'
+import { bulletOf } from './use-photo.ts'
 
 /** The shots the photo is expected to show: the velocities measured for the group, else the series its discipline states for its face. A series of the whole discipline is no count for one target, nor are two stages that differ. */
 export function statedShots(group: Group, disciplines: readonly Discipline[]): number | undefined {
@@ -76,6 +31,8 @@ export interface Said {
   common: string[]
   insist: boolean
   shots: number | undefined
+  /** The bullet of the cartridge the session says, m: it tells apart faces that look the same but differ in size. */
+  bullet?: number | undefined
 }
 
 /** The records of a list; none when it does not load, as the photo can be searched without them. */
@@ -85,18 +42,20 @@ const ifLoaded = <T>(records: Promise<readonly T[]>) =>
     return []
   })
 
-/** `own` are the targets the user entered; `before` is the face of the target before in the session; `favourites` are face ids; `chosen`: the user chose the group's face with the photo in view; the faces are named in `language`. */
+/** `own` are the targets the user entered; `before` is the face of the target before in the session, `cartridgeId` the cartridge it says; `favourites` are face ids; `chosen`: the user chose the group's face with the photo in view; the faces are named in `language`. */
 export async function loadSaid(from: {
   group: Group
   own?: readonly OwnFace[] | undefined
   before?: string | undefined
+  cartridgeId?: string | undefined
   favourites: readonly string[]
   chosen: boolean
   region: string | undefined
   language: string
 }): Promise<Said> {
-  const [known, disciplines, federations] = await Promise.all([
+  const [known, cartridges, disciplines, federations] = await Promise.all([
     loadTargetFaces(),
+    from.cartridgeId === undefined ? [] : ifLoaded(loadCartridges()),
     ifLoaded(loadDisciplines()),
     ifLoaded(loadFederations()),
   ])
@@ -116,6 +75,7 @@ export async function loadSaid(from: {
       { disciplines, federations, region: from.region },
     ).map((f) => f.id),
     insist: from.chosen,
+    bullet: bulletOf(findById(cartridges, from.cartridgeId ?? '')),
     shots: statedShots(from.group, disciplines),
   }
 }

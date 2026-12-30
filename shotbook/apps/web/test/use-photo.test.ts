@@ -1,6 +1,7 @@
 import { loadCartridges, loadTargetFaces } from '@rangefoundry/range-catalog'
 import { expect, it } from 'vitest'
-import { isFaceUnclear } from '../src/photo/HoleSize.tsx'
+import { type FaceHints, faceByBullet, isFaceUnclear } from '../src/photo/face-doubt.ts'
+import type { Detection } from '../src/photo/protocol.ts'
 import { bulletOf, cartridgesOf, likelyCartridges, type PhotoState } from '../src/photo/use-photo.ts'
 
 it('lists the cartridges of about a size, the nearest bullet first, and none without a bullet', async () => {
@@ -41,11 +42,11 @@ it('offers for holes the cartridges that fit first, then those with a bullet up 
 
 it('is in doubt between faces of clearly different size, where the holes would be of a bullet on both, and where they are of none', async () => {
   const faces = await loadTargetFaces()
-  const on = (id: string, other: string, holeSize?: number) => {
+  const on = (id: string, other: string, holeSize?: number, hints?: FaceHints) => {
     const alternatives = faces.filter((f) => f.id === other)
     const scale = { source: 'guessed', face: { id, name: '', approximate: false }, alternatives }
     const found = holeSize === undefined ? undefined : { holeSize, sizeClear: true }
-    return isFaceUnclear({ scale, found } as unknown as PhotoState, faces)
+    return isFaceUnclear({ scale, found } as unknown as PhotoState, faces, hints)
   }
   // 5.6 mm on the smaller one are 7.9 mm on the other
   expect(on('bds-z2-50m-zf', 'bds-z4-100m-zf', 0.0056)).toBe(true)
@@ -57,4 +58,16 @@ it('is in doubt between faces of clearly different size, where the holes would b
   expect(on('bdmp-nr1-100m', 'oesb-100m', 0.0035)).toBe(true)
   // about as large
   expect(on('bdmp-nr1-100m', 'oesb-100m', 0.009)).toBe(false)
+  // the bullet fits one of the two, or the session has the face, or the other is the user's own and never used
+  const [small, large] = ['bds-z2-50m-zf', 'bds-z4-100m-zf']
+  expect(on(small, large, 0.0056, { bullet: 0.0057 })).toBe(false)
+  expect(on(small, large, 0.0056, { bullet: 0.0114 })).toBe(true)
+  expect(on(small, large, 0.0056, { bullet: 0.00782, last: small })).toBe(true)
+  expect(on(small, large, 0.0056, { last: small })).toBe(false)
+  expect(on(small, large, 0.0056, { last: large })).toBe(true)
+  expect(on(small, large, 0.0056, { unused: [large] })).toBe(false)
+  const scale = { source: 'guessed', face: { id: small, name: '' }, alternatives: faces.filter((f) => f.id === large) }
+  const by = (bullet: number) =>
+    faceByBullet({ scale, holeSize: 0.0056, sizeClear: true } as unknown as Detection, faces, bullet)?.id
+  expect([0.0057, 0.00782, 0.0114].map(by)).toEqual([undefined, large, undefined])
 })

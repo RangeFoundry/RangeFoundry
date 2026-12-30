@@ -67,7 +67,7 @@ export interface Group {
   aim: Point
   step?: Step
   shots: Shot[]
-  /** The bullet that the holes on the photo of these shots look made by, which the app has read from it and nobody has said. Only a group without a cartridge has it, and only where it scores otherwise than with the hole assumed without it. */
+  /** The bullet that the holes on the photo of these shots look made by, which the app has read from it and nobody has said. Only a group without a cartridge has it, and only where its rings rest on the size of the holes. */
   holeFromPhoto?: Si<'length'>
   /** Shots that hit no paper: each scores 0, and none has a place. Without it nobody said that one missed. */
   misses?: number

@@ -2,21 +2,22 @@
 import { ActionIcon, Alert, Button, Checkbox, Group, Stack, Text } from '@mantine/core'
 import { correctionsOf, counted, foundNothing, type PhotoShots, shotsOf, shownOf } from '@rangefoundry/photo-marks'
 import { marksOf, type Offer } from '@rangefoundry/photo-sharing'
-import type { TargetFace } from '@rangefoundry/range-catalog'
+import { findById, type TargetFace } from '@rangefoundry/range-catalog'
 import { LineIcon, Sheet, unbroken, useText } from '@rangefoundry/range-ui'
-import type { OwnFace, Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
+import type { OwnFace, Session, Setup, ShotbookFile, Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { version as appVersion } from '../../package.json'
 import { useBook } from '../book.tsx'
 import { useFitCatalog } from '../catalog.ts'
 import type { Reason } from '../open-values.ts'
-import { confirmedWith, whyOpen } from '../photo-suggestions.ts'
+import { confirmedWith, saidCartridge, targetBefore, whyOpen } from '../photo-suggestions.ts'
 import { offersSharing } from '../share/index.ts'
 import { FaceList, scaleText, TakeFace, useTwoFaces } from './Faces.tsx'
-import { isFaceUnclear, sizeFound, sizeRead } from './HoleSize.tsx'
+import { type FaceHints, isFaceUnclear, sizeFound } from './face-doubt.ts'
+import { sizeRead } from './HoleSize.tsx'
 import { missingShots } from './ShotCount.tsx'
-import type { PhotoState } from './use-photo.ts'
+import { bulletOf, type PhotoState } from './use-photo.ts'
 
 /** Asks for the point of aim, from which the positions count where the photo shows no face. */
 export function SetAim({ p, onSetAim }: { p: PhotoState; onSetAim: () => void }): ReactElement | null {
@@ -255,6 +256,8 @@ export interface Saving {
   confirms: Setup
   /** Why it leaves a value open that the photo or the session says. */
   why: Reason | undefined
+  /** The size of the holes, m, to score by while no cartridge says it. */
+  hole: number | undefined
   /** What that replaces, where the group has shots or a photo. */
   warning: string | undefined
   /** The scale is a guess by a face that is not chosen yet: the button that saves asks for it first. */
@@ -294,8 +297,23 @@ export const worstOf = ({ found }: PhotoState) => found?.quality?.slice(0, 2) ??
 const isBlurry = (p: PhotoState): boolean => worstOf(p).some((q) => q.problem === 'blur')
 
 /** Whether the user is to say which face it is: a blurred photo may look like another one, and one of another size may fit as well or better. */
-const isInDoubt = (p: PhotoState, catalog: ReturnType<typeof useFitCatalog>): boolean =>
-  isBlurry(p) || (p.isGuess && isFaceUnclear(p, catalog?.faces ?? []))
+const isInDoubt = (p: PhotoState, catalog: ReturnType<typeof useFitCatalog>, hints: FaceHints): boolean =>
+  isBlurry(p) || (p.isGuess && isFaceUnclear(p, catalog?.faces ?? [], hints))
+
+/** What the sessions of `file` say of the face on the photo of `group`. */
+function hintsOf(
+  p: PhotoState,
+  { file, session, group }: { file: ShotbookFile; session: Session; group: ShotGroup },
+  catalog: ReturnType<typeof useFitCatalog>,
+): FaceHints {
+  const used = new Set(file.sessions.flatMap((s) => s.groups.map((g) => g.faceId)))
+  const said = findById(catalog?.cartridges ?? [], saidCartridge(session, group, file) ?? '')
+  return {
+    bullet: p.hole ?? bulletOf(said),
+    last: targetBefore(session, group)?.faceId,
+    unused: file.faces?.filter((f) => !used.has(f.id)).map((f) => f.id),
+  }
+}
 
 /** What saving confirms, and why it leaves a value open; without a `catalog` nothing. Where the face is `inDoubt`, neither it nor the distance that goes with it, as the user says which it is. */
 function confirmsOf(
@@ -322,6 +340,13 @@ const isIdle = ({ byHand, busy }: PhotoState): boolean => !byHand && busy === un
 /** Whether the scale is a guess by a face that is still to choose. */
 const isToChoose = ({ isGuess, scale }: PhotoState, isAbove: boolean): boolean =>
   isGuess && scale?.face !== undefined && !isAbove
+
+/** What the photo shows for saving: the face, what the holes say of the bullet, and the size of the holes to score by. */
+function seenOn(p: PhotoState, at: Parameters<typeof hintsOf>[1], catalog: ReturnType<typeof useFitCatalog>) {
+  const inDoubt = isInDoubt(p, catalog, hintsOf(p, at, catalog))
+  const faceId = p.scale && !foundNothing(p.scale) ? p.scale.face?.id : undefined
+  return { faceId, bullet: sizeFound(p), inDoubt, hole: sizeRead(p, inDoubt) }
+}
 
 export function useSaving(props: {
   p: PhotoState
@@ -355,7 +380,7 @@ export function useSaving(props: {
   const catalog = useFitCatalog()
   const scale = p.scale && !foundNothing(p.scale) ? p.scale : undefined
   const now = scale && shotsOf(p.marking, scale, group)
-  const seen = { faceId: scale?.face?.id, bullet: sizeFound(p), inDoubt: isInDoubt(p, catalog) }
+  const { hole, ...seen } = seenOn(p, { file, session, group }, catalog)
   // while the scale is set by hand the values are not on the screen
   const known = props.isExample || p.byHand ? undefined : catalog
   const { confirms, why } = confirmsOf({ file, session, group }, seen, props.suggested, known)
@@ -366,7 +391,7 @@ export function useSaving(props: {
     const picture = await p.straighten(group)
     props.onConfirm(
       // a scale that was a guess is confirmed by now
-      { ...now, faceId, faceConfirmed, picture, confirmed, bullet: seen.bullet, hole: sizeRead(p) },
+      { ...now, faceId, faceConfirmed, picture, confirmed, bullet: seen.bullet, hole },
       offered ? offerOf(p, group, file.faces) : undefined,
     )
   }
@@ -388,6 +413,7 @@ export function useSaving(props: {
     action,
     confirms,
     why,
+    hole,
     warning: replaced(group, props.hasOld, t),
     adding,
     ready: now !== undefined && n > 0 && isIdle(p) && !adding,

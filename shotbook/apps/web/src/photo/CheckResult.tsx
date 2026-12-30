@@ -12,7 +12,6 @@ import { useScoring } from '../scoring.ts'
 import { useSettings } from '../settings.tsx'
 import type { Saving } from './AddShots.tsx'
 import { useTwoFaces } from './Faces.tsx'
-import { sizeRead } from './HoleSize.tsx'
 import type { PhotoState } from './use-photo.ts'
 
 /** `score` without its tenths, which a scale that is a guess does not give. */
@@ -54,7 +53,7 @@ export function useCheckResult({
   const made = withConfirmed(withPhotoShots(group, { ...shots, faceId: scale.face?.id }), saving.confirms)
   // nothing is confirmed of the example
   const faceId = made.faceId ?? (isExample ? scale.face?.id : undefined)
-  const shot = withPhotoHole({ ...made, ...(faceId !== undefined && { faceId }) }, sizeRead(p), scoring)
+  const shot = withPhotoHole({ ...made, ...(faceId !== undefined && { faceId }) }, saving.hole, scoring)
   const result = resultOf(session, shot, {})
   if (!p.isGuess || !result.score) return result
   return { ...result, score: inRings(result.score), countsTenths: false }

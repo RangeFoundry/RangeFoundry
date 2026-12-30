@@ -11,7 +11,8 @@ import {
 import type { Group, Session } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { loadSaid, offeredFaces, statedFaces, statedShots } from '../src/photo/stated.ts'
+import { offeredFaces, statedFaces } from '../src/alike-faces.ts'
+import { loadSaid, statedShots } from '../src/photo/stated.ts'
 import { federationsFirst, usedFederations } from '../src/photo/used-federations.ts'
 
 const catalog = {

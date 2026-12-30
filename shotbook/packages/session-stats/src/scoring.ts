@@ -304,15 +304,14 @@ function freshScore(group: Group, r: ScoringRecords): GroupScoring | undefined {
   return read && isScored(read) ? { ...read, assumed: { ...read.assumed, hole, fromPhoto: true } } : score
 }
 
-/** `group` with the `hole`, m, that its photo clearly shows, as {@link Group.holeFromPhoto}: only where it gives other rings than the one assumed without it, by the face the photo shows until that is confirmed. */
+/** `group` with the `hole`, m, that its photo clearly shows, as {@link Group.holeFromPhoto}: only where its rings rest on the size of the holes and nobody has said it, by the face the photo shows until that is confirmed. */
 export function withPhotoHole(group: Group, hole: number | undefined, r: ScoringRecords): Group {
   const { holeFromPhoto: _, ...plain } = group
   if (hole === undefined) return plain
-  const read = { ...plain, holeFromPhoto: si<'length'>(hole) }
   const faceId = measuredFaceId(group)
-  const [without, withIt] = [plain, read].map((g) => scoreOf({ ...g, ...(faceId !== undefined && { faceId }) }, r))
-  const isOther = without && withIt && isScored(without) && isScored(withIt) && !sameValues(without, withIt)
-  return isOther ? read : plain
+  const score = scoreOf({ ...plain, ...(faceId !== undefined && { faceId }) }, r)
+  const isAssumed = score !== undefined && isScored(score) && score.assumed?.hole !== undefined
+  return isAssumed ? { ...plain, holeFromPhoto: si<'length'>(hole) } : plain
 }
 
 // kept by group, which like a list of records is never changed but replaced: the list of sessions asks again each time it opens

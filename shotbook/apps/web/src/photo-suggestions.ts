@@ -63,7 +63,7 @@ type Known = FitCatalog &
   }
 
 /** The cartridge the session says for `group`, that of its ammunition or its weapon first. */
-const saidCartridge = (session: Session, group: Group, file: Own) =>
+export const saidCartridge = (session: Session, group: Group, file: Own) =>
   firedIn(file, group)?.cartridgeId ?? session.cartridgeId
 
 /** Whether ammunition may be that of a group with a cartridge: undefined for one that is not known, null for one the photo contradicts. */

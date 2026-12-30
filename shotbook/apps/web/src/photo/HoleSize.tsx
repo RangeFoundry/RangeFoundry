@@ -1,7 +1,7 @@
 /** The bullet that made the holes: from the group's cartridge, typed, or as the holes on the photo look. */
 import { Alert, Box, Button, Paper, Stack, Text } from '@mantine/core'
 import { foundNothing, isGuess } from '@rangefoundry/photo-marks'
-import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
+import type { Cartridge } from '@rangefoundry/range-catalog'
 import { type ChoiceSection, type Display, shown, useText } from '@rangefoundry/range-ui'
 import { recent, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import type { Translate } from '@rangefoundry/shotbook-texts'
@@ -13,19 +13,16 @@ import { useCartridges } from '../catalog.ts'
 import { useFits } from '../fits.ts'
 import { useSettings } from '../settings.tsx'
 import { UnitField } from '../ui.tsx'
+import { sizeFound } from './face-doubt.ts'
 import { roughly, sizeText } from './size-text.ts'
 import { bulletOf, cartridgesOf, holeSizes, isHoleSize, likelyCartridges, type PhotoState } from './use-photo.ts'
-
-/** The common bullet the holes clearly speak for, m. */
-export const sizeFound = ({ found, scale }: PhotoState): number | undefined =>
-  found?.sizeClear && scale && !foundNothing(scale) ? found.holeSize : undefined
 
 /** The size that the holes clearly speak for, m, on a scale that is no guess, as the size would be one too. */
 export const sureSize = (p: PhotoState): number | undefined => (p.scale && !isGuess(p.scale) ? sizeFound(p) : undefined)
 
-/** The size to score by while no cartridge says it: what the holes clearly speak for, unless another one is typed. */
-export function sizeRead(p: PhotoState): number | undefined {
-  const size = sureSize(p)
+/** The size to score by while no cartridge says it: what the holes clearly speak for, unless another one is typed; on a guessed scale only where the face is not `inDoubt`. */
+export function sizeRead(p: PhotoState, inDoubt: boolean): number | undefined {
+  const size = inDoubt ? sureSize(p) : sizeFound(p)
   return size !== undefined && p.hole !== undefined && isAnother(size, p.hole) ? undefined : size
 }
 
@@ -34,26 +31,6 @@ export function sizeToTell(p: PhotoState): number | undefined {
   if (p.hole === undefined) return sizeFound(p)
   const size = sureSize(p)
   return size !== undefined && isAnother(size, p.hole) ? size : undefined
-}
-
-/** The black areas of two faces differ clearly in size from this ratio on: the catalogue has none between a few percent and more than this. */
-const anotherSize = 1.2
-/** The holes that a bullet leaves, m. */
-const [narrowest, widest] = [0.004, 0.013]
-/** The ball of a musket and a slug leave wider ones, but none as wide as this, m. */
-const tooWide = 0.02
-
-/** Whether the holes on the photo are none that a shot leaves on its face, or it shows another face as well that is clearly larger or smaller, on which they would be those of a bullet too: only the user knows which it is. */
-export function isFaceUnclear({ scale, ...p }: PhotoState, faces: readonly TargetFace[]): boolean {
-  const own = findById(faces, scale?.face?.id ?? '')
-  const size = sizeFound({ ...p, scale })
-  if (own && size !== undefined && (size < narrowest || size > tooWide)) return true
-  return (scale?.alternatives ?? []).some((f) => {
-    if (!own || f.photoSearch === false) return false
-    const ratio = f.blackDiameter.value / own.blackDiameter.value
-    if (Math.max(ratio, 1 / ratio) < anotherSize) return false
-    return size === undefined || (size * ratio >= narrowest && size * ratio <= widest)
-  })
 }
 
 /** "About 9 mm", and that this rests on a guessed scale where it does. */

@@ -16,7 +16,6 @@ import { useSettings } from '../settings.tsx'
 import type { Change } from '../undo.tsx'
 import { type MainStep, SaveShots, type Saving } from './AddShots.tsx'
 import { Status } from './ChoosePhoto.tsx'
-import { sizeRead } from './HoleSize.tsx'
 import type { OpenedPhoto } from './protocol.ts'
 import { usePointsStep, useSheetPicture } from './SheetPoints.tsx'
 import { useLoadsStep } from './SheetValues.tsx'
@@ -137,7 +136,7 @@ function useSave({ p, group, kind, bulls, saving, saveSeen, onSheet }: SheetScre
       (key !== 'ammunitionId' || (kind !== 'ammunition' && seen.current.lot === saving.confirms.lot))
     const confirmed = withSetup({}, partOf(saving.confirms, setupKeys.filter(isSeen)))
     const faceId = group.faceId === undefined ? p.scale?.face?.id : undefined
-    onSheet({ of: kind, groups, faceId, confirmed, hole: sizeRead(p) })
+    onSheet({ of: kind, groups, faceId, confirmed, hole: saving.hole })
   }
   return {
     isSaving,

@@ -422,12 +422,14 @@ describe('the hole read from the photo', () => {
       score: { total: 10 },
       assumed: { hole, fromPhoto: true },
     })
-    // the same rings, a cartridge, the smallest usual size itself, or nothing read
+    // also where it is the size that would be assumed: it is known now
+    const small = withPhotoHole(shot(28.5), 0.0056, catalogue)
+    expect(scoreOf({ ...small, faceId }, catalogue)).toMatchObject({ assumed: { hole: 0.0056, fromPhoto: true } })
+    // the same rings with every hole, a cartridge, or nothing read
     const said = shot(28.5, { cartridgeId: '9-mm-luger' })
     for (const [g, size] of [
       [shot(0), hole],
       [said, hole],
-      [shot(28.5), 0.0056],
       [read, undefined],
     ] as const)
       expect(withPhotoHole(g, size, catalogue)).not.toHaveProperty('holeFromPhoto')
