@@ -7,6 +7,8 @@ import {
   newId,
   newSession,
   nextDiscipline,
+  placeKeys,
+  placeOf,
   type Session,
   type ShotbookFile,
   withGroupSetup,
@@ -61,10 +63,10 @@ export function withSheet(
 ): { file: ShotbookFile; session: Session | undefined } {
   const [first, ...others] = of === 'several' ? groups : groups.map((g) => withSetup(g, { disciplineId: undefined }))
   if (!first) return { file, session: undefined }
-  const { cartridgeId, weaponId, distance } = first
+  const { cartridgeId, weaponId, distance, position, rest } = first
   // what holds for the next group is offered there too
   const session = sheetGoal(own.session, own.groupId, of).isNew
-    ? withSetup(newSession(newId(), own.session.date), { cartridgeId, weaponId, distance })
+    ? withSetup(newSession(newId(), own.session.date), { cartridgeId, weaponId, distance, position, rest })
     : own.session
   const next = withSession(withUnsaved(file, { ...own, session }, first), session.id, (s) => ({
     ...s,
@@ -98,7 +100,8 @@ export function movedTo(own: Unsaved, session: Session, nameOf: NameOf, before?:
   if (!group) return own
   const isNamed = group.name !== nameOf(own.session.groups.length)
   const named = isNamed ? group : { ...group, name: nameOf(session.groups.length + 1) }
-  const moved = inDisciplineOf(named, session, before)
+  const isPlaceOfOld = placeKeys.every((key) => group[key] === before?.[key])
+  const moved = withSetup(inDisciplineOf(named, session, before), isPlaceOfOld ? placeOf(session) : {})
   const inIt = (g: Group): Session => ({ ...session, groups: [...session.groups, g] })
   // what was set for it is offered to the next group there too
   return { ...own, session: withNextSetup(inIt(newGroup(moved.id, moved.name)), inIt(moved)) }

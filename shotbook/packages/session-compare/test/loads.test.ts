@@ -1,14 +1,14 @@
 import type { Group, Load, OwnAmmunition } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { itemsOf, loadDifference } from '../src/index.ts'
+import { itemsOf, loadDifferences } from '../src/index.ts'
 
 const charge = (gr: number) => ({ charge: si<'mass'>(gr * 6.479891e-5) })
 const base: OwnAmmunition = { id: '', name: 'Load', kind: 'load', cartridgeId: 'c', bullet: 'HP' }
 const powder = { powder: 'P' }
 
-/** The difference of two groups, or more, each shot with its own ammunition. */
-function between(...of: (Partial<OwnAmmunition> & { group?: Partial<Group> })[]) {
+/** The differences of two groups, or more, each shot with its own ammunition. */
+function all(...of: (Partial<OwnAmmunition> & { group?: Partial<Group> })[]) {
   const ammunition = of.map(({ group: _, ...own }, i) => ({ ...base, ...own, id: String(i) }))
   const groups = of.map(({ group }, i) => ({
     id: String(i),
@@ -23,7 +23,12 @@ function between(...of: (Partial<OwnAmmunition> & { group?: Partial<Group> })[])
     ...group,
   }))
   const sessions = [{ id: 's', date: '2026-01-01', groups }]
-  return loadDifference(itemsOf({ format: 'shotbook', version: 9, sessions, ammunition }, 'groups'), { ammunition })
+  return loadDifferences(itemsOf({ format: 'shotbook', version: 10, sessions, ammunition }, 'groups'), { ammunition })
+}
+/** The only one, undefined where there is none or another. */
+const between = (...of: Parameters<typeof all>) => {
+  const [first, ...others] = all(...of)
+  return others.length === 0 ? first : undefined
 }
 const load = (own: Load) => ({ load: { ...powder, ...own } })
 /** Of the list, whose lot the group has. */
@@ -61,4 +66,19 @@ it('names none where two differ, one lacks a value, the names may say more or th
   for (const key of ['weaponId', 'faceId', 'cartridgeId', 'distance'])
     expect(between(...two.map((of) => ({ ...of, group: { [key]: undefined } })))).toBeUndefined()
   expect(between(a, a)).toBeUndefined()
+})
+
+it('names all that differs of two batches: a lot of powder never leaves the credit to the charge', () => {
+  const batches = [{ lot: 'A', powderLot: 'P1', loadedOn: '2026-06-01' }, { lot: 'B', powderLot: 'P2' }, { lot: 'C' }]
+  const own = { ...load(charge(42)), batches }
+  const of = (lot: string, over: Partial<Group> = {}) => ({ ...own, group: { ammunitionId: '0', lot, ...over } })
+  expect(all(of('A'), of('b ', { loadChange: charge(42.3) }))).toEqual([
+    { key: 'charge', sizes: [42, 42.3].map((gr) => charge(gr).charge) },
+    { key: 'powderLot', texts: ['P1', 'P2'] },
+  ])
+  // of a batch without details its name is all there is
+  expect(all(of('A'), of('C'))).toEqual([{ key: 'lot', texts: ['A', 'C'] }])
+  // the position counts where both say it
+  expect(all(of('A', { position: 'prone' }), of('A', { position: 'sitting' })).map((d) => d.key)).toEqual(['position'])
+  expect(all(of('A', { position: 'prone' }), of('A'))).toEqual([])
 })

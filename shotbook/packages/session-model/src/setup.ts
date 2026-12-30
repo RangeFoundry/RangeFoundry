@@ -1,6 +1,6 @@
 /** What a group is shot with, what to suggest for it, and what was used lately. */
 import type { Group, Session, ShotbookFile } from './model.ts'
-import { firedIn, isListedId, suggestibleAmmunition } from './own-ammunition.ts'
+import { firedIn, suggestibleAmmunition } from './own-ammunition.ts'
 import { currentFaceId } from './own-face.ts'
 import { ownWeapons } from './own-weapon.ts'
 
@@ -9,8 +9,20 @@ export const setupKeys = ['cartridgeId', 'faceId', 'distance', 'disciplineId', '
 
 export type SetupKey = (typeof setupKeys)[number]
 
-/** What a group is shot with. A session has all but the face, to suggest to its groups. The `lot` is one of its ammunition and goes with that. */
-export type Setup = Pick<Group, SetupKey | 'lot'>
+/** What a group is shot with. A session has all but the face, to suggest to its groups. The `lot` is one of its ammunition and goes with that. The position and the rest are no `SetupKey`: they are never suggested or asked for. */
+export type Setup = Pick<Group, SetupKey | 'lot' | PlaceKey>
+
+/** How a group is shot, apart from its setup keys. */
+export const placeKeys = ['position', 'rest'] as const
+
+type PlaceKey = (typeof placeKeys)[number]
+
+/** The positions and the rests to choose from; any other text is the user's own. */
+export const positions = ['prone', 'kneeling', 'standing', 'sitting'] as const
+export const rests = ['unsupported', 'bipod', 'sandbag', 'rest', 'sling', 'machine rest'] as const
+
+/** The position and the rest that `session` says for a new group. */
+export const placeOf = ({ position, rest }: Setup): SetupChange => ({ position, rest })
 
 /** What suggestions read of a discipline of the catalogue. */
 export interface SuggestedDiscipline {
@@ -44,7 +56,7 @@ export function newestFirst(file: ShotbookFile): readonly Session[] {
   return sessions
 }
 
-/** The lots noted of the ammunition `ammunitionId` of the list, each once, that of the newest session first. */
+/** The lots noted of the ammunition `ammunitionId`, each once, that of the newest session first. */
 export const lotsOf = (file: ShotbookFile, ammunitionId: string): string[] => [
   ...new Set(
     newestFirst(file)
@@ -99,6 +111,8 @@ export function lotFor(session: Session, group: Group): string | undefined {
 interface Said {
   from: SuggestionSource
   setup: Setup
+  /** The day of the earlier session that says it. */
+  date?: string
 }
 
 /** The session and its groups before `group`, or all without one, the last first. The session has what was said last, for the next group: one in between goes by those before it. */
@@ -139,12 +153,13 @@ function sourcesFor(
       setup: isAsked && from === 'before' ? withSetup(setup, { faceId: undefined }) : setup,
     })),
     // the discipline says more of the face than another day does
-    ...earlier
-      .flatMap((s): Setup[] => [...s.groups.toReversed(), s])
-      .map((s) => ({
+    ...earlier.flatMap((s) =>
+      [...s.groups.toReversed(), s].map((setup: Setup) => ({
         from: 'earlier' as const,
-        setup: faceId === undefined ? s : withSetup(s, { faceId: undefined }),
+        setup: faceId === undefined ? setup : withSetup(setup, { faceId: undefined }),
+        date: s.date,
       })),
+    ),
   ]
 }
 
@@ -154,6 +169,37 @@ const presentFace = (faceId: string | undefined, discipline: SuggestedDiscipline
 
 /** The id of the one of `own` that is still offered. */
 const stillOwn = (own: readonly { id: string }[], id: string | undefined) => own.find((o) => o.id === id)?.id
+
+/** The lot to offer of the own load `ammunitionId` on the day `on`: `last`, the one it was shot with on the day `since`, or the newest batch loaded after that. None loaded after the day itself. */
+function newestLot(
+  { ammunition = [] }: Pick<ShotbookFile, 'ammunition'>,
+  ammunitionId: string | undefined,
+  { on, since = '', last }: { on: string; since?: string | undefined; last?: string | undefined },
+): string | undefined {
+  const { batches = [] } = ammunition.find((a) => a.id === ammunitionId) ?? {}
+  const later = batches.filter(({ loadedOn = '' }) => loadedOn > since && loadedOn <= on)
+  return later.reduce((a, b) => ((b.loadedOn ?? '') >= (a?.loadedOn ?? '') ? b : a), later[0])?.lot ?? last
+}
+
+/** The lot to suggest with `ammunitionId`: `last`, which one of `sources` says, or where that is an earlier session, a batch loaded since. */
+function lotSince(
+  file: ShotbookFile,
+  { on, ammunitionId, last }: { on: string; ammunitionId: string | undefined; last: string | undefined },
+  sources: readonly Said[],
+): string | undefined {
+  const since = sources.find((s) => s.setup.ammunitionId !== undefined)?.date
+  return since === undefined ? last : newestLot(file, ammunitionId, { on, since, last })
+}
+
+/** The lot to offer where the user picks the ammunition `ammunitionId` for `session`: the one used last there or before it, unless a batch was loaded since. */
+export function lotToOffer(file: ShotbookFile, session: Session, ammunitionId: string): string | undefined {
+  const used = (s: Session) => [...s.groups.toReversed(), s].find((x) => x.ammunitionId === ammunitionId)
+  const here = used(session)
+  if (here) return here.lot
+  const sessions = newestFirst(file)
+  const last = sessions.find((s) => s.id !== session.id && s.date <= session.date && used(s))
+  return newestLot(file, ammunitionId, { on: session.date, since: last?.date, last: last && used(last)?.lot })
+}
 
 /**
  * What to suggest for each value that `group`, or without one `session`, does not have: the cartridge of the ammunition or the weapon it
@@ -177,7 +223,7 @@ export function suggestionsFor(
   const { cartridgeId } = from('cartridgeId')
   const { distance } = from('distance')
   const { weaponId } = from('weaponId')
-  const { ammunitionId, lot } = from('ammunitionId')
+  const { ammunitionId, lot: last } = from('ammunitionId')
   const { disciplineId } = from('disciplineId')
   // a session has no face to suggest one for
   const { faceId: used } = group ? from('faceId') : {}
@@ -194,7 +240,7 @@ export function suggestionsFor(
       disciplineId: shot?.hidden ? undefined : disciplineId,
       weaponId: stillOwn(ownWeapons(file), weaponId),
       ammunitionId: stillOwn(suggestibleAmmunition(file), ammunitionId),
-      lot,
+      lot: lotSince(file, { on: session.date, ammunitionId, last }, sources),
     },
   )
 }
@@ -237,13 +283,13 @@ export const partOf = (setup: SetupChange, keys: readonly SetupKey[]): SetupChan
 export const plainText = (text: string | undefined): string | undefined => text?.trim().toLowerCase()
 
 /** What a session says for its groups; the face is that of each group alone. */
-const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId, ammunitionId, lot }: Setup): SetupChange => ({
-  cartridgeId,
-  distance,
-  disciplineId,
-  weaponId,
-  ammunitionId,
-  lot,
+const saidForAll = ({ faceId: _, ...setup }: Setup): SetupChange => ({
+  ...partOf(
+    setup,
+    setupKeys.filter((key) => key !== 'faceId'),
+  ),
+  position: setup.position,
+  rest: setup.rest,
 })
 
 /** `session` with what it and its groups were shot with in `was`; all else stays as it is now, and so do groups made since. */
@@ -258,13 +304,13 @@ export const withSetupOf = (session: Session, was: Session): Session => ({
   }),
 })
 
-/** `item` with each of `values` set, or taken away where it is undefined. A lot is set only with its ammunition, one of the list, and goes with it. */
+/** `item` with each of `values` set, or taken away where it is undefined. A lot is set only with its ammunition, and goes with it. */
 export function withSetup<T extends Setup>(item: T, values: SetupChange): T {
   const next = { ...item, ...values }
-  for (const key of setupKeys) if (next[key] === undefined) delete next[key]
+  for (const key of [...setupKeys, ...placeKeys]) if (next[key] === undefined) delete next[key]
   const isNew = 'ammunitionId' in values && ('lot' in values || values.ammunitionId !== item.ammunitionId)
   const lot = isNew ? values.lot : item.lot
-  if (lot && isListedId(next.ammunitionId ?? '')) next.lot = lot
+  if (lot && next.ammunitionId !== undefined) next.lot = lot
   else delete next.lot
   return next
 }

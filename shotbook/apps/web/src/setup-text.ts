@@ -3,6 +3,10 @@ import { shown, useText } from '@rangefoundry/range-ui'
 import {
   disciplineOf,
   type Group,
+  placeKeys,
+  placeOf,
+  positions,
+  rests,
   type Session,
   type Setup,
   type SetupKey,
@@ -19,12 +23,27 @@ import { useFollows, useNoSingleText } from './stages.ts'
 const nameOf = (records: readonly { id: string; name: string }[] | undefined, id: string | undefined) =>
   id === undefined ? undefined : (records?.find((r) => r.id === id)?.name ?? id)
 
+/** Gives a position or a rest in words: those of the user as they are. */
+export function usePlaceWord(): (word: string | undefined) => string | undefined {
+  const t = useText()
+  return (word) => {
+    const position = positions.find((p) => p === word)
+    if (position) return t(`position.${position}`)
+    const rest = rests.find((r) => r === word)
+    return rest ? t(`rest.${rest}`) : word
+  }
+}
+
+/** The values that have words of their own; the position stands with its rest. */
+export type SetupWord = SetupKey | 'position'
+
 /** Gives each value of a setup in words, undefined where it is not set. */
-export function useSetupValues(): (setup: Setup & Pick<Group, 'loadChange'>) => Record<SetupKey, string | undefined> {
+export function useSetupValues(): (setup: Setup & Pick<Group, 'loadChange'>) => Record<SetupWord, string | undefined> {
   const t = useText()
   const { display } = useSettings()
   const { weapons, ammunition } = useBook().file
   const changeText = useLoadChangeText()
+  const placeWord = usePlaceWord()
   const [cartridges, faces, disciplines] = [useCartridges(), useTargetFaces(), useDisciplines()]
   return (s) => ({
     cartridgeId: nameOf(cartridges, s.cartridgeId),
@@ -40,10 +59,11 @@ export function useSetupValues(): (setup: Setup & Pick<Group, 'loadChange'>) => 
       ]
         .filter(Boolean)
         .join(' ') || undefined,
+    position: [placeWord(s.position), placeWord(s.rest)].filter(Boolean).join(', ') || undefined,
   })
 }
 
-/** Gives what a setup says in one line: cartridge, face, distance, discipline, weapon and ammunition, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
+/** Gives what a setup says in one line: cartridge, face, distance, discipline, weapon, ammunition and position, as far as they are set; `noFace` stands for a face that is not, and `distance` for its distance. */
 export function useSetupText(): (
   setup: Setup & Pick<Group, 'loadChange'>,
   noFace?: string,
@@ -52,7 +72,15 @@ export function useSetupText(): (
   const valuesOf = useSetupValues()
   return (setup, noFace, distance) => {
     const s = valuesOf(setup)
-    return [s.cartridgeId, s.faceId ?? noFace, distance ?? s.distance, s.disciplineId, s.weaponId, s.ammunitionId]
+    return [
+      s.cartridgeId,
+      s.faceId ?? noFace,
+      distance ?? s.distance,
+      s.disciplineId,
+      s.weaponId,
+      s.ammunitionId,
+      s.position,
+    ]
       .filter(Boolean)
       .join(' · ')
   }
@@ -60,11 +88,11 @@ export function useSetupText(): (
 
 /** The words of a group in one line, what tells it from the others first: the end may be cut. */
 export const groupLine = (
-  s: Partial<Record<SetupKey, string | undefined>>,
+  s: Partial<Record<SetupWord, string | undefined>>,
   loadChange?: string,
   noFace?: string,
 ): string =>
-  [loadChange, s.ammunitionId, s.cartridgeId, s.distance, s.faceId ?? noFace, s.disciplineId, s.weaponId]
+  [loadChange, s.ammunitionId, s.cartridgeId, s.distance, s.faceId ?? noFace, s.disciplineId, s.weaponId, s.position]
     .filter(Boolean)
     .join(' · ')
 
@@ -91,6 +119,7 @@ export function useGroupText(): (session: Session, group: Group) => string {
       ...(!group.loadChange &&
         session.groups.every((g) => g.lot === group.lot) &&
         isSaid('ammunitionId', sharedOf(session, 'ammunitionId')) && { ammunitionId: undefined }),
+      ...(placeKeys.every((key) => session.groups.every((g) => g[key] === group[key])) && placeOf({})),
       ...(group.disciplineId === disciplineOf(session) && { disciplineId: undefined }),
       ...(follows(session, group) && session.groups.every((g) => g.distance !== undefined) && { distance: undefined }),
       faceId: undefined,

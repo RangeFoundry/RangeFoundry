@@ -56,11 +56,11 @@ it('refuses to save an invalid file and keeps the last good one', async () => {
 
 it('throws on an unreadable stored copy instead of losing it', async () => {
   const db = await openDB('broken', 1, { upgrade: (database) => database.createObjectStore('files') })
-  await db.put('files', '{"format":"shotbook","version":10,"sessions":[]}', 'current')
+  await db.put('files', '{"format":"shotbook","version":11,"sessions":[]}', 'current')
   db.close()
   const store = indexedDbAutosave('broken')
   await expect(store.load()).rejects.toBeInstanceOf(ShotbookFileError)
-  await expect(store.load()).rejects.toMatchObject({ text: '{"format":"shotbook","version":10,"sessions":[]}' })
+  await expect(store.load()).rejects.toMatchObject({ text: '{"format":"shotbook","version":11,"sessions":[]}' })
   // the user chose to replace it
   await store.save(file)
   await expect(store.load()).resolves.toEqual({ file })
@@ -140,7 +140,7 @@ it('tells that another tab changed the stored copy, also to an unreadable one, u
   await b.load()
   await expect(b.changedElsewhere()).resolves.toBe(false)
   const db = await openDB('changed', 1)
-  await db.put('files', '{"version":10}', 'current')
+  await db.put('files', '{"version":11}', 'current')
   db.close()
   await expect(b.changedElsewhere()).resolves.toBe(true)
 })
@@ -324,7 +324,7 @@ it.each<[string, (data: Lists) => unknown[] | undefined]>([
   vi.mocked(migrate).mockImplementationOnce((given) => {
     const lossy = structuredClone(given) as Lists
     listIn(lossy)?.pop()
-    return lossy
+    return { ...lossy, version: fileVersion }
   })
   expect(() => parseShotbook(JSON.stringify(data))).toThrow(expect.objectContaining({ details: [detail] }))
 })

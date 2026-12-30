@@ -1,6 +1,6 @@
 /** The setup a session says for all: its distance, which its targets follow unless they have their own, and what its next target is offered. */
 import type { Group, Session } from './model.ts'
-import { partOf, plainText, type Setup, type SetupChange, withGroupSetup, withSetup } from './setup.ts'
+import { partOf, placeKeys, plainText, type Setup, type SetupChange, withGroupSetup, withSetup } from './setup.ts'
 
 /** The value of `key` that most of `groups` have. */
 function mostUsed<K extends keyof Setup>(groups: readonly Group[], key: K): NonNullable<Setup[K]> | undefined {
@@ -14,10 +14,10 @@ function mostUsed<K extends keyof Setup>(groups: readonly Group[], key: K): NonN
 /** How far away `session` is shot, m: what it says, else what most of its groups have. */
 export const distanceOf = ({ distance, groups }: Session): Setup['distance'] => distance ?? mostUsed(groups, 'distance')
 
-/** What a session shares with its groups by an id. */
-type SharedId = 'cartridgeId' | 'weaponId' | 'ammunitionId'
+/** What a session shares with its groups by an id, or in words. */
+type SharedId = 'cartridgeId' | 'weaponId' | 'ammunitionId' | 'position' | 'rest'
 
-/** The cartridge, the weapon or the ammunition of `session`: what most of its groups have, none where more of them have none; without a group what it offers the first one. What it says itself is that of the last group. */
+/** The cartridge, the weapon, the ammunition, the position or the rest of `session`: what most of its groups have, none where more of them have none; without a group what it offers the first one. What it says itself is that of the last group. */
 export function sharedOf(session: Session, key: SharedId | 'lot'): string | undefined {
   const { groups } = session
   if (groups.length === 0) return session[key]
@@ -43,7 +43,7 @@ export const followingIn = (session: Session, opened: Session, key: SharedKey): 
   groups: session.groups.filter(follows(opened, key)),
 })
 
-/** `session` with this cartridge, weapon or ammunition, and all its groups but those that have one of their own, or had when it was `opened`. */
+/** `session` with this cartridge, weapon, ammunition, position or rest, and all its groups but those that have one of their own, or had when it was `opened`. */
 export function withShared(
   session: Session,
   key: SharedId,
@@ -77,7 +77,7 @@ export function sharedAmmunition(
   return { ammunitionId, lot: sharedOf({ ...session, groups }, 'lot') }
 }
 
-/** `session` with the lot of `values` where it has their ammunition, one of the list, and all its groups with that but those that have another lot, or had when it was `opened`. */
+/** `session` with the lot of `values` where it has their ammunition, and all its groups with that but those that have another lot, or had when it was `opened`. */
 export function withLot(session: Session, values: SetupChange, opened: Session = session): Session {
   const { ammunitionId, groups } = takingLot(session, opened)
   if (ammunitionId === undefined || ammunitionId !== values.ammunitionId) return session
@@ -119,12 +119,19 @@ export function withNextSetup(before: Session, after: Session): Session {
   if (!was || !now || was.id !== now.id) return after
   // a lot typed letter by letter is taken away again too
   const isOtherLot = now.ammunitionId !== undefined && now.lot !== was.lot
+  const place = placeKeys.filter((key) => now[key] !== was[key])
   const isGiven = (['distance', ...nextKeys] as const).some((key) => now[key] !== undefined && was[key] !== now[key])
-  if (!isGiven && !isOtherLot) return after
+  if (!isGiven && !isOtherLot) {
+    return place.length === 0 ? after : withSetup(after, Object.fromEntries(place.map((key) => [key, now[key]])))
+  }
   const isOfAnother = (key: (typeof nextKeys)[number]) => after.groups.some((g) => g !== now && g[key] === after[key])
   const values = nextKeys.map((key) => [key, now[key] ?? (isOfAnother(key) ? undefined : after[key])])
   const { lot } = now.ammunitionId === undefined ? after : now
-  return withSetup(after, { ...Object.fromEntries(values), lot, distance: distanceAfter(before, after) })
+  return withSetup(after, {
+    ...Object.fromEntries([...values, ...place.map((key) => [key, now[key]] as const)]),
+    lot,
+    distance: distanceAfter(before, after),
+  })
 }
 
 /** What one group was given that the others of its session may take over too. */

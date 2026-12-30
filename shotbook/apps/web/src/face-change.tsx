@@ -6,6 +6,7 @@ import {
   inGroup,
   measuredFaceId,
   partOf,
+  placeOf,
   type Session,
   type SetupKey,
   setupKeys,
@@ -37,7 +38,7 @@ const butFace =
       const isSet = (key: SetupKey) =>
         after[key] !== g[key] || after.leftOpen?.includes(key) || (key === 'ammunitionId' && after.lot !== g.lot)
       const keys = setupKeys.filter((key) => key !== 'faceId' && isSet(key))
-      return withGroupSetup(g, partOf(after, keys))
+      return withGroupSetup(g, { ...partOf(after, keys), ...placeOf(after) })
     })
 
 /** Whether the shots of `now` may be measured by another face than `then` has. One that never had a face counts from the point of aim, on whatever face: a photo measured by rings says whose. */

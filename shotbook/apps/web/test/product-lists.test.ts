@@ -64,7 +64,7 @@ const namedIn = (f: ShotbookFile) => f.sessions.flatMap((s) => s.groups.map((g) 
 
 it('takes ammunition of the list for one, whichever of its ids a file has', () => {
   const sessions = [session('2026-05-01', 'list:new', 'mine'), session('2026-06-01', 'list:old', 'list:other')]
-  const file: ShotbookFile = { format: 'shotbook', version: 9, sessions }
+  const file: ShotbookFile = { format: 'shotbook', version: 10, sessions }
   const records = [{ id: 'list:new', formerIds: ['list:old'] }]
   // that of the newest session stands for both, as the file has a copy of it
   expect(namedIn(withOneId(file, records))).toEqual(['list:old', 'mine', 'list:old', 'list:other'])

@@ -3,7 +3,7 @@ import { Text, Title } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { CompareGrid, forCompared, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
 import type { CompareItem } from '@rangefoundry/session-compare'
-import { type Group, type Session, setupKeys, shownName } from '@rangefoundry/session-model'
+import { type Group, type Session, shownName } from '@rangefoundry/session-model'
 import type { ReactElement, ReactNode } from 'react'
 import { useLoadDifferenceText } from './ComparePicker.tsx'
 import { useCompared } from './compared.ts'
@@ -11,7 +11,7 @@ import { GroupPages } from './PrintGroup.tsx'
 import { SessionPages } from './PrintSession.tsx'
 import type { PhotoOfGroup } from './photos.ts'
 import { PrintPage, useOnPaper } from './print-page.tsx'
-import { onlyTexts, useGroupValues } from './print-parts.tsx'
+import { onlyTexts, printKeys, useGroupValues } from './print-parts.tsx'
 import { useSettings } from './settings.tsx'
 
 export type Printed =
@@ -30,7 +30,7 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   /** What the groups of a pick were shot with, each value once. */
   const setupOf = ({ session, groups }: CompareItem) => {
     const all = groups.map((g) => valuesOf(session, g))
-    return onlyTexts(setupKeys.map((key) => onlyTexts([...new Set(all.map((v) => v[key]))]).join(', '))).join(' · ')
+    return onlyTexts(printKeys.map((key) => onlyTexts([...new Set(all.map((v) => v[key]))]).join(', '))).join(' · ')
   }
   return (
     <div className="print-compare">

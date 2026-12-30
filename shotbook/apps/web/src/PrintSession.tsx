@@ -17,7 +17,7 @@ import {
   useText,
   VelocityStats,
 } from '@rangefoundry/range-ui'
-import { type Group, type Session, type SetupKey, setupKeys, shotsFired } from '@rangefoundry/session-model'
+import { type Group, type Session, shotsFired } from '@rangefoundry/session-model'
 import {
   awaitsScore,
   countedShots,
@@ -40,6 +40,7 @@ import {
   Note,
   noteHeight,
   onlyTexts,
+  printKeys,
   Setup,
   type SetupValues,
   useDifference,
@@ -49,6 +50,7 @@ import {
 } from './print-parts.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
+import type { SetupWord } from './setup-text.ts'
 
 const none = '–'
 
@@ -168,7 +170,7 @@ interface Layout {
 function SheetRow(props: {
   sheet: Sheet
   /** What of the setup is not said above. */
-  keys: readonly SetupKey[]
+  keys: readonly SetupWord[]
   layout: Layout
 }): ReactElement {
   const { sheet, keys, layout } = props
@@ -244,7 +246,12 @@ interface Part {
 }
 
 /** A stage of several with its sum, and under it its groups. */
-function StageRows(props: { stage: StageResult; sheets: readonly Sheet[]; keys: readonly SetupKey[]; layout: Layout }) {
+function StageRows(props: {
+  stage: StageResult
+  sheets: readonly Sheet[]
+  keys: readonly SetupWord[]
+  layout: Layout
+}) {
   const { stage, sheets, keys, layout } = props
   const face = nameIn(useScoring().faces)(stage.faceId)
   // it says its face, if all are on that one
@@ -291,7 +298,7 @@ function Scores(props: {
   /** The parts of each of `results`, and of the groups without a score. */
   parts: ReadonlyMap<DisciplineResult | undefined, readonly Part[]>
   /** What of the setup is not the same for all. */
-  keys: readonly SetupKey[]
+  keys: readonly SetupWord[]
   /** Whether a group has no score yet, as what it is shot with is not confirmed. */
   waits: (group: Group) => boolean
 }): ReactElement {
@@ -482,7 +489,7 @@ export function SessionPages({ session, title }: { session: Session; title: stri
       {sheets.length > 0 && (
         <Scores
           {...{ results, parts }}
-          keys={setupKeys.filter((key) => !common.includes(key))}
+          keys={printKeys.filter((key) => !common.includes(key))}
           waits={(g) => awaitsScore(file, session, g, records)}
         />
       )}

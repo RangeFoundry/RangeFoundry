@@ -7,6 +7,7 @@ import {
   newId,
   newSession,
   nextDiscipline,
+  placeOf,
   type Session,
   type Setup,
   type ShotbookFile,
@@ -116,7 +117,10 @@ export function unsavedIn(
   const session =
     (into === undefined ? undefined : findSession(file, into)) ?? sessionFor(file, day) ?? newSession(newId(), day)
   const ofSession = nextDiscipline(session, disciplines)
-  const group = withSetup(newGroup(newId(), nameOf(session.groups.length + 1)), { disciplineId: ofSession })
+  const group = withSetup(newGroup(newId(), nameOf(session.groups.length + 1)), {
+    disciplineId: ofSession,
+    ...placeOf(session),
+  })
   const withIt = { ...session, groups: [...session.groups, group] }
   const { disciplineId, ...others } = setup
   const isFree = ofSession === undefined && session.groups.length === 0

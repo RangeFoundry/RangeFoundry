@@ -82,6 +82,8 @@ function countsOf(data: unknown) {
       velocities: shotVelocities + groups.flatMap((group) => listIn(group, 'velocities')).length,
       faces: listIn(data, 'faces').length,
       weapons: listIn(data, 'weapons').length,
+      changes: listIn(data, 'weapons').flatMap((weapon) => listIn(weapon, 'changes')).length,
+      batches: listIn(data, 'ammunition').flatMap((a) => listIn(a, 'batches')).length,
       ammunition: listIn(data, 'ammunition').filter((a) => !isOfList(a)).length,
       disciplines: listIn(data, 'disciplines').length,
     },

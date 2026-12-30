@@ -104,6 +104,8 @@ const changeTexts = {
   weaponId: 'setup.weapon',
   ammunitionId: 'setup.ammunition',
   lot: 'ammunition.lot',
+  position: 'setup.position',
+  rest: 'setup.position',
   loadChange: 'ammunition.inGroup',
   faceId: 'setup.face',
   suggestedFaceId: 'setup.face',

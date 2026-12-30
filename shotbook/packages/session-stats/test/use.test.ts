@@ -50,7 +50,7 @@ it('counts a stage for the discipline that it is as well, and the rest of the ma
   const sessions = [session('2026-05-02', on(part.faceId, 20), on(other.faceId, 5))]
   const uses = usesOf(
     sessions,
-    disciplinesOf({ format: 'shotbook', version: 9, sessions }, { faces, disciplines, cartridges }),
+    disciplinesOf({ format: 'shotbook', version: 10, sessions }, { faces, disciplines, cartridges }),
   )
   expect(uses.get(kombi.id)?.shots).toBe(25)
   expect(uses.get(part.alsoScoredAs)?.shots).toBe(20)

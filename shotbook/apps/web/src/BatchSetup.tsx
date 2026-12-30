@@ -4,6 +4,8 @@ import { Sheet, useText, ValueButton } from '@rangefoundry/range-ui'
 import {
   offered,
   partOf,
+  placeKeys,
+  placeOf,
   type Session,
   type Setup,
   type SetupKey,
@@ -40,7 +42,9 @@ function sayForAll(said: Setup): void {
   // another lot alone is none of other ammunition set on the open photo
   const isOtherLot = said.lot !== batch.setup.lot && groupOf(own)?.ammunitionId === said.ammunitionId
   const changed = keys.filter((key) => said[key] !== batch.setup[key] || (key === 'ammunitionId' && isOtherLot))
-  setUnsaved({ ...own, session: withNextSetup(session, withSetupAt(session, groupId, partOf(said, changed))) })
+  const isOtherPlace = placeKeys.some((key) => said[key] !== batch.setup[key])
+  const values = { ...partOf(said, changed), ...(isOtherPlace && placeOf(said)) }
+  setUnsaved({ ...own, session: withNextSetup(session, withSetupAt(session, groupId, values)) })
 }
 
 /** What holds for all photos in one row; its sheet opens by itself once. `suggested` is what the open photo and the sessions say. */
@@ -54,8 +58,8 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
   // as a session without targets has it
   const all: Session = { id: session.id, date: session.date, groups: [], ...setup }
   const change: Change<Session> = (edit) => {
-    const { disciplineId, cartridgeId, weaponId, ammunitionId, lot, distance } = edit(all)
-    sayForAll(withSetup({}, { disciplineId, cartridgeId, weaponId, ammunitionId, lot, distance }))
+    const said = edit(all)
+    sayForAll(withSetup({}, { ...partOf(said, keys), ...placeOf(said) }))
   }
   // it holds for the whole session: with other targets in it, that is where it is changed
   const hasDiscipline = session.groups.length === 1

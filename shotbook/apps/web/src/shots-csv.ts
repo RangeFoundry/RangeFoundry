@@ -28,6 +28,8 @@ export function downloadShots(
       weaponId: group.weaponId,
       ammunitionId: group.ammunitionId,
       lot: group.lot,
+      position: group.position,
+      rest: group.rest,
     }),
     placeOf: (group, shot) => (faceOpen(group, records) ? undefined : shotPlace(faceOf(group, records.faces), shot)),
     scoresOf: (session, group) => {
