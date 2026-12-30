@@ -9,6 +9,7 @@ import { enAmmunition } from '../src/text-en-ammunition.ts'
 import { enBackup } from '../src/text-en-backup.ts'
 import { enBatch } from '../src/text-en-batch.ts'
 import { enCartridge } from '../src/text-en-cartridge.ts'
+import { enChange } from '../src/text-en-change.ts'
 import { enCompare } from '../src/text-en-compare.ts'
 import { enDiscipline } from '../src/text-en-discipline.ts'
 import { enDistance } from '../src/text-en-distance.ts'
@@ -54,6 +55,7 @@ const en = {
   ...enScale,
   ...enSharing,
   ...enSheet,
+  ...enChange,
   ...enWeapon,
 }
 const all: Record<string, Texts> = { en, de, fr, it: italian, es, cs, pl, sv }

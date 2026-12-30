@@ -1,8 +1,9 @@
 /** The fields of a weapon of the user's own below its name: first the sight and the trigger, then the rest in parts that are folded away. */
-import { Checkbox, Stack, Textarea, TextInput } from '@mantine/core'
+import { Button, Checkbox, Group, Stack, Textarea, TextInput } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { unbroken, useText } from '@rangefoundry/range-ui'
 import { newSession, withField } from '@rangefoundry/session-model'
+import { addEnglish, enChange } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
 import { type Amount, AmountField } from './AmountField.tsx'
 import { amountText } from './amounts.ts'
@@ -14,6 +15,8 @@ import { OpticField } from './SuggestField.tsx'
 import { useSettings } from './settings.tsx'
 import type { WeaponForm } from './weapon-form.ts'
 import { barrelShots } from './weapon-use.ts'
+
+addEnglish(enChange)
 
 /** Its cartridge goes with nothing else set. */
 const nowhere = { session: newSession('') }
@@ -113,6 +116,21 @@ function Barrel({ of, isTried }: Props): ReactElement {
         isTried={isTried}
         onTyped={() => change(draft)}
       />
+      {id !== undefined && (
+        <Group>
+          <Button
+            className="words-wrap"
+            variant={of.isNewBarrel ? 'light' : 'default'}
+            aria-pressed={of.isNewBarrel}
+            onClick={() => {
+              of.setNewBarrel(!of.isNewBarrel)
+              change(draft)
+            }}
+          >
+            {t('change.barrel')}
+          </Button>
+        </Group>
+      )}
     </PartFold>
   )
 }

@@ -1,18 +1,26 @@
 /** Entering, changing and deleting a weapon of the user's own. */
 import { Box, Button, Group, Stack, TextInput } from '@mantine/core'
 import { CatalogPicker, Sheet, useText } from '@rangefoundry/range-ui'
-import { maxNameLength, newId, type OwnWeapon, withOwnWeapon, withoutOwnWeapon } from '@rangefoundry/session-model'
+import {
+  askingKeys,
+  maxNameLength,
+  newId,
+  type OwnWeapon,
+  withOwnWeapon,
+  withoutOwnWeapon,
+} from '@rangefoundry/session-model'
 import { addEnglish, enFace, enWeapon } from '@rangefoundry/shotbook-texts'
 import { useNavigate } from '@tanstack/react-router'
 import { type FormEvent, type ReactElement, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useBook } from './book.tsx'
+import { type Done, useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
 import { GunQuestions } from './GunQuestions.tsx'
 import { type ListedGun, settledGun, useGunList } from './listed-guns.ts'
 import { useSettings } from './settings.tsx'
 import { Confirm } from './ui.tsx'
 import { WeaponFields } from './WeaponFields.tsx'
+import { type EditedWeapon, WhenQuestion } from './WhenQuestion.tsx'
 import { useWeaponForm, type WeaponFormProps } from './weapon-form.ts'
 
 addEnglish(enFace)
@@ -39,7 +47,7 @@ function FromList({ onPick }: { onPick: (gun: ListedGun) => void }): ReactElemen
 }
 
 function WeaponForm(
-  props: WeaponFormProps & { hasNote: boolean; onSave: (weapon: Omit<OwnWeapon, 'id'>) => void },
+  props: WeaponFormProps & { hasNote: boolean; onSave: (weapon: Omit<OwnWeapon, 'id'>, isNewBarrel: boolean) => void },
 ): ReactElement {
   const { weapon, hasNote, picked, onPicked, onSave } = props
   const t = useText()
@@ -61,7 +69,7 @@ function WeaponForm(
       setTimeout(() => wrong.current?.focus())
       return
     }
-    onSave(form.kept())
+    onSave(form.kept(), form.isNewBarrel)
   }
   return (
     <>
@@ -131,13 +139,20 @@ export function OwnWeaponSheet(props: {
 }): ReactElement {
   const { opened, onClose, weapon, name = '', listed, hasNote = true, onSaved } = props
   const t = useText()
-  const { update } = useBook()
+  const { file, update } = useBook()
+  const [edited, setEdited] = useState<EditedWeapon>()
   const [typed, setTyped] = useState(false)
   const [asking, setAsking] = useState(false)
   const [picked, setPicked] = useState<ListedGun>()
   const close = () => {
     setTyped(false)
     onClose()
+  }
+  const store = (saved: OwnWeapon, done?: Done) => {
+    update((f) => withOwnWeapon(f, saved), done)
+    setEdited(undefined)
+    close()
+    onSaved?.(saved)
   }
   return (
     <>
@@ -161,14 +176,20 @@ export function OwnWeaponSheet(props: {
           onTyped={() => setTyped(true)}
           picked={picked}
           onPicked={setPicked}
-          onSave={(next) => {
+          onSave={(next, isNewBarrel) => {
             const saved = { ...next, id: weapon?.id ?? newId() }
-            update((f) => withOwnWeapon(f, saved))
-            close()
-            onSaved?.(saved)
+            const isShot = file.sessions.some((s) => s.groups.some((g) => g.weaponId === saved.id))
+            const isAsked = isNewBarrel || (isShot && weapon && askingKeys(weapon, saved).length > 0)
+            if (weapon && isAsked) setEdited({ before: weapon, next: saved, isNewBarrel })
+            else store(saved)
           }}
         />
       </Sheet>
+      <WhenQuestion
+        of={edited}
+        onClose={() => setEdited(undefined)}
+        onDone={(saved) => store(saved, { text: t('change.saved'), action: t('undo'), focus: () => undefined })}
+      />
       <Confirm
         opened={asking}
         title={t('face.discard.title')}

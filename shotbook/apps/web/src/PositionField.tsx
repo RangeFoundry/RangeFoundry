@@ -1,12 +1,12 @@
 /** How a group, or all groups of a session, were shot: the position and what the weapon lay on, in one row that opens a sheet. */
-import { Button, SimpleGrid, Stack, Text, TextInput } from '@mantine/core'
+import { TextInput } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
 import { placeKeys, plainText, positions, rests, type Setup, type SetupChange } from '@rangefoundry/session-model'
 import { addEnglish, enAmmunition } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
+import { Choices } from './Choices.tsx'
 import { DetailsRow } from './DetailsRow.tsx'
 import { usePlaceWord } from './setup-text.ts'
-import { wrapping } from './ui.tsx'
 
 addEnglish(enAmmunition)
 
@@ -24,27 +24,14 @@ function PlaceChoice(props: {
   const isWord = words[of].some((word) => word === value)
   const typed = isWord ? '' : (value ?? '')
   return (
-    <Stack gap="xs" role="group" aria-label={t(`${of}.of`)}>
-      <Text size="sm" fw={700}>
-        {t(`${of}.of`)}
-      </Text>
-      <SimpleGrid cols={2} spacing="xs">
-        {words[of].map((word) => (
-          <Button
-            key={word}
-            {...wrapping}
-            mih={44}
-            px="xs"
-            // the longest word has to break on a narrow phone
-            styles={{ label: { ...wrapping.styles.label, hyphens: 'auto' } }}
-            variant={word === value ? 'light' : 'default'}
-            aria-pressed={word === value}
-            onClick={() => onChange(word === value ? undefined : word)}
-          >
-            {inWords(word)}
-          </Button>
-        ))}
-      </SimpleGrid>
+    <>
+      <Choices
+        label={t(`${of}.of`)}
+        of={words[of].map((word) => ({ value: word, text: inWords(word) ?? word }))}
+        value={words[of].find((word) => word === value)}
+        onChoose={(word) => onChange(word === value ? undefined : word)}
+        cols={2}
+      />
       <TextInput
         label={t('position.own')}
         placeholder={t('weapon.optional')}
@@ -58,7 +45,7 @@ function PlaceChoice(props: {
           if (typed !== '' && next !== typed) onChange(next, true)
         }}
       />
-    </Stack>
+    </>
   )
 }
 

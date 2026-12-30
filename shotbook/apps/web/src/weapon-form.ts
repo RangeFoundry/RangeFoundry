@@ -46,8 +46,24 @@ function useSizes(first: Partial<OwnWeapon>) {
   }
 }
 
+/** `draft` with the sizes as they are typed, without the empty ones. */
+const withSizes = (
+  draft: Omit<Draft, 'otherShots'> & { otherShots: Draft['otherShots'] | undefined },
+  sizes: ReturnType<typeof useSizes>,
+  isAcross: boolean,
+): Draft =>
+  filled<Draft>({
+    ...draft,
+    click: quantity(sizes.click.size),
+    clickAcross: isAcross ? quantity(sizes.clickAcross.size) : undefined,
+    triggerPull: quantity(sizes.triggerPull.size),
+    barrelLength: quantity(sizes.barrelLength.size),
+    twist: quantity(sizes.twist.size),
+    zeroDistance: quantity(sizes.zeroDistance.size),
+  })
+
 /** The optics of the user's weapons but for `id`, each once. */
-function useOwnOptics(id: string | undefined): readonly PickedOptic[] {
+export function useOwnOptics(id: string | undefined): readonly PickedOptic[] {
   const { file } = useBook()
   return useMemo(() => {
     const all = ownWeapons(file).flatMap(({ optic, click, clickAcross, ...w }) =>
@@ -57,11 +73,23 @@ function useOwnOptics(id: string | undefined): readonly PickedOptic[] {
   }, [file, id])
 }
 
-/** The count as it is typed, and with the day it was counted: today once it is another number. */
+/** The count of the barrel as it is typed, and with the day it was counted: today once it is another number. */
 function useOtherShots(first: OwnWeapon['otherShots']) {
   const count = useCount(first?.count)
+  const [isNewBarrel, setNewBarrel] = useState(false)
   const now = count.n === undefined ? undefined : { count: count.n, date: today() }
-  return [count, first?.count === count.n ? first : now] as const
+  return {
+    otherShots: count,
+    /** With the day it was counted. */
+    shotsNow: first?.count === count.n ? first : now,
+    /** The user says that it has another barrel, also one as long as the last. */
+    isNewBarrel,
+    setNewBarrel: (is: boolean) => {
+      setNewBarrel(is)
+      // those counted so far were not of this one
+      count.setText(is ? '' : `${first?.count ?? ''}`)
+    },
+  }
 }
 
 /** The form's values, first those of `weapon`, or of a new one like `listed` or called `name`. */
@@ -79,7 +107,7 @@ export function useWeaponForm({ weapon, name, listed, onTyped }: WeaponFormProps
   const [isAcross, setAcross] = useState(first.clickAcross !== undefined)
   /** Whether the clicks came with an optic picked in this form. */
   const [hasPicked, setPicked] = useState(false)
-  const [otherShots, shotsNow] = useOtherShots(first.otherShots)
+  const barrel = useOtherShots(first.otherShots)
   const change = (next: Draft) => {
     setDraft(next)
     onTyped()
@@ -103,7 +131,15 @@ export function useWeaponForm({ weapon, name, listed, onTyped }: WeaponFormProps
       setAcross(values.clickAcross !== undefined)
     },
   )
-  const asked = [click, ...(isAcross ? [clickAcross] : []), triggerPull, barrelLength, twist, otherShots, zeroDistance]
+  const asked = [
+    click,
+    ...(isAcross ? [clickAcross] : []),
+    triggerPull,
+    barrelLength,
+    twist,
+    barrel.otherShots,
+    zeroDistance,
+  ]
   return {
     id: weapon?.id,
     draft,
@@ -112,9 +148,7 @@ export function useWeaponForm({ weapon, name, listed, onTyped }: WeaponFormProps
     open,
     setOpen,
     sizes,
-    otherShots,
-    /** With the day it was counted. */
-    shotsNow,
+    ...barrel,
     copy,
     question,
     ownOptics: useOwnOptics(weapon?.id),
@@ -136,17 +170,7 @@ export function useWeaponForm({ weapon, name, listed, onTyped }: WeaponFormProps
     },
     /** The field of the first one that is wrong. */
     wrong: asked.find((a) => a.error)?.field,
-    kept: (): Draft =>
-      filled<Draft>({
-        ...draft,
-        click: quantity(click.size),
-        clickAcross: isAcross ? quantity(clickAcross.size) : undefined,
-        triggerPull: quantity(triggerPull.size),
-        barrelLength: quantity(barrelLength.size),
-        twist: quantity(twist.size),
-        zeroDistance: quantity(zeroDistance.size),
-        otherShots: shotsNow,
-      }),
+    kept: () => withSizes({ ...draft, otherShots: barrel.shotsNow }, sizes, isAcross),
   }
 }
 

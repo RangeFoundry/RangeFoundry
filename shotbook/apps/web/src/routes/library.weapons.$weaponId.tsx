@@ -10,7 +10,8 @@ import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnRecord, useOwnStats } from '../OwnStats.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
 import { readStats } from '../stats-address.ts'
-
+import { UndoNotice } from '../UndoNotice.tsx'
+import { WeaponChanges } from '../WeaponChanges.tsx'
 import { WeaponFacts } from '../WeaponFacts.tsx'
 
 export const Route = createFileRoute('/library/weapons/$weaponId')({
@@ -25,7 +26,8 @@ function WeaponScreen(): ReactElement {
 
 function OwnWeaponPage({ id }: { id: string }): ReactElement {
   const t = useText()
-  const { file, ready } = useBook()
+  const book = useBook()
+  const { file, ready } = book
   const address = Route.useSearch()
   const navigate = Route.useNavigate()
   const cartridges = useCartridges()
@@ -41,28 +43,31 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
     <WeaponFacts {...{ weapon, link }} cartridge={cartridgeOf(weapon)} shotsInAll={stats.shotsInAll} />
   )
   return (
-    <RecordPage
-      kind="weapons"
-      loaded={ready}
-      record={found?.retired && !stats.isUsed ? undefined : found}
-      unknown={t('weapon.unknown')}
-      print={(weapon) => ({
-        own: weapon,
-        ...stats.printed,
-        // on paper a name leads nowhere
-        facts: factsOf(weapon, (_, { name }) => name),
-        whole: stats.isNamed && (weapon.cartridgeId === undefined || cartridges !== undefined),
-      })}
-    >
-      {(weapon) => (
-        <OwnRecord
-          stats={stats}
-          line={[t('weapon.isOwn'), cartridgeOf(weapon)?.name]}
-          facts={factsOf(weapon, recordLink)}
-          section={undefined}
-          actions={!weapon.retired && <OwnWeaponActions weapon={weapon} />}
-        />
-      )}
-    </RecordPage>
+    <>
+      <RecordPage
+        kind="weapons"
+        loaded={ready}
+        record={found?.retired && !stats.isUsed ? undefined : found}
+        unknown={t('weapon.unknown')}
+        print={(weapon) => ({
+          own: weapon,
+          ...stats.printed,
+          // on paper a name leads nowhere
+          facts: factsOf(weapon, (_, { name }) => name),
+          whole: stats.isNamed && (weapon.cartridgeId === undefined || cartridges !== undefined),
+        })}
+      >
+        {(weapon) => (
+          <OwnRecord
+            stats={stats}
+            line={[t('weapon.isOwn'), cartridgeOf(weapon)?.name]}
+            facts={factsOf(weapon, recordLink)}
+            section={{ title: t('change.all'), content: <WeaponChanges weapon={weapon} /> }}
+            actions={!weapon.retired && <OwnWeaponActions weapon={weapon} />}
+          />
+        )}
+      </RecordPage>
+      <UndoNotice undo={book} />
+    </>
   )
 }
