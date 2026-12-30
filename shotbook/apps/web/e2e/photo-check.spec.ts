@@ -24,6 +24,7 @@ import {
 import {
   airRiflePhoto,
   coinPhoto,
+  cutOffPhoto,
   darkPhoto,
   drawnHoles,
   facePhoto,
@@ -296,22 +297,34 @@ test('while the scale is set by hand its button stands in place of Save, which t
   await expect(page.getByText(/^Shots replaced with \d+ from the photo\.$/)).toBeVisible()
 })
 
+/** The holes that the buttons of the photo cover. */
+async function covered(page: Page): Promise<number> {
+  const [own, holes] = await Promise.all([
+    boxOf(page.locator('.photo-tools')),
+    marks(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())),
+  ])
+  expect(holes.length).toBeGreaterThan(3)
+  return holes.filter((h) => h.left < own.right && h.right > own.x && h.top < own.bottom && h.bottom > own.y).length
+}
+
+test('the buttons of the photo cover no hole either once a warning has made it lower', async ({ page }) => {
+  test.skip(!isPhone(page), 'a phone')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await start(page)
+  await pick(page, await cutOffPhoto())
+  await searched(page)
+  await expect(page.getByText(/cut off/)).toBeVisible()
+  expect(await covered(page)).toBe(0)
+})
+
 test('the buttons of the photo stand on it, where they cover no hole', async ({ page }) => {
   test.skip(!isPhone(page), 'a phone')
   await page.setViewportSize({ width: 320, height: 640 })
   await check(page, await facePhoto())
   const tools = page.locator('.photo-tools')
-  const covered = async () => {
-    const [own, on, holes] = await Promise.all([
-      boxOf(tools),
-      boxOf(photo(page)),
-      marks(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON())),
-    ])
-    expect(own.x >= on.x && own.y >= on.y && own.right <= on.right && own.bottom <= on.bottom).toBe(true)
-    expect(holes.length).toBeGreaterThan(3)
-    return holes.filter((h) => h.left < own.right && h.right > own.x && h.top < own.bottom && h.bottom > own.y).length
-  }
-  expect(await covered()).toBe(0)
+  const [own, on] = [await boxOf(tools), await boxOf(photo(page))]
+  expect(own.x >= on.x && own.y >= on.y && own.right <= on.right && own.bottom <= on.bottom).toBe(true)
+  expect(await covered(page)).toBe(0)
   const [before, n] = [await boxOf(tools), await marks(page).count()]
   const zoomIn = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
   // the second tap is on the same place, the third just beside the button

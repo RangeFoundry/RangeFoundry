@@ -213,7 +213,8 @@ export const sv: Texts = {
   'results.tooFew': 'Om du blir bättre går att säga från {n} pass. Hittills {counted}.',
   'results.tooFewWhole': 'Om du blir bättre går att säga från {n} fullständiga pass. Hittills {counted}.',
   'results.chartFrom': 'Diagrammet börjar med {n} pass som har tillräckligt många skott.',
-  'results.assumed': 'Pass med poäng enligt ett antagande räknas inte i diagrammet, medelvärdet och bästa resultatet.',
+  'results.assumed':
+    'Pass med poäng enligt ett antagande räknas inte i diagrammet, medelvärdet, bästa resultatet och träffarna per ring.',
   'results.leftOut': {
     one: '{n} pass finns i listan men inte i diagrammet: för få skott, eller så går dess delar inte att skilja åt.',
     other: '{n} pass finns i listan men inte i diagrammet: för få skott, eller så går deras delar inte att skilja åt.',
@@ -1296,8 +1297,7 @@ export const sv: Texts = {
   'photo.faces.other': 'Eller var det en av dessa?',
   'photo.faces.all': 'Alla tavlor',
   'photo.faces.wide': '{width} bred',
-  'photo.faces.sameRings':
-    'De här tavlorna i en annan storlek ser likadana ut på fotot. Tryck på en om du sköt på den:',
+  'photo.faces.sameRings': 'De här tavlorna ser likadana ut på fotot. Tryck på en om du sköt på den:',
   'photo.changeFace.title': 'Ändra träffbildens tavla?',
   'photo.changeFace':
     'Dess tidigare skott ligger kvar och får poäng efter tavlan {face} tills du sparar det här fotot.',

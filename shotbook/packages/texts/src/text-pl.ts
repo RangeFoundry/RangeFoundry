@@ -225,7 +225,7 @@ export const pl: Texts = {
   'results.tooFewWhole': 'Czy robisz postępy, można powiedzieć od tylu pełnych treningów: {n}. Dotąd {counted}.',
   'results.chartFrom': 'Wykres pojawi się, gdy tyle treningów będzie miało dość strzałów: {n}.',
   'results.assumed':
-    'Treningi z punktami na podstawie założenia nie liczą się do wykresu, średniej i najlepszego wyniku.',
+    'Treningi z punktami na podstawie założenia nie liczą się do wykresu, średniej, najlepszego wyniku i liczby trafień w pierścieniach.',
   'results.leftOut': {
     one: '{n} trening jest na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić jego części.',
     few: '{n} treningi są na liście, ale nie na wykresie: za mało strzałów albo nie da się rozróżnić ich części.',
@@ -1416,8 +1416,7 @@ export const pl: Texts = {
   'photo.faces.other': 'A może to jedna z tych?',
   'photo.faces.all': 'Wszystkie tarcze',
   'photo.faces.wide': 'szerokość {width}',
-  'photo.faces.sameRings':
-    'Te tarcze innego rozmiaru wyglądają na zdjęciu tak samo. Stuknij jedną z nich, jeśli to do niej strzelasz:',
+  'photo.faces.sameRings': 'Te tarcze wyglądają na zdjęciu tak samo. Stuknij jedną z nich, jeśli to do niej strzelasz:',
   'photo.changeFace.title': 'Zmienić tarczę grupy?',
   'photo.changeFace':
     'Jej wcześniejsze strzały zostaną na swoich miejscach i będą punktowane na tarczy {face}, dopóki nie zapiszesz tego zdjęcia.',

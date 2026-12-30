@@ -52,8 +52,8 @@ export interface FaceHints {
   bullet?: number | undefined
   /** The face used last in this session. */
   last?: string | undefined
-  /** The user's own faces that no session has. */
-  unused?: readonly string[] | undefined
+  /** The bullets, m, that each of the user's own faces was shot with; none for one that no session has, and no entry where a bullet is not known. */
+  shotWith?: ReadonlyMap<string, readonly number[]> | undefined
 }
 
 /** Whether the holes are none that a shot leaves on the face: too wide, or with none of the known bullet that `fits` too narrow. */
@@ -62,7 +62,7 @@ const isNoShot = ({ scale }: Shown, size: number | undefined, fits: boolean): bo
 
 /** Whether the holes on the photo are none that a shot leaves on its face, or it shows another face as well that is clearly larger or smaller, on which they would be those of a bullet too, and nothing in `hints` tells the two apart: only the user knows which it is. */
 export function isFaceUnclear(shown: Shown, faces: readonly TargetFace[], hints: FaceHints = {}): boolean {
-  const { bullet, last, unused = [] } = hints
+  const { bullet, last, shotWith } = hints
   const own = findById(faces, shown.scale?.face?.id ?? '')
   if (!own) return false
   const size = sizeFound(shown)
@@ -72,5 +72,8 @@ export function isFaceUnclear(shown: Shown, faces: readonly TargetFace[], hints:
   const fitting = all.filter((t) => isOf(bullet, t.hole))
   if (!fits && fitting.length > 0) return true
   const twins = fits ? fitting : all
-  return own.id !== last && twins.some(({ face }) => !unused.includes(face.id))
+  // an own face only where the holes would be those it was shot with
+  const isLikely = ({ face, hole }: (typeof twins)[number]) =>
+    shotWith?.get(face.id)?.some((b) => hole === undefined || isOf(b, hole)) ?? true
+  return own.id !== last && twins.some(isLikely)
 }

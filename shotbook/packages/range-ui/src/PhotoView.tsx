@@ -818,20 +818,21 @@ function SmallTools({ style, ...props }: ViewTools & { style: CSSProperties }): 
   )
 }
 
-/** Where the small buttons stand: a corner without a mark, or `under` the photo. It is chosen once, so that they stay under the finger while the view moves. */
+/** Where the small buttons stand: a corner without a mark, or `under` the photo. It is chosen again only when the photo gets another size, as the marks lie elsewhere then: while the view moves they stay under the finger. Once under it they stay there, as their row makes the photo smaller itself. */
 function useToolSpot(
   { toolsOver, area }: Pick<FrameProps, 'toolsOver' | 'area'>,
   marks: readonly PhotoMark[],
   view: PhotoWindow,
 ): ToolStyle | 'under' | undefined {
-  const [spot, setSpot] = useState<ToolStyle | 'under'>()
-  if (spot || toolsOver !== 'placed' || !(area.width > 0 && area.height > 0)) return spot
+  const [at, setAt] = useState<{ spot: ToolStyle | 'under'; area: PhotoSize }>()
+  const isSettled = at && (at.spot === 'under' || (at.area.width === area.width && at.area.height === area.height))
+  if (isSettled || toolsOver !== 'placed' || !(area.width > 0 && area.height > 0)) return at?.spot
   const k = area.width / view.w
   // as large as it is drawn, with its edge
   const onScreen = marks.map((m) => ({ x: (m.x - view.x) * k, y: (m.y - view.y) * k, r: drawnR(m, view) * k + 3 }))
-  const chosen = freeSpot(onScreen, area) ?? 'under'
-  setSpot(chosen)
-  return chosen
+  const spot = freeSpot(onScreen, area) ?? 'under'
+  setAt({ spot, area })
+  return spot
 }
 
 /** The buttons of the view under the photo, the last with its words. */

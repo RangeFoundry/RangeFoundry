@@ -218,7 +218,7 @@ export const es: Texts = {
   'results.tooFewWhole': 'A partir de {n} sesiones completas se puede decir si mejoras. Hasta ahora {counted}.',
   'results.chartFrom': 'El gráfico empieza con {n} sesiones que tengan suficientes disparos.',
   'results.assumed':
-    'Las sesiones puntuadas con una suposición no cuentan para el gráfico, la media ni el mejor resultado.',
+    'Las sesiones puntuadas con una suposición no cuentan para el gráfico, la media, el mejor resultado ni los impactos por zona.',
   'results.leftOut': {
     one: '{n} sesión está en la lista pero no en el gráfico: muy pocos disparos, o sus partes no se distinguen.',
     other: '{n} sesiones están en la lista pero no en el gráfico: muy pocos disparos, o sus partes no se distinguen.',
@@ -1330,7 +1330,7 @@ export const es: Texts = {
   'photo.faces.other': '¿O era uno de estos?',
   'photo.faces.all': 'Todos los blancos',
   'photo.faces.wide': '{width} de ancho',
-  'photo.faces.sameRings': 'Estos blancos de otro tamaño se ven igual en la foto. Toca uno si has tirado a ese:',
+  'photo.faces.sameRings': 'Estos blancos se ven igual en la foto. Toca uno si has tirado a ese:',
   'photo.changeFace.title': '¿Cambiar el blanco de la agrupación?',
   'photo.changeFace':
     'Los disparos anteriores se quedan donde están y se puntúan sobre el blanco {face} hasta que guardes esta foto.',

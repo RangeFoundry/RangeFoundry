@@ -22,8 +22,9 @@ import {
   useTargetZoom,
   useText,
 } from '@rangefoundry/range-ui'
-import type { Point } from '@rangefoundry/session-model'
+import type { Group, Point } from '@rangefoundry/session-model'
 import {
+  cartridgeOpen,
   changeFrom,
   countedShots,
   fewForEllipse,
@@ -46,6 +47,7 @@ import {
 import { addEnglish, enHeat, enHoles, enProgress } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
+import { useBook } from './book.tsx'
 import { ringsOf } from './group-result.ts'
 import { HitsTimeline, StepTargets } from './HitsTimeline.tsx'
 import { useOnPaper } from './print-page.tsx'
@@ -118,16 +120,27 @@ const holeOf = (placed: readonly PlacedGroup[], records: ScoringRecords) =>
     return Math.max(most, own, (score && !('issue' in score) && score.hole) || 0)
   }, 0)
 
-/** What the shots of `placed` scored: a bar for each ring, of a few in one line. Nothing where some of them have no score, or lie around their point of aim, where there are no rings. */
+/** The groups of several sessions whose rings rest on no assumption, which alone count over time; of one session all, as it says so itself. */
+function useSure(placed: readonly PlacedGroup[], records: ScoringRecords): ReadonlySet<Group> {
+  const { file } = useBook()
+  return useMemo(() => {
+    const isOne = placed.every((p) => p.session === placed[0]?.session)
+    return new Set(placed.filter((p) => isOne || !cartridgeOpen(file, p.session, p.group, records)).map((p) => p.group))
+  }, [placed, records, file])
+}
+
+/** What the shots of `placed` scored, without those scored on an assumption: a bar for each ring, of a few in one line. Nothing where some of them have no score, or lie around their point of aim, where there are no rings. */
 function useScores(placed: readonly PlacedGroup[], records: ScoringRecords, faces: readonly TargetFace[]) {
   const { display } = useSettings()
   const [litName, onLight] = useState<string>()
   const [one] = placed
   const isOnFace = one?.faceId !== undefined
-  const groups = placed.map((p) => p.group)
+  const sure = useSure(placed, records)
+  const groups = [...sure]
   // every shot, as in the picture, also where only the best of a match count
   const scores = shotScores({ groups }, records)
-  const isAll = isOnFace && scores.length === groups.reduce((n, g) => n + countedShots(statsOf(g, records)), 0)
+  const isAll =
+    isOnFace && groups.length > 0 && scores.length === groups.reduce((n, g) => n + countedShots(statsOf(g, records)), 0)
   const inTenths = groups.every((g) => groupTotal(g, records)?.countsTenths)
   const misses = groups.reduce((n, g) => n + (g.misses ?? 0), 0)
   const bars = isAll ? ringCounts(scores, ringsOf(faces, one?.faceId), display, misses) : undefined
@@ -135,7 +148,10 @@ function useScores(placed: readonly PlacedGroup[], records: ScoringRecords, face
   useWindowEvent('keydown', (e) => {
     if (e.key === 'Escape' && lit && !e.defaultPrevented && !isWindowOpen()) onLight(undefined)
   })
-  const each = lit && groups.flatMap((g) => hitScores(g, records) ?? [])
+  // by its place among all shots of the picture
+  const each =
+    lit &&
+    placed.flatMap(({ group: g }) => (hitScores(g, records) ?? []).map((score) => (sure.has(g) ? score : undefined)))
   return {
     tally: isAll ? tallyText(scores, inTenths, display) : undefined,
     bars,

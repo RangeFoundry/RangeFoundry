@@ -370,7 +370,7 @@ async function pickBdmp(page: Page, m: number, hasShots = false): Promise<void> 
   if (hasShots) await sayChange(page)
   await closeSetup(page)
 }
-const sameRings = /^The photo looks the same for these faces of another size/
+const sameRings = /^The photo looks the same for these faces\./
 /** The shots of the group, as its statistics tell. */
 const savedCount = async (page: Page) =>
   Number(

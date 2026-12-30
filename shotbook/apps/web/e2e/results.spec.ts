@@ -582,10 +582,11 @@ test('results print also when the rules on cartridges do not load', async ({ pag
   await expect(page.locator('.print-sheet').getByText('Not a certificate.')).toBeAttached()
 })
 
-const assumed = (month: number) => {
+const assumed = (month: number, cartridgeId?: string) => {
   const { groups, ...rest } = session(month, 0)
   const shot = groups.map(({ cartridgeId: _, ...g }) => ({
     ...g,
+    cartridgeId,
     disciplineId: 'bdmp-dg-1',
     // near a line of the rings
     shots: Array.from({ length: 20 }, () => ({ x: 0.0285, y: 0 })),
@@ -597,18 +598,35 @@ test('a session scored on an assumption says so in the list, as the last one and
   page,
 }) => {
   const says = 'Scored on an assumption.'
-  await open(page, [1, 2, 3].map(assumed))
+  await open(
+    page,
+    [1, 2, 3].map((month) => assumed(month)),
+  )
   await page.goto('./#/stats')
   await expect(page.getByRole('list', { name: 'Disciplines' })).toContainText(says)
   await page.goto('./#/library/disciplines/bdmp-dg-1')
   const main = page.getByRole('main')
   await expect(main.locator('.results-tiles')).toContainText(says)
   await expect(main.getByRole('region', { name: 'Sessions' }).getByText(says)).toHaveCount(3)
-  await expect(main).toContainText('do not count for the chart, the average and the best result.')
+  await expect(main).toContainText('do not count for the chart, the average, the best result and the hits per ring.')
   await expect(main).not.toContainText('Best')
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.print-list').getByText(says)).toHaveCount(3)
+})
+
+test('the hits per ring leave out a session scored on an assumption, which the picture keeps', async ({ page }) => {
+  await open(page, [assumed(1), assumed(2, '9-mm-luger'), assumed(3, '9-mm-luger')])
+  await page.goto('./#/library/disciplines/bdmp-dg-1')
+  const hits = hitsOf(page)
+  await expect(hits).toContainText('3 sessions · 60 shots')
+  const ring = hits.locator('.ring-bars').getByRole('button')
+  await expect(ring).toHaveCount(1)
+  await expect(ring).toHaveAccessibleName(/40 shots/)
+  // a tap lights only the hits it counts
+  await ring.click()
+  // one path with a dot for each
+  await expect(hits.locator('[data-lit] path').last()).toHaveAttribute('d', /^(M[^M]+){40}$/)
 })
 
 test('the paper has every result, also those the screen leaves out at first, and then the rules', async ({ page }) => {

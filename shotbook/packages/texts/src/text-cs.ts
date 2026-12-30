@@ -216,7 +216,8 @@ export const cs: Texts = {
   'results.tooFew': 'Jestli se zlepšujete, se dá říct od tohoto počtu střeleb: {n}. Zatím {counted}.',
   'results.tooFewWhole': 'Jestli se zlepšujete, se dá říct od tohoto počtu úplných střeleb: {n}. Zatím {counted}.',
   'results.chartFrom': 'Graf se ukáže, až bude mít dost ran tento počet střeleb: {n}.',
-  'results.assumed': 'Střelby hodnocené podle předpokladu se nepočítají do grafu, průměru ani nejlepšího výsledku.',
+  'results.assumed':
+    'Střelby hodnocené podle předpokladu se nepočítají do grafu, průměru, nejlepšího výsledku ani do počtu zásahů v kruzích.',
   'results.leftOut': {
     one: '{n} střelba je v seznamu, ale ne v grafu: málo ran, nebo nelze rozlišit její části.',
     few: '{n} střelby jsou v seznamu, ale ne v grafu: málo ran, nebo nelze rozlišit jejich části.',
@@ -1390,8 +1391,7 @@ export const cs: Texts = {
   'photo.faces.other': 'Nebo to byl některý z těchto?',
   'photo.faces.all': 'Všechny terče',
   'photo.faces.wide': 'šířka {width}',
-  'photo.faces.sameRings':
-    'Tyto terče jiné velikosti vypadají na fotce stejně. Klepněte na některý, pokud jste stříleli na něj:',
+  'photo.faces.sameRings': 'Tyto terče vypadají na fotce stejně. Klepněte na některý, pokud jste stříleli na něj:',
   'photo.changeFace.title': 'Změnit terč skupiny?',
   'photo.changeFace':
     'Její dřívější rány zůstanou na svém místě a budou se bodovat na terči {face}, dokud tuto fotku neuložíte.',

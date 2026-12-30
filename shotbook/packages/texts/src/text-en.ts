@@ -721,7 +721,7 @@ export const en = {
   'photo.faces.other': 'Or was it one of these?',
   'photo.faces.all': 'All target faces',
   'photo.faces.wide': '{width} wide',
-  'photo.faces.sameRings': 'The photo looks the same for these faces of another size. Tap one if you shot it:',
+  'photo.faces.sameRings': 'The photo looks the same for these faces. Tap one if you shot it:',
   'photo.changeFace.title': 'Change the group’s face?',
   'photo.changeFace': 'Its earlier shots keep their places and are scored on {face} until you save this photo.',
   'photo.changeFace.action': 'Change face',

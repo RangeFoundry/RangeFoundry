@@ -220,7 +220,8 @@ export const de: Texts = {
   'results.tooFew': 'Ob du besser wirst, lässt sich ab {n} Sitzungen sagen. Bisher {counted}.',
   'results.tooFewWhole': 'Ob du besser wirst, lässt sich ab {n} vollständigen Sitzungen sagen. Bisher {counted}.',
   'results.chartFrom': 'Das Diagramm beginnt mit {n} Sitzungen, die genug Schüsse haben.',
-  'results.assumed': 'Mit einer Annahme gewertete Sitzungen zählen nicht für Diagramm, Schnitt und bestes Ergebnis.',
+  'results.assumed':
+    'Mit einer Annahme gewertete Sitzungen zählen nicht für Diagramm, Schnitt, bestes Ergebnis und Treffer je Ring.',
   'results.leftOut': {
     one: '{n} Sitzung steht in der Liste, aber nicht im Diagramm: zu wenige Schüsse, oder die Teile lassen sich nicht trennen.',
     other:
@@ -1339,7 +1340,7 @@ export const de: Texts = {
   'photo.faces.all': 'Alle Scheiben',
   'photo.faces.wide': '{width} breit',
   'photo.faces.sameRings':
-    'Diese Scheiben in anderer Größe sehen auf dem Foto gleich aus. Tippe auf eine, wenn du auf sie geschossen hast:',
+    'Diese Scheiben sehen auf dem Foto gleich aus. Tippe auf eine, wenn du auf sie geschossen hast:',
   'photo.changeFace.title': 'Scheibe der Gruppe ändern?',
   'photo.changeFace':
     'Die früheren Schüsse behalten ihre Lage und werden auf der Scheibe {face} gewertet, bis du dieses Foto speicherst.',

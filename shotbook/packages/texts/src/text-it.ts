@@ -217,7 +217,7 @@ export const it: Texts = {
   'results.tooFewWhole': 'Se stai migliorando si può dire da {n} sessioni complete in poi. Finora {counted}.',
   'results.chartFrom': 'Il grafico comincia da {n} sessioni con abbastanza colpi.',
   'results.assumed':
-    'Le sessioni con punteggio basato su una supposizione non contano per il grafico, la media e il risultato migliore.',
+    'Le sessioni con punteggio basato su una supposizione non contano per il grafico, la media, il risultato migliore e i colpi per anello.',
   'results.leftOut': {
     one: '{n} sessione è nell’elenco ma non nel grafico: troppo pochi colpi, o le sue parti non si distinguono.',
     other: '{n} sessioni sono nell’elenco ma non nel grafico: troppo pochi colpi, o le loro parti non si distinguono.',
@@ -1323,8 +1323,7 @@ export const it: Texts = {
   'photo.faces.other': 'O era uno di questi?',
   'photo.faces.all': 'Tutti i bersagli',
   'photo.faces.wide': 'larghezza {width}',
-  'photo.faces.sameRings':
-    'Questi bersagli di un’altra misura appaiono uguali nella foto. Toccane uno se hai sparato su quello:',
+  'photo.faces.sameRings': 'Questi bersagli appaiono uguali nella foto. Toccane uno se hai sparato su quello:',
   'photo.changeFace.title': 'Cambiare il bersaglio della rosata?',
   'photo.changeFace':
     'I suoi colpi precedenti restano dove sono e contano sul bersaglio {face} finché non salvi questa foto.',

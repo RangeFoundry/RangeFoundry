@@ -74,7 +74,12 @@ it('is in doubt between faces of clearly different size, where the holes would b
   expect(on(small, large, 0.0056, { bullet: 0.00782, last: small })).toBe(true)
   expect(on(small, large, 0.0056, { last: small })).toBe(false)
   expect(on(small, large, 0.0056, { last: large })).toBe(true)
-  expect(on(small, large, 0.0056, { unused: [large] })).toBe(false)
+  const shotWith = (...bullets: number[]) => ({ shotWith: new Map([[large, bullets]]) })
+  expect(on(small, large, 0.0056, shotWith())).toBe(false)
+  // an own face was shot, with a bullet that the holes would be of there, or with none like it
+  expect(on(small, large, 0.0056, shotWith(0.0057, 0.00782))).toBe(true)
+  expect(on(small, large, undefined, shotWith(0.0057))).toBe(true)
+  expect(on(small, large, 0.0056, shotWith(0.0057))).toBe(false)
   const scale = { source: 'guessed', face: { id: small, name: '' }, alternatives: faces.filter((f) => f.id === large) }
   const by = (bullet: number) =>
     faceByBullet({ scale, holeSize: 0.0056, sizeClear: true } as unknown as Detection, faces, bullet)?.id

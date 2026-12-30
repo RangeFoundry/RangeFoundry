@@ -222,7 +222,7 @@ export const fr: Texts = {
     'À partir de {n} séances complètes, on peut dire si vous progressez. Pour l’instant : {counted}.',
   'results.chartFrom': 'Le graphique commence à {n} séances avec assez de coups.',
   'results.assumed':
-    'Les séances au score basé sur une supposition ne comptent pas pour le graphique, la moyenne et le meilleur résultat.',
+    'Les séances au score basé sur une supposition ne comptent pas pour le graphique, la moyenne, le meilleur résultat et les impacts par zone.',
   'results.leftOut': {
     one: '{n} séance est dans la liste mais pas dans le graphique : trop peu de coups, ou ses parties ne se distinguent pas.',
     other:
@@ -1335,8 +1335,7 @@ export const fr: Texts = {
   'photo.faces.other': 'Ou était-ce l’une de celles-ci ?',
   'photo.faces.all': 'Toutes les cibles',
   'photo.faces.wide': 'largeur {width}',
-  'photo.faces.sameRings':
-    'Ces cibles d’une autre taille ont le même aspect sur la photo. Touchez-en une si vous avez tiré dessus :',
+  'photo.faces.sameRings': 'Ces cibles ont le même aspect sur la photo. Touchez-en une si vous avez tiré dessus :',
   'photo.changeFace.title': 'Changer la cible du groupement ?',
   'photo.changeFace':
     'Ses coups précédents gardent leur place et sont comptés sur la cible {face} jusqu’à ce que vous enregistriez cette photo.',

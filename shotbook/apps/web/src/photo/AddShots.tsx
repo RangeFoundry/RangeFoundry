@@ -306,12 +306,17 @@ function hintsOf(
   { file, session, group }: { file: ShotbookFile; session: Session; group: ShotGroup },
   catalog: ReturnType<typeof useFitCatalog>,
 ): FaceHints {
-  const used = new Set(file.sessions.flatMap((s) => s.groups.map((g) => g.faceId)))
-  const said = findById(catalog?.cartridges ?? [], saidCartridge(session, group, file) ?? '')
+  const bulletIn = (s: Session, g: ShotGroup) =>
+    bulletOf(findById(catalog?.cartridges ?? [], saidCartridge(s, g, file) ?? ''))
+  const shotWith = (file.faces ?? []).flatMap(({ id }) => {
+    const bullets = file.sessions.flatMap((s) => s.groups.filter((g) => g.faceId === id).map((g) => bulletIn(s, g)))
+    const known = bullets.filter((b) => b !== undefined)
+    return known.length === bullets.length ? [[id, known] as const] : []
+  })
   return {
-    bullet: p.hole ?? bulletOf(said),
+    bullet: p.hole ?? bulletIn(session, group),
     last: targetBefore(session, group)?.faceId,
-    unused: file.faces?.filter((f) => !used.has(f.id)).map((f) => f.id),
+    shotWith: new Map(shotWith),
   }
 }
 
