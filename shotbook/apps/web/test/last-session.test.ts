@@ -86,11 +86,12 @@ it('fills only what is empty', () => {
 })
 
 it('leaves out a cartridge and weapon that the discipline of a target does not allow', () => {
-  const at = { distance: si<'length'>(25), faceId: 'issf-25m-precision-50m-pistol' }
+  const on = { faceId: 'issf-25m-precision-50m-pistol' }
+  const at = { ...on, distance: si<'length'>(25) }
   const shotWith = (cartridgeId: string) => [
     session('b', '2026-12-22', [target('a', { ...at, weaponId: 'w', cartridgeId })]),
   ]
-  const now = today(target('x', { ...at, distance: undefined, disciplineId: 'dsb-25m-pistole' }))
+  const now = today(target('x', { ...on, disciplineId: 'dsb-25m-pistole' }))
   expect(of(now, shotWith('22-long-rifle'))?.values.weaponId).toBe('w')
   expect(of(now, shotWith('38-special'))).toBeUndefined()
 })
