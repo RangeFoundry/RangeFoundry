@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Bra att veta',
     points: [
       '**På en dator** kan du också släppa fotot på sidan.',
-      '**Flera foton?** Välj dem tillsammans. Varje foto blir en egen träffbild, i passet för den dag då det togs. Det som gäller för alla anger du en gång. De små bilderna högst upp leder till varje foto. Efter det sista ser du passet. Under {session.open} står det som inte är bekräftat: ett tryck ställer in det för alla tavlor.',
+      '**Flera foton?** Välj dem tillsammans. Varje foto blir en egen träffbild, i passet för den dag då det togs. Det som gäller för alla anger du en gång. De små bilderna högst upp leder till varje foto. Efter det sista ser du passet. Under {session.open} står det som inte är bekräftat: ett tryck ställer in det för alla tavlor. Saknas bara patronen, och poängen finns redan? Då står {score.chooseCartridge} vid poängen. Har du skjutit på samma tavla förut? Då tar {session.useThese} över det du sköt med senast.',
     ],
   },
   trouble: [

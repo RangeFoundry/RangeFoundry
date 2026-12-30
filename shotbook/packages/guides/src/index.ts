@@ -1,5 +1,12 @@
 /** The guides of the help page as plain data: nothing here draws, so that a website can show the same texts. */
-import { addEnglish, enHoles, type Language, type TextKey, type Translate } from '@rangefoundry/shotbook-texts'
+import {
+  addEnglish,
+  enHoles,
+  enTargets,
+  type Language,
+  type TextKey,
+  type Translate,
+} from '@rangefoundry/shotbook-texts'
 import { cs } from './cs/index.ts'
 import { de } from './de/index.ts'
 import { en } from './en/index.ts'
@@ -11,6 +18,7 @@ import { sv } from './sv/index.ts'
 
 // `numbers` names a button of the page of a saved target
 addEnglish(enHoles)
+addEnglish(enTargets)
 
 /** The guides in their order; each has its title in the screen texts, as `guide.title.<id>`. */
 export const guideIds = ['first', 'photo', 'velocities', 'numbers', 'compare', 'score', 'data'] as const

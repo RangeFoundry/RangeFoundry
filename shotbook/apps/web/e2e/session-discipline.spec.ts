@@ -85,7 +85,7 @@ test('a target that goes with no discipline of the others is named, and the list
   page,
 }, info) => {
   await openSession(page, info, [...precision, group(5, 25, { faceId: 'issf-50m-rifle', cartridgeId })])
-  await expect(discipline(page)).toHaveText(/Choose · \d+ fits? Not with: Group 5$/)
+  await expect(discipline(page)).toHaveText(/Choose Not with: Group 5$/)
   await discipline(page).press('Enter')
   await readQuestion(page)
   const sheet = page.getByRole('dialog', { name: 'Discipline' })
@@ -103,7 +103,121 @@ test('the only discipline of a target is not named when it is of a federation th
   // its face alone does not make the federation the user's
   const last = { id: 'last', date: '2026-12-20', groups: [group(1, 10, target)] }
   await openSession(page, info, [group(1, 10, target), group(2, 10, target)], { before: [last] })
-  await expect(discipline(page)).toHaveText(/Choose · 1 fits$/)
+  const choice = page.getByRole('region', { name: 'Discipline' })
+  await expect(choice.getByRole('button')).toHaveText([/SLAVIA/, 'Other'])
+  await choice.getByRole('button').first().press('Enter')
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText(/SLAVIA/)
+  await expect(choice).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})
+
+test('who has shot a discipline takes another with one tap, or the class of a programme from its list', async ({
+  page,
+}, info) => {
+  const last = { id: 'last', date: '2026-12-20', groups: [group(1, 50, { disciplineId: 'bds-1201' })] }
+  await openSession(page, info, precision, { before: [last] })
+  const choice = page.getByRole('region', { name: 'Discipline' })
+  await expect(choice.getByRole('button')).toHaveText([
+    /\s·\s2\sclasses$/,
+    /\s·\s2\sclasses$/,
+    /^Präzision\s·\s2\sclasses$/,
+    'Other',
+  ])
+  await expect(discipline(page)).toHaveCount(0)
+  await expectAxe(page)
+  await choice.getByRole('button', { name: /^Präzision/ }).press('Enter')
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Discipline' })
+  const classes = sheet.getByRole('region').first().getByRole('listitem')
+  await expect(classes).toHaveCount(2)
+  await expectAxe(page)
+  await classes.nth(1).getByRole('button').first().press('Enter')
+  await expect(choice).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Score' })).toContainText(/Präzision/)
+
+  // Other has all that fit, and the ladder and the test
+  await page.getByRole('button', { name: 'Undo discipline' }).click()
+  await choice.getByRole('button', { name: 'Other' }).press('Enter')
+  await expect(sheet.getByRole('region').first()).toHaveAccessibleName('Without rings')
+  await expect(firstOf(sheet)).toHaveAccessibleName(/Go with all targets/)
+})
+
+const usual = { distance: 25, cartridgeId, disciplineId: 'dsb-25m-grosskaliber-38' }
+const lastTime = { id: 'last', date: '2026-12-22', groups: precision.map((g) => ({ ...g, ...usual, lot: 'L1' })) }
+const bare = [1, 2, 3, 4].map((n) => group(n, undefined, { faceId: 'issf-25m-precision-50m-pistol' }))
+
+test('the values of the last session on the same face are set with one tap, on all targets, and Undo takes them back', async ({
+  page,
+}, info) => {
+  await openSession(page, info, [...bare.slice(1), { ...bare[0], cartridgeId }], { before: [lastTime] })
+  const offer = page.getByRole('region', { name: 'As on 22 December?' })
+  await expect(offer).toContainText(/25\sm\s·\s38\sSpecial\s·\sGroßkaliberpistole\s\.38/)
+  // nothing is asked for that it has
+  await expect(discipline(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Distance / })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Still open' })).toHaveCount(0)
+  await expectAxe(page)
+  await offer.getByRole('button', { name: 'Use these' }).press('Enter')
+  await expect(offer).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByText('20 of 40 shots')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(offer).toBeVisible()
+  await offer.getByRole('button', { name: 'Use these' }).click()
+  await goTo(page, 'Sessions')
+  const saved = JSON.parse(await saveFile(page)).sessions
+  const { groups } = saved.find((s: { id: string }) => s.id === 's')
+  for (const { distance, cartridgeId: fired, disciplineId, lot } of groups)
+    expect({ distance, cartridgeId: fired, disciplineId, lot }).toEqual({ ...usual, lot: undefined })
+})
+
+test('a score that lacks only the cartridge says so itself, with the list of cartridges for all targets', async ({
+  page,
+}, info) => {
+  await openSession(page, info, bare)
+  const score = page.getByRole('region', { name: 'Score' })
+  await expect(page.getByRole('region', { name: 'Still open' })).toHaveCount(0)
+  await expect(score).toContainText(/Scored on an assumption ·/)
+  await expectAxe(page)
+  await score.getByRole('button', { name: 'Choose cartridge' }).press('Enter')
+  await readQuestion(page)
+  const search = page.getByRole('searchbox', { name: 'Search cartridge' })
+  await search.fill('38 special')
+  await search.press('Enter')
+  await expect(score).not.toContainText('assumption')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByRole('status').getByText('Set for 4 targets.')).toBeVisible()
+})
+
+test('No takes the offer from the last session away until the app is opened again', async ({ page }, info) => {
+  await openSession(page, info, bare, { before: [lastTime] })
+  const offer = page.getByRole('region', { name: 'As on 22 December?' })
+  await offer.getByRole('button', { name: 'No' }).press('Enter')
+  await expect(offer).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  // nor one by one
+  await expect(page.getByText(/earlier session/)).toHaveCount(0)
+  await page.getByRole('region', { name: 'Groups' }).getByRole('link').first().click()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Range day', level: 1 })).toBeVisible()
+  await expect(discipline(page).or(page.getByRole('region', { name: 'Discipline' }))).toBeVisible()
+  await expect(offer).toHaveCount(0)
+  await page.reload()
+  await expect(offer).toBeVisible()
+})
+
+test('a new target in a session of an entry that stood for several leaves the exact ones on offer', async ({
+  page,
+}, info) => {
+  const old = { disciplineId: 'dsb-gewehr-10m', faceId: 'issf-10m-air-rifle', cartridgeId: '4-5-mm-diabolo' }
+  const { disciplineId, ...added } = old
+  await openSession(page, info, [group(1, 10, old), group(2, 10, old), group(3, 10, added)])
+  const offer = page.getByRole('region', { name: 'More exactly' })
+  // the one question about the discipline
+  await expect(page.getByRole('region', { name: 'Discipline' }).or(discipline(page))).toHaveCount(0)
+  await offer.getByRole('button').first().click()
+  await expect(offer).toHaveCount(0)
+  await expect(page.getByText(/15 of \d+ shots/)).toBeVisible()
 })
 
 test('a discipline for all targets asks for the distance again, but not of one that had it already', async ({

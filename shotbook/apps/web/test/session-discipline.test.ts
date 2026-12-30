@@ -1,4 +1,10 @@
-import { loadCartridgeRules, loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
+import {
+  loadCartridgeRules,
+  loadCartridges,
+  loadDisciplines,
+  loadFederations,
+  loadTargetFaces,
+} from '@rangefoundry/range-catalog'
 import {
   emptyShotbookFile,
   type Group,
@@ -7,8 +13,10 @@ import {
   type Session,
   type Setup,
 } from '@rangefoundry/session-model'
+import { loadTranslate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
+import { type Programme, programmesOf, sharedName, tellApart } from '../src/programmes.ts'
 import { disciplineOfTargets, moreExactly } from '../src/session-discipline.ts'
 import { goingWith, suggestionsIn } from '../src/suggestions.ts'
 
@@ -21,6 +29,7 @@ const catalog = {
 const [precision, rapid] = ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fire-pistol']
 const shots = Array.from({ length: 5 }, (_, i) => ({ x: si<'length'>(i / 100), y: si<'length'>(0) }))
 const revolver = { cartridgeId: '38-special', distance: si<'length'>(25) }
+const german = ['dsb', 'bds', 'bdmp', 'bkv']
 let made = 0
 const targets = (n: number, faceId: string, own: Setup = revolver): Group[] =>
   Array.from({ length: n }, () => ({ ...newGroup(`g${++made}`, 'Group'), shots, faceId, ...own }))
@@ -28,7 +37,7 @@ const session = (id: string, groups: Group[]): Session => ({ ...newSession(id), 
 const fileOf = (now: Session, before: Session[] = []) => ({ ...emptyShotbookFile(), sessions: [...before, now] })
 const of = (groups: Group[], ...before: Session[]) => {
   const now = session('now', groups)
-  return disciplineOfTargets(fileOf(now, before), now, catalog, (f) => ['dsb', 'bds', 'bdmp'].includes(f))
+  return disciplineOfTargets(fileOf(now, before), now, catalog, { isNear: (f) => german.includes(f) })
 }
 const shotAs = (disciplineId: string) => session('before', targets(1, precision, { disciplineId }))
 const facesOf = (id: string) => catalog.disciplines.find((d) => d.id === id)?.targets.map((t) => t.faceId)
@@ -54,18 +63,126 @@ it('puts first what was shot before, then the federation shot most', () => {
   expect(of(six, shotAs('dsb-25m-zentralfeuerpistole'))?.ids[0]).toBe('dsb-25m-zentralfeuerpistole')
 })
 
-it('names the one that fits the targets best, whatever federation was shot before', () => {
+it('names the one that fits the targets best where those of the federation shot before have fewer shots', () => {
   const eight = [...targets(4, precision), ...targets(4, rapid)]
   // shot before, but for 30 shots and not for these 40
   const three = [precision, rapid].flatMap((f) => targets(3, f, { ...revolver, disciplineId: 'bdmp-sp-3' }))
-  for (const before of [shotAs('bdmp-sp-1'), shotAs('issf-10m-air-pistol'), session('before', three)]) {
+  for (const before of [shotAs('bdmp-sp-1'), session('before', three)]) {
     const found = of(eight, before)
     expect(found?.isClear).toBe(true)
     expect(found?.ids[0]).toBe('dsb-25m-grosskaliber-38')
   }
-  // the federation still comes first among the others
-  const second = of(eight, shotAs('bdmp-sp-1'))?.ids[1]
-  expect(catalog.disciplines.find((d) => d.id === second)?.federation).toBe('bdmp')
+  // one of the federation that has as many shots comes before it, and then none is named
+  const issf = of(eight, shotAs('issf-10m-air-pistol'))
+  expect(catalog.disciplines.find((d) => d.id === issf?.ids[0])?.federation).toBe('issf')
+  expect(issf?.isClear).toBe(false)
+})
+
+/** What is found for a session on 50 m targets, whose photos show holes of `bullet`, m. */
+const fiftyOf = (n: number, bullet: number | undefined, stars: string[], ...before: Session[]) => {
+  const now = session('now', targets(n, 'issf-50m-rifle', { distance: si<'length'>(50) }))
+  const bullets = new Map(now.groups.flatMap((g) => (bullet === undefined ? [] : [[g.id, bullet] as const])))
+  return disciplineOfTargets(fileOf(now, before), now, catalog, { isNear: (f) => f === 'dsb', bullets, stars })
+}
+const small = 'dsb-kk-sportgewehr-50m-3x20'
+const shotSmall = session('before', targets(4, 'issf-50m-rifle', { distance: si<'length'>(50), disciplineId: small }))
+
+it('puts last what the photo speaks against, also the usual one, which keeps a place among those offered', () => {
+  expect(fiftyOf(4, 0.0057, [], shotSmall)?.ids[0]).toBe(small)
+  const found = fiftyOf(4, 0.0079, [], shotSmall)
+  expect(found).toMatchObject({ usual: small })
+  expect(found?.ids.indexOf(small)).toBeGreaterThan(5)
+  const offered = found && programmesOf(found, catalog)
+  expect(offered).toHaveLength(3)
+  expect(offered?.at(-1)?.ids).toEqual([small])
+  // 70 shots are more than its 60
+  expect(fiftyOf(14, undefined, [], shotSmall)?.ids[0]).not.toBe(small)
+})
+
+it('puts the own country after the federation shot most, and before the others', () => {
+  const found = of(targets(8, precision, { ...revolver, cartridgeId: '9-mm-luger' }), shotAs('bdmp-sp-1'))
+  const offered = (found && programmesOf(found, catalog)) ?? []
+  expect(offered).toHaveLength(3)
+  for (const { federation } of offered) expect(german).toContain(federation)
+})
+
+const numberOf = (id: string) => catalog.disciplines.find((d) => d.id === id)?.number
+
+it('puts a DSB discipline of one region after the national ones, unless it was shot before', () => {
+  const [other, regional] = ['dsb-luftgewehr-10m-40', 'dsb-nssv-selbstladegewehr-kk-50m']
+  const at = { distance: si<'length'>(50) }
+  const shotFor = (disciplineId: string) => session('before', targets(1, 'issf-50m-rifle', { ...at, disciplineId }))
+  const ids = fiftyOf(8, 0.0057, [], shotFor(other))?.ids ?? []
+  expect(ids).toContain(regional)
+  for (const id of ids.slice(0, 3)) expect(numberOf(id)).toMatch(/^\d/)
+  expect(fiftyOf(8, 0.0057, [], shotFor(regional))?.ids[0]).toBe(regional)
+})
+
+it('puts one with a star after those shot before and ahead of the rest', () => {
+  const star = 'dsb-kk-liegendkampf-50m'
+  expect(fiftyOf(4, undefined, [star])?.ids[0]).toBe(star)
+  expect(fiftyOf(4, undefined, [star], shotSmall)?.ids.slice(0, 2)).toEqual([small, star])
+})
+
+it('offers no buttons for a star on a discipline that the photo speaks against', () => {
+  const offered = (bullet: number) => {
+    const found = fiftyOf(4, bullet, [small])
+    return found && programmesOf(found, catalog)
+  }
+  expect(offered(0.0057)?.[0]?.ids).toEqual([small])
+  expect(offered(0.0079)).toBeUndefined()
+})
+
+const offeredOf = (ids: string[]) => programmesOf({ ids, wasShot: true, usual: undefined, known: [] }, catalog) ?? []
+
+/** The programmes of `ids`, all of them. */
+function allOf(ids: string[]): Programme[] {
+  const next = offeredOf(ids)
+  const rest = ids.filter((id) => next.every((p) => !p.ids.includes(id)))
+  return rest.length > 0 ? [...next, ...allOf(rest)] : next
+}
+
+it('offers no two programmes of one face by the same name', async () => {
+  const [federations, t] = [await loadFederations(), await loadTranslate('en')]
+  const said = { disciplines: catalog.disciplines, federations }
+  // what tells two apart tells them apart beside a third too
+  const isTwin = (ids: string[]) => {
+    const [one, other] = tellApart(offeredOf(ids), said, t)
+    return one?.name === other?.name
+  }
+  const shotOn = (faceId: string) =>
+    catalog.disciplines.filter((d) => !d.hidden && d.targets.some((target) => target.faceId === faceId))
+  const twins = catalog.faces
+    .flatMap(({ id }) => [...Map.groupBy(shotOn(id), (d) => d.federation).values()])
+    .map((its) => allOf(its.map((d) => d.id)))
+    .flatMap((all) => all.flatMap((a, i) => all.slice(i + 1).map((b) => [...a.ids, ...b.ids])))
+    .filter(isTwin)
+  expect(twins).toEqual([])
+})
+
+it('offers one entry for the classes of a programme, and the class shot before by its name', () => {
+  const four = targets(4, precision)
+  const none = of(four)
+  // too many fit for who has never set one
+  expect(none && programmesOf(none, catalog)).toBeUndefined()
+  const usual = of(four, shotAs('bdmp-sp-1'))
+  const offered = (usual && programmesOf(usual, catalog)) ?? []
+  expect(offered).toHaveLength(3)
+  expect(offered[0]?.ids).toEqual(['bdmp-sp-1'])
+  // the classes of others, in one entry
+  const bds = of(four, shotAs('bds-1201'))
+  expect(bds && programmesOf(bds, catalog)?.at(-1)).toMatchObject({
+    name: 'Präzision',
+    ids: ['bds-1001', 'bds-1006'],
+  })
+})
+
+it('names classes by the words that they share', () => {
+  expect(sharedName(['Pistole, 25 m Präzision', 'Revolver, 25 m Präzision'])).toBe('25 m Präzision')
+  expect(sharedName(['Service Pistol 1', 'Service Pistol 2'])).toBe('Service Pistol')
+  expect(sharedName(['Long Range 200 m AV/Terra', 'Long Range 200 m AV/Appoggio'])).toBe('Long Range 200 m AV')
+  // these stay two entries
+  expect(sharedName(['Eagle', 'Falcon'])).toBeUndefined()
 })
 
 it('counts a target for one face of a programme that has two with the same rings', () => {
@@ -88,7 +205,7 @@ it('says nothing of targets that are all on own faces', () => {
   if (!group) throw new Error('no target')
   const now = session('now', [group])
   const own = { id: 'own', name: 'Own', rings: [], blackDiameter: si<'length'>(0.1) }
-  expect(disciplineOfTargets({ ...fileOf(now), faces: [own] }, now, catalog, () => false)).toBeUndefined()
+  expect(disciplineOfTargets({ ...fileOf(now), faces: [own] }, now, catalog, { isNear: () => false })).toBeUndefined()
 })
 
 it('names the target that goes with no discipline of the others, but none for two that have nothing in common', () => {

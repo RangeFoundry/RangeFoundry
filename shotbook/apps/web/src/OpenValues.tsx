@@ -2,7 +2,15 @@
 import { Button, Paper, Stack, Text, Title } from '@mantine/core'
 import { findById } from '@rangefoundry/range-catalog'
 import { colon, outOf, resultNames, soFar, useText } from '@rangefoundry/range-ui'
-import { type Group, type Session, type Setup, setupKeys, withSession, withSetup } from '@rangefoundry/session-model'
+import {
+  type Group,
+  type Session,
+  type Setup,
+  type SetupKey,
+  setupKeys,
+  withSession,
+  withSetup,
+} from '@rangefoundry/session-model'
 import { isMeasured, sessionResults } from '@rangefoundry/session-stats'
 import { addEnglish, enBatch } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
@@ -148,21 +156,20 @@ function useScoreText(): (session: Session) => string {
   }
 }
 
-/** What is open on the targets of `session`, once the catalogue and the kept photos are read. */
-function useOpen(session: Session) {
+/** What is open on the targets of `session`, once the catalogue and the kept photos are read; nothing of the values `without`, which are offered beside it. */
+function useOpen(session: Session, bullets: ReadonlyMap<string, number> | undefined, without: readonly SetupKey[]) {
   const { file } = useBook()
   const { cartridges, faces, disciplines } = useScoring()
   const rules = useCartridgeRules()
-  const bullets = useBullets(session)
   return useMemo(() => {
     const catalog = cartridges && faces && disciplines && rules && { cartridges, faces, disciplines, rules }
     if (!catalog || !bullets) return null
     return {
-      ...openValues(file, session, catalog, bullets),
+      ...openValues(file, session, catalog, { bullets, without }),
       /** Whether the holes of a target speak against a cartridge. */
       isAgainst: ({ id }: Group, cartridgeId: string) => against(bullets.get(id), cartridgeId, catalog) !== undefined,
     }
-  }, [file, session, cartridges, faces, disciplines, rules, bullets])
+  }, [file, session, cartridges, faces, disciplines, rules, bullets, without])
 }
 
 /** The targets that no button here sets, each with the reason, and the way to it. */
@@ -189,14 +196,14 @@ function LeftOut({ session, of }: { session: Session; of: Open['leftOut'] }): Re
   )
 }
 
-export function OpenValues({ session }: { session: Session }): ReactElement | null {
+/** What {@link useOpen} finds, and how to set it, with one Undo. */
+export function useOpenValues(...of: Parameters<typeof useOpen>) {
+  const [session] = of
   const t = useText()
   const { update } = useBook()
-  const scoreOf = useScoreText()
-  const open = useOpen(session)
+  const open = useOpen(...of)
   if (!open) return null
-  const { rows, missing, leftOut, isAgainst } = open
-  if (rows.length + missing.length + leftOut.length === 0) return null
+  const { isAgainst } = open
   const set = (n: number, edit: (s: Session) => Session) => {
     // what was tapped goes with what is open
     focusTitle()
@@ -217,6 +224,18 @@ export function OpenValues({ session }: { session: Session }): ReactElement | nu
       return id !== undefined && next.cartridgeId === undefined ? withSetup(next, { cartridgeId: id }) : next
     })
   }
+  return { ...open, set, pick }
+}
+
+export function OpenValues(props: {
+  session: Session
+  open: NonNullable<ReturnType<typeof useOpenValues>>
+}): ReactElement | null {
+  const { session, open } = props
+  const t = useText()
+  const scoreOf = useScoreText()
+  const { rows, missing, leftOut, set, pick } = open
+  if (rows.length + missing.length + leftOut.length === 0) return null
   const n = rows.reduce((sum, { groups }) => sum + groups.length, 0)
   const score = n > 0 ? scoreOf(withRowsSet(session, rows)) : ''
   return (
