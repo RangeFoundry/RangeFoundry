@@ -436,7 +436,7 @@ test('the load goes on paper only where it is ticked for this one print, then ea
 }, info) => {
   await open(page, info, [ladder], { version: 10, ammunition, weapons: [{ id: 'w', name: 'My rifle', changes }] })
   await page.getByRole('link', { name: /Match 40 to/ }).click()
-  await expect(page.getByRole('row').getByRole('link')).toHaveText([/^40\.0\sgr$/, /^41\.2\sgr$/, /^41\.6\sgr$/])
+  await expect(page.locator('.test-table').getByRole('link')).toHaveText([/^40\.0\sgr$/, /^41\.2\sgr$/, /^41\.6\sgr$/])
   const print = page.getByRole('button', { name: 'Print', exact: true })
   const ask = async (isInMenu = info.project.name !== 'desktop') => {
     if (isInMenu) await page.getByRole('button', { name: /^Actions: / }).click()

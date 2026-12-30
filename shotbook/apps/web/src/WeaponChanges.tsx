@@ -42,6 +42,8 @@ export function WeaponChanges({ weapon }: { weapon: OwnWeapon }): ReactElement {
                   to="/library/weapons/$weaponId/changes/$changeId"
                   params={{ weaponId: weapon.id, changeId: row.id }}
                   search
+                  // with the session that led here, for the way back
+                  state
                   // beside it the list stays where it is
                   resetScroll={!isBeside}
                 >

@@ -1,14 +1,14 @@
 /** The weapons and the ammunition used in what the statistics show. */
 import { Button, Text, Title } from '@mantine/core'
 import { RecordRows, useText } from '@rangefoundry/range-ui'
-import { ammunitionOf, isListedId, type Session, weaponOf } from '@rangefoundry/session-model'
+import type { Session } from '@rangefoundry/session-model'
 import { type IdsOf, usesOf } from '@rangefoundry/session-stats'
 import { addEnglish, enWeapon } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, type ReactNode, useState } from 'react'
-import { useBook } from './book.tsx'
 import { addressOf } from './library-address.ts'
 import { recordLink } from './library-links.tsx'
-import { type StatsFilter, useShotNames } from './StatsFilter.tsx'
+import type { StatsFilter } from './StatsFilter.tsx'
+import { useShotNames } from './shot-names.ts'
 import { AnchorLink } from './ui.tsx'
 import { usedText } from './weapon-use.ts'
 
@@ -68,23 +68,19 @@ interface UsedProps {
 export function UsedWith(props: UsedProps & { kind: 'weapon' | 'ammunition' }): ReactElement | null {
   const { kind, sessions, linkTo, idsOf, note, toList = false } = props
   const t = useText()
-  const { file } = useBook()
-  const { nameOf, detailOf } = useShotNames()
+  const { nameOf, detailOf, hasPage } = useShotNames()
   const all = [...usesOf(sessions, idsOf[kind])].map(([id, use]) => ({ id, use, name: nameOf(kind, id) }))
   const [shown, button] = useFirst(all)
   if (all.length === 0) return null
   const list = kind === 'weapon' ? 'weapons' : 'ammunition'
   const title = t(`library.${list}`)
-  // a deleted one has a page while a group names it
-  const hasPage = (id: string) =>
-    isListedId(id) || (kind === 'weapon' ? weaponOf(file, { weaponId: id }) : ammunitionOf(file, { ammunitionId: id }))
   return (
     <Part title={title} note={note}>
       <RecordRows
         label={title}
         rows={shown.map(({ id, use, name }) => ({
           id,
-          name: hasPage(id) ? recordLink(list, { id, name }, linkTo(kind)) : name,
+          name: hasPage(kind, id) ? recordLink(list, { id, name }, linkTo(kind)) : name,
           facts: kind === 'ammunition' && all.some((o) => o.id !== id && o.name === name) ? detailOf(id) : undefined,
           use: usedText(use, t),
         }))}

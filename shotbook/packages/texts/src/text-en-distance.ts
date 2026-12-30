@@ -7,6 +7,7 @@ export const enDistance = {
   'setup.fromTo': '{from} to {to}',
   'setup.ofDiscipline': 'Distances of the discipline',
   'session.shared': 'For all groups',
+  'session.shotWith': 'Shot with',
   'session.sharedOwn': 'Groups with a value of their own keep it.',
   'session.sharedChanged': 'Changed for all groups without a value of their own.',
   'session.rescored': 'Score counted again: {from} → {to}.',

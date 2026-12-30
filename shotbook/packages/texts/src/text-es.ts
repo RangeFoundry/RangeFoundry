@@ -297,7 +297,6 @@ export const es: Texts = {
   'results.beforeLine': '{n} anteriores: {mean}',
   'results.averageLine': 'media: {mean}',
   'results.own': 'Anotaciones propias del tirador. No es un certificado.',
-  'results.over': 'Resultados a lo largo del tiempo',
   'sessions.searchNotLoaded': 'No se ha podido cargar la búsqueda. Comprueba la conexión y recarga la app.',
   'sessions.actionsNotLoaded':
     'No se han podido cargar los botones de las sesiones. Comprueba la conexión y recarga la app.',
@@ -1744,6 +1743,7 @@ export const es: Texts = {
   'setup.fromTo': 'de {from} a {to}',
   'setup.ofDiscipline': 'Distancias de la disciplina',
   'session.shared': 'Para todas las agrupaciones',
+  'session.shotWith': 'Disparado con',
   'session.sharedOwn': 'Las agrupaciones con un valor propio lo conservan.',
   'session.sharedChanged': 'Cambiado para todas las agrupaciones sin un valor propio.',
   'session.rescored': 'Puntos recalculados: {from} → {to}.',

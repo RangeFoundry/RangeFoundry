@@ -1,8 +1,7 @@
 /** The one filter of the statistics and of the pages behind them: a period, and a discipline, a weapon, an ammunition and a cartridge of those the user has shot. */
 import { Box, Button, Group, NativeSelect, SimpleGrid, Stack, Text } from '@mantine/core'
-import { findById } from '@rangefoundry/range-catalog'
 import { Sheet, unbroken, useText } from '@rangefoundry/range-ui'
-import { type Session, type Group as ShotOnce, today, weaponOf } from '@rangefoundry/session-model'
+import { type Session, type Group as ShotOnce, today } from '@rangefoundry/session-model'
 import {
   type Chosen,
   cutTo,
@@ -17,13 +16,12 @@ import {
 } from '@rangefoundry/session-stats'
 import { addEnglish, enAmmunition, enProgress, enWeapon } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useMemo, useRef, useState } from 'react'
-import { useAmmunitionText } from './ammunition-text.ts'
 import { useBook } from './book.tsx'
-import { useCartridges, useDisciplines } from './catalog.ts'
 import { focusTitle } from './focus-title.ts'
 import { useIdNow } from './listed-ammunition.ts'
 import { inPeriod, isPeriod, type Period, periodsWith, withPeriod } from './period.ts'
 import { useDisciplinesOf } from './shot-disciplines.ts'
+import { useShotNames } from './shot-names.ts'
 import type { StatsAddress } from './stats-address.ts'
 import { Icon } from './ui.tsx'
 
@@ -51,30 +49,6 @@ export function useIdsOf(): IdsOf {
     }),
     [discipline, idNow],
   )
-}
-
-/** Gives the name of a weapon, an ammunition, a discipline or a cartridge that was shot, also of one that is deleted; and what else tells an ammunition from one of its name. */
-export function useShotNames() {
-  const { file } = useBook()
-  const [disciplines, cartridges] = [useDisciplines(), useCartridges()]
-  const idNow = useIdNow()
-  const textOf = useAmmunitionText()
-  return useMemo(() => {
-    const ammunitionOf = (id: string) => file.ammunition?.find((a) => idNow(a.id) === id)
-    const nameOf: Record<FilterKind, (id: string) => string | undefined> = {
-      discipline: (id) => findById(disciplines ?? [], id)?.name,
-      weapon: (id) => weaponOf(file, { weaponId: id })?.name,
-      ammunition: (id) => ammunitionOf(id)?.name,
-      cartridge: (id) => findById(cartridges ?? [], id)?.name,
-    }
-    return {
-      nameOf: (kind: FilterKind, id: string) => nameOf[kind](id) ?? id,
-      detailOf: (id: string) => {
-        const own = ammunitionOf(id)
-        return own && textOf(own)
-      },
-    }
-  }, [file, disciplines, cartridges, idNow, textOf])
 }
 
 interface Field {

@@ -191,6 +191,12 @@ a.words-wrap {
   padding-block: 13px;
 }
 
+/* the name of a result looks as without a link, and is as high too */
+.score-name > a {
+  padding-block: 14px;
+  font: inherit;
+}
+
 @container (max-width: 22em) {
   .facts :is(tr, th, td) {
     display: block;

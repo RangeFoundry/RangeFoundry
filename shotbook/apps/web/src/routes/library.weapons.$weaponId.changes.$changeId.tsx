@@ -21,7 +21,9 @@ function ChangeScreen(): ReactElement | null {
       // the focus goes to the title of each
       key={changeId}
       {...{ weapon, changeId, isBeside }}
-      onDeleted={() => void navigate({ to: '/library/weapons/$weaponId', params: { weaponId }, search: true })}
+      onDeleted={() =>
+        void navigate({ to: '/library/weapons/$weaponId', params: { weaponId }, search: true, state: true })
+      }
     />
   )
 }

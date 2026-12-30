@@ -409,3 +409,50 @@ test('another optic never keeps the click of the old one unsaid, and a change th
   await form.getByRole('button', { name: 'Save weapon' }).click()
   await expect(page.getByRole('dialog', { name: 'From when does this hold?' })).toContainText(/1 click: .*\(stays\)/)
 })
+
+test('the way back to the session stays through the changes of its weapon, also after one is deleted', async ({
+  page,
+}, info) => {
+  const path = info.outputPath('changes.shotbook.json')
+  const changes = ['2026-11-01', '2026-12-01'].map((date) => ({
+    id: date,
+    date,
+    parts: ['other'],
+    note: date,
+    was: {},
+  }))
+  const weapons = [{ id: 'w', name: 'My rifle', changes }]
+  const shot = { id: 'g', name: '', aim: { x: 0, y: 0 }, weaponId: 'w', shots: [{ x: 0, y: 0 }] }
+  const sessions = [{ id: 's', name: 'Winter match', date: '2026-06-14', groups: [shot, { ...shot, id: 'h' }] }]
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 10, weapons, sessions }))
+  await start(page)
+  await openFile(page, path)
+  const main = page.getByRole('main')
+  await main.getByRole('link', { name: /Winter match/ }).click()
+  await main.getByRole('table', { name: 'Shot with' }).getByRole('link', { name: 'My rifle' }).click()
+  const back = main.locator('.back-line').getByRole('link')
+  const rows = main.getByRole('list', { name: 'Changes' }).getByRole('link')
+  await expect(back).toHaveText('Winter match')
+  const open = async () => {
+    await rows.first().click()
+    await expect(page).toHaveURL(/changes/)
+    // on a wide screen the weapon stays beside it
+    await expect(back).toHaveText(info.project.name === 'phone' ? 'My rifle' : 'Winter match')
+  }
+  await open()
+  if (info.project.name === 'phone') {
+    await back.click()
+    await expect(back).toHaveText('Winter match')
+    await open()
+  }
+  await main.getByRole('button', { name: 'Edit change' }).click()
+  await readQuestion(page)
+  const sheet = page.getByRole('dialog', { name: 'Edit change' })
+  await sheet.getByRole('button', { name: 'Delete', exact: true }).click()
+  await readQuestion(page)
+  const question = page.getByRole('dialog', { name: 'Delete this change?' })
+  await question.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page).not.toHaveURL(/changes/)
+  await expect(rows).toHaveCount(1)
+  await expect(back).toHaveText('Winter match')
+})

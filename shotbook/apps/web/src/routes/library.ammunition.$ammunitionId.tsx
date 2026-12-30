@@ -71,7 +71,7 @@ function AmmunitionScreen(): ReactElement {
   const stats = useOwnStats('ammunition', {
     id: ammunitionId,
     address,
-    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+    onChange: (search) => void navigate({ search, state: true, replace: true, resetScroll: false }),
   })
   const { listed, isLoading } = useListedAmmunition(ammunitionId)
   // with what was shot of it under an id it had before

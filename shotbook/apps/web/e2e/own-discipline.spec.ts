@@ -76,7 +76,7 @@ test('an own discipline is made, chosen and scored, and its sessions follow a ch
   await session(page)
   await expect(page.getByRole('main')).toContainText('Club evening')
   await expect(page.getByRole('main')).toContainText('27 of 30')
-  await page.getByRole('link', { name: 'Results over time' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Club evening' }).click()
   await expect(title(page, 'Club evening')).toBeVisible()
   await expect(page.locator('.results-tiles')).toContainText('27 of 30')
   await expect(page.getByRole('heading', { name: 'Details' })).toHaveCount(0)

@@ -244,7 +244,7 @@ export function BeforeAfter(props: {
   const row = rows.find((r) => r.id === changeId)
   const { title, facts } = row ? rowText(weapon, row) : { title: t('change.unknown'), facts: [] }
   const back = (
-    <AnchorLink to="/library/weapons/$weaponId" params={{ weaponId: weapon.id }} search>
+    <AnchorLink to="/library/weapons/$weaponId" params={{ weaponId: weapon.id }} search state>
       {weapon.name}
     </AnchorLink>
   )

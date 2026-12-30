@@ -162,7 +162,7 @@ function DisciplineScreen(): ReactElement {
   const address = Route.useSearch()
   const { choice } = address
   const navigate = Route.useNavigate()
-  const go = (search: typeof address) => void navigate({ search, replace: true, resetScroll: false })
+  const go = (search: typeof address) => void navigate({ search, state: true, replace: true, resetScroll: false })
   const catalogue = useCatalogue()
   const all = useDisciplines()
   const isShot = useIsShot(disciplineId)
