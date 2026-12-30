@@ -31,17 +31,11 @@ export interface PhotoStep {
   back: () => Promise<PhotoStep>
 }
 
-/** What waits for the sessions to be stored. */
-export interface Unwritten {
-  added: readonly GroupPhoto[]
-  /** Whether a photo is to be deleted. */
-  deletes: boolean
-}
-
 /**
- * Keeps the photos of the groups between visits. A change holds at once for this store, but reaches the disk only when
- * the sessions it belongs to are there: else a reload would bring back sessions whose photos are gone or are others'.
- * It rejects, and changes nothing, when the browser refuses it then.
+ * Keeps the photos of the groups between visits. A change holds at once for this store. A photo it puts in is on the disk
+ * when it ends, before the sessions that show it; one it takes out leaves the disk only when the sessions are there
+ * without it. So a reload in between finds the photos of either. It rejects, and changes nothing, when the browser refuses it.
+ * shortcut: a photo whose sessions were never stored stays on the disk, where nothing shows it; delete it at the next start if that takes much room.
  */
 export interface PhotoStore {
   /** The photo of the group; undefined for a group of another file with the same ids. */
@@ -59,9 +53,10 @@ export interface PhotoStore {
     to: { sessionId: string; groupId?: string },
     newId: () => string,
   ): Promise<PhotoStep>
-  /** Writes the changes that waited, if the sessions are stored now; when the browser refuses them they go on waiting. */
+  /** Writes the changes that waited for the sessions, if they are stored now; when the browser refuses them they go on waiting. */
   settle(): Promise<void>
-  unwritten(): Unwritten
+  /** Whether a photo is still to be deleted. */
+  deletes(): boolean
   /** What is on the disk. */
   usage(): Promise<{ count: number; bytes: number }>
   /** Deletes all photos for good, whatever the sessions: no undo from before brings one back. */
@@ -80,6 +75,12 @@ const samePlace = (a: Point, b: Point) => a.x === b.x && a.y === b.y
 
 const holdsOne = ({ places }: GroupPhoto, shots: readonly Point[]) =>
   shots.some((s) => places.some((p) => samePlace(p, s)))
+
+/** The photo of `group` among `photos`: until the sessions are stored, the one before may be there too, and share some places. */
+function bestOf(photos: readonly GroupPhoto[], { shots }: Group): GroupPhoto | undefined {
+  const held = ({ places }: GroupPhoto) => shots.filter((s) => places.some((p) => samePlace(p, s))).length
+  return photos.toSorted((a, b) => held(b) - held(a) || a.places.length - b.places.length)[0]
+}
 
 const isOf = (photo: GroupPhoto, { shots }: Group) =>
   shots.length === 0 ? photo.emptied === true : holdsOne(photo, shots)
@@ -101,13 +102,15 @@ function followed(photo: GroupPhoto, shots: readonly Point[]): GroupPhoto | unde
   return { ...photo, emptied, places }
 }
 
-/** Writes the changes `due`, unless all photos were deleted since `cleared`. */
-async function writeIn(tx: Change, due: readonly [string, Waiting][], cleared: number): Promise<void> {
+/** Writes the changes `due`, unless all photos were deleted since `cleared`. `ahead` of their sessions it deletes none, and leaves each to be found by the shots before, too. */
+async function writeIn(tx: Change, due: readonly [string, Waiting][], cleared: number, ahead: boolean): Promise<void> {
   const photos = tx.objectStore('photos')
   if ((await clearedIn(tx)) !== cleared) return
   for (const [id, { photo, added }] of due)
-    if (!photo) await photos.delete(id)
-    else if (added || (await photos.get(id))) await photos.put(photo)
+    if (photo) {
+      const there = await photos.get(id)
+      if (added || there) await photos.put(ahead && there?.emptied ? { ...photo, emptied: true } : photo)
+    } else if (!ahead) await photos.delete(id)
 }
 
 function connect(name: string) {
@@ -136,10 +139,18 @@ function connect(name: string) {
   return { connected, run }
 }
 
+type Changes = ReadonlyMap<string, Waiting>
+
+/** `all` without those of `written`; where that was `ahead` of the sessions, only the photos put in are done. */
+function leftOf(all: Changes, written: readonly [string, Waiting][], ahead: boolean): Changes {
+  const done = new Set(written.flatMap(([, w]) => (!ahead || w.added ? w : [])))
+  return new Map([...all].filter(([, w]) => !done.has(w)))
+}
+
 /** The photos on the disk with the changes that wait for `stored`, which tells whether the sessions as they are now are stored. */
 function photosWaiting(name: string, stored: () => Promise<boolean>) {
   const { connected, run } = connect(name)
-  let waiting: ReadonlyMap<string, Waiting> = new Map()
+  let waiting: Changes = new Map()
   let cleared = 0
   /** How often all photos were deleted; what waited since before the last time goes too. */
   const countCleared = async () => {
@@ -151,16 +162,17 @@ function photosWaiting(name: string, stored: () => Promise<boolean>) {
   const settle = async () => {
     const due = [...waiting]
     // a change made while this waits is not in `due`: its sessions may not be stored
-    if (due.length === 0 || !(await stored())) return
-    await run((tx) => writeIn(tx, due, cleared))
-    waiting = new Map([...waiting].filter(([id, w]) => !due.some(([dueId, d]) => dueId === id && d === w)))
+    if (due.length === 0) return
+    const ahead = !(await stored())
+    await run((tx) => writeIn(tx, due, cleared, ahead))
+    waiting = leftOf(waiting, due, ahead)
   }
   return {
     connected,
     run,
     settle,
     countCleared,
-    waiting: () => [...waiting.values()],
+    deletes: () => [...waiting.values()].some(({ photo }) => !photo),
     get: async (id: string) => {
       const change = waiting.get(id)
       return change ? change.photo : connected((d) => d.get('photos', id))
@@ -179,7 +191,7 @@ function photosWaiting(name: string, stored: () => Promise<boolean>) {
       const before = waiting
       const next = new Map(before)
       for (const { id } of gone) next.set(id, { photo: undefined, added: false })
-      for (const photo of photos) next.set(photo.id, { photo, added: added || before.get(photo.id)?.added === true })
+      for (const photo of photos) next.set(photo.id, { photo, added })
       waiting = next
       try {
         await settle()
@@ -193,7 +205,7 @@ function photosWaiting(name: string, stored: () => Promise<boolean>) {
 
 /** A {@link PhotoStore} in the browser's IndexedDB database `name`. `stored` tells whether the sessions as they are now are stored; call `settle` once they are. One change at a time. */
 export function indexedDbPhotos(stored: () => Promise<boolean>, name = 'shotbook-photos'): PhotoStore {
-  const { connected, run, settle, countCleared, waiting, get, of, change } = photosWaiting(name, stored)
+  const { connected, run, settle, countCleared, deletes, get, of, change } = photosWaiting(name, stored)
   /** Puts the photos `put` in place of `out`, which another tab may have deleted. A step back or again puts none when all photos were deleted since it was at `cleared`. */
   const exchange = async (p: {
     out?: readonly GroupPhoto[]
@@ -215,7 +227,7 @@ export function indexedDbPhotos(stored: () => Promise<boolean>, name = 'shotbook
     return (await Promise.all(groups.map((g) => of(sessionId, g, groupId)))).flat()
   }
   return {
-    find: async (sessionId, group) => (await photosOf(sessionId, [group]))[0],
+    find: async (sessionId, group) => bestOf(await photosOf(sessionId, [group]), group),
     swap: (old, next) => exchange({ out: old ? [old] : [], put: next ? [next].flat() : [] }),
     follow: async ({ id }, shots) => {
       await countCleared()
@@ -230,10 +242,7 @@ export function indexedDbPhotos(stored: () => Promise<boolean>, name = 'shotbook
       return exchange({ out, put: photos.map((photo) => ({ ...photo, ...to, id: newId() })) })
     },
     settle,
-    unwritten: () => ({
-      added: waiting().flatMap(({ photo, added }) => (photo && added ? photo : [])),
-      deletes: waiting().some(({ photo }) => !photo),
-    }),
+    deletes,
     usage: async () => {
       const all = await connected((d) => d.getAll('photos'))
       return { count: all.length, bytes: all.reduce((sum, p) => sum + p.picture.byteLength, 0) }

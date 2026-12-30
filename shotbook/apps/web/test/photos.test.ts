@@ -16,6 +16,7 @@ const { listeners, load, settle, find, follow, take, copy, swap } = vi.hoisted((
   swap: vi.fn<PhotoStore['swap']>(),
 }))
 vi.mock('../src/autosave.ts', () => ({
+  beforeSessions: () => undefined,
   onSessionsStored: (listener: () => void) => listeners.add(listener),
   sessionsStored: () => Promise.resolve(true),
 }))
