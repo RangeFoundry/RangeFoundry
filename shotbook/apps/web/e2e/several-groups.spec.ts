@@ -85,13 +85,16 @@ test('five groups with their loads come from one photo, a hole of one can go to 
   await expectAxe(page, 'loads')
   await next(page, 'Save 5 groups').click()
 
-  const groups = page.getByRole('link', { name: /4[12]\.\d\sgr/ })
+  await expect(page.getByRole('heading', { name: /^Groups by load/ })).toBeVisible()
+  const groups = page.getByRole('row').getByRole('link', { name: /^4[12]\.\d\sgr$/ })
   await expect(groups).toHaveCount(5)
   // the photos are stored right after the sessions
   await expect.poll(() => storedPhotos(page)).toBe(5)
   await page.reload()
   await expect(groups).toHaveCount(5)
   await expect(groups.nth(1)).toHaveText(/41\.8\sgr/)
+  await expect(page.getByText('5 shots per load')).toHaveCount(0)
+  await expectAxe(page, 'result of the ladder')
   await groups.nth(1).click()
   await expect(page.getByRole('group', { name: /^Target:/ }).getByRole('button', { name: /^Shot \d+:/ })).toHaveCount(5)
   // its own part of the photo was kept
@@ -143,8 +146,13 @@ test('a mistyped scale is seen beside the loads, and another one keeps the point
   const length = page.getByRole('textbox', { name: /^Distance between/ })
   await length.fill('29.4')
   await next(page, 'Use this scale').click()
+  // no bullet makes such holes
+  await expect(page.getByRole('alert').getByText(/about 0\.\d\smm wide/)).toBeVisible({ timeout: 30_000 })
+  await expectAxe(page, 'tiny holes')
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'The scale is right' }).click()
   await expect(next(page, 'Use 0 points')).toBeVisible()
-  await expect(page.getByText(/Two points · 29\.40\smm/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/Two points · 29\.40\smm/)).toBeVisible()
   await readQuestion(page)
   await setPoints(page, 2)
   const numbers = page.getByRole('group', { name: 'Points of aim' }).getByRole('button')

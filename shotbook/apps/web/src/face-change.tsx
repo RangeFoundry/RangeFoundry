@@ -29,12 +29,12 @@ interface Again {
 
 const groupIn = (session: Session, id: string) => session.groups.find((g) => g.id === id)
 
-/** What `edit` sets for the group `id`, but for its face. */
+/** `edit`, but for the face it gives the group `id`. */
 const butFace =
   (edit: Edit, id: string): Edit =>
   (session) =>
-    inGroup(session, id, (g) => {
-      const after = groupIn(edit(session), id) ?? g
+    inGroup(edit(session), id, (after) => {
+      const g = groupIn(session, id) ?? after
       const isSet = (key: SetupKey) =>
         after[key] !== g[key] || after.leftOpen?.includes(key) || (key === 'ammunitionId' && after.lot !== g.lot)
       const keys = setupKeys.filter((key) => key !== 'faceId' && isSet(key))

@@ -1,5 +1,5 @@
 /** The sizes of ammunition and its load, in words. */
-import { unbroken } from '@rangefoundry/range-ui'
+import { type Display, unbroken } from '@rangefoundry/range-ui'
 import type { SizeKey } from '@rangefoundry/session-compare'
 import type { LoadChange } from '@rangefoundry/session-model'
 import { useCallback, useMemo } from 'react'
@@ -7,21 +7,24 @@ import { type AmountUnit, amountText, amountUnits, inchesFirst, lengthUnits } fr
 import { useSettings } from './settings.tsx'
 
 /** Every size of ammunition, with the units it is typed in. */
+export function ammunitionUnits(display: Display) {
+  const { mass, headSize } = amountUnits
+  const length = lengthUnits(display, 'length')
+  return {
+    charge: mass,
+    bulletWeight: mass,
+    headSize,
+    bulletDiameter: inchesFirst,
+    caseLength: length,
+    overallLength: length,
+    baseToOgive: length,
+  } satisfies Record<Exclude<SizeKey, 'caseFirings'>, readonly AmountUnit[]>
+}
+
+/** {@link ammunitionUnits} for the settings. */
 export function useAmmunitionUnits() {
   const { display } = useSettings()
-  return useMemo(() => {
-    const { mass, headSize } = amountUnits
-    const length = lengthUnits(display, 'length')
-    return {
-      charge: mass,
-      bulletWeight: mass,
-      headSize,
-      bulletDiameter: inchesFirst,
-      caseLength: length,
-      overallLength: length,
-      baseToOgive: length,
-    } satisfies Record<Exclude<SizeKey, 'caseFirings'>, readonly AmountUnit[]>
-  }, [display])
+  return useMemo(() => ammunitionUnits(display), [display])
 }
 
 /** Gives a size of ammunition with its unit, undefined where it is not known. */

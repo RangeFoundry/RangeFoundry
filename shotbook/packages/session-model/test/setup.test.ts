@@ -10,11 +10,14 @@ import {
   type Session,
   shotFaceId,
   suggestionsFor,
+  testOf,
   withDiscipline,
   withGroupSetup,
   withNextSetup,
   withPhotoFace,
   withSetupAt,
+  withSetupOf,
+  withTest,
 } from '../src/index.ts'
 
 const m = (metres: number) => toSi('length', metres * 1000)
@@ -275,6 +278,12 @@ describe('the discipline of a session', () => {
     const ladder: Session = { ...now(undefined, undefined), test: 'ladder' }
     expect(withDiscipline(ladder, 'a')).not.toHaveProperty('test')
     expect(withDiscipline(ladder, undefined).test).toBe('ladder')
+    const tested = withTest(now('b', 'a', 'b'), 'ladder')
+    expect([testOf(tested), ...disciplinesOf(tested)]).toEqual(['ladder', undefined, undefined, undefined])
+    expect(testOf({ ...now(undefined, 'a'), test: 'ladder' })).toBeUndefined()
+    // Undo of a change goes back whichever way it was
+    const all = [now('b', 'b', 'b'), tested, withTest(tested, 'ammunition')]
+    for (const was of all) for (const is of all) expect(withSetupOf(is, was)).toEqual(was)
   })
 
   it('goes to a new group, also where only the groups have one', () => {

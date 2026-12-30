@@ -79,7 +79,7 @@ export function BatchSetup({ session, suggested, from }: { session: Session } & 
         <Stack gap="sm">
           <Text size="sm">{t('photo.batch.all.text')}</Text>
           <SimpleGrid cols={1} spacing={4}>
-            {hasDiscipline && <SessionDiscipline {...parts} />}
+            {hasDiscipline && <SessionDiscipline {...parts} noTests />}
             <SessionDistance {...parts} />
             <SetupBar {...parts} />
           </SimpleGrid>

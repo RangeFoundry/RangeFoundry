@@ -448,12 +448,13 @@ function useMain(results: readonly DisciplineResult[]): MainValue | undefined {
   return { value, of: [name ?? t('stat.score'), tenths && `${tenths} ${t('score.inTenths')}`] }
 }
 
-export function SessionPages({ session, title }: { session: Session; title: string }): ReactElement {
+export function SessionPages(props: { session: Session; title: string; withLoad: boolean }): ReactElement {
+  const { session, title, withLoad } = props
   const t = useText()
   const { display } = useSettings()
   const { file } = useBook()
   const records = useScoring()
-  const valuesOf = useGroupValues()
+  const valuesOf = useGroupValues(withLoad)
   const { groups } = session
   const groupResults = useResults(session, groups)
   const isThere = records.faces && records.disciplines

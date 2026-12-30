@@ -240,7 +240,7 @@ const Photo = (props: {
 }
 
 /** Marker of overlay `i`: circle, square, triangle or diamond, so the subjects differ by more than colour. */
-function Marker(props: { i: number; x: number; y: number; r: number; edged?: boolean }): ReactElement {
+export function Marker(props: { i: number; x: number; y: number; r: number; edged?: boolean }): ReactElement {
   const { i, x, y, r, edged = false } = props
   const fill = overlayColours[i % 4]
   const shape = i % 4

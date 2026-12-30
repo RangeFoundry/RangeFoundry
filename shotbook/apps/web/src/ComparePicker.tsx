@@ -1,5 +1,5 @@
 import { Box, Button, Checkbox, Group, Paper, SegmentedControl, Text, TextInput } from '@mantine/core'
-import { dayText, dayWords, formatNumber } from '@rangefoundry/locale-format'
+import { dayText, dayWords } from '@rangefoundry/locale-format'
 import { type Cartridge, findById, type TargetFace } from '@rangefoundry/range-catalog'
 import {
   aboutText,
@@ -7,7 +7,6 @@ import {
   type Display,
   dropSecond,
   forSizes,
-  rounded,
   Sheet,
   shown,
   TargetThumb,
@@ -40,7 +39,7 @@ import {
   type Translate,
 } from '@rangefoundry/shotbook-texts'
 import { memo, type ReactElement, useDeferredValue, useMemo, useRef, useState } from 'react'
-import type { AmountUnit } from './amounts.ts'
+import { type AmountUnit, amountsIn } from './amounts.ts'
 import { useBook } from './book.tsx'
 import { useAmmunitionUnits } from './load-text.ts'
 import { useSettings } from './settings.tsx'
@@ -110,12 +109,8 @@ export function useItemSetup(): (
 
 /** `sizes` in one unit, which stands once at the end, with the same decimals: "42.0 / 42.3 gr". */
 function amountsText(sizes: readonly number[], units: readonly AmountUnit[], language: string): string {
-  const texts = (unit: AmountUnit) => sizes.map((si) => String(rounded(si / unit.factor, 4)))
-  const decimals = (unit: AmountUnit) => Math.max(...texts(unit).map((x) => x.split('.')[1]?.length ?? 0))
-  const [unit] = units.toSorted((a, b) => decimals(a) - decimals(b))
-  if (!unit) return ''
-  const all = sizes.map((si) => formatNumber(si / unit.factor, decimals(unit), language))
-  return `${all.join(' / ')} ${unit.name}`
+  const { texts, unit } = amountsIn(sizes, units, language)
+  return `${texts.join(' / ')} ${unit}`
 }
 
 /** The words for each value that ammunition may differ in. */

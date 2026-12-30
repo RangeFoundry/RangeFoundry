@@ -30,6 +30,7 @@ import {
   type SetupChange,
   type SetupKey,
   type Group as ShotGroup,
+  testOf,
   withAsked,
   withDiscipline,
   withDistance,
@@ -37,8 +38,10 @@ import {
   withSetup,
   withSetupAt,
   withShared,
+  withTest,
 } from '@rangefoundry/session-model'
-import { isOffFace } from '@rangefoundry/session-stats'
+import { groupTotal, isOffFace } from '@rangefoundry/session-stats'
+import { addEnglish, enTest } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { type FormEvent, type ReactElement, type ReactNode, useRef, useState } from 'react'
 import { AmmunitionPicker } from './AmmunitionPicker.tsx'
@@ -68,10 +71,12 @@ import { facesOf, type Offer, offerOf } from './setup.ts'
 import { useMarksBelow, useNotSet } from './setup-marks.tsx'
 import { useDistanceText, useNoSingleText, useSessionDistance, useStages } from './stages.ts'
 import type { Suggested } from './suggestions.ts'
-import { wrapping } from './ui.tsx'
+import { Question, wrapping } from './ui.tsx'
 import type { Change } from './undo.tsx'
 import { sharedIn } from './use-own-choice.ts'
 import { WeaponPicker } from './WeaponPicker.tsx'
+
+addEnglish(enTest)
 
 export function FacePicker({
   place,
@@ -112,14 +117,61 @@ export function FacePicker({
   )
 }
 
+const tests = ['ladder', 'ammunition'] as const
+
+/** Makes the session a ladder or an ammunition test, and first asks where that takes rings out of sight. */
+function useTestPick(session: Session, change: Change<Session> | undefined) {
+  const t = useText()
+  const scoring = useScoring()
+  const [asked, setAsked] = useState<NonNullable<Session['test']>>()
+  const [isOpen, setOpen] = useState(false)
+  const set = (test: Session['test']) =>
+    change?.((s) => withTest(s, test), {
+      done: { text: t('session.disciplineChanged'), action: t('undo.discipline'), focus: focusTitle },
+    })
+  const close = () => setOpen(false)
+  return {
+    onTest: (test: NonNullable<Session['test']>) => {
+      if (!session.groups.some((g) => groupTotal(g, scoring))) return set(test)
+      setAsked(test)
+      setOpen(true)
+    },
+    question: (
+      <Question
+        opened={isOpen}
+        onClose={close}
+        title={asked && t(`sheet.${asked}`)}
+        closeButtonProps={{ 'aria-label': t('close') }}
+        text={<Text>{t('test.dropsRings')}</Text>}
+      >
+        <Button variant="default" onClick={close}>
+          {t('cancel')}
+        </Button>
+        <Button
+          {...wrapping}
+          onClick={() => {
+            set(asked)
+            close()
+          }}
+        >
+          {t('test.withoutRings')}
+        </Button>
+      </Question>
+    ),
+  }
+}
+
 export function DisciplinePicker({
   place,
   without,
+  change,
   ...props
 }: PickerProps &
   Pick<CatalogPickerProps, 'action' | 'empty' | 'top' | 'clears'> & {
     /** One that is not to be picked. */
     without?: string | undefined
+    /** Changes the session: it may be a ladder or an ammunition test instead, which has no rings. */
+    change?: Change<Session> | undefined
   }): ReactElement {
   const t = useText()
   const { file } = useBook()
@@ -136,21 +188,36 @@ export function DisciplinePicker({
     defaultValue: '',
     getInitialValueInEffect: false,
   })
+  const { onTest, question } = useTestPick(place.session, change)
+  // no id of a discipline has a colon
+  const choices = change ? tests.map((test) => ({ id: `test:${test}`, name: t(`sheet.${test}`), test })) : []
+  const listed = without === undefined ? records : records?.filter((r) => r.id !== without)
+  const test = change && testOf(place.session)
   return (
-    <CatalogPicker
-      label={t('setup.discipline')}
-      {...props}
-      {...favourites}
-      records={without === undefined ? records : records?.filter((r) => r.id !== without)}
-      failed={useCatalogueFailed()}
-      first={[{ title: t('discipline.yours'), ids: own }, ...first]}
-      groups={{
-        label: t('library.federation'),
-        names: [t('discipline.own'), ...useNearFederations()],
-        value: federation,
-        onChange: setFederation,
-      }}
-    />
+    <>
+      <CatalogPicker
+        label={t('setup.discipline')}
+        {...props}
+        {...favourites}
+        {...(test && { value: `test:${test}`, clears: true })}
+        records={listed && [...choices, ...listed]}
+        above={change && { title: t('test.withoutRings'), ids: choices.map((c) => c.id), rest: t('test.withRings') }}
+        onChange={(id) => {
+          const chosen = choices.find((c) => c.id === id)
+          if (chosen) onTest(chosen.test)
+          else props.onChange(id)
+        }}
+        failed={useCatalogueFailed()}
+        first={[{ title: t('discipline.yours'), ids: own }, ...first]}
+        groups={{
+          label: t('library.federation'),
+          names: [t('discipline.own'), ...useNearFederations()],
+          value: federation,
+          onChange: setFederation,
+        }}
+      />
+      {question}
+    </>
   )
 }
 
@@ -583,7 +650,11 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
     endOffer: () => setPicked(undefined),
     pick: (id: string | undefined) => {
       const next = id === undefined ? undefined : findById(disciplines ?? [], id)
-      const set = (s: Session) => (group ? withSetupAt(s, group.id, { disciplineId: id }) : withDiscipline(s, id))
+      const set = (all: Session) => {
+        // nothing chosen is no test either
+        const { test: _, ...s } = all
+        return group ? withSetupAt(s, group.id, { disciplineId: id }) : withDiscipline(s, id)
+      }
       const { groups } = set(session)
       const changed = groups.filter((g, i) => g.disciplineId !== session.groups[i]?.disciplineId)
       const text = groups.every((g) => g.disciplineId === id)
@@ -610,8 +681,10 @@ function useDisciplinePick({ session, group, change, offered }: Omit<SetupBarPro
   }
 }
 
-/** The discipline of a session in one row, for all its groups. */
-export function SessionDiscipline(props: Pick<SetupBarProps, 'session' | 'change' | 'opened' | keyof Suggested>) {
+/** The discipline of a session in one row, for all its groups; `noTests` where it can only be one with rings. */
+export function SessionDiscipline(
+  props: Pick<SetupBarProps, 'session' | 'change' | 'opened' | keyof Suggested> & { noTests?: boolean },
+) {
   const { session, suggested, from, change } = props
   const t = useText()
   const notSet = useNotSet()
@@ -630,6 +703,7 @@ export function SessionDiscipline(props: Pick<SetupBarProps, 'session' | 'change
         empty={differs ? t('session.disciplines') : undefined}
         clears={disciplinesIn(session).length > 0}
         onChange={pick}
+        change={props.noTests ? undefined : change}
         {...byTargets}
       />
       {/* the whole width where the picker stands beside something */}
@@ -731,6 +805,7 @@ export function SetupBar(props: SetupBarProps): ReactElement {
             suggestion={suggested.disciplineId}
             {...ofValue('disciplineId')}
             onChange={pick}
+            change={change}
             // one of the photo comes with a distance and a face of its own suggestion
             onConfirm={(id) => (props.isShotLast ? pick(id) : set({ disciplineId: id }))}
           />

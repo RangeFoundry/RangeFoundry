@@ -1,5 +1,5 @@
 /** Sizes typed in one of the units people name them in, and kept as one number in SI. */
-import { plainNumber } from '@rangefoundry/locale-format'
+import { formatNumber, plainNumber } from '@rangefoundry/locale-format'
 import { type Display, rounded } from '@rangefoundry/range-ui'
 import { conversions } from '@rangefoundry/units'
 
@@ -74,4 +74,13 @@ export function typedAmount(
 export function amountText(si: number, units: readonly AmountUnit[], language: string): string {
   const { text, unit } = typedAmount(si, units, language)
   return `${text} ${unit}`
+}
+
+/** `sizes` in the one of `units` in which they need the fewest decimals, all with the same: `texts` in their order, without the unit. */
+export function amountsIn(sizes: readonly number[], units: readonly AmountUnit[], language: string) {
+  const texts = (unit: AmountUnit) => sizes.map((si) => String(rounded(si / unit.factor, 4)))
+  const decimals = (unit: AmountUnit) => Math.max(0, ...texts(unit).map((x) => x.split('.')[1]?.length ?? 0))
+  const [unit] = units.toSorted((a, b) => decimals(a) - decimals(b))
+  if (!unit) return { texts: [], unit: '' }
+  return { texts: sizes.map((si) => formatNumber(si / unit.factor, decimals(unit), language)), unit: unit.name }
 }

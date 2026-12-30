@@ -22,6 +22,7 @@ import type { enScale } from './text-en-scale.ts'
 import type { enSharing } from './text-en-sharing.ts'
 import type { enSheet } from './text-en-sheet.ts'
 import type { enTargets } from './text-en-targets.ts'
+import type { enTest } from './text-en-test.ts'
 import type { enWeapon } from './text-en-weapon.ts'
 
 /** The languages of the screen text, each by its own name; every one but English is loaded on use. */
@@ -69,6 +70,7 @@ type English = typeof en &
   typeof enScale &
   typeof enSharing &
   typeof enSheet &
+  typeof enTest &
   typeof enWeapon
 export type TextKey = keyof English
 
