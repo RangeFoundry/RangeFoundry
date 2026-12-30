@@ -15,3 +15,11 @@ export function exactFor(id: string | undefined, disciplines: readonly Disciplin
       old.targets.every((t) => d.targets.some((o) => o.faceId === t.faceId && o.eventId === t.eventId)),
   )
 }
+
+/** By the id of an exact entry, the names of those that stood for it: a search for one finds it. */
+export function namesBefore(disciplines: readonly Discipline[]): ReadonlyMap<string, string[]> {
+  const names = new Map<string, string[]>()
+  for (const old of disciplines)
+    for (const { id } of exactFor(old.id, disciplines)) names.set(id, [...(names.get(id) ?? []), old.name])
+  return names
+}

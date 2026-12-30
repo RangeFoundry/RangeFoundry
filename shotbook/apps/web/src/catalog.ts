@@ -16,6 +16,7 @@ import {
   loadDisciplines,
   loadFederations,
   loadTargetFaces,
+  namesBefore,
   ownFederation,
   ownTargetFace,
   type TargetFace,
@@ -320,17 +321,20 @@ export function useDisciplineChoices(...used: (string | undefined)[]): readonly 
   const disciplines = useDisciplines()
   const federation = useFederationName()
   const { compare, nearOf } = useFederationPlaces()
-  const choices = useMemo(
-    () =>
+  const choices = useMemo(() => {
+    const before = namesBefore(disciplines ?? [])
+    return (
       federation &&
       disciplines
         ?.toSorted((a, b) => compare(a.federation, b.federation) || compareDisciplines(a, b))
         .map((d) => {
           const owner = isOwnDiscipline(d) ? t('discipline.own') : federation(d.federation)
-          return { ...disciplineChoice(d, owner), group: owner, near: nearOf(d.federation), hidden: d.hidden }
-        }),
-    [disciplines, federation, compare, nearOf, t],
-  )
+          const choice = disciplineChoice(d, owner)
+          const aliases = [...choice.aliases, ...(before.get(d.id) ?? [])]
+          return { ...choice, aliases, group: owner, near: nearOf(d.federation), hidden: d.hidden }
+        })
+    )
+  }, [disciplines, federation, compare, nearOf, t])
   const kept = used.join()
   return useMemo(() => choices?.filter((c) => !c.hidden || kept.split(',').includes(c.id)), [choices, kept])
 }

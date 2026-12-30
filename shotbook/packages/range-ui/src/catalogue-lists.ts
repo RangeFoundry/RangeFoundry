@@ -22,6 +22,7 @@ import {
   findById,
   ignitionOf,
   isOwnDiscipline,
+  namesBefore,
   ownFederation,
   ringShapes,
   scoringOf,
@@ -275,12 +276,13 @@ function disciplineFacets({ faces, federations }: Catalogue, t: Translate): Face
 export function disciplineList(catalogue: Catalogue, t: Translate, shotWith?: ShotWith): ListKind<ListedDiscipline> {
   const { disciplines, federations } = catalogue
   const fitOf = new Map(shotWith?.fits.map((fit) => [fit.discipline.id, fit]))
+  const before = namesBefore(disciplines)
   const federation = (id: string) => ownerText(federations, id, t)
   return {
     label: t('library.disciplines'),
     records: disciplines.toSorted(compareDisciplines).map((d) => ({
       ...d,
-      aliases: disciplineChoice(d, federation(d.federation)).aliases,
+      aliases: [...disciplineChoice(d, federation(d.federation)).aliases, ...(before.get(d.id) ?? [])],
       ...(isOwnDiscipline(d) && { own: true as const }),
     })),
     facets: [...(shotWith ? cartridgeFacets(shotWith.cartridge, fitOf, t) : []), ...disciplineFacets(catalogue, t)],
