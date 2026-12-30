@@ -116,11 +116,11 @@ export const spreadUnclear = (a: Scatter, b: Scatter, limit: number): boolean =>
 /** The metrics with a test. */
 export type TestedMetric = 'cep' | 'velocityMean' | 'velocitySd'
 
-/** The limit below which a probability among `found` shows a difference, by Holm (https://www.jstor.org/stable/4615733), so that all tests of a comparison together keep `falseAlarms`: the smallest has to be below it divided by their number, the next by one less, up to the first that is not. A value left over would show below this same limit. */
-export function limitOf(found: readonly number[]): number {
+/** The limit below which a probability among `found` shows a difference, by Holm (https://www.jstor.org/stable/4615733), so that all tests of a comparison together keep `rate`: the smallest has to be below it divided by their number, the next by one less, up to the first that is not. A value left over would show below this same limit. */
+export function limitOf(found: readonly number[], rate: number = falseAlarms): number {
   const sorted = found.toSorted((a, b) => a - b)
-  const shown = sorted.findIndex((p, i) => p > falseAlarms / (sorted.length - i))
-  return falseAlarms / (shown === -1 ? 1 : sorted.length - shown)
+  const shown = sorted.findIndex((p, i) => p > rate / (sorted.length - i))
+  return rate / (shown === -1 ? 1 : sorted.length - shown)
 }
 
 /** The measured difference above which the test at `limit` finds one between two means. */

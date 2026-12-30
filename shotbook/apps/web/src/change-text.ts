@@ -9,7 +9,7 @@ import {
   valuesAfter,
   type WeaponChange,
 } from '@rangefoundry/session-model'
-import type { SetupRun } from '@rangefoundry/session-stats'
+import type { SetupMove } from '@rangefoundry/session-stats'
 import { addEnglish, enChange, enWeapon, type Translate } from '@rangefoundry/shotbook-texts'
 import { type AmountUnit, amountText, inchesFirst, lengthUnits, triggerUnits } from './amounts.ts'
 import { useBook } from './book.tsx'
@@ -113,7 +113,7 @@ export function useChangeText(): (weapon: OwnWeapon, change: WeaponChange) => { 
 }
 
 /** Gives the title of a change that the sessions show, and what it is. */
-export function useRunText(): (run: SetupRun) => { title: string; facts: string[] } {
+export function useRunText(): (run: SetupMove) => { title: string; facts: string[] } {
   const t = useText()
   const placeWord = usePlaceWord()
   const { nameOf } = useShotNames()

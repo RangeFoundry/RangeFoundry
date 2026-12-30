@@ -1797,4 +1797,49 @@ export const es: Texts = {
   'change.lot': 'Lote nuevo «{lot}»',
   'change.position': 'Otra posición',
   'change.instead': '{now} en lugar de {was}',
+  'change.also': 'a la vez: {what}',
+  'change.unknown': 'Este cambio no existe.',
+  'effect.since': 'desde el {date}',
+  'effect.better': 'Mejor',
+  'effect.worse': 'Peor',
+  'effect.none': 'No se ve ninguna diferencia',
+  'effect.few': 'Todavía hay pocas sesiones',
+  'effect.never': 'No hay respuesta posible',
+  'effect.first': 'Esta es la primera respuesta, tras 5 sesiones. La última llega con 10.',
+  'effect.score.more': 'De media, {n} puntos más por disparo.',
+  'effect.score.less': 'De media, {n} puntos menos por disparo.',
+  'effect.size.larger': 'Las agrupaciones son aproximadamente un {n} % mayores.',
+  'effect.size.smaller': 'Las agrupaciones son aproximadamente un {n} % menores.',
+  'effect.none.score':
+    'Una diferencia de {n} puntos por disparo o más se habría visto en 8 de cada 10 casos. Puede haber una menor.',
+  'effect.none.size':
+    'Unas agrupaciones un tercio mayores o un cuarto menores se habrían visto en 8 de cada 10 casos. Puede haber una diferencia menor.',
+  'effect.few.count':
+    'Se pueden comparar {a} antes y {b} después. La primera respuesta llega con 5 sesiones en cada lado; la última, con 10 después.',
+  'effect.few.days':
+    'Tras 5 sesiones, tus resultados aún varían demasiado de un día a otro para dar una respuesta. Lo siguiente llega con 10.',
+  'effect.few.end':
+    'Tus resultados varían demasiado de un día a otro para dar una respuesta. Shotbook no compara más allá, porque entonces la práctica contaría más que el cambio.',
+  'effect.few.closed':
+    'Tus resultados varían demasiado de un día a otro para dar una respuesta, y ya ha llegado el siguiente cambio.',
+  'effect.never.before':
+    'Se pueden comparar {a} antes y {b} después. Hacen falta 5 en cada lado, y antes ya no habrá más.',
+  'effect.never.after':
+    'Se pueden comparar {a} antes y {b} después. Hacen falta 5 en cada lado, y ya ha llegado el siguiente cambio.',
+  'effect.mean.from': 'desde 5 sesiones',
+  'effect.already.short': 'Ya estabas mejorando antes del cambio.',
+  'effect.already': 'Una parte puede ser práctica.',
+  'effect.also': 'A la vez: {what}. No se puede separar qué ha influido.',
+  'effect.also.title': 'También distinto',
+  'effect.also.none': 'nada que Shotbook sepa',
+  'effect.cause':
+    'Esto es lo que se vio después. Shotbook no sabe si se debe al cambio: también cuentan la práctica, el tiempo y la forma del día.',
+  'effect.like': 'Solo se ha comparado lo igual',
+  'effect.unknownPosition': { one: '{n} sesión no indica la posición.', other: '{n} sesiones no indican la posición.' },
+  'effect.measured': 'También medido, sin valoración',
+  'effect.velocity': 'Velocidad',
+  'effect.sd': 'Su dispersión (SD)',
+  'effect.centre': 'Centro de los impactos',
+  'effect.chart.score': 'Puntos por disparo, un punto por sesión',
+  'effect.chart.size': 'CEP en {unit}, un punto por sesión: más arriba es mayor',
 }

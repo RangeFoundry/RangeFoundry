@@ -75,10 +75,10 @@ export interface Progress {
   stages: { names: string[]; faceId: string; perShot: number }[]
 }
 
-const mean = (values: readonly number[]) => values.reduce((a, x) => a + x, 0) / values.length
+export const mean = (values: readonly number[]): number => values.reduce((a, x) => a + x, 0) / values.length
 
 /** What the test of a mean reads of `values`. */
-function testedOf(values: readonly number[]): Tested {
+export function testedOf(values: readonly number[]): Tested {
   const [m, n] = [mean(values), values.length]
   return { variance: values.reduce((a, x) => a + (x - m) ** 2, 0) / (n - 1) / n, degreesOfFreedom: n - 1 }
 }
@@ -93,13 +93,24 @@ const pointsOf = ({ score }: Pick<StageResult, 'score'>, inTenths: boolean) =>
  * `enoughShots`. Where only the best shots of a programme count, it is theirs, and undefined with a shot less or more:
  * the mean of all shots is lower than that of the best ones.
  */
-function perShotOf(result: DisciplineResult, inTenths: boolean): number | undefined {
+export function perShotOf(result: DisciplineResult, inTenths: boolean): number | undefined {
   const { best, programme, shots, stages, state } = result
   if (best !== undefined) return state === 'complete' ? pointsOf(result, inTenths) / best : undefined
   if (programme === undefined) return shots < enoughShots ? undefined : pointsOf(result, inTenths) / shots
   const isMixed = state !== 'complete' && stages.some((s) => s.names.length > 1)
   if (isMixed || stages.some((s) => s.shots * 2 < (s.programme ?? 0))) return undefined
   return stages.reduce((a, s) => a + ((s.programme ?? 0) * pointsOf(s, inTenths)) / s.shots, 0) / programme
+}
+
+/** Whether both have no spread but for rounding. */
+export const areFlat = (a: Tested, b: Tested): boolean => Math.max(a.variance, b.variance) < 1e-18
+
+/** The chance of a difference at least as large between the means of `now` and `then` where nothing changed. */
+export function listsChance(now: readonly number[], then: readonly number[]): number {
+  const [a, b, delta] = [testedOf(now), testedOf(then), mean(now) - mean(then)]
+  if (!areFlat(a, b)) return meanChance(a, b, delta)
+  // equal results on both sides have no spread for a t, but come in this order by chance: 5 against 5 others in 1 of 126 cases
+  return Math.abs(delta) > 1e-9 ? now.reduce((chance, _, i) => (chance * (i + 1)) / (then.length + i + 1), 2) : 1
 }
 
 /** The last ones of `values`, the newest first, against as many before them, `most` at most: a difference with a chance below `limit` is shown. Undefined with fewer than `changeFrom`. */
@@ -111,13 +122,7 @@ export function setAgainst(
   const n = Math.min(most, Math.floor(values.length / 2))
   const [now, then] = [values.slice(0, n), values.slice(n, 2 * n)]
   const [last, before] = [mean(now), mean(then)]
-  const [a, b] = [testedOf(now), testedOf(then)]
-  // equal results on both sides have no spread for a t, but come in this order by chance: 5 against 5 others in 1 of 126 cases
-  const isFlat = Math.max(a.variance, b.variance) < 1e-18
-  const orderChance = now.reduce((chance, _, i) => (chance * (i + 1)) / (n + i + 1), 2)
-  const isShown = isFlat
-    ? Math.abs(last - before) > 1e-9 && orderChance < limit
-    : meanChance(a, b, last - before) < limit
+  const isShown = listsChance(now, then) < limit
   const change = last > before ? 'higher' : 'lower'
   return { n, last, before, change: isShown ? change : 'none' }
 }

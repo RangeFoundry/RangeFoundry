@@ -1758,4 +1758,49 @@ export const sv: Texts = {
   'change.lot': 'Nytt parti ”{lot}”',
   'change.position': 'Annan ställning',
   'change.instead': '{now} i stället för {was}',
+  'change.also': 'samtidigt: {what}',
+  'change.unknown': 'Den här ändringen finns inte.',
+  'effect.since': 'från {date}',
+  'effect.better': 'Bättre',
+  'effect.worse': 'Sämre',
+  'effect.none': 'Ingen skillnad syns',
+  'effect.few': 'Ännu för få pass',
+  'effect.never': 'Inget svar möjligt',
+  'effect.first': 'Det här är det första svaret, efter 5 pass. Det sista kommer med 10.',
+  'effect.score.more': 'I snitt {n} poäng mer per skott.',
+  'effect.score.less': 'I snitt {n} poäng mindre per skott.',
+  'effect.size.larger': 'Träffbilderna är ungefär {n} % större.',
+  'effect.size.smaller': 'Träffbilderna är ungefär {n} % mindre.',
+  'effect.none.score':
+    'En skillnad på {n} poäng per skott eller mer hade synts i 8 fall av 10. Det kan finnas en mindre.',
+  'effect.none.size':
+    'Träffbilder som är en tredjedel större eller en fjärdedel mindre hade synts i 8 fall av 10. Det kan finnas en mindre skillnad.',
+  'effect.few.count':
+    '{a} före och {b} efter går att jämföra. Det första svaret kommer med 5 pass på varje sida, det sista med 10 efter.',
+  'effect.few.days':
+    'Efter 5 pass skiljer sig dina resultat ännu för mycket från dag till dag för ett svar. Nästa försök kommer med 10.',
+  'effect.few.end':
+    'Dina resultat skiljer sig för mycket från dag till dag för ett svar. Shotbook jämför inte längre, för då skulle övning väga mer än ändringen.',
+  'effect.few.closed':
+    'Dina resultat skiljer sig för mycket från dag till dag för ett svar, och nästa ändring har redan kommit.',
+  'effect.never.before':
+    '{a} före och {b} efter går att jämföra. Det behövs 5 på varje sida, och före kommer det inga fler.',
+  'effect.never.after':
+    '{a} före och {b} efter går att jämföra. Det behövs 5 på varje sida, och nästa ändring har redan kommit.',
+  'effect.mean.from': 'från 5 pass',
+  'effect.already.short': 'Du blev bättre redan före ändringen.',
+  'effect.already': 'En del av det kan vara övning.',
+  'effect.also': 'Samtidigt: {what}. Vad av det som gjorde skillnad går inte att skilja åt.',
+  'effect.also.title': 'Också annorlunda',
+  'effect.also.none': 'inget som Shotbook känner till',
+  'effect.cause':
+    'Det här syntes efteråt. Shotbook vet inte om det berodde på ändringen: övning, väder och dagsform räknas också.',
+  'effect.like': 'Bara lika har jämförts med lika',
+  'effect.unknownPosition': { one: '{n} pass anger inte ställningen.', other: '{n} pass anger inte ställningen.' },
+  'effect.measured': 'Också uppmätt, utan omdöme',
+  'effect.velocity': 'Hastighet',
+  'effect.sd': 'Dess spridning (SD)',
+  'effect.centre': 'Träffarnas mitt',
+  'effect.chart.score': 'Poäng per skott, en prick för varje pass',
+  'effect.chart.size': 'CEP i {unit}, en prick för varje pass: högre upp är större',
 }

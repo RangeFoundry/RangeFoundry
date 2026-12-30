@@ -3197,3 +3197,31 @@ g:focus:not(:focus-visible) {
     display: none;
   }
 }
+
+/* the page of a weapon, and beside it what the results say of one of its changes, which stays in view */
+.weapon-beside {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-xl);
+}
+
+.weapon-beside > :last-child {
+  position: sticky;
+  top: calc(var(--app-shell-header-height, 0rem) + var(--mantine-spacing-md));
+  align-self: start;
+  max-height: calc(100dvh - var(--app-shell-header-height, 0rem) - 2 * var(--mantine-spacing-md));
+  overflow-y: auto;
+  padding-inline-start: var(--mantine-spacing-xl);
+  border-inline-start: 1px solid var(--mantine-color-default-border);
+}
+
+/* half as wide, two of the filters fit beside each other */
+.weapon-beside .stats-filter .mantine-SimpleGrid-root {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.weapon-beside .results-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}

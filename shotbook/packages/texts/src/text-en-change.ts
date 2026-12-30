@@ -39,4 +39,52 @@ export const enChange = {
   'change.lot': 'New lot “{lot}”',
   'change.position': 'Other position',
   'change.instead': '{now} instead of {was}',
+  'change.also': 'at the same time: {what}',
+  'change.unknown': 'This change does not exist.',
+  'effect.since': 'from {date}',
+  'effect.better': 'Better',
+  'effect.worse': 'Worse',
+  'effect.none': 'No difference to be seen',
+  'effect.few': 'Still too few sessions',
+  'effect.never': 'No answer possible',
+  'effect.first': 'This is the first answer, after 5 sessions. The last one comes with 10.',
+  'effect.score.more': 'On average {n} rings a shot more.',
+  'effect.score.less': 'On average {n} rings a shot less.',
+  'effect.size.larger': 'The groups are about {n}% larger.',
+  'effect.size.smaller': 'The groups are about {n}% smaller.',
+  'effect.none.score':
+    'A difference of {n} rings a shot or more would have shown in 8 of 10 cases. There may be a smaller one.',
+  'effect.none.size':
+    'Groups a third larger or a quarter smaller would have shown in 8 of 10 cases. There may be a smaller difference.',
+  'effect.few.count':
+    '{a} before and {b} after can be compared. The first answer comes with 5 sessions on each side, the last with 10 after.',
+  'effect.few.days':
+    'After 5 sessions your results still differ too much from day to day for an answer. The next look comes with 10.',
+  'effect.few.end':
+    'Your results differ too much from day to day for an answer. Shotbook compares no further, because practice would then count more than the change.',
+  'effect.few.closed':
+    'Your results differ too much from day to day for an answer, and the next change has already followed.',
+  'effect.never.before':
+    '{a} before and {b} after can be compared. It takes 5 on each side, and no more will come before.',
+  'effect.never.after':
+    '{a} before and {b} after can be compared. It takes 5 on each side, and the next change has already followed.',
+  'effect.mean.from': 'from 5 sessions',
+  'effect.already.short': 'You were already getting better before the change.',
+  'effect.already': 'Part of this may be practice.',
+  'effect.also': 'At the same time: {what}. Which of them did it cannot be told apart.',
+  'effect.also.title': 'Also different',
+  'effect.also.none': 'nothing Shotbook knows of',
+  'effect.cause':
+    'This is what was seen afterwards. Shotbook does not know whether the change caused it: practice, weather and form on the day count too.',
+  'effect.like': 'Only like was compared with like',
+  'effect.unknownPosition': {
+    one: '{n} session does not say the position.',
+    other: '{n} sessions do not say the position.',
+  },
+  'effect.measured': 'Also measured, without a verdict',
+  'effect.velocity': 'Velocity',
+  'effect.sd': 'Its spread (SD)',
+  'effect.centre': 'Centre of the hits',
+  'effect.chart.score': 'Rings a shot, one dot for each session',
+  'effect.chart.size': 'CEP in {unit}, one dot for each session: higher is larger',
 } as const

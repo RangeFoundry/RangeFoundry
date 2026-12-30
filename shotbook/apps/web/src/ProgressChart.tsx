@@ -34,7 +34,10 @@ function MarkShape({ mark = 'complete', x, y, r }: { mark: Mark | undefined; x: 
 export function scaleOf(values: readonly number[], most: number, least: number): number[] {
   const [low, high] = [Math.min(...values), Math.max(...values)]
   const span = Math.max(high - low, least)
-  const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((s) => span / s <= 5) ?? 10_000
+  const step =
+    [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(
+      (s) => span / s <= 5,
+    ) ?? 10_000
   const middle = (low + high) / 2
   const top = Math.min(Math.ceil((middle + span / 2) / step), Math.ceil(most / step))
   const bottom = Math.max(Math.min(Math.floor((middle - span / 2) / step), Math.floor(top - span / step)), 0)

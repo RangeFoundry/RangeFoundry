@@ -7,12 +7,14 @@ export interface Place {
   rest?: string | undefined
 }
 
-/** From the session `first` on the weapon was shot with `now` in place of `was`. */
-export type SetupRun = { id: string; first: Session } & (
+/** The weapon was shot with `now` in place of `was`. */
+export type SetupMove =
   | { kind: 'ammunition'; was: string; now: string }
   | { kind: 'lot'; ammunitionId: string; was: string; now: string }
   | { kind: 'position'; was: Place; now: Place }
-)
+
+/** From the session `first` on. */
+export type SetupRun = { id: string; first: Session } & SetupMove
 
 /** What is known of the ammunition and the place of `groups` as one; undefined where they differ. */
 export interface SetupSaid {

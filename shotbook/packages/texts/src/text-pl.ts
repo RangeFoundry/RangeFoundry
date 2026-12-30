@@ -1999,4 +1999,53 @@ export const pl: Texts = {
   'change.lot': 'Nowa partia „{lot}”',
   'change.position': 'Inna postawa',
   'change.instead': '{now} zamiast {was}',
+  'change.also': 'jednocześnie: {what}',
+  'change.unknown': 'Tej zmiany nie ma.',
+  'effect.since': 'od {date}',
+  'effect.better': 'Lepiej',
+  'effect.worse': 'Gorzej',
+  'effect.none': 'Nie widać różnicy',
+  'effect.few': 'Jeszcze za mało treningów',
+  'effect.never': 'Odpowiedź niemożliwa',
+  'effect.first': 'To pierwsza odpowiedź, po 5 treningach. Ostatnia będzie po 10.',
+  'effect.score.more': 'Średnio o {n} pkt więcej na strzał.',
+  'effect.score.less': 'Średnio o {n} pkt mniej na strzał.',
+  'effect.size.larger': 'Grupy są o około {n}% większe.',
+  'effect.size.smaller': 'Grupy są o około {n}% mniejsze.',
+  'effect.none.score': 'Różnica od {n} pkt na strzał byłaby widoczna w 8 na 10 przypadków. Mniejsza może istnieć.',
+  'effect.none.size':
+    'Grupy większe o jedną trzecią lub mniejsze o jedną czwartą byłyby widoczne w 8 na 10 przypadków. Mniejsza różnica może istnieć.',
+  'effect.few.count':
+    'Porównać można {a} przed i {b} po. Pierwsza odpowiedź będzie przy 5 treningach po każdej stronie, ostatnia przy 10 po zmianie.',
+  'effect.few.days':
+    'Po 5 treningach twoje wyniki za bardzo różnią się z dnia na dzień, by dać odpowiedź. Następna próba będzie po 10.',
+  'effect.few.end':
+    'Twoje wyniki za bardzo różnią się z dnia na dzień, by dać odpowiedź. Shotbook nie porównuje dalej, bo wtedy wprawa liczyłaby się bardziej niż zmiana.',
+  'effect.few.closed':
+    'Twoje wyniki za bardzo różnią się z dnia na dzień, by dać odpowiedź, a potem była już następna zmiana.',
+  'effect.never.before':
+    'Porównać można {a} przed i {b} po. Potrzeba 5 po każdej stronie, a wcześniejszych już nie przybędzie.',
+  'effect.never.after':
+    'Porównać można {a} przed i {b} po. Potrzeba 5 po każdej stronie, a potem była już następna zmiana.',
+  'effect.mean.from': 'od 5 treningów',
+  'effect.already.short': 'Twoje wyniki poprawiały się już przed zmianą.',
+  'effect.already': 'Część tego może być wprawą.',
+  'effect.also': 'Jednocześnie: {what}. Nie da się rozdzielić, co zadziałało.',
+  'effect.also.title': 'Inne w tym samym czasie',
+  'effect.also.none': 'nic, o czym Shotbook wie',
+  'effect.cause':
+    'To było widać później. Shotbook nie wie, czy to przez zmianę: liczą się też wprawa, pogoda i forma dnia.',
+  'effect.like': 'Porównano tylko to samo',
+  'effect.unknownPosition': {
+    one: 'W {n} treningu nie podano postawy.',
+    few: 'W {n} treningach nie podano postawy.',
+    many: 'W {n} treningach nie podano postawy.',
+    other: 'W {n} treningu nie podano postawy.',
+  },
+  'effect.measured': 'Też zmierzone, bez oceny',
+  'effect.velocity': 'Prędkość',
+  'effect.sd': 'Jej rozrzut (SD)',
+  'effect.centre': 'Środek trafień',
+  'effect.chart.score': 'Punkty na strzał, jedna kropka na trening',
+  'effect.chart.size': 'CEP w {unit}, jedna kropka na trening: wyżej znaczy większy',
 }

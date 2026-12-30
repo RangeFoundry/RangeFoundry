@@ -1819,4 +1819,52 @@ export const de: Texts = {
   'change.lot': 'Neues Los „{lot}“',
   'change.position': 'Anderer Anschlag',
   'change.instead': '{now} statt {was}',
+  'change.also': 'zugleich: {what}',
+  'change.unknown': 'Diese Änderung gibt es nicht.',
+  'effect.since': 'ab {date}',
+  'effect.better': 'Besser',
+  'effect.worse': 'Schlechter',
+  'effect.none': 'Kein Unterschied erkennbar',
+  'effect.few': 'Noch zu wenige Sitzungen',
+  'effect.never': 'Keine Antwort möglich',
+  'effect.first': 'Das ist die erste Antwort, nach 5 Sitzungen. Die letzte kommt mit 10.',
+  'effect.score.more': 'Im Schnitt {n} Ringe je Schuss mehr.',
+  'effect.score.less': 'Im Schnitt {n} Ringe je Schuss weniger.',
+  'effect.size.larger': 'Die Gruppen sind etwa um {n} % größer.',
+  'effect.size.smaller': 'Die Gruppen sind etwa um {n} % kleiner.',
+  'effect.none.score':
+    'Ein Unterschied ab {n} Ringen je Schuss wäre in 8 von 10 Fällen aufgefallen. Ein kleinerer kann da sein.',
+  'effect.none.size':
+    'Ein Drittel größere oder ein Viertel kleinere Gruppen wären in 8 von 10 Fällen aufgefallen. Ein kleinerer Unterschied kann da sein.',
+  'effect.few.count':
+    'Vergleichbar sind davor {a} und danach {b}. Die erste Antwort kommt mit 5 Sitzungen auf jeder Seite, die letzte mit 10 danach.',
+  'effect.few.days':
+    'Nach 5 Sitzungen schwanken deine Ergebnisse noch zu stark für eine Antwort. Die nächste kommt mit 10.',
+  'effect.few.end':
+    'Deine Ergebnisse schwanken von Tag zu Tag zu stark für eine Antwort. Weiter vergleicht Shotbook nicht, weil dann Übung mehr zählt als die Änderung.',
+  'effect.few.closed':
+    'Deine Ergebnisse schwanken von Tag zu Tag zu stark für eine Antwort, und danach kam schon die nächste Änderung.',
+  'effect.never.before':
+    'Vergleichbar sind davor {a} und danach {b}. Es braucht 5 auf jeder Seite, und davor kommen keine mehr dazu.',
+  'effect.never.after':
+    'Vergleichbar sind davor {a} und danach {b}. Es braucht 5 auf jeder Seite, und danach kam schon die nächste Änderung.',
+  'effect.mean.from': 'ab 5 Sitzungen',
+  'effect.already.short': 'Du bist schon vor der Änderung besser geworden.',
+  'effect.already': 'Ein Teil davon kann Übung sein.',
+  'effect.also': 'Zugleich: {what}. Was davon gewirkt hat, lässt sich nicht trennen.',
+  'effect.also.title': 'Gleichzeitig anders',
+  'effect.also.none': 'nichts, was Shotbook weiß',
+  'effect.cause':
+    'Das war danach zu sehen. Ob es an der Änderung lag, weiß Shotbook nicht: Auch Übung, Wetter und Tagesform zählen mit.',
+  'effect.like': 'Verglichen wurde nur Gleiches',
+  'effect.unknownPosition': {
+    one: 'Bei {n} Sitzung ist der Anschlag nicht eingetragen.',
+    other: 'Bei {n} Sitzungen ist der Anschlag nicht eingetragen.',
+  },
+  'effect.measured': 'Auch gemessen, ohne Urteil',
+  'effect.velocity': 'Geschwindigkeit',
+  'effect.sd': 'Ihre Streuung (SD)',
+  'effect.centre': 'Mitte der Treffer',
+  'effect.chart.score': 'Ringe je Schuss, je Sitzung ein Punkt',
+  'effect.chart.size': 'CEP in {unit}, je Sitzung ein Punkt: oben ist größer',
 }

@@ -1,71 +1,63 @@
-/** What changed on a weapon, and which other ammunition, lot and position its sessions show, on its page. */
-import { Anchor, Button, Text } from '@mantine/core'
+/** What changed on a weapon, and which other ammunition, lot and position its sessions show, on its page: each with what its results say. */
+import { Button, Text } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { RecordRows, unbroken, useText } from '@rangefoundry/range-ui'
-import { changesOf, type OwnWeapon, type WeaponChange } from '@rangefoundry/session-model'
-import { setupRuns } from '@rangefoundry/session-stats'
+import type { OwnWeapon } from '@rangefoundry/session-model'
 import { addEnglish, enChange, enFace } from '@rangefoundry/shotbook-texts'
-import { type ReactElement, useMemo, useState } from 'react'
-import { useBook } from './book.tsx'
+import { type ReactElement, useState } from 'react'
 import { ChangeSheet } from './ChangeSheet.tsx'
-import { useChangeText, useRunText } from './change-text.ts'
-import { useIdNow } from './listed-ammunition.ts'
+import { answerText, useAlsoText, useChanges, useRowText } from './change-effects.ts'
+import { useBeside } from './layout.ts'
 import { useSettings } from './settings.tsx'
 import { useFirst } from './UsedWith.tsx'
+import { AnchorLink } from './ui.tsx'
 
 addEnglish(enChange)
 addEnglish(enFace)
 
-/** All changes of `weapon`, the last first; of one day those the user entered first. */
-function useChanges(weapon: OwnWeapon) {
-  const { file } = useBook()
-  const idNow = useIdNow()
-  return useMemo(() => {
-    const entered = changesOf(weapon)
-      .toReversed()
-      .map((change) => ({ id: change.id, date: change.date, change, run: undefined }))
-    const runs = setupRuns(file.sessions, weapon.id, { idNow, ammunition: file.ammunition ?? [] }).map((run) => ({
-      id: run.id,
-      date: run.first.date,
-      change: undefined,
-      run,
-    }))
-    return [...entered, ...runs].toSorted((a, b) => b.date.localeCompare(a.date))
-  }, [file, idNow, weapon])
-}
-
 export function WeaponChanges({ weapon }: { weapon: OwnWeapon }): ReactElement {
   const t = useText()
   const { language } = useSettings().display
-  const changeText = useChangeText()
-  const runText = useRunText()
-  const all = useChanges(weapon)
-  const [shown, button] = useFirst(all)
-  const [open, setOpen] = useState(false)
-  const [edited, setEdited] = useState<WeaponChange>()
-  const show = (change?: WeaponChange) => {
-    setEdited(change)
-    setOpen(true)
-  }
-  const oldest = all.at(-1)
+  const rowText = useRowText()
+  const alsoText = useAlsoText()
+  const { rows, effectsOf } = useChanges(weapon)
+  const [shown, button] = useFirst(rows)
+  const [isAdding, setAdding] = useState(false)
+  const isBeside = useBeside()
+  const oldest = rows.at(-1)
   return (
     <>
       {oldest ? (
         <RecordRows
           label={t('change.all')}
-          rows={shown.map(({ id, date, change, run }) => {
-            const { title, facts } = run ? runText(run) : changeText(weapon, change)
+          rows={shown.map((row) => {
+            const { title, facts } = rowText(weapon, row)
+            const effect = effectsOf?.(row)[0]
+            const also = alsoText(weapon, effect)
             return {
-              id,
-              name:
-                change && !weapon.retired ? (
-                  <Anchor component="button" type="button" ta="start" onClick={() => show(change)}>
-                    {title}
-                  </Anchor>
-                ) : (
-                  title
-                ),
-              facts: [unbroken(dayText(date, language, 'short')), ...facts].join(' · '),
+              id: row.id,
+              name: (
+                <AnchorLink
+                  to="/library/weapons/$weaponId/changes/$changeId"
+                  params={{ weaponId: weapon.id, changeId: row.id }}
+                  search
+                  // beside it the list stays where it is
+                  resetScroll={!isBeside}
+                >
+                  {title}
+                </AnchorLink>
+              ),
+              facts: [
+                unbroken(dayText(row.date, language, 'short')),
+                ...facts,
+                ...(also ? [t('change.also', { what: also })] : []),
+              ].join(' · '),
+              value: effectsOf && (
+                <Text fw={700}>
+                  {answerText(effect, t)}
+                  <span aria-hidden="true">{'\u00a0›'}</span>
+                </Text>
+              ),
             }
           })}
         />
@@ -76,7 +68,7 @@ export function WeaponChanges({ weapon }: { weapon: OwnWeapon }): ReactElement {
       )}
       {button}
       {!weapon.retired && (
-        <Button className="words-wrap" variant="default" mt="sm" display="block" onClick={() => show()}>
+        <Button className="words-wrap" variant="default" mt="sm" display="block" onClick={() => setAdding(true)}>
           {t('change.add')}
         </Button>
       )}
@@ -86,12 +78,11 @@ export function WeaponChanges({ weapon }: { weapon: OwnWeapon }): ReactElement {
         </Text>
       )}
       <ChangeSheet
-        // a new form for each change
-        key={`${edited?.id} ${open}`}
-        opened={open}
-        onClose={() => setOpen(false)}
+        // a new form each time
+        key={`${isAdding}`}
+        opened={isAdding}
+        onClose={() => setAdding(false)}
         weapon={weapon}
-        change={edited}
       />
     </>
   )

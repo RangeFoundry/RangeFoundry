@@ -1790,4 +1790,52 @@ export const it: Texts = {
   'change.lot': 'Nuovo lotto «{lot}»',
   'change.position': 'Altra posizione',
   'change.instead': '{now} invece di {was}',
+  'change.also': 'insieme: {what}',
+  'change.unknown': 'Questa modifica non esiste.',
+  'effect.since': 'dal {date}',
+  'effect.better': 'Meglio',
+  'effect.worse': 'Peggio',
+  'effect.none': 'Nessuna differenza visibile',
+  'effect.few': 'Ancora troppo poche sessioni',
+  'effect.never': 'Nessuna risposta possibile',
+  'effect.first': 'Questa è la prima risposta, dopo 5 sessioni. L’ultima arriva con 10.',
+  'effect.score.more': 'In media {n} punti in più per colpo.',
+  'effect.score.less': 'In media {n} punti in meno per colpo.',
+  'effect.size.larger': 'Le rosate sono più grandi di circa il {n} %.',
+  'effect.size.smaller': 'Le rosate sono più piccole di circa il {n} %.',
+  'effect.none.score':
+    'Una differenza di {n} punti per colpo o più si sarebbe vista in 8 casi su 10. Può essercene una più piccola.',
+  'effect.none.size':
+    'Rosate più grandi di un terzo o più piccole di un quarto si sarebbero viste in 8 casi su 10. Può esserci una differenza più piccola.',
+  'effect.few.count':
+    'Confrontabili: {a} prima e {b} dopo. La prima risposta arriva con 5 sessioni per parte, l’ultima con 10 dopo.',
+  'effect.few.days':
+    'Dopo 5 sessioni i tuoi risultati variano ancora troppo da un giorno all’altro per una risposta. Il prossimo esame arriva con 10.',
+  'effect.few.end':
+    'I tuoi risultati variano troppo da un giorno all’altro per una risposta. Shotbook non confronta oltre, perché poi l’allenamento conterebbe più della modifica.',
+  'effect.few.closed':
+    'I tuoi risultati variano troppo da un giorno all’altro per una risposta, e poi è già arrivata la modifica successiva.',
+  'effect.never.before':
+    'Confrontabili: {a} prima e {b} dopo. Ne servono 5 per parte, e prima non se ne aggiungono più.',
+  'effect.never.after':
+    'Confrontabili: {a} prima e {b} dopo. Ne servono 5 per parte, e poi è già arrivata la modifica successiva.',
+  'effect.mean.from': 'da 5 sessioni',
+  'effect.already.short': 'Miglioravi già prima della modifica.',
+  'effect.already': 'Una parte può essere allenamento.',
+  'effect.also': 'Insieme: {what}. Non si può distinguere che cosa abbia influito.',
+  'effect.also.title': 'Diverso anche',
+  'effect.also.none': 'niente che Shotbook sappia',
+  'effect.cause':
+    'Questo è ciò che si è visto dopo. Shotbook non sa se dipenda dalla modifica: contano anche allenamento, meteo e forma del giorno.',
+  'effect.like': 'Confrontato solo ciò che è uguale',
+  'effect.unknownPosition': {
+    one: '{n} sessione non indica la posizione.',
+    other: '{n} sessioni non indicano la posizione.',
+  },
+  'effect.measured': 'Misurato anche, senza giudizio',
+  'effect.velocity': 'Velocità',
+  'effect.sd': 'La sua dispersione (SD)',
+  'effect.centre': 'Centro dei colpi',
+  'effect.chart.score': 'Punti per colpo, un punto per sessione',
+  'effect.chart.size': 'CEP in {unit}, un punto per sessione: più in alto è più grande',
 }

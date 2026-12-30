@@ -276,7 +276,7 @@ test('a new click holds from today on, or from an answer to when, and only “Al
   const sessionOn = (date: string) => ({
     id: date,
     date,
-    groups: [{ id: 'g', name: '', aim: { x: 0, y: 0 }, distance: 100, weaponId: 'w', shots }],
+    groups: [{ id: 'g', name: '', aim: { x: 0, y: 0 }, distance: 100, cartridgeId: '308-win', weaponId: 'w', shots }],
   })
   const path = info.outputPath('click.shotbook.json')
   const weapons = [{ id: 'w', name: 'My rifle', click: 2e-4 }]
@@ -321,9 +321,13 @@ test('a new click holds from today on, or from an answer to when, and only “Al
   await saysClicks('2026-06-14', 2)
   await saysClicks('2026-12-27', 4)
 
-  // the answer is changed
+  // the answer is changed, on the page that compares before and after
   await page.goto('./#/library/weapons/w')
-  await changes.getByRole('button', { name: 'Another optic' }).click()
+  await changes.getByRole('link', { name: 'Another optic' }).click()
+  await expect(main.getByRole('heading', { name: 'Another optic' })).toBeFocused()
+  await expect(main).toContainText('1 before and 1 after can be compared.')
+  await expectAxe(page)
+  await main.getByRole('button', { name: 'Edit change' }).click()
   const sheet = page.getByRole('dialog', { name: 'Edit change' })
   await readQuestion(page)
   await expectAxe(page)
@@ -334,7 +338,8 @@ test('a new click holds from today on, or from an answer to when, and only “Al
 
   // deleted, what held before holds again; Undo brings it back
   await page.goto('./#/library/weapons/w')
-  await changes.getByRole('button', { name: 'Another optic' }).click()
+  await changes.getByRole('link', { name: 'Another optic' }).click()
+  await main.getByRole('button', { name: 'Edit change' }).click()
   await readQuestion(page)
   await sheet.getByRole('button', { name: 'Delete', exact: true }).click()
   const question = page.getByRole('dialog', { name: 'Delete this change?' })
@@ -342,6 +347,7 @@ test('a new click holds from today on, or from an answer to when, and only “Al
   await readQuestion(page)
   await question.getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(main).toContainText('Enter it and you will later see before and after.')
+  await expect(page).toHaveURL(/weapons\/w$/)
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(changes).toHaveCount(1)
 })

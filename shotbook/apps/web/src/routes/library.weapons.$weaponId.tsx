@@ -1,11 +1,12 @@
 import { findById } from '@rangefoundry/range-catalog'
 import { type RecordLink, useText } from '@rangefoundry/range-ui'
 import { isListedId, type OwnWeapon, weaponOf } from '@rangefoundry/session-model'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Outlet, useParams } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
 import { useBook } from '../book.tsx'
 import { useCartridges } from '../catalog.ts'
 import { GunPage } from '../GunPage.tsx'
+import { useBeside } from '../layout.ts'
 import { RecordPage, recordLink } from '../library-links.tsx'
 import { OwnRecord, useOwnStats } from '../OwnStats.tsx'
 import { OwnWeaponActions } from '../OwnWeaponSheet.tsx'
@@ -21,13 +22,35 @@ export const Route = createFileRoute('/library/weapons/$weaponId')({
 
 function WeaponScreen(): ReactElement {
   const { weaponId } = Route.useParams()
-  return isListedId(weaponId) ? <GunPage id={weaponId} /> : <OwnWeaponPage id={weaponId} />
+  const { changeId } = useParams({ strict: false })
+  const { file, ready } = useBook()
+  const undo = <UndoNotice undo={useBook()} />
+  const isBeside = useBeside()
+  if (isListedId(weaponId)) return <GunPage id={weaponId} />
+  const page = <OwnWeaponPage id={weaponId} />
+  if (changeId === undefined || !ready || !weaponOf(file, { weaponId }))
+    return (
+      <>
+        {page}
+        {undo}
+      </>
+    )
+  return (
+    <>
+      <div className={isBeside ? 'weapon-beside' : undefined}>
+        {isBeside && <div>{page}</div>}
+        <div>
+          <Outlet />
+        </div>
+      </div>
+      {undo}
+    </>
+  )
 }
 
 function OwnWeaponPage({ id }: { id: string }): ReactElement {
   const t = useText()
-  const book = useBook()
-  const { file, ready } = book
+  const { file, ready } = useBook()
   const address = Route.useSearch()
   const navigate = Route.useNavigate()
   const cartridges = useCartridges()
@@ -67,7 +90,6 @@ function OwnWeaponPage({ id }: { id: string }): ReactElement {
           />
         )}
       </RecordPage>
-      <UndoNotice undo={book} />
     </>
   )
 }
