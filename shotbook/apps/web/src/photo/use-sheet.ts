@@ -17,8 +17,9 @@ import {
 import type { LoadChange, Session, Setup, Shot, Group as ShotGroup } from '@rangefoundry/session-model'
 import type { FaceBull, Point } from '@rangefoundry/shot-groups'
 import { si } from '@rangefoundry/units'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { needsScale } from './CheckRows.tsx'
+import type { RoundPatch } from './protocol.ts'
 import { holePx, holeSizes, type PhotoState } from './use-photo.ts'
 
 /** What a sheet with several groups holds: a test of loads or of ammunition, or groups that nothing ties together. */
@@ -162,6 +163,26 @@ const groupsOf = ({ scale, marking, hole }: PhotoState, aims: SheetAims): SheetG
 const aimsOf = ({ scale, marking }: PhotoState, said: SheetAims, bulls: readonly FaceBull[] | undefined): SheetAims =>
   scale ? onBullPoints({ ...said, bulls }, marking.marks, scale) : said
 
+/** The round patches on a photo without a known face, once its search has ended; none until they are found, nor when that fails. */
+function usePatches({ busy, patches }: PhotoState, isWanted: boolean): readonly RoundPatch[] {
+  const [found, setFound] = useState<readonly RoundPatch[]>()
+  const find = useEffectEvent(patches)
+  const asks = isWanted && busy === undefined && found === undefined
+  useEffect(() => {
+    let isOld = false
+    if (asks)
+      find().then(
+        (all) => !isOld && setFound(all),
+        // a newer search replaced it: it is asked for again after that
+        (e: unknown) => !isOld && console.error(e),
+      )
+    return () => {
+      isOld = true
+    }
+  }, [asks])
+  return found ?? []
+}
+
 /** The state of the sheet on the photo `p`; `of`: undefined until the user has said what is on it. `bulls`: those of its face, which are the points of aim then. */
 export function useSheet(p: PhotoState, of: SheetOf | undefined, bulls: readonly FaceBull[] | undefined) {
   // a hole keeps the point it was given: one set on another visit must not have the id of that
@@ -170,6 +191,7 @@ export function useSheet(p: PhotoState, of: SheetOf | undefined, bulls: readonly
   const { setStep, ...steps } = useSteps(p, bulls !== undefined)
   const [focus, setFocus] = useState<{ id: string; fitTo: Point[] }>()
   const tinyHoles = useTinyHoles(p)
+  const patches = usePatches(p, bulls === undefined)
   const groups = groupsOf(p, aims)
   const { asks, setAsks, ...questions } = useQuestions(groups)
   const { question } = questions
@@ -190,6 +212,8 @@ export function useSheet(p: PhotoState, of: SheetOf | undefined, bulls: readonly
     go,
     aims,
     setAims,
+    /** The patches without a point, to suggest one; they count nowhere. */
+    offers: patches.filter((o) => !aims.points.some((point) => apart(point, o) <= o.r)),
     groups,
     ask: () => {
       setFocus(undefined)

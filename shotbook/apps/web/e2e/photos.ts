@@ -389,11 +389,12 @@ const patchHoles = [
   { x: 100, y: 90 },
 ] as const
 
-/** A pale sheet with five orange patches and five 7.8 mm holes at each, 5 px per mm; with a 1 euro coin on it the photo gives its scale. */
-export const patchPhoto = async (hasCoin = true): Promise<PhotoFile> => {
+/** A pale sheet with the first `n` patches in `colour` and five 7.8 mm holes at each, 5 px per mm; with a 1 euro coin on it the photo gives its scale. */
+export const patchPhoto = async (hasCoin = true, n = 5, colour = '#e8590c'): Promise<PhotoFile> => {
   const coin = [disc(740, 1500, 58, '#9f8b50'), disc(740, 1500, 54.6, '#ccb266'), disc(740, 1500, 40.7, '#bec0c2')]
-  const stuck = patches.map(({ x, y }) => disc(x, y, 60, '#e8590c'))
-  const holes = patches.flatMap((p, i) =>
+  const used = patches.slice(0, n)
+  const stuck = used.map(({ x, y }) => disc(x, y, 60, colour))
+  const holes = used.flatMap((p, i) =>
     patchHoles.map((h, k) => tornDisc(p.x + h.x + 4 * i, p.y + h.y + 3 * k, 19.5, '#2a2622')),
   )
   const paper = '<rect width="1500" height="1800" fill="#e8e5dd"/>'

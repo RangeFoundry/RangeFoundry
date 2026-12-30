@@ -78,6 +78,7 @@ export {
   type ReferenceObjectFit,
   type ReferenceObjectKind,
 } from './reference-types.ts'
+export { type RoundPatch, roundPatches } from './round-patches.ts'
 export { type StraightPhoto, straightened } from './straighten.ts'
 export {
   bullOutlines,

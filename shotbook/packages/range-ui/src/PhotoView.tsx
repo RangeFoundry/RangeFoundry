@@ -40,8 +40,8 @@ import { isDouble, type Tap } from './second-tap.ts'
 import { useText } from './text.ts'
 import { type Held, holdTime, useDropped, useHeldPage, useNoClick } from './use-drag.ts'
 
-/** How a mark looks: a hole found for sure, one to check, one placed by hand, an end of a known distance, the point of aim. */
-export type PhotoMarkLook = 'sure' | 'unsure' | 'hand' | 'point' | 'aim'
+/** How a mark looks: a hole found for sure, one to check, one placed by hand, an end of a known distance, the point of aim, a place suggested for one. */
+export type PhotoMarkLook = 'sure' | 'unsure' | 'hand' | 'point' | 'aim' | 'offer'
 
 /** A mark on the photo, in photo px; `r` is the radius of the hole. */
 export interface PhotoMark extends PhotoPoint {
@@ -58,6 +58,9 @@ export interface PhotoMark extends PhotoPoint {
   badge?: string
 }
 
+/** A place suggested for a mark, in photo px: a dashed circle, no mark yet. */
+export type PhotoOffer = Omit<PhotoMark, 'look' | 'times' | 'through' | 'badge'>
+
 export interface PhotoViewProps {
   /** Accessible name of the photo. */
   label: string
@@ -70,6 +73,8 @@ export interface PhotoViewProps {
   /** How far Alt and an arrow move a mark, px; else by the part in view. */
   step?: number | undefined
   marks: readonly PhotoMark[]
+  /** Under the marks: a tap on one, but on no mark, places one in its middle. */
+  offers?: readonly PhotoOffer[] | undefined
   selected?: string | undefined
   /** A tap on a free place moves the selected mark there; else it only lets go of it: a hole marked right stays where it is. A finger then takes a mark as a mouse does. */
   tapMoves?: boolean | undefined
@@ -116,7 +121,10 @@ const colours: Readonly<Record<PhotoMarkLook, string>> = {
   hand: 'var(--mantine-color-teal-8)',
   point: 'var(--mantine-color-grape-7)',
   aim: 'var(--mantine-color-red-7)',
+  offer: '#212529',
 }
+
+const dashes: Partial<Record<PhotoMarkLook, string>> = { unsure: '4 3', offer: '6 5' }
 
 /** A mark's drawing about 0, 0: each look has its own shape, on a white edge that shows on any photo. A `thin` one leaves the edge of the hole to be seen. */
 function MarkShape({ look, r, thin = false }: { look: PhotoMarkLook; r: number; thin?: boolean }): ReactElement {
@@ -132,7 +140,7 @@ function MarkShape({ look, r, thin = false }: { look: PhotoMarkLook; r: number; 
   return (
     <>
       {shape('#fff', thin ? 3 : 5)}
-      {shape(colours[look], thin ? 1.5 : 2.5, look === 'unsure' ? '4 3' : undefined)}
+      {shape(colours[look], thin ? 1.5 : 2.5, dashes[look])}
     </>
   )
 }
@@ -184,6 +192,7 @@ interface GestureProps {
   svg: RefObject<SVGSVGElement | null>
   size: PhotoSize
   marks: readonly PhotoMark[]
+  offers: readonly PhotoMark[]
   selected: string | undefined
   tapMoves?: boolean | undefined
   /** The main pointer of the device is a finger. */
@@ -397,7 +406,7 @@ function crossedMark(
   props: GestureProps,
   p: PhotoPoint,
   r: (m: PhotoMark, view: PhotoWindow) => number,
-  marks = takable(props),
+  marks: readonly PhotoMark[] = takable(props),
 ): PhotoMark | undefined {
   const holes = marks.map((m) => ({ ...m, r: r(m, props.view) }))
   const i = crossed(holes, p)
@@ -409,13 +418,16 @@ function tappedAt(props: GestureProps, under: ReturnType<typeof pointIn>, byFing
   const { k, point } = under
   const p = onPhotoArea(point, props.size)
   const on = badgeAt(props, point, k, true) ?? crossedMark(props, point, drawnR)
-  if (on || !byFinger || props.tapMoves) return tapped(props, on, p)
-  tapped(
-    props,
-    crossedMark(props, point, () => addReach * k),
-    p,
-    p,
-  )
+  const beside = on || !byFinger || props.tapMoves ? undefined : p
+  const mark = on ?? (beside && crossedMark(props, point, () => addReach * k))
+  // also a hole that a tap goes through: the user aims at that
+  const isOnMark = mark !== undefined || crossedMark(props, point, drawnR, props.marks) !== undefined
+  const reaches = ({ r }: PhotoMark) => (byFinger ? Math.max(r, addReach * k) : r)
+  const offer = isOnMark ? undefined : crossedMark(props, point, reaches, props.offers)
+  if (!offer) return tapped(props, mark, p, beside)
+  props.svg.current?.focus({ preventScroll: true })
+  if (props.selected !== undefined) props.onSelect(undefined)
+  props.onPlace(offer)
 }
 
 /** A finger that rested lifted with the cross of the loupe at `p`; `from`: where it came down, if it only rested. */
@@ -741,7 +753,7 @@ function Mark(props: {
     >
       {selected && <Selected r={r} ring={props.ring} />}
       <circle r={r} fill="transparent" />
-      <MarkShape look={m.look} r={r} />
+      <MarkShape look={m.look} r={r} thin={m.look === 'offer'} />
       {props.sign && <Badge m={m} sign={props.sign} k={props.k} />}
       {/* clear of the frame of a selected one */}
       {byKey && <FocusRing r={(selected ? r * 2.5 : r) + view.w * 0.015} />}
@@ -816,7 +828,7 @@ function usePlacing(
   svg: RefObject<SVGSVGElement | null>,
   marks: readonly PhotoMark[],
   { onPlace, onTaken }: Pick<PhotoViewProps, 'onPlace' | 'onTaken'>,
-): (middle: PhotoPoint) => void {
+): (middle: PhotoPoint, isOffer?: boolean) => void {
   const before = useRef<ReadonlySet<string>>(undefined)
   useEffect(() => {
     const placed = before.current && marks.findLast((m) => !before.current?.has(m.id))
@@ -824,9 +836,10 @@ function usePlacing(
     before.current = undefined
     focusMark(svg.current, placed.id)
   }, [svg, marks])
-  return (middle) => {
+  return (middle, isOffer = false) => {
     // a hole may lie on the point of aim
-    const there = marks.find((m) => m.look !== 'aim' && Math.hypot(m.x - middle.x, m.y - middle.y) < m.r / 2)
+    const there =
+      !isOffer && marks.find((m) => m.look !== 'aim' && Math.hypot(m.x - middle.x, m.y - middle.y) < m.r / 2)
     if (there) {
       onTaken?.()
       return focusMark(svg.current, there.id)
@@ -908,6 +921,8 @@ const areaStyle = (size: PhotoSize, fills: boolean): CSSProperties => ({
   WebkitUserSelect: 'none',
 })
 
+const noOffers: readonly PhotoMark[] = []
+
 /** A photo with marks: a tap on it places one, a tap on a mark selects it, and a drag moves the selected one, or with `tapMoves` a tap; pinch or the buttons zoom, a drag elsewhere pans. */
 export function PhotoView(props: PhotoViewProps): ReactElement {
   const { size: photo, fills = false } = props
@@ -931,6 +946,7 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
       ring={coarse ? ringR : 0}
       pixel={1 / (width || 360)}
       marks={props.marks.map((m) => ({ ...m, ...moved(m, left, top) }))}
+      offers={props.offers?.map((o) => ({ ...o, look: 'offer', ...moved(o, left, top) })) ?? noOffers}
       onSelect={(id, beside) => props.onSelect(id, beside && markable(beside))}
       onPlace={(p) => {
         const at = markable(p)
@@ -941,10 +957,12 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
   )
 }
 
-interface MarksProps extends Pick<GestureProps, 'size' | 'marks' | 'selected' | 'view' | 'setView' | 'ring'> {
+interface MarksProps
+  extends Pick<GestureProps, 'size' | 'marks' | 'offers' | 'selected' | 'view' | 'setView' | 'ring'> {
   pixel: number
   step: number | undefined
   onSelect: PhotoViewProps['onSelect']
+  onOffer: (offer: PhotoMark) => void
   onMove: PhotoViewProps['onMove']
   onDelete: (ids: readonly string[]) => void
   /** Gives the mark the focus. */
@@ -952,16 +970,17 @@ interface MarksProps extends Pick<GestureProps, 'size' | 'marks' | 'selected' | 
   hint: string
 }
 
-/** The marks as buttons on the photo, one of them in the tab order: the last one that had the focus. */
+/** The marks as buttons on the photo, the offers before them, one of all in the tab order: the last one that had the focus. */
 function Marks(props: MarksProps): ReactElement {
-  const { size, marks, selected, view, setView, onSelect, onMove, onDelete, onGo } = props
+  const { size, offers, selected, view, setView, onSelect, onMove, onDelete, onGo } = props
+  const all = [...offers, ...props.marks]
   const [last, setLast] = useState<string>()
-  const stop = marks.find((m) => m.id === last) ?? marks[0]
+  const stop = all.find((m) => m.id === last) ?? all[0]
   const k = props.pixel * view.w
   const signs = signsOf(props, k)
   return (
     <>
-      {marks.map((m, i) => (
+      {all.map((m, i) => (
         <Mark
           key={m.id}
           mark={m}
@@ -971,17 +990,18 @@ function Marks(props: MarksProps): ReactElement {
           ring={m.id === selected ? props.ring * k : 0}
           k={k}
           sign={signs.get(m.id)}
-          onSelect={() => onSelect(m.id === selected ? undefined : m.id)}
+          onSelect={() => (m.look === 'offer' ? props.onOffer(m) : onSelect(m.id === selected ? undefined : m.id))}
           onGo={(by) => {
-            const to = marks[Math.min(Math.max(i + by, 0), marks.length - 1)]
+            const to = all[Math.min(Math.max(i + by, 0), all.length - 1)]
             if (to) onGo(to.id)
           }}
           onMove={(p) => {
+            if (m.look === 'offer') return
             const to = onPhotoArea(p, size)
             onMove(m.id, to, true)
             setView((v) => showing(v, size, to))
           }}
-          onDelete={() => onDelete([m.id])}
+          onDelete={() => m.look !== 'offer' && onDelete([m.id])}
           onFocus={() => {
             setLast(m.id)
             setView((v) => showing(v, size, m))
@@ -994,7 +1014,7 @@ function Marks(props: MarksProps): ReactElement {
   )
 }
 
-interface FrameProps extends PhotoViewProps, Pick<GestureProps, 'coarse' | 'ring'> {
+interface FrameProps extends Omit<PhotoViewProps, 'offers'>, Pick<GestureProps, 'offers' | 'coarse' | 'ring'> {
   frame: PhotoFrame
   area: Ref<HTMLDivElement>
   /** A screen px, as a share of the width in view. */
@@ -1017,7 +1037,7 @@ const pictureOf = ({ frame, src, size, picture }: FrameProps) => (
 )
 
 function InFrame(props: FrameProps): ReactElement {
-  const { label, size: photo, frame: size, marks, fills = false, onSelect, onPlace, onMove } = props
+  const { label, size: photo, frame: size, marks, offers, fills = false, onSelect, onPlace, onMove } = props
   // a tap moves the selected mark or lets go of it, so one that is gone must not stay selected
   const selected = marks.find((m) => m.id === props.selected)?.id
   const t = useText()
@@ -1054,7 +1074,7 @@ function InFrame(props: FrameProps): ReactElement {
           data-autofocus
           role="group"
           aria-label={label}
-          aria-describedby={marks.length > 0 ? hint : undefined}
+          aria-describedby={marks.length + offers.length > 0 ? hint : undefined}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focusable to pan by keyboard
           tabIndex={0}
           viewBox={`${view.x} ${view.y} ${view.w} ${windowHeight(view, size)}`}
@@ -1074,7 +1094,8 @@ function InFrame(props: FrameProps): ReactElement {
             <Drawings outlines={props.outlines} regions={props.regions} unit={view.w / 26} />
           </g>
           <Marks
-            {...{ size, marks: shown, selected, view, setView, onSelect, onMove, onDelete, hint }}
+            {...{ size, marks: shown, offers, selected, view, setView, onSelect, onMove, onDelete, hint }}
+            onOffer={(offer) => place(offer, true)}
             ring={props.ring}
             pixel={props.pixel}
             step={props.step}
@@ -1091,11 +1112,9 @@ function InFrame(props: FrameProps): ReactElement {
       <Tools
         zoom={(by) => setView((v) => zoomed(v, size, by, marks.find((m) => m.id === selected) ?? middleOf(v, size)))}
         isWhole={isWhole}
-        {...{ view, setView, whole: props.whole }}
+        {...{ view, setView, byKey, whole: props.whole, placeLabel: props.placeLabel }}
         onWhole={props.whole ? viewOn(props.whole.points) : wholePhoto(size)}
-        placeLabel={props.placeLabel}
         onPlace={() => place(middleOf(view, size))}
-        byKey={byKey}
       >
         {props.children}
       </Tools>

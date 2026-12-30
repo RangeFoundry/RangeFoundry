@@ -18,6 +18,8 @@ import {
   pickedScale,
   type QualityIssue,
   type RgbaImage,
+  type RoundPatch,
+  roundPatches,
   statedScale,
   straightened,
   type TargetScale,
@@ -37,6 +39,9 @@ import {
 
 /** A search waits this long, ms, for the model, then the simpler search runs and the download goes on. */
 const modelWait = 10_000
+
+/** Patches that take longer than this, ms, come too late: the user sets the points alone by then. */
+const patchesWait = 3000
 
 /** The longer side of a photo kept with its group, px. */
 const keptLong = 2000
@@ -283,8 +288,25 @@ async function straighten({ toTarget, pxPerM, area }: StraightenRequest): Promis
   return { ...place, picture: await jpeg.arrayBuffer() }
 }
 
-function answerTo(request: Request, id: number): Promise<OpenedPhoto | Detection | StraightPicture> {
+/** The patches on the open photo; a newer request does not wait for them. */
+async function patches(id: number): Promise<RoundPatch[]> {
+  stopIfReplaced(id)
+  if (!photo) throw new Error('No photo is open.')
+  const until = performance.now() + patchesWait
+  const found = await roundPatches(photo, async () => {
+    // lets a newer request in
+    await new Promise((resolve) => {
+      setTimeout(resolve)
+    })
+    return id === newest && performance.now() < until
+  })
+  stopIfReplaced(id)
+  return found
+}
+
+function answerTo(request: Request, id: number): Promise<OpenedPhoto | Detection | StraightPicture | RoundPatch[]> {
   if ('open' in request) return open(request.open)
+  if ('patches' in request) return patches(id)
   return 'detect' in request ? detect(request.detect, id) : straighten(request.straighten)
 }
 

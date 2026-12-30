@@ -26,6 +26,7 @@ import {
   type ModelState,
   type OpenedPhoto,
   PhotoError,
+  type RoundPatch,
   type ScaleChoice,
 } from './protocol.ts'
 import { beginSearch, endSearches, keepSearch, searchedBefore } from './searched.ts'
@@ -71,6 +72,8 @@ export interface PhotoState {
   searchAhead: (file: File, load: () => Promise<Said>, group: Group) => Promise<void>
   /** Searches again after the group's face changed: a face picked for the scale before no longer counts. */
   searchAnew: () => Promise<void>
+  /** The round patches on the open photo, once it is searched. */
+  patches: () => Promise<readonly RoundPatch[]>
   /** The photo to keep with `group`, straightened by the scale its shots are placed with, or of a sheet with several the part around its point; undefined when that fails. */
   straighten: (group: Group, cut?: Cut) => Promise<StraightPicture | undefined>
 }
@@ -435,6 +438,7 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
     open,
     search,
     searchAnew: () => searchWith(choice?.by === 'face' ? undefined : choice),
+    patches: async () => (await detector.current?.patches()) ?? [],
     straighten: (on, cut) => straightenOn(detector.current, on, scale, cut ?? { aim: marking.aim }),
   }
 }

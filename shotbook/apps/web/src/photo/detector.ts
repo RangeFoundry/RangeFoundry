@@ -11,6 +11,7 @@ import {
   type OpenedPhoto,
   PhotoError,
   type Request,
+  type RoundPatch,
   type StraightenRequest,
 } from './protocol.ts'
 
@@ -21,6 +22,8 @@ export interface Detector {
   detect: (request: DetectRequest) => Promise<Detection>
   /** The photo opened last as if taken square on, to keep it with the group. */
   straighten: (request: StraightenRequest) => Promise<StraightPicture>
+  /** The round patches on the photo opened last; only while no search runs, which it would replace. */
+  patches: () => Promise<RoundPatch[]>
   /** Ends the worker and frees the photo, once the model is there or cannot come, or at once with `now`; calls still running, and later ones, stay unanswered. */
   close: (now?: boolean) => void
 }
@@ -114,6 +117,7 @@ export function startDetector(onModel: (state: ModelState) => void): Detector {
     open: (file) => ask({ open: file }) as Promise<OpenedPhoto>,
     detect: (request) => ask({ detect: request }) as Promise<Detection>,
     straighten: (request) => ask({ straighten: request }) as Promise<StraightPicture>,
+    patches: () => ask({ patches: true }) as Promise<RoundPatch[]>,
     close: (now = false) => {
       closed = true
       inUse -= 1

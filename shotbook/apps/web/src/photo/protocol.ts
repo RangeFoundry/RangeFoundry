@@ -4,7 +4,7 @@ import type { Area, FoundMarks, PhotoScale } from '@rangefoundry/photo-marks'
 import type { TargetFace } from '@rangefoundry/range-catalog'
 import type { Point } from '@rangefoundry/shot-groups'
 import { english, type Message } from '@rangefoundry/shotbook-texts'
-import type { QualityIssue, ReferenceCartridge } from '@rangefoundry/target-recognition'
+import type { QualityIssue, ReferenceCartridge, RoundPatch } from '@rangefoundry/target-recognition'
 
 /** An error with a text for the user, which the page shows in the user's language. */
 export class PhotoError extends Error {
@@ -63,7 +63,9 @@ export interface Detection extends FoundMarks {
 /** `area`: the part of the target to keep, m; else all that the photo shows. */
 export type StraightenRequest = Pick<PhotoScale, 'toTarget' | 'pxPerM'> & { area?: Area | undefined }
 
-export type Request = { open: File } | { detect: DetectRequest } | { straighten: StraightenRequest }
+/** `patches`: the round patches on the open photo, for the points of aim to suggest. */
+export type Request = { open: File } | { detect: DetectRequest } | { straighten: StraightenRequest } | { patches: true }
+export type { RoundPatch }
 /** `error` is a text for the user, or that of an error nobody foresaw. */
 export type Answer = { id: number } & ({ result: unknown } | { error: Message | string })
 /** The models now: on their way, with the MB so far while they download, `ready` once a search can run and only the model for the centre of a target is missing; or not, with why the last load failed. */

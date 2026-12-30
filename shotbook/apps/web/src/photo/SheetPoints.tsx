@@ -8,7 +8,7 @@ import {
   type SheetGroup,
   withShotsPer,
 } from '@rangefoundry/photo-marks'
-import { type PhotoMark, PhotoView, unbroken, useText } from '@rangefoundry/range-ui'
+import { type PhotoMark, type PhotoOffer, PhotoView, unbroken, useText } from '@rangefoundry/range-ui'
 import { timesAt } from '@rangefoundry/session-stats'
 import type { Point } from '@rangefoundry/shot-groups'
 import { type ReactElement, useState } from 'react'
@@ -191,6 +191,22 @@ function usePointMarks({ sheet, goal, photo }: StepProps, isThrough: boolean): P
   })
 }
 
+const rows = ['top', 'middle', 'bottom'] as const
+const columns = ['Left', 'Centre', 'Right'] as const
+const third = (at: number, size: number) => Math.min(2, Math.floor((3 * at) / size))
+
+/** The points of aim suggested, from the top left to the bottom right, each with its place in words: the user gives the numbers. */
+function useOffers({ sheet, photo }: StepProps): PhotoOffer[] {
+  const t = useText()
+  return rows.flatMap((row, i) =>
+    columns.flatMap((column, j) =>
+      sheet.offers
+        .filter(({ x, y }) => third(y, photo.height) === i && third(x, photo.width) === j)
+        .map(({ x, y, r }) => ({ id: `offer ${x} ${y}`, x, y, r, label: t(`sheet.offer.${row}${column}`) })),
+    ),
+  )
+}
+
 /** A line from each hole to its point; shots on one place have one. */
 const linesOf = ({ groups }: SheetState): Point[][] => {
   const lines = new Map<string, Point[]>()
@@ -300,7 +316,9 @@ function PointsPanel({ props, picked }: { props: StepProps; picked: string | und
           {t('sheet.tooSmall')} {t('sheet.whole')}
         </Alert>
       )}
-      <Text size="sm">{t(askPoints[kind])}</Text>
+      <Text size="sm">
+        {sheet.offers.length > 0 && t('sheet.offers')} {t(askPoints[kind])}
+      </Text>
       {point && (
         <Button
           data-once
@@ -324,6 +342,7 @@ function useAimsStep(props: StepProps): StepView {
   const { points } = sheet.aims
   const holes = useHoleMarks(props, true)
   const aims = usePointMarks(props, false)
+  const offers = useOffers(props)
   const picked = points.some((point) => point.id === selected) ? selected : undefined
   return {
     view: (
@@ -333,6 +352,7 @@ function useAimsStep(props: StepProps): StepView {
         size={photo}
         fills
         marks={[...holes, ...aims]}
+        offers={offers}
         selected={picked}
         hole={newHole(p, photo)}
         places="aim"
