@@ -4,11 +4,11 @@ import { tornHole } from '@rangefoundry/photo-marks'
 import { useText } from '@rangefoundry/range-ui'
 import { inGroup, type Session, type Group as ShotGroup } from '@rangefoundry/session-model'
 import { fewerShots } from '@rangefoundry/session-stats'
-import { type MouseEvent, type ReactElement, useState } from 'react'
+import { type MouseEvent, type ReactElement, type RefObject, useEffect, useRef, useState } from 'react'
 import { useBook } from './book.tsx'
 import { useScoring } from './scoring.ts'
 
-/** The groups whose number of shots the user has called right: they are not asked about again until the app loads again. */
+/** The groups whose number of shots the user has called right, or saved with the question in view: they are not asked about again until the app loads again. */
 const right = new Set<string>()
 
 export interface Fewer {
@@ -48,6 +48,28 @@ export function useFewer(
       setRight(group.id)
     },
   }
+}
+
+/** What an open photo tells the one that saves it: what to do as its shots are saved. */
+export type AtSave = RefObject<(() => void) | undefined>
+
+/**
+ * Saving the photo `of` once its question was in view calls the number right: the saved target does not ask the same
+ * again. Gives what to call before a press that saves, as the page may have been scrolled.
+ */
+export function useSavedAsRight(
+  fewer: Fewer | undefined,
+  { of, isInView, atSaveRef }: { of: string; isInView: () => boolean; atSaveRef: AtSave },
+): () => void {
+  const seen = useRef<string>(undefined)
+  const look = () => {
+    const question = fewer && `${of} ${fewer.says}`
+    if (question && isInView()) seen.current = question
+    atSaveRef.current = question && seen.current === question ? fewer.onRight : undefined
+  }
+  // no list of what it goes by: whatever is drawn may move the question
+  useEffect(look)
+  return look
 }
 
 /** The answers: to mark the hole, to count a miss, or that nothing is missing. */

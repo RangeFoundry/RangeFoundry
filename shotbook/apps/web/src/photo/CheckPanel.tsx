@@ -398,7 +398,7 @@ function Said({
   const estimated = marks.filter((m, i) => times[i] === 0 || m.placeless).length
   const none = foundNone(p)
   return (
-    <Text role="status" size="sm" flex="1 1 7rem">
+    <Text role="status" size="sm" flex="1 1 7rem" data-fewer={asks !== undefined || undefined}>
       {none && !allMissed(p) && (
         <>
           <b>{t('photo.noHoles')}</b>{' '}

@@ -13,6 +13,7 @@ import { openBeside, useGroupFor, useOpenBeside } from '../batch.ts'
 import { useBook } from '../book.tsx'
 import { useFavourites } from '../CartridgePicker.tsx'
 import { regionOf, useCartridges, useTargetFaces } from '../catalog.ts'
+import type { AtSave } from '../FewerShots.tsx'
 import { useLeaving } from '../leaving.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { type Seen, saidCartridge, targetBefore } from '../photo-suggestions.ts'
@@ -594,6 +595,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
   useAhead(props, p)
   const { pick: pickFace, question: faceQuestion } = useFacePick(group.shots.length > 0 && !again, onFace)
   const [offered, setOffered] = useState(false)
+  const atSaveRef: AtSave = useRef(undefined)
   const toSave = {
     session,
     group,
@@ -601,7 +603,10 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     hasOld,
     isExample: unsaved?.isExample,
     offered,
-    onConfirm,
+    onConfirm: (...added: Parameters<typeof onConfirm>) => {
+      atSaveRef.current?.()
+      onConfirm(...added)
+    },
     onPickFace: pickFace,
   }
   const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props, sheet?.kind !== undefined)
@@ -633,6 +638,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
           cartridge,
           face,
           saving,
+          atSaveRef,
           offered,
           setOffered,
           onOpen,

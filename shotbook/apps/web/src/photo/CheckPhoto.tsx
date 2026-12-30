@@ -26,7 +26,7 @@ import {
   useState,
 } from 'react'
 import { useOfferOrder } from '../alike-faces.ts'
-import { useFewer } from '../FewerShots.tsx'
+import { type AtSave, type Fewer, useFewer, useSavedAsRight } from '../FewerShots.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
@@ -376,6 +376,7 @@ export interface CheckPhotoProps extends CheckRowsProps {
   /** None for the example, which is never saved. */
   saved: SavedSoFar | undefined
   saving: Saving
+  atSaveRef: AtSave
   /** Opens another photo in place of this one. */
   onOpen: OnPhoto
   /** What becomes of the photos to check after this one. */
@@ -474,7 +475,7 @@ interface End {
 }
 
 /** Whether nothing covers it, as the bar would. */
-function isSeen({ e, at }: End): boolean {
+function isSeen({ e, at }: Pick<End, 'e' | 'at'>): boolean {
   const { left, width, top, bottom } = e.getBoundingClientRect()
   // in the middle: a round corner is not of it
   return e.contains(document.elementFromPoint(left + width / 2, at === 'start' ? top + 1 : bottom - 1))
@@ -518,6 +519,26 @@ function useSaveSeen(
     setTold((n) => n + 1)
   }
   return { save, note: () => void look(), told }
+}
+
+/** {@link useSaveSeen}, with the question whether a shot is missing: saving with it in view answers it. */
+function useSaveAsked(
+  { photo, session, saving, atSaveRef }: CheckPhotoProps,
+  result: ReturnType<typeof useCheckResult>,
+  panel: RefObject<HTMLElement | null>,
+): ReturnType<typeof useSaveSeen> & { fewer: Fewer | undefined; onSave: () => void } {
+  const seen = useSaveSeen(panel, photo.src, saving)
+  const fewer = useFewer(session, result)
+  const isInView = () => {
+    const e = panel.current?.querySelector('[data-fewer]')
+    return e ? isSeen({ e, at: 'start' }) && isSeen({ e, at: 'end' }) : false
+  }
+  const look = useSavedAsRight(fewer, { of: photo.src, isInView, atSaveRef })
+  const onSave = () => {
+    look()
+    seen.save()
+  }
+  return { ...seen, fewer, onSave }
 }
 
 /** What stands in place of the marks to check: the steps of a sheet with several groups, or the scale set by hand. */
@@ -575,18 +596,18 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const isExample = props.saved === undefined
   const torn = useTorn(p, session, group, props.saving.confirms)
   const result = useCheckResult({ ...props, isExample })
+  const { save, note, told, fewer, onSave } = useSaveAsked(props, result, panel)
   const parts = {
     ...props,
     editing,
     torn,
     result,
-    fewer: useFewer(session, result),
+    fewer,
     isExample,
     onRetake: () => props.onAsked('photo'),
   }
   const answer = useAnswer(p)
   const { first, other } = firstStep(props, parts, answer, t)
-  const { save, note, told } = useSaveSeen(panel, photo.src, props.saving)
   const beside = <Beside {...props} waits={waits} />
   return (
     <div className="photo-check-group" role="group" aria-label={t(p.byHand ? 'scale.title' : 'photo.check')}>
@@ -615,7 +636,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
               </Stack>
               <SaveShots
                 {...props}
-                onSave={() => save()}
+                onSave={onSave}
                 hasOld={props.hasOld ?? false}
                 first={first}
                 other={other}
