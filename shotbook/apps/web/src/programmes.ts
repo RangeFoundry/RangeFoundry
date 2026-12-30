@@ -1,6 +1,14 @@
 /** The disciplines that fit, one for each programme: many of them are classes that no target tells apart. */
-import { type Discipline, type FitCatalog, findById, isOwnDiscipline } from '@rangefoundry/range-catalog'
+import {
+  type Discipline,
+  distanceText,
+  type Federation,
+  type FitCatalog,
+  findById,
+  isOwnDiscipline,
+} from '@rangefoundry/range-catalog'
 import { stageDistances } from '@rangefoundry/session-stats'
+import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { OfTargets } from './session-discipline.ts'
 
 /** One discipline to take, or the classes of one programme to choose from. */
@@ -11,8 +19,8 @@ export interface Programme {
   ids: string[]
 }
 
-/** A word without the comma after it, which makes it no other. */
-const plain = (word: string | undefined): string | undefined => word?.replace(/,$/, '')
+/** A word without the comma and the space after it, which make it no other. */
+const plain = (word: string | undefined): string | undefined => word?.trimEnd().replace(/,$/, '')
 
 const isWord = (text: string) => /[\p{L}\p{N}]/u.test(text)
 
@@ -25,11 +33,13 @@ function sharedStart(names: readonly (readonly string[])[]): string[] {
 
 /** What `names` share at their start or their end, whichever says more; undefined where that is no word. */
 export function sharedName(names: readonly string[]): string | undefined {
-  const words = names.map((n) => n.split(' '))
+  // "AV/Terra" and "AV/Appoggio" start alike
+  const starts = names.map((n) => n.split(/(?<= )|(?=\/)/))
+  const ends = names.map((n) => n.split(/(?<= )/).toReversed())
   return (
-    [sharedStart(words), sharedStart(words.map((w) => w.toReversed())).toReversed()]
+    [sharedStart(starts), sharedStart(ends).toReversed()]
       // no dash at its start or end
-      .map((w) => plain(w.slice(w.findIndex(isWord), w.findLastIndex(isWord) + 1).join(' ')) ?? '')
+      .map((w) => plain(w.slice(w.findIndex(isWord), w.findLastIndex(isWord) + 1).join('')) ?? '')
       .filter((name) => /\p{L}{3}/u.test(name))
       .toSorted((a, b) => b.length - a.length)
       .at(0)
@@ -48,7 +58,10 @@ export const withoutDistance = (name: string, { distance }: Discipline): string 
 /** What tells the programme of a discipline from another: all but its name, its number and the rules for the gun. */
 function keyOf(d: Discipline, { faces, rules }: FitCatalog): string {
   if (isOwnDiscipline(d)) return d.id
-  const targets = d.targets.map((t) => [t.faceId, stageDistances({ id: '', targets: [t] }, faces), t.shots, t.choice])
+  const targets = d.targets.map((t) => {
+    const series = t.seriesShots ?? d.seriesShots ?? 1
+    return [t.faceId, stageDistances({ id: '', targets: [t] }, faces), t.shots, series, t.choice]
+  })
   const rule = rules.findIndex((r) => r.disciplines.includes(d.id))
   return JSON.stringify([d.federation, targets, d.distance, d.firearm, d.best, d.tenths, rule])
 }
@@ -85,4 +98,41 @@ export function programmesOf(
       ids: its.map((d) => d.id),
     }
   })
+}
+
+/** The shots of the programme of `d`, of a choice those of the first; undefined where one stage does not say. */
+function shotsOf({ targets }: Discipline): number | undefined {
+  const its = targets.filter((t) => t.choice === targets[0]?.choice)
+  const n = its.reduce((sum, t) => sum + (t.shots ?? Number.NaN), 0)
+  return n > 0 ? n : undefined
+}
+
+/** `offered` with what tells those of the same name apart: whose they are, else their distance, else their shots, else their numbers. */
+export function tellApart(
+  offered: readonly Programme[],
+  catalog: { disciplines: readonly Discipline[]; federations: readonly Federation[] },
+  t: Translate,
+): Programme[] {
+  const its = (p: Programme) => p.ids.flatMap((id) => findById(catalog.disciplines, id) ?? [])
+  const parts: ((p: Programme) => string | undefined)[] = [
+    (p) => findById(catalog.federations, p.federation)?.abbreviation,
+    (p) => its(p).map((d) => distanceText(d.distance))[0],
+    (p) => {
+      const n = its(p).map(shotsOf)[0]
+      return n === undefined ? undefined : t('count.shots', { n })
+    },
+    (p) => {
+      const [first, ...others] = new Set(its(p).flatMap((d) => d.number ?? []))
+      return others.length > 1 ? `${first}, …` : [first, ...others].join(', ')
+    },
+  ]
+  return parts.reduce<Programme[]>(
+    (all, part) =>
+      all.map((p) => {
+        const said = part(p)
+        const isTold = all.some((o) => o.name === p.name && part(o) !== said)
+        return said && isTold ? { ...p, name: `${p.name} · ${said}` } : p
+      }),
+    [...offered],
+  )
 }

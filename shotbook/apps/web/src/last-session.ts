@@ -21,7 +21,7 @@ import {
 import { sameRings } from '@rangefoundry/session-stats'
 import { against } from './open-values.ts'
 import { againstHoles, isOver, type Signs } from './session-discipline.ts'
-import { fitting, goingWith } from './suggestions.ts'
+import { fitting, goingWith, isOtherCartridge } from './suggestions.ts'
 
 /** Values of an earlier session to take over, and its day. */
 export interface LastSetup {
@@ -63,11 +63,12 @@ interface Known {
   bullets?: Signs['bullets']
 }
 
-/** Whether the gun of `said` can have shot all of `groups`: none names another cartridge, and the holes on no photo speak against its own. */
-function goesWithAll(said: Setup, groups: readonly Group[], { file, catalog, bullets }: Known): boolean {
+/** Whether the gun of `said` can have shot all of `session`: no target names another cartridge or a discipline that allows only others, and the holes on no photo speak against its own. */
+function goesWithAll(said: Setup, { groups, disciplineId }: Session, { file, catalog, bullets }: Known): boolean {
   const cartridgeId = said.cartridgeId ?? ammunitionOf(file, said)?.cartridgeId ?? weaponOf(file, said)?.cartridgeId
   if (cartridgeId === undefined) return true
   return groups.every((g) => {
+    if (isOtherCartridge({ disciplineId: g.disciplineId ?? disciplineId ?? '', cartridgeId }, catalog)) return false
     const own = g.cartridgeId ?? firedIn(file, g)?.cartridgeId
     if (own !== undefined) return own === cartridgeId
     return !against(bullets?.get(g.id) ?? g.holeFromPhoto, cartridgeId, catalog)
@@ -83,7 +84,7 @@ function lackedIn(session: Session, said: Setup, known: Known): Setup {
   const isOpen = (key: SetupKey) =>
     groups.some((g) => g[key] === undefined) &&
     [session, ...groups].every((x: Setup) => (x[key] ?? said[key]) === said[key])
-  const isGun = goesWithAll(said, groups, known)
+  const isGun = goesWithAll(said, session, known)
   const { distance } = said
   const isAt = groups.every(
     (g) => fitting({ ...(distance && { distance }) }, g, known.catalog, { sessions: [] }).distance === distance,
@@ -98,12 +99,15 @@ function lackedIn(session: Session, said: Setup, known: Known): Setup {
 }
 
 /** Whether `session` can have been shot for the discipline `id` with `values`: it has none, and neither its targets nor the photos speak against this one. */
-function canBe(id: string, session: Session, values: Setup, { catalog, bullets }: Known): boolean {
+function canBe(id: string, session: Session, values: Setup, { file, catalog, bullets }: Known): boolean {
   const discipline = findById(catalog.disciplines, id)
   if (!discipline || disciplinesIn(session).length > 0 || session.disciplineId !== undefined) return false
   const then = session.groups.map((g) => {
     const faceId = shotFaceId(g)
-    return { ...values, ...g, ...(faceId !== undefined && { faceId }) }
+    const set = { ...values, ...g, ...(faceId !== undefined && { faceId }) }
+    // its weapon or ammunition says the cartridge too
+    const cartridgeId = set.cartridgeId ?? firedIn(file, set)?.cartridgeId
+    return { ...set, ...(cartridgeId !== undefined && { cartridgeId }) }
   })
   return (
     goingWith(then, catalog)(discipline).length === then.length &&

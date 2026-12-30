@@ -32,7 +32,7 @@ import {
   useSuggestsFor,
   useTargetFaces,
 } from './catalog.ts'
-import { type Programme, programmesOf } from './programmes.ts'
+import { type Programme, programmesOf, tellApart } from './programmes.ts'
 import { goingWith, perCartridge, targetsOf } from './suggestions.ts'
 
 addEnglish(enTargets)
@@ -47,7 +47,7 @@ export interface OfTargets {
   without: Group[]
   /** Whether another session has a discipline. */
   wasShot: boolean
-  /** Those of `ids` that were shot before or have a star. */
+  /** Those of `ids` that were shot before, or have a star and nothing on the photos against them. */
   known: string[]
   /** The one shot before that would lead, did the photo not speak against it. */
   usual?: string | undefined
@@ -268,7 +268,7 @@ export function disciplineOfTargets(
     isClear: isNamed === true,
     without: targets.filter((g) => !first?.its.includes(g)),
     wasShot,
-    known: alike.filter(({ d, at }) => at >= 0 || starred.has(d.id)).map(({ d }) => d.id),
+    known: alike.filter(({ d, at, against }) => at >= 0 || (starred.has(d.id) && against === 0)).map(({ d }) => d.id),
     usual: usualOf(alike)?.d.id,
   }
 }
@@ -326,16 +326,9 @@ export function useSaidByTargets(
       bullets,
       stars: starred?.split(' '),
     })
-    const buttons =
-      said &&
-      programmesOf(said, catalog)?.map((p, _, all) => {
-        // two of the same name say whose they are
-        const isTwin = all.some((o) => o !== p && o.name === p.name)
-        const short = isTwin ? findById(federations, p.federation)?.abbreviation : undefined
-        return short ? { ...p, name: `${p.name} · ${short}` } : p
-      })
-    return said && { ...said, buttons }
-  }, [file, session, language, cartridges, faces, disciplines, rules, federations, bullets, starred])
+    const programmes = said && programmesOf(said, catalog)
+    return said && { ...said, buttons: programmes && tellApart(programmes, { disciplines, federations }, t) }
+  }, [file, session, t, language, cartridges, faces, disciplines, rules, federations, bullets, starred])
   if (!of) return undefined
   const { ids, without, buttons } = of
   // one of a foreign federation is to pick, but not named

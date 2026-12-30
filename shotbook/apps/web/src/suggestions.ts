@@ -79,7 +79,7 @@ const ruledOut = perCartridge((cartridge, { rules }) => {
 })
 
 /** The rules ask for another cartridge. */
-function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
+export function isOtherCartridge({ disciplineId = '', cartridgeId = '' }: Setup, catalog: FitCatalog): boolean {
   const cartridge = findById(catalog.cartridges, cartridgeId)
   return cartridge !== undefined && ruledOut(cartridge, catalog).has(disciplineId)
 }

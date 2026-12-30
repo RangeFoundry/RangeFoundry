@@ -1,4 +1,10 @@
-import { loadCartridgeRules, loadCartridges, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
+import {
+  loadCartridgeRules,
+  loadCartridges,
+  loadDisciplines,
+  loadFederations,
+  loadTargetFaces,
+} from '@rangefoundry/range-catalog'
 import {
   emptyShotbookFile,
   type Group,
@@ -7,9 +13,10 @@ import {
   type Session,
   type Setup,
 } from '@rangefoundry/session-model'
+import { loadTranslate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { programmesOf, sharedName } from '../src/programmes.ts'
+import { type Programme, programmesOf, sharedName, tellApart } from '../src/programmes.ts'
 import { disciplineOfTargets, moreExactly } from '../src/session-discipline.ts'
 import { goingWith, suggestionsIn } from '../src/suggestions.ts'
 
@@ -117,6 +124,42 @@ it('puts one with a star after those shot before and ahead of the rest', () => {
   expect(fiftyOf(4, undefined, [star], shotSmall)?.ids.slice(0, 2)).toEqual([small, star])
 })
 
+it('offers no buttons for a star on a discipline that the photo speaks against', () => {
+  const offered = (bullet: number) => {
+    const found = fiftyOf(4, bullet, [small])
+    return found && programmesOf(found, catalog)
+  }
+  expect(offered(0.0057)?.[0]?.ids).toEqual([small])
+  expect(offered(0.0079)).toBeUndefined()
+})
+
+const offeredOf = (ids: string[]) => programmesOf({ ids, wasShot: true, usual: undefined, known: [] }, catalog) ?? []
+
+/** The programmes of `ids`, all of them. */
+function allOf(ids: string[]): Programme[] {
+  const next = offeredOf(ids)
+  const rest = ids.filter((id) => next.every((p) => !p.ids.includes(id)))
+  return rest.length > 0 ? [...next, ...allOf(rest)] : next
+}
+
+it('offers no two programmes of one face by the same name', async () => {
+  const [federations, t] = [await loadFederations(), await loadTranslate('en')]
+  const said = { disciplines: catalog.disciplines, federations }
+  // what tells two apart tells them apart beside a third too
+  const isTwin = (ids: string[]) => {
+    const [one, other] = tellApart(offeredOf(ids), said, t)
+    return one?.name === other?.name
+  }
+  const shotOn = (faceId: string) =>
+    catalog.disciplines.filter((d) => !d.hidden && d.targets.some((target) => target.faceId === faceId))
+  const twins = catalog.faces
+    .flatMap(({ id }) => [...Map.groupBy(shotOn(id), (d) => d.federation).values()])
+    .map((its) => allOf(its.map((d) => d.id)))
+    .flatMap((all) => all.flatMap((a, i) => all.slice(i + 1).map((b) => [...a.ids, ...b.ids])))
+    .filter(isTwin)
+  expect(twins).toEqual([])
+})
+
 it('offers one entry for the classes of a programme, and the class shot before by its name', () => {
   const four = targets(4, precision)
   const none = of(four)
@@ -137,6 +180,7 @@ it('offers one entry for the classes of a programme, and the class shot before b
 it('names classes by the words that they share', () => {
   expect(sharedName(['Pistole, 25 m Präzision', 'Revolver, 25 m Präzision'])).toBe('25 m Präzision')
   expect(sharedName(['Service Pistol 1', 'Service Pistol 2'])).toBe('Service Pistol')
+  expect(sharedName(['Long Range 200 m AV/Terra', 'Long Range 200 m AV/Appoggio'])).toBe('Long Range 200 m AV')
   // these stay two entries
   expect(sharedName(['Eagle', 'Falcon'])).toBeUndefined()
 })

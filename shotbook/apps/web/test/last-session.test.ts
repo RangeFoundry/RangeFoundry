@@ -84,3 +84,21 @@ it('fills only what is empty', () => {
   expect(set.groups.map((g) => g.weaponId)).toEqual(['mine', 'w'])
   expect(set.groups.map((g) => g.distance)).toEqual([50, 50])
 })
+
+it('leaves out a cartridge and weapon that the discipline of a target does not allow', () => {
+  const at = { distance: si<'length'>(25), faceId: 'issf-25m-precision-50m-pistol' }
+  const shotWith = (cartridgeId: string) => [
+    session('b', '2026-12-22', [target('a', { ...at, weaponId: 'w', cartridgeId })]),
+  ]
+  const now = today(target('x', { ...at, distance: undefined, disciplineId: 'dsb-25m-pistole' }))
+  expect(of(now, shotWith('22-long-rifle'))?.values.weaponId).toBe('w')
+  expect(of(now, shotWith('38-special'))).toBeUndefined()
+})
+
+it('leaves out a discipline that does not allow the cartridge of the weapon', () => {
+  const own = { weapons: [weapon, { id: 'large', name: 'Large', cartridgeId: '308-win' }] }
+  expect(of(today(target('x', { weaponId: 'large' })), [last], undefined, own)).toBeUndefined()
+  expect(of(today(target('x', { weaponId: 'w' })), [last], undefined, own)?.values.disciplineId).toBe(
+    usual.disciplineId,
+  )
+})
