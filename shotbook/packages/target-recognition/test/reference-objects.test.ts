@@ -339,18 +339,24 @@ describe('findReferenceObject: Euro coin disambiguation and guessed choices', ()
   })
 })
 
-describe('findReferenceObject: black patches', () => {
-  it('asks about a black patch with a red or a brownish middle, and still finds the 2 € beside it', () => {
+describe('findReferenceObject: round patches', () => {
+  it('asks about a grey patch with a red middle and a black one with a brownish middle, and still finds the 2 € beside it', () => {
     const cam: Camera = { width: 1200, height: 900, pxPerMm: 6.5, depth: 5 }
-    const middles: Rgb[] = [
-      [120, 50, 45],
-      [62, 54, 36],
+    const patches: [ring: Rgb, middle: Rgb][] = [
+      [
+        [90, 90, 92],
+        [120, 50, 45],
+      ],
+      [
+        [30, 30, 32],
+        [62, 54, 36],
+      ],
     ]
-    for (const middle of middles) {
+    for (const [ring, middle] of patches) {
       const patch = (x: number, y: number): Rgb | null => {
         const d = Math.hypot(x + 40, y)
         if (d > 20) return null
-        return d < 13 ? middle : [30, 30, 32]
+        return d < 13 ? middle : ring
       }
       const coin = coinPainter('2eur', 40, 0)
       const alone = findReferenceObject(renderPlane({ cam, paint: patch }).image)
