@@ -137,11 +137,11 @@ test('of three points suggested two are taken, one of them by key, and the third
   await readQuestion(page)
   await expectAxe(page, 'suggested points')
   await expect(next(page, 'Use 0 points')).toBeDisabled()
-  // beside the middle: the point goes there all the same
-  await tap(page, { x: (patches[1].x - 30) / 1500, y: (patches[1].y + 30) / 1800 })
+  // a little beside the middle: the point goes there all the same
+  await tap(page, { x: (patches[1].x - 15) / 1500, y: (patches[1].y + 15) / 1800 })
   const [first] = await placesOf(page.getByRole('button', { name: 'Point of aim 1' }))
   expect(Math.hypot((first?.x ?? 0) - patches[1].x, (first?.y ?? 0) - patches[1].y)).toBeLessThan(15)
-  await page.getByRole('button', { name: 'Suggested point, top left' }).focus()
+  await page.getByRole('button', { name: 'Suggested point, top left, 1 of 2' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Point of aim 2' })).toBeFocused()
   await expect(offers).toHaveCount(1)

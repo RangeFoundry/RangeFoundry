@@ -73,7 +73,7 @@ export interface PhotoViewProps {
   /** How far Alt and an arrow move a mark, px; else by the part in view. */
   step?: number | undefined
   marks: readonly PhotoMark[]
-  /** Under the marks: a tap on one, but on no mark, places one in its middle. */
+  /** Under the marks: a tap near the middle of one, but on no mark, places one right there. */
   offers?: readonly PhotoOffer[] | undefined
   selected?: string | undefined
   /** A tap on a free place moves the selected mark there; else it only lets go of it: a hole marked right stays where it is. A finger then takes a mark as a mouse does. */
@@ -422,7 +422,8 @@ function tappedAt(props: GestureProps, under: ReturnType<typeof pointIn>, byFing
   const mark = on ?? (beside && crossedMark(props, point, () => addReach * k))
   // also a hole that a tap goes through: the user aims at that
   const isOnMark = mark !== undefined || crossedMark(props, point, drawnR, props.marks) !== undefined
-  const reaches = ({ r }: PhotoMark) => (byFinger ? Math.max(r, addReach * k) : r)
+  // farther out in a large one the user means the place itself
+  const reaches = ({ r }: PhotoMark) => Math.max(r / 2, byFinger ? addReach * k : 0)
   const offer = isOnMark ? undefined : crossedMark(props, point, reaches, props.offers)
   if (!offer) return tapped(props, mark, p, beside)
   props.svg.current?.focus({ preventScroll: true })

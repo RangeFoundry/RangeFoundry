@@ -198,13 +198,15 @@ const third = (at: number, size: number) => Math.min(2, Math.floor((3 * at) / si
 /** The points of aim suggested, from the top left to the bottom right, each with its place in words: the user gives the numbers. */
 function useOffers({ sheet, photo }: StepProps): PhotoOffer[] {
   const t = useText()
-  return rows.flatMap((row, i) =>
+  const all = rows.flatMap((row, i) =>
     columns.flatMap((column, j) =>
       sheet.offers
         .filter(({ x, y }) => third(y, photo.height) === i && third(x, photo.width) === j)
-        .map(({ x, y, r }) => ({ id: `offer ${x} ${y}`, x, y, r, label: t(`sheet.offer.${row}${column}`) })),
+        .map((o) => ({ ...o, id: `offer ${o.x} ${o.y}`, place: t(`sheet.offer.${row}${column}`) })),
     ),
   )
+  // several can lie in one part of the photo
+  return all.map(({ place, ...o }, i) => ({ ...o, label: `${place}, ${t('sheet.of', { n: i + 1, all: all.length })}` }))
 }
 
 /** A line from each hole to its point; shots on one place have one. */
