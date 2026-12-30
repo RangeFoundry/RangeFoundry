@@ -1,21 +1,42 @@
 /** One session as a file of its own, and that file opened where other sessions are. */
 import {
+  batchOf,
   emptyShotbookFile,
+  type FieldRule,
   facesSince,
+  fields,
   isListedId,
   type OwnAmmunition,
   type Session,
   type ShotbookFile,
   sessionName,
+  weaponOn,
   withAlsoScored,
 } from '@rangefoundry/session-model'
 import { isRecord } from './migrate.ts'
 
+/** `entry` with those of its values that go along when a session is passed on, as `rules` say: always, or as `also`. */
+function goingAlong<T extends object>(
+  entry: T,
+  rules: Readonly<Record<string, FieldRule>>,
+  ...also: FieldRule['passedOn'][]
+): T {
+  const goes = (key: string) => ['always', ...also].includes(rules[key]?.passedOn ?? 'never')
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- no rule holds back a value that an entry must have
+  return Object.fromEntries(Object.entries(entry).filter(([key]) => goes(key))) as T
+}
+
 /** `ammunition` as others get it: its name, kind, cartridge, bullet and head size; of an own load not the bullet either, which is a part of that. */
-const withoutLoad = ({ load: _, lot: __, notes: ___, bullet, ...rest }: OwnAmmunition): OwnAmmunition => ({
-  ...rest,
-  ...(bullet !== undefined && rest.kind !== 'load' && { bullet }),
-})
+const withoutLoad = (ammunition: OwnAmmunition): OwnAmmunition =>
+  goingAlong(ammunition, fields.ammunition, ...(ammunition.kind === 'load' ? [] : (['partOfLoad'] as const)))
+
+/** `ammunition` with its load, and of its batches those that `session` was shot with. */
+function withLoad({ batches: _, ...all }: OwnAmmunition, session: Session, batches: OwnAmmunition['batches']) {
+  const lots = [session, ...session.groups].flatMap((x) => (x.ammunitionId === all.id ? [x.lot] : []))
+  const used = batches?.filter((batch) => lots.some((lot) => batchOf({ batches: [batch] }, lot)))
+  const ammunition = goingAlong<OwnAmmunition>(all, fields.ammunition, 'withLoad', 'partOfLoad')
+  return { ...ammunition, ...(used && used.length > 0 && { batches: used }) }
+}
 
 /** Whether `session` says a lot, or what a group changed of its load. */
 const saysLoads = (session: Session): boolean =>
@@ -25,8 +46,7 @@ const saysLoads = (session: Session): boolean =>
 /** `session` as others get it: unless `withLoads`, without the lots, and without what its groups changed of a load. */
 function passedOn(session: Session, withLoads: boolean): Session {
   if (withLoads || !saysLoads(session)) return session
-  const { lot: _, ...rest } = session
-  return { ...rest, groups: session.groups.map(({ loadChange: __, lot: ___, ...group }) => group) }
+  return { ...goingAlong(session, fields.session), groups: session.groups.map((g) => goingAlong(g, fields.group)) }
 }
 
 /** The ammunition set on `session` or one of its groups. */
@@ -40,7 +60,7 @@ export const hidesLoads = (session: Session, file: Pick<ShotbookFile, 'ammunitio
   saysLoads(session) ||
   ammunitionIn(file, session).some((a) => Object.keys(withoutLoad(a)).length < Object.keys(a).length)
 
-/** A file that holds only `session` and those of `faces`, `weapons`, `ammunition` and `disciplines`, the user's own, that it uses, with the faces of the disciplines; who opens it is offered each of them, but for a face edited since where a discipline has the new one. The note on a weapon stays with the user, and so do the load, the lot and the note of ammunition unless `withLoads`. */
+/** A file that holds only `session` and those of `faces`, `weapons`, `ammunition` and `disciplines`, the user's own, that it uses, with the faces of the disciplines; who opens it is offered each of them, but for a face edited since where a discipline has the new one. A weapon is passed on as it was on the day of the session. What {@link fields} holds back stays with the user: the note on a weapon and its changes, and the load, the lot and the note of ammunition unless `withLoads`. */
 export function oneSession(
   session: Session,
   file: Pick<ShotbookFile, 'faces' | 'weapons' | 'ammunition' | 'disciplines'> = {},
@@ -60,11 +80,11 @@ export function oneSession(
   const own = faces
     .filter((f) => used.has(f.id) || linked.has(f.id))
     .map(({ retired, ...face }) => (retired?.next !== undefined && linked.has(face.id) ? { ...face, retired } : face))
-  const fired = weapons.filter((w) => used.has(w.id)).map(({ retired: _, notes: __, ...weapon }) => weapon)
-  const loaded = ammunitionIn(file, session).map(({ retired, ...a }) => ({
-    ...(withLoads ? a : withoutLoad(a)),
+  const fired = weapons.filter((w) => used.has(w.id)).map((w) => goingAlong(weaponOn(w, session.date), fields.weapon))
+  const loaded = ammunitionIn(file, session).map((a) => ({
+    ...(withLoads ? withLoad(a, session, a.batches) : withoutLoad(a)),
     // that of the list is nobody's own
-    ...(retired && isListedId(a.id) && { retired }),
+    ...(a.retired && isListedId(a.id) && { retired: a.retired }),
   }))
   return {
     ...emptyShotbookFile(),

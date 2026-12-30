@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import {
   emptyShotbookFile,
+  type FieldRule,
+  fields,
   groupSchema,
   newGroup,
   type OwnAmmunition,
@@ -76,6 +79,45 @@ it('the file of one session takes along the weapon it was shot with, without the
     { id: 'x', name: 'Other' },
   ]
   expect(oneSession({ ...sessionOf('s'), weaponId: 'w' }, { weapons }).weapons).toEqual([weapon])
+})
+
+/** The keys of `entry` that the table holds back. */
+const heldBack = (rules: Readonly<Record<string, FieldRule>>, entry: object = {}) =>
+  Object.keys(entry).filter((key) => rules[key]?.passedOn !== 'always')
+
+describe('a session with every value of version 10', () => {
+  const file = parseShotbook(readFileSync(new URL('./fixtures/v10.shotbook.json', import.meta.url), 'utf8'))
+  const [session] = file.sessions
+  if (!session) throw new Error('fixture')
+  it('is passed on without what the table of fields holds back, with the weapon of its day', () => {
+    const { sessions, weapons = [], ammunition = [] } = oneSession(session, file)
+    const [passed] = sessions
+    const own = ammunition.filter((a) => a.kind === 'load')
+    expect(own.length).toBeGreaterThan(0)
+    expect([
+      ...heldBack(fields.session, passed),
+      ...(passed?.groups ?? []).flatMap((g) => heldBack(fields.group, g)),
+      ...weapons.flatMap((w) => heldBack(fields.weapon, w)),
+      ...own.flatMap((a) => heldBack(fields.ammunition, a)),
+    ]).toEqual([])
+    // shot before the change of 20 December
+    expect(weapons.find((w) => w.id === 'w1')).toEqual({
+      id: 'w1',
+      name: 'Rifle 1',
+      cartridgeId: '308-win',
+      click: 0.0001,
+      barrelLength: 0.61,
+      twist: 0.3,
+      optic: 'Example 5-25×56',
+      variant: 'left-hand',
+    })
+  })
+
+  it('goes with its load and the one batch it was shot from, when the user says so', () => {
+    const { ammunition = [] } = oneSession(session, file, true)
+    const [batch] = file.ammunition?.[0]?.batches ?? []
+    expect(ammunition[0]).toEqual({ ...file.ammunition?.[0], batches: [batch] })
+  })
 })
 
 describe('one session in a file', () => {
