@@ -14,14 +14,17 @@ import {
   soFar,
   useText,
 } from '@rangefoundry/range-ui'
-import { newestOf, type Session, shotsFired, shownName } from '@rangefoundry/session-model'
+import { newestOf, type Session, shotsFired, shownName, testOf } from '@rangefoundry/session-model'
 import { faceOpen } from '@rangefoundry/session-stats'
-import type { Translate } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enTest, type Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
 import { useSessionResults } from './catalog.ts'
+import { withoutLoads } from './print-load.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
+
+addEnglish(enTest)
 
 const none = '–'
 
@@ -49,6 +52,8 @@ function useLines(): (session: Session, display: Display, t: Translate) => Line[
   const resultsOf = useSessionResults()
   const [disciplineName, faceName] = [nameIn(disciplines), nameIn(faces)]
   return (session, display, t) => {
+    const test = testOf(session)
+    if (test) return [{ what: t(`sheet.${test}`) }]
     const {
       results,
       scored: n,
@@ -101,7 +106,8 @@ function SessionRows({ session: s, lines }: { session: Session; lines: readonly 
   const t = useText()
   const { display } = useSettings()
   const { faces, cartridges } = useScoring()
-  const { best } = sizesOf(s, faces)
+  // of a ladder or a test no group stands out
+  const best = testOf(s) ? undefined : sizesOf(s, faces).best
   // no name is cut in two
   const cartridge = each(s.groups.map((g) => nameIn(cartridges)(g.cartridgeId)?.replaceAll(' ', '\u00a0')))
   const distance = each(s.groups.map((g) => g.distance && shown('range', display, g.distance)))
@@ -114,7 +120,8 @@ function SessionRows({ session: s, lines }: { session: Session; lines: readonly 
             {dayText(s.date, display.language)}
           </Table.Th>
           <Table.Td {...shared}>
-            <Two of={[shownName(s), s.place]} />
+            {/* the next column says that it is a ladder */}
+            <Two of={[testOf(s) === 'ladder' ? undefined : shownName(s), s.place]} />
           </Table.Td>
         </>
       )}
@@ -164,6 +171,7 @@ export function PrintSessions({ sessions, query }: { sessions: readonly Session[
   const { display } = useSettings()
   const { file } = useBook()
   const linesOf = useLines()
+  const found = t('sessions.found', { n: sessions.length, all: file.sessions.length })
   const heads = [
     t('session.date'),
     t('setup.session'),
@@ -178,7 +186,8 @@ export function PrintSessions({ sessions, query }: { sessions: readonly Session[
       <Title order={1}>{t('nav.sessions')}</Title>
       {query && (
         <Text size="sm">
-          {t('sessions.search')}: {query} ({t('sessions.found', { n: sessions.length, all: file.sessions.length })})
+          {/* what finds a ladder may be its load */}
+          {sessions.some((s) => testOf(s) === 'ladder') ? found : `${t('sessions.search')}: ${query} (${found})`}
         </Text>
       )}
       <Table className="print-list">
@@ -191,7 +200,7 @@ export function PrintSessions({ sessions, query }: { sessions: readonly Session[
             ))}
           </Table.Tr>
         </Table.Thead>
-        {newestOf(sessions).map((s) => (
+        {newestOf(sessions.map((s) => withoutLoads(file, s, t))).map((s) => (
           <Table.Tbody key={s.id}>
             <SessionRows session={s} lines={linesOf(s, display, t)} />
             {s.notes?.trim() && (

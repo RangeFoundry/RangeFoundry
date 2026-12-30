@@ -8,7 +8,7 @@ import type { PrintableRecord } from './PrintRecord.tsx'
 import { PrintSessions } from './PrintSessions.tsx'
 import { PrintFoot, PrintNow, PrintPage, useOnPaper } from './print-page.tsx'
 import screenCss from './print-screen.css?inline'
-import { PrintFailed } from './ui.tsx'
+import { NoScreen, PrintFailed } from './ui.tsx'
 
 /** The screen itself under its title. */
 interface PrintableScreen {
@@ -48,7 +48,6 @@ export function PrintPages({ of }: { of: PrintablePage }): ReactElement | null {
   const isRecord = !('screen' in of || 'sessions' in of)
   const record = useRecord(isRecord)
   const isOn = useOnPaper()
-  if (record === 'failed') return <PrintFailed />
   if ('sessions' in of)
     return isOn ? (
       <PrintPage foot={t('nav.sessions')}>
@@ -62,5 +61,12 @@ export function PrintPages({ of }: { of: PrintablePage }): ReactElement | null {
         {isOn && <PrintScreen of={of} />}
       </>
     )
-  return record ? <record.PrintRecord of={of} /> : null
+  if (!record || record === 'failed')
+    return (
+      <>
+        <NoScreen />
+        {record && <PrintFailed />}
+      </>
+    )
+  return <record.PrintRecord of={of} />
 }

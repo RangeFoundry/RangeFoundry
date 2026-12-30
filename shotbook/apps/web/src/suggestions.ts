@@ -23,6 +23,7 @@ import {
   setupKeys,
   suggestionSources,
   suggestionsFor,
+  testOf,
   weaponOf,
   withSetup,
 } from '@rangefoundry/session-model'
@@ -357,9 +358,13 @@ function suggestedIn(
   return { from, suggested: isOfIt ? rest : suggested }
 }
 
+/** `found` for a group of `session`: to confirm a discipline would end the ladder or the test. */
+export const forTest = (session: Session, found: Suggested): Suggested =>
+  testOf(session) ? { ...found, suggested: withSetup(found.suggested, { disciplineId: undefined }) } : found
+
 /** {@link suggestionsIn} for the open file. */
 export function useSuggestions(): (session: Session, group?: Group) => Suggested {
   const { file } = useBook()
   const lists = { disciplines: useDisciplines(), catalog: useFitCatalog() }
-  return (session, group) => suggestionsIn(file, session, group, lists)
+  return (session, group) => forTest(session, suggestionsIn(file, session, group, lists))
 }

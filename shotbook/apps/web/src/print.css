@@ -355,6 +355,19 @@
     white-space: nowrap;
   }
 
+  /* a ladder or a test: ten groups on one page */
+  .print-sheet .test-pictures {
+    grid-template-columns: repeat(5, 30mm);
+    gap: 1mm 3mm;
+  }
+
+  .print-sheet .aim-thumb {
+    --centre: #000;
+    --overlay: #777;
+    outline: 0.3pt solid #888;
+    background: none;
+  }
+
   .print-compared {
     --target-height: 66mm;
     /* 7.6 pt, which goes with the drawing */
