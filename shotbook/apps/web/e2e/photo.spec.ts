@@ -442,7 +442,8 @@ test('a group with shots but no face asks before it takes another face than the 
     await page.locator('#photo-check-face > button').last().click()
     await readQuestion(page)
     const same = page.getByRole('dialog', { name: 'Target face' }).getByRole('region', { name: sameRings })
-    await same.getByRole('button').first().click()
+    // the one on the photo is the first
+    await same.getByRole('listitem').nth(1).getByRole('button').first().click()
     await readQuestion(page)
   }
   await tapOther()
@@ -1063,7 +1064,8 @@ test('a guessed face is a suggestion in the setup, and counts only with a tap', 
   test.slow()
   await openLightCentre(page, info.outputPath('light.shotbook.json'))
   const same = (await openFaces(page)).getByRole('region').first()
-  await expect(same.getByRole('listitem').first()).toContainText('25m Precision and 50m Pistol Target')
+  await expect(same.getByRole('listitem').first()).toContainText('BDS-Kurzwaffenscheibe (Z9)')
+  await expect(same.getByRole('listitem').nth(1)).toContainText('25m Precision and 50m Pistol Target')
   // a face kept out of the search is not offered with them
   await expect(same.getByRole('listitem').filter({ hasText: 'PL12' })).toHaveCount(0)
   await page.waitForTimeout(600)

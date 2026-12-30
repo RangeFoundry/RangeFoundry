@@ -528,7 +528,8 @@ async function sharePhoto({ page, t, check }: Walk): Promise<void> {
   // another face, with shots in the group, asks first
   await page.locator('#photo-check-face .mantine-Button-root').last().click()
   const list = page.getByRole('dialog', { name: t('setup.face') })
-  await list.getByRole('listitem').getByRole('button').first().click()
+  // the one on the photo is the first
+  await list.getByRole('listitem').nth(1).getByRole('button').first().click()
   const other = page.getByRole('dialog', { name: t('photo.changeFace.title') })
   await expect(other).toBeVisible()
   await check('photo-change-face', '[role="dialog"]')
