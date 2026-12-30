@@ -1,12 +1,13 @@
 import { MantineProvider } from '@mantine/core'
 import { presetUnits } from '@rangefoundry/locale-format'
-import { addEnglish, enHoles } from '@rangefoundry/shotbook-texts'
+import { addEnglish, enHeat, enHoles } from '@rangefoundry/shotbook-texts'
 import { toSi } from '@rangefoundry/units'
 import { render as base, type RenderResult } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { type Display, TargetView, type TargetViewProps, useTargetZoom, WholeTargetButton } from '../src/index.ts'
 
 addEnglish(enHoles)
+addEnglish(enHeat)
 
 export const metric: Display = { units: presetUnits('metric-grams'), language: 'en' }
 export const us: Display = { units: presetUnits('us'), language: 'en' }

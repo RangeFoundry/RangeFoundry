@@ -22,6 +22,7 @@ import {
   distanceFor,
   type IdsOf,
   type PastResult,
+  type PlacedGroup,
   type Progress,
   placedResults,
   progressOf,
@@ -470,14 +471,17 @@ function OnPaper(
     isNarrowed: boolean
     name: string
     words: string
+    /** Those with a place on a target. */
+    hits: readonly PlacedGroup[]
   },
 ): ReactElement {
-  const { all, progress, ever, isNarrowed, name, words, records } = props
+  const { all, progress, ever, isNarrowed, name, words, records, hits } = props
   return (
     <Paged title={name} words={words}>
       <Tiles of={all} progress={progress} ever={ever.best} />
       <InTime of={all} progress={progress} all={ever} isNarrowed={isNarrowed} onPaper />
       <Stages progress={progress} records={records} />
+      <AllShots of={hits} records={records} faces={records.faces} onPaper />
       <PaperTable all={all} progress={progress} records={records} />
     </Paged>
   )
@@ -645,10 +649,8 @@ export function DisciplineResults(props: {
   const [progress, ever] = [progressOf(own), progressOf(every)]
   const [last] = every
   const title = nameOf((last && resultKey(last)) ?? id, results)
-  const paper =
-    own.length > 0
-      ? { title, pages: <OnPaper {...results} all={own} name={title} {...{ progress, ever, words, isNarrowed }} /> }
-      : undefined
+  const pages = <OnPaper {...results} all={own} name={title} {...{ progress, ever, words, isNarrowed, hits }} />
+  const paper = own.length > 0 ? { title, pages } : undefined
   const variants = variantsOf(programmes, results.records)
   const variant = variants.find((v) => v.value === `${last?.choice}`)?.label
   const list = { shots, own, progress, variant, results, all, onAll: setAll }

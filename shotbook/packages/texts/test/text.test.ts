@@ -14,6 +14,7 @@ import { enDiscipline } from '../src/text-en-discipline.ts'
 import { enDistance } from '../src/text-en-distance.ts'
 import { enExample } from '../src/text-en-example.ts'
 import { enFace } from '../src/text-en-face.ts'
+import { enHeat } from '../src/text-en-heat.ts'
 import { enHoles } from '../src/text-en-holes.ts'
 import { enImport } from '../src/text-en-import.ts'
 import { enInstall } from '../src/text-en-install.ts'
@@ -43,6 +44,7 @@ const en = {
   ...enTargets,
   ...enExample,
   ...enFace,
+  ...enHeat,
   ...enHoles,
   ...enImport,
   ...enAmmunition,
