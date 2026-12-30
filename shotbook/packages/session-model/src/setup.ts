@@ -299,9 +299,14 @@ export const withSetupOf = ({ test: _now, ...session }: Session, was: Session): 
   groups: session.groups.map((group) => {
     const before = was.groups.find((g) => g.id === group.id)
     if (!before) return group
-    const { leftOpen: _, loadChange: __, ...rest } = group
-    const { leftOpen, loadChange } = before
-    return { ...withSetup(rest, saidForAll(before)), ...(leftOpen && { leftOpen }), ...(loadChange && { loadChange }) }
+    const { leftOpen: _, loadChange: __, holeFromPhoto: ___, ...rest } = group
+    const { leftOpen, loadChange, holeFromPhoto } = before
+    return {
+      ...withSetup(rest, saidForAll(before)),
+      ...(leftOpen && { leftOpen }),
+      ...(loadChange && { loadChange }),
+      ...(holeFromPhoto !== undefined && { holeFromPhoto }),
+    }
   }),
 })
 

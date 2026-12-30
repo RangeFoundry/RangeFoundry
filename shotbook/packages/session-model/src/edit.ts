@@ -40,10 +40,16 @@ export function withSession(file: ShotbookFile, id: string, edit: (s: Session) =
   return { ...file, sessions: file.sessions.map((s) => (s.id === id ? edit(s) : s)) }
 }
 
+/** `group`; once none of its shots is left, without the hole read from their photo: those entered next are others. */
+function withoutOldHole(group: Group): Group {
+  const { holeFromPhoto, ...rest } = group
+  return holeFromPhoto === undefined || group.shots.length > 0 ? group : rest
+}
+
 /** `session` with group `id` replaced by `edit` of it. */
 export const inGroup = (session: Session, id: string, edit: (g: Group) => Group): Session => ({
   ...session,
-  groups: session.groups.map((g) => (g.id === id ? edit(g) : g)),
+  groups: session.groups.map((g) => (g.id === id ? withoutOldHole(edit(g)) : g)),
 })
 
 /** `item` with `key` set to `value`, or without `key` when `value` is undefined or empty text: the file holds no empty optional fields. */
