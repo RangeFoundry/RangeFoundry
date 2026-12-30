@@ -18,18 +18,15 @@ it('shows no more than the whole, and enlarges 16 times at most', () => {
   expect(pinched(view, size, { by: 100, from: middle, to: middle }, 200).w).toBe(100 / 16)
 })
 
-it('keeps the buttons on the photo off every mark, and where they are while that place is free', () => {
+it('puts the buttons on the photo in a corner where they and the room around them cover no mark, or nowhere', () => {
   const box = { width: 300, height: 400 }
+  expect(freeSpot([], box)).toMatchObject({ flexDirection: 'row', right: 0, bottom: 0 })
+  // beside the buttons, but in their room, which takes no tap for the photo
   const inCorner = [
-    { x: 290, y: 390, r: 8 },
+    { x: 142, y: 335, r: 8 },
     { x: 10, y: 390, r: 8 },
   ]
-  const free = freeSpot([], box, undefined)
-  expect(free?.style).toMatchObject({ flexDirection: 'row', right: 6, bottom: 6 })
-  const moved = freeSpot(inCorner, box, free?.index)
-  expect(moved?.style.top).toBe(6)
-  expect(freeSpot([], box, moved?.index)?.index).toBe(moved?.index)
-  // a mark on every place
+  expect(freeSpot(inCorner, box)).toMatchObject({ right: 0, top: 0 })
   const all = [0, 100, 200, 300].flatMap((x) => [0, 100, 200, 300, 400].map((y) => ({ x, y, r: 40 })))
-  expect(freeSpot(all, box, undefined)).toBeUndefined()
+  expect(freeSpot(all, box)).toBeUndefined()
 })

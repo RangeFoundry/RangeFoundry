@@ -34,6 +34,7 @@ import {
   panned,
   showing,
   still,
+  type ToolStyle,
   toolSize,
   wholePhoto,
   windowHeight,
@@ -106,8 +107,8 @@ export interface PhotoViewProps {
   whole?: { points: readonly PhotoPoint[]; label: string } | undefined
   /** Takes the room of its parent, a flex column, and shows more than the photo where the shapes differ; else as tall as the photo's shape gives. */
   fills?: boolean
-  /** The buttons of the view are small ones on the photo, in a corner where they cover no mark. */
-  toolsOver?: boolean
+  /** The buttons of the view are small ones on the photo, in a corner without a mark, or in a row under it where every corner has one. They get their place once, when the marks are there: not while it `waits` for them. */
+  toolsOver?: 'waits' | 'placed' | undefined
   /** What lies over the photo, such as a sign that it is being searched; it must let taps through. */
   over?: ReactNode
   /** More buttons beside those of the view. */
@@ -787,48 +788,8 @@ const ToolButton = (props: { name: string; path: string; isOff?: boolean; onClic
   </ActionIcon>
 )
 
-/** The buttons of the view as small ones on the photo; where every corner has marks they are out of sight, as the fingers and the keys do the same. */
-function ToolsOver(props: {
-  view: PhotoWindow
-  size: PhotoSize
-  marks: readonly PhotoMark[]
-  isWhole: boolean
-  whole: PhotoViewProps['whole']
-  onWhole: PhotoWindow
-  zoom: (by: number) => void
-  setView: (next: () => PhotoWindow) => void
-}): ReactElement {
-  const { view, size, marks, zoom, onWhole } = props
-  const t = useText()
-  const { ref, width, height } = useElementSize()
-  const [last, setLast] = useState<number>()
-  const k = width / view.w
-  // as large as it is drawn, with its edge
-  const onScreen = marks.map((m) => ({ x: (m.x - view.x) * k, y: (m.y - view.y) * k, r: drawnR(m, view) * k + 3 }))
-  const spot =
-    width > 0 ? freeSpot(onScreen, { width, height: height || windowHeight(view, size) * k }, last) : undefined
-  if (spot && spot.index !== last) setLast(spot.index)
-  return (
-    <>
-      <div ref={ref} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
-      <div className="photo-tools" style={spot ? { display: 'flex', ...spot.style } : unseen}>
-        <ToolButton name={t('photo.zoomOut')} path="M5 12h14" isOff={props.isWhole} onClick={() => zoom(0.5)} />
-        <ToolButton name={t('photo.zoomIn')} path="M5 12h14M12 5v14" onClick={() => zoom(2)} />
-        <ToolButton
-          name={props.whole?.label ?? t('photo.fitPhoto')}
-          path="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"
-          isOff={isSame(view, onWhole)}
-          onClick={() => props.setView(() => onWhole)}
-        />
-      </div>
-    </>
-  )
-}
-
-/** Zoom, the whole target or photo, and a mark in the middle of the view: the photo without gestures. The last shows for the keyboard only, as a tap sets a mark where it is wanted. */
-function Tools(props: {
-  /** The buttons of the view are on the photo. */
-  isOver: boolean
+/** What the buttons of the view do. */
+interface ViewTools {
   zoom: (by: number) => void
   /** The whole photo is in view. */
   isWhole: boolean
@@ -837,36 +798,79 @@ function Tools(props: {
   onWhole: PhotoWindow
   view: PhotoWindow
   setView: GestureProps['setView']
+}
+
+/** The buttons of the view as small ones. */
+function SmallTools({ style, ...props }: ViewTools & { style: CSSProperties }): ReactElement {
+  const { view, setView, zoom, onWhole } = props
+  const t = useText()
+  return (
+    <div className="photo-tools" style={{ display: 'flex', ...style }}>
+      <ToolButton name={t('photo.zoomOut')} path="M5 12h14" isOff={props.isWhole} onClick={() => zoom(0.5)} />
+      <ToolButton name={t('photo.zoomIn')} path="M5 12h14M12 5v14" onClick={() => zoom(2)} />
+      <ToolButton
+        name={props.whole?.label ?? t('photo.fitPhoto')}
+        path="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"
+        isOff={isSame(view, onWhole)}
+        onClick={() => setView(() => onWhole)}
+      />
+    </div>
+  )
+}
+
+/** Where the small buttons stand: a corner without a mark, or `under` the photo. It is chosen once, so that they stay under the finger while the view moves. */
+function useToolSpot(
+  { toolsOver, area }: Pick<FrameProps, 'toolsOver' | 'area'>,
+  marks: readonly PhotoMark[],
+  view: PhotoWindow,
+): ToolStyle | 'under' | undefined {
+  const [spot, setSpot] = useState<ToolStyle | 'under'>()
+  if (spot || toolsOver !== 'placed' || !(area.width > 0 && area.height > 0)) return spot
+  const k = area.width / view.w
+  // as large as it is drawn, with its edge
+  const onScreen = marks.map((m) => ({ x: (m.x - view.x) * k, y: (m.y - view.y) * k, r: drawnR(m, view) * k + 3 }))
+  const chosen = freeSpot(onScreen, area) ?? 'under'
+  setSpot(chosen)
+  return chosen
+}
+
+/** The buttons of the view under the photo, the last with its words. */
+function LargeTools({ view, setView, zoom, onWhole, ...props }: ViewTools): ReactElement {
+  const t = useText()
+  return (
+    <>
+      <Button
+        variant="default"
+        px="sm"
+        aria-label={t('photo.zoomOut')}
+        disabled={props.isWhole}
+        onClick={() => zoom(0.5)}
+      >
+        −
+      </Button>
+      <Button variant="default" px="sm" aria-label={t('photo.zoomIn')} onClick={() => zoom(2)}>
+        +
+      </Button>
+      <Button variant="default" px="sm" disabled={isSame(view, onWhole)} onClick={() => setView(() => onWhole)}>
+        {props.whole?.label ?? t('photo.fitPhoto')}
+      </Button>
+    </>
+  )
+}
+
+/** Zoom, the whole target or photo, and a mark in the middle of the view: the photo without gestures. The last shows for the keyboard only, as a tap sets a mark where it is wanted. */
+function Tools(props: {
+  /** The buttons of the view; none where they stand on the photo, or will. */
+  buttons: ReactElement | undefined
   placeLabel: string | undefined
   onPlace: () => void
   /** The photo is used by keyboard. */
   byKey: boolean
   children: ReactNode
 }): ReactElement {
-  const t = useText()
-  const { view, setView, onWhole } = props
-  const row = props.isOver && !props.byKey ? { mt: 0 } : { mt: 'xs' }
   return (
-    <Group gap="xs" pos="relative" {...row}>
-      {!props.isOver && (
-        <>
-          <Button
-            variant="default"
-            px="sm"
-            aria-label={t('photo.zoomOut')}
-            disabled={props.isWhole}
-            onClick={() => props.zoom(0.5)}
-          >
-            −
-          </Button>
-          <Button variant="default" px="sm" aria-label={t('photo.zoomIn')} onClick={() => props.zoom(2)}>
-            +
-          </Button>
-          <Button variant="default" px="sm" disabled={isSame(view, onWhole)} onClick={() => setView(() => onWhole)}>
-            {props.whole?.label ?? t('photo.fitPhoto')}
-          </Button>
-        </>
-      )}
+    <Group gap="xs" pos="relative" mt={props.buttons || props.byKey ? 'xs' : 0}>
+      {props.buttons}
       {props.placeLabel !== undefined && (
         <Button variant="default" px="sm" style={props.byKey ? undefined : unseen} onClick={props.onPlace}>
           {props.placeLabel}
@@ -1008,7 +1012,8 @@ export function PhotoView(props: PhotoViewProps): ReactElement {
     <InFrame
       {...props}
       frame={frame}
-      area={ref}
+      areaRef={ref}
+      area={{ width, height }}
       coarse={coarse}
       ring={coarse ? ringR : 0}
       pixel={1 / (width || 360)}
@@ -1083,7 +1088,9 @@ function Marks(props: MarksProps): ReactElement {
 
 interface FrameProps extends Omit<PhotoViewProps, 'offers'>, Pick<GestureProps, 'offers' | 'coarse' | 'ring'> {
   frame: PhotoFrame
-  area: Ref<HTMLDivElement>
+  areaRef: Ref<HTMLDivElement>
+  /** Its size on the screen. */
+  area: PhotoSize
   /** A screen px, as a share of the width in view. */
   pixel: number
 }
@@ -1133,15 +1140,17 @@ function InFrame(props: FrameProps): ReactElement {
   const onWhole = props.whole ? viewOn(props.whole.points) : wholePhoto(size)
   const zoom = (by: number) =>
     setView((v) => zoomed(v, size, by, marks.find((m) => m.id === selected) ?? middleOf(v, size)))
-  /** For the buttons of the view. */
-  const shows = { view, setView, zoom, isWhole, onWhole, whole: props.whole }
+  const shows: ViewTools = { view, setView, zoom, isWhole, onWhole, whole: props.whole }
+  const spot = useToolSpot(props, [...shown, ...offers], view)
+  let buttons = props.toolsOver ? undefined : <LargeTools {...shows} />
+  if (spot === 'under') buttons = <SmallTools {...shows} style={{ gap: 4 }} />
   return (
     <Box
       style={fills ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 } : undefined}
       // the key that brings the focus here is let go here
       onKeyUp={() => setByKey(true)}
     >
-      <Box ref={props.area} style={{ position: 'relative', ...(fills && { flex: 1, minHeight: 0 }) }}>
+      <Box ref={props.areaRef} style={{ position: 'relative', ...(fills && { flex: 1, minHeight: 0 }) }}>
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrows pan a zoomed photo; each mark is a button, and the button under the photo places one */}
         <svg
           ref={svg}
@@ -1177,15 +1186,11 @@ function InFrame(props: FrameProps): ReactElement {
         {covered && (
           <PhotoLoupe {...{ covered, photo: picture, marks: shown, hole: props.hole, places: props.places }} />
         )}
-        {props.toolsOver && <ToolsOver {...{ ...shows, size }} marks={[...shown, ...offers]} />}
+        {spot && spot !== 'under' && <SmallTools {...shows} style={spot} />}
         {props.over}
       </Box>
       <VisuallyHidden id={hint}>{props.keys ?? t('photo.keys')}</VisuallyHidden>
-      <Tools
-        isOver={props.toolsOver === true}
-        {...{ ...shows, byKey, placeLabel: props.placeLabel }}
-        onPlace={() => place(middleOf(view, size))}
-      >
+      <Tools buttons={buttons} {...{ byKey, placeLabel: props.placeLabel }} onPlace={() => place(middleOf(view, size))}>
         {props.children}
       </Tools>
     </Box>

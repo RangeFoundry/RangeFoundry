@@ -1,16 +1,19 @@
 /** What the shots of a photo are saved with, right above the button that does it: the target face, and in a line the values the session says. */
 import { Button, Text, VisuallyHidden } from '@mantine/core'
 import { findById, type TargetFace } from '@rangefoundry/range-catalog'
-import { colon, unbrokenName, useText } from '@rangefoundry/range-ui'
+import { type ChoiceSection, colon, unbrokenName, useText } from '@rangefoundry/range-ui'
 import type { Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
 import type { ReactElement, ReactNode } from 'react'
+import { useOfferOrder } from '../alike-faces.ts'
+import { useBook } from '../book.tsx'
 import { useTargetFaces } from '../catalog.ts'
 import { useReason } from '../OpenValues.tsx'
 import { FacePicker } from '../SetupBar.tsx'
+import { hasStatistics } from '../setup.ts'
 import { useSetupValues } from '../setup-text.ts'
 import { useNoSingleText } from '../stages.ts'
 import type { Saving } from './AddShots.tsx'
-import { scaleText, useOfferOrder } from './Faces.tsx'
+import { scaleText } from './Faces.tsx'
 import type { PhotoState } from './use-photo.ts'
 
 /** The ways to a face, for {@link openFaces}. */
@@ -54,7 +57,7 @@ function FaceWords(props: {
   return seen ? <b>{t('photo.whichFace')}</b> : <>{`${t('setup.face')}${colon(t)}${t('setup.notGiven')}`}</>
 }
 
-/** That the rings on the photo do not match the face, or not quite. */
+/** That the rings on the photo do not match the face, or not quite: saving says yes to it, so it has to be seen first. */
 function Doubt({ scale }: Pick<PhotoState, 'scale'>): ReactElement | null {
   const t = useText()
   if (!scale?.misfit && !scale?.face?.approximate) return null
@@ -63,6 +66,15 @@ function Doubt({ scale }: Pick<PhotoState, 'scale'>): ReactElement | null {
       {scaleText(scale, t)}
     </Text>
   )
+}
+
+/** The faces to list first: the one the app found, which leads, and those that look the same; one alone only while the row `asks`. */
+function useFirstFaces({ scale }: PhotoState, group: ShotGroup, asks: boolean): ChoiceSection | undefined {
+  const t = useText()
+  const found = scale?.face?.id
+  const alike = useOfferOrder(group, found)(scale?.alternatives ?? []).map((f) => f.id)
+  if (found === undefined || (alike.length === 0 && !asks)) return undefined
+  return { title: t(alike.length > 0 ? 'photo.faces.sameRings' : 'setup.suggestion'), ids: [found, ...alike] }
 }
 
 /** The face the rings count by, with where it comes from and the way to another; of one that saving does not confirm, as the photo is blurred, a face of another size fits as well or it is none of the discipline, the question. */
@@ -78,8 +90,7 @@ function FaceRow(props: ValuesProps): ReactElement {
     if (picked.id === seen?.id) p.acceptScale()
     else onPickFace(picked)
   }
-  const inOrder = useOfferOrder(p, group)
-  const alike = inOrder(scale?.alternatives ?? []).map((f) => f.id)
+  const top = useFirstFaces(p, group, asks)
   return (
     <div className="photo-check-row" data-asks={asks || undefined}>
       <div>
@@ -100,7 +111,7 @@ function FaceRow(props: ValuesProps): ReactElement {
           place={{ session, group }}
           value={group.faceId}
           action={t(face ? 'photo.changeValues' : 'photo.anotherFace')}
-          top={alike.length > 0 ? { title: t('photo.faces.sameRings'), ids: alike } : undefined}
+          top={top}
           onChange={(id, added) => {
             const picked = added ?? findById(all, id ?? '')
             if (picked) pick(picked)
@@ -157,19 +168,27 @@ function OtherValues({ session, group, saving, confirms: isConfirmed, onSetup }:
   }
   const set = [textOf(group), severalText].filter(Boolean).join(' · ')
   const suggested = textOf(confirms)
+  // who gives them finds the way to them also while there is none
+  const isEmpty = !set && !suggested && !why
+  const isAsked = hasStatistics(useBook().file)
   return (
     <>
       {isConfirmed && <Confirms values={confirms} />}
-      {(set || suggested || why) && (
+      {(!isEmpty || (isAsked && onSetup)) && (
         <div className="photo-check-row">
           <div>
+            {isEmpty && (
+              <Text size="sm" lh={1.3}>
+                {t('setup.statistics')}
+              </Text>
+            )}
             {set && (
               <Text size="sm" fw={700} lh={1.3}>
                 {set}
               </Text>
             )}
             {suggested && (
-              <Text data-confirmed size="sm" lh={1.3}>
+              <Text size="sm" lh={1.3}>
                 {t('setup.suggestion')}
                 {colon(t)}
                 <b>{suggested}</b>
@@ -183,7 +202,7 @@ function OtherValues({ session, group, saving, confirms: isConfirmed, onSetup }:
           </div>
           {onSetup && (
             <Button id={setupButton} variant="default" onClick={onSetup}>
-              {t('photo.changeValues')}
+              {t(isEmpty ? 'details.add' : 'photo.changeValues')}
             </Button>
           )}
         </div>
@@ -192,13 +211,13 @@ function OtherValues({ session, group, saving, confirms: isConfirmed, onSetup }:
   )
 }
 
-/** What the shots are saved with: the face, then `children`, then the other values. */
+/** What the shots are saved with: the face, the other values, which saving confirms, then `children`. */
 export function Values(props: ValuesProps & { children?: ReactNode }): ReactElement {
   return (
     <div className="photo-check-values">
       <FaceRow {...props} />
-      {props.children}
       <OtherValues {...props} />
+      {props.children}
     </div>
   )
 }

@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useOfferOrder } from '../alike-faces.ts'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
@@ -44,7 +45,7 @@ import { CheckPanel, type Editing, newHole, placeAt, useAnswer, useMarkEditing, 
 import { useCheckResult } from './CheckResult.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
 import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
-import { FaceNote, OtherFace, useOfferOrder, useTwoFaces } from './Faces.tsx'
+import { FaceNote, OtherFace, useTwoFaces } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
 import type { BullsNote } from './PerBull.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
@@ -172,7 +173,7 @@ function MarkedPhoto(props: {
       src={photo.src}
       size={photo}
       fills
-      toolsOver
+      toolsOver={p.busy ? 'waits' : 'placed'}
       fitTo={fitTo}
       whole={whole && { points: whole, label: t('target.whole') }}
       marks={marks}
@@ -327,9 +328,10 @@ function useTold(props: CheckPhotoProps): void {
   const sized = useSizeList(props)
   // as texts: the list is a new one each time
   const [title, ids] = [sized?.title, sized?.ids.join(' ')]
-  const inOrder = useOfferOrder(p, into)
+  const inOrder = useOfferOrder(into, p.scale?.face?.id)
   const alike = p.scale?.alternatives && inOrder(p.scale.alternatives)
-  const faceIds = alike?.map((f) => f.id).join(' ')
+  // the one the app found leads them
+  const faceIds = alike && [p.scale?.face?.id, ...alike.map((f) => f.id)].filter(Boolean).join(' ')
   const { marking: now, scale: found, byHand: isByHand } = p
   const isOpen = needsScale(p)
   const tell = useEffectEvent(
@@ -477,7 +479,7 @@ function isSeen({ e, at }: End): boolean {
   return e.contains(document.elementFromPoint(left + width / 2, at === 'start' ? top + 1 : bottom - 1))
 }
 
-/** Saves the shots, but confirms nothing that was not in view: a press then brings the next of it in `panel` there, and one after the last saves. `note`: what is in view now counts. `told`: how many presses saved nothing. */
+/** Saves the shots with the first press, but says no yes to a doubt about the scale that was not in view: a press then brings the next of it in `panel` there, and one after the last saves. `note`: what is in view now counts. `told`: how many presses saved nothing. */
 function useSaveSeen(
   panel: RefObject<HTMLElement | null>,
   src: string,
@@ -485,7 +487,7 @@ function useSaveSeen(
 ): { save: (then?: () => void) => void; note: () => void; told: number } {
   const seen = useRef({ of: '', keys: new Set<string>() })
   const [told, setTold] = useState(0)
-  /** What is to confirm, once what of it is in view is noted. */
+  /** What a yes is said to, once what of it is in view is noted. */
   const look = () => {
     const values = panel.current?.querySelector('.photo-check-values')
     if (!values) return null

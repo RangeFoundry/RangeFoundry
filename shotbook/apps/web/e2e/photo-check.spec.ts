@@ -312,9 +312,15 @@ test('the buttons of the photo stand on it, where they cover no hole', async ({ 
     return holes.filter((h) => h.left < own.right && h.right > own.x && h.top < own.bottom && h.bottom > own.y).length
   }
   expect(await covered()).toBe(0)
-  await page.getByRole('button', { name: 'Zoom in' }).click()
-  await page.waitForTimeout(300)
-  if ((await tools.evaluate((e) => getComputedStyle(e).opacity)) !== '0') expect(await covered()).toBe(0)
+  const [before, n] = [await boxOf(tools), await marks(page).count()]
+  const zoomIn = await boxOf(page.getByRole('button', { name: 'Zoom in' }))
+  // the second tap is on the same place, the third just beside the button
+  for (const y of [zoomIn.y + 20, zoomIn.y + 20, zoomIn.y - 4]) {
+    await page.touchscreen.tap(zoomIn.x + 20, y)
+    await page.waitForTimeout(600)
+  }
+  expect(await boxOf(tools)).toEqual(before)
+  await expect(marks(page)).toHaveCount(n)
   await page.setViewportSize({ width: 280, height: 640 })
   expect(await sideways(page)).toBeLessThanOrEqual(0)
 })
