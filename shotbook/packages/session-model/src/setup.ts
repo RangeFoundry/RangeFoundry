@@ -246,9 +246,10 @@ const saidForAll = ({ cartridgeId, distance, disciplineId, weaponId, ammunitionI
   lot,
 })
 
-/** `session` with what it and its groups were shot with in `was`; all else stays as it is now, and so do groups made since. */
-export const withSetupOf = (session: Session, was: Session): Session => ({
+/** `session` with what it tests, and what it and its groups were shot with, in `was`; all else stays as it is now, and so do groups made since. */
+export const withSetupOf = ({ test: _now, ...session }: Session, was: Session): Session => ({
   ...withSetup(session, saidForAll(was)),
+  ...(was.test && { test: was.test }),
   groups: session.groups.map((group) => {
     const before = was.groups.find((g) => g.id === group.id)
     if (!before) return group

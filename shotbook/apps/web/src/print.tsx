@@ -8,7 +8,7 @@ import { useBook } from './book.tsx'
 import { latePart } from './late.ts'
 import type { Printed } from './PrintSheet.tsx'
 import { useScoring } from './scoring.ts'
-import { canPrint, Icon, printPage } from './ui.tsx'
+import { canPrint, Icon, NoScreen, printPage } from './ui.tsx'
 
 // asked for once the screen is there: the print command of the browser waits for nothing
 const usePart = latePart(() => import('./PrintSheet.tsx'))
@@ -28,9 +28,10 @@ export function usePrint(of: Printed | undefined): { action: Action | undefined;
   const { file } = useBook()
   const [asks, setAsks] = useState(false)
   const session = of && 'session' in of ? of.session : undefined
+  const isLadder = session !== undefined && testOf(session) === 'ladder'
   const run = () => {
     const groups = of && 'group' in of ? [of.group] : (session?.groups ?? [])
-    if (isReady && part.hasLoad(file, groups)) setAsks(true)
+    if (isReady && (isLadder || part.hasLoad(file, groups))) setAsks(true)
     else void printPage()
   }
   return {
@@ -47,11 +48,11 @@ export function usePrint(of: Printed | undefined): { action: Action | undefined;
       of && isReady ? (
         <>
           <part.PrintSheet of={of} />
-          {session && (
-            <part.PrintQuestion isLadder={testOf(session) === 'ladder'} opened={asks} onClose={() => setAsks(false)} />
-          )}
+          {session && <part.PrintQuestion isLadder={isLadder} opened={asks} onClose={() => setAsks(false)} />}
         </>
-      ) : undefined,
+      ) : (
+        of && <NoScreen />
+      ),
   }
 }
 

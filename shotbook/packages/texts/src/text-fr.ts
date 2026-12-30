@@ -230,6 +230,7 @@ export const fr: Texts = {
   'stats.byDay': 'Coups par jour',
   'stats.byMonth': 'Coups par mois',
   'stats.byYear': 'Coups par an',
+  'stats.allFaces': 'Chaque ligne compte toute la discipline, y compris ses autres cibles.',
   'stats.dots':
     'Chaque discipline est à part. Points : vos derniers résultats complets, le plus récent à droite, chaque ligne avec sa propre échelle.',
   'stats.dotsLater': 'Les points apparaissent ici à partir de trois séances complètes.',
@@ -1039,6 +1040,7 @@ export const fr: Texts = {
   'cartridge.noteChamfer':
     'La fiche ne donne pas l’angle du chanfrein du bourrelet ; il est dessiné à 45°, comme sur la fiche.',
   'cartridge.dimensions': 'Dimensions',
+  'cartridge.allDimensions': 'Toutes les dimensions',
   'cartridge.dimension': 'Dimension',
   'cartridge.rimDiameter': 'Diamètre du bourrelet',
   'cartridge.beltDiameter': 'Diamètre de la ceinture',
@@ -1498,7 +1500,7 @@ export const fr: Texts = {
     'À cette échelle, les trous font environ {size} de large, bien moins que n’importe quelle balle. La longueur saisie est-elle juste ?',
   'print.withLoad': 'Imprimer aussi la charge',
   'print.withoutLoad':
-    'Sans la charge, le nom de la séance, sa note et la munition sont aussi omis, car ils peuvent la révéler.',
+    'Sans la charge, le nom et la note de la séance, la munition et la photo sont aussi omis, car ils peuvent la révéler. Les groupements s’appellent « Groupement 1 », « Groupement 2 »…',
   'sheet.kind': 'Qu’y a-t-il sur cette feuille ?',
   'sheet.one': 'Un groupement',
   'sheet.one.text': 'Tous les coups sur un seul point visé',

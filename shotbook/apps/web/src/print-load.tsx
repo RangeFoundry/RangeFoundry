@@ -1,6 +1,7 @@
 /** The load on paper: it is handed on, so a page has a load only where the user has ticked it for this one print. */
 import { Button, Checkbox, Stack, Text } from '@mantine/core'
 import { useText } from '@rangefoundry/range-ui'
+import type { CompareItem } from '@rangefoundry/session-compare'
 import {
   ammunitionOf,
   type Group,
@@ -9,7 +10,7 @@ import {
   testOf,
   withField,
 } from '@rangefoundry/session-model'
-import { type SessionStats, testRows } from '@rangefoundry/session-stats'
+import { testOrder } from '@rangefoundry/session-stats'
 import { addEnglish, enTest, type Translate } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useState } from 'react'
 import { printPage, Question } from './ui.tsx'
@@ -46,18 +47,25 @@ function printWithLoad(): void {
 
 const plain = (g: Group): Group => withField(withField(g, 'loadChange', undefined), 'lot', undefined)
 
-/** `session` as paper without its loads shows it. In a ladder everything may tell them: its groups are numbered in the order of the table, and its name, its note and its ammunition are left out. */
-export function withoutLoads(file: ShotbookFile, session: Session, stats: SessionStats, t: Translate): Session {
-  if (testOf(session) !== 'ladder' || !hasLoad(file, session.groups))
-    return { ...session, groups: session.groups.map(plain) }
+/** `session` as every paper without its loads shows it. In a ladder everything may tell them: its groups are numbered in the order of the table, and its name, its note and its ammunition are left out. */
+export function withoutLoads(file: ShotbookFile, session: Session, t: Translate): Session {
+  if (testOf(session) !== 'ladder') return { ...session, groups: session.groups.map(plain) }
   const { name: _, notes: __, ammunitionId: ___, lot: ____, ...rest } = session
-  const groups = testRows(file, session, stats.groups).map(
+  const groups = testOrder(file, session).map(
     ({ group }, i): Group => ({
       ...withField(plain(group), 'ammunitionId', undefined),
       name: t('group.defaultName', { n: i + 1 }),
     }),
   )
   return { ...rest, name: t('sheet.ladder'), groups }
+}
+
+/** `item` of a comparison, with its session as {@link withoutLoads} has it. */
+export function itemWithoutLoads(file: ShotbookFile, item: CompareItem, t: Translate): CompareItem {
+  const session = withoutLoads(file, item.session, t)
+  const ofPaper = (all: readonly Group[]) => all.flatMap((g) => session.groups.find((own) => own.id === g.id) ?? [])
+  const [group] = ofPaper(item.group ? [item.group] : [])
+  return { ...item, session, ...(group && { group }), groups: ofPaper(item.groups) }
 }
 
 /** Asks before printing whether the load goes on paper too; not at first. */

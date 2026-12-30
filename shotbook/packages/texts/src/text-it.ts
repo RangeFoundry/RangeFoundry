@@ -224,6 +224,7 @@ export const it: Texts = {
   'stats.byDay': 'Colpi al giorno',
   'stats.byMonth': 'Colpi al mese',
   'stats.byYear': 'Colpi all’anno',
+  'stats.allFaces': 'Ogni riga conta tutta la disciplina, anche gli altri suoi bersagli.',
   'stats.dots':
     'Ogni disciplina sta a sé. Punti: i tuoi ultimi risultati completi, il più recente a destra, ogni riga con la propria scala.',
   'stats.dotsLater': 'I punti appaiono qui da tre sessioni complete.',
@@ -1028,6 +1029,7 @@ export const it: Texts = {
   'cartridge.noteChamfer':
     'La scheda non riporta l’angolo dello smusso dell’orlo; è disegnato a 45°, come sulla scheda.',
   'cartridge.dimensions': 'Dimensioni',
+  'cartridge.allDimensions': 'Tutte le dimensioni',
   'cartridge.dimension': 'Dimensione',
   'cartridge.rimDiameter': 'Diametro dell’orlo',
   'cartridge.beltDiameter': 'Diametro della cintura',
@@ -1486,7 +1488,7 @@ export const it: Texts = {
     'A questa scala i fori sono larghi circa {size}, molto meno di qualsiasi palla. La lunghezza inserita è giusta?',
   'print.withLoad': 'Stampa anche la carica',
   'print.withoutLoad':
-    'Senza la carica mancano anche il nome della sessione, la sua nota e le munizioni, perché possono rivelarla.',
+    'Senza la carica mancano anche il nome e la nota della sessione, le munizioni e la foto, perché possono rivelarla. Le rosate si chiamano «Rosata 1», «Rosata 2»…',
   'sheet.kind': 'Che cosa c’è su questo foglio?',
   'sheet.one': 'Una rosata',
   'sheet.one.text': 'Tutti i colpi su un punto mirato',

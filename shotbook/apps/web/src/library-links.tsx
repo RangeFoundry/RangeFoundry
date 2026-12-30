@@ -7,7 +7,7 @@ import type { PrintablePage } from './PrintPages.tsx'
 import type { StatsAddress } from './stats-address.ts'
 import { AnchorLink, ButtonLink, PageHead, PrintButton } from './ui.tsx'
 
-/** The page of a record; that of a weapon or an ammunition narrowed `by` what the statistics are. */
+/** The page of a record; that of a cartridge, a weapon or an ammunition narrowed `by` what the statistics are. */
 export const recordLink = (
   kind: LibraryKind,
   { id, name }: { id: string; name: string },
@@ -15,7 +15,7 @@ export const recordLink = (
 ): ReactElement => {
   if (kind === 'cartridges')
     return (
-      <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: id }}>
+      <AnchorLink to="/library/cartridges/$cartridgeId" params={{ cartridgeId: id }} search={by}>
         {name}
       </AnchorLink>
     )

@@ -4,7 +4,6 @@ import { dayText } from '@rangefoundry/locale-format'
 import { CompareGrid, forCompared, SubjectMark, TargetView, useText } from '@rangefoundry/range-ui'
 import type { CompareItem } from '@rangefoundry/session-compare'
 import { type Group, type Session, setupKeys, shownName, testOf } from '@rangefoundry/session-model'
-import { sessionStats } from '@rangefoundry/session-stats'
 import { type ReactElement, type ReactNode, useLayoutEffect } from 'react'
 import { useBook } from './book.tsx'
 import { useLoadDifferenceText } from './ComparePicker.tsx'
@@ -13,10 +12,9 @@ import { GroupPages } from './PrintGroup.tsx'
 import { SessionPages } from './PrintSession.tsx'
 import { TestPages } from './PrintTest.tsx'
 import type { PhotoOfGroup } from './photos.ts'
-import { withoutLoads } from './print-load.tsx'
+import { itemWithoutLoads, withoutLoads } from './print-load.tsx'
 import { PrintPage, useOnPaper } from './print-page.tsx'
 import { onlyTexts, useGroupValues } from './print-parts.tsx'
-import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 import { maker } from './ui.tsx'
 
@@ -32,7 +30,9 @@ export type Printed =
 function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElement {
   const t = useText()
   const { display } = useSettings()
-  const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
+  const { file } = useBook()
+  const items = chosen.map((item) => itemWithoutLoads(file, item, t))
+  const { subjects, strays, distance, overlays, failed, note } = useCompared(items)
   const valuesOf = useGroupValues()
   const difference = useLoadDifferenceText(true)(chosen)
   /** What the groups of a pick were shot with, each value once. */
@@ -43,7 +43,7 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   return (
     <div className="print-compare">
       <Title order={1}>{t('nav.compare')}</Title>
-      {chosen.map((item, i) => (
+      {items.map((item, i) => (
         <div key={item.id} className="print-pick">
           <SubjectMark index={i} />
           <Text>
@@ -77,16 +77,16 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   )
 }
 
-/** `of` without its loads. */
-function usePlain(): (of: Printed) => Printed {
+/** `of` without its loads. What is written on the photo of a ladder may tell one: it goes too once `isOn` paper, and loads before that, for the case that it is wanted. */
+function usePlain(isOn: boolean): (of: Printed) => Printed {
   const t = useText()
   const { file } = useBook()
-  const { faces } = useScoring()
   return (of) => {
     if (!('session' in of)) return of
-    const session = withoutLoads(file, of.session, sessionStats(of.session, undefined, faces), t)
+    const session = withoutLoads(file, of.session, t)
     if (!('group' in of)) return { session }
-    return { ...of, session, group: session.groups.find((g) => g.id === of.group.id) ?? of.group }
+    const photo = isOn && testOf(session) === 'ladder' ? undefined : of.photo
+    return { session, group: session.groups.find((g) => g.id === of.group.id) ?? of.group, photo }
   }
 }
 
@@ -134,7 +134,7 @@ function usePaperTitle(title: string | undefined): void {
 export function PrintSheet({ of }: { of: Printed }): ReactElement | null {
   const isOn = useOnPaper()
   const { withLoad } = isOn || { withLoad: false }
-  const plain = usePlain()
+  const plain = usePlain(isOn !== false)
   const isThere = isOn || ('group' in of && of.photo)
   const printed = !isThere || withLoad ? of : plain(of)
   // that of a ladder may tell a load

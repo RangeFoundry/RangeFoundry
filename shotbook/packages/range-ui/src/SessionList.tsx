@@ -149,8 +149,9 @@ function countLine(
     scored > 0 &&
       scored + waiting < groups &&
       `${t('stat.score')} ${t('sessions.scoreIn', { n: scored, all: groups })}`,
-    test ? test.count : t('count.groups', { n: s.groups.length }),
-    t('count.shots', { n: shots }),
+    test ? s.groups.length > 0 && test.count : t('count.groups', { n: s.groups.length }),
+    // of an empty one its name says enough
+    (!test || s.groups.length > 0) && t('count.shots', { n: shots }),
     velocities > 0 && t('count.velocities', { n: velocities }),
     of.results.length > 0 && best && `${t('sessions.bestGroup')} ${sizeWords(best, p.display, t)}`,
   ]

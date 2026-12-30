@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
 import { loadCartridges, loadDisciplines } from '@rangefoundry/range-catalog'
-import { groupAction, openFile, readQuestion, start } from './app.ts'
+import { goTo, groupAction, openFile, readQuestion, start } from './app.ts'
 import { facePhoto } from './photos.ts'
 
 const count = 60
@@ -172,6 +172,32 @@ test('the list of sessions prints the ones that the search found, with what it i
 
 const shotsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ x: (i % 9) / 1000, y: (i % 7) / 1000 }))
 
+/** Puts a photo of `group` where the app keeps it, as after a photo check. */
+async function keepPhoto(page: Page, session: string, group: { id: string; shots: object[] }): Promise<void> {
+  const { buffer } = await facePhoto()
+  await page.evaluate(
+    async ({ jpeg, places, sessionId, groupId }) => {
+      const picture = Uint8Array.from(atob(jpeg), (c) => c.charCodeAt(0)).buffer
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('shotbook-photos')
+        request.addEventListener('upgradeneeded', () => {
+          const photos = request.result.createObjectStore('photos', { keyPath: 'id' })
+          photos.createIndex('group', ['sessionId', 'groupId'])
+          request.result.createObjectStore('counts')
+        })
+        request.addEventListener('success', () => resolve(request.result))
+        request.addEventListener('error', () => reject(new Error('no database')))
+      })
+      const all = db.transaction('photos', 'readwrite')
+      const place = { left: -0.13, top: 0.1, width: 0.26, height: 0.195, places }
+      all.objectStore('photos').put({ id: 'p', sessionId, groupId, picture, ...place })
+      await new Promise((resolve) => all.addEventListener('complete', resolve))
+      db.close()
+    },
+    { jpeg: buffer.toString('base64'), places: group.shots, sessionId: session, groupId: group.id },
+  )
+}
+
 test('a match of eight sheets, and a group with its photo, 60 shots and 60 velocities, are one page each', async ({
   page,
 }, info) => {
@@ -200,29 +226,7 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
     { id: 'match', date: '2026-11-14', groups: sheets },
     { id: 'photo', date: '2026-11-15', notes: 'Wind\nNew load\nTrigger set', groups: [long] },
   ])
-  const { buffer } = await facePhoto()
-  // where the app keeps it, as after a photo check
-  await page.evaluate(
-    async ({ jpeg, places }) => {
-      const picture = Uint8Array.from(atob(jpeg), (c) => c.charCodeAt(0)).buffer
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('shotbook-photos')
-        request.addEventListener('upgradeneeded', () => {
-          const photos = request.result.createObjectStore('photos', { keyPath: 'id' })
-          photos.createIndex('group', ['sessionId', 'groupId'])
-          request.result.createObjectStore('counts')
-        })
-        request.addEventListener('success', () => resolve(request.result))
-        request.addEventListener('error', () => reject(new Error('no database')))
-      })
-      const all = db.transaction('photos', 'readwrite')
-      const place = { left: -0.13, top: 0.1, width: 0.26, height: 0.195, places }
-      all.objectStore('photos').put({ id: 'p', sessionId: 'photo', groupId: 'long', picture, ...place })
-      await new Promise((resolve) => all.addEventListener('complete', resolve))
-      db.close()
-    },
-    { jpeg: buffer.toString('base64'), places: long.shots },
-  )
+  await keepPhoto(page, 'photo', long)
 
   await page.goto('./#/sessions/match')
   await expect(page.getByRole('region', { name: 'Score' })).toContainText('390 of 400')
@@ -409,8 +413,8 @@ test('the load goes on paper only where it is ticked for this one print, then ea
   await page.getByRole('link', { name: /Match 40 to/ }).click()
   await expect(page.getByRole('row').getByRole('link')).toHaveText([/^40\.0\sgr$/, /^41\.2\sgr$/, /^41\.6\sgr$/])
   const print = page.getByRole('button', { name: 'Print', exact: true })
-  const ask = async () => {
-    if (info.project.name !== 'desktop') await page.getByRole('button', { name: /^Actions: / }).click()
+  const ask = async (isInMenu = info.project.name !== 'desktop') => {
+    if (isInMenu) await page.getByRole('button', { name: /^Actions: / }).click()
     await expect(print).toBeEnabled()
     await print.click()
     const sheet = page.getByRole('dialog', { name: 'Print' })
@@ -452,9 +456,27 @@ test('the load goes on paper only where it is ticked for this one print, then ea
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await plain()
 
+  await keepPhoto(page, 's', { id: 'g0', shots: groups[0]?.shots ?? [] })
   await page.goto('./#/sessions/s/groups/g0')
   await expect(page.getByRole('heading', { name: /41\.6/, level: 1 })).toBeVisible()
+  // it is there for the tick, and gone without it: people write the load beside the holes
+  await expect(paper.locator('img')).toBeAttached()
   await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await expect(paper.getByRole('heading', { name: 'Group 3', includeHidden: true })).toBeAttached()
+  await expect(paper.locator('img')).toHaveCount(0)
   expect(await words()).not.toMatch(told)
+  await page.keyboard.press('Shift')
+  const third = await ask(true)
+  await third.getByRole('checkbox').check()
+  await untilPrinted(page, () => third.getByRole('button', { name: 'Print', exact: true }).click())
+  await expect(paper.locator('img')).toBeAttached()
+  await page.keyboard.press('Shift')
+
+  await goTo(page, 'Sessions')
+  await expect(page.getByRole('link', { name: /Match 40 to/ })).toBeVisible()
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+    await expect(paper).toContainText('Load ladder', { timeout: 100 })
+  }).toPass()
+  await plain()
 })

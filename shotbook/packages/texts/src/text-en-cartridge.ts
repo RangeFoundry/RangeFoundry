@@ -26,6 +26,7 @@ export const enCartridge = {
   'cartridge.disciplinesShot': 'Disciplines you have shot',
   'cartridge.allowedIn': { one: 'Allowed in {n} discipline.', other: 'Allowed in {n} disciplines.' },
   'cartridge.dimensions': 'Dimensions',
+  'cartridge.allDimensions': 'All dimensions',
   'cartridge.dimension': 'Dimension',
   'cartridge.rimDiameter': 'Rim diameter',
   'cartridge.beltDiameter': 'Belt diameter',

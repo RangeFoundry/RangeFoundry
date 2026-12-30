@@ -229,6 +229,7 @@ export const de: Texts = {
   'stats.byDay': 'Schüsse je Tag',
   'stats.byMonth': 'Schüsse je Monat',
   'stats.byYear': 'Schüsse je Jahr',
+  'stats.allFaces': 'Jede Zeile zählt die ganze Disziplin, auch ihre anderen Scheiben.',
   'stats.dots':
     'Jede Disziplin steht für sich. Punkte: deine letzten vollständigen Ergebnisse, rechts das neueste, jede Reihe mit eigener Skala.',
   'stats.dotsLater': 'Punkte stehen hier ab drei vollständigen Sitzungen.',
@@ -1040,6 +1041,7 @@ export const de: Texts = {
     'Das Maßblatt nennt keine Rillenbreite; die Zeichnung berechnet sie aus dem Rillenwinkel.',
   'cartridge.noteChamfer': 'Das Maßblatt nennt keinen Winkel für die Randfase; sie ist wie dort mit 45° gezeichnet.',
   'cartridge.dimensions': 'Maße',
+  'cartridge.allDimensions': 'Alle Maße',
   'cartridge.dimension': 'Maß',
   'cartridge.rimDiameter': 'Randdurchmesser',
   'cartridge.beltDiameter': 'Gürteldurchmesser',
@@ -1506,7 +1508,7 @@ export const de: Texts = {
     'In diesem Maßstab sind die Löcher etwa {size} breit, viel kleiner als jedes Geschoss. Stimmt die eingegebene Länge?',
   'print.withLoad': 'Ladung mit drucken',
   'print.withoutLoad':
-    'Ohne Ladung fehlen auch der Name der Sitzung, ihre Notiz und die Munition, denn sie können die Ladung verraten.',
+    'Ohne Ladung fehlen auch Name und Notiz der Sitzung, Munition und Foto, denn sie können die Ladung verraten. Die Gruppen heißen „Gruppe 1“, „Gruppe 2“ …',
   'sheet.kind': 'Was ist auf diesem Bogen?',
   'sheet.one': 'Eine Gruppe',
   'sheet.one.text': 'Alle Schüsse auf einen Haltepunkt',

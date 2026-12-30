@@ -6,17 +6,17 @@ import { isPeriod, type Period } from './period.ts'
 const kinds: readonly FilterKind[] = ['discipline', 'weapon', 'ammunition', 'cartridge']
 
 export interface StatsAddress extends Chosen {
-  period?: Period
+  period?: Period | undefined
 }
 
-/** The parameters of a typed or shared address, without those it cannot be; whether an id exists is known once the file is open. */
+/** The parameters of a typed or shared address; one that it cannot be is undefined, as the router keeps what is left out as it was typed. Whether an id exists is known once the file is open. */
 export const readStats = (raw: Record<string, unknown>): StatsAddress => ({
-  ...(isPeriod(raw['period']) && { period: raw['period'] }),
+  period: isPeriod(raw['period']) ? raw['period'] : undefined,
   ...Object.fromEntries(
-    kinds.flatMap((kind) => {
+    kinds.map((kind) => {
       const id = raw[kind]
       // the router reads an id such as 308 as a number
-      return (typeof id === 'string' && id !== '') || typeof id === 'number' ? [[kind, `${id}`]] : []
+      return (typeof id === 'string' && id !== '') || typeof id === 'number' ? [kind, `${id}`] : [kind, undefined]
     }),
   ),
 })

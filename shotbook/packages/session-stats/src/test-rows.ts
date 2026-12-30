@@ -36,15 +36,19 @@ export interface TestRow {
   load?: number | undefined
 }
 
-/** The groups of `session` with their `stats`, which are in its order: a ladder by load, those without one last; an ammunition test as it was shot. Never by a result. */
-export function testRows(file: Ammunition, session: Session, stats: readonly GroupStats[]): TestRow[] {
+/** The groups of `session` in the order of its table, each with its place in the session: a ladder by load, those without one last; an ammunition test as it was shot. Never by a result. */
+export function testOrder(file: Ammunition, session: Session): (Pick<TestRow, 'group' | 'load'> & { i: number })[] {
   const isLadder = testOf(session) === 'ladder'
   const key = variedIn(session)
-  const rows = session.groups.flatMap((group, i): TestRow[] => {
-    const own = stats[i]
-    return own ? [{ group, stats: own, load: isLadder ? loadOf(file, group, key) : undefined }] : []
-  })
-  const at = ({ load = Number.POSITIVE_INFINITY }: TestRow) => load
+  const rows = session.groups.map((group, i) => ({ group, i, load: isLadder ? loadOf(file, group, key) : undefined }))
+  const at = ({ load = Number.POSITIVE_INFINITY }: Pick<TestRow, 'load'>) => load
   // not a difference: that of two infinities is no number
   return rows.toSorted((a, b) => Number(at(a) > at(b)) - Number(at(a) < at(b)))
 }
+
+/** The rows of that table with the `stats` of the groups, which are in the order of the session. */
+export const testRows = (file: Ammunition, session: Session, stats: readonly GroupStats[]): TestRow[] =>
+  testOrder(file, session).flatMap(({ group, i, load }) => {
+    const own = stats[i]
+    return own ? [{ group, stats: own, load }] : []
+  })

@@ -29,5 +29,5 @@ export const enTest = {
     'At this scale the holes are about {size} wide, far smaller than any bullet. Is the length you typed right?',
   'print.withLoad': 'Print the load too',
   'print.withoutLoad':
-    'Without the load, the name of the session, its note and the ammunition are left out too, as they may tell it.',
+    'Without the load, the name and note of the session, the ammunition and the photo are left out too, as they may tell it. The groups are called “Group 1”, “Group 2” …',
 } as const

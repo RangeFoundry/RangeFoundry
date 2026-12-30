@@ -226,6 +226,7 @@ export const es: Texts = {
   'stats.byDay': 'Disparos por día',
   'stats.byMonth': 'Disparos por mes',
   'stats.byYear': 'Disparos por año',
+  'stats.allFaces': 'Cada fila cuenta la disciplina entera, también sus otros blancos.',
   'stats.dots':
     'Cada disciplina va por separado. Puntos: tus últimos resultados completos, el más reciente a la derecha, cada fila con su propia escala.',
   'stats.dotsLater': 'Los puntos aparecen aquí a partir de tres sesiones completas.',
@@ -1033,6 +1034,7 @@ export const es: Texts = {
     'La ficha no da la anchura de la ranura; el dibujo la calcula a partir del ángulo de la ranura.',
   'cartridge.noteChamfer': 'La ficha no da el ángulo del chaflán del reborde; está dibujado a 45°, como en la ficha.',
   'cartridge.dimensions': 'Dimensiones',
+  'cartridge.allDimensions': 'Todas las dimensiones',
   'cartridge.dimension': 'Dimensión',
   'cartridge.rimDiameter': 'Diámetro del reborde',
   'cartridge.beltDiameter': 'Diámetro del cinturón',
@@ -1491,7 +1493,7 @@ export const es: Texts = {
     'A esta escala los agujeros miden unos {size} de ancho, mucho menos que cualquier bala. ¿Es correcta la longitud que has escrito?',
   'print.withLoad': 'Imprimir también la carga',
   'print.withoutLoad':
-    'Sin la carga tampoco se imprimen el nombre de la sesión, su nota ni la munición, porque pueden revelarla.',
+    'Sin la carga tampoco se imprimen el nombre y la nota de la sesión, la munición ni la foto, porque pueden revelarla. Las agrupaciones se llaman «Agrupación 1», «Agrupación 2»…',
   'sheet.kind': '¿Qué hay en esta hoja?',
   'sheet.one': 'Una agrupación',
   'sheet.one.text': 'Todos los disparos a un punto de puntería',

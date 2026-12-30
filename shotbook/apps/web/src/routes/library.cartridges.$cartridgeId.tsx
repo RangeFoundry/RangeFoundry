@@ -10,6 +10,8 @@ import {
 import {
   CartridgeRecord,
   type Catalogue,
+  CountedHead,
+  Fold,
   OtherNames,
   openConditions,
   ownerText,
@@ -22,12 +24,17 @@ import { useBook } from '../book.tsx'
 import { CatalogueLoading } from '../CatalogueState.tsx'
 import { regionOf, useCartridgeRules, useCartridges, useCatalogue } from '../catalog.ts'
 import { filteredLink, RecordPage, recordLink } from '../library-links.tsx'
+import { Hits, OwnRecord, useOwnStats } from '../OwnStats.tsx'
 import { useSettings } from '../settings.tsx'
 import { setupOf } from '../setup.ts'
+import { readStats } from '../stats-address.ts'
 
-export const Route = createFileRoute('/library/cartridges/$cartridgeId')({ component: CartridgeScreen })
+export const Route = createFileRoute('/library/cartridges/$cartridgeId')({
+  component: CartridgeScreen,
+  validateSearch: readStats,
+})
 
-/** How many disciplines of each group the page starts with; the link after them leads to all. */
+/** How many disciplines of each group the page has; the link after them leads to all. */
 const first = 5
 
 /** The place of a federation for this user: those they shot by first, then those of their country. */
@@ -48,7 +55,7 @@ function useFederationPlace(catalogue: Catalogue | undefined): (federation: stri
   }, [catalogue, sessions, language])
 }
 
-/** The first disciplines of a group, a link to all of them and one for each federation. */
+/** Under its name and their number, the first disciplines of a group, a link to all of them and one for each federation. */
 function Fits(props: {
   cartridge: Cartridge
   allowed: boolean
@@ -67,43 +74,42 @@ function Fits(props: {
     .filter((f) => f.n > 0)
     .toSorted((a, b) => place(a.id) - place(b.id) || compareFederations(a, b))
   return (
-    <Box component="section" aria-label={title} mb="lg">
-      <Title order={3} size="h5">
-        {title} ({fits.length})
-      </Title>
-      {!allowed && (
-        <Text size="sm" c="dimmed">
-          {t('cartridge.checkInfo')}
-        </Text>
-      )}
-      <RecordRows
-        label={title}
-        rows={fits.slice(0, first).map(({ discipline: d, rule }) => ({
-          id: d.id,
-          name: recordLink('disciplines', d),
-          facts: [
-            disciplineChoice(d, ownerText(catalogue.federations, d.federation, t)).detail,
-            ...openConditions(rule, t),
-          ].join(' · '),
-        }))}
-      />
-      {fits.length > first && (
-        <Group className="link-line" gap="0 var(--mantine-spacing-md)">
-          {filteredLink('disciplines', filters, t('entries.showAll', { n: fits.length }))}
-          {federations.length > 1 &&
-            federations.map((f) => (
-              <Fragment key={f.id}>
-                {filteredLink('disciplines', { ...filters, federation: f.id }, `${f.abbreviation} (${f.n})`)}
-              </Fragment>
-            ))}
-        </Group>
-      )}
+    <Box component="section" aria-label={title} mb="sm">
+      <Fold head={<CountedHead title={title} n={fits.length} />}>
+        {!allowed && (
+          <Text size="sm" c="dimmed">
+            {t('cartridge.checkInfo')}
+          </Text>
+        )}
+        <RecordRows
+          label={title}
+          rows={fits.slice(0, first).map(({ discipline: d, rule }) => ({
+            id: d.id,
+            name: recordLink('disciplines', d),
+            facts: [
+              disciplineChoice(d, ownerText(catalogue.federations, d.federation, t)).detail,
+              ...openConditions(rule, t),
+            ].join(' · '),
+          }))}
+        />
+        {fits.length > first && (
+          <Group className="link-line" gap="0 var(--mantine-spacing-md)">
+            {filteredLink('disciplines', filters, t('entries.showAll', { n: fits.length }))}
+            {federations.length > 1 &&
+              federations.map((f) => (
+                <Fragment key={f.id}>
+                  {filteredLink('disciplines', { ...filters, federation: f.id }, `${f.abbreviation} (${f.n})`)}
+                </Fragment>
+              ))}
+          </Group>
+        )}
+      </Fold>
     </Box>
   )
 }
 
 /** The disciplines whose rules allow the cartridge, and those whose rule book has to be read first. */
-function Disciplines({ cartridge }: { cartridge: Cartridge }): ReactElement {
+function Disciplines({ cartridge, order }: { cartridge: Cartridge; order: 2 | 3 }): ReactElement {
   const t = useText()
   const cartridges = useCartridges()
   const rules = useCartridgeRules()
@@ -119,7 +125,7 @@ function Disciplines({ cartridge }: { cartridge: Cartridge }): ReactElement {
   )
   return (
     <>
-      <Title order={2} size="h4" mb="xs">
+      <Title order={order} size="h4" mb="xs">
         {t('library.disciplines')}
       </Title>
       {!(fits && catalogue) && <CatalogueLoading />}
@@ -145,20 +151,38 @@ function CartridgeScreen(): ReactElement {
   const { cartridgeId } = Route.useParams()
   const { display } = useSettings()
   const cartridges = useCartridges()
+  const { ready } = useBook()
+  const navigate = Route.useNavigate()
+  const stats = useOwnStats('cartridge', {
+    id: cartridgeId,
+    address: Route.useSearch(),
+    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+  })
   const record = cartridges && findById(cartridges, cartridgeId)
+  const { results, printed, isUsed } = stats
+  const hits = results && isUsed ? <Hits of={stats} records={results.records} onPaper /> : undefined
   return (
     <RecordPage
       kind="cartridges"
-      loaded={cartridges !== undefined}
+      loaded={ready && cartridges !== undefined}
       record={record}
       unknown={t('cartridge.unknown')}
-      print={(cartridge) => ({ cartridge })}
+      print={(cartridge) => ({ cartridge, shot: { ...printed, hits } })}
     >
       {(cartridge) => (
         <>
           {cartridge.aliases && <OtherNames names={cartridge.aliases} />}
-          <CartridgeRecord cartridge={cartridge} display={display} />
-          <Disciplines cartridge={cartridge} />
+          <OwnRecord
+            key={cartridge.id}
+            stats={stats}
+            facts={
+              <>
+                <CartridgeRecord cartridge={cartridge} display={display} />
+                {/* under the heading of the details, where there is one */}
+                <Disciplines cartridge={cartridge} order={isUsed ? 3 : 2} />
+              </>
+            }
+          />
         </>
       )}
     </RecordPage>

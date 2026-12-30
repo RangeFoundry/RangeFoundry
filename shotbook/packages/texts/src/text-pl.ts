@@ -234,6 +234,7 @@ export const pl: Texts = {
   'stats.byDay': 'Strzały według dni',
   'stats.byMonth': 'Strzały według miesięcy',
   'stats.byYear': 'Strzały według lat',
+  'stats.allFaces': 'Każdy wiersz liczy całą konkurencję, także jej inne tarcze.',
   'stats.dots':
     'Każda konkurencja jest osobno. Punkty: twoje ostatnie pełne wyniki, najnowszy po prawej, każdy wiersz z własną skalą.',
   'stats.dotsLater': 'Punkty pojawiają się tu od trzech pełnych treningów.',
@@ -1093,6 +1094,7 @@ export const pl: Texts = {
   'cartridge.noteGrooveWidth': 'Karta nie podaje szerokości rowka; rysunek oblicza ją z kąta rowka.',
   'cartridge.noteChamfer': 'Karta nie podaje kąta fazy kryzy; faza jest narysowana pod kątem 45°, jak w karcie.',
   'cartridge.dimensions': 'Wymiary',
+  'cartridge.allDimensions': 'Wszystkie wymiary',
   'cartridge.dimension': 'Wymiar',
   'cartridge.rimDiameter': 'Średnica kryzy',
   'cartridge.beltDiameter': 'Średnica pasa',
@@ -1638,7 +1640,8 @@ export const pl: Texts = {
   'test.tinyHoles':
     'W tej skali otwory mają około {size} szerokości, znacznie mniej niż jakikolwiek pocisk. Czy wpisana długość jest poprawna?',
   'print.withLoad': 'Drukuj też naważkę',
-  'print.withoutLoad': 'Bez naważki brakuje też nazwy treningu, jego notatki i amunicji, bo mogą ją zdradzić.',
+  'print.withoutLoad':
+    'Bez naważki brakuje też nazwy i notatki treningu, amunicji i zdjęcia, bo mogą ją zdradzić. Grupy nazywają się „Grupa 1”, „Grupa 2”…',
   'sheet.kind': 'Co jest na tym arkuszu?',
   'sheet.one': 'Jedna grupa',
   'sheet.one.text': 'Wszystkie strzały w jeden punkt celowania',

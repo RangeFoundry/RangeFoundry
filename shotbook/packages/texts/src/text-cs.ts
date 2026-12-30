@@ -226,6 +226,7 @@ export const cs: Texts = {
   'stats.byDay': 'Rány podle dnů',
   'stats.byMonth': 'Rány podle měsíců',
   'stats.byYear': 'Rány podle let',
+  'stats.allFaces': 'Každý řádek počítá celou disciplínu, i její ostatní terče.',
   'stats.dots':
     'Každá disciplína stojí sama za sebe. Body: vaše poslední úplné výsledky, nejnovější vpravo, každý řádek s vlastním měřítkem.',
   'stats.dotsLater': 'Body se tu ukážou od tří úplných střeleb.',
@@ -1074,6 +1075,7 @@ export const cs: Texts = {
   'cartridge.noteGrooveWidth': 'List neuvádí šířku drážky; výkres ji počítá z úhlu drážky.',
   'cartridge.noteChamfer': 'List neuvádí úhel zkosení okraje; je nakreslené pod 45° jako v listu.',
   'cartridge.dimensions': 'Rozměry',
+  'cartridge.allDimensions': 'Všechny rozměry',
   'cartridge.dimension': 'Rozměr',
   'cartridge.rimDiameter': 'Průměr okraje',
   'cartridge.beltDiameter': 'Průměr nákružku',
@@ -1617,7 +1619,8 @@ export const cs: Texts = {
   'test.tinyHoles':
     'V tomto měřítku jsou otvory široké asi {size}, mnohem méně než jakákoli střela. Je zadaná délka správná?',
   'print.withLoad': 'Vytisknout i navážku',
-  'print.withoutLoad': 'Bez navážky chybí i název střelby, její poznámka a střelivo, protože ji mohou prozradit.',
+  'print.withoutLoad':
+    'Bez navážky chybí i název a poznámka střelby, střelivo a fotka, protože ji mohou prozradit. Skupiny se jmenují „Skupina 1“, „Skupina 2“…',
   'sheet.kind': 'Co je na tomto listu?',
   'sheet.one': 'Jedna skupina',
   'sheet.one.text': 'Všechny rány na jeden záměrný bod',

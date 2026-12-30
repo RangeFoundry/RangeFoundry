@@ -378,6 +378,14 @@ export async function printPage(): Promise<void> {
   }, 500)
 }
 
+/** On paper while the page to print is not there: nothing of the screen, which may tell a load. */
+export function NoScreen(): ReactElement {
+  const t = useText()
+  return (
+    <style>{`@media print { body > * { display: none !important } body::after { content: "${t('loading.failed')}" } }`}</style>
+  )
+}
+
 /** In place of Print, when its part did not load. */
 export function PrintFailed(): ReactElement {
   const t = useText()
@@ -385,9 +393,14 @@ export function PrintFailed(): ReactElement {
 }
 
 /** Print on this screen, and what the printer gets of it: both load after the screen. */
-export function PrintButton(props: ComponentProps<typeof PrintPages>): ReactElement | undefined {
+export function PrintButton(props: ComponentProps<typeof PrintPages>): ReactElement {
   const part = usePages(true)
-  // the list of sessions has Print in a menu, which prints the screen without it
-  if (part === 'failed') return 'query' in props.of ? undefined : <PrintFailed />
-  return part && <part.PrintPages {...props} />
+  if (part && part !== 'failed') return <part.PrintPages {...props} />
+  return (
+    <>
+      {!('screen' in props.of) && <NoScreen />}
+      {/* the list of sessions has Print in a menu */}
+      {part && !('query' in props.of) && <PrintFailed />}
+    </>
+  )
 }

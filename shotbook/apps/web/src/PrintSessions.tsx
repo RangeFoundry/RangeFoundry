@@ -20,6 +20,7 @@ import { addEnglish, enTest, type Translate } from '@rangefoundry/shotbook-texts
 import type { ReactElement } from 'react'
 import { useBook } from './book.tsx'
 import { useSessionResults } from './catalog.ts'
+import { withoutLoads } from './print-load.tsx'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
 
@@ -119,7 +120,8 @@ function SessionRows({ session: s, lines }: { session: Session; lines: readonly 
             {dayText(s.date, display.language)}
           </Table.Th>
           <Table.Td {...shared}>
-            <Two of={[shownName(s), s.place]} />
+            {/* the next column says that it is a ladder */}
+            <Two of={[testOf(s) === 'ladder' ? undefined : shownName(s), s.place]} />
           </Table.Td>
         </>
       )}
@@ -196,7 +198,7 @@ export function PrintSessions({ sessions, query }: { sessions: readonly Session[
             ))}
           </Table.Tr>
         </Table.Thead>
-        {newestOf(sessions).map((s) => (
+        {newestOf(sessions.map((s) => withoutLoads(file, s, t))).map((s) => (
           <Table.Tbody key={s.id}>
             <SessionRows session={s} lines={linesOf(s, display, t)} />
             {s.notes?.trim() && (
