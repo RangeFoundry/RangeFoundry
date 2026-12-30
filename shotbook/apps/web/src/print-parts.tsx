@@ -3,8 +3,21 @@ import { Text, Title } from '@mantine/core'
 import { dayText } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
 import { hasBulls, useText } from '@rangefoundry/range-ui'
-import { type Group, type Session, type SetupKey, setupKeys, shotFaceId } from '@rangefoundry/session-model'
+import {
+  ammunitionOf,
+  type Group,
+  type Load,
+  type OwnAmmunition,
+  type Session,
+  type SetupKey,
+  setupKeys,
+  shotFaceId,
+  withField,
+} from '@rangefoundry/session-model'
+import { type LoadKey, loadOf } from '@rangefoundry/session-stats'
 import type { ReactElement } from 'react'
+import { useAmmunitionLine } from './ammunition-text.ts'
+import { useBook } from './book.tsx'
 import { useCartridges, useTargetFaces } from './catalog.ts'
 import type { GroupResult } from './group-result.ts'
 import { useGroupResult, useWeather } from './print.tsx'
@@ -80,9 +93,27 @@ export type SetupValues = Record<SetupKey, string | undefined>
 /** `name`, or a sign for it while the records with the names are not there: until then it is an id. */
 const nameOf = (records: unknown, name: string | undefined) => (records ? name : name && '…')
 
-/** Gives what `group` was shot with in words, undefined where it is not given; without its lot and what it changed of its load, as paper is handed on. */
-export function useGroupValues(): (session: Session, group: Group) => SetupValues {
-  const [valuesOf, noSingle] = [useSetupValues(), useNoSingleText()]
+/** Gives the bullet, the load and the lot of `group` in one line, with what it changed of them, but for the `varied` one. */
+export function useLoadLine(): (group: Group, varied?: LoadKey) => string {
+  const { file } = useBook()
+  const lineOf = useAmmunitionLine()
+  return (group, varied) => {
+    const { cartridgeId: _, ...own }: Omit<OwnAmmunition, 'id'> = ammunitionOf(file, group) ?? {
+      name: '',
+      kind: 'load',
+    }
+    const keys = ['charge', 'overallLength', 'baseToOgive'] as const
+    const load = keys.reduce<Load>(
+      (l, key) => withField(l, key, key === varied ? undefined : loadOf(file, group, key)),
+      own.load ?? {},
+    )
+    return lineOf({ ...own, load, ...(group.lot !== undefined && { lot: group.lot }) })
+  }
+}
+
+/** Gives what `group` was shot with in words, undefined where it is not given; `withLoad` with its load and its lot, else without them, as paper is handed on. */
+export function useGroupValues(withLoad = false, varied?: LoadKey): (session: Session, group: Group) => SetupValues {
+  const [valuesOf, noSingle, loadLine] = [useSetupValues(), useNoSingleText(), useLoadLine()]
   const { cartridges, faces, disciplines } = useScoring()
   return (session, group) => {
     const { loadChange: _, lot: __, ...set } = group
@@ -93,7 +124,7 @@ export function useGroupValues(): (session: Session, group: Group) => SetupValue
       distance: noSingle(session, group) ?? values.distance,
       disciplineId: nameOf(disciplines, values.disciplineId),
       weaponId: values.weaponId,
-      ammunitionId: values.ammunitionId,
+      ammunitionId: onlyTexts([values.ammunitionId, withLoad && loadLine(group, varied)]).join(' · ') || undefined,
     }
   }
 }

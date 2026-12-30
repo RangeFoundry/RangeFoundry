@@ -2,7 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, type TestInfo, test } from '@playwright/test'
 import { loadCartridges, loadDisciplines } from '@rangefoundry/range-catalog'
-import { groupAction, openFile, start } from './app.ts'
+import { goTo, groupAction, openFile, readQuestion, start } from './app.ts'
 import { facePhoto } from './photos.ts'
 
 const count = 60
@@ -28,9 +28,9 @@ async function untilPrinted(page: Page, press: () => Promise<void>): Promise<voi
 }
 
 /** Opens a file with `sessions` in the list of them. */
-async function open(page: Page, info: TestInfo, sessions: readonly object[]): Promise<void> {
+async function open(page: Page, info: TestInfo, sessions: readonly object[], more: object = {}): Promise<void> {
   const path = info.outputPath('print.shotbook.json')
-  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions }))
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions, ...more }))
   await startToPrint(page)
   await openFile(page, path)
 }
@@ -159,18 +159,56 @@ test('the list of sessions prints the ones that the search found, with what it i
   await open(
     page,
     info,
-    places.map((place, i) => ({ id: `s${i}`, date: '2026-11-14', place, groups: i === 0 ? [missed] : [] })),
+    [
+      ...places.map((place, i) => ({ id: `s${i}`, date: '2026-11-14', place, groups: i === 0 ? [missed] : [] })),
+      { id: 'ladder', date: '2026-11-13', name: 'Up to 41.6', test: 'ladder', groups: [] },
+    ],
+    { version: 9 },
   )
   await page.getByRole('searchbox', { name: 'Search sessions' }).fill('north')
-  await expect(page.getByRole('status').getByText('30 of 60')).toBeVisible()
+  await expect(page.getByRole('status').getByText('30 of 61')).toBeVisible()
   expect(await pagesOf(page)).toBe(1)
   await toPaper(page)
   expect(await onPaper(page.locator('.print-sheet').getByRole('rowheader'))).toHaveLength(30)
-  await expect(page.locator('.print-sheet').getByText(/north \(30 of 60/)).toBeVisible()
+  await expect(page.locator('.print-sheet').getByText(/north \(30 of 61/)).toBeVisible()
   await expect(page.locator('.print-sheet').getByRole('cell', { name: '3', exact: true })).toBeVisible()
+
+  // what finds a ladder may be its load
+  await page.emulateMedia({ media: null })
+  await page.getByRole('searchbox', { name: 'Search sessions' }).fill('41.6')
+  await expect(page.getByRole('status').getByText('1 of 61')).toBeVisible()
+  expect(await pagesOf(page)).toBe(1)
+  await expect(page.locator('.print-sheet')).toContainText('1 of 61')
+  await expect(page.locator('.print-sheet')).not.toContainText('41.6')
 })
 
 const shotsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ x: (i % 9) / 1000, y: (i % 7) / 1000 }))
+
+/** Puts a photo of `group` where the app keeps it, as after a photo check. */
+async function keepPhoto(page: Page, session: string, group: { id: string; shots: object[] }): Promise<void> {
+  const { buffer } = await facePhoto()
+  await page.evaluate(
+    async ({ jpeg, places, sessionId, groupId }) => {
+      const picture = Uint8Array.from(atob(jpeg), (c) => c.charCodeAt(0)).buffer
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('shotbook-photos')
+        request.addEventListener('upgradeneeded', () => {
+          const photos = request.result.createObjectStore('photos', { keyPath: 'id' })
+          photos.createIndex('group', ['sessionId', 'groupId'])
+          request.result.createObjectStore('counts')
+        })
+        request.addEventListener('success', () => resolve(request.result))
+        request.addEventListener('error', () => reject(new Error('no database')))
+      })
+      const all = db.transaction('photos', 'readwrite')
+      const place = { left: -0.13, top: 0.1, width: 0.26, height: 0.195, places }
+      all.objectStore('photos').put({ id: 'p', sessionId, groupId, picture, ...place })
+      await new Promise((resolve) => all.addEventListener('complete', resolve))
+      db.close()
+    },
+    { jpeg: buffer.toString('base64'), places: group.shots, sessionId: session, groupId: group.id },
+  )
+}
 
 test('a match of eight sheets, and a group with its photo, 60 shots and 60 velocities, are one page each', async ({
   page,
@@ -200,29 +238,7 @@ test('a match of eight sheets, and a group with its photo, 60 shots and 60 veloc
     { id: 'match', date: '2026-11-14', groups: sheets },
     { id: 'photo', date: '2026-11-15', notes: 'Wind\nNew load\nTrigger set', groups: [long] },
   ])
-  const { buffer } = await facePhoto()
-  // where the app keeps it, as after a photo check
-  await page.evaluate(
-    async ({ jpeg, places }) => {
-      const picture = Uint8Array.from(atob(jpeg), (c) => c.charCodeAt(0)).buffer
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('shotbook-photos')
-        request.addEventListener('upgradeneeded', () => {
-          const photos = request.result.createObjectStore('photos', { keyPath: 'id' })
-          photos.createIndex('group', ['sessionId', 'groupId'])
-          request.result.createObjectStore('counts')
-        })
-        request.addEventListener('success', () => resolve(request.result))
-        request.addEventListener('error', () => reject(new Error('no database')))
-      })
-      const all = db.transaction('photos', 'readwrite')
-      const place = { left: -0.13, top: 0.1, width: 0.26, height: 0.195, places }
-      all.objectStore('photos').put({ id: 'p', sessionId: 'photo', groupId: 'long', picture, ...place })
-      await new Promise((resolve) => all.addEventListener('complete', resolve))
-      db.close()
-    },
-    { jpeg: buffer.toString('base64'), places: long.shots },
-  )
+  await keepPhoto(page, 'photo', long)
 
   await page.goto('./#/sessions/match')
   await expect(page.getByRole('region', { name: 'Score' })).toContainText('390 of 400')
@@ -387,4 +403,92 @@ test('without the target faces the paper says that the catalogue is missing', as
   }).toPass()
   await toPaper(page)
   expect(await onPaper(page.getByText(/^The catalogue could not be loaded/))).toHaveLength(1)
+})
+
+test('the load goes on paper only where it is ticked for this one print, then each group has its own', async ({
+  page,
+}, info) => {
+  const grain = 6.479891e-5
+  const ammunition = [
+    { id: 'own', name: 'Match 40', kind: 'load', lot: 'LX77', load: { charge: 40 * grain, powder: 'N140' } },
+  ]
+  const groups = [41.6, 41.2, undefined].map((gr, i) => ({
+    id: `g${i}`,
+    name: i === 0 ? 'Best 41.6' : `Group ${i + 1}`,
+    aim: { x: 0, y: 0 },
+    ammunitionId: 'own',
+    ...(gr !== undefined && { loadChange: { charge: gr * grain } }),
+    shots: Array.from({ length: 3 }, (_, n) => at(n)),
+  }))
+  const ladder = { id: 's', date: '2026-12-29', test: 'ladder', name: 'Match 40 to 41.6', notes: 'step 0.4 gr', groups }
+  await open(page, info, [ladder], { version: 9, ammunition })
+  await page.getByRole('link', { name: /Match 40 to/ }).click()
+  await expect(page.getByRole('row').getByRole('link')).toHaveText([/^40\.0\sgr$/, /^41\.2\sgr$/, /^41\.6\sgr$/])
+  const print = page.getByRole('button', { name: 'Print', exact: true })
+  const ask = async (isInMenu = info.project.name !== 'desktop') => {
+    if (isInMenu) await page.getByRole('button', { name: /^Actions: / }).click()
+    await expect(print).toBeEnabled()
+    await print.click()
+    const sheet = page.getByRole('dialog', { name: 'Print' })
+    await expect(sheet.getByRole('checkbox', { name: 'Print the load too' })).not.toBeChecked()
+    await readQuestion(page)
+    return sheet
+  }
+  const paper = page.locator('.print-sheet')
+  const told = /(?<![\d.])4[01]|0\.4 |LX77|N140|Match|\bgr\b/
+  /** All of the page and of its foot, which is in its last style, and the title that the browser may print. */
+  const words = () =>
+    paper.evaluate((e) => {
+      const all = e.cloneNode(true)
+      if (all instanceof Element) all.querySelector('style')?.remove()
+      return `${document.title} ${all.textContent}`
+    })
+  const plain = async () => {
+    await expect(paper.getByRole('table', { includeHidden: true })).toBeAttached()
+    expect(await words()).not.toMatch(told)
+  }
+
+  const dialog = await ask()
+  await untilPrinted(page, () => dialog.getByRole('button', { name: 'Print', exact: true }).click())
+  await plain()
+  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText(['Group 1', 'Group 2', 'Group 3'])
+  await page.keyboard.press('Shift')
+  await expect(page).toHaveTitle(/^Match 40/)
+
+  const second = await ask()
+  await second.getByRole('checkbox').check()
+  await untilPrinted(page, () => second.getByRole('button', { name: 'Print', exact: true }).click())
+  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText([
+    /^40\.0\sgr/,
+    /^41\.2\sgr/,
+    /^41\.6\sgr/,
+  ])
+  await expect(paper).toContainText(/N140.*LX77/)
+  // the print command of the browser, with no touch or key before it
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await plain()
+
+  await keepPhoto(page, 's', { id: 'g0', shots: groups[0]?.shots ?? [] })
+  await page.goto('./#/sessions/s/groups/g0')
+  await expect(page.getByRole('heading', { name: /41\.6/, level: 1 })).toBeVisible()
+  // it is there for the tick, and gone without it: people write the load beside the holes
+  await expect(paper.locator('img')).toBeAttached()
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+  await expect(paper.getByRole('heading', { name: 'Group 3', includeHidden: true })).toBeAttached()
+  await expect(paper.locator('img')).toHaveCount(0)
+  expect(await words()).not.toMatch(told)
+  await page.keyboard.press('Shift')
+  const third = await ask(true)
+  await third.getByRole('checkbox').check()
+  await untilPrinted(page, () => third.getByRole('button', { name: 'Print', exact: true }).click())
+  await expect(paper.locator('img')).toBeAttached()
+  await page.keyboard.press('Shift')
+
+  await goTo(page, 'Sessions')
+  await expect(page.getByRole('link', { name: /Match 40 to/ })).toBeVisible()
+  await expect(async () => {
+    await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
+    await expect(paper).toContainText('Load ladder', { timeout: 100 })
+  }).toPass()
+  await plain()
 })

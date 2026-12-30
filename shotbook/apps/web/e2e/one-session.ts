@@ -19,12 +19,12 @@ export async function openSession(
   page: Page,
   info: TestInfo,
   groups: object[],
-  rest: { before?: object[]; [key: string]: unknown } = {},
+  rest: { before?: object[]; version?: number; [key: string]: unknown } = {},
 ) {
-  const { before = [], ...own } = rest
+  const { before = [], version = 5, ...own } = rest
   const session = { id: 's', date: '2026-12-26', name: 'Range day', ...own, groups }
   const path = info.outputPath('one.shotbook.json')
-  writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 5, sessions: [...before, session] }))
+  writeFileSync(path, JSON.stringify({ format: 'shotbook', version, sessions: [...before, session] }))
   await start(page)
   await openFile(page, path)
   await page.goto('./#/sessions/s')

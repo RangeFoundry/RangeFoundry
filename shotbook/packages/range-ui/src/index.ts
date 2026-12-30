@@ -1,3 +1,4 @@
+export * from './AimThumb.tsx'
 export { CartridgeRecord, CartridgeSheets, OtherNames } from './CartridgeRecord.tsx'
 export * from './CatalogPicker.tsx'
 export * from './CompareGrid.tsx'

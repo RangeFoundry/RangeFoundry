@@ -31,7 +31,16 @@ import { useBook } from './book.tsx'
 import { useFitCatalog, useSuggestsFor } from './catalog.ts'
 import { against, type Reason } from './open-values.ts'
 import { withNextStage } from './stages.ts'
-import { distanceOfOnly, fitting, goingWith, onlyOf, type Sources, type Suggested, targetsOf } from './suggestions.ts'
+import {
+  distanceOfOnly,
+  fitting,
+  forTest,
+  goingWith,
+  onlyOf,
+  type Sources,
+  type Suggested,
+  targetsOf,
+} from './suggestions.ts'
 
 /** What a search of the photo gave. */
 export interface Seen {
@@ -183,7 +192,7 @@ export function usePhotoSuggestions(group: Group, session: Session, seen: Seen |
   const { isStage } = withNextStage({}, session, group, catalog ?? nothing)
   const isOnly =
     suggested.distance !== session.distance && suggested.distance === ofDiscipline(group, catalog ?? nothing)
-  return { suggested, from: isStage || isOnly ? { ...from, distance: 'discipline' } : from }
+  return forTest(session, { suggested, from: isStage || isOnly ? { ...from, distance: 'discipline' } : from })
 }
 
 /** The last target before `group` in `session` whose face the user has confirmed. */
