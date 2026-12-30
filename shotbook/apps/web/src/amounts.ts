@@ -27,9 +27,30 @@ export const amountUnits = {
   headSize: [mm],
 } as const satisfies Record<string, readonly AmountUnit[]>
 
+/** For what is named in inches almost everywhere: the calibre of bullets, the twist of barrels. */
+export const inchesFirst: readonly AmountUnit[] = [inch, mm]
+
 /** Millimetres and inches, first the one of the settings for `q`. */
 export const lengthUnits = ({ units }: Display, q: 'length' | 'barrelLength'): readonly AmountUnit[] =>
   units[q].symbol === 'in' ? [inch, mm] : [mm, inch]
+
+/** The weight that pulls a trigger; US shooters say it in ounces. */
+export const triggerUnits = ({ units }: Display): readonly AmountUnit[] => {
+  const all = [
+    { name: 'g', factor: conversions.g.factor },
+    { name: 'oz', factor: conversions.oz.factor },
+  ]
+  return units.length.symbol === 'in' ? all.toReversed() : all
+}
+
+/** Metres and yards, first the one of the settings. */
+export const rangeUnits = ({ units }: Display): readonly AmountUnit[] => {
+  const all = [
+    { name: 'm', factor: 1 },
+    { name: 'yd', factor: conversions.yd.factor },
+  ]
+  return units.range.symbol === 'yd' ? all.toReversed() : all
+}
 
 /** The first of `units` in which `si` needs no more than 3 decimals: it was typed in that one. */
 function unitOf(si: number, units: readonly AmountUnit[]): AmountUnit | undefined {

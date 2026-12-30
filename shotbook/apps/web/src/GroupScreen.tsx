@@ -996,12 +996,16 @@ function BottomBar({ s, next }: { s: ScreenState; next: ReactElement | undefined
 }
 
 /** Which way the hits have to go: not while the face, the distance, the scale of the photo or a mark on it is open, as where the shots lie rests on them. */
-function useMove({ group, open, kept, result, suggest }: ScreenState): string | undefined {
+function useMove({ session, group, open, kept, result, suggest }: ScreenState): string | undefined {
   const { faceId, distance } = suggest.suggested
   const { marks } = open
   const isOpen = (faceId ?? distance) !== undefined || result.open.some((o) => o !== 'score.cartridgeOpen')
   const isUnread = marks !== undefined && (marks.toCheck || marks.shots.length === 0)
-  return useMoveText()(group, result.stats, { isOpen: isOpen || isUnread, onPhoto: open.isOpen || !!kept.photo })
+  return useMoveText()(group, result.stats, {
+    day: session.date,
+    isOpen: isOpen || isUnread,
+    onPhoto: open.isOpen || !!kept.photo,
+  })
 }
 
 /** All values of the group; those of an open photo only for the example. */

@@ -34,6 +34,9 @@ function PlaceChoice(props: {
             key={word}
             {...wrapping}
             mih={44}
+            px="xs"
+            // the longest word has to break on a narrow phone
+            styles={{ label: { ...wrapping.styles.label, hyphens: 'auto' } }}
             variant={word === value ? 'light' : 'default'}
             aria-pressed={word === value}
             onClick={() => onChange(word === value ? undefined : word)}

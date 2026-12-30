@@ -3,7 +3,7 @@ import { unbroken } from '@rangefoundry/range-ui'
 import type { SizeKey } from '@rangefoundry/session-compare'
 import type { LoadChange } from '@rangefoundry/session-model'
 import { useCallback, useMemo } from 'react'
-import { type AmountUnit, amountText, amountUnits, lengthUnits } from './amounts.ts'
+import { type AmountUnit, amountText, amountUnits, inchesFirst, lengthUnits } from './amounts.ts'
 import { useSettings } from './settings.tsx'
 
 /** Every size of ammunition, with the units it is typed in. */
@@ -12,13 +12,11 @@ export function useAmmunitionUnits() {
   return useMemo(() => {
     const { mass, headSize } = amountUnits
     const length = lengthUnits(display, 'length')
-    // bullets are listed in inches almost everywhere
-    const bore = lengthUnits(display, 'length').toSorted((a, b) => a.name.localeCompare(b.name))
     return {
       charge: mass,
       bulletWeight: mass,
       headSize,
-      bulletDiameter: bore,
+      bulletDiameter: inchesFirst,
       caseLength: length,
       overallLength: length,
       baseToOgive: length,

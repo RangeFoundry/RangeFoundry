@@ -845,6 +845,8 @@ test('what is set on an earlier group later is not suggested on a saved photo gr
   await openSetup(page)
   await setup(page, 'Cartridge').click()
   await page.getByRole('searchbox').fill('45 Auto')
+  // it comes up where the tap that opened the list was: at once it would be a double tap
+  await readQuestion(page)
   await page
     .getByRole('dialog', { name: 'Cartridge' })
     .getByRole('button', { name: /^45 Auto(?! Rim)/ })

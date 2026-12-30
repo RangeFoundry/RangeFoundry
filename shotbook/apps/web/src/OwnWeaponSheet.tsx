@@ -1,72 +1,22 @@
 /** Entering, changing and deleting a weapon of the user's own. */
-import { Box, Button, Group, Stack, Textarea, TextInput } from '@mantine/core'
-import { CatalogPicker, Fold, Sheet, useText } from '@rangefoundry/range-ui'
-import {
-  maxNameLength,
-  newId,
-  newSession,
-  type OwnWeapon,
-  withField,
-  withOwnWeapon,
-  withoutOwnWeapon,
-} from '@rangefoundry/session-model'
+import { Box, Button, Group, Stack, TextInput } from '@mantine/core'
+import { CatalogPicker, Sheet, useText } from '@rangefoundry/range-ui'
+import { maxNameLength, newId, type OwnWeapon, withOwnWeapon, withoutOwnWeapon } from '@rangefoundry/session-model'
 import { addEnglish, enFace, enWeapon } from '@rangefoundry/shotbook-texts'
-import { si } from '@rangefoundry/units'
 import { useNavigate } from '@tanstack/react-router'
 import { type FormEvent, type ReactElement, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { type Amount, AmountField, heldIn, useAmount } from './AmountField.tsx'
-import { lengthUnits } from './amounts.ts'
 import { useBook } from './book.tsx'
-import { CartridgePicker } from './CartridgePicker.tsx'
-import { useCopying } from './copying.tsx'
 import { focusTitle } from './focus-title.ts'
 import { GunQuestions } from './GunQuestions.tsx'
-import { type CopiedGun, type ListedGun, settledGun, useGunList } from './listed-guns.ts'
+import { type ListedGun, settledGun, useGunList } from './listed-guns.ts'
 import { useSettings } from './settings.tsx'
-import { clickUnits } from './sight.ts'
 import { Confirm } from './ui.tsx'
+import { WeaponFields } from './WeaponFields.tsx'
+import { useWeaponForm, type WeaponFormProps } from './weapon-form.ts'
 
 addEnglish(enFace)
 addEnglish(enWeapon)
-
-/** Its cartridge goes with nothing else set. */
-const nowhere = { session: newSession('') }
-
-/** `draft` as it is kept, with its sizes in SI. */
-function keptOf(draft: Omit<OwnWeapon, 'id'>, click: number | undefined, barrel: number | undefined) {
-  const said = withField({ ...draft, name: draft.name.trim() }, 'notes', draft.notes?.trim())
-  const sized = withField(said, 'click', click === undefined ? undefined : si(click))
-  const long = withField(sized, 'barrelLength', barrel === undefined ? undefined : si(barrel))
-  return withField(long, 'variant', draft.variant?.trim())
-}
-
-/** The length of its barrel and its variant, folded away until one of them `isSet`. */
-function More(props: {
-  isSet: boolean
-  barrel: Amount
-  isTried: boolean
-  onTyped: () => void
-  variant: string | undefined
-  onVariant: (variant: string) => void
-}): ReactElement {
-  const { isSet, barrel, isTried, onTyped, variant, onVariant } = props
-  const t = useText()
-  return (
-    <Fold head={t('weapon.more')} open={isSet || (isTried && barrel.error !== undefined)}>
-      <Stack gap="sm">
-        <AmountField of={barrel} label={t('weapon.barrelLength')} isTried={isTried} onTyped={onTyped} />
-        <TextInput
-          label={t('weapon.variant')}
-          placeholder={t('weapon.optional')}
-          autoComplete="off"
-          value={variant ?? ''}
-          onChange={(e) => onVariant(e.currentTarget.value)}
-        />
-      </Stack>
-    </Fold>
-  )
-}
 
 /** Picks a gun whose values the form takes. */
 function FromList({ onPick }: { onPick: (gun: ListedGun) => void }): ReactElement {
@@ -88,114 +38,14 @@ function FromList({ onPick }: { onPick: (gun: ListedGun) => void }): ReactElemen
   )
 }
 
-const withCopied = (weapon: Omit<OwnWeapon, 'id'>, { name, ...values }: Partial<CopiedGun>) => {
-  const named = name === undefined ? weapon : { ...weapon, name }
-  const fired = 'cartridgeId' in values ? withField(named, 'cartridgeId', values.cartridgeId) : named
-  const long = 'barrelLength' in values ? withField(fired, 'barrelLength', values.barrelLength) : fired
-  return 'click' in values ? withField(long, 'click', values.click) : long
-}
-
-interface FormProps {
-  weapon: OwnWeapon | undefined
-  name: string
-  listed: ListedGun | undefined
-  onTyped: () => void
-  /** The gun picked in the form whose barrel or cartridge the user still has to say. */
-  picked: ListedGun | undefined
-  onPicked: (gun: ListedGun | undefined) => void
-}
-
-/** The form's values, first those of `weapon`, or of a new one like `listed` or called `name`. */
-function useValues({ weapon, name, listed, onTyped }: FormProps) {
-  const { display } = useSettings()
-  const [settled] = useState(() => (weapon || !listed ? {} : settledGun(listed, display)))
-  const [first] = useState(() => weapon ?? withCopied({ name }, settled ?? {}))
-  const [draft, setDraft] = useState(first)
-  /** `listed` until its barrel and cartridge are said. */
-  const [open, setOpen] = useState(settled ? undefined : listed)
-  const [hasMore, setHasMore] = useState((first.barrelLength ?? first.variant) !== undefined)
-  const click = useAmount(first.click, clickUnits(display))
-  const barrel = useAmount(first.barrelLength, lengthUnits(display, 'barrelLength'))
-  const change = (next: typeof draft) => {
-    setDraft(next)
-    onTyped()
-  }
-  const { copy, typed, question } = useCopying<CopiedGun>(
-    {
-      name: draft.name,
-      cartridgeId: draft.cartridgeId,
-      barrelLength: heldIn<'length'>(barrel),
-      click: heldIn<'angle'>(click),
-    },
-    settled ?? {},
-    (values) => {
-      change(withCopied(draft, values))
-      if ('barrelLength' in values) barrel.setSize(values.barrelLength)
-      if ('click' in values) click.setSize(values.click)
-      if (values.barrelLength !== undefined) setHasMore(true)
-    },
-  )
-  /** What the user does to an amount the list may give. */
-  const ofListed = (key: 'click' | 'barrelLength') => () => {
-    typed(key)
-    onTyped()
-  }
-  return { draft, change, typed, ofListed, open, setOpen, hasMore, click, barrel, copy, question }
-}
-
-/** All below the name. */
-function Fields(props: { of: ReturnType<typeof useValues>; isTried: boolean; hasNote: boolean }): ReactElement {
-  const { of, isTried, hasNote } = props
-  const { draft, change, typed, ofListed, hasMore, click, barrel } = of
-  const t = useText()
-  return (
-    <>
-      <CartridgePicker
-        place={nowhere}
-        value={draft.cartridgeId}
-        empty={t('weapon.optional')}
-        onChange={(id) => {
-          typed('cartridgeId')
-          change(withField(draft, 'cartridgeId', id))
-        }}
-      />
-      <AmountField
-        of={click}
-        label={t('weapon.click')}
-        unitLabel={t('weapon.clickUnit')}
-        isTried={isTried}
-        onTyped={ofListed('click')}
-      />
-      {hasNote && (
-        <Textarea
-          label={t('weapon.notes')}
-          size="md"
-          autosize
-          minRows={1}
-          value={draft.notes ?? ''}
-          onChange={(e) => change(withField(draft, 'notes', e.currentTarget.value))}
-        />
-      )}
-      <More
-        barrel={barrel}
-        onTyped={ofListed('barrelLength')}
-        isSet={hasMore}
-        isTried={isTried}
-        variant={draft.variant}
-        onVariant={(variant) => change(withField(draft, 'variant', variant))}
-      />
-    </>
-  )
-}
-
 function WeaponForm(
-  props: FormProps & { hasNote: boolean; onSave: (weapon: Omit<OwnWeapon, 'id'>) => void },
+  props: WeaponFormProps & { hasNote: boolean; onSave: (weapon: Omit<OwnWeapon, 'id'>) => void },
 ): ReactElement {
   const { weapon, hasNote, picked, onPicked, onSave } = props
   const t = useText()
   const { display } = useSettings()
-  const form = useValues(props)
-  const { draft, change, typed, open, setOpen, click, barrel, copy, question } = form
+  const form = useWeaponForm(props)
+  const { draft, change, typed, open, setOpen, copy, question } = form
   const [tried, setTried] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const asked = picked ?? open
@@ -204,14 +54,14 @@ function WeaponForm(
   const name = draft.name.trim()
   const save = (e: FormEvent) => {
     e.preventDefault()
-    const wrong = name ? [click, barrel].find((a) => a.error)?.field : field
+    const wrong = name ? form.wrong : field
     if (wrong) {
       setTried(true)
       // one that was folded away is there with the next picture
       setTimeout(() => wrong.current?.focus())
       return
     }
-    onSave(keptOf(draft, click.size, barrel.size))
+    onSave(form.kept())
   }
   return (
     <>
@@ -254,7 +104,7 @@ function WeaponForm(
               change({ ...draft, name: e.currentTarget.value })
             }}
           />
-          <Fields of={form} isTried={tried} hasNote={hasNote} />
+          <WeaponFields of={form} isTried={tried} hasNote={hasNote} />
           <Group className="sheet-foot" grow>
             <Button className="words-wrap" type="submit">
               {t('weapon.save')}

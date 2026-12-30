@@ -2339,6 +2339,13 @@ g:focus:not(:focus-visible) {
   scroll-padding-bottom: 5rem;
 }
 
+/* a phone held sideways with its keyboard open has no room for more than the field and what is found */
+@media (max-height: 17.5em) {
+  .sheet-foot {
+    position: static;
+  }
+}
+
 /* the open photo, as high with its tools as the target it takes the place of */
 .photo-check-area {
   /* clear of the header and the strip, which are less than the room the page keeps for a focus */

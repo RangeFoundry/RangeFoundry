@@ -73,6 +73,8 @@ test('a gun of the list asks for its barrel and cartridge, is copied, and replac
   const barrel = form.getByRole('textbox', { name: 'Barrel length' })
   await expect(name).toBeFocused()
   await expect(name).toHaveValue('Colt King Cobra')
+  await expect(form.getByRole('button', { name: /^Barrel/ })).toContainText(/108\smm/)
+  await form.getByRole('button', { name: /^Barrel/ }).click()
   await expect(barrel).toHaveValue('108')
   await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('357 Magnum')
 
@@ -137,6 +139,7 @@ test('a gun is asked for a cartridge its barrel leaves open, fills in inches, an
     .getByRole('button', { name: '308 Win.' })
     .press('Enter')
   await expect(form.getByRole('button', { name: /^Cartridge/ })).toContainText('308 Win.')
+  await form.getByRole('button', { name: /^Barrel/ }).click()
   await expect(barrel).toHaveValue('24')
   // the only one known is of another barrel, so it is not filled in unasked
   await pick('walther rs3')

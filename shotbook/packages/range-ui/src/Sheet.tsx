@@ -58,7 +58,8 @@ export function Sheet({
         content: {
           flex: `0 1 ${width}`,
           height: size,
-          maxHeight: wide ? 'calc(100% - 4rem)' : maxHeight,
+          // all of what a keyboard leaves on a phone held sideways
+          maxHeight: wide ? 'max(100% - 4rem, min(100%, 20rem))' : maxHeight,
           borderRadius: wide ? 'var(--mantine-radius-md)' : 'var(--mantine-radius-md) var(--mantine-radius-md) 0 0',
           scrollPaddingTop: '3.5rem',
         },

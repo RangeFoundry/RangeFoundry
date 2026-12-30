@@ -479,9 +479,12 @@ test('an own load suggests bullets and powders while typing, and takes any other
   await suggested.click()
   await expect(bullet).toHaveValue('Sierra HPBT MatchKing (SMK)')
   const weight = form.getByRole('textbox', { name: 'Bullet weight' })
+  const fold = form.getByRole('button', { name: /^More about the bullet/ })
+  await expect(fold).toContainText(/168\sgr · 0\.308\sin/)
+  await fold.click()
   await expect(weight).toHaveValue('168')
   // the weight of the list goes with its bullet, one typed stays
-  await bullet.pressSequentially(' II')
+  await bullet.fill('Sierra HPBT MatchKing (SMK) II')
   await expect(bullet).toHaveValue('Sierra HPBT MatchKing (SMK) II')
   await expect(weight).toHaveValue('')
   await weight.fill('168')
@@ -553,3 +556,78 @@ async function goToGroupOf(page: Page, id: string): Promise<void> {
   await page.goto(`./#/sessions/s/groups/${id}`)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 }
+
+test('loaded again a load stays one entry with two lots, and what was shot with the first keeps it', async ({
+  page,
+}) => {
+  const stored = async () => JSON.parse(await storedText(page))
+  const shootWithMatch = async () => {
+    await page.goto('./#/')
+    await startSession(page)
+    await goToGroup(page)
+    await openSetup(page)
+    await field(page).click()
+    await page.getByRole('listitem').filter({ hasText: 'Match' }).getByRole('button').first().click()
+    await expect(field(page)).toContainText('Match')
+  }
+  const lot = page.getByRole('combobox', { name: 'Lot' })
+  await page.clock.setFixedTime('2026-06-02T10:00:00')
+  await start(page)
+  await page.goto('./#/library?kind=ammunition')
+  await page.getByRole('button', { name: 'New ammunition' }).click()
+  const form = page.getByRole('dialog', { name: 'New ammunition' })
+  await form.getByRole('textbox', { name: 'Name' }).fill('Match')
+  await form.getByRole('combobox', { name: 'Kind' }).selectOption('Own load')
+  await form.getByRole('combobox', { name: 'Powder', exact: true }).fill('My powder')
+  await form.getByRole('button', { name: /^This lot/ }).click()
+  await form.getByRole('textbox', { name: 'Name of the lot' }).fill('Summer')
+  await form.getByRole('button', { name: 'Save ammunition' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Match')
+  const own = page.url()
+  await shootWithMatch()
+  await expect(lot).toHaveValue('Summer')
+  await closeSetup(page)
+  await expect.poll(async () => (await stored()).sessions?.length).toBe(1)
+  const [first] = (await stored()).sessions
+
+  await page.clock.setFixedTime('2026-12-27T10:00:00')
+  await page.goto(own)
+  await page.getByRole('button', { name: 'New lot' }).click()
+  const sheet = page.getByRole('dialog', { name: 'New lot' })
+  await expect(sheet.getByRole('textbox', { name: 'Name of the lot' })).toHaveValue(/27 Dec/)
+  await sheet.getByRole('textbox', { name: 'Name of the lot' }).fill('summer ')
+  await expect(sheet).toContainText('This lot exists already.')
+  await sheet.getByRole('textbox', { name: 'Name of the lot' }).fill('December')
+  await sheet.getByRole('textbox', { name: 'Number' }).fill('100')
+  await sheet.getByRole('button', { name: 'Save lot' }).click()
+  await expect(page.getByRole('list', { name: 'Lots' }).getByRole('listitem')).toHaveText([
+    /^December.*100\sloaded/,
+    /^Summer/,
+  ])
+  await expectAxe(page)
+  // its form has no lots to change, and keeps them
+  await page.getByRole('button', { name: 'Edit ammunition' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit ammunition' })
+  await expect(edit.getByRole('combobox', { name: 'Kind' })).toBeDisabled()
+  await edit.getByRole('button', { name: 'Save ammunition' }).click()
+  await expect(edit).toHaveCount(0)
+  await shootWithMatch()
+  await expect(lot).toHaveValue('December')
+  await closeSetup(page)
+  await expect.poll(async () => (await stored()).sessions?.length).toBe(2)
+  const { ammunition, sessions, version } = await stored()
+  expect(version).toBe(10)
+  expect(ammunition).toEqual([
+    {
+      id: expect.any(String),
+      name: 'Match',
+      kind: 'load',
+      load: { powder: 'My powder' },
+      batches: [
+        { lot: 'Summer', loadedOn: '2026-06-02' },
+        { lot: 'December', loadedOn: '2026-12-27', loaded: 100 },
+      ],
+    },
+  ])
+  expect(sessions).toContainEqual(first)
+})

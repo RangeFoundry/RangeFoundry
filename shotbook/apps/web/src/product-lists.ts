@@ -44,6 +44,8 @@ export interface ListedBullet extends Listed {
   diameter?: number
   /** kg */
   weight?: Si<'mass'>
+  /** Its shape in short, such as HPBT. */
+  form?: string
 }
 
 export interface ListedPrimer extends Listed {
