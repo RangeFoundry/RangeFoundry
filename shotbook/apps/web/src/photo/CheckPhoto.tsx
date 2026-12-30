@@ -26,6 +26,7 @@ import {
   useState,
 } from 'react'
 import { useOfferOrder } from '../alike-faces.ts'
+import { useFewer } from '../FewerShots.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { Confirm } from '../ui.tsx'
 import type { MarkSteps } from '../undo.tsx'
@@ -573,11 +574,13 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   useInView(area, panel, props)
   const isExample = props.saved === undefined
   const torn = useTorn(p, session, group, props.saving.confirms)
+  const result = useCheckResult({ ...props, isExample })
   const parts = {
     ...props,
     editing,
     torn,
-    result: useCheckResult({ ...props, isExample }),
+    result,
+    fewer: useFewer(session, result),
     isExample,
     onRetake: () => props.onAsked('photo'),
   }

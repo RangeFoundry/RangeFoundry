@@ -626,7 +626,8 @@ export const es: Texts = {
   'score.missing': { one: 'falta {n}', other: 'faltan {n}' },
   'score.tooMany': { one: 'sobra {n}', other: 'sobran {n}' },
   'score.miss': 'Contar como fallo',
-  'score.sighters': '¿Hay disparos de prueba? Márcalos en «{flyer}» en la lista de disparos: ya no cuentan.',
+  'score.sighters':
+    '¿Disparos de prueba o un blanco repetido? Marca los de prueba en «{flyer}» en la lista de disparos: ya no cuentan.',
   'score.best': 'Cuentan los {n} mejores disparos.',
   'score.bestLater': 'Esta es la suma de todos los disparos. Con {all} disparos cuentan los {n} mejores.',
   'score.countsAlso': 'Cuenta también como: {name}',
@@ -1837,6 +1838,17 @@ export const es: Texts = {
   'shot.previous': 'Disparo anterior',
   'shot.next': 'Disparo siguiente',
   'undo.move': 'Devolver a su sesión',
+  'fewer.ask': {
+    one: 'Aquí {here}, en los demás {others}. ¿Falta uno?',
+    other: 'Aquí {here}, en los demás {others}. ¿Faltan dos?',
+  },
+  'fewer.torn': {
+    one: 'Aquí {here}, en los demás {others}. ¿Dos disparos en el agujero rasgado?',
+    other: 'Aquí {here}, en los demás {others}. ¿Varios disparos en el agujero rasgado?',
+  },
+  'fewer.mark': 'Marcar',
+  'fewer.missed': 'Fallo',
+  'fewer.right': '{n} es correcto',
   'change.all': 'Cambios',
   'change.add': 'Anotar un cambio',
   'change.edit': 'Editar cambio',

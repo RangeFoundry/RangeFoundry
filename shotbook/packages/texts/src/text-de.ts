@@ -632,7 +632,7 @@ export const de: Texts = {
   'score.tooMany': { one: '{n} zu viel', other: '{n} zu viel' },
   'score.miss': 'Als Fehlschuss zählen',
   'score.sighters':
-    'Sind Probeschüsse dabei? Hake sie in der Liste der Schüsse unter „{flyer}“ an: Sie zählen nicht mehr.',
+    'Probeschüsse oder eine Scheibe doppelt? Hake Probeschüsse in der Liste der Schüsse unter „{flyer}“ an: Sie zählen nicht mehr.',
   'score.best': 'Die besten {n} Schüsse zählen.',
   'score.bestLater': 'Das ist die Summe aller Schüsse. Bei {all} Schuss zählen die besten {n}.',
   'score.countsAlso': 'Zählt auch: {name}',
@@ -1858,6 +1858,14 @@ export const de: Texts = {
   'shot.previous': 'Schuss davor',
   'shot.next': 'Schuss danach',
   'undo.move': 'Zurück verschieben',
+  'fewer.ask': { one: 'Hier {here}, sonst {others}. Fehlt einer?', other: 'Hier {here}, sonst {others}. Fehlen zwei?' },
+  'fewer.torn': {
+    one: 'Hier {here}, sonst {others}. Zwei Schüsse im ausgerissenen Loch?',
+    other: 'Hier {here}, sonst {others}. Mehrere Schüsse im ausgerissenen Loch?',
+  },
+  'fewer.mark': 'Markieren',
+  'fewer.missed': 'Daneben',
+  'fewer.right': '{n} stimmt',
   'change.all': 'Änderungen',
   'change.add': 'Änderung eintragen',
   'change.edit': 'Änderung bearbeiten',

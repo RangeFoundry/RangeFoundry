@@ -10,6 +10,7 @@ import { si } from '@rangefoundry/units'
 import { type ReactElement, useState } from 'react'
 import { AssumedLine } from '../AssumedLine.tsx'
 import { CheckScale } from '../CheckScale.tsx'
+import { type Fewer, FewerAnswers } from '../FewerShots.tsx'
 import type { GroupResult } from '../group-result.ts'
 import { useGroupLayout } from '../layout.ts'
 import { useScoring } from '../scoring.ts'
@@ -69,6 +70,8 @@ interface ReadyProps extends PanelProps {
   session: Session
   /** What the marks give; none while something of it is still to say. */
   result: GroupResult | undefined
+  /** The question whether a shot is missing, where the other targets have more. */
+  fewer: Fewer | undefined
   isExample: boolean
   /** What to say of several bulls with shots. */
   bullsNote: BullsNote | undefined
@@ -379,8 +382,11 @@ function Said({
   p,
   group,
   torn,
+  asks,
   isMarking,
 }: Pick<PanelProps, 'p' | 'group' | 'torn'> & {
+  /** A question in place of the count. */
+  asks: string | undefined
   /** The user is about to mark one more. */
   isMarking: boolean
 }): ReactElement {
@@ -398,7 +404,7 @@ function Said({
           <b>{t('photo.noHoles')}</b>{' '}
         </>
       )}
-      {(marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
+      {asks ? <b>{asks}</b> : (marks.length > 0 || (none ? isGiven(p) : !ofShots)) && <CountText p={p} group={group} />}{' '}
       {missing > 0 && !none && (torn?.says ?? t('photo.tapOthers', { n: missing }))}{' '}
       {missing === 0 && isMarking && t('photo.tapOthers', { n: 1 })}{' '}
       {estimated > 0 && t('stat.estimated', { n: estimated })}
@@ -427,6 +433,20 @@ function AllMissed({ p, group }: Pick<PanelProps, 'p' | 'group'>): ReactElement 
   )
 }
 
+/** The ways to a shot without a mark: the answers where the app asks for it, else the buttons. */
+function Unmarked(props: Pick<ReadyProps, 'p' | 'group' | 'fewer'> & { onMark: () => void }): ReactElement {
+  const { p, group, fewer, onMark } = props
+  const scores = canScore({ ...group, ...faceOn(p, group) }, useScoring())
+  const onMiss = () => p.edit({ do: 'miss', by: 1 })
+  if (fewer) return <FewerAnswers {...{ fewer, onMark, onMiss }} onRight={fewer.onRight} />
+  return (
+    <>
+      {asksShots(p) && <ShotCount p={p} onMiss={scores ? onMiss : undefined} onMark={onMark} />}
+      <Miss p={p} group={group} />
+    </>
+  )
+}
+
 /** How many holes there are, with the ways to those without a mark, and what of them stands apart. */
 function Holes(props: ReadyProps): ReactElement {
   const { p, group, editing, saving, torn } = props
@@ -434,21 +454,15 @@ function Holes(props: ReadyProps): ReactElement {
   const { side } = useGroupLayout()
   /** The marks when the user chose to mark one more: the hint goes with the next change of them. */
   const [markingAt, setMarkingAt] = useState<typeof p.marking.marks>()
-  const scores = canScore({ ...group, ...faceOn(p, group) }, useScoring())
   const hasScale = p.scale !== undefined && !foundNothing(p.scale)
+  const isMarking = markingAt === p.marking.marks
+  const fewer = asksShots(p) && !isMarking ? props.fewer : undefined
   return (
     <>
       <Group className="photo-check-status" gap="xs" justify="space-between">
-        <Said {...{ p, group, torn }} isMarking={markingAt === p.marking.marks} />
+        <Said {...{ p, group, torn, isMarking }} asks={fewer?.says} />
         <AllMissed p={p} group={group} />
-        {asksShots(p) && (
-          <ShotCount
-            p={p}
-            onMiss={scores ? () => p.edit({ do: 'miss', by: 1 }) : undefined}
-            onMark={() => setMarkingAt(p.marking.marks)}
-          />
-        )}
-        <Miss p={p} group={group} />
+        <Unmarked {...{ p, group, fewer }} onMark={() => setMarkingAt(p.marking.marks)} />
         {/* with the rings of a face the positions count from its centre */}
         {p.scale && !p.scale.face && p.marking.aim && (
           <Button variant="default" px="sm" onClick={() => editing.setTap('aim')}>

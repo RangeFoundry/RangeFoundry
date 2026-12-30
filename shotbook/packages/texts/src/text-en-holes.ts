@@ -37,4 +37,15 @@ export const enHoles = {
   'shot.previous': 'Previous shot',
   'shot.next': 'Next shot',
   'undo.move': 'Move back',
+  'fewer.ask': {
+    one: '{here} here, {others} on the others. Is one missing?',
+    other: '{here} here, {others} on the others. Are two missing?',
+  },
+  'fewer.torn': {
+    one: '{here} here, {others} on the others. Two shots in the torn hole?',
+    other: '{here} here, {others} on the others. Several shots in the torn hole?',
+  },
+  'fewer.mark': 'Mark it',
+  'fewer.missed': 'It missed',
+  'fewer.right': '{n} is right',
 } as const

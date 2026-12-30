@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { closeSetup, fixture, goTo, openOldFile, openSetup, readQuestion, saveFile, sideways, start } from './app.ts'
 import { fingersOf, middleOf } from './fingers.ts'
+import { openSession, group as target } from './one-session.ts'
 import {
   add,
   addMarked,
@@ -16,6 +17,7 @@ import {
   photo,
   pick,
   scaleRow,
+  screen,
   searched,
   setScaleByHand,
   tap,
@@ -429,4 +431,49 @@ test('with a discipline all bulls are one group, also where they were split befo
   await expect(page.getByText('With a discipline all bulls are one group again')).toBeVisible()
   await expect(split).toHaveCount(0)
   await expect(add(page)).toHaveText(all ?? '')
+})
+
+test('a target with a hole fewer than the others asks once whether one is missing, and never stands in the way of saving', async ({
+  page,
+}, info) => {
+  const own = { faceId: 'issf-50m-rifle', cartridgeId: '308-winchester' }
+  const seven = Array.from({ length: 7 }, (_, i) => ({ x: i / 100, y: 0 }))
+  const others = [1, 2, 3].map((n) => target(n, 50, { ...own, shots: seven }))
+  await openSession(page, info, [...others, target(4, 50, { ...own, shots: [] })])
+  await page.goto('./#/sessions/s/groups/g4')
+  await pick(page, await facePhoto())
+  await searched(page)
+  const question = page.getByText('6 here, 7 on the others. Is one missing?')
+  await answerAll(page)
+  await expect(question).toBeVisible()
+  await expect(marks(page)).toHaveCount(6)
+  await expect(add(page)).toBeEnabled()
+  await expectAxe(page, 'a hole fewer than the others')
+
+  await page.getByRole('button', { name: 'It missed' }).click()
+  await expect(question).toHaveCount(0)
+  await expect(add(page)).toHaveText('Save 7 shots')
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(question).toBeVisible()
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Mark it' }).click()
+  await expect(screen(page)).toContainText('Tap where the other 1 is.')
+  await expect(marks(page)).toHaveCount(6)
+
+  await readQuestion(page)
+  await add(page).click()
+  await expect(screen(page)).toHaveCount(0)
+  await expect(question).toBeVisible()
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'It missed' }).click()
+  await expect(question).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo', exact: true }).first().click()
+  await expect(question).toBeVisible()
+  await readQuestion(page)
+  await page.getByRole('button', { name: '6 is right' }).click()
+  await expect(question).toHaveCount(0)
+  await page.goto('./#/sessions/s')
+  await page.goto('./#/sessions/s/groups/g4')
+  await expect(page.getByRole('button', { name: 'Change holes' })).toBeVisible()
+  await expect(question).toHaveCount(0)
 })
