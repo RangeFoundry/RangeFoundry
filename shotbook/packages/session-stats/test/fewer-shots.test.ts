@@ -12,6 +12,8 @@ const [precision, rapid] = ['issf-25m-precision-50m-pistol', 'issf-25m-rapid-fir
 /** 20 shots on one face; 20 on each of two; twice 15 on one face. */
 const [one, two, twice] = ['bds-1001', 'dsb-25m-grosskaliber-38', 'bds-6142'] as const
 const z9 = 'bds-z9-25m-kurzwaffe'
+/** It names no number of shots. */
+const [open, rifle] = ['dsb-feuerstutzen-50m', 'issf-50m-rifle'] as const
 
 let made = 0
 /** A target with `n` holes. */
@@ -66,22 +68,28 @@ describe('with a programme', () => {
   })
 })
 
-describe('without a discipline', () => {
+describe('with room in the programme', () => {
+  const of = { disciplineId: one }
   it.each<[string, Group[], string[]]>([
-    ['three others are the least', sheets([5, 5, 4]), []],
-    ['one fewer than three others', sheets([5, 4, 5, 5]), ['4/5']],
-    ['one more is no lost hole', sheets([5, 5, 5, 6]), []],
-    ['three fewer are a shorter series', sheets([5, 5, 5, 2]), []],
-    ['the others differ: the user shoots as many as they like', sheets([5, 5, 5, 4, 4]), []],
-    ['another distance', [...sheets([5, 5, 5]), sheet(4, { distance: mm(50_000) })], []],
-    ['another face', [...sheets([5, 5, 5]), sheet(4, { faceId: rapid })], []],
+    ['three others are the least', sheets([5, 5, 4], of), []],
+    ['one fewer than three others', sheets([5, 4, 5, 5], of), ['4/5']],
+    ['three fewer are a shorter series', sheets([5, 5, 5, 2], of), []],
+    ['the others differ', sheets([4, 4, 4, 3, 3], of), []],
+    ['without a discipline', sheets([5, 4, 5, 5]), []],
+    [
+      'a discipline that does not say its number of shots',
+      sheets([5, 4, 5, 5], { disciplineId: open, faceId: rifle }),
+      [],
+    ],
+    ['another distance', [...sheets([5, 5, 5], of), sheet(4, { ...of, distance: mm(50_000) })], []],
+    ['another face', [...sheets([5, 5, 5], of), sheet(4, { ...of, faceId: rapid })], []],
   ])('%s', (_, groups, expected) => {
     expect(asked(groups)).toEqual(expected)
   })
 
   it('does not take a shot that the user left out for a lost one', () => {
-    const five = sheet(5)
+    const five = sheet(5, of)
     const shots = five.shots.map((shot, i) => (i === 0 ? { ...shot, excluded: true } : shot))
-    expect(asked([...sheets([5, 5, 5]), { ...five, shots }])).toEqual([])
+    expect(asked([...sheets([5, 5, 5], of), { ...five, shots }])).toEqual([])
   })
 })

@@ -436,7 +436,9 @@ test('with a discipline all bulls are one group, also where they were split befo
 test('a target with a hole fewer than the others asks once whether one is missing, and never stands in the way of saving', async ({
   page,
 }, info) => {
-  const own = { faceId: 'issf-50m-rifle', cartridgeId: '308-winchester' }
+  // the day after the session: a photo is asked about whatever the day, a saved target only on its own
+  await page.clock.setFixedTime('2026-12-27T18:00:00')
+  const own = { faceId: 'issf-50m-rifle', cartridgeId: '308-win', disciplineId: 'dsb-gk-standardgewehr-50m' }
   const seven = Array.from({ length: 7 }, (_, i) => ({ x: i / 100, y: 0 }))
   const others = [1, 2, 3].map((n) => target(n, 50, { ...own, shots: seven }))
   await openSession(page, info, [...others, target(4, 50, { ...own, shots: [] })])
@@ -463,6 +465,11 @@ test('a target with a hole fewer than the others asks once whether one is missin
   await readQuestion(page)
   await add(page).click()
   await expect(screen(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Change holes' })).toBeVisible()
+  await expect(question).toHaveCount(0)
+  await page.clock.setFixedTime('2026-12-26T18:00:00')
+  await page.goto('./#/sessions/s')
+  await page.goto('./#/sessions/s/groups/g4')
   await expect(question).toBeVisible()
   await readQuestion(page)
   await page.getByRole('button', { name: 'It missed' }).click()

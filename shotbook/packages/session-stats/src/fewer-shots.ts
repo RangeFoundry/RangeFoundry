@@ -13,13 +13,14 @@ export interface FewerShots {
 /** More than so many are no lost holes, but a shorter series. */
 const mostLost = 2
 
-/** Whether `lost` more shots fit the programme. While others wait for their setup nobody knows how many it has. */
+/** Whether `lost` more shots fit the programme. Without one the user shoots as many as they like, and while others wait for their setup nobody knows how many there are. */
 const hasRoom = ({ programme, shots, waiting }: StageResult, lost: number): boolean =>
-  programme === undefined || (waiting === 0 && shots + lost <= programme)
+  programme !== undefined && waiting === 0 && shots + lost <= programme
 
 /**
  * How many shots the group `id` has, where each other one of its stage has a shot or two more; undefined without three
- * others, where they differ among themselves, or where so many do not fit its programme any more. Only groups with a
+ * others, where they differ among themselves, without a discipline that says its number of shots, or where so many do
+ * not fit its programme any more. Only groups with a
  * score are compared, on the same face and at the same distance. Needs the faces and the disciplines of `r`.
  */
 export function fewerShots(

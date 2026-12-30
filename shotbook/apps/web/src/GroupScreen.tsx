@@ -714,11 +714,12 @@ const answer = (then: () => void) => (e: MouseEvent) => {
   then()
 }
 
-/** Asks whether a shot is missing, where the other targets of the session have more. */
+/** Asks whether a shot is missing, where the other targets of the session have more: only on its day, as the answer is not stored and later nobody knows. */
 function Fewer({ s }: { s: ScreenState }): ReactElement | null {
   const { session, group, own, editing, edit, result } = s
   const t = useText()
-  const fewer = useFewer(session, { group: own || editing.isEditing ? undefined : group, hole: result.hole })
+  const isAsked = !own && !editing.isEditing && session.date === today()
+  const fewer = useFewer(session, { group: isAsked ? group : undefined, hole: result.hole })
   if (!fewer) return null
   return (
     <Row className="fewer-shots on-screen" gap="0 0.75rem" justify="space-between">
