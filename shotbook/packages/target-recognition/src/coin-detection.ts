@@ -294,9 +294,10 @@ function metallicCoinColors(core: ColorStats, ring: ColorStats): boolean {
 /** How red a part is for its yellow: about 0.3 for brass, more for copper and for red or orange print. */
 const redness = ({ red, yellow }: ColorStats): number => (red < 0.14 ? 0 : red / Math.max(yellow, 0.01))
 
-/** Whether the parts have the two metals of the 1 € or 2 € coin `id`, not black or red print of nearly its colors; `rimLight`: the rim's brightness over the paper's. */
+/** Whether the parts have the two metals of the 1 € or 2 € coin `id`, not black, grey or red print of nearly its colors; `rimLight`: the rim's brightness over the paper's. */
 function isMetal(id: string, core: ColorStats, ring: ColorStats, rimLight: number): boolean {
-  return rimLight > 0.22 && redness(id === '1eur' ? ring : core) < 0.52
+  const [brass, nickel] = id === '1eur' ? [ring, core] : [core, ring]
+  return rimLight > 0.22 && redness(brass) < 0.52 && brass.luma >= 0.65 * nickel.luma
 }
 
 function pickCoinType(
