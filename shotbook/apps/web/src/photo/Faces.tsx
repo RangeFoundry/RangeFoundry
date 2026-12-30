@@ -21,6 +21,8 @@ export function scaleText(scale: PhotoScale | undefined, t: Translate): string {
   if (scale.face?.approximate) return t('photo.scale.approximate', { face })
   if (scale.source === 'guessed') return t('photo.scale.guessed', { face })
   if (scale.face) return t('photo.scale.face', { face })
+  // without a face it is sure only once the user has accepted it
+  if (scale.ruler) return t(scale.source === 'object' ? 'photo.scale.rulerAccepted' : 'photo.scale.ruler')
   return t(scale.source === 'object' ? 'photo.scale.object' : 'photo.scale.objectGuessed', {
     object: scale.object ?? '',
   })

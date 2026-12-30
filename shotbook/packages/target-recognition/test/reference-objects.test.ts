@@ -546,7 +546,7 @@ describe('findReferenceObject: metric mm ruler', () => {
       const fit = findReferenceObject(image)
       expect(fit).toBeDefined()
       if (!fit) return
-      expect([fit.kind, fit.sure, fit.calibration.kind]).toEqual(['ruler', true, 'line'])
+      expect([fit.kind, fit.sure, fit.calibration.kind]).toEqual(['ruler', false, 'line'])
       const rad = (tc.rot * Math.PI) / 180
       const truth = directionalScale(h, { x: 0, y: -30 }, Math.cos(rad), Math.sin(rad))
       expect(Math.abs(fit.pxPerMm / truth - 1)).toBeLessThan(0.02)
@@ -565,7 +565,7 @@ describe('findReferenceObject: ruler edge cases', () => {
       },
     })
     const fit = findReferenceObject(image)
-    expect([fit?.kind, fit?.sure]).toEqual(['ruler', true])
+    expect([fit?.kind, fit?.sure]).toEqual(['ruler', false])
     if (!fit) return
     expect(Math.abs(fit.pxPerMm / directionalScale(h, { x: 0, y: -30 }, 1, 0) - 1)).toBeLessThan(0.02)
   })

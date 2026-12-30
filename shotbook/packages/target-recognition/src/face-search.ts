@@ -18,14 +18,14 @@ const D_OVER_SIGMA = 2 * Math.SQRT2
 /** The holes are measured on a grid where the largest expected hole is about this many px across. */
 const HOLE_PX = 30
 
-/** `image` of any size runs on a grid of about 700 px; several fits are ratio twins the event or distance tells apart; a known `scale` (image px per mm) or `hole` (mm) drops other sizes. */
+/** `image` of any size runs on a grid of about 700 px; several fits are ratio twins the event or distance tells apart; a known `scale` (image px per mm) or `hole` (mm) drops other sizes. With `clear` no face is found that is weak. */
 export function findFace<F extends PrintedFace = PrintedFace>(
   image: RgbaImage,
   faces: readonly F[],
   scale?: number,
-  hole?: number,
+  { hole, clear }: { hole?: number | undefined; clear?: boolean | undefined } = {},
 ): FaceSearch<F> {
-  const found = searchFaces(image, faces, scale)
+  const found = searchFaces(image, faces, scale, clear)
   if (scale || !hole || !found.black || found.alike.length < 2) return found
   return byHoleSize(image, found, hole)
 }

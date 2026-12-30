@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
 import type { RgbaImage } from '../src/image.ts'
 import { holeDetector } from '../src/inference-port.ts'
-import type { FaceSearch, PrintedFace } from '../src/target-face.ts'
+import type { ReferenceObjectFit } from '../src/reference-types.ts'
+import type { FaceFit, FaceSearch, PrintedFace } from '../src/target-face.ts'
 import { paperEdge, paperOutline } from '../src/target-paper.ts'
-import { bestTarget, sizeByHoles } from '../src/target-source.ts'
+import { bestTarget, checkedObject, sizeByHoles } from '../src/target-source.ts'
 
 const mm = (value: number) => ({ value, unit: 'mm' as const })
 const face = (id: string, paper?: [number, number]): PrintedFace => ({
@@ -115,4 +116,14 @@ it.each([4, 8])('takes the scale from holes found on a photo without paper, at %
   )
   if (!best) throw new Error('no scale from the holes')
   expect(Math.abs(best.long / best.longMm / pxPerMm - 1)).toBeLessThan(0.05)
+})
+
+const fitsAt = (...scales: number[]) => scales.map((pxPerMm) => ({ pxPerMm }) as FaceFit)
+
+it('is sure of a ruler only where it gives the size of the black area of a fitted face', () => {
+  const ruler = { kind: 'ruler', pxPerMm: 5, sure: false } as ReferenceObjectFit
+  expect(checkedObject(ruler, fitsAt(2.5, 5.1))?.sure).toBe(true)
+  expect(checkedObject(ruler, fitsAt(2.5, 5.9))?.sure).toBe(false)
+  expect(checkedObject(ruler, [])?.sure).toBe(false)
+  expect(checkedObject({ ...ruler, kind: 'coin', sure: true }, [])?.sure).toBe(true)
 })

@@ -12,10 +12,16 @@ export interface PhotoScale {
   face?: { id: string; name: string; approximate: boolean; bullUnknown?: boolean } | undefined
   /** The user picked the face, but another one fits the photo clearly better. */
   misfit?: boolean | undefined
+  /** The face is in doubt, whatever was said on another target: the photo shows little of it, or its holes are too wide for a bullet. */
+  weak?: boolean | undefined
+  /** Its holes are too wide for a bullet, and no musket or shotgun is known to be shot on it. */
+  tooWide?: boolean | undefined
   /** Other faces the photo may show, which the user can say it is. */
   alternatives?: readonly TargetFace[] | undefined
   /** The reference object that gave the scale. */
   object?: string | undefined
+  /** That object is a ruler, whose name says nothing. */
+  ruler?: boolean | undefined
   /** How long that object is, or the distance the user typed, m. */
   known?: number | undefined
   /** The outer ring and black area of every bull seen. */

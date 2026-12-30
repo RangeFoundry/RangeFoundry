@@ -1,3 +1,4 @@
+import type { PhotoScale } from '@rangefoundry/photo-marks'
 import { loadCartridges, loadTargetFaces } from '@rangefoundry/range-catalog'
 import { expect, it } from 'vitest'
 import { type FaceHints, faceByBullet, isFaceUnclear } from '../src/photo/face-doubt.ts'
@@ -43,9 +44,14 @@ it('offers for holes the cartridges that fit first, then those with a bullet up 
 
 it('is in doubt between faces of clearly different size, where the holes would be of a bullet on both, and where they are of none', async () => {
   const faces = await loadTargetFaces()
-  const on = (id: string, other: string, holeSize?: number, hints?: FaceHints) => {
+  const on = (
+    id: string,
+    other: string,
+    holeSize?: number,
+    { search, ...hints }: FaceHints & { search?: Partial<PhotoScale> } = {},
+  ) => {
     const alternatives = faces.filter((f) => f.id === other)
-    const scale = { source: 'guessed', face: { id, name: '', approximate: false }, alternatives }
+    const scale = { source: 'guessed', face: { id, name: '', approximate: false }, alternatives, ...search }
     const found = holeSize === undefined ? undefined : { holeSize, sizeClear: true }
     return isFaceUnclear({ scale, found } as unknown as PhotoState, faces, hints)
   }
@@ -55,7 +61,9 @@ it('is in doubt between faces of clearly different size, where the holes would b
   // 9 mm would be 26 mm there
   expect(on('bdmp-nr1-100m', 'issf-300m-rifle', 0.009)).toBe(false)
   // no shot leaves such a hole
-  expect(on('bdmp-nr1-100m', 'oesb-100m', 0.026)).toBe(true)
+  expect(on('bdmp-nr1-100m', 'oesb-100m', 0.026, { search: { weak: true, tooWide: true } })).toBe(true)
+  // a musket does, where the search knows of one, and little of a face to see is no doubt of its own
+  expect(on('bdmp-nr1-100m', 'oesb-100m', 0.026, { search: { weak: true } })).toBe(false)
   expect(on('bdmp-nr1-100m', 'oesb-100m', 0.0035)).toBe(true)
   // about as large
   expect(on('bdmp-nr1-100m', 'oesb-100m', 0.009)).toBe(false)

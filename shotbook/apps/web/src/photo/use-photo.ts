@@ -12,7 +12,7 @@ import {
   type PhotoScale,
   type StraightPicture,
 } from '@rangefoundry/photo-marks'
-import { type Cartridge, findById, loadCartridges } from '@rangefoundry/range-catalog'
+import { type Cartridge, findById, loadCartridges, type TargetFace } from '@rangefoundry/range-catalog'
 import { useText } from '@rangefoundry/range-ui'
 import type { Group } from '@rangefoundry/session-model'
 import type { Point } from '@rangefoundry/shot-groups'
@@ -157,6 +157,7 @@ async function requestFor(
       ...said,
       scale: scale ?? { by: 'search', stated },
       cartridges: referenceOf(cartridge),
+      ...(cartridge?.kind === 'shot' && { wide: said.faces.map((f) => f.id) }),
       holeDiameter,
     },
     bullet: holeDiameter ?? bullet,
@@ -211,7 +212,7 @@ function useDetector() {
       end()
     }
   }
-  return { detector, ofWorker: { model, searchAhead } }
+  return { detector, isOpen, ofWorker: { model, searchAhead } }
 }
 
 function textOf(e: unknown, t: Translate): string {
@@ -365,10 +366,16 @@ function useTypedHole({ cartridgeId: ownId = '' }: Group) {
   return { typedHole: typed[ownId], setHole }
 }
 
+interface Around {
+  cartridge: Cartridge | undefined
+  /** Gets a face the user picked for the scale that the photo gives no size for. */
+  onUnmeasured: (face: TargetFace) => void
+}
+
 /** `load` gives the catalogue's faces and what the sessions say of the one on the photo. */
-export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Cartridge | undefined): PhotoState {
+export function usePhoto(load: () => Promise<Said>, group: Group, { cartridge, onUnmeasured }: Around): PhotoState {
   const t = useText()
-  const { detector, ofWorker } = useDetector()
+  const { detector, isOpen, ofWorker } = useDetector()
   /** Counts the searches: only the newest one changes the screen. */
   const searches = useRef(0)
   const { photo, show, opened } = useOpenedPhoto()
@@ -386,11 +393,12 @@ export function usePhoto(load: () => Promise<Said>, group: Group, cartridge: Car
     try {
       const { failed, shots, ...asked } = await requestFor(load, group, byUser, typedHole)
       const result = await searchOpen(detector.current, opened.current, asked, how.isNew ?? false)
-      if (!result || run !== searches.current) return
+      // a worker that still loads its model answers after the photo was closed
+      if (!result || !isOpen.current || run !== searches.current) return
       setNoCartridges(failed)
       if (!result.scale) {
-        setError(t('photo.faceMisfit'))
-        return
+        if (byUser?.by === 'face') onUnmeasured(byUser.face)
+        return setError(t('photo.faceMisfit'))
       }
       setChoice(byUser)
       setFound(result)

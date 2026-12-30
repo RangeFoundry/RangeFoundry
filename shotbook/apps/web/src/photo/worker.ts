@@ -23,6 +23,7 @@ import {
   statedScale,
   straightened,
   type TargetScale,
+  withHoleScale,
 } from '@rangefoundry/target-recognition'
 import { savesData } from './files.ts'
 import { loadCentreModel, loadHoleModel, loadKeptModel } from './model.ts'
@@ -132,7 +133,10 @@ async function open(file: File): Promise<OpenedPhoto> {
   return { width, height, picture: await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) }
 }
 
-type Scaled = Pick<PhotoScale, 'source' | 'object' | 'known' | 'alternatives' | 'misfit'> & {
+type Scaled = Pick<
+  PhotoScale,
+  'source' | 'object' | 'ruler' | 'known' | 'alternatives' | 'misfit' | 'weak' | 'tooWide'
+> & {
   target: TargetScale<TargetFace>
 }
 
@@ -143,12 +147,20 @@ async function searched(image: RgbaImage, request: DetectRequest): Promise<Scale
   if (stated) {
     // the size of the holes does not overrule the face the user has said
     const { source, alternatives, ...target } = stated
-    return { target, source, alternatives }
+    return { target, source, alternatives, weak: target.weak }
   }
   const target = await detectTarget(image, { faces, cartridges, holeDiameter, prefer, common })
   const { source, alternatives, referenceObject } = target
   const known = referenceObject?.choices.find((c) => c.id === referenceObject.id)?.sizeMm
-  return { target, source, alternatives, object: referenceObject?.name, known: known && known / 1000 }
+  return {
+    target,
+    source,
+    alternatives,
+    object: referenceObject?.name,
+    ruler: referenceObject?.kind === 'ruler',
+    known: known && known / 1000,
+    weak: target.weak,
+  }
 }
 
 async function scaled(image: RgbaImage, request: DetectRequest): Promise<Scaled | undefined> {
@@ -158,8 +170,11 @@ async function scaled(image: RgbaImage, request: DetectRequest): Promise<Scaled 
     return { target: measuredScale(scale.a, scale.b, scale.length, scale.a), source: 'measured', known: scale.length }
   const fitting = pickedScale(image, scale.face, request.faces)
   const target = fitting ?? pickedScale(image, scale.face)
-  return target && { target, source: 'picked', misfit: !fitting }
+  return target && { target, source: target.weak ? 'guessed' : 'picked', misfit: !fitting, weak: target.weak }
 }
+
+/** No bullet leaves a hole wider than this, m, only the ball of a musket and a slug: the photo then likely shows a smaller face. */
+const widestHole = 0.02
 
 /** Ends a search that a newer request replaced; the page no longer waits for its answer. */
 function stopIfReplaced(id: number): void {
@@ -230,16 +245,26 @@ function qualityOf(
   })
 }
 
+/** `scale` as the holes `found` with it tell: which of several faces a guess is about, or that they are too wide for the face, which is then a guess. */
+function shownBy(scale: Scaled, { size = 0, target }: DetectedHoles<TargetFace>, { wide }: DetectRequest): Scaled {
+  const chosen = target ? { ...scale, target, alternatives: target.alternatives, weak: target.weak } : scale
+  const { face } = chosen.target.fit ?? {}
+  if (!face || size <= widestHole || wide.includes(face.id)) return chosen
+  return { ...chosen, source: 'guessed', weak: true, tooWide: true }
+}
+
+/** Whether the user set the scale by a face of which only the black area shows, all of it: its size is then their word, also for the holes. */
+const isSetByHand = ({ target }: Scaled, { scale }: DetectRequest): boolean =>
+  scale.by === 'face' && target.fit?.approximate === true && !target.hidden
+
 async function detect(request: DetectRequest, id: number): Promise<Detection> {
   stopIfReplaced(id)
   if (!photo) throw new Error('No photo is open.')
   const scale = await scaled(photo, request)
   if (!scale) return { marks: [], missed: [], beside: { marks: [], missed: [] }, regions: [] }
-  const { found, ...problem } = await holesOn(photo, scale.target, request, id)
-  // the size of the holes can tell which of several faces a guess is about
-  const { target, ...rest } = found.target
-    ? { ...scale, target: found.target, alternatives: found.target.alternatives }
-    : scale
+  const holeTarget = isSetByHand(scale, request) ? scale.target : await withHoleScale(photo, scale.target, request)
+  const { found, ...problem } = await holesOn(photo, holeTarget, request, id)
+  const { target, ...rest } = shownBy(scale, found, request)
   const toImage = invertMatrix(target.toTarget)
   const onPhoto = (m: Mark) => ({
     ...applyMatrix(toImage, m),
@@ -269,7 +294,10 @@ async function detect(request: DetectRequest, id: number): Promise<Detection> {
     holeSize: found.size,
     sizeClear: found.sizeClear,
     ...(request.scale.by === 'search' && {
-      quality: qualityOf(photo, scale, request.scale.stated, { marks, hole: found.size ?? request.holeDiameter }),
+      quality: qualityOf(photo, { ...scale, source: rest.source }, request.scale.stated, {
+        marks,
+        hole: found.size ?? request.holeDiameter,
+      }),
     }),
     regions: found.unresolved.map((r) => ({ outline: r.outline.map((p) => applyMatrix(toImage, p)), holes: r.holes })),
     ...problem,

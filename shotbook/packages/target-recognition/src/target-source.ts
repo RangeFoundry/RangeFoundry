@@ -31,24 +31,39 @@ export type TargetSearchOptions<F extends PrintedFace> = {
   cartridges?: readonly ReferenceCartridge[] | undefined
   pxPerMm?: number | undefined
   holeMm?: number | undefined
+  /** No face that is weak. */
+  clear?: boolean | undefined
+}
+
+/** A ruler beside a face gives its scale within this share: tilt and its lying off the target's plane take the rest. */
+const RULER_TOLERANCE = 0.05
+
+/** `object`, a ruler sure only when it gives the size of the black area that one of the fitted faces has. */
+export function checkedObject(
+  object: ReferenceObjectFit | undefined,
+  fits: readonly FaceFit[],
+): ReferenceObjectFit | undefined {
+  if (object?.kind !== 'ruler') return object
+  return { ...object, sure: fits.some((f) => Math.abs(object.pxPerMm / f.pxPerMm - 1) <= RULER_TOLERANCE) }
 }
 
 /** Runs face search, reference-object scale detection, and finally hole-size disambiguation in fallback order. */
 export function searchFaceAndObject<F extends PrintedFace>(
   image: RgbaImage,
   paper: readonly Point[],
-  { faces, cartridges, pxPerMm, holeMm }: TargetSearchOptions<F>,
+  { faces, cartridges, pxPerMm, holeMm, clear }: TargetSearchOptions<F>,
 ): { found: FaceSearch<F>; foundObject: ReferenceObjectFit | undefined } {
   const twins = (s: FaceSearch<F>) => !pxPerMm && s.alike.length >= 2
   // First search target faces without hole-size fallback so a reference object takes precedence over hole size.
-  let found = findFace(image, faces, pxPerMm)
-  const foundObject = !found.fits.length || twins(found) ? findReferenceObject(image, { cartridges, paper }) : undefined
+  let found = findFace(image, faces, pxPerMm, { clear })
+  const object = !found.fits.length || twins(found) ? findReferenceObject(image, { cartridges, paper }) : undefined
+  const foundObject = checkedObject(object, [...found.fits, ...found.alike])
   if (foundObject?.sure && twins(found)) {
-    const disambiguated = findFace(image, faces, foundObject.pxPerMm)
+    const disambiguated = findFace(image, faces, foundObject.pxPerMm, { clear })
     if (disambiguated.fits.length) found = disambiguated
   }
   // Hole-size disambiguation runs last if ratio twins remain unresolved.
-  if (holeMm && twins(found)) found = findFace(image, faces, undefined, holeMm)
+  if (holeMm && twins(found)) found = findFace(image, faces, undefined, { hole: holeMm, clear })
   return { found, foundObject }
 }
 

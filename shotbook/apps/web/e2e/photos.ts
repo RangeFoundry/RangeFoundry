@@ -322,6 +322,14 @@ export const coinPhoto = async (
 /** The same sheet with a coin of one colour. */
 export const plainCoinPhoto = (): Promise<PhotoFile> => coinPhoto(undefined, '#ccb266')
 
+/** A pale sheet with five holes and nothing printed on it. */
+export const barePhoto = async (): Promise<PhotoFile> => {
+  const at = [300, 250, 520, 420, 260, 640, 700, 300, 640, 610]
+  const holes = at.flatMap((x, i) => (i % 2 === 0 ? [tornDisc(x, at[i + 1] ?? 0, 14, '#2a2622')] : []))
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="#e8e5dd"/>${holes.join('')}</svg>`
+  return jpeg(await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer(), 'bare.jpg')
+}
+
 const pair = (x: number, y: number, apart: number) => [[x, y] as const, [x + apart, y] as const]
 
 /** One hole alone, five pairs that overlap more and more and three in one, of which the search marks too few. */

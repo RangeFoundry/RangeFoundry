@@ -18,8 +18,6 @@ export const sizeFound = ({ found, scale }: Shown): number | undefined =>
 const anotherSize = 1.2
 /** The holes that a bullet leaves, m. */
 const [narrowest, widest] = [0.004, 0.013]
-/** The ball of a musket and a slug leave wider ones, but none as wide as this, m. */
-const tooWide = 0.02
 
 /** The faces clearly larger or smaller than `own` that the photo may show as well, each with its holes, m: only those on which they would be of a bullet too. */
 function twinsOf({ scale }: Shown, own: TargetFace, size: number | undefined) {
@@ -58,6 +56,10 @@ export interface FaceHints {
   unused?: readonly string[] | undefined
 }
 
+/** Whether the holes are none that a shot leaves on the face: too wide, or with none of the known bullet that `fits` too narrow. */
+const isNoShot = ({ scale }: Shown, size: number | undefined, fits: boolean): boolean =>
+  scale?.tooWide === true || (!fits && size !== undefined && size < narrowest)
+
 /** Whether the holes on the photo are none that a shot leaves on its face, or it shows another face as well that is clearly larger or smaller, on which they would be those of a bullet too, and nothing in `hints` tells the two apart: only the user knows which it is. */
 export function isFaceUnclear(shown: Shown, faces: readonly TargetFace[], hints: FaceHints = {}): boolean {
   const { bullet, last, unused = [] } = hints
@@ -65,7 +67,7 @@ export function isFaceUnclear(shown: Shown, faces: readonly TargetFace[], hints:
   if (!own) return false
   const size = sizeFound(shown)
   const fits = isOf(bullet, size)
-  if (!fits && size !== undefined && (size < narrowest || size > tooWide)) return true
+  if (isNoShot(shown, size, fits)) return true
   const all = twinsOf(shown, own, size)
   const fitting = all.filter((t) => isOf(bullet, t.hole))
   if (!fits && fitting.length > 0) return true
