@@ -2657,6 +2657,16 @@ g:focus:not(:focus-visible) {
   flex: none;
 }
 
+/* the way to say it follows the words, and starts below them where the row is too short */
+.score-assumed {
+  justify-content: flex-start;
+}
+
+.score-assumed .mantine-Button-root {
+  padding-inline: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
 .photo-check-left-out {
   justify-self: start;
 }

@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Paper, Stack, Text } from '@mantine/core'
+import { Box, Button, Flex, Group, Paper, Stack, Text } from '@mantine/core'
 import { type DisciplineResult, isFinal, type SessionResults } from '@rangefoundry/session-stats'
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement, ReactNode } from 'react'
@@ -87,6 +87,8 @@ interface NameProps {
   tally?: ((result: DisciplineResult) => string | undefined) | undefined
   /** The same as bars, of a result with many shots, under it. */
   bars?: ((result: DisciplineResult) => ReactNode) | undefined
+  /** The way to say what a score rests on, beside the first that says it rests on an assumption. */
+  assumed?: ReactNode
   /** Makes the name of a result the way to its discipline. */
   link?: ((result: DisciplineResult, name: string) => ReactNode) | undefined
 }
@@ -152,6 +154,7 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: ReactNod
   const { score, state } = result
   const tenths = score && scoreTexts(score, display).tenths
   const stands = stateText(result, t)
+  const open = result.cartridgeOpen ? t('score.cartridgeOpen') : undefined
   const first = [stands, tally?.(result)].filter(Boolean).join(' · ')
   return (
     <Box component="li">
@@ -161,11 +164,27 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: ReactNod
         small={tenths && `${aboutText(tenths, result.estimated)} ${t('score.inTenths')}`}
         final={final}
       />
-      {[first, ...resultNotes(result, t).filter((note) => note !== stands)].filter(Boolean).map((note) => (
-        <Text key={note} size="sm" c="dimmed" lh={1.35}>
-          {note}
+      {[first, ...resultNotes(result, t).filter((note) => note !== stands && note !== open)]
+        .filter(Boolean)
+        .map((note) => (
+          <Text key={note} size="sm" c="dimmed" lh={1.35}>
+            {note}
+          </Text>
+        ))}
+      {open && !props.assumed && (
+        <Text size="sm" c="dimmed" lh={1.35}>
+          {open}
         </Text>
-      ))}
+      )}
+      {open && props.assumed && (
+        <Group className="assumed-line score-assumed" gap="0 0.25rem">
+          <Text span size="sm" c="dimmed" lh={1.35}>
+            {open.replace(/\.$/, '')}
+            <span className="on-screen"> ·</span>
+          </Text>
+          <span className="on-screen">{props.assumed}</span>
+        </Group>
+      )}
       {props.bars?.(result)}
       <Miss {...props} />
       {/* asks for a tap: not on paper */}
@@ -181,11 +200,12 @@ function OneResult(props: NameProps & { result: DisciplineResult; name: ReactNod
 export type SessionResultProps = NameProps & { of: SessionResults }
 
 /** The score of a session by discipline, each out of the most its programme allows; nothing while no group has one. */
-export function SessionResult({ of, link, ...names }: SessionResultProps): ReactElement | null {
+export function SessionResult({ of, link, assumed, ...names }: SessionResultProps): ReactElement | null {
   const t = useText()
   const { results, scored, groups, waiting } = of
   if (results.length === 0) return null
   const nameOf = resultNames(results, names, t)
+  const isOpen = results.findIndex((r) => r.cartridgeOpen && r.stageOf === undefined)
   return (
     <Paper withBorder px="xs" py={{ base: 'xs', md: 4 }} component="section" aria-label={t('stat.score')}>
       <Stack component="ul" gap="xs" p={0} m={0} style={{ listStyle: 'none' }}>
@@ -193,7 +213,7 @@ export function SessionResult({ of, link, ...names }: SessionResultProps): React
           const name = unbrokenName(nameOf[i] ?? '')
           const parts = { result, name: link ? link(result, name) : name, final: isFinal(result, of) }
           return result.stageOf === undefined ? (
-            <OneResult key={nameOf[i]} {...names} {...parts} />
+            <OneResult key={nameOf[i]} {...names} {...parts} assumed={i === isOpen && assumed} />
           ) : (
             <AlsoCounts key={nameOf[i]} {...parts} display={names.display} />
           )

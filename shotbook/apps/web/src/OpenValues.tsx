@@ -156,7 +156,7 @@ function useScoreText(): (session: Session) => string {
   }
 }
 
-/** What is open on the targets of `session`, once the catalogue and the kept photos are read. */
+/** What is open on the targets of `session`, once the catalogue and the kept photos are read; nothing of the values `without`, which are offered beside it. */
 function useOpen(session: Session, bullets: ReadonlyMap<string, number> | undefined, without: readonly SetupKey[]) {
   const { file } = useBook()
   const { cartridges, faces, disciplines } = useScoring()
@@ -196,20 +196,14 @@ function LeftOut({ session, of }: { session: Session; of: Open['leftOut'] }): Re
   )
 }
 
-/** `without`: the values that are offered beside it. */
-export function OpenValues(props: {
-  session: Session
-  bullets: ReadonlyMap<string, number> | undefined
-  without: readonly SetupKey[]
-}): ReactElement | null {
-  const { session, bullets, without } = props
+/** What {@link useOpen} finds, and how to set it, with one Undo. */
+export function useOpenValues(...of: Parameters<typeof useOpen>) {
+  const [session] = of
   const t = useText()
   const { update } = useBook()
-  const scoreOf = useScoreText()
-  const open = useOpen(session, bullets, without)
+  const open = useOpen(...of)
   if (!open) return null
-  const { rows, missing, leftOut, isAgainst } = open
-  if (rows.length + missing.length + leftOut.length === 0) return null
+  const { isAgainst } = open
   const set = (n: number, edit: (s: Session) => Session) => {
     // what was tapped goes with what is open
     focusTitle()
@@ -230,6 +224,18 @@ export function OpenValues(props: {
       return id !== undefined && next.cartridgeId === undefined ? withSetup(next, { cartridgeId: id }) : next
     })
   }
+  return { ...open, set, pick }
+}
+
+export function OpenValues(props: {
+  session: Session
+  open: NonNullable<ReturnType<typeof useOpenValues>>
+}): ReactElement | null {
+  const { session, open } = props
+  const t = useText()
+  const scoreOf = useScoreText()
+  const { rows, missing, leftOut, set, pick } = open
+  if (rows.length + missing.length + leftOut.length === 0) return null
   const n = rows.reduce((sum, { groups }) => sum + groups.length, 0)
   const score = n > 0 ? scoreOf(withRowsSet(session, rows)) : ''
   return (

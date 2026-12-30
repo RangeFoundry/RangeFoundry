@@ -358,7 +358,7 @@ test('a cartridge that the holes on the photos speak against is set on none of t
   await tap(page, onPhoto({ x: 0, y: 56.6 }))
   await addMarked(page)
   const box = page.getByRole('region', { name: 'Still open' })
-  await box.getByRole('button', { name: 'Choose cartridge' }).click()
+  await page.getByRole('region', { name: 'Score' }).getByRole('button', { name: 'Choose cartridge' }).click()
   await readQuestion(page)
   const search = page.getByRole('dialog', { name: 'Cartridge' }).getByRole('searchbox')
   await search.fill('45 Auto')

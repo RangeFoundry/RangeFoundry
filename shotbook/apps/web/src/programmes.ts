@@ -5,7 +5,7 @@ import type { OfTargets } from './session-discipline.ts'
 
 /** One discipline to take, or the classes of one programme to choose from. */
 export interface Programme {
-  /** What all its classes are called, or the first of them where they share no word. */
+  /** What all its classes are called, without a distance that all on offer share. */
   name: string
   federation: string
   ids: string[]
@@ -23,16 +23,27 @@ function sharedStart(names: readonly (readonly string[])[]): string[] {
   return end < 0 ? [...first] : first.slice(0, end)
 }
 
-/** What `names` share at their start or their end, whichever says more; the first and "…" where that is no word. */
-export function sharedName(names: readonly string[]): string {
+/** What `names` share at their start or their end, whichever says more; undefined where that is no word. */
+export function sharedName(names: readonly string[]): string | undefined {
   const words = names.map((n) => n.split(' '))
-  const shared = [sharedStart(words), sharedStart(words.map((w) => w.toReversed())).toReversed()]
-    // no dash at its start or end
-    .map((w) => plain(w.slice(w.findIndex(isWord), w.findLastIndex(isWord) + 1).join(' ')) ?? '')
-    .filter((name) => /\p{L}{3}/u.test(name))
-    .toSorted((a, b) => b.length - a.length)
-  return shared[0] ?? `${names[0]}, …`
+  return (
+    [sharedStart(words), sharedStart(words.map((w) => w.toReversed())).toReversed()]
+      // no dash at its start or end
+      .map((w) => plain(w.slice(w.findIndex(isWord), w.findLastIndex(isWord) + 1).join(' ')) ?? '')
+      .filter((name) => /\p{L}{3}/u.test(name))
+      .toSorted((a, b) => b.length - a.length)
+      .at(0)
+  )
 }
+
+/** `name` without the `distance` that stands beside it already: "KK-Sportgewehr, 3x20". */
+export const withoutDistance = (name: string, { distance }: Discipline): string =>
+  name
+    .replace(new RegExp(`(?<![\\d.,])${distance.value / 1000}\\s?m\\b`, 'u'), '')
+    .replace('  ', ' ')
+    .replace(' ,', ',')
+    .replace(/^,|,$/, '')
+    .trim()
 
 /** What tells the programme of a discipline from another: all but its name, its number and the rules for the gun. */
 function keyOf(d: Discipline, { faces, rules }: FitCatalog): string {
@@ -41,6 +52,10 @@ function keyOf(d: Discipline, { faces, rules }: FitCatalog): string {
   const rule = rules.findIndex((r) => r.disciplines.includes(d.id))
   return JSON.stringify([d.federation, targets, d.distance, d.firearm, d.best, d.tenths, rule])
 }
+
+/** What `classes` are called together; undefined where they share no word. */
+const nameOf = (classes: readonly Discipline[]): string | undefined =>
+  classes.length > 1 ? sharedName(classes.map((d) => d.name)) : classes[0]?.name
 
 /** So many are offered. */
 const most = 3
@@ -51,17 +66,22 @@ export function programmesOf(
   catalog: FitCatalog,
 ): Programme[] | undefined {
   const all = ids.flatMap((id) => findById(catalog.disciplines, id) ?? [])
-  const programmes = [...Map.groupBy(all, (d) => keyOf(d, catalog)).values()]
+  // one looks for its own name: those that share no word stay apart
+  const apart = [...Map.groupBy(all, (d) => keyOf(d, catalog)).values()].filter((p) => nameOf(p) === undefined).flat()
+  const programmes = [...Map.groupBy(all, (d) => (apart.includes(d) ? d.id : keyOf(d, catalog))).values()]
   if (!wasShot && known.length === 0 && programmes.length > most) return undefined
   const at = programmes.findIndex((p) => p.some((d) => d.id === usual))
   const kept = programmes[at]
   const offered = kept && at >= most ? [...programmes.slice(0, most - 1), kept] : programmes.slice(0, most)
+  const isAt = new Set(offered.flatMap(([d]) => d?.distance.value ?? [])).size === 1
   return offered.map((classes) => {
     const own = classes.find((d) => known.includes(d.id))
     const its = own ? [own] : classes
+    const [first] = its
+    const name = nameOf(its) ?? ''
     return {
-      federation: classes[0]?.federation ?? '',
-      name: its.length > 1 ? sharedName(its.map((d) => d.name)) : (its[0]?.name ?? ''),
+      federation: first?.federation ?? '',
+      name: first && isAt ? withoutDistance(name, first) : name,
       ids: its.map((d) => d.id),
     }
   })

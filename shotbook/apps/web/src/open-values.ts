@@ -38,6 +38,8 @@ export interface OpenValues {
   /** What the score needs and nothing says, with the targets it is missing on. */
   missing: { key: 'cartridgeId' | 'faceId' | 'distance'; groups: Group[] }[]
   leftOut: { group: Group; why: Reason }[]
+  /** The targets without a cartridge where nothing else is open and all have a score: the score itself says that it rests on an assumption. */
+  assumed: Group[]
 }
 
 /** The weapon and the ammunition say nothing of the score, and have their own place. */
@@ -138,12 +140,15 @@ export function openValues(
     kept.map(({ group }) => group),
     lacks,
   )
-  return {
-    rows,
-    missing: (['faceId', 'cartridgeId', 'distance'] as const).flatMap((key) => {
-      const groups = lacking.get(key)
-      return groups && !without.includes(key) ? [{ key, groups }] : []
-    }),
-    leftOut: judged.flatMap(({ group, why }) => (why === undefined ? [] : [{ group, why }])),
-  }
+  const missing = (['faceId', 'cartridgeId', 'distance'] as const).flatMap((key) => {
+    const groups = lacking.get(key)
+    return groups && !without.includes(key) ? [{ key, groups }] : []
+  })
+  const leftOut = judged.flatMap(({ group, why }) => (why === undefined ? [] : [{ group, why }]))
+  const [only, ...more] = missing
+  const isAssumed =
+    rows.length + leftOut.length + more.length === 0 &&
+    only?.key === 'cartridgeId' &&
+    only.groups.every((g) => !awaitsScore(file, session, g, catalog))
+  return { rows, missing: isAssumed ? [] : missing, leftOut, assumed: isAssumed ? only.groups : [] }
 }

@@ -35,10 +35,11 @@ import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useAddGroup } from '../add-group.ts'
 import { useBook } from '../book.tsx'
+import { CartridgePicker } from '../CartridgePicker.tsx'
 import { useCatalogueFailed, useFitCatalog } from '../catalog.ts'
 import { focusTitle } from '../focus-title.ts'
 import { LastOffer, useLastOffer } from '../LastOffer.tsx'
-import { OpenValues, useBullets } from '../OpenValues.tsx'
+import { OpenValues, useBullets, useOpenValues } from '../OpenValues.tsx'
 import { PhotoDrop } from '../PhotoDrop.tsx'
 import { PhotoBar, PhotoWays, useStartPhoto } from '../PhotoWays.tsx'
 import { usePrint } from '../print.tsx'
@@ -230,6 +231,7 @@ function First({ session, results }: { session: Session; results: SessionResults
   const bullets = useBullets(session)
   const { last, keys, isClosed, close } = useLastOffer(session, bullets)
   const exact = useMemo(() => (catalog ? moreExactly(session, catalog) : []), [session, catalog])
+  const open = useOpenValues(session, bullets, keys)
   // nothing is asked for that is offered a moment later
   const isReady = hasFailed || (catalog !== undefined && bullets !== undefined)
   const nameOf = (id: string) => session.groups.find((g) => g.id === id)?.name || t('group.unnamed')
@@ -252,6 +254,17 @@ function First({ session, results }: { session: Session; results: SessionResults
           of={results}
           sessionId={session.id}
           onMiss={onMiss}
+          assumed={
+            open &&
+            open.assumed.length > 0 && (
+              <CartridgePicker
+                place={{ session, group: open.assumed[0] }}
+                value={undefined}
+                action={t('score.chooseCartridge')}
+                onChange={(id) => open.pick({ key: 'cartridgeId', groups: open.assumed }, id)}
+              />
+            )
+          }
           groupName={session.groups.length > 1 ? nameOf : undefined}
         />
       )}
@@ -260,7 +273,7 @@ function First({ session, results }: { session: Session; results: SessionResults
       {isReady && (
         <Unset session={session} isDeclined={isClosed} without={exact.length > 0 ? [...keys, 'disciplineId'] : keys} />
       )}
-      {!isTest && <OpenValues session={session} bullets={bullets} without={keys} />}
+      {!isTest && open && <OpenValues session={session} open={open} />}
     </Stack>
   )
 }

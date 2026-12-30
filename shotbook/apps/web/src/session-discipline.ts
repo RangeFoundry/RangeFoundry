@@ -197,11 +197,15 @@ function allowedByOwn(file: ShotbookFile, targets: readonly Group[], catalog: Fi
   return new Set(fits.flatMap((c) => [...fitsOf(c, catalog)].flatMap(([id, { allowed }]) => (allowed ? [id] : []))))
 }
 
+/** Whether `d` is of a part of the DSB alone: its number starts with the letters of that part, "NS 1.22". */
+const isRegional = ({ federation, number = '' }: Discipline): boolean => federation === 'dsb' && /^\D/.test(number)
+
 /**
  * What the targets of `session` say of its discipline: one that goes with all of them, else with the most, never by the
  * face of the most alone. One that the photos speak against comes last: with more shots than its programme, or with holes of
- * another cartridge than its rules allow. Then shot before comes first, then a star, then the user's own and the federation
- * shot most, or without any one that `isNear`, then a programme that is just full, and which cartridge the rules allow.
+ * another cartridge than its rules allow. Then shot before comes first, then a star, then the federation shot most, then the
+ * user's own and those that `isNear`, the regional ones last, then a programme that is just full, and which cartridge the
+ * rules allow.
  * Only the first can be named. Undefined where none has a face that the user has set and a discipline is shot on, and once
  * a discipline is set.
  */
@@ -234,9 +238,10 @@ export function disciplineOfTargets(
       const { over, full, broken, parts } = programmeFit(d, its, catalog.faces, shotsOf)
       const isOther = otherHoles.has(d.id)
       const at = shot.ids.indexOf(d.id)
-      const near = isOwnDiscipline(d) || (shot.sessions.size === 0 && isNear(d.federation)) ? 0 : 1
+      const near = isOwnDiscipline(d) || isNear(d.federation) ? 0 : 1
       const unshot = starred.has(d.id) ? 1 : 2
-      const byUser = [at < 0 ? unshot : 0, -(shot.sessions.get(d.federation) ?? 0), near]
+      const regional = at < 0 && isRegional(d) ? 1 : 0
+      const byUser = [at < 0 ? unshot : 0, -(shot.sessions.get(d.federation) ?? 0), near, regional]
       const against = over + (isOther ? 1 : 0)
       const isAllowed = forIt.get(d.id)?.allowed || ofOwn.has(d.id)
       const bySheets = [against, -full, isAllowed ? 0 : 1]

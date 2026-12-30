@@ -120,12 +120,12 @@ test('who has shot a discipline takes another with one tap, or the class of a pr
   await expect(choice.getByRole('button')).toHaveText([
     /\s·\s2\sclasses$/,
     /\s·\s2\sclasses$/,
-    /^25\sm\sPräzision\s·\s2\sclasses$/,
+    /^Präzision\s·\s2\sclasses$/,
     'Other',
   ])
   await expect(discipline(page)).toHaveCount(0)
   await expectAxe(page)
-  await choice.getByRole('button', { name: /^25\sm\sPräzision/ }).press('Enter')
+  await choice.getByRole('button', { name: /^Präzision/ }).press('Enter')
   await readQuestion(page)
   const sheet = page.getByRole('dialog', { name: 'Discipline' })
   const classes = sheet.getByRole('region').first().getByRole('listitem')
@@ -155,7 +155,7 @@ test('the values of the last session on the same face are set with one tap, on a
   // nothing is asked for that it has
   await expect(discipline(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Distance / })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Not confirmed yet' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Still open' })).toHaveCount(0)
   await expectAxe(page)
   await offer.getByRole('button', { name: 'Use these' }).press('Enter')
   await expect(offer).toHaveCount(0)
@@ -169,6 +169,24 @@ test('the values of the last session on the same face are set with one tap, on a
   const { groups } = saved.find((s: { id: string }) => s.id === 's')
   for (const { distance, cartridgeId: fired, disciplineId, lot } of groups)
     expect({ distance, cartridgeId: fired, disciplineId, lot }).toEqual({ ...usual, lot: undefined })
+})
+
+test('a score that lacks only the cartridge says so itself, with the list of cartridges for all targets', async ({
+  page,
+}, info) => {
+  await openSession(page, info, bare)
+  const score = page.getByRole('region', { name: 'Score' })
+  await expect(page.getByRole('region', { name: 'Still open' })).toHaveCount(0)
+  await expect(score).toContainText(/Scored on an assumption ·/)
+  await expectAxe(page)
+  await score.getByRole('button', { name: 'Choose cartridge' }).press('Enter')
+  await readQuestion(page)
+  const search = page.getByRole('searchbox', { name: 'Search cartridge' })
+  await search.fill('38 special')
+  await search.press('Enter')
+  await expect(score).not.toContainText('assumption')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByRole('status').getByText('Set for 4 targets.')).toBeVisible()
 })
 
 test('No takes the offer from the last session away until the app is opened again', async ({ page }, info) => {

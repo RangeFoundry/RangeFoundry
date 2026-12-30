@@ -12,7 +12,10 @@ export function SessionScore({
   of,
   sessionId,
   ...miss
-}: { of: SessionResults; sessionId: string } & Pick<SessionResultProps, 'onMiss' | 'groupName'>): ReactElement {
+}: { of: SessionResults; sessionId: string } & Pick<
+  SessionResultProps,
+  'onMiss' | 'groupName' | 'assumed'
+>): ReactElement {
   const { display } = useSettings()
   const records = useScoring()
   const { faces = [], disciplines = [] } = records

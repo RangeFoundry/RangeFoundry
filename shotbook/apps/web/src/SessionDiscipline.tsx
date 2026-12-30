@@ -8,7 +8,7 @@ import { flushSync } from 'react-dom'
 import { useBook } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
 import { useBullets } from './OpenValues.tsx'
-import type { Programme } from './programmes.ts'
+import { type Programme, withoutDistance } from './programmes.ts'
 import {
   DisciplinePicker,
   SessionOffer,
@@ -23,12 +23,7 @@ import { wrapping } from './ui.tsx'
 import type { Change } from './undo.tsx'
 
 /** The number and the name without the distance, which all of them share: "1.10 Luftgewehr, 40 Schuss". */
-const shortName = ({ number, name, distance }: Discipline): string =>
-  `${number} ${name
-    .replace(`${distance.value / 1000} m`, '')
-    .replace('  ', ' ')
-    .replace(' ,', ',')
-    .trim()}`
+const shortName = (d: Discipline): string => `${d.number} ${withoutDistance(d.name, d)}`
 
 /** What each button says: only the programme where that alone tells them apart. */
 function textsOf(offered: readonly Discipline[]): { full: string; text: string }[] {
@@ -48,6 +43,8 @@ function thenTitle(run: () => void): void {
 function DisciplineButtons(props: {
   session: Session
   title: string
+  /** The title is for screen readers only. */
+  untitled?: boolean
   offered: readonly (Pick<Programme, 'name' | 'ids'> & { full?: string | undefined })[]
   top: CatalogPickerProps['top']
   /** What stands below. */
@@ -61,9 +58,11 @@ function DisciplineButtons(props: {
   const picker = { place: { session }, value: undefined, onChange: (id?: string) => thenTitle(() => onPick(id)) }
   return (
     <Group component="section" className="discipline-buttons on-screen" gap={6} aria-label={title}>
-      <Text size="sm" c="dimmed">
-        {`${title}${colon(t)}`.trimEnd()}
-      </Text>
+      {!props.untitled && (
+        <Text size="sm" c="dimmed">
+          {`${title}${colon(t)}`.trimEnd()}
+        </Text>
+      )}
       {offered.map(({ name, ids, full }) => {
         if (ids.length > 1) {
           const text = t('discipline.classes', { name, n: ids.length })
@@ -146,6 +145,7 @@ export function SessionDiscipline(
           <DisciplineButtons
             session={session}
             title={t('setup.discipline')}
+            untitled
             offered={buttons}
             top={byTargets.top}
             mark={typeof byTargets.mark === 'string' ? byTargets.mark : undefined}

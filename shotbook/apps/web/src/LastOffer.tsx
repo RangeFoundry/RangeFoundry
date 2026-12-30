@@ -13,21 +13,21 @@ import { useSettings } from './settings.tsx'
 import { useSetupValues } from './setup-text.ts'
 import { wrapping } from './ui.tsx'
 
-/** The session whose offer the user has closed: it stays closed on the way to a group and back, until another one is closed or the app loads again. */
-let closed: string | undefined
+/** The sessions whose offer the user has closed: it stays closed until the app loads again. */
+const closed = new Set<string>()
 
 /** What to offer `session`, once the catalogue and the `bullets` of its photos are there, and which values that has; nothing once the user has said no. */
 export function useLastOffer(session: Session, bullets: ReadonlyMap<string, number> | undefined) {
   const { file } = useBook()
   const catalog = useFitCatalog()
-  const [isClosed, setClosed] = useState(closed === session.id)
+  const [isClosed, setClosed] = useState(closed.has(session.id))
   const last = useMemo(
     () => (catalog && bullets && !session.test && !isClosed ? lastSetup(file, session, catalog, bullets) : undefined),
     [file, session, catalog, bullets, isClosed],
   )
   const keys = useMemo<readonly SetupKey[]>(() => setupKeys.filter((key) => last?.values[key] !== undefined), [last])
   const close = () => {
-    closed = session.id
+    closed.add(session.id)
     setClosed(true)
     focusTitle()
   }

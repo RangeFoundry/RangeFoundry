@@ -50,7 +50,7 @@ export const first: Guide = {
     title: 'Warto wiedzieć',
     points: [
       '**Na komputerze** możesz też przeciągnąć zdjęcie na stronę.',
-      '**Kilka zdjęć?** Wybierz je razem. Każde stanie się osobną grupą w treningu z dnia, w którym je zrobiono. To, co dotyczy wszystkich, podajesz raz. Małe obrazki u góry prowadzą do każdego zdjęcia. Po ostatnim widzisz trening. W części {session.open} jest to, czego jeszcze nie potwierdzono: jedno stuknięcie ustawia to dla wszystkich tarcz. Była już taka sama tarcza? Wtedy {session.useThese} przejmuje to, z czego strzelano ostatnio.',
+      '**Kilka zdjęć?** Wybierz je razem. Każde stanie się osobną grupą w treningu z dnia, w którym je zrobiono. To, co dotyczy wszystkich, podajesz raz. Małe obrazki u góry prowadzą do każdego zdjęcia. Po ostatnim widzisz trening. W części {session.open} jest to, czego jeszcze nie potwierdzono: jedno stuknięcie ustawia to dla wszystkich tarcz. Brakuje tylko naboju, a punkty już są? Wtedy {score.chooseCartridge} jest przy punktach. Była już taka sama tarcza? Wtedy {session.useThese} przejmuje to, z czego strzelano ostatnio.',
     ],
   },
   trouble: [
