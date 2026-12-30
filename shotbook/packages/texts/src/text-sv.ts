@@ -1001,6 +1001,7 @@ export const sv: Texts = {
   'cartridge.noteGrooveWidth': 'Måttbladet anger ingen spårbredd; ritningen räknar ut den från spårvinkeln.',
   'cartridge.noteChamfer': 'Måttbladet anger ingen vinkel för flänsens fas; den är ritad i 45°, som på måttbladet.',
   'cartridge.dimensions': 'Mått',
+  'cartridge.allDimensions': 'Alla mått',
   'cartridge.dimension': 'Mått',
   'cartridge.rimDiameter': 'Flänsdiameter',
   'cartridge.beltDiameter': 'Bältesdiameter',

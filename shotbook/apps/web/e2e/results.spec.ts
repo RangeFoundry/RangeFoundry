@@ -107,6 +107,26 @@ async function choose(page: Page, name: string, option: string | RegExp): Promis
 const hitsOf = (page: Page) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name: /Where the hits lie$/ }) })
 
+test('hits without a discipline stand on the page of their cartridge, narrowed as the statistics are', async ({
+  page,
+}) => {
+  const sessions = [3, 5, 100].map((n) => ({
+    id: `c${n}`,
+    date: daysAgo(n),
+    groups: [{ ...freeTarget('one', 0.01), cartridgeId: '9-mm-luger' }],
+  }))
+  await open(page, sessions, { version: 6, weapons: [{ id: 'one', name: 'Pistol' }] })
+  await goTo(page, 'Statistics')
+  await page.getByRole('combobox', { name: 'Period' }).selectOption('Week')
+  const size = page.getByRole('list', { name: 'Without a discipline' })
+  await expect(size).toContainText('2 sessions · 20 shots')
+  await expect(hitsOf(page)).toHaveCount(0)
+  await size.getByRole('link', { name: /^9 mm Luger/ }).click()
+  await expect(page.getByRole('heading', { name: '9 mm Luger', level: 1 })).toBeVisible()
+  await expect(hitsOf(page)).toContainText('2 sessions · 20 shots')
+  await expectAxe(page, 'cartridge that was shot')
+})
+
 test('hits without a discipline follow the weapon and the period of the page, which stays chosen', async ({ page }) => {
   const sessions = [3, 5, 100, 120].map((n, i) => ({
     id: `f${n}`,

@@ -1067,6 +1067,7 @@ export const cs: Texts = {
   'cartridge.noteGrooveWidth': 'List neuvádí šířku drážky; výkres ji počítá z úhlu drážky.',
   'cartridge.noteChamfer': 'List neuvádí úhel zkosení okraje; je nakreslené pod 45° jako v listu.',
   'cartridge.dimensions': 'Rozměry',
+  'cartridge.allDimensions': 'Všechny rozměry',
   'cartridge.dimension': 'Rozměr',
   'cartridge.rimDiameter': 'Průměr okraje',
   'cartridge.beltDiameter': 'Průměr nákružku',

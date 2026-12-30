@@ -10,12 +10,18 @@ import {
 import { type Catalogue, FaceRecord, ownerText, pageSize, RecordRows, shown, useText } from '@rangefoundry/range-ui'
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactElement } from 'react'
+import { useBook } from '../book.tsx'
 import { useCatalogue } from '../catalog.ts'
 import { filteredLink, RecordPage, recordLink } from '../library-links.tsx'
 import { OwnFaceActions } from '../OwnFaceSheet.tsx'
+import { faceNow, OwnRecord, type OwnStats, useOwnStats } from '../OwnStats.tsx'
 import { useSettings } from '../settings.tsx'
+import { readStats } from '../stats-address.ts'
 
-export const Route = createFileRoute('/library/faces/$faceId')({ component: FaceScreen })
+export const Route = createFileRoute('/library/faces/$faceId')({
+  component: FaceScreen,
+  validateSearch: readStats,
+})
 
 /** The disciplines shot on the face; one has hundreds, so past a page of them a link leads to the whole list. Without one, the events it states itself. */
 function Disciplines({ face, catalogue }: { face: TargetFace; catalogue: Catalogue }): ReactElement {
@@ -49,22 +55,24 @@ function Disciplines({ face, catalogue }: { face: TargetFace; catalogue: Catalog
   )
 }
 
-function FaceScreen(): ReactElement {
+/** The page of a face, with what was shot on it where there is any. */
+function FacePage({ id, stats }: { id: string; stats?: OwnStats }): ReactElement {
   const t = useText()
-  const { faceId } = Route.useParams()
+  const { ready } = useBook()
   const { display } = useSettings()
   const catalogue = useCatalogue()
-  const record = catalogue && findById(catalogue.faces, faceId)
+  const record = catalogue && findById(catalogue.faces, id)
   return (
     <RecordPage
       kind="faces"
-      loaded={catalogue !== undefined}
+      loaded={ready && catalogue !== undefined}
       record={record}
       unknown={t('face.unknown')}
-      print={(face) => ({ face })}
+      print={(face) => ({ face, shot: stats?.printed })}
     >
-      {(face) =>
-        catalogue && (
+      {(face) => {
+        if (!catalogue) return null
+        const facts = (
           <>
             {isOwnFace(face) && <OwnFaceActions id={face.id} name={face.name} />}
             <FaceRecord
@@ -76,7 +84,27 @@ function FaceScreen(): ReactElement {
             {!isOwnFace(face) && <Disciplines face={face} catalogue={catalogue} />}
           </>
         )
-      }
+        const owner = isOwnFace(face) ? t('face.own') : ownerText(catalogue.federations, face.federation, t)
+        return stats ? <OwnRecord stats={stats} line={[owner]} facts={facts} /> : facts
+      }}
     </RecordPage>
   )
+}
+
+function ShotFacePage({ id }: { id: string }): ReactElement {
+  const navigate = Route.useNavigate()
+  const stats = useOwnStats('face', {
+    id,
+    address: Route.useSearch(),
+    onChange: (search) => void navigate({ search, replace: true, resetScroll: false }),
+  })
+  return <FacePage id={id} stats={stats} />
+}
+
+function FaceScreen(): ReactElement {
+  const { faceId } = Route.useParams()
+  const { file } = useBook()
+  // one never shot has no use for the cartridges, 66 kB, that a score needs
+  const isShot = file.sessions.some((s) => s.groups.some((g) => faceNow(file, g) === faceId))
+  return isShot ? <ShotFacePage key={faceId} id={faceId} /> : <FacePage id={faceId} />
 }

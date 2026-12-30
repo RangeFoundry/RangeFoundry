@@ -1086,6 +1086,7 @@ export const pl: Texts = {
   'cartridge.noteGrooveWidth': 'Karta nie podaje szerokości rowka; rysunek oblicza ją z kąta rowka.',
   'cartridge.noteChamfer': 'Karta nie podaje kąta fazy kryzy; faza jest narysowana pod kątem 45°, jak w karcie.',
   'cartridge.dimensions': 'Wymiary',
+  'cartridge.allDimensions': 'Wszystkie wymiary',
   'cartridge.dimension': 'Wymiar',
   'cartridge.rimDiameter': 'Średnica kryzy',
   'cartridge.beltDiameter': 'Średnica pasa',

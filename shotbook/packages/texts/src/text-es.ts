@@ -1025,6 +1025,7 @@ export const es: Texts = {
     'La ficha no da la anchura de la ranura; el dibujo la calcula a partir del ángulo de la ranura.',
   'cartridge.noteChamfer': 'La ficha no da el ángulo del chaflán del reborde; está dibujado a 45°, como en la ficha.',
   'cartridge.dimensions': 'Dimensiones',
+  'cartridge.allDimensions': 'Todas las dimensiones',
   'cartridge.dimension': 'Dimensión',
   'cartridge.rimDiameter': 'Diámetro del reborde',
   'cartridge.beltDiameter': 'Diámetro del cinturón',

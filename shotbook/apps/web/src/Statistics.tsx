@@ -1,7 +1,8 @@
 /** How much and how the user shoots, in one period: sessions and shots over time, their disciplines, weapons and ammunition. */
 import { Box, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import { findById } from '@rangefoundry/range-catalog'
 import { useText } from '@rangefoundry/range-ui'
-import { newestFirst, shotsFired, today } from '@rangefoundry/session-model'
+import { type Group, newestFirst, shotsFired, today } from '@rangefoundry/session-model'
 import { type BarStep, cutTo, filterKinds, type IdsOf, placedGroups, shotsOverTime } from '@rangefoundry/session-stats'
 import { addEnglish, enProgress } from '@rangefoundry/shotbook-texts'
 import { type ReactElement, useEffect, useMemo } from 'react'
@@ -87,7 +88,7 @@ function Shown({ results, left, idsOf }: Left & { results: Results | null }): Re
             <Disciplines {...{ rows, results, left }} waitsForMonths={!hasBars && step === 'month'} />
           </div>
         )}
-        {results && <Sizes sessions={sessions} records={results.records} />}
+        {results && <Sizes {...{ sessions, linkTo }} records={results.records} />}
       </div>
       {results ? (
         <>
@@ -103,16 +104,16 @@ function Shown({ results, left, idsOf }: Left & { results: Results | null }): Re
   )
 }
 
-/** Where the hits without a discipline lie. */
+/** Where the hits without a discipline lie that have no page of their cartridge to stand on. */
 function FreeHits({ left, records }: Pick<Left, 'left'> & Pick<Results, 'records'>): ReactElement {
   const t = useText()
   const { file } = useBook()
   const { groups } = left
   // of the whole sessions: a group may have its distance from the others
-  const { placed, open } = useMemo(
-    () => placedGroups(file.sessions, records, (g) => g.disciplineId === undefined && groups.has(g)),
-    [file, records, groups],
-  )
+  const { placed, open } = useMemo(() => {
+    const isHomeless = (g: Group) => g.disciplineId === undefined && !findById(records.cartridges, g.cartridgeId ?? '')
+    return placedGroups(file.sessions, records, (g) => isHomeless(g) && groups.has(g))
+  }, [file, records, groups])
   return (
     <AllShots
       of={placed}

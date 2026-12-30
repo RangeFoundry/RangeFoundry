@@ -1,6 +1,14 @@
-import { Paper, UnstyledButton } from '@mantine/core'
+import { Group, Paper, Text, UnstyledButton } from '@mantine/core'
 import { type ReactElement, type ReactNode, useId, useState } from 'react'
 import { LineIcon } from './LineIcon.tsx'
+
+/** The head of a {@link Fold} that says how many rows are under it. */
+export const CountedHead = ({ title, n }: { title: string; n: number }): ReactElement => (
+  <Group justify="space-between" gap="xs" wrap="nowrap" flex={1}>
+    <Text fw={700}>{title}</Text>
+    <Text c="dimmed">{n}</Text>
+  </Group>
+)
 
 /** A row that shows what is under it once it is tapped; with `open` it always does, and is no button. */
 export function Fold(props: {

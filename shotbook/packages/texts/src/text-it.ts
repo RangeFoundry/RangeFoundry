@@ -1020,6 +1020,7 @@ export const it: Texts = {
   'cartridge.noteChamfer':
     'La scheda non riporta l’angolo dello smusso dell’orlo; è disegnato a 45°, come sulla scheda.',
   'cartridge.dimensions': 'Dimensioni',
+  'cartridge.allDimensions': 'Tutte le dimensioni',
   'cartridge.dimension': 'Dimensione',
   'cartridge.rimDiameter': 'Diametro dell’orlo',
   'cartridge.beltDiameter': 'Diametro della cintura',

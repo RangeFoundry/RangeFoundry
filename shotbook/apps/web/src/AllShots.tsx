@@ -190,14 +190,20 @@ export function AllShots(props: {
   faces: readonly TargetFace[]
   /** The groups are of several distances, which stand beside the names of the targets. */
   byDistance?: boolean
+  /** The face the page is about: its pictures are chosen by the distance alone. */
+  onFace?: string | undefined
 }): ReactElement | null {
-  const { of, open = [], records, faces, byDistance = false } = props
+  const { of, open = [], records, faces, byDistance = false, onFace } = props
   const t = useText()
   const { display } = useSettings()
   const nameOf = ({ faceId, distance }: PlacedGroup) => {
     const name = faceId === undefined ? t('position.aim') : (findById(faces, faceId)?.name ?? faceId)
     return byDistance && distance !== undefined ? `${name}, ${shown('range', display, distance)}` : name
   }
+  const optionOf = (p: PlacedGroup) =>
+    p.faceId !== undefined && p.faceId === onFace && p.distance !== undefined
+      ? shown('range', display, p.distance)
+      : nameOf(p)
   const [picked, setPicked] = useState('')
   const spots = useMemo(() => byHits(of, records), [of, records])
   const placed = spots.find(([p]) => p?.spot === picked) ?? spots[0]
@@ -213,10 +219,10 @@ export function AllShots(props: {
       {isChoice && (
         <NativeSelect
           className="hits-target"
-          label={t('position.target')}
+          label={t(onFace === undefined ? 'position.target' : 'setup.distance')}
           value={one?.spot}
           onChange={(e) => setPicked(e.currentTarget.value)}
-          data={spots.flatMap(([p]) => (p ? [{ value: p.spot, label: unbroken(nameOf(p)) }] : []))}
+          data={spots.flatMap(([p]) => (p ? [{ value: p.spot, label: unbroken(optionOf(p)) }] : []))}
           maw="100%"
           style={{ alignSelf: 'start' }}
         />

@@ -1033,6 +1033,7 @@ export const de: Texts = {
     'Das Maßblatt nennt keine Rillenbreite; die Zeichnung berechnet sie aus dem Rillenwinkel.',
   'cartridge.noteChamfer': 'Das Maßblatt nennt keinen Winkel für die Randfase; sie ist wie dort mit 45° gezeichnet.',
   'cartridge.dimensions': 'Maße',
+  'cartridge.allDimensions': 'Alle Maße',
   'cartridge.dimension': 'Maß',
   'cartridge.rimDiameter': 'Randdurchmesser',
   'cartridge.beltDiameter': 'Gürteldurchmesser',

@@ -1032,6 +1032,7 @@ export const fr: Texts = {
   'cartridge.noteChamfer':
     'La fiche ne donne pas l’angle du chanfrein du bourrelet ; il est dessiné à 45°, comme sur la fiche.',
   'cartridge.dimensions': 'Dimensions',
+  'cartridge.allDimensions': 'Toutes les dimensions',
   'cartridge.dimension': 'Dimension',
   'cartridge.rimDiameter': 'Diamètre du bourrelet',
   'cartridge.beltDiameter': 'Diamètre de la ceinture',

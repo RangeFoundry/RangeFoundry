@@ -28,7 +28,7 @@ describe('drawable', () => {
 })
 
 it('says where dimensions come from that are not of C.I.P., and marks those that are estimates', () => {
-  const { rerender } = render(<CartridgeRecord cartridge={cartridge('30-badger')} display={metric} />)
+  const { rerender } = render(<CartridgeRecord cartridge={cartridge('30-badger')} display={metric} isWhole />)
   expect(
     screen.getByText(/^A wildcat.*drawing of the chamber.*with ≈ are estimates.*overall length is missing/),
   ).toBeTruthy()
@@ -47,7 +47,7 @@ describe('CartridgeRecord', () => {
   })
 
   it('writes the symbols and values on the drawing and in the table, in the display unit', () => {
-    const { rerender } = render(<CartridgeRecord cartridge={cartridge('308-win')} display={metric} />)
+    const { rerender } = render(<CartridgeRecord cartridge={cartridge('308-win')} display={metric} isWhole />)
     expect(drawing('308-win')?.textContent).toContain('L3 51.18')
     expect(screen.getByRole('row', { name: 'L3 Case length 51.18 mm' })).toBeTruthy()
     expect(screen.getByRole('row', { name: 'α Shoulder angle 40°' })).toBeTruthy()
@@ -65,7 +65,7 @@ describe('CartridgeRecord', () => {
   })
 
   it('rounds an angle the same way in the drawing and in the table', () => {
-    render(<CartridgeRecord cartridge={cartridge('460-weath-mag')} display={metric} />)
+    render(<CartridgeRecord cartridge={cartridge('460-weath-mag')} display={metric} isWhole />)
     expect(drawing('460-weath-mag')?.textContent).toContain('α 56.3°')
     expect(screen.getByRole('row', { name: 'α Shoulder angle 56.3°' })).toBeTruthy()
   })

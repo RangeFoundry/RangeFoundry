@@ -1,4 +1,4 @@
-/** The blocks that the statistics and the pages of a weapon and an ammunition share: how much, and how well by discipline and without one. */
+/** The blocks that the statistics and the pages of the Library share: how much, and how well by discipline and without one. */
 import { Text } from '@mantine/core'
 import { dayText, formatNumber } from '@rangefoundry/locale-format'
 import { findById } from '@rangefoundry/range-catalog'
@@ -128,6 +128,7 @@ function LastResult({ of }: { of: Row }): ReactElement | null {
 }
 
 export function Disciplines(props: {
+  title?: string
   rows: readonly Row[]
   results: Results
   left: Pick<StatsFilter, 'linkTo' | 'mixedIn'>
@@ -136,7 +137,7 @@ export function Disciplines(props: {
 }): ReactElement {
   const { rows, results, left, waitsForMonths = false } = props
   const t = useText()
-  const title = t('library.disciplines')
+  const { title = t('library.disciplines') } = props
   const hasDots = rows.some((row) => completeOf(row).length >= chartFrom)
   return (
     <Part title={title}>
@@ -175,9 +176,12 @@ export function Disciplines(props: {
 export function Sizes({
   sessions,
   records,
+  linkTo,
 }: {
   sessions: readonly Session[]
   records: Results['records']
+  /** None on the page of the cartridge itself. */
+  linkTo?: StatsFilter['linkTo'] | undefined
 }): ReactElement | null {
   const t = useText()
   const { display } = useSettings()
@@ -192,9 +196,10 @@ export function Sizes({
           const name = unbroken(`${nameIn(records.cartridges, cartridgeId)}, ${shown('range', display, distance)}`)
           return {
             id: `${cartridgeId} ${distance}`,
-            name: findById(records.cartridges, cartridgeId)
-              ? recordLink('cartridges', { id: cartridgeId, name })
-              : name,
+            name:
+              linkTo && findById(records.cartridges, cartridgeId)
+                ? recordLink('cartridges', { id: cartridgeId, name }, linkTo('cartridge'))
+                : name,
             use: [t('results.sessions', { n }), t('count.shots', { n: shotCount })].join(' · '),
             value: (
               <>
