@@ -12,7 +12,7 @@ import {
 } from '@rangefoundry/session-model'
 import { si } from '@rangefoundry/units'
 import { expect, it } from 'vitest'
-import { movedTo, sheetGoal, updateUnsaved, withSheet, withUnsaved } from '../src/save-unsaved.ts'
+import { movedTo, sheetGoal, updateUnsaved, withOfNumber, withSheet, withUnsaved } from '../src/save-unsaved.ts'
 import { groupOf, setUnsaved, unsavedIn, unsavedNow } from '../src/unsaved.ts'
 
 const group = (id: string, over: Partial<Group> = {}): Group => ({ ...newGroup(id, id), ...over })
@@ -150,6 +150,14 @@ it('adds several groups that nothing ties together to the session of the photo',
   const made = [groupOf(own) ?? group(''), group('b')]
   const { file } = withSheet(fileOf(now), own, { of: 'several', groups: made })
   expect(file.sessions).toEqual([{ ...now, groups: [...now.groups, ...made] }])
+})
+
+it('saves no ammunition for a number left open in a test of ammunition, though the group of the photo has one', () => {
+  const set = group('a', { ammunitionId: 'list:x', lot: '7' })
+  expect(withOfNumber(set, 'ammunition', {})).toEqual({ ...group('a'), leftOpen: ['ammunitionId'] })
+  // nor the lot of that one for a number that was given the same
+  expect(withOfNumber(set, 'ammunition', { ammunitionId: 'list:x' })).toEqual(group('a', { ammunitionId: 'list:x' }))
+  expect(withOfNumber(set, 'ladder', {})).toBe(set)
 })
 
 it('tells that something was set, and not where that changes nothing', () => {

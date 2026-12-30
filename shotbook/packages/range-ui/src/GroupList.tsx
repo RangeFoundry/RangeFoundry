@@ -13,7 +13,18 @@ import {
 import type { Translate } from '@rangefoundry/shotbook-texts'
 import type { ReactElement } from 'react'
 import { fixedColumn } from './fixed-column.ts'
-import { aboutText, colon, type Display, forSizes, outOf, scoreTexts, shown, shownTo, unbroken } from './format.ts'
+import {
+  aboutText,
+  colon,
+  type Display,
+  forSizes,
+  onlySighters,
+  outOf,
+  scoreTexts,
+  shown,
+  shownTo,
+  unbroken,
+} from './format.ts'
 import { TargetThumb } from './TargetView.tsx'
 import { useText } from './text.ts'
 
@@ -129,7 +140,7 @@ function Rows(props: GroupListProps): ReactElement {
     const fired = st ? countedShots(st) : 0
     const total = score(g)
     const size = st && sizeText(st.extremeSpread, forSizes(d, st.measured), estimated)
-    const count = countText(fired, velocity?.count, t)
+    const count = onlySighters(st, t) ?? countText(fired, velocity?.count, t)
     const setup = setupText(g)
     const { title, below } = titleOf(props, g, t)
     return (
@@ -240,7 +251,7 @@ function StringRow(
   const t = useText()
   const st = stats[session.groups.indexOf(g)]
   const { title, below } = titleOf(props, g, t)
-  const setup = setupText(g)
+  const setup = [onlySighters(st, t), setupText(g)].filter(Boolean).join(' · ')
   return (
     <Table.Tr>
       <Table.Th scope="row" className="link-line" style={fixedColumn}>

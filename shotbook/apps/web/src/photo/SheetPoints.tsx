@@ -14,6 +14,7 @@ import type { Point } from '@rangefoundry/shot-groups'
 import { type ReactElement, useState } from 'react'
 import type { sheetGoal } from '../save-unsaved.ts'
 import type { MainStep } from './AddShots.tsx'
+import { Values } from './Asked.tsx'
 import {
   atOnce,
   type Editing,
@@ -26,11 +27,12 @@ import {
   useMarkEditing,
 } from './CheckPanel.tsx'
 import { GuessedScale, ScaleLine } from './CheckRows.tsx'
+import { PerBullKind } from './PerBull.tsx'
 import { PointFields, useThreePoints } from './ScaleByHand.tsx'
 import { ForAll } from './SheetForAll.tsx'
 import type { SheetScreenProps, StepView } from './SheetKind.tsx'
 import { ShotSheet } from './ShotCount.tsx'
-import type { OfNumber, SheetState } from './use-sheet.ts'
+import type { SheetState, sheetShots } from './use-sheet.ts'
 import { Veil } from './Veil.tsx'
 
 export interface StepProps extends SheetScreenProps {
@@ -38,7 +40,7 @@ export interface StepProps extends SheetScreenProps {
   /** Where the groups go, and with which number they begin there. */
   goal: ReturnType<typeof sheetGoal>
   isSaving: boolean
-  save: (groups: readonly SheetGroup[], ofNumber: (index: number) => OfNumber) => Promise<void>
+  save: (groups: readonly SheetGroup[], ofNumber: Parameters<typeof sheetShots>[2]) => Promise<void>
 }
 
 /** Smaller holes are hard to find and to tell apart, px. */
@@ -83,6 +85,7 @@ function Numbers(props: {
         >
           <VisuallyHidden component="span">{t('sheet.pointN', { n: firstNumber + i })}</VisuallyHidden>
           <b aria-hidden>{firstNumber + i}</b> <span>{countText(g)}</span>
+          {g.point.sighter && <small> {t('discipline.sighters')}</small>}
           {g.toCheck.length > 0 && <small> {t('sheet.toCheck', { n: g.toCheck.length })}</small>}
         </UnstyledButton>
       ))}
@@ -377,9 +380,22 @@ function OneHole({ props, editing, mark }: { props: StepProps; editing: Editing;
   )
 }
 
+/** What the groups on the bulls of a face are, and what saving confirms of it. */
+function OnBulls(props: StepProps): ReactElement | null {
+  const { sheet, kind, bulls, onSetup } = props
+  if (!bulls || sheet.question) return null
+  return (
+    <>
+      <PerBullKind {...props} />
+      {/* the setup is of one group: a test has its own step for what its groups are shot with */}
+      <Values {...props} onSetup={kind === 'several' ? onSetup : undefined} confirms />
+    </>
+  )
+}
+
 /** The holes, by the numbers of their points. */
 function HolesPanel({ props, editing }: { props: StepProps; editing: Editing }): ReactElement {
-  const { p, sheet, goal, kind } = props
+  const { p, sheet, goal, kind, bulls } = props
   const { focused, groups } = sheet
   const t = useText()
   const n = goal.firstNumber + (focused ? groups.indexOf(focused) : 0)
@@ -403,10 +419,11 @@ function HolesPanel({ props, editing }: { props: StepProps; editing: Editing }):
       {focused && <Missing p={p} group={focused} />}
       <PerGroup sheet={sheet} n={n} />
       <Text size="sm" role="status">
-        {t('sheet.marked', { n: groups.reduce((all, g) => all + g.marks.length, 0) })}
+        {t(bulls ? 'photo.marked' : 'sheet.marked', { n: groups.reduce((all, g) => all + g.marks.length, 0) })}
       </Text>
       <LeftOut p={p} />
       {kind === 'several' && goal.isNew && <Text size="sm">{t('sheet.newSession')}</Text>}
+      <OnBulls {...props} />
     </>
   )
 }
@@ -423,13 +440,30 @@ export function useSaveStep(
   return { words: words.join(', '), disabled: p.busy !== undefined || isSaving || n === 0, onClick }
 }
 
+/** Saves the groups of no test, those on bulls once the user has seen what that confirms. */
+function useSaveSeveral(props: StepProps): MainStep {
+  const { sheet, bulls, save, saveSeen } = props
+  const now = () => void save(sheet.groups, () => ({}))
+  return useSaveStep(props, bulls ? () => saveSeen(now) : now)
+}
+
+/** The holes are right: on the bulls a test goes on once the user has seen what saving confirms, as that stands here and not at its last step. */
+const goOn = ({ sheet, bulls, kind, saveSeen }: StepProps): void =>
+  bulls && kind !== 'several' ? saveSeen(sheet.ask) : sheet.ask()
+
+/** The way back to the points; none from the bulls, which the user has not set. */
+function useBack({ sheet, bulls, isSaving }: StepProps): MainStep | undefined {
+  const words = useText()('back')
+  return bulls ? undefined : { words, isMain: false, disabled: isSaving, onClick: () => sheet.go('points') }
+}
+
 /** The buttons of the bar while the holes are checked. */
 function useHolesBar(props: StepProps, editing: Editing, answer: ReturnType<typeof useAnswer>) {
-  const { p, sheet, kind, isSaving, save } = props
-  const { question, groups } = sheet
+  const { p, sheet, kind } = props
+  const { question } = sheet
+  const back = useBack(props)
   const t = useText()
-  const toSave = useSaveStep(props, () => void save(groups, () => ({})))
-  const back = { words: t('back'), isMain: false, disabled: isSaving, onClick: () => sheet.go('points') }
+  const toSave = useSaveSeveral(props)
   const picked = p.marking.marks.some((m) => m.id === editing.selected)
   if (question?.unclear && (!picked || editing.selected === question.unclear.id)) {
     const { unclear, group } = question
@@ -445,12 +479,15 @@ function useHolesBar(props: StepProps, editing: Editing, answer: ReturnType<type
     }
   if (question) return { first: answer.ofOne?.yes ?? answer.give, other: answer.ofOne?.no }
   const isLast = kind === 'several' && !sheet.isOpen
-  return { first: isLast ? toSave : { ...toSave, words: t('sheet.right'), onClick: sheet.ask }, other: back }
+  return {
+    first: isLast ? toSave : { ...toSave, words: t('sheet.right'), onClick: () => goOn(props) },
+    other: back,
+  }
 }
 
 /** The photo with its holes and their points; a hole asked about is selected. */
 function useHolesStep(props: StepProps): StepView {
-  const { p, photo, sheet, kind, onRetake } = props
+  const { p, photo, sheet, kind, bulls, onRetake } = props
   const t = useText()
   const editing = useMarkEditing(p)
   const { question, view } = sheet
@@ -500,7 +537,7 @@ function useHolesStep(props: StepProps): StepView {
     ),
     panel: panel(),
     ...useHolesBar(props, editing, answer),
-    below: kind === 'several' && !mark && !question && (
+    below: kind === 'several' && !bulls && !mark && !question && (
       <>
         <ScaleLine p={p} onChange={sheet.changeScale} />
         <ForAll {...props} />

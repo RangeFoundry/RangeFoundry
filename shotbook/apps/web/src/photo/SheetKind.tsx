@@ -1,12 +1,21 @@
 /** A photo without a known face, where one sheet may hold several groups: the question what is on it, then its points of aim, its holes and what each group was shot with. */
 import { Button, Stack, Text, UnstyledButton } from '@mantine/core'
+import type { TargetFace } from '@rangefoundry/range-catalog'
 import { shownTo, useText } from '@rangefoundry/range-ui'
-import type { Session, Setup, Group as ShotGroup } from '@rangefoundry/session-model'
+import {
+  partOf,
+  type Session,
+  type Setup,
+  type Group as ShotGroup,
+  setupKeys,
+  withSetup,
+} from '@rangefoundry/session-model'
 import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { sheetGoal } from '../save-unsaved.ts'
 import { useSettings } from '../settings.tsx'
 import type { Change } from '../undo.tsx'
 import { type MainStep, SaveShots, type Saving } from './AddShots.tsx'
+import type { Asked } from './Asked.tsx'
 import { Status } from './ChoosePhoto.tsx'
 import type { OpenedPhoto } from './protocol.ts'
 import { usePointsStep, useSheetPicture } from './SheetPoints.tsx'
@@ -28,6 +37,8 @@ export interface SheetHead {
 export interface SheetProps {
   /** Undefined until the user has said it. */
   kind: SheetOf | undefined
+  /** Those of the face on the photo, once the user wants a group for each of them. */
+  bulls?: TargetFace['bulls']
   onKind: (kind: SheetKind | undefined) => void
   onHead: (head: SheetHead | undefined) => void
   onSheet: (sheet: SavedSheet) => void
@@ -42,6 +53,10 @@ export interface SheetScreenProps extends SheetProps {
   session: Session
   group: ShotGroup
   saving: Saving
+  asked: Asked
+  /** Calls `ask` once all that saving confirms was in view in the `panel`. */
+  saveSeen: (ask: () => void) => void
+  panel: RefObject<HTMLDivElement | null>
   /** What makes the holes hard to find on this photo. */
   hints: ReactNode
   /** What becomes of the photos to check after this one. */
@@ -50,6 +65,8 @@ export interface SheetScreenProps extends SheetProps {
   onKeep: () => void
   onLeave: () => void
   onDistance: (m: number | undefined) => void
+  onPickFace: (face: TargetFace) => void
+  onSetup: () => void
   onRetake: () => void
   area: RefObject<HTMLDivElement | null>
 }
@@ -103,17 +120,34 @@ function useHead({ kind, onHead }: SheetScreenProps, step: SheetStep): void {
 }
 
 /** Saves the groups once: their pictures take a moment. */
-function useSave({ p, group, kind, onSheet }: SheetScreenProps) {
+function useSave({ p, group, kind, bulls, saving, saveSeen, onSheet }: SheetScreenProps) {
   const [isSaving, setSaving] = useState(false)
   /** A second tap can come before the button is drawn disabled. */
   const begun = useRef(false)
+  /** What saving confirmed when all of it was in view: a value that is another one by the last step is not confirmed. */
+  const seen = useRef<Setup>({})
   const save = async (...what: [Parameters<typeof sheetShots>[1], Parameters<typeof sheetShots>[2]]) => {
     if (begun.current || !kind) return
     begun.current = true
     setSaving(true)
-    onSheet({ of: kind, groups: await sheetShots({ p, group }, ...what) })
+    const groups = await sheetShots({ p, group }, ...what)
+    if (!bulls) return onSheet({ of: kind, groups })
+    // in a test of ammunition a number left open stays so
+    const isSeen = (key: (typeof setupKeys)[number]) =>
+      seen.current[key] === saving.confirms[key] && !(key === 'ammunitionId' && kind === 'ammunition')
+    const confirmed = withSetup({}, partOf(saving.confirms, setupKeys.filter(isSeen)))
+    const faceId = group.faceId === undefined ? p.scale?.face?.id : undefined
+    onSheet({ of: kind, groups, faceId, confirmed })
   }
-  return { isSaving, save }
+  return {
+    isSaving,
+    save,
+    saveSeen: (then: () => void) =>
+      saveSeen(() => {
+        seen.current = saving.confirms
+        then()
+      }),
+  }
 }
 
 /** Asks about a scale by which no bullet made the holes, before anything goes on by it. */
@@ -141,12 +175,12 @@ function useTinyStep({ step, tinyHoles, changeScale }: SheetState, view: ReactEl
 export function SheetScreen(props: SheetScreenProps): ReactElement {
   const { p, session, group, kind, onKind, area } = props
   const t = useText()
-  const sheet = useSheet(p, kind)
+  const sheet = useSheet(p, kind, props.bulls)
   const { step } = sheet
   useHead(props, step)
-  const { isSaving, save } = useSave(props)
+  const ofSave = useSave(props)
   const goal = sheetGoal(session, group.id, kind)
-  const toSave = { ...props, sheet, goal, isSaving, save }
+  const toSave = { ...props, sheet, goal, ...ofSave }
   const ofPoints = usePointsStep(toSave)
   const picture = useSheetPicture(toSave)
   const ofLoads = useLoadsStep(toSave, picture)
@@ -186,7 +220,7 @@ export function SheetScreen(props: SheetScreenProps): ReactElement {
       >
         <div className="photo-check-view">{now.view}</div>
       </div>
-      <Stack className="photo-check-panel" gap={6}>
+      <Stack ref={props.panel} className="photo-check-panel" gap={6}>
         <Status p={p} brief />
         {kind !== undefined && step === first && props.hints}
         {now.panel}

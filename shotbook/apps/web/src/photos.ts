@@ -4,7 +4,7 @@ import type { PhotoShots } from '@rangefoundry/photo-marks'
 import type { GroupPhoto, PhotoStep } from '@rangefoundry/session-file'
 import { type Group, newId, type Session } from '@rangefoundry/session-model'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { onSessionsStored, sessionsStored } from './autosave.ts'
+import { beforeSessions, onSessionsStored, sessionsStored } from './autosave.ts'
 import { sayNotDeleted } from './photo-failure.ts'
 
 type Photos = typeof import('./photo-store.ts')
@@ -19,6 +19,34 @@ function inOrder<T>(work: (photos: Photos) => Promise<T>): Promise<T> {
   last = next.catch(() => undefined)
   return next
 }
+
+/** How long the sessions wait for a photo at most, ms: less than what is said to be a slow save. */
+const longPut = 1000
+/** The last change that may put a photo in, until it has ended. */
+let putting: Promise<unknown> | undefined
+/** {@link inOrder} for a change that may put a photo in: it is on the disk before the sessions that show it, which must change only after this call. */
+function putFirst<T>(work: (photos: Photos) => Promise<T>): Promise<T> {
+  const next = inOrder(work)
+  putting = last
+  return next
+}
+/** Waits for `put`, but not again at a later save: it may hang. */
+async function putDone(put: Promise<unknown>): Promise<void> {
+  const ends = new AbortController()
+  const { signal } = ends
+  await Promise.race([
+    put,
+    new Promise((go) => {
+      setTimeout(go, longPut)
+      // a phone may end a hidden app at any time: the shots go first then
+      document.addEventListener('visibilitychange', go, { signal })
+      window.addEventListener('pagehide', go, { signal })
+    }),
+  ])
+  ends.abort()
+  if (putting === put) putting = undefined
+}
+beforeSessions(() => (document.visibilityState === 'hidden' ? undefined : putting && putDone(putting)))
 
 const log = (e: unknown) => console.error(e)
 
@@ -47,8 +75,7 @@ onSessionsStored(() => {
       await store.settle()
     } catch (e) {
       log(e)
-      const { added, deletes } = store.unwritten()
-      sayRefused(added, deletes)
+      if (store.deletes()) sayNotDeleted(true)
     }
   }).catch((e: unknown) => {
     // the store did not load: the next save tries again
@@ -87,7 +114,7 @@ function flipping(
   return () => {
     const before = latest
     let step: PhotoStep | undefined
-    latest = inOrder(async () => {
+    latest = putFirst(async () => {
       step = await before
       const next = await step.back()
       onStep(next)
@@ -128,7 +155,7 @@ export function addPhotos(
   added: readonly { group: Group; picture: NonNullable<PhotoShots['picture']> }[],
 ): () => void {
   const photos = added.map(({ group, picture }) => photoOf(sessionId, group, picture, undefined))
-  const kept = inOrder(async ({ store }) => {
+  const kept = putFirst(async ({ store }) => {
     try {
       return await store.swap(undefined, photos)
     } catch (e) {
@@ -145,7 +172,7 @@ export function addPhotos(
 
 /** Copies the photos of `session` for its duplicate `to`, whose screens tell when the browser does not; the way to delete the copies, and to put them back. */
 export function copyPhotos({ id, groups }: Session, to: string): () => void {
-  const copied = inOrder(async ({ store }) => {
+  const copied = putFirst(async ({ store }) => {
     try {
       return await store.copy(id, groups, { sessionId: to }, newId)
     } catch (e) {
@@ -303,7 +330,7 @@ export function useGroupPhoto(
   // the shots may all move or go: the photo stays with their group
   useEffect(() => {
     if (screen?.group === key) screen.shots = group.shots
-    if (photo) inOrder(({ store }) => store.follow(photo, group.shots)).catch(log)
+    if (photo) putFirst(({ store }) => store.follow(photo, group.shots)).catch(log)
   }, [key, photo, group.shots])
   const show = (next: GroupPhoto | undefined, isNotKept?: boolean) => {
     if (screen?.group === key) screen.show(next, isNotKept)
@@ -312,7 +339,7 @@ export function useGroupPhoto(
   const change = (next: GroupPhoto | undefined, work: (photos: Photos) => Promise<PhotoStep>) => {
     show(next)
     refused.delete(key)
-    const done = inOrder(work).catch((e: unknown) => {
+    const done = putFirst(work).catch((e: unknown) => {
       log(e)
       show(photo)
       sayNotDeleted(true)

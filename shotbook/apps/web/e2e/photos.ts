@@ -183,6 +183,31 @@ export const sheetPhoto = async (): Promise<{ file: PhotoFile; at: { x: number; 
   }
 }
 
+/** The BDS sheet Z2 with three holes by each of its five bulls. */
+export const fiveBullsPhoto = async (): Promise<PhotoFile> => {
+  const z2 = faceById('bds-z2-50m-zf')
+  const off = [
+    { x: 13, y: 16 },
+    { x: -19, y: 4 },
+    { x: 7, y: -23 },
+  ]
+  const { image } = render({
+    face: z2,
+    bulls: true,
+    camera: { width: 2400, height: 2300, pxPerMm: 4.2, tilt: 2, depth: 4 },
+    line: 0.4,
+    noise: 2,
+    holes: (z2.bulls ?? []).flatMap((b) =>
+      off.map(({ x, y }) => ({ x: b.x.value + x, y: b.y.value + y, diameter: 5.69 })),
+    ),
+    holeGrey: 110,
+    torn: true,
+  })
+  const raw = { width: image.width, height: image.height, channels: 4 } as const
+  const sheet = sharp(Buffer.from(image.data.buffer), { raw }).removeAlpha()
+  return jpeg(await sheet.jpeg({ quality: 90 }).toBuffer(), 'five-bulls.jpg')
+}
+
 /** What lies on `pistolPhoto`, mm from the centre of the target: 4.5 mm holes in the black, one on the paper outside the rings, a pin in the corner, drawn like a hole, and holes in the backstop; and a round dot in the black, larger than a hole, which the search leaves to check. */
 export const pistolSheet = {
   shots: [

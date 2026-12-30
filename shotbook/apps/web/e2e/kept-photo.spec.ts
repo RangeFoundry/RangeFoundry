@@ -23,6 +23,7 @@ import {
   openSetup,
   openVelocities,
   readQuestion,
+  reloadOnceStored,
   replaceWith,
   saveFile,
   sessionAction,
@@ -835,7 +836,8 @@ for (const [why, prepare] of [
         await start(page)
         await page.reload()
         await expect(notSaved).toHaveCount(0)
-        await expectKept(page, onePhoto)
+        // one put in ahead of sessions that were then not stored stays beside it, and is shown nowhere
+        await expectKept(page, /^\d photos? of your groups (is|are) kept on this device/)
         await openGroup(page)
         await expect(shots(page)).toHaveCount(6)
         await expect(picture(page)).toBeVisible()
@@ -922,6 +924,22 @@ test('leaving right after Replace waits for the shots and their photo, then goes
   await changeHoles(page)
   await expect(shots(page)).toHaveCount(6)
   await expect(picture(page)).toBeVisible()
+})
+
+test('a page that ends as soon as the shots of a new group are stored has kept its photo @webkit', async ({ page }) => {
+  await start(page)
+  await openOldFile(page, fixture)
+  await settled(page)
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Choose photo' }).click()
+  await (await chooser).setFiles(await facePhoto())
+  const save = page.getByRole('button', { name: /^Save \d+ shots?$/ })
+  await expect(page.getByRole('group', { name: /^Photo:/ })).toBeVisible({ timeout: 30_000 })
+  await expect(searching(page)).toBeHidden({ timeout: 90_000 })
+  await reloadOnceStored(page, () => save.click())
+  await expect(shots(page)).toHaveCount(6)
+  await expect(picture(page)).toBeVisible()
+  await expectKept(page, onePhoto)
 })
 
 test('leaving right after Add on the photo screen keeps the new group and its photo', async ({ page }) => {

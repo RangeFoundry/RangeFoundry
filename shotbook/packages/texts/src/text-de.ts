@@ -1564,6 +1564,12 @@ export const de: Texts = {
   'sheet.tooSmall': 'Das Foto ist zu klein: Geh näher heran oder nimm ein Foto je paar Pflaster.',
   'sheet.toCheck': { one: '{n} zu prüfen', other: '{n} zu prüfen' },
   'sheet.valueOf': '{what}, Nr. {n}',
+  'sheet.bulls': { one: '{n} Spiegel, eine Gruppe', other: '{n} Spiegel, eine Gruppe' },
+  'sheet.bulls.text': 'Alles ist eine Gruppe.',
+  'sheet.bulls.split': 'Je Spiegel eine Gruppe',
+  'sheet.bulls.one': 'Alles eine Gruppe',
+  'sheet.bulls.back': 'Mit einer Disziplin sind alle Spiegel wieder eine Gruppe.',
+  'sheet.leave': 'Wenn du jetzt speicherst, werden alle Schüsse eine Gruppe.',
 
   'camera.take': 'Foto machen',
   'camera.shutter': 'Auslösen',

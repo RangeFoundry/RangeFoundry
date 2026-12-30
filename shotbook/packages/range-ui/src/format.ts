@@ -7,7 +7,9 @@ import {
   type UnitSystem,
 } from '@rangefoundry/locale-format'
 import {
+  countedShots,
   type DisciplineResult,
+  type GroupStats,
   isMeasured,
   type Score,
   type ShotScore,
@@ -68,6 +70,12 @@ export const colon = ({ language }: Pick<Translate, 'language'>): string => (lan
 /** The text of a change with its sign: "+1.20", "−0.50", "0.00". */
 export const signed = (text: string): string =>
   text.startsWith('−') || /^0(?:[.,]0*)?$/.test(text) ? text : `+${text}`
+
+/** That the shots of a group are sighting shots, where none of them counts: "0 shots" would read as if they were lost. */
+export const onlySighters = (stats: GroupStats | undefined, t: Translate): string | undefined =>
+  stats && stats.sighterCount > 0 && countedShots(stats) === 0
+    ? t('stat.sighters', { n: stats.sighterCount })
+    : undefined
 
 /** A bull of a sheet in words: "bull 3", "sighting bull 1". */
 export const bullName = ({ number, sighter }: { number: number; sighter: boolean }, t: Translate): string =>

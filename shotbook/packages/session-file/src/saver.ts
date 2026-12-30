@@ -18,6 +18,8 @@ export interface Changes {
 }
 
 export interface SaverEvents {
+  /** Asked before each save: once it ends, what belongs to the sessions but is kept elsewhere is there. It never rejects; undefined where there is nothing to wait for. */
+  before?: () => Promise<void> | undefined
   /** Why the store does not hold what is shown here, or undefined once it does. */
   onResult: (error: unknown) => void
   /** When the saves under way began, ms; undefined once they have ended. */
@@ -37,6 +39,8 @@ export class Saver {
   #latest: ShotbookFile | undefined
   #stored: ShotbookFile | undefined
   #busy = false
+  /** The save under way has not begun to write. */
+  #waits = false
   #held = true
   #shown = 0
   #since: number | undefined
@@ -48,7 +52,7 @@ export class Saver {
 
   /** One save at a time, so that an older file never lands after a newer one; `tried` failed just now. */
   async #run(tried?: ShotbookFile): Promise<void> {
-    const file = this.#latest
+    let file = this.#latest
     if (!file || file === this.#stored || file === tried) {
       this.#busy = false
       this.#since = undefined
@@ -59,6 +63,15 @@ export class Saver {
     this.#on.onSaving(this.#since)
     const slow = setTimeout(() => this.#on.onResult(new SlowSaveError()), slowAfter)
     try {
+      // no wait without need: the page may go away right after a change
+      const ready = this.#on.before?.()
+      if (ready) {
+        this.#waits = true
+        await ready
+        this.#waits = false
+        // what was changed meanwhile goes too: it must not wait again
+        file = this.#latest ?? file
+      }
       await this.#store.save(file)
       this.#stored = file
       this.#on.onHeld(file)
@@ -116,12 +129,12 @@ export class Saver {
     this.#held = true
   }
 
-  /** Whether the store holds the sessions with the change `made`, also after what another tab did; waits for a save under way. */
+  /** Whether the store holds the sessions with the change `made`, also after what another tab did; waits for a save under way, unless that one waits itself: for who asks, maybe. */
   async holds(made: Changes['made']): Promise<boolean> {
     const until = Date.now() + slowAfter
     const early = () => !this.#held && (this.#busy || this.#shown !== made.current)
     while (early()) {
-      if (Date.now() > until) return false
+      if (this.#waits || Date.now() > until) return false
       await wait(10)
     }
     return !this.#held && this.#latest === this.#stored && (await this.#untouched())
