@@ -120,6 +120,9 @@ export type ReferenceObjectFit = {
   choices: ReferenceObjectChoice[]
 }
 
+/** The score of a fit, less for a guessed one: a round print must not hide a sure coin beside it. */
+export const trust = ({ sure, score }: ReferenceObjectFit): number => (sure ? 1 : 0.65) * score
+
 /** Circumscribed parallelogram corners (tl, tr, br, bl in image px) of an ellipse, oriented upright with photo +x right and -y up. */
 export function ellipseSquareCorners(e: Ellipse): [Point, Point, Point, Point] {
   const [c, s] = [Math.cos(e.angle), Math.sin(e.angle)]

@@ -338,6 +338,28 @@ describe('findReferenceObject: Euro coin disambiguation and guessed choices', ()
   })
 })
 
+describe('findReferenceObject: black patches', () => {
+  it('asks about a black patch with a red or a brownish middle, and still finds the 2 € beside it', () => {
+    const cam: Camera = { width: 1200, height: 900, pxPerMm: 6.5, depth: 5 }
+    const middles: Rgb[] = [
+      [120, 50, 45],
+      [62, 54, 36],
+    ]
+    for (const middle of middles) {
+      const patch = (x: number, y: number): Rgb | null => {
+        const d = Math.hypot(x + 40, y)
+        if (d > 20) return null
+        return d < 13 ? middle : [30, 30, 32]
+      }
+      const coin = coinPainter('2eur', 40, 0)
+      const alone = findReferenceObject(renderPlane({ cam, paint: patch }).image)
+      const beside = findReferenceObject(renderPlane({ cam, paint: (x, y) => patch(x, y) ?? coin(x, y) }).image)
+      expect(alone?.sure ?? false).toBe(false)
+      expect([beside?.id, beside?.sure, (beside?.pxPerMm ?? 0).toFixed(1)]).toEqual(['2eur', true, '6.5'])
+    }
+  })
+})
+
 describe('findReferenceObject: ISO/IEC 7810 ID-1 bank/ID card', () => {
   const views = [
     { name: 'front', tilt: 0, yaw: 0, roll: 0, portrait: false },

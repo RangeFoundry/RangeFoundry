@@ -18,6 +18,7 @@ import {
   ellipseSquareCorners,
   type ReferenceObjectChoice,
   type ReferenceObjectFit,
+  trust,
 } from './reference-types.ts'
 
 type Rgb = [number, number, number]
@@ -47,7 +48,7 @@ export function findCoin(image: RgbaImage, grid: ColorGrid, paper?: readonly Poi
     const refined = refineColorEllipse(image, cand.ellipse)
     if (!refined) continue
     const fit = classifyCoin(image, refined, hint)
-    if (fit && (!best || fit.score > best.score)) best = fit
+    if (fit && (!best || trust(fit) > trust(best))) best = fit
   }
   return best
 }
@@ -257,7 +258,8 @@ function classifyCoin(
   const { ellipse, support, relRms } = refined
   const bg = bandRgb(image, ellipse, 1.15, 1.38)
   // A coin lies on light target paper, not inside a black diamond or bullseye.
-  if (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2] < 105) return undefined
+  const paperLuma = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]
+  if (paperLuma < 105) return undefined
   const core = colorStats(bandRgb(image, ellipse, 0.08, 0.56), bg)
   const ring = colorStats(bandRgb(image, ellipse, 0.76, 0.92), bg)
   if (!metallicCoinColors(core, ring)) return undefined
@@ -270,7 +272,7 @@ function classifyCoin(
     kind: 'coin',
     id: top.id,
     name: top.name,
-    sure: picked.sure,
+    sure: picked.sure && isMetal(top.id, core, ring, ring.luma / paperLuma),
     score: clamp(picked.classBonus * geom, 0, 1),
     pxPerMm: top.pxPerMm,
     centre: { x: ellipse.centreX, y: ellipse.centreY },
@@ -287,6 +289,16 @@ function metallicCoinColors(core: ColorStats, ring: ColorStats): boolean {
   if (meanLuma < 58 && maxSat < 0.18) return false
   if (maxSat < 0.09) return false
   return !(maxSat > 0.78 && Math.max(core.red, ring.red) > 0.36)
+}
+
+/** How red a part is for its yellow: about 0.3 for brass, 0.6 to 1.1 for copper, more for an orange sticker. */
+const redness = ({ red, yellow }: ColorStats): number => (red < 0.14 ? 0 : red / Math.max(yellow, 0.01))
+
+/** Whether the parts have the metals of a sure coin `id`, not black or red print of nearly its colors; `rimLight`: the rim's brightness over the paper's. */
+function isMetal(id: string, core: ColorStats, ring: ColorStats, rimLight: number): boolean {
+  // a black bull in warm light looks like dark copper
+  if (id === '5c') return rimLight > 0.4 && (redness(core) + redness(ring)) / 2 <= 1.2
+  return rimLight > 0.22 && redness(id === '1eur' ? ring : core) < 0.52
 }
 
 function pickCoinType(
