@@ -1636,6 +1636,15 @@ export const cs: Texts = {
   'sheet.tooSmall': 'Fotka je příliš malá: jděte blíž, nebo vyfoťte jen pár záplat najednou.',
   'sheet.toCheck': { one: '{n} ke kontrole', few: '{n} ke kontrole', other: '{n} ke kontrole' },
   'sheet.valueOf': '{what}, č. {n}',
+  'sheet.bulls': {
+    one: '{n} černý střed, jedna skupina',
+    few: '{n} černé středy, jedna skupina',
+    other: '{n} černých středů, jedna skupina',
+  },
+  'sheet.bulls.text': 'Všechny rány se počítají dohromady.',
+  'sheet.bulls.split': 'Jedna skupina na každý střed',
+  'sheet.bulls.one': 'Vše jedna skupina',
+  'sheet.bulls.back': 'S disciplínou se všechny středy počítají dohromady: je to zase jedna skupina.',
 
   'camera.take': 'Vyfotit',
   'camera.shutter': 'Spoušť',

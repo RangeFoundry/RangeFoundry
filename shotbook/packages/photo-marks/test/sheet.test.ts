@@ -1,4 +1,5 @@
 import { newGroup } from '@rangefoundry/session-model'
+import { applyMatrix, bullOf, invertMatrix, scoreGroup } from '@rangefoundry/shot-groups'
 import { describe, expect, it } from 'vitest'
 import {
   addPoint,
@@ -9,6 +10,7 @@ import {
   movePoint,
   noAims,
   noMarks,
+  onBullPoints,
   type PhotoScale,
   removePoint,
   type SheetAims,
@@ -119,6 +121,48 @@ it('places the shots of each group as one group of these marks alone has them', 
 it('keeps the shots and the point on the picture of a group, with 30 mm around', () => {
   const area = areaOf([{ x: 0.02, y: -0.01 }], { x: 0, y: 0 })
   expect([area.left, area.right, area.bottom, area.top].map((v) => Math.round(v * 1000))).toEqual([-30, 50, -40, 30])
+})
+
+const ring = (value: number, mm: number) => ({ value, diameter: { value: mm } })
+const bull = (x: number, y: number) => ({ x: { value: x }, y: { value: y } })
+/** A mark at a place on the face, mm from its centre. */
+const at = (id: string, x: number, y: number) => {
+  const p = applyMatrix(invertMatrix(scale.toTarget), { x: x / 1000, y: y / 1000 })
+  return mark(id, p.x, p.y)
+}
+
+describe('a group for each bull of a face', () => {
+  // not in the order of their rows
+  const bulls = [bull(0, 0), bull(-100, -100), bull(100, 100), bull(-100, 100), bull(100, -100)]
+  const face = { rings: [ring(8, 60), ring(9, 40), ring(10, 20)], events: [], bulls }
+  // one in the very middle of a bull, one 40 mm off, and one about as near to two
+  const marks = [at('ten', 100, 100), at('far', 100, 60), at('near', 8, 3), at('between', 51, 50), at('left', -90, 95)]
+  const split = (all: HoleMark[]) => groups(all, onBullPoints({ ...noAims, bulls }, all, scale))
+
+  it('goes from left to right and top to bottom over those with shots, each shot on the bull that scores it', () => {
+    const all = split(marks)
+    expect(all.map((g) => [ids(g.marks), g.toCheck, g.unclear])).toEqual([
+      [['left'], [], []],
+      [['ten', 'far', 'between'], [], []],
+      [['near'], [], []],
+    ])
+    expect(all.map((g) => bullOf(face, g.point.onFace ?? { x: 0, y: 0 })?.index)).toEqual([3, 2, 0])
+  })
+
+  it('scores as one group of all shots does', () => {
+    const group = newGroup('g', 'Group 1')
+    const onFace = { ...scale, face: { id: 'f', name: 'F', approximate: false } }
+    const scoreOf = (own: readonly HoleMark[]) =>
+      scoreGroup(face, shotsOf({ ...noMarks, marks: own }, onFace, group)?.shots ?? [], bullet).total
+    const parts = split(marks).map((g) => scoreOf(g.marks))
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(scoreOf(marks))
+    expect(scoreOf(marks)).toBeGreaterThan(0)
+  })
+
+  it('keeps a hole at the bull the user gave it', () => {
+    const all = split(marks.map((m) => (m.id === 'ten' ? { ...m, look: 'hand', point: 'b0' } : m)))
+    expect(all.map((g) => ids(g.marks))).toEqual([['left'], ['far', 'between'], ['ten', 'near']])
+  })
 })
 
 describe('the values of a ladder', () => {

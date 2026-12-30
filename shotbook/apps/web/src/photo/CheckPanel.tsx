@@ -16,6 +16,7 @@ import type { MainStep, Saving } from './AddShots.tsx'
 import { type Asked, Values } from './Asked.tsx'
 import { needsScale } from './CheckRows.tsx'
 import { foundNone } from './HoleSize.tsx'
+import { type BullsNote, PerBull } from './PerBull.tsx'
 import { missesOf, missingShots, ShotCount } from './ShotCount.tsx'
 import type { Torn } from './torn.ts'
 import { holePx, type PhotoState } from './use-photo.ts'
@@ -65,6 +66,10 @@ interface ReadyProps extends PanelProps {
   session: Session
   asked: Asked
   isExample: boolean
+  /** What to say of several bulls with shots. */
+  bullsNote: BullsNote | undefined
+  /** The user wants a group for each bull. */
+  onSplit: () => void
   onPickFace: (face: TargetFace) => void
   onDistance: (m: number | undefined) => void
   onSetup: () => void
@@ -429,6 +434,7 @@ function Ready(props: ReadyProps): ReactElement {
         {/* beside the photo it is in view, on a phone below; of a guess the button that saves asks */}
         {!side && !hasScale && <CheckScale className="photo-check-scale" />}
       </Group>
+      <PerBull note={saving.needsFace ? undefined : props.bullsNote} onSplit={props.onSplit} />
       {torn && <InTorn torn={torn} saving={saving} />}
       <LeftOut p={p} />
       {!props.isExample && <Values {...props} asked={asked} confirms={asks} />}

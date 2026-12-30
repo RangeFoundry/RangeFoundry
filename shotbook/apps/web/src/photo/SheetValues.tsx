@@ -289,7 +289,7 @@ export function useLoadsStep(props: StepProps, view: ReactElement): StepView {
     isPast: true,
     panel: (
       <>
-        <ScaleLine p={props.p} onChange={sheet.changeScale} />
+        {!props.bulls && <ScaleLine p={props.p} onChange={sheet.changeScale} />}
         {goal.isNew && <Text size="sm">{t('sheet.newSession')}</Text>}
         {isLadder ? <Ladder props={props} of={ladder} /> : <Ammunition props={props} of={ammunition} />}
         <ForAll {...props} />

@@ -1477,6 +1477,11 @@ export const sv: Texts = {
   'sheet.tooSmall': 'Fotot är för litet: gå närmare eller ta ett foto för några lappar i taget.',
   'sheet.toCheck': { one: '{n} att kontrollera', other: '{n} att kontrollera' },
   'sheet.valueOf': '{what}, nr {n}',
+  'sheet.bulls': { one: '{n} svart yta, en träffbild', other: '{n} svarta ytor, en träffbild' },
+  'sheet.bulls.text': 'Alla skott räknas ihop.',
+  'sheet.bulls.split': 'En träffbild per svart yta',
+  'sheet.bulls.one': 'Allt en träffbild',
+  'sheet.bulls.back': 'Med en gren räknas alla svarta ytor ihop: de är en träffbild igen.',
 
   'camera.take': 'Ta foto',
   'camera.shutter': 'Ta bilden',

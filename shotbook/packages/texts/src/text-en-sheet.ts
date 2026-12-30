@@ -45,4 +45,9 @@ export const enSheet = {
   'sheet.tooSmall': 'The photo is too small: move closer, or take one photo for a few patches.',
   'sheet.toCheck': { one: '{n} to check', other: '{n} to check' },
   'sheet.valueOf': '{what}, no. {n}',
+  'sheet.bulls': { one: '{n} bull, one group', other: '{n} bulls, one group' },
+  'sheet.bulls.text': 'All shots count together.',
+  'sheet.bulls.split': 'One group per bull',
+  'sheet.bulls.one': 'All one group',
+  'sheet.bulls.back': 'With a discipline all bulls count together: they are one group again.',
 } as const

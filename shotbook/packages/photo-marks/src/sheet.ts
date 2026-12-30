@@ -1,11 +1,14 @@
 /** Several groups on one sheet: the points of aim the user sets on its photo, and which mark belongs to which of them. */
-import { applyMatrix, type Point } from '@rangefoundry/shot-groups'
+import { applyMatrix, bullOf, type FaceBull, invertMatrix, type Point } from '@rangefoundry/shot-groups'
+import { toSi } from '@rangefoundry/units'
 import { type PhotoScale, tornHole, weakIn } from './found.ts'
 import type { HoleMark } from './marks.ts'
 
 /** A point of aim on the photo, px; its number is its place in the list. */
 export interface SheetPoint extends Point {
   id: string
+  /** Where it lies on the face, m, for the centre of a bull. */
+  onFace?: Point
 }
 
 /** What the user said of the sheet. */
@@ -16,6 +19,8 @@ export interface SheetAims {
   /** Of one point another number, by its id. */
   own: Readonly<Record<string, number>>
   lastId: number
+  /** Those of the face: the points are then their centres, by {@link onBullPoints}, and a mark belongs to the bull that scores it. */
+  bulls?: readonly FaceBull[] | undefined
 }
 
 export const noAims: SheetAims = { points: [], own: {}, lastId: 0 }
@@ -40,6 +45,28 @@ export const removePoint = (aims: SheetAims, id: string): SheetAims => ({
   ...aims,
   points: aims.points.filter((p) => p.id !== id),
 })
+
+/** The id of the point at the bull that scores the mark `m`. */
+const bullIdOf = (m: Point, bulls: readonly FaceBull[], { toTarget }: Pick<PhotoScale, 'toTarget'>) =>
+  `b${bullOf({ bulls }, applyMatrix(toTarget, m))?.index}`
+
+/** `aims` with a point for each of its bulls that has one of the `marks`, left to right, top to bottom; as they are without bulls. */
+export function onBullPoints(
+  aims: SheetAims,
+  marks: readonly HoleMark[],
+  scale: Pick<PhotoScale, 'toTarget'>,
+): SheetAims {
+  const { bulls } = aims
+  if (!bulls) return aims
+  const used = new Set(marks.flatMap((m) => [bullIdOf(m, bulls, scale), m.point]))
+  const toPhoto = invertMatrix(scale.toTarget)
+  const points = bulls
+    .map((b, i) => ({ id: `b${i}`, onFace: { x: toSi('length', b.x.value), y: toSi('length', b.y.value) } }))
+    .filter(({ id }) => used.has(id))
+    .toSorted((a, b) => b.onFace.y - a.onFace.y || a.onFace.x - b.onFace.x)
+    .map((p) => ({ ...p, ...applyMatrix(toPhoto, p.onFace) }))
+  return { ...aims, points }
+}
 
 /** `n` shots for the point `id`, or without one for all; undefined takes the number back. */
 export function withShotsPer(aims: SheetAims, n: number | undefined, id?: string): SheetAims {
@@ -116,7 +143,7 @@ function split(
 /** `marks` as groups, one for each point in their order. `bullet`: its diameter, m; without one that of the mark counts. */
 export function sheetGroups(
   marks: readonly HoleMark[],
-  { points, each, own }: SheetAims,
+  { points, each, own, bulls }: SheetAims,
   { toTarget }: Pick<PhotoScale, 'toTarget'>,
   bullet?: number,
 ): SheetGroup[] {
@@ -127,7 +154,7 @@ export function sheetGroups(
     return points.find((p) => p.id === id)
   }
   const placed = marks.flatMap((mark) => {
-    const said = givenTo(mark)
+    const said = givenTo(mark) ?? (bulls && points.find((p) => p.id === bullIdOf(mark, bulls, { toTarget })))
     const nearest = said ? { point: said, isUnclear: false } : nearestTo(mark, points)
     return nearest ? [{ mark, ...nearest }] : []
   })
@@ -135,6 +162,8 @@ export function sheetGroups(
   const doubt = (m: HoleMark, point: SheetPoint) => {
     // one the user gave a point is a hole for them, however far it lies
     if (m.look === 'hand' || givenTo(m)) return 0
+    // a hole in the middle of a bull is a good shot, and a bull can be wider than what is far from a patch
+    if (bulls) return m.look === 'unsure' ? 1 : 0
     const onPoint = bullet === undefined ? apart(m, point) <= m.d / 2 : inM(m, point) <= bullet / 2
     if (onPoint || inM(m, point) > farOff) return 2
     return m.look === 'unsure' ? 1 : 0

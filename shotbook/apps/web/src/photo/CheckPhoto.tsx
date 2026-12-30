@@ -38,12 +38,13 @@ import {
   ShareChoice,
   worstOf,
 } from './AddShots.tsx'
-import { findSetupButton, isSetupButton, openFaces, useAsked } from './Asked.tsx'
+import { type Asked, findSetupButton, isSetupButton, openFaces, useAsked } from './Asked.tsx'
 import { CheckPanel, type Editing, newHole, placeAt, useAnswer, useMarkEditing, useMarkLabel } from './CheckPanel.tsx'
 import { type CheckRowsProps, FasterSearch, needsScale, ScaleAndHoles } from './CheckRows.tsx'
 import { ChangePhoto, type OnPhoto, Status } from './ChoosePhoto.tsx'
 import { FaceNote, OtherFace, useOfferOrder, useTwoFaces } from './Faces.tsx'
 import { foundNone, NoHoles, useSizeList } from './HoleSize.tsx'
+import type { BullsNote } from './PerBull.tsx'
 import { ScaleByHand } from './ScaleByHand.tsx'
 import { type SheetProps, SheetScreen } from './SheetKind.tsx'
 import { missingShots } from './ShotCount.tsx'
@@ -380,6 +381,8 @@ export interface CheckPhotoProps extends CheckRowsProps {
   onSetup: () => void
   /** The photo may show several groups on one sheet; undefined where it is that of one. */
   sheet: SheetProps | undefined
+  /** What to say of several bulls with shots. */
+  bullsNote: BullsNote | undefined
   /** Asks again what is on the sheet; undefined where the user was not asked. */
   askAgain: (() => void) | undefined
 }
@@ -456,17 +459,18 @@ function isSeen({ e, at }: End): boolean {
   return e.contains(document.elementFromPoint(left + width / 2, at === 'start' ? top + 1 : bottom - 1))
 }
 
-/** Saves the shots, but confirms nothing that was not in view: a press then brings the next of it in `panel` there, and one after the last saves. `told`: how many presses saved nothing. */
+/** Saves the shots, but confirms nothing that was not in view: a press then brings the next of it in `panel` there, and one after the last saves. `note`: what is in view now counts. `told`: how many presses saved nothing. */
 function useSaveSeen(
   panel: RefObject<HTMLElement | null>,
   src: string,
   { confirms, ask }: Saving,
-): { save: () => void; told: number } {
+): { save: (then?: () => void) => void; note: () => void; told: number } {
   const seen = useRef({ of: '', keys: new Set<string>() })
   const [told, setTold] = useState(0)
-  const save = () => {
+  /** What is to confirm, once what of it is in view is noted. */
+  const look = () => {
     const values = panel.current?.querySelector('.photo-check-values')
-    if (!values) return ask()
+    if (!values) return null
     const confirmed = [...values.querySelectorAll('[data-confirmed]')]
     // the line on what is still open confirms nothing
     const all = confirmed.length === 0 && Object.keys(confirms).length > 0 ? [values] : confirmed
@@ -478,8 +482,13 @@ function useSaveSeen(
       for (const end of ends) if (isSeen(end)) keys.add(end.key)
     }
     note()
-    const next = ends.find(({ key }) => !keys.has(key))
-    if (!next) return ask()
+    return { values, ends, keys, note }
+  }
+  const save = (then: () => void = ask) => {
+    const now = look()
+    const next = now?.ends.find(({ key }) => !now.keys.has(key))
+    if (!now || !next) return then()
+    const { values, ends, keys, note } = now
     values.scrollIntoView({ block: 'nearest' })
     if (!ends.every(isSeen)) next.e.scrollIntoView({ block: next.at })
     // as far as the page scrolls: else no press would ever save
@@ -487,12 +496,19 @@ function useSaveSeen(
     note()
     setTold((n) => n + 1)
   }
-  return { save, told }
+  return { save, note: () => void look(), told }
 }
 
 /** What stands in place of the marks to check: the steps of a sheet with several groups, or the scale set by hand. */
 function OtherWay(
-  props: CheckPhotoProps & { area: RefObject<HTMLDivElement | null>; onRetake: () => void; children: ReactElement },
+  props: CheckPhotoProps & {
+    area: RefObject<HTMLDivElement | null>
+    panel: RefObject<HTMLDivElement | null>
+    asked: Asked
+    saveSeen: (then: () => void) => void
+    onRetake: () => void
+    children: ReactElement
+  },
 ): ReactElement {
   const { p, photo, session, group, sheet, area, onRetake, children } = props
   const hints = <QualityHints p={p} onRetake={onRetake} />
@@ -532,7 +548,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
   const parts = { ...props, editing, torn, asked: useAsked(props), onRetake: () => setChanging(true) }
   const answer = useAnswer(p)
   const { first, other } = firstStep(props, parts, answer, t)
-  const { save, told } = useSaveSeen(panel, photo.src, props.saving)
+  const { save, note, told } = useSaveSeen(panel, photo.src, props.saving)
   const beside = <Beside {...props} waits={waits} />
   return (
     <div className="photo-check-group" role="group" aria-label={t(p.byHand ? 'scale.title' : 'photo.check')}>
@@ -541,7 +557,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
         {/* a key: another photo starts with its own view and points */}
         <Fragment key={photo.src}>
           {props.sheet || p.byHand ? (
-            <OtherWay {...parts} area={area}>
+            <OtherWay {...parts} area={area} panel={panel} saveSeen={save}>
               {beside}
             </OtherWay>
           ) : (
@@ -559,13 +575,14 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
               </div>
               <Stack key={isFirst ? 'waits' : 'says'} ref={panel} className="photo-check-panel" gap={6}>
                 <Status p={p} brief />
-                {!p.busy && <CheckPanel {...parts} answer={answer} isExample={props.saved === undefined} />}
+                {!p.busy && (
+                  <CheckPanel {...parts} answer={answer} onSplit={note} isExample={props.saved === undefined} />
+                )}
                 <Hints {...parts} />
               </Stack>
-              <VisuallyHidden role="status">{told > 0 && <span key={told}>{t('photo.notYet')}</span>}</VisuallyHidden>
               <SaveShots
                 {...props}
-                onSave={save}
+                onSave={() => save()}
                 hasOld={props.hasOld ?? false}
                 first={first}
                 other={other}
@@ -575,6 +592,7 @@ export function CheckPhoto(props: CheckPhotoProps): ReactElement {
             </>
           )}
         </Fragment>
+        <VisuallyHidden role="status">{told > 0 && <span key={told}>{t('photo.notYet')}</span>}</VisuallyHidden>
         <ChangePhoto face={face} opened={changing} onClose={() => setChanging(false)} onPhoto={ask} />
         {question}
       </div>

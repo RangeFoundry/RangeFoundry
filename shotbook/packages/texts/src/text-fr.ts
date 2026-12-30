@@ -1521,6 +1521,12 @@ export const fr: Texts = {
   'sheet.tooSmall': 'La photo est trop petite : rapprochez-vous ou prenez une photo pour quelques pastilles.',
   'sheet.toCheck': { one: '{n} à vérifier', other: '{n} à vérifier' },
   'sheet.valueOf': '{what}, nº {n}',
+  'sheet.bulls': { one: '{n} visuel, un groupement', other: '{n} visuels, un groupement' },
+  'sheet.bulls.text': 'Tous les coups comptent ensemble.',
+  'sheet.bulls.split': 'Un groupement par visuel',
+  'sheet.bulls.one': 'Un seul groupement',
+  'sheet.bulls.back':
+    'Avec une discipline, tous les visuels comptent ensemble : ils forment de nouveau un seul groupement.',
 
   'camera.take': 'Prendre une photo',
   'camera.shutter': 'Déclencher',
