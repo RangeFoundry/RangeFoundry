@@ -1517,6 +1517,7 @@ export const es: Texts = {
   'sheet.bulls.split': 'Una agrupación por zona negra',
   'sheet.bulls.one': 'Todo una agrupación',
   'sheet.bulls.back': 'Con una disciplina, todas las zonas negras cuentan juntas: vuelven a ser una agrupación.',
+  'sheet.leave': 'Si guardas ahora, todos los disparos serán una sola agrupación.',
 
   'camera.take': 'Hacer foto',
   'camera.shutter': 'Disparar la foto',

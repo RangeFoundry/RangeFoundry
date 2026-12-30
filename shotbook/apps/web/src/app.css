@@ -753,18 +753,11 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 
 /* the line on several bulls takes its room from the photo: what saving confirms stays in view */
 .group-grid:not([data-side]):has(.per-bull) {
-  --least-photo: 11rem;
-  --target-height: max(var(--least-photo), calc(100svh - var(--over-photo) - 3.5rem));
+  --target-height: max(13rem, calc(100svh - var(--over-photo) - 3.5rem));
 }
 
 .group-grid:not([data-side]):has(.per-bull):has(.photo-check-ask) {
-  --target-height: max(var(--least-photo), calc(100svh - var(--over-photo) - 9rem));
-}
-
-@media (max-height: 41em) {
-  .group-grid:not([data-side]):has(.per-bull) {
-    --least-photo: 9rem;
-  }
+  --target-height: max(13rem, calc(100svh - var(--over-photo) - 9rem));
 }
 
 .page-head-tight {

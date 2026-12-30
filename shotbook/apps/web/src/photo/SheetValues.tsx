@@ -102,7 +102,8 @@ function Row({ n, holes, children }: { n: number; holes: string; children: React
 /** What the user reads of the holes of `group`. */
 function useHolesText(): (group: SheetGroup) => string {
   const t = useText()
-  return ({ marks }) => t('sheet.hole.on', { n: marks.length })
+  return ({ marks, point }) =>
+    [t('sheet.hole.on', { n: marks.length }), ...(point.sighter ? [t('discipline.sighters')] : [])].join(' · ')
 }
 
 /** A field for a number, which a phone types with its number keys; `signed` ones may be negative, for which those have no sign. */

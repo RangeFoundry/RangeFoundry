@@ -1511,6 +1511,7 @@ export const it: Texts = {
   'sheet.bulls.split': 'Una rosata per visuale',
   'sheet.bulls.one': 'Tutto una rosata',
   'sheet.bulls.back': 'Con una disciplina tutti i visuali contano insieme: sono di nuovo una rosata.',
+  'sheet.leave': 'Se salvi ora, tutti i colpi diventano una sola rosata.',
 
   'camera.take': 'Scatta foto',
   'camera.shutter': 'Scatta',

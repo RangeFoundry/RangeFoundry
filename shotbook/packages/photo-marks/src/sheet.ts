@@ -9,6 +9,8 @@ export interface SheetPoint extends Point {
   id: string
   /** Where it lies on the face, m, for the centre of a bull. */
   onFace?: Point
+  /** That bull is for sighting shots, which do not count. */
+  sighter?: boolean | undefined
 }
 
 /** What the user said of the sheet. */
@@ -61,7 +63,11 @@ export function onBullPoints(
   const used = new Set(marks.flatMap((m) => [bullIdOf(m, bulls, scale), m.point]))
   const toPhoto = invertMatrix(scale.toTarget)
   const points = bulls
-    .map((b, i) => ({ id: `b${i}`, onFace: { x: toSi('length', b.x.value), y: toSi('length', b.y.value) } }))
+    .map((b, i) => ({
+      id: `b${i}`,
+      onFace: { x: toSi('length', b.x.value), y: toSi('length', b.y.value) },
+      sighter: b.sighter,
+    }))
     .filter(({ id }) => used.has(id))
     .toSorted((a, b) => b.onFace.y - a.onFace.y || a.onFace.x - b.onFace.x)
     .map((p) => ({ ...p, ...applyMatrix(toPhoto, p.onFace) }))

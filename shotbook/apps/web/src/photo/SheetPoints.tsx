@@ -85,6 +85,7 @@ function Numbers(props: {
         >
           <VisuallyHidden component="span">{t('sheet.pointN', { n: firstNumber + i })}</VisuallyHidden>
           <b aria-hidden>{firstNumber + i}</b> <span>{countText(g)}</span>
+          {g.point.sighter && <small> {t('discipline.sighters')}</small>}
           {g.toCheck.length > 0 && <small> {t('sheet.toCheck', { n: g.toCheck.length })}</small>}
         </UnstyledButton>
       ))}

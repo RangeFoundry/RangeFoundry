@@ -50,4 +50,5 @@ export const enSheet = {
   'sheet.bulls.split': 'One group per bull',
   'sheet.bulls.one': 'All one group',
   'sheet.bulls.back': 'With a discipline all bulls count together: they are one group again.',
+  'sheet.leave': 'If you save now, all shots become one group.',
 } as const

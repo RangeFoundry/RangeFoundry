@@ -351,6 +351,7 @@ function useLeave(
   p: PhotoState,
   toSave: ToSave,
   { group, unsaved: own, onClose, onSkip }: Pick<PhotoEntryProps, 'group' | 'unsaved' | 'onClose' | 'onSkip'>,
+  isSheet: boolean,
 ): { leave: () => void; keep: () => void; skip: () => void; saving: Saving; question: ReactElement } {
   const t = useText()
   const [chosen, setLeaving] = useState<'skip' | 'leave' | 'saves'>()
@@ -388,7 +389,7 @@ function useLeave(
           opened={leaving !== undefined || goOn !== undefined}
           rest={endsAll(leaving, own, goOn) && restText(n, t)}
           n={shots.ready ? shots.n : 0}
-          {...{ action: shots.action, warning: shots.warning, own }}
+          {...{ action: shots.action, warning: shots.warning, own, isSheet }}
           corrected={p.corrected}
           onSave={() => {
             stay()
@@ -443,6 +444,8 @@ function LeaveQuestion(props: {
   warning: string | undefined
   /** The user's corrections go too. */
   corrected: boolean
+  /** The photo was split into several groups, which only its own button saves. */
+  isSheet: boolean
   /** The group itself, where it is in no file: it goes too. */
   own: PhotoEntryProps['unsaved']
   /** What becomes of the photos that were to come. */
@@ -451,7 +454,7 @@ function LeaveQuestion(props: {
   onDiscard: () => void
   onClose: () => void
 }): ReactElement {
-  const { opened, action, warning, corrected, own, rest, onSave, onDiscard, onClose } = props
+  const { opened, action, warning, corrected, isSheet, own, rest, onSave, onDiscard, onClose } = props
   const t = useText()
   // the words stay while the question closes
   const [n, setN] = useState(props.n)
@@ -462,7 +465,7 @@ function LeaveQuestion(props: {
     title = t('photo.leave.title')
     text = (
       <>
-        {own ? t('group.leave') : t('photo.leave', { n })} <span>{warning}</span>
+        {own ? t('group.leave') : t('photo.leave', { n })} {isSheet && t('sheet.leave')} <span>{warning}</span>
       </>
     )
   } else if (own?.isChanged) {
@@ -595,7 +598,7 @@ export function PhotoEntry(props: PhotoEntryProps): ReactElement {
     onConfirm,
     onPickFace: pickFace,
   }
-  const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props)
+  const { leave, keep, skip, saving, question: leaveQuestion } = useLeave(p, toSave, props, sheet?.kind !== undefined)
   const toCheck = useOpenBeside(unsaved, group.id)
   const rest = unsaved && restText(toCheck, t)
   const onSkip = rest ? skip : undefined

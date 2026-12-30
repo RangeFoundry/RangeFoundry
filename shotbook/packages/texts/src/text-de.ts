@@ -1534,6 +1534,7 @@ export const de: Texts = {
   'sheet.bulls.split': 'Je Spiegel eine Gruppe',
   'sheet.bulls.one': 'Alles eine Gruppe',
   'sheet.bulls.back': 'Mit einer Disziplin zählen alle Spiegel zusammen: Sie sind wieder eine Gruppe.',
+  'sheet.leave': 'Wenn du jetzt speicherst, werden alle Schüsse eine Gruppe.',
 
   'camera.take': 'Foto machen',
   'camera.shutter': 'Auslösen',

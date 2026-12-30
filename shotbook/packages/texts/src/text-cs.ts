@@ -1645,6 +1645,7 @@ export const cs: Texts = {
   'sheet.bulls.split': 'Jedna skupina na každý střed',
   'sheet.bulls.one': 'Vše jedna skupina',
   'sheet.bulls.back': 'S disciplínou se všechny středy počítají dohromady: je to zase jedna skupina.',
+  'sheet.leave': 'Když teď uložíte, budou všechny rány jedna skupina.',
 
   'camera.take': 'Vyfotit',
   'camera.shutter': 'Spoušť',
