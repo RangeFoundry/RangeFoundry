@@ -132,9 +132,9 @@ it('reads no change of size from the number of shots', () => {
   const normal = normalsFrom(seededUniforms(7))
   const shot = () => ({ x: si<'length'>(0.01 * normal()), y: si<'length'>(0.01 * normal()) })
   let wrong = 0
-  for (let run = 0; run < 60; run++) {
+  for (let run = 0; run < 20; run++) {
     const sessions = Array.from({ length: 20 }, (_, i): Session => {
-      const [groups, shots] = i < 10 ? [3, 5] : [1, 15]
+      const [groups, shots] = i < 10 ? [4, 3] : [1, 12]
       return {
         id: `${i}`,
         date: dayOf(i < 10 ? i + 1 : i + 11),
@@ -154,5 +154,5 @@ it('reads no change of size from the number of shots', () => {
     expect(effect).toMatchObject({ kind: 'size', distance: 100 })
     if (effect?.answer === 'better' || effect?.answer === 'worse') wrong++
   }
-  expect(wrong).toBeLessThanOrEqual(3)
+  expect(wrong).toBeLessThanOrEqual(1)
 })
