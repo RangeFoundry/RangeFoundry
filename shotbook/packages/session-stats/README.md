@@ -27,7 +27,7 @@ onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 | `sizesByCartridge`                   | The groups without a discipline pooled by cartridge and distance                         |
 | `shotsOverTime`                      | Sessions and shots by day, month or year                                                 |
 | `placedGroups`, `placedResults`      | The groups by face and distance or around their aim, or by the face of a discipline      |
-| `hitPosition`                        | Where the shots of several sessions lie, their centres in time, and whether these moved  |
+| `hitPosition`                        | Where the shots of several sessions lie, also by month or year, and whether that moved   |
 | `strayShots`                         | The far-off shot a difference rests on, or that makes a value much larger                |
 | `comparePicture`                     | The compared shots, CEP and stray shots on one scale: angles where the distances differ  |
 | `usesOf`, `disciplinesOf`            | Sessions, shots and last day of what groups name, and the disciplines a group counts for |

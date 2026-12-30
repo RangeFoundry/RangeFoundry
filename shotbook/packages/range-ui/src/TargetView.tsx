@@ -78,8 +78,8 @@ export interface TargetViewProps {
   onOpenShot?: (index: number) => void
   /** Up to four subjects, each in its own colour and marker shape. */
   overlays?: readonly Overlay[]
-  /** The centres of the shots one after the other, the oldest first. */
-  trail?: readonly Point[] | undefined
+  /** The shots are those of one step of time, on a pale face: the centres `before` it, the oldest first, and the hits of `all` steps, for which the view is. One of many small targets has dots without an edge, and only the drawing. */
+  step?: { before: readonly Point[]; all: readonly Point[]; isSmall: boolean } | undefined
   /** No legend below: the marks of the overlays stand beside their names elsewhere on the screen. */
   noLegend?: boolean
   /** The overlays are of several distances: every length is as large as its angle is at this one, m, and the grid says so. */
@@ -136,7 +136,7 @@ const lines = {
   green: 'var(--face-line, var(--mantine-color-green-8))',
 }
 
-/** The face under a heat map: paper on a dark page too. */
+/** The face under a heat map or a step of time: paper on a dark page too. */
 const paleFace: CSSProperties & Record<'--face-black' | '--face-line', string> = {
   '--face-black': '#e9ecef',
   '--face-line': 'var(--heat-line, #868e96)',
@@ -658,6 +658,8 @@ function Bulls(props: {
 /** Under the target: how many shots are outside the view, how to get to a bull, and the overlay legend. */
 function Controls(props: {
   outside: number
+  /** The same of all steps of time: from one to the next nothing below moves. */
+  outsideAll: number
   onShowAll: () => void
   /** The whole sheet of several bulls shows, and a tap goes to one. */
   tapZooms: boolean
@@ -665,16 +667,20 @@ function Controls(props: {
   noLegend: boolean | undefined
   tools: ReactNode
 }): ReactElement {
-  const { outside, tapZooms } = props
+  const { outside, outsideAll, tapZooms } = props
   const overlays = props.noLegend ? [] : props.overlays
   const t = useText()
-  const isEmpty = outside === 0 && !tapZooms && overlays.length === 0 && !props.tools
+  const isEmpty = outsideAll === 0 && !tapZooms && overlays.length === 0 && !props.tools
   return (
     <Group gap="xs" {...(!isEmpty && { mt: 'xs', mih: 44 })}>
       <Text size="sm" role="status">
-        {outside > 0 && t('target.outside', { n: outside })}
+        {outsideAll > 0 && (
+          <span style={{ visibility: outside > 0 ? undefined : 'hidden' }}>
+            {t('target.outside', { n: outside || outsideAll })}
+          </span>
+        )}
       </Text>
-      {outside > 0 && (
+      {outsideAll > 0 && (
         <Button variant="default" onClick={props.onShowAll}>
           {t('target.fitAll')}
         </Button>
@@ -778,10 +784,12 @@ const onMap = ({ hits, covers }: HitMap) => (hits.length > mostOnMap ? hits.filt
 function Overlays(props: {
   overlays: readonly Overlay[]
   heat: HitMap | undefined
+  isPale: boolean
+  isSmall: boolean | undefined
   r: number
   px: number
 }): ReactElement {
-  const { overlays, heat, r, px } = props
+  const { overlays, heat, isPale, isSmall = false, r, px } = props
   const t = useText()
   const shotsOf = (o: Overlay, i: number) => (heat && i === 0 ? onMap(heat) : o.shots)
   return (
@@ -790,7 +798,7 @@ function Overlays(props: {
       {drawnOf(overlays).map(({ o, i }) => (
         <g key={o.label} aria-label={t('target.overlay', { name: o.label, n: o.shots.length })} role="img">
           <g opacity={o.lit && 0.35}>
-            {i === 0 && shotsOf(o, i).length > manyShots ? (
+            {i === 0 && (isSmall || shotsOf(o, i).length > manyShots) ? (
               // smaller, as they lie over each other
               <Dots shots={shotsOf(o, i)} r={r / 2} />
             ) : (
@@ -798,7 +806,7 @@ function Overlays(props: {
                 .map(drawn)
                 .map((p, j) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: shots have no id; their order is their identity
-                  <Marker key={j} i={i} x={p.x} y={p.y} r={heat ? r / 2 : r} edged={heat !== undefined} />
+                  <Marker key={j} i={i} x={p.x} y={p.y} r={isPale ? r / 2 : r} edged={isPale} />
                 ))
             )}
           </g>
@@ -1142,10 +1150,12 @@ function useShotPlates(
 const none: readonly Shot[] = []
 
 /** What to draw of the group. On a sheet of several bulls it is laid over the `bull` that is shown: there is no place for it on the whole sheet. */
-function groupIn({ show = plain, stats, face, aim, heat }: TargetViewProps, bull: NamedBull | undefined) {
+function groupIn({ show = plain, stats, face, aim, heat, step }: TargetViewProps, bull: NamedBull | undefined) {
   const isPlaced = !hasBulls(face) || bull !== undefined
+  const map = isPlaced && show.includes('density') ? heat : undefined
   return {
-    heat: isPlaced && show.includes('density') ? heat : undefined,
+    heat: map,
+    isPale: map !== undefined || step !== undefined,
     shownAim: show.includes('aim') ? aim : undefined,
     group: { stats: isPlaced ? stats : undefined, bull: bull?.centre ?? middle, show },
   }
@@ -1159,6 +1169,7 @@ interface ShotsProps {
   leastSize: number
   group: ReturnType<typeof groupIn>['group']
   heat: HitMap | undefined
+  isPale: boolean
   shownAim: Point | undefined
 }
 
@@ -1178,10 +1189,14 @@ const Outlines = (
 ): ReactElement | null =>
   props.heat && props.photo ? <HeatMap of={props.heat} bull={props.bull} display={props.display} onPhoto /> : null
 
+/** The values of the rings, where the target `needs` them; a photo has its own, and a small target no room. */
+const ringsOn = ({ face, photo, step }: TargetViewProps, needs: boolean, px: number) =>
+  face && !photo && !step?.isSmall && needs ? ringValues(face, 11 * px, 15 * px) : []
+
 /** The shots with their plates and all texts. A hole lies on its plate, or where it is larger under it. */
 function Shots(shotsProps: ShotsProps): ReactElement {
-  const { of: props, zoom, taps, px, leastSize, group, heat, shownAim } = shotsProps
-  const { shots = [], face, photo, overlays = [] } = props
+  const { of: props, zoom, taps, px, leastSize, group, heat, isPale, shownAim } = shotsProps
+  const { shots = [], photo, overlays = [] } = props
   const { view, follow } = zoom
   const { plates, texts, isBare } = useShotPlates(props, { view, base: zoom.base, px, bull: zoom.bull, heat })
   const marks = shots.map((shot) => ({
@@ -1221,6 +1236,8 @@ function Shots(shotsProps: ShotsProps): ReactElement {
       {platesOf(true)}
       <GroupTexts
         {...group}
+        // those of a step stand elsewhere: here they would push the values of the rings about
+        stats={props.step ? undefined : group.stats}
         {...{ view, px, leastSize }}
         display={props.display}
         marks={marks.map((m) => ({ ...m, r: m.r + view.r * 0.015 }))}
@@ -1228,7 +1245,7 @@ function Shots(shotsProps: ShotsProps): ReactElement {
         plates={shownPlates
           // the frame says how many lie there
           .map((p) => ({ plate: p === pickedOn ? { ...p, times: 1 } : p, text: texts[p.index] ?? '' }))}
-        rings={face && !photo && (isBare || (heat && overlays.length > 0)) ? ringValues(face, 11 * px, 15 * px) : []}
+        rings={ringsOn(props, isBare || (isPale && overlays.length > 0), px)}
         picked={pickedIn(shotsProps, pickedOn, marks[props.selected ?? 0]?.r ?? 0)}
         letters={Lettering}
       />
@@ -1236,10 +1253,30 @@ function Shots(shotsProps: ShotsProps): ReactElement {
   )
 }
 
+/** The controls under a target, for its shots or for those of all steps of time. */
+function Under(props: { of: TargetViewProps; held: TargetZoom; base: View; tapZooms: boolean }): ReactElement | null {
+  const { of, held, base, tapZooms } = props
+  const { shots = [], overlays = [], aim, step } = of
+  const own = [...shots, ...overlays.flatMap((o) => o.shots)]
+  const all = step?.all ?? own
+  if (step?.isSmall) return null
+  return (
+    <Controls
+      // the other bulls of a sheet are one tap away, and so is what a pinch left out
+      outside={outsideOf(base, own)}
+      outsideAll={outsideOf(base, all)}
+      onShowAll={() => held.toShots([...all, ...(aim ? [aim] : [])])}
+      // where the screen has a line for it, that says so
+      tapZooms={tapZooms && !of.onRoom}
+      {...{ overlays, noLegend: of.noLegend }}
+      tools={of.tools}
+    />
+  )
+}
+
 /** A target face (or a plain grid) with shots, aim point and compare overlays; a tap picks out a shot; two fingers enlarge a part. On a whole sheet of several bulls a tap first zooms to the bull it is on. */
 export function TargetView(props: TargetViewProps): ReactElement {
-  const { label, face, photo, shots = [], aim, mode = 'view', overlays = [], angleAt } = props
-  const all = [...shots, ...overlays.flatMap((o) => o.shots)]
+  const { label, face, photo, shots = [], mode = 'view', overlays = [], angleAt } = props
   const [hint, interactive] = [useId(), mode !== 'view']
   const baseWith = (fit: Zoomed['fit'], bull?: NamedBull) => baseOf(props, bull, fit)
   const t = useText()
@@ -1251,7 +1288,7 @@ export function TargetView(props: TargetViewProps): ReactElement {
   const { svg } = taps
   const [loaded, onLoad] = useState<string>()
   const { ref, leastSize, px } = useLeastSize(svg, view)
-  const { shownAim, group, heat } = groupIn(props, zoom.bull)
+  const { shownAim, group, heat, isPale } = groupIn(props, zoom.bull)
   const behind = { face, photo, view, loaded, onLoad, display: props.display, angleAt, leastSize }
   usePinch(svg, interactive, {
     onStart: zoom.onStart,
@@ -1281,30 +1318,22 @@ export function TargetView(props: TargetViewProps): ReactElement {
         }}
         {...taps.handlers}
       >
-        <Ground {...behind} heat={heat} bull={group.bull} />
-        <Overlays {...{ overlays, heat, px }} r={view.r * 0.025} />
+        <Ground {...behind} heat={heat} isPale={isPale} bull={group.bull} />
+        <Overlays {...{ overlays, heat, isPale, px }} isSmall={props.step?.isSmall} r={view.r * 0.025} />
         <OverlayValues {...{ overlays, view, angleAt, leastSize }} display={props.display} letters={Lettering} />
+        {props.step && <Trail centres={props.step.before} r={view.r * 0.016} />}
         <GroupLines
           {...group}
           view={view}
           shots={overlays.length > 0 ? undefined : shots}
           hasMap={heat !== undefined}
         />
-        {props.trail && <Trail centres={props.trail} r={view.r * 0.022} />}
         {face && zoom.isSheet && <Bulls face={face} view={view} shown={zoom.bull} onShow={zoom.showBull} />}
         {shownAim && <Cross p={mm(shownAim)} r={view.r} label={t('target.aim')} />}
-        <Shots of={props} {...{ zoom, taps, px, leastSize, group, heat, shownAim }} />
+        <Shots of={props} {...{ zoom, taps, px, leastSize, group, heat, isPale, shownAim }} />
       </svg>
       {interactive && <KeysHint id={hint} hasShots={shots.length > 0} isSheet={zoom.isSheet} />}
-      <Controls
-        // the other bulls of a sheet are one tap away, and so is what a pinch left out
-        outside={outsideOf(baseWith(held.zoomed.fit), all)}
-        onShowAll={() => held.toShots([...all, ...(aim ? [aim] : [])])}
-        // where the screen has a line for it, that says so
-        tapZooms={zoom.tapZooms && !props.onRoom}
-        {...{ overlays, noLegend: props.noLegend }}
-        tools={props.tools}
-      />
+      <Under of={props} held={held} base={baseWith(held.zoomed.fit)} tapZooms={zoom.tapZooms} />
     </Box>
   )
 }
@@ -1330,17 +1359,17 @@ export function Behind(props: BehindProps): ReactElement {
   )
 }
 
-/** What lies behind the shots, with the `heat` map of a drawn face: under it the face is pale, and its lines lie over it. */
+/** What lies behind the shots, with the `heat` map of a drawn face, whose lines lie over it. */
 function Ground(
-  props: BehindProps & { heat: HitMap | undefined; bull: ReturnType<typeof groupIn>['group']['bull'] },
+  props: BehindProps & { heat: HitMap | undefined; isPale: boolean; bull: ReturnType<typeof groupIn>['group']['bull'] },
 ): ReactElement {
-  const { heat, bull, ...behind } = props
+  const { heat, isPale, bull, ...behind } = props
   const { face, photo, display } = behind
-  if (!heat || photo) return <Behind {...behind} />
+  if (!isPale || photo) return <Behind {...behind} />
   return (
     <g style={paleFace}>
       <Behind {...behind} />
-      <HeatMap of={heat} bull={bull} display={display} />
+      {heat && <HeatMap of={heat} bull={bull} display={display} />}
       {face && <FaceLines face={face} />}
     </g>
   )
