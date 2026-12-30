@@ -224,7 +224,7 @@ export async function withHoleScale<F extends PrintedFace, S extends TargetScale
   scale: S,
   options: DetectTargetOptions<F>,
 ): Promise<S> {
-  if (!scale.weak || scale.holesBy || (scale.fit && isOnlyBlack(scale.fit))) return scale
+  if (!scale.weak || scale.holesBy || (!scale.hidden && scale.fit && isOnlyBlack(scale.fit))) return scale
   return { ...scale, holesBy: await targetOn(image, options, true) }
 }
 

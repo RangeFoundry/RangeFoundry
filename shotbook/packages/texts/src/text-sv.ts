@@ -1286,6 +1286,7 @@ export const sv: Texts = {
   'photo.scale.object': 'Skala: föremålet {object} på fotot.',
   'photo.scale.objectGuessed': 'Skala: en gissning, efter ett föremål som liknar {object}.',
   'photo.scale.ruler': 'Skala: en gissning, efter något som liknar en linjal.',
+  'photo.scale.rulerAccepted': 'Skala: linjalen på fotot.',
   'photo.ruler': 'Linjal',
   'photo.faces.other': 'Eller var det en av dessa?',
   'photo.faces.all': 'Alla tavlor',

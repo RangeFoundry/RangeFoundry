@@ -725,6 +725,12 @@ describe('a black area that shows little of its face', () => {
     }
   })
 
+  it('gives no size for the holes where it is partly covered, even as that of a face that shows no more', async () => {
+    const picked = defined(statedScale(covered, [faceById('bsb-biathlon')], { faces, insist: true }))
+    expect(picked.hidden).toBe(true)
+    expect((await withHoleScale(covered, picked, { faces })).holesBy).toBeDefined()
+  })
+
   it('is no face with two rings while the photo could show more', async () => {
     const photo = render({ ...printed, face: twoRings, camera: { width: 1500, height: 1000, pxPerMm: 4 } }).image
     expect((await detectTarget(photo, { faces })).fit).toBeUndefined()

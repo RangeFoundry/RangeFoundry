@@ -712,6 +712,7 @@ export const en = {
   'photo.scale.object': 'Scale: the {object} on the photo.',
   'photo.scale.objectGuessed': 'Scale: a guess, from what looks like a {object}.',
   'photo.scale.ruler': 'Scale: a guess, from what looks like a ruler.',
+  'photo.scale.rulerAccepted': 'Scale: the ruler on the photo.',
   'photo.ruler': 'Ruler',
   'photo.faces.other': 'Or was it one of these?',
   'photo.faces.all': 'All target faces',

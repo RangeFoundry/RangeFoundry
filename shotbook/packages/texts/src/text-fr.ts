@@ -1324,6 +1324,7 @@ export const fr: Texts = {
   'photo.scale.object': 'Échelle : l’objet {object} sur la photo.',
   'photo.scale.objectGuessed': 'Échelle : une estimation, d’après un objet qui ressemble à {object}.',
   'photo.scale.ruler': 'Échelle : une estimation, d’après ce qui ressemble à une règle.',
+  'photo.scale.rulerAccepted': 'Échelle : la règle sur la photo.',
   'photo.ruler': 'Règle',
   'photo.faces.other': 'Ou était-ce l’une de celles-ci ?',
   'photo.faces.all': 'Toutes les cibles',

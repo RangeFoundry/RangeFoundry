@@ -200,7 +200,7 @@ function useDetector() {
       end()
     }
   }
-  return { detector, ofWorker: { model, searchAhead } }
+  return { detector, isOpen, ofWorker: { model, searchAhead } }
 }
 
 function textOf(e: unknown, t: Translate): string {
@@ -363,7 +363,7 @@ interface Around {
 /** `load` gives the catalogue's faces and what the sessions say of the one on the photo. */
 export function usePhoto(load: () => Promise<Said>, group: Group, { cartridge, onUnmeasured }: Around): PhotoState {
   const t = useText()
-  const { detector, ofWorker } = useDetector()
+  const { detector, isOpen, ofWorker } = useDetector()
   /** Counts the searches: only the newest one changes the screen. */
   const searches = useRef(0)
   const { photo, show, opened } = useOpenedPhoto()
@@ -381,7 +381,8 @@ export function usePhoto(load: () => Promise<Said>, group: Group, { cartridge, o
     try {
       const { request, failed, shots } = await requestFor(load, group, byUser, typedHole)
       const result = await searchOpen(detector.current, opened.current, request, how.isNew ?? false)
-      if (!result || run !== searches.current) return
+      // a worker that still loads its model answers after the photo was closed
+      if (!result || !isOpen.current || run !== searches.current) return
       setNoCartridges(failed)
       if (!result.scale) {
         if (byUser?.by === 'face') onUnmeasured(byUser.face)
