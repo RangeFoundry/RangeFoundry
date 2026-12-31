@@ -26,6 +26,7 @@ extend-exclude = [
   "apps/web/public/manifest.webmanifest",
   "apps/web/consent/",
   "apps/photo-page/src/text-de.ts",
+  "apps/search-pages/src/content.ts",
 ]
 
 [default]
