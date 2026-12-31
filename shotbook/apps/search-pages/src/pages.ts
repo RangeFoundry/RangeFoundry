@@ -92,7 +92,7 @@ const texts = {
     dsbToo: 'Der DSB nutzt diese Scheibe der ISSF unter seiner eigenen Nummer.',
     rules: 'Es gilt das Regelwerk des Verbands ({federation}), nicht diese Seite.',
     rulesLink: 'Regeln: {federation}',
-    notAffiliated: 'Shotbook ist unabhängig von {federation} und wird nicht von dort empfohlen.',
+    notAffiliated: 'Shotbook ist unabhängig {from} und wird von {them} nicht empfohlen.',
     here10: 'Drei Arten, dasselbe Loch zu werten',
     imprint: 'Impressum',
     privacy: 'Datenschutz',
@@ -200,7 +200,7 @@ const paragraph = (text: string) => `<p>${text}</p>`
 interface Maker {
   language: PageLanguage
   t: Translate
-  own: (key: OwnText, values?: Readonly<Record<string, string>>) => string
+  own: (key: OwnText, values?: Readonly<Record<string, string | undefined>>) => string
   mm: (value: number) => string
   /** A size on a face of `federation`: its rule book may state it in inches. */
   size: (value: number, federation: string) => string
@@ -249,14 +249,26 @@ function ringTable({ t, own, size }: Maker, { rings, innerTen, federation }: Tar
 <tbody>${all.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${size(value, federation)}</td></tr>`).join('')}</tbody></table>`
 }
 
+/** The German words for "from it", by the gender of the federation; one that is missing stops the build. */
+const fromIt: Readonly<Record<string, readonly [string, string]>> = {
+  bdmp: ['vom', 'ihm'],
+  bds: ['vom', 'ihm'],
+  dsb: ['vom', 'ihm'],
+  issf: ['von der', 'ihr'],
+  nra: ['von der', 'ihr'],
+}
+
 /** What stands below every record: whose rules count, and that nobody of them stands behind the page. */
-function aboutRules({ own }: Maker, { abbreviation: federation, rules }: Federation, dsb?: Federation): string {
+function aboutRules({ own }: Maker, main: Federation, dsb?: Federation): string {
+  const { abbreviation: federation, rules } = main
+  const all = dsb ? [main, dsb] : [main]
+  const from = all.map(({ id, abbreviation }) => `${fromIt[id]?.[0]} ${abbreviation}`).join(' und ')
   const link = (address: string | undefined, name: string) =>
     address ? ` <a href="${escaped(address)}">${escaped(own('rulesLink', { federation: name }))}</a>` : ''
   return `<section class="small">
 ${paragraph(escaped(own('rules', { federation })) + link(rules, federation))}
 ${dsb ? paragraph(escaped(own('dsbToo')) + link(dsb.rules, dsb.abbreviation)) : ''}
-${paragraph(escaped(own('notAffiliated', { federation: dsb ? `${federation} und ${dsb.abbreviation}` : federation })))}
+${paragraph(escaped(own('notAffiliated', { federation, from, them: dsb ? 'ihnen' : fromIt[main.id]?.[1] })))}
 </section>`
 }
 
