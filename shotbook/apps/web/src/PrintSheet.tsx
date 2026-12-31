@@ -31,7 +31,7 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
   const { display } = useSettings()
   const { file } = useBook()
   const items = chosen.map((item) => itemWithoutLoads(file, item, t))
-  const { subjects, strays, distance, overlays, failed, note } = useCompared(items)
+  const { subjects, strays, distance, overlays, failed, days, note } = useCompared(items)
   const valuesOf = useGroupValues()
   const difference = useLoadDifferenceText(true)(chosen)
   /** What the groups of a pick were shot with, each value once. */
@@ -58,7 +58,7 @@ function ComparePages({ chosen }: { chosen: readonly CompareItem[] }): ReactElem
         </Text>
       ))}
       <CompareGrid
-        {...{ subjects, display, strays, note }}
+        {...{ subjects, display, strays, days, note }}
         onPaper
         picture={
           <section className="print-compared print-whole">

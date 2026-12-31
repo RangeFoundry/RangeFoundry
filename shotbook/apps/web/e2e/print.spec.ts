@@ -416,8 +416,10 @@ const groups = [41.6, 41.2, undefined].map((gr, i) => ({
   aim: { x: 0, y: 0 },
   ammunitionId: 'own',
   ...(gr !== undefined && { loadChange: { charge: gr * grain } }),
+  distance: 100,
   position: 'prone',
   rest: 'bag, 41.6',
+  velocities: [800, 803, 805].map((velocity) => ({ velocity })),
   shots: Array.from({ length: 3 }, (_, n) => at(n)),
 }))
 const ladder = { id: 's', date: '2026-12-29', test: 'ladder', name: 'Match 40 to 41.6', notes: 'step 0.4 gr', groups }
@@ -458,7 +460,16 @@ test('the load goes on paper only where it is ticked for this one print, then ea
   const dialog = await ask()
   await untilPrinted(page, () => dialog.getByRole('button', { name: 'Print', exact: true }).click())
   await plain()
-  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText(['Group 1', 'Group 2', 'Group 3'])
+  await expect(paper.getByRole('rowheader', { includeHidden: true })).toHaveText([
+    'Group 1',
+    'Group 2',
+    'Group 3',
+    /^All loads together/,
+  ])
+  // what holds for any load is on paper too
+  await expect(paper).toContainText('With one and the same load, the largest of 3 groups of 3 is at least 1.9 times')
+  await expect(paper).toContainText(/CEP: [^·]+\(likely [^·]+\)\s· 9\sshots/)
+  await expect(paper).toContainText(/Velocity SD: 2\.5\sm\/s \(likely [^·]+\)\s· 9\svelocities/)
   await expect(paper).toContainText('prone')
   await page.keyboard.press('Shift')
   await expect(page).toHaveTitle(/^Match 40/)
@@ -470,6 +481,7 @@ test('the load goes on paper only where it is ticked for this one print, then ea
     /^40\.0\sgr/,
     /^41\.2\sgr/,
     /^41\.6\sgr/,
+    /^All loads together/,
   ])
   await expect(paper).toContainText(/N140.*LX77/)
   await expect(paper).toContainText('bag, 41.6')

@@ -703,6 +703,7 @@ export const sv: Texts = {
   'compare.compared': 'Jämförda värden',
   'compare.within':
     'Storlekar och hastighetens standardavvikelse för ett pass gäller inom dess träffbilder, var och en kring sin egen mitt eller sitt eget medelvärde. Dess maximala spridning och medelradie är medelvärdet av träffbildernas.',
+  'compare.days': 'Skjutet på olika dagar: även dagen kan göra skillnad.',
   'compare.aboutCentre': 'Skott kring varje träffbilds mitt',
   'compare.target': 'Skott i de jämförda träffbilderna',
   'compare.onlyDifferences': 'Bara skillnader',
@@ -1534,16 +1535,21 @@ export const sv: Texts = {
   'test.mean': 'Medel',
   'test.height': 'Höjd',
   'test.side': 'Sida',
-  'test.chance.ladder': {
-    one: '{n} skott per laddning: sådana skillnader kan vara slump.',
-    other: '{n} skott per laddning: sådana skillnader kan vara slump.',
-  },
-  'test.chance.ammunition': {
-    one: '{n} skott per sort: sådana skillnader kan vara slump.',
-    other: '{n} skott per sort: sådana skillnader kan vara slump.',
-  },
-  'test.few.ladder': 'Få skott per laddning: sådana skillnader kan vara slump.',
-  'test.few.ammunition': 'Få skott per sort: sådana skillnader kan vara slump.',
+  'test.same.ladder': 'Med en och samma laddning',
+  'test.same.ammunition': 'Med en och samma ammunition',
+  'test.chance.twice':
+    '{same} är i ungefär hälften av alla fall den största av {groups} träffbilder med {n} skott minst dubbelt så stor som den minsta.',
+  'test.chance.times':
+    '{same} är i ungefär hälften av alla fall den största av {groups} träffbilder med {n} skott minst {times} gånger så stor som den minsta.',
+  'test.chance.two':
+    '{same} är i ungefär hälften av alla fall den ena av 2 träffbilder med {n} skott minst {times} gånger så stor som den andra.',
+  'test.chance.unequal': '{same} blir träffbilder olika stora, och fler skott ger oftast en större träffbild.',
+  'test.chance.differ': '{same} blir träffbilder olika stora.',
+  'test.chance.one.ladder': '1 skott per laddning: sådana skillnader kan vara slump.',
+  'test.chance.one.ammunition': '1 skott per sort: sådana skillnader kan vara slump.',
+  'test.all.ladder': 'Alla laddningar tillsammans',
+  'test.all.ammunition': 'Alla sorter tillsammans',
+  'test.all.about': 'Varje träffbild kring sin egen mitt',
   'test.range': '{from} till {to}',
   'count.loads': { one: '{n} laddning', other: '{n} laddningar' },
   'count.kinds': { one: '{n} sort', other: '{n} sorter' },

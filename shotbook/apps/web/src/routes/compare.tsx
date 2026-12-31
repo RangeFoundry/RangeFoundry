@@ -260,7 +260,7 @@ function Offers({ title, offers, onPick }: OfferSection & { onPick: (id: string)
 function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolean }): ReactElement {
   const t = useText()
   const { display } = useSettings()
-  const { subjects, strays, distance, overlays, failed, note } = useCompared(chosen)
+  const { subjects, strays, distance, overlays, failed, days, note } = useCompared(chosen)
   const setupOf = useItemSetup()
   const difference = useLoadDifferenceText()(chosen)
   // once for all of them; a name that has some of it leaves that out
@@ -281,6 +281,7 @@ function Result({ chosen, wide }: { chosen: readonly CompareItem[]; wide: boolea
         subjects={subjects}
         display={display}
         strays={strays}
+        days={days}
         note={note}
         // on a phone before the table, to be seen at once
         isBeside={wide}
