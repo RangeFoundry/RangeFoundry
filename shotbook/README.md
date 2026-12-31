@@ -30,12 +30,13 @@ Open the address it prints. To try installing and offline use, run `preview` ins
 
 ## Folders
 
-| Folder            | What                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `apps/web`        | [The app](apps/web/README.md)                                                                    |
-| `apps/intake`     | [Receives photos that users share](apps/intake/README.md); not needed unless you turn sharing on |
-| `apps/photo-page` | [Builds a public page of those photos](apps/photo-page/README.md)                                |
-| `packages`        | The parts of the app, below                                                                      |
+| Folder              | What                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `apps/web`          | [The app](apps/web/README.md)                                                                    |
+| `apps/intake`       | [Receives photos that users share](apps/intake/README.md); not needed unless you turn sharing on |
+| `apps/photo-page`   | [Builds a public page of those photos](apps/photo-page/README.md)                                |
+| `apps/search-pages` | [Builds the pages for search engines](apps/search-pages/README.md)                               |
+| `packages`          | The parts of the app, below                                                                      |
 
 | Package                                                     | What                                               |
 | ----------------------------------------------------------- | -------------------------------------------------- |

@@ -31,6 +31,7 @@
     "packages/range-ui": { "entry": ["src/index.ts"] },
     "packages/target-recognition": { "entry": ["src/index.ts", "scripts/*.mts", "test/fixtures/target-photos/*.mts"] },
     "apps/photo-page": { "entry": ["src/index.ts"] },
+    "apps/search-pages": { "entry": ["src/index.ts"] },
     "apps/web": {
       "entry": ["src/main.tsx", "src/routes/**/*.tsx", "scripts/*.ts", "service-worker.js", "e2e/*.probe.ts"]
     }
