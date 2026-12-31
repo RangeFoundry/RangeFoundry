@@ -169,16 +169,19 @@ it.each<CentreShots>([
     expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - x, m.y * 1000 - y)))).toBeLessThan(2.8)
 })
 
+/** Whether a mark (target m) lies on a drawn hole (mm). */
+const isOn = (mark: Point, hole: Point) => Math.hypot(mark.x * 1000 - hole.x, mark.y * 1000 - hole.y) < 2.8
+
 it('marks at most one printed centre on a sheet of bulls with a small ring in the middle', async () => {
   const { holes, marks } = await searchedCentreShots({ id: 'bdmp-nr6', shots: 3, camera: nr6Camera })
-  expect(marks.length).toBeLessThanOrEqual(holes.length + 1)
+  const wrong = marks.filter((mark) => !holes.some((hole) => isOn(mark, hole)))
+  expect(wrong.length).toBeLessThanOrEqual(1)
 })
 
 // a known fault: one of the lighter holes gets no mark
 it.fails('finds 29 lighter shots in the centres of the bulls of bdmp-nr6 with both models', async () => {
   const { holes, marks } = await searchedCentreShots({ id: 'bdmp-nr6', shots: 29, camera: nr6Camera })
-  const isMarked = (hole: Point) => marks.some((m) => Math.hypot(m.x * 1000 - hole.x, m.y * 1000 - hole.y) < 2.8)
-  expect(holes.filter((hole) => !isMarked(hole))).toEqual([])
+  expect(holes.filter((hole) => !marks.some((mark) => isOn(mark, hole)))).toEqual([])
 })
 
 it('finds the shots, all to check, on a sheet taken for a face whose rings are elsewhere', async () => {
