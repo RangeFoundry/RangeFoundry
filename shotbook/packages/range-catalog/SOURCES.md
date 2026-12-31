@@ -3,7 +3,7 @@
 88 cartridges of the catalogue are not from C.I.P. This list names the documents their sizes were read from or compared with. We took facts only: no drawing, picture or text was copied, and all drawings in the app are our own. Neither SAAMI nor any maker named here is connected with this project.
 
 - **SAAMI:** the inches of the drawing, converted once with 25.4.
-- **Reamer print:** it shows the chamber. The case is the print less the difference between chamber and case of the parent cartridge in this catalogue. Rim, groove, base and usually the case length are the parent's.
+- **Reamer print:** it shows the chamber. The case is the print less the difference between chamber and case of the parent cartridge in this catalogue. Rim, groove, base and usually the case length are the parent's. The 22 K-Hornet is the exception: its shoulder is much steeper than that of its parent, so the shoulder keeps the distance to the chamber instead of the difference in length.
 - **Case drawing:** the sizes are as printed; what it does not print is from the parent or a cartridge like it.
 - **The Sherman cartridges:** their maker publishes the parent, the shoulder angle and the longest case, but no drawing. The place of the shoulder is an estimate, up to 1 mm off.
 
