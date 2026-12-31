@@ -118,11 +118,11 @@ function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['f
 }
 
 /** The bullet, m, that the photo of `group` speaks for, where no cartridge says it. */
-const bulletOf = (group: Group, bullets: Signs['bullets']): number | undefined =>
+export const bulletOf = (group: Group, bullets: Signs['bullets']): number | undefined =>
   group.cartridgeId === undefined ? (bullets?.get(group.id) ?? group.holeFromPhoto) : undefined
 
 /** What a hole tells of a bullet, m: that of an air gun, a .22 or a larger one. */
-function holeClass(bullet: number): 'air' | '.22' | 'larger' {
+export function holeClass(bullet: number): 'air' | '.22' | 'larger' {
   if (bullet < 0.005) return 'air'
   return bullet < 0.0066 ? '.22' : 'larger'
 }

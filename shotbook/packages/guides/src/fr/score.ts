@@ -42,6 +42,7 @@ export const score: Guide = {
       '**Un coup hors cible ?** Dans la liste {shots.title}, sous les coups, touchez **+** à la ligne {shots.missed}. Il fait alors partie de vos coups et vaut 0 point.',
       '**Points entiers ou dixièmes ?** Le score se compte comme dans votre discipline, le plus souvent en points entiers. Si la cible permet aussi les dixièmes, leur total est écrit en petit à côté. Si votre discipline compte les dixièmes, vous ne voyez que ce total. Une mouche n’ajoute pas de point.',
       '**Le score de toute une séance ?** Choisissez la {setup.discipline} une seule fois, en haut de la séance : elle vaut pour toutes ses cibles. Vous y voyez le total et le maximum possible, chaque partie, et combien de coups manquent ou sont en trop. Tant que des cibles restent à confirmer, vous voyez le total provisoire et de combien de cibles il vient. Pour une épreuve combinée (Kombi), la partie précision a aussi son propre score.',
+      '**Beaucoup de séances sans discipline ?** À partir de deux, c’est indiqué en haut de {nav.stats}. Touchez-y {later.add} : une réponse vaut pour toutes les séances sur la même cible à la même distance. Les séances qui ne correspondent pas restent telles quelles, et rien de ce que vous avez saisi n’est remplacé.',
     ],
   },
   trouble: [

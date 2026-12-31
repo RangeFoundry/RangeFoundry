@@ -39,8 +39,8 @@ function thenTitle(run: () => void): void {
   focusTitle()
 }
 
-/** Up to three disciplines to take with one tap, and Other, which opens the picker with those of `top` first; a programme with several classes opens it with these. */
-function DisciplineButtons(props: {
+/** Up to three disciplines to take with one tap, and Other, or Choose where none is offered, which opens the picker with those of `top` first; a programme with several classes opens it with these. */
+export function DisciplineButtons(props: {
   session: Session
   title: string
   /** The title is for screen readers only. */
@@ -80,7 +80,12 @@ function DisciplineButtons(props: {
           </Button>
         )
       })}
-      <DisciplinePicker {...picker} action={t('discipline.other')} top={top} change={change} />
+      <DisciplinePicker
+        {...picker}
+        action={t(offered.length > 0 ? 'discipline.other' : 'choose')}
+        top={top}
+        change={change}
+      />
       {mark && (
         <Text size="xs" w="100%">
           {mark}

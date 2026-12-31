@@ -114,7 +114,7 @@ function lackedIn(session: Session, said: Setup, known: Known): Setup {
 }
 
 /** Whether `session` can have been shot for the discipline `id` with `values`: it has none, and neither its targets nor the photos speak against this one. */
-function canBe(id: string, session: Session, values: Setup, { file, catalog, bullets }: Known): boolean {
+export function canBe(id: string, session: Session, values: Setup, { file, catalog, bullets }: Known): boolean {
   const discipline = findById(catalog.disciplines, id)
   if (!discipline || disciplinesIn(session).length > 0 || session.disciplineId !== undefined) return false
   const then = session.groups.map((g) => {

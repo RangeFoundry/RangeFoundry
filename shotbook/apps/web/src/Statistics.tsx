@@ -17,6 +17,7 @@ import { type ReactElement, useEffect, useMemo } from 'react'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
+import { LaterLine } from './LaterLine.tsx'
 import { keepStats } from './library-address.ts'
 import { dayBefore, type Period, periodHeld, useStoredPeriod } from './period.ts'
 import { Disciplines, Figures, rowsOf, Sizes } from './RecordStats.tsx'
@@ -185,6 +186,7 @@ export function Statistics(props: { address: StatsAddress; onChange: (address: S
         <Text>{left.words}</Text>
         <Text size="sm">{t('results.own')}</Text>
       </Box>
+      {results && <LaterLine records={results.records} />}
       {results || !filterKinds.some((kind) => address[kind]) ? (
         <>
           {left.bar}
