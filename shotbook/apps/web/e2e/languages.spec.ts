@@ -499,7 +499,8 @@ async function enterPhoto(walk: Walk): Promise<void> {
   await press(walk, t('photo.setScale'))
   await check('photo-scale')
   await press(walk, t('scale.back'))
-  await page.getByRole('group', { name: t('photo.label.marks') }).click({ position: { x: 20, y: 20 } })
+  // between the corners: the zoom buttons take one without marks
+  await page.getByRole('group', { name: t('photo.label.marks') }).click({ position: { x: 180, y: 15 } })
   await check('photo-mark-added')
   // leaving asks for the photo first
   await page.goBack()

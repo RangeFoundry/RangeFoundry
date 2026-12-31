@@ -5,9 +5,9 @@ import { holeNet } from '../src/hole-net.ts'
 
 const file = (path: string) => new Uint8Array(readFileSync(new URL(path, import.meta.url)))
 const wasm = file('../model/hole-net.wasm')
-const model = file('../model/hole-model-0.3.0.onnx')
+const model = file('../model/hole-model-0.4.0-a.onnx')
 
-it.each(['0.2.0', '0.3.0'])('gives the heat map that ONNX Runtime gives, model %s', async (version) => {
+it.each(['0.4.0-b', '0.4.0-a'])('gives the heat map that ONNX Runtime gives, model %s', async (version) => {
   const bytes = file(`../model/hole-model-${version}.onnx`)
   const [own, onnx] = [await holeNet(wasm, bytes), await onnxRun(bytes)]
   // the net works in tiles of 4 px, 12 in a row: smallest maps 13, 1 and 3 px wide; a small picture after a large one

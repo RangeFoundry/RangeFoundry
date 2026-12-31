@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "hole-model",
-  "version": "0.2.0",
+  "version": "0.4.0-b",
   "file": {
-    "name": "hole-model-0.2.0.onnx",
-    "path": "models/hole-model-0.2.0.onnx",
-    "sha256": "18ab267114a2025d4b2f91e5b44a682d2ed2c4e68f0612b4f57fe970b6cdbf4c",
+    "name": "hole-model-0.4.0-b.onnx",
+    "path": "models/hole-model-0.4.0-b.onnx",
+    "sha256": "0dfe6152652715e9e32da3ad283ebaa8e80f7c50547e6e7a7daccd78668caa47",
     "bytes": 792640
   },
   "runtime": {
@@ -17,8 +17,8 @@
   "output": { "stride": 2, "channels": 1, "threshold": 0.45, "sure": 0.6 },
   "license": { "model": "AGPL-3.0-or-later" },
   "measured": {
-    "synthetic": { "photos": 300, "median": 1, "p90": 5, "max": 141 },
+    "synthetic": { "photos": 300, "median": 5, "p90": 18, "max": 618 },
     "holdout": null,
-    "parity": 3.6e-7
+    "parity": 2.7e-7
   }
 }

@@ -10,7 +10,7 @@ Shotbook is a logbook for sport shooters. Take a photo of your target, check the
 - It knows 295 target faces, 661 cartridges and 1926 disciplines, and you can add round targets, weapons, ammunition and disciplines of your own.
 - Factory ammunition can be picked from a list. For your own weapons and ammunition you can copy from lists of guns, factory loads, bullets and powders, or type it all yourself.
 
-In our test the hole model alone found 77 of 100 holes, and 71 of 100 marks were right. The search also asks a second model, which finds more holes and sets more wrong marks, all to check. You may see more or less, so check every mark.
+In our test the search found 74 of 100 holes, and 74 of 100 marks were right. You may see more or less, so check every mark.
 
 You check the marks before they count. You can also tap or type each shot.
 

@@ -1,6 +1,6 @@
 /** The hole model, the one asked at the centre of a target and the engine that runs both: where they are, and where they are kept on the device. */
-import centreUrl from '@rangefoundry/target-recognition/model/hole-model-0.2.0.onnx?url'
-import modelUrl from '@rangefoundry/target-recognition/model/hole-model-0.3.0.onnx?url'
+import modelUrl from '@rangefoundry/target-recognition/model/hole-model-0.4.0-a.onnx?url'
+import centreUrl from '@rangefoundry/target-recognition/model/hole-model-0.4.0-b.onnx?url'
 import wasmUrl from '@rangefoundry/target-recognition/model/hole-net.wasm?url'
 
 export { centreUrl, modelUrl, wasmUrl }
