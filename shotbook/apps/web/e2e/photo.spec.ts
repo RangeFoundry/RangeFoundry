@@ -1465,12 +1465,12 @@ test.describe('without the model for the centre of a target', () => {
 
   test('a late hole model is offered while that one still downloads', async ({ page, context }) => {
     const { promise: held, resolve: release } = Promise.withResolvers<undefined>()
-    await context.route('**/hole-model-0.3.0*.onnx', async (route) => {
+    await context.route('**/hole-model-0.4.0-a*.onnx', async (route) => {
       await held
       await route.continue()
     })
     // never answered
-    await context.route('**/hole-model-0.2.0*.onnx', () => undefined)
+    await context.route('**/hole-model-0.4.0-b*.onnx', () => undefined)
     await openPhoto(page)
     await pick(page, await facePhoto())
     await enterScale(page)
@@ -1482,10 +1482,10 @@ test.describe('without the model for the centre of a target', () => {
   })
 
   test('it searches alone where an update could not bring the new hole model along', async ({ page, context }) => {
-    await context.route('**/hole-model-0.3.0*.onnx', (route) => route.abort())
+    await context.route('**/hole-model-0.4.0-a*.onnx', (route) => route.abort())
     await start(page)
     const kept = readdirSync(join(import.meta.dirname, '../dist/assets'))
-      .filter((f) => /^hole-(?:model-0\.2\.0|net)/.test(f))
+      .filter((f) => /^hole-(?:model-0\.4\.0-b|net)/.test(f))
       .map((f) => `./assets/${f}`)
     expect(kept).toHaveLength(2)
     await page.evaluate(async (files) => (await caches.open('shotbook-photo')).addAll(files), kept)
@@ -1497,7 +1497,7 @@ test.describe('without the model for the centre of a target', () => {
   })
 
   test('the hole model searches alone', async ({ page, context }) => {
-    await context.route('**/hole-model-0.2.0*.onnx', (route) => route.abort())
+    await context.route('**/hole-model-0.4.0-b*.onnx', (route) => route.abort())
     await openPhoto(page)
     await pick(page, await facePhoto())
     await searched(page)

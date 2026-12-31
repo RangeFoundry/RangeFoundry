@@ -10,7 +10,7 @@ import { defined } from './defined.ts'
 import { type Camera, faceById, faces, render } from './face-render.ts'
 
 const modelDir = join(import.meta.dirname, '..', 'model')
-const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.3.0.json'), 'utf8')))
+const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.4.0-a.json'), 'utf8')))
 const model = { manifest, run: await onnxRun(readFileSync(join(modelDir, manifest.file.name))) }
 
 // mm from the centre of a 170 x 170 mm sheet whose outer ring has a radius of 77.75 mm

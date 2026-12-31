@@ -4,14 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadCentreModel, loadHoleModel } from '../src/photo/model.ts'
 
 const folder = join(import.meta.dirname, '../../../packages/target-recognition/model')
-const model = readFileSync(join(folder, 'hole-model-0.3.0.onnx'))
-const centre = readFileSync(join(folder, 'hole-model-0.2.0.onnx'))
+const model = readFileSync(join(folder, 'hole-model-0.4.0-a.onnx'))
+const centre = readFileSync(join(folder, 'hole-model-0.4.0-b.onnx'))
 const engine = readFileSync(join(folder, 'hole-net.wasm'))
 const onProgress = vi.fn<(mb: number | undefined) => void>()
 
 /** The bytes of the model file at `url`; undefined for the engine. */
 const modelAt = (url: string) =>
-  Object.entries({ '0.2.0': centre, '0.3.0': model }).find(([version]) => url.includes(version))?.[1]
+  Object.entries({ '0.4.0-b': centre, '0.4.0-a': model }).find(([version]) => url.includes(version))?.[1]
 
 /** Answers the models with their bytes and the engine with `reply`. */
 const serve = (reply: (signal: AbortSignal) => Response) =>
@@ -45,7 +45,7 @@ describe('loadHoleModel', () => {
   it('loads the model for the centre after it, and counts its MB on', async () => {
     serve(() => new Response(engine))
     const loaded = await loadCentreModel(onProgress)
-    expect(loaded.manifest.version).toBe('0.2.0')
+    expect(loaded.manifest.version).toBe('0.4.0-b')
     expect(onProgress.mock.calls[0]).toEqual([0.7])
     expect(onProgress).toHaveBeenCalledWith(1.5)
   })

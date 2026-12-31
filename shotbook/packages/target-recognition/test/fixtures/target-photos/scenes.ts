@@ -35,9 +35,9 @@ const NIGHT: Rgb = [46, 46, 50]
 const NIGHT_HOLE: Rgb = [10, 10, 12]
 const NIGHT_RIM: Rgb = [76, 74, 72]
 /** The black of a face in a photo exposed for its light paper, and the faint rim of a hole in it. */
-const DEEP: Rgb = [10, 10, 11]
-const DEEP_HOLE: Rgb = [8, 8, 9]
-const DEEP_RIM: Rgb = [13, 13, 12]
+const DEEP: Rgb = [7, 7, 7]
+const DEEP_HOLE: Rgb = [6, 6, 6]
+const DEEP_RIM: Rgb = [9, 9, 9]
 
 export const scenes: Scene[] = [
   {

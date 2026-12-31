@@ -7,8 +7,8 @@ import { detectHoles, detectTarget, holeNet, modelManifest } from '@rangefoundry
 
 // image: { width, height, data } like a canvas ImageData, at most 2000 px on its longer side
 // faces: the target faces of @rangefoundry/range-catalog
-// manifestJson, modelBytes, engineBytes: hole-model-0.3.0.json, hole-model-0.3.0.onnx and hole-net.wasm of the folder model;
-// `atCentre` on the model, made the same way from hole-model-0.2.0, finds holes that it misses, as at the very centre of a target
+// manifestJson, modelBytes, engineBytes: hole-model-0.4.0-a.json, hole-model-0.4.0-a.onnx and hole-net.wasm of the folder model;
+// `atCentre` on the model, made the same way from hole-model-0.4.0-b, finds holes that it misses, as at the very centre of a target
 export async function holesOn(image, faces, manifestJson, modelBytes, engineBytes) {
   const holeDiameter = 0.0056
   const model = { manifest: modelManifest.parse(manifestJson), run: await holeNet(engineBytes, modelBytes) }
@@ -19,7 +19,7 @@ export async function holesOn(image, faces, manifestJson, modelBytes, engineByte
 
 ## What it misses
 
-The search proposes, and a person has to check. In our test model 0.3.0 alone found 77 of 100 holes with nothing stated, and 71 of 100 marks were right. `atCentre` finds more holes and sets more wrong marks, none of them `sure`. Other targets and cameras may do better or worse.
+The search proposes, and a person has to check. In our test the search with both models found 74 of 100 holes with nothing stated, and 74 of 100 marks were right. A mark that only `atCentre` finds is never `sure`. Other targets and cameras may do better or worse.
 
 ## Functions
 
@@ -60,7 +60,7 @@ Points on the photo are in px from its top left edge. Points on the target are i
 
 ## The hole model
 
-`model/hole-model-0.3.0.onnx`, `model/hole-model-0.2.0.onnx` for the centre (792,640 bytes each) and their manifests are exported as `@rangefoundry/target-recognition/model/*`. The weights are AGPL-3.0-or-later, like the code. The app checks the size and SHA-256 of the file against the manifest before it runs it.
+`model/hole-model-0.4.0-a.onnx`, `model/hole-model-0.4.0-b.onnx` for the centre (792,640 bytes each) and their manifests are exported as `@rangefoundry/target-recognition/model/*`. The weights are AGPL-3.0-or-later, like the code. The app checks the size and SHA-256 of the file against the manifest before it runs it.
 
 `holeNet` runs it with `model/hole-net.wasm` (9 kB), an engine made for nets of these layers alone: one thread, WebAssembly SIMD. It refuses a model file that is cut off, of another ONNX opset or with other layers. For a net of another shape, change `model/hole-net.c` and the shapes in `src/hole-net.ts`, then build it with Zig 0.17.1 as `zig`:
 
@@ -77,13 +77,13 @@ pnpm run engine
 ```sh
 node test/fixtures/target-photos/make-synthetic.mts --out <dir> --count 300
 node scripts/holdout-gate.mts freeze --photos <dir> --labels <dir>/holes.json --freeze <freeze file>
-node scripts/holdout-gate.mts score --photos <dir> --labels <dir>/holes.json --freeze <freeze file> --model model/hole-model-0.3.0.onnx --manifest model/hole-model-0.3.0.json
+node scripts/holdout-gate.mts score --photos <dir> --labels <dir>/holes.json --freeze <freeze file> --model model/hole-model-0.4.0-a.onnx --manifest model/hole-model-0.4.0-a.json
 ```
 
 `freeze` stores a hash of the file with the holes and of each photo before a model runs, and `score` refuses changed ones. Keep photos outside the repository or in `shotbook/local-data/`, which git ignores. The script refuses any other folder here.
 
 - `label` in the result is a search at the exact hole size on the photo, which no user can state. `auto` knows neither the scale nor the hole size. The hole model then runs the app's own search, the simpler one searches for small rifle holes. The drawn photos rarely give a scale, so `auto` is low for the simpler search.
-- Only sure marks count. The bar is precision 0.95, recall 0.90, touching holes 0.75, and at most 1 correction in the median and 3 at the 90th percentile. Model 0.3.0 does not reach it, which is why a person checks the marks.
+- Only sure marks count. The bar is precision 0.95, recall 0.90, touching holes 0.75, and at most 1 correction in the median and 3 at the 90th percentile. Model 0.4.0-a does not reach it, which is why a person checks the marks.
 
 Every image in `test/fixtures` is drawn by code. None is a photo.
 

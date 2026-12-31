@@ -10,7 +10,7 @@ import { modelManifest } from '../src/model-manifest.ts'
 import { withSecondLook } from '../src/second-look.ts'
 
 const model = (file: string) => readFileSync(join(import.meta.dirname, '..', 'model', file))
-const manifest = modelManifest.parse(JSON.parse(model('hole-model-0.3.0.json').toString()))
+const manifest = modelManifest.parse(JSON.parse(model('hole-model-0.4.0-a.json').toString()))
 const run = await holeNet(model('hole-net.wasm'), model(manifest.file.name))
 
 // drawn by test/fixtures/target-photos/make.mts
@@ -38,7 +38,7 @@ async function searched(file: Parameters<typeof open>[0]) {
 it('adds the holes with only a faint rim on very dark black, to check, and marks ordinary black as before', async () => {
   // three holes on the paper, and eight on the black that only the second look sees
   expect(await searched('phone-black.jpg')).toEqual({ matched: 11, wrong: 0, sure: 3, missed: 0 })
-  expect(await searched('phone-night.jpg')).toEqual({ matched: 10, wrong: 0, sure: 9, missed: 0 })
+  expect(await searched('phone-night.jpg')).toEqual({ matched: 10, wrong: 0, sure: 10, missed: 0 })
 })
 
 it('takes no noise for tiny holes on a small scan with a scale but no face', async () => {

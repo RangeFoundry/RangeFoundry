@@ -12,7 +12,7 @@ import { inHole } from './face-render.ts'
 // The shipped model on drawn holes with known centres: where the marks lie, and where the app's path looks for them.
 
 const read = (name: string) => readFileSync(join(import.meta.dirname, '..', 'model', name))
-const manifest = modelManifest.parse(JSON.parse(read('hole-model-0.3.0.json').toString()))
+const manifest = modelManifest.parse(JSON.parse(read('hole-model-0.4.0-a.json').toString()))
 const model: HoleModel = { manifest, run: await onnxRun(read(manifest.file.name)) }
 
 /** 4 x 4 points spread over the px about (x, y). */

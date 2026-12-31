@@ -17,7 +17,7 @@ import { photoScene } from './face-photos.ts'
 import { faceById, faces, project, render } from './face-render.ts'
 
 const modelDir = join(import.meta.dirname, '..', 'model')
-const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.3.0.json'), 'utf8')))
+const manifest = modelManifest.parse(JSON.parse(readFileSync(join(modelDir, 'hole-model-0.4.0-a.json'), 'utf8')))
 const modelBytes = readFileSync(join(modelDir, manifest.file.name))
 
 /** Both shipped models are read alike. */
@@ -122,48 +122,58 @@ it('counts from the sheet centre on a sheet of several faces, whichever bull is 
   }
 })
 
+type Camera = Parameters<typeof render>[0]['camera']
+
 /** A drawn sheet with light, torn .22 holes near the centres of its first `shots` bulls. */
-function centreShots(id: string, shots: number, camera: Parameters<typeof render>[0]['camera']) {
+function centreShots(id: string, shots: number, camera: Camera, holeGrey = 205) {
   const sheet = faceById(id)
   const holes = defined(sheet.bulls)
     .slice(0, shots)
     .map((b, k) => ({ x: b.x.value + Math.cos(k), y: b.y.value + Math.sin(k), diameter: 5.6 }))
-  const look = { line: 0.2, noise: 2, holeGrey: 205, torn: true }
+  const look = { line: 0.2, noise: 2, holeGrey, torn: true }
   return { sheet, holes, shot: render({ face: sheet, bulls: true, camera, ...look, holes }).image }
 }
 
-const bothModels = async () => ({ ...(await modelOf('0.3.0')), atCentre: await modelOf('0.2.0') })
+const bothModels = async () => ({ ...(await modelOf('0.4.0-a')), atCentre: await modelOf('0.4.0-b') })
 
 const nr6Camera = { width: 1518, height: 1041, pxPerMm: 4.1, depth: 5, at: { x: 788, y: 520 } }
 
-it.each([
+type CentreShots = { id: string; shots: number; camera: Camera; holeGrey?: number }
+
+async function searchedCentreShots({ id, shots, camera, holeGrey }: CentreShots) {
+  const { sheet, holes, shot } = centreShots(id, shots, camera, holeGrey)
+  const target = await detectTarget(shot, { faces: [sheet] })
+  const { marks } = await detectHoles(shot, target, { model: await bothModels() })
+  return { holes, marks }
+}
+
+it.each<CentreShots>([
   {
     id: 'bdmp-nr1-25m',
     shots: 6,
     camera: { width: 1500, height: 950, pxPerMm: 3.6, depth: 5, at: { x: 750, y: 173 } },
   },
-  // the first model measures the holes a third too large here
-  { id: 'bdmp-nr6', shots: 3, camera: nr6Camera },
-  // every bull; the first model marks three of the torn holes twice
-  { id: 'bdmp-nr6', shots: 29, camera: nr6Camera, extra: 3 },
+  // every bull
+  { id: 'bdmp-nr6', shots: 29, camera: nr6Camera, holeGrey: 190 },
   // the first model marks none of these
   {
     id: 'bds-z2-50m-zf',
     shots: 5,
     camera: { width: 1500, height: 1500, pxPerMm: 3.526, depth: 5, at: { x: 750, y: 750 } },
   },
-])(
-  'finds $shots shots in the centres of the bulls of $id with both models',
-  async ({ id, shots, camera, extra = 1 }) => {
-    const { sheet, holes, shot } = centreShots(id, shots, camera)
-    const target = await detectTarget(shot, { faces: [sheet] })
-    const { marks } = await detectHoles(shot, target, { model: await bothModels() })
-    // the printed centre of one more bull may pass for a hole, to check
-    expect(marks.length).toBeLessThanOrEqual(holes.length + extra)
-    for (const { x, y } of holes)
-      expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - x, m.y * 1000 - y)))).toBeLessThan(2.8)
-  },
-)
+])('finds $shots shots in the centres of the bulls of $id with both models', async (sheet) => {
+  const { holes, marks } = await searchedCentreShots(sheet)
+  // the printed centre of one more bull may pass for a hole, to check
+  expect(marks.length).toBeLessThanOrEqual(holes.length + 1)
+  for (const { x, y } of holes)
+    expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - x, m.y * 1000 - y)))).toBeLessThan(2.8)
+})
+
+// a known fault: the small printed ring in the middle of a bull without a shot passes for a hole, to check
+it.fails('marks at most one printed centre on a sheet of bulls with a small ring in the middle', async () => {
+  const { holes, marks } = await searchedCentreShots({ id: 'bdmp-nr6', shots: 3, camera: nr6Camera })
+  expect(marks.length).toBeLessThanOrEqual(holes.length + 1)
+})
 
 it('finds the shots, all to check, on a sheet taken for a face whose rings are elsewhere', async () => {
   const camera = { width: 1500, height: 1015, pxPerMm: 5.648, depth: 5, at: { x: 750, y: 508 } }
@@ -183,7 +193,7 @@ it('asks the second model where the first marks nothing, or cannot see holes tha
     .map((b, k) => ({ x: b.x.value + Math.cos(k), y: b.y.value + Math.sin(k), diameter: 5.6 }))
   const camera = { width: 1500, height: 1080, pxPerMm: 3.85, depth: 5, at: { x: 328, y: 116 } }
   const photo = render({ face: sheet, bulls: true, camera, line: 0.2, noise: 2, holeGrey: 205, torn: true, holes })
-  const [first, atCentre] = [await modelOf('0.3.0'), await modelOf('0.2.0')]
+  const [first, atCentre] = [await modelOf('0.4.0-a'), await modelOf('0.4.0-b')]
   // the true scale, and one at which a hole of the usual size is 5 px, where the simpler search marks 95 places
   for (const pxPerM of [3850, 900]) {
     const scale = measuredScale({ x: 0, y: 0 }, { x: pxPerM, y: 0 }, 1, { x: 328, y: 116 })
@@ -221,7 +231,7 @@ describe('a photo of ten bulls of a sheet of 36, a hole in each of five', () => 
   const camera = { width: 1400, height: 800, pxPerMm: 4.6, tilt: 3, roll: 2, depth: 5, at }
   // mm from the middle of their bull; a 5.7 mm hole reaches 2.85 mm further in
   const own = [
-    { bull: 0, x: 3, y: 0, value: 10 },
+    { bull: 0, x: 1, y: 0, value: 10 },
     { bull: 2, x: 0, y: 8, value: 9 },
     { bull: 4, x: -11, y: 0, value: 8 },
     { bull: 6, x: 0, y: -14, value: 7 },

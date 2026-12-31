@@ -2,8 +2,8 @@
 
 import { message } from '@rangefoundry/shotbook-texts'
 import { type HoleModel, holeNet, modelManifest } from '@rangefoundry/target-recognition'
-import centreJson from '@rangefoundry/target-recognition/model/hole-model-0.2.0.json'
-import modelJson from '@rangefoundry/target-recognition/model/hole-model-0.3.0.json'
+import modelJson from '@rangefoundry/target-recognition/model/hole-model-0.4.0-a.json'
+import centreJson from '@rangefoundry/target-recognition/model/hole-model-0.4.0-b.json'
 import { cacheName, centreUrl, modelUrl, wasmUrl } from './files.ts'
 import { PhotoError } from './protocol.ts'
 

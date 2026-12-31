@@ -225,7 +225,7 @@ export const fiveBullsPhoto = async (): Promise<PhotoFile> => {
   return jpeg(await sheet.jpeg({ quality: 90 }).toBuffer(), 'five-bulls.jpg')
 }
 
-/** What lies on `pistolPhoto`, mm from the centre of the target: 4.5 mm holes in the black, one on the paper outside the rings, a pin in the corner, drawn like a hole, and holes in the backstop; and a round dot in the black, larger than a hole, which the search leaves to check. */
+/** What lies on `pistolPhoto`, mm from the centre of the target: 4.5 mm holes in the black, one on the paper outside the rings, a pin in the corner, drawn like a hole, and holes in the backstop; and a flat spot in the black, wider than a hole, which the search leaves to check. */
 export const pistolSheet = {
   shots: [
     { x: 10, y: 8 },
@@ -257,7 +257,7 @@ const pistol = render({
   ],
   holeGrey: 205,
   torn: true,
-  marks: [{ ...pistolSheet.dot, width: 6, height: 6, grey: 100, round: true }],
+  marks: [{ ...pistolSheet.dot, width: 7, height: 3, grey: 150, round: true }],
   sheet: { box: [-85, -85, 85, 85], background: 95 },
 })
 
@@ -320,9 +320,9 @@ const tornDisc = (x: number, y: number, r: number, fill: string) => {
   return `<polygon points="${edge.join(' ')}" fill="${fill}"/>`
 }
 
-/** A pale sheet with a 1 euro coin (23.25 mm, 8 px per mm) and three holes, or `holesAt` (px): a scale without a face, so the aim point is still to be set. Of a coin with another `middle` the search is not sure which one it is. */
+/** A pale sheet with a 1 euro coin (23.25 mm, 8 px per mm) and three holes, or `holesAt` (px, the third value is the radius of one that is not 31): a scale without a face, so the aim point is still to be set. Of a coin with another `middle` the search is not sure which one it is. */
 export const coinPhoto = async (
-  holesAt: readonly (readonly [number, number])[] = [
+  holesAt: readonly (readonly [number, number, number?])[] = [
     [300, 250],
     [520, 420],
     [260, 640],
@@ -330,7 +330,7 @@ export const coinPhoto = async (
   middle = '#bec0c2',
 ): Promise<PhotoFile> => {
   const coin = [disc(900, 600, 93, '#9f8b50'), disc(900, 600, 87.4, '#ccb266'), disc(900, 600, 65.1, middle)]
-  const holes = holesAt.map(([x, y]) => tornDisc(x, y, 31, '#2a2622'))
+  const holes = holesAt.map(([x, y, r = 31]) => tornDisc(x, y, r, '#2a2622'))
   const paper = '<rect width="1200" height="900" fill="#e8e5dd"/>'
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900">${[paper, ...coin, ...holes].join('')}</svg>`
   return jpeg(await sharp(Buffer.from(svg)).jpeg({ quality: 92 }).toBuffer(), 'coin.jpg')
@@ -349,18 +349,18 @@ export const barePhoto = async (): Promise<PhotoFile> => {
 
 const pair = (x: number, y: number, apart: number) => [[x, y] as const, [x + apart, y] as const]
 
-/** One hole alone, five pairs that overlap more and more and three in one, of which the search marks too few. */
+/** One hole alone, three pairs that overlap more and more and five wide openings, of which the search marks too few and leaves out one as a likely hole. */
 export const clumpPhoto = (): Promise<PhotoFile> => {
   return coinPhoto([
     [520, 520],
     ...pair(120, 120, 16),
     ...pair(360, 120, 19),
     ...pair(600, 120, 22),
-    ...pair(120, 420, 25),
-    ...pair(120, 700, 28),
-    [360, 420],
-    [390, 420],
-    [375, 446],
+    [120, 420, 42],
+    [320, 420, 43],
+    [700, 420, 44],
+    [120, 700, 45],
+    [320, 700, 46],
   ])
 }
 

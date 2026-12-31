@@ -1,18 +1,18 @@
 # Hole model provenance
 
-| File                    | SHA-256                                                            | Bytes   |
-| ----------------------- | ------------------------------------------------------------------ | ------- |
-| `hole-model-0.3.0.onnx` | `8406ee9700aab5264cf134fe4550fe12f81fc82457b4a0f9071cd6aa8d3645e6` | 792,640 |
-| `hole-model-0.2.0.onnx` | `18ab267114a2025d4b2f91e5b44a682d2ed2c4e68f0612b4f57fe970b6cdbf4c` | 792,640 |
+| File                      | SHA-256                                                            | Bytes   |
+| ------------------------- | ------------------------------------------------------------------ | ------- |
+| `hole-model-0.4.0-a.onnx` | `1d85ad93cbab15c3eb36d57516d9eb83903048b56b7c35977a03c99fec329189` | 792,640 |
+| `hole-model-0.4.0-b.onnx` | `0dfe6152652715e9e32da3ad283ebaa8e80f7c50547e6e7a7daccd78668caa47` | 792,640 |
 
 Two heat-map nets with the same layers (ONNX opset 17). The weights are AGPL-3.0-or-later, like the Shotbook code.
 
-- 0.3.0 searches the photo.
-- 0.2.0 looks once more at the centre of a target, where 0.3.0 misses some holes, and searches a photo without a target face, with a sheet of several bulls, or on which 0.3.0 is sure of no hole. What it adds is never sure.
+- 0.4.0-a searches the photo.
+- 0.4.0-b looks once more at the centre of a target, where 0.4.0-a misses some holes, and searches a photo without a target face, with a sheet of several bulls, or on which 0.4.0-a is sure of no hole. What it adds is never sure.
 
 ## Check a file
 
-The manifest beside each file, such as `hole-model-0.3.0.json`, holds the same hash and size, and a loader refuses a file that differs. Check a file with `shasum -a 256 hole-model-0.3.0.onnx`.
+The manifest beside each file, such as `hole-model-0.4.0-a.json`, holds the same hash and size, and a loader refuses a file that differs. Check a file with `shasum -a 256 hole-model-0.4.0-a.onnx`.
 
 ## Engine
 
