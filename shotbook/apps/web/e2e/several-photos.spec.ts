@@ -204,6 +204,8 @@ for (const [locale, choosing] of [
         ] as const) {
           await page.setViewportSize({ width, height })
           await page.evaluate(() => window.scrollTo(0, 0))
+          // in the new size the buttons on the photo take a corner without a mark, a moment later
+          await page.waitForTimeout(600)
           const bar = await boxOf(page, '.action-bar')
           const view = await boxOf(page, '.photo-check-view')
           const zoom = await boxOf(page, '.photo-check-view button')
