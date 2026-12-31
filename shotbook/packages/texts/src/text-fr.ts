@@ -733,6 +733,7 @@ export const fr: Texts = {
   'compare.compared': 'Valeurs comparées',
   'compare.within':
     'Les tailles et l’écart-type des vitesses d’une séance sont calculés dans ses groupements, chacun autour de son centre ou de sa moyenne. Son écart maximal et son rayon moyen sont la moyenne de ceux de ses groupements.',
+  'compare.days': 'Tirs de jours différents : le jour aussi peut faire une différence.',
   'compare.aboutCentre': 'Coups autour du centre de chaque groupement',
   'compare.target': 'Coups des groupements comparés',
   'compare.onlyDifferences': 'Différences seulement',
@@ -1583,16 +1584,22 @@ export const fr: Texts = {
   'test.mean': 'Moy.',
   'test.height': 'Hauteur',
   'test.side': 'Côté',
-  'test.chance.ladder': {
-    one: '{n} coup par charge : de tels écarts peuvent être dus au hasard.',
-    other: '{n} coups par charge : de tels écarts peuvent être dus au hasard.',
-  },
-  'test.chance.ammunition': {
-    one: '{n} coup par munition : de tels écarts peuvent être dus au hasard.',
-    other: '{n} coups par munition : de tels écarts peuvent être dus au hasard.',
-  },
-  'test.few.ladder': 'Peu de coups par charge : de tels écarts peuvent être dus au hasard.',
-  'test.few.ammunition': 'Peu de coups par munition : de tels écarts peuvent être dus au hasard.',
+  'test.same.ladder': 'Avec une seule et même charge',
+  'test.same.ammunition': 'Avec une seule et même munition',
+  'test.chance.twice':
+    '{same}, environ une fois sur deux, le plus grand de {groups} groupements de {n} coups est au moins deux fois aussi grand que le plus petit.',
+  'test.chance.times':
+    '{same}, environ une fois sur deux, le plus grand de {groups} groupements de {n} coups est au moins {times} fois aussi grand que le plus petit.',
+  'test.chance.two':
+    '{same}, environ une fois sur deux, l’un de 2 groupements de {n} coups est au moins {times} fois aussi grand que l’autre.',
+  'test.chance.unequal':
+    '{same}, les groupements sont de tailles différentes, et plus de coups donnent en général un groupement plus grand.',
+  'test.chance.differ': '{same}, les groupements sont de tailles différentes.',
+  'test.chance.one.ladder': '1 coup par charge : de tels écarts peuvent être dus au hasard.',
+  'test.chance.one.ammunition': '1 coup par munition : de tels écarts peuvent être dus au hasard.',
+  'test.all.ladder': 'Toutes les charges ensemble',
+  'test.all.ammunition': 'Toutes les munitions ensemble',
+  'test.all.about': 'Chaque groupement autour de son propre centre',
   'test.range': '{from} à {to}',
   'count.loads': { one: '{n} charge', other: '{n} charges' },
   'count.kinds': { one: '{n} sorte', other: '{n} sortes' },

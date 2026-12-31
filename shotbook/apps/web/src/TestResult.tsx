@@ -9,6 +9,9 @@ import {
   forSizes,
   onlySighters,
   reachFromAim,
+  shown,
+  shownTo,
+  unbroken,
   useText,
 } from '@rangefoundry/range-ui'
 import { type Group, type Session, testOf } from '@rangefoundry/session-model'
@@ -16,9 +19,11 @@ import {
   countedShots,
   type GroupStats,
   type LoadKey,
+  type PooledSize,
   type SessionStats,
   type TestRow,
   testRows,
+  usualSpread,
   variedIn,
 } from '@rangefoundry/session-stats'
 import { addEnglish, enAmmunition, enTest } from '@rangefoundry/shotbook-texts'
@@ -144,17 +149,94 @@ function useNames(session: Session, rows: readonly TestRow[], key: LoadKey, abou
   })
 }
 
-/** That few shots say little; nothing once each group has enough. */
+/** How much groups of one load differ by chance, true of any test with as many groups and shots; it says nothing of the loads here. */
 function Chance({ test, rows }: { test: NonNullable<Session['test']>; rows: readonly TestRow[] }): ReactElement | null {
   const t = useText()
-  const shot = rows.filter((r) => countedShots(r.stats) > 0)
-  const [n = 0, ...others] = new Set(shot.map((r) => countedShots(r.stats)))
-  // a miss has no place, so the sizes know less than the shots fired
-  if (!shot.some((r) => r.stats.smallSample)) return null
+  const { language } = useSettings().display
+  const chance = usualSpread(rows.map((r) => r.stats))
+  // as the table counts them
+  const counts = rows.map((r) => countedShots(r.stats)).filter((n) => n > 0)
+  const { groups = 0, shots: n = 0, ratio } = chance ?? {}
+  const same = t(`test.same.${test}`)
+  const times = formatNumber(ratio ?? 0, 1, language)
+  const inWords = () => {
+    // a single shot has no size, but its height and velocity are compared by eye
+    if (!chance) return counts.length > 1 && counts.every((c) => c === 1) && t(`test.chance.one.${test}`)
+    if (ratio === undefined) return t(new Set(counts).size > 1 ? 'test.chance.unequal' : 'test.chance.differ', { same })
+    if (groups === 2) return t('test.chance.two', { same, n, times })
+    // 2.0 and 2.1
+    if (ratio >= 1.95 && ratio < 2.15) return t('test.chance.twice', { same, groups, n })
+    return t('test.chance.times', { same, groups, n, times })
+  }
+  const text = inWords()
+  if (!text) return null
   return (
     <Text size="sm" c="dimmed">
-      {others.length > 0 ? t(`test.few.${test}`) : t(`test.chance.${test}`, { n })}
+      {text}
     </Text>
+  )
+}
+
+/** The spread of all groups together, each about its own centre or mean, with its range and what it is from; a value only where two groups or more have a part in it. */
+function All({ test, stats, d }: { test: NonNullable<Session['test']>; stats: SessionStats; d: Display }) {
+  const t = useText()
+  const { pooled, velocity: v } = stats
+  const { cep, cepInterval } = pooled
+  const sizes = forSizes(
+    d,
+    stats.groups.some((g) => g.measured),
+  )
+  /** At several distances only the angle is one value. */
+  const sizeOf = (s: PooledSize) =>
+    s.length === undefined ? shown('correction', d, s.angle) : shown('length', sizes, s.length)
+  const numberOf = (s: PooledSize) =>
+    s.length === undefined
+      ? formatQuantity('correction', d.units, s.angle, d.language)
+      : formatQuantity('length', sizes.units, s.length, d.language)
+  const deviation = v?.standardDeviationInterval
+  const strings = stats.groups.filter((g) => g.velocity?.standardDeviation !== undefined)
+  const lineOf = (name: string, value: string, range: { low: string; high: string } | undefined, from: string) => {
+    const likely = range && `(${t('stat.range', range)})`
+    return unbroken(`${name}${colon(t)}${[value, likely].filter(Boolean).join(' ')} · ${from}`)
+  }
+  const lines = [
+    cep &&
+      pooled.groupCount > 1 &&
+      lineOf(
+        t('stat.cep'),
+        aboutText(sizeOf(cep), pooled.estimated),
+        cepInterval && { low: numberOf(cepInterval.lower), high: sizeOf(cepInterval.upper) },
+        t('count.shots', { n: pooled.shotCount }),
+      ),
+    v?.standardDeviation !== undefined &&
+      strings.length > 1 &&
+      lineOf(
+        t('stat.velocitySd'),
+        shownTo('velocity', d, v.standardDeviation, 1),
+        deviation && {
+          low: formatNumber(d.units.velocity.fromSi(deviation.lower), 1, d.language),
+          high: shownTo('velocity', d, deviation.upper, 1),
+        },
+        t('count.velocities', { n: v.count }),
+      ),
+  ].filter((line) => typeof line === 'string')
+  if (lines.length === 0) return null
+  return (
+    <Table.Tbody className="test-all">
+      <Table.Tr>
+        <Table.Th scope="rowgroup" colSpan={6}>
+          {t(`test.all.${test}`)}
+          {cep && pooled.groupCount > 1 && <small>{t('test.all.about')}</small>}
+        </Table.Th>
+      </Table.Tr>
+      <Table.Tr>
+        <Table.Td colSpan={6}>
+          {lines.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </Table.Td>
+      </Table.Tr>
+    </Table.Tbody>
   )
 }
 
@@ -278,6 +360,7 @@ export function TestResult(props: {
       <Table className="test-table" data-test={test} aria-label={title}>
         <Heads first={isLadder ? ofLadder : t('setup.ammunition')} d={d} />
         <Rows {...{ rows, names, href, d, isLadder }} />
+        <All {...{ test, stats, d }} />
       </Table>
       {failed.length > 0 && (
         <Text size="sm" fw={700}>

@@ -807,6 +807,7 @@ export const pl: Texts = {
   'compare.compared': 'Porównane wartości',
   'compare.within':
     'Rozmiary i odchylenie standardowe prędkości treningu liczy się wewnątrz jego grup, każdą względem jej środka lub średniej. Jego maksymalny rozrzut i średni promień to średnia z wartości jego grup.',
+  'compare.days': 'Strzelano w różnych dniach: dzień też może powodować różnicę.',
   'compare.aboutCentre': 'Strzały względem środka każdej grupy',
   'compare.target': 'Strzały porównanych grup',
   'compare.onlyDifferences': 'Tylko różnice',
@@ -1744,20 +1745,21 @@ export const pl: Texts = {
   'test.mean': 'Średnia',
   'test.height': 'Wysokość',
   'test.side': 'Bok',
-  'test.chance.ladder': {
-    one: '{n} strzał na naważkę: takie różnice mogą być przypadkiem.',
-    few: '{n} strzały na naważkę: takie różnice mogą być przypadkiem.',
-    many: '{n} strzałów na naważkę: takie różnice mogą być przypadkiem.',
-    other: '{n} strzału na naważkę: takie różnice mogą być przypadkiem.',
-  },
-  'test.chance.ammunition': {
-    one: '{n} strzał na rodzaj amunicji: takie różnice mogą być przypadkiem.',
-    few: '{n} strzały na rodzaj amunicji: takie różnice mogą być przypadkiem.',
-    many: '{n} strzałów na rodzaj amunicji: takie różnice mogą być przypadkiem.',
-    other: '{n} strzału na rodzaj amunicji: takie różnice mogą być przypadkiem.',
-  },
-  'test.few.ladder': 'Mało strzałów na naważkę: takie różnice mogą być przypadkiem.',
-  'test.few.ammunition': 'Mało strzałów na rodzaj amunicji: takie różnice mogą być przypadkiem.',
+  'test.same.ladder': 'Przy jednej i tej samej naważce',
+  'test.same.ammunition': 'Przy jednej i tej samej amunicji',
+  'test.chance.twice':
+    '{same} w mniej więcej połowie przypadków największa z {groups} grup, każda z {n} strzałów, jest co najmniej dwa razy większa od najmniejszej.',
+  'test.chance.times':
+    '{same} w mniej więcej połowie przypadków największa z {groups} grup, każda z {n} strzałów, jest co najmniej {times} raza większa od najmniejszej.',
+  'test.chance.two':
+    '{same} w mniej więcej połowie przypadków jedna z 2 grup, każda z {n} strzałów, jest co najmniej {times} raza większa od drugiej.',
+  'test.chance.unequal': '{same} grupy różnią się wielkością, a więcej strzałów zwykle daje większą grupę.',
+  'test.chance.differ': '{same} grupy różnią się wielkością.',
+  'test.chance.one.ladder': '1 strzał na naważkę: takie różnice mogą być przypadkiem.',
+  'test.chance.one.ammunition': '1 strzał na rodzaj amunicji: takie różnice mogą być przypadkiem.',
+  'test.all.ladder': 'Wszystkie naważki razem',
+  'test.all.ammunition': 'Cała amunicja razem',
+  'test.all.about': 'Każda grupa wokół własnego środka',
   'test.range': '{from} do {to}',
   'count.loads': { one: '{n} naważka', few: '{n} naważki', many: '{n} naważek', other: '{n} naważki' },
   'count.kinds': { one: '{n} rodzaj', few: '{n} rodzaje', many: '{n} rodzajów', other: '{n} rodzaju' },

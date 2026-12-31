@@ -301,7 +301,8 @@ test('a ladder has a table and no rings, until a discipline is chosen: then the 
   await openSession(page, info, groups, { version: 9, test: 'ladder' })
   const rows = page.getByRole('table', { name: /^Groups by load/ }).getByRole('row')
   // equal loads stay two rows, and the one without a load is last
-  await expect(rows).toHaveText([/^Load/, /^2\.6\sg5/, /^2\.6\sg5/, /^2\.7\sg5/, /^2\.8\sg5/, /^Group\s35/])
+  const loadRows = [/^2\.6\sg5/, /^2\.6\sg5/, /^2\.7\sg5/, /^2\.8\sg5/, /^Group\s35/]
+  await expect(rows).toHaveText([/^Load/, ...loadRows, /^All loads together/, /^CEP: .+\s·\s25\sshots$/])
   await expect(page.getByRole('region', { name: 'Score' })).toHaveCount(0)
   await expect(discipline(page)).toHaveCount(0)
   await expectAxe(page)
@@ -327,7 +328,7 @@ test('a ladder has a table and no rings, until a discipline is chosen: then the 
   await readQuestion(page)
   await ask.getByRole('button', { name: 'Without rings' }).click()
   await closeDetails(page)
-  await expect(rows).toHaveCount(6)
+  await expect(rows).toHaveCount(8)
   await goTo(page, 'Sessions')
   const saved = JSON.parse(await saveFile(page)).sessions[0]
   expect([saved.test, ...saved.groups.map((g: { shots: unknown[] }) => g.shots.length)]).toEqual([

@@ -1224,6 +1224,21 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   padding-top: 0;
 }
 
+/* sentences over all columns */
+.test-table .test-all {
+  border-top: 1px solid var(--table-border-color);
+
+  tr:first-child {
+    border-bottom: 0;
+  }
+
+  td {
+    padding-top: 0;
+    text-align: start;
+    white-space: normal;
+  }
+}
+
 .test-table thead th {
   hyphens: manual;
 }
