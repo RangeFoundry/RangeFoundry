@@ -21,6 +21,7 @@ export const enCompare = {
   'compare.values': 'Values',
   'compare.within':
     'Sizes and the velocity SD of a session are within its groups, each about its own centre or mean. Its extreme spread and mean radius are the mean of those of its groups.',
+  'compare.days': 'Shot on different days: the day can make a difference too.',
   'compare.aboutCentre': "Shots about each group's centre",
   'compare.target': 'Shots of the compared groups',
   'compare.cannotTell': 'Too few shots to tell {others} apart from A.',

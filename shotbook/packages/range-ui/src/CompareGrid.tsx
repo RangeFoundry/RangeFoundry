@@ -41,6 +41,8 @@ export interface CompareGridProps {
   strays?: readonly StrayShot[] | undefined
   /** One more line of how the values are worked out. */
   note?: string | undefined
+  /** A line below the answer, where the subjects are of different days. */
+  days?: string | undefined
   /** Stands between what the shots can tell and the values, or to their right. */
   picture?: ReactNode
   isBeside?: boolean
@@ -396,11 +398,12 @@ function Verdict(props: {
   rows: readonly Row[]
   subjects: readonly Subject[]
   strays: readonly StrayShot[]
+  days: string | undefined
   d: Display
   /** In a box of its own; a phone needs the room. */
   isBoxed: boolean
 }): ReactElement | null {
-  const { rows, subjects, strays, d, isBoxed } = props
+  const { rows, subjects, strays, days, d, isBoxed } = props
   const t = useText()
   const { before, differing, after } = verdictOf(t, rows, subjects, strays)
   if (before.length + differing.length + after.length === 0) return null
@@ -417,6 +420,11 @@ function Verdict(props: {
             </Text>
           ))}
         <Bold lines={after} />
+        {days && (
+          <Text size="sm" c="dimmed">
+            {days}
+          </Text>
+        )}
       </Stack>
     </Paper>
   )
@@ -589,7 +597,7 @@ function How(
 
 /** 2 to 4 groups or sessions against baseline A: first what the shots can tell, then the values with their differences, shaded where a test finds one; how it is worked out is folded away. */
 export function CompareGrid(props: CompareGridProps): ReactElement {
-  const { subjects, display, strays = [], note, picture, isBeside = false, onPaper = false } = props
+  const { subjects, display, strays = [], days, note, picture, isBeside = false, onPaper = false } = props
   const t = useText()
   const [differencesOnly, setDifferencesOnly] = useState(false)
   const { all, inTenths } = rowsOf(subjects)
@@ -642,7 +650,7 @@ export function CompareGrid(props: CompareGridProps): ReactElement {
   )
   return (
     <div>
-      <Verdict rows={all} {...{ subjects, strays, d }} isBoxed={isBeside} />
+      <Verdict rows={all} {...{ subjects, strays, days, d }} isBoxed={isBeside} />
       {isBeside ? (
         <SimpleGrid cols={2} spacing="lg">
           {values}

@@ -726,6 +726,7 @@ export const de: Texts = {
   'compare.compared': 'Verglichene Werte',
   'compare.within':
     'Größen und die SD der Geschwindigkeit einer Sitzung gelten innerhalb ihrer Gruppen, jede um ihre eigene Mitte oder ihren Mittelwert. Ihr Streukreis und ihr mittlerer Radius sind der Mittelwert aus denen ihrer Gruppen.',
+  'compare.days': 'An verschiedenen Tagen geschossen: Auch der Tag kann einen Unterschied machen.',
   'compare.aboutCentre': 'Schüsse um die Mitte jeder Gruppe',
   'compare.target': 'Schüsse der verglichenen Gruppen',
   'compare.onlyDifferences': 'Nur Unterschiede',
@@ -1583,16 +1584,21 @@ export const de: Texts = {
   'test.mean': 'Mittel',
   'test.height': 'Höhe',
   'test.side': 'Seite',
-  'test.chance.ladder': {
-    one: '{n} Schuss je Ladung: Solche Unterschiede können Zufall sein.',
-    other: '{n} Schüsse je Ladung: Solche Unterschiede können Zufall sein.',
-  },
-  'test.chance.ammunition': {
-    one: '{n} Schuss je Sorte: Solche Unterschiede können Zufall sein.',
-    other: '{n} Schüsse je Sorte: Solche Unterschiede können Zufall sein.',
-  },
-  'test.few.ladder': 'Wenige Schüsse je Ladung: Solche Unterschiede können Zufall sein.',
-  'test.few.ammunition': 'Wenige Schüsse je Sorte: Solche Unterschiede können Zufall sein.',
+  'test.same.ladder': 'Mit ein und derselben Ladung',
+  'test.same.ammunition': 'Mit ein und derselben Munition',
+  'test.chance.twice':
+    '{same} ist in etwa der Hälfte aller Fälle die größte von {groups} Gruppen zu {n} Schuss mindestens doppelt so groß wie die kleinste.',
+  'test.chance.times':
+    '{same} ist in etwa der Hälfte aller Fälle die größte von {groups} Gruppen zu {n} Schuss mindestens {times}-mal so groß wie die kleinste.',
+  'test.chance.two':
+    '{same} ist in etwa der Hälfte aller Fälle eine von 2 Gruppen zu {n} Schuss mindestens {times}-mal so groß wie die andere.',
+  'test.chance.unequal': '{same} sind Gruppen verschieden groß, und mehr Schüsse machen eine Gruppe meist größer.',
+  'test.chance.differ': '{same} sind Gruppen verschieden groß.',
+  'test.chance.one.ladder': '1 Schuss je Ladung: Solche Unterschiede können Zufall sein.',
+  'test.chance.one.ammunition': '1 Schuss je Sorte: Solche Unterschiede können Zufall sein.',
+  'test.all.ladder': 'Alle Ladungen zusammen',
+  'test.all.ammunition': 'Alle Sorten zusammen',
+  'test.all.about': 'Jede Gruppe um ihre eigene Mitte',
   'test.range': '{from} bis {to}',
   'count.loads': { one: '{n} Ladung', other: '{n} Ladungen' },
   'count.kinds': { one: '{n} Sorte', other: '{n} Sorten' },

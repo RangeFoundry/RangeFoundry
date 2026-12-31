@@ -72,6 +72,7 @@ test('two groups of a large file: the result is in view without scrolling, too f
   await pick(page, 'Groups', newest, second)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page.getByText('Too few shots to tell B apart from A.')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('Shot on different days')).toBeInViewport({ ratio: 1 })
   const row = page.getByRole('row', { name: /^Extreme spread \(mm\) [\d.]+ [\d.]+ [+−][\d.]+$/ })
   const picture = page.getByRole('group', { name: 'Shots of the compared groups' })
   const isPhone = info.project.name === 'phone'
@@ -107,6 +108,8 @@ test('a group without a distance: the page says so and where to set it, not that
   await page.goto(address('s/g1', 's/g2'))
   await expect(page.getByText(/^B: a group has no distance.* set Distance at the top\.$/)).toBeInViewport({ ratio: 1 })
   await expect(page.getByText(/^Too few/)).toHaveCount(0)
+  // both of one day
+  await expect(page.getByText('Shot on different days')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('nowhere.png') })
 })
 

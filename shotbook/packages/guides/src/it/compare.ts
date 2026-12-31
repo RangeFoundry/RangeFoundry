@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Spara una rosata con ogni impostazione.',
-      note: 'Tieni la stessa distanza e lo stesso numero di colpi. Sparane almeno 15 con ciascuna, meglio 20, e 35 se misuri anche le velocità. Con meno colpi, il caso può nascondere la differenza.',
+      note: 'Spara con entrambe lo stesso giorno e alternando: cinque con A, cinque con B, e poi da capo; se ne escono più rosate, ogni impostazione ha la propria sessione. Tieni la stessa distanza e lo stesso numero di colpi. Sparane almeno 15 con ciascuna, meglio 20, e 35 se misuri anche le velocità. Con meno colpi, il caso può nascondere la differenza.',
     },
     {
       text: 'Sotto {session.notes}, scrivi che cosa hai cambiato.',

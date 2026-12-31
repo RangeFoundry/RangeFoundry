@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Shoot a group with each setup.',
-      note: 'Keep the distance and the number of shots the same. Take at least 15 shots each, better 20, and 35 if you also measure velocities. With fewer, luck can hide the difference.',
+      note: 'Shoot both on the same day and take turns: five with A, five with B, and again; if that gives several groups, each setup gets its own session. Keep the distance and the number of shots the same. Take at least 15 shots each, better 20, and 35 if you also measure velocities. With fewer, luck can hide the difference.',
     },
     {
       text: 'Write what you changed under {session.notes}.',
