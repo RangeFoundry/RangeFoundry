@@ -9,6 +9,7 @@ import {
   loadDisciplines,
   loadFederations,
   loadTargetFaces,
+  ownDistance,
   scoringOf,
   type TargetFace,
 } from '@rangefoundry/range-catalog'
@@ -42,12 +43,17 @@ const texts = {
     openDiscipline: 'Open this discipline in Shotbook',
     open: 'Open Shotbook',
     alsoCalled: 'Also called',
-    usedBy: 'Disciplines with this target',
+    usedBy: 'Some disciplines with this target',
     drawing: 'Drawing: {name}',
     ringSizes: 'Ring sizes',
     across: 'Diameter',
     varies: '{ways}, depending on the discipline',
     whole: 'whole rings',
+    covers: '{ten}: the hole covers the whole dot',
+    inches: '{mm} ({inches} in)',
+    holeSize: 'Size of the hole that counts',
+    each: '{n} each',
+    dsbToo: 'The DSB uses this target of the ISSF under its own number.',
     rules: 'The rule book of the {federation} is what counts, not this page.',
     rulesLink: 'Rules of the {federation}',
     notAffiliated: 'Shotbook is not affiliated with or endorsed by the {federation}.',
@@ -73,15 +79,20 @@ const texts = {
     openDiscipline: 'Diese Disziplin in Shotbook öffnen',
     open: 'Shotbook öffnen',
     alsoCalled: 'Heißt auch',
-    usedBy: 'Disziplinen mit dieser Scheibe',
+    usedBy: 'Einige Disziplinen mit dieser Scheibe',
     drawing: 'Zeichnung: {name}',
     ringSizes: 'Ringgrößen',
     across: 'Durchmesser',
     varies: '{ways}, je nach Disziplin',
     whole: 'ganze Ringe',
+    covers: '{ten}: Das Loch deckt den ganzen Punkt ab',
+    inches: '{mm} ({inches} Zoll)',
+    holeSize: 'Größe des Lochs, die zählt',
+    each: 'je {n}',
+    dsbToo: 'Der DSB nutzt diese Scheibe der ISSF unter seiner eigenen Nummer.',
     rules: 'Es gilt das Regelwerk des Verbands ({federation}), nicht diese Seite.',
     rulesLink: 'Regeln: {federation}',
-    notAffiliated: 'Shotbook steht in keiner Verbindung zum Verband ({federation}) und wird von ihm nicht empfohlen.',
+    notAffiliated: 'Shotbook ist unabhängig von {federation} und wird nicht von dort empfohlen.',
     here10: 'Drei Arten, dasselbe Loch zu werten',
     imprint: 'Impressum',
     privacy: 'Datenschutz',
@@ -191,14 +202,21 @@ interface Maker {
   t: Translate
   own: (key: OwnText, values?: Readonly<Record<string, string>>) => string
   mm: (value: number) => string
+  /** A size on a face of `federation`: its rule book may state it in inches. */
+  size: (value: number, federation: string) => string
   faces: readonly TargetFace[]
   disciplines: readonly Discipline[]
   federations: readonly Federation[]
 }
 
 /** The values a sentence on a face can name. */
-function faceValues({ mm }: Maker, face: TargetFace, gauge: number | undefined): Record<string, string | undefined> {
-  const { rings, blackDiameter: black } = face
+function faceValues(
+  { mm, size: sized }: Maker,
+  face: TargetFace,
+  gauge: number | undefined,
+): Record<string, string | undefined> {
+  const { rings, blackDiameter: black, federation } = face
+  const size = (value: number) => sized(value, federation)
   const [first] = rings
   const steps = rings
     .slice(1)
@@ -207,11 +225,11 @@ function faceValues({ mm }: Maker, face: TargetFace, gauge: number | undefined):
   const inBlack = rings.find((r) => r.diameter.value <= black.value)
   return {
     first: first && `${first.value}`,
-    outer: first && mm(first.diameter.value),
-    ten: ten && mm(ten.diameter.value),
+    outer: first && size(first.diameter.value),
+    ten: ten && size(ten.diameter.value),
     // only where it is the same everywhere
-    step: new Set(steps).size === 1 ? mm(steps[0] ?? 0) : undefined,
-    black: mm(black.value),
+    step: new Set(steps).size === 1 ? size(steps[0] ?? 0) : undefined,
+    black: size(black.value),
     inBlack: inBlack && `${inBlack.value}`,
     gauge: gauge === undefined ? undefined : mm(gauge),
   }
@@ -221,34 +239,74 @@ const eventOf = (all: readonly TargetFace[], { faceId, eventId }: DisciplineTarg
   known(all, faceId).events.find((e) => e.id === eventId)
 
 /** The rings on the outer side first, and the inner ten. */
-function ringTable({ t, own, mm }: Maker, { rings, innerTen }: TargetFace): string {
+function ringTable({ t, own, size }: Maker, { rings, innerTen, federation }: TargetFace): string {
   const rows = rings.map((r) => [`${r.value}`, r.diameter.value] as const)
-  const all = innerTen ? [...rows, [t('face.innerTen'), innerTen.diameter.value] as const] : rows
+  const ten = t('face.innerTen')
+  const all = innerTen
+    ? [...rows, [innerTen.rule === 'cover' ? own('covers', { ten }) : ten, innerTen.diameter.value] as const]
+    : rows
   return `<table><thead><tr><th scope="col">${t('face.ring')}</th><th scope="col">${own('across')}</th></tr></thead>
-<tbody>${all.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${mm(value)}</td></tr>`).join('')}</tbody></table>`
+<tbody>${all.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${size(value, federation)}</td></tr>`).join('')}</tbody></table>`
 }
 
 /** What stands below every record: whose rules count, and that nobody of them stands behind the page. */
-const aboutRules = ({ own }: Maker, { abbreviation: federation, rules }: Federation): string => `<section class="small">
-${paragraph(escaped(own('rules', { federation })) + (rules ? ` <a href="${escaped(rules)}">${escaped(own('rulesLink', { federation }))}</a>` : ''))}
-${paragraph(escaped(own('notAffiliated', { federation })))}
+function aboutRules({ own }: Maker, { abbreviation: federation, rules }: Federation, dsb?: Federation): string {
+  const link = (address: string | undefined, name: string) =>
+    address ? ` <a href="${escaped(address)}">${escaped(own('rulesLink', { federation: name }))}</a>` : ''
+  return `<section class="small">
+${paragraph(escaped(own('rules', { federation })) + link(rules, federation))}
+${dsb ? paragraph(escaped(own('dsbToo')) + link(dsb.rules, dsb.abbreviation)) : ''}
+${paragraph(escaped(own('notAffiliated', { federation: dsb ? `${federation} und ${dsb.abbreviation}` : federation })))}
 </section>`
+}
 
 const appButton = (words: string, address: string) => `<a class="button" href="/shotbook/#/${address}">${words}</a>`
 
+/** What the catalogue says of a face besides its rings. */
+function faceFacts(
+  { language, t, own, size }: Maker,
+  record: TargetFace,
+  name: string,
+  federation: Federation,
+): string {
+  // the other names in the catalogue are the German ones people search for
+  const more = language === 'de' ? record.aliases : undefined
+  const others = [record.name, record.names?.['de'], ...(more ?? [])].flatMap((n) =>
+    n === undefined || name.endsWith(n) ? [] : escaped(n),
+  )
+  const distances = record.events
+    .filter((e) => (e.federation ?? record.federation) === record.federation)
+    .flatMap((e) => e.distance?.value ?? [])
+    .toSorted((a, b) => a - b)
+    .map((value) => distanceText(ownDistance(value)))
+  const ways = [...new Set(record.events.map((e) => e.scoring))].map((way) => t(`library.scoring.${way}`))
+  return facts([
+    [t('library.federation'), escaped(`${federation.name} (${federation.abbreviation})`)],
+    [own('alsoCalled'), others.length > 0 ? others.join('<br>') : undefined],
+    [t('setup.distance'), [...new Set(distances)].join(', ')],
+    [t('library.black'), size(record.blackDiameter.value, record.federation)],
+    [
+      t('library.scoring'),
+      escaped(
+        ways.length > 1
+          ? own('varies', { ways: new Intl.ListFormat(language, { type: 'disjunction' }).format(ways) })
+          : ways.join(''),
+      ),
+    ],
+  ])
+}
+
 function facePage(maker: Maker, id: string, sentences: Sentences): Page {
-  const { language, t, own, mm } = maker
+  const { language, own } = maker
   const record = known(maker.faces, id)
-  const { name } = faceIn(record, language)
+  const name = nameOf(maker, record)
   const federation = known(maker.federations, record.federation)
   const using = maker.disciplines.filter((d) => d.targets.some((target) => target.faceId === id))
   const gauge = using.flatMap((d) => d.targets.flatMap((target) => eventOf(maker.faces, target)?.gauge ?? []))[0]
   const text = filled(sentences[language], faceValues(maker, record, gauge?.value))
-  const others = [record.name, record.names?.['de']].filter((n) => n !== undefined && n !== name)
-  const ways = [...new Set(record.events.map((e) => e.scoring))].map((way) => t(`library.scoring.${way}`))
-  const { paper } = record
   // the name in the language of the page is the one of its national federation, if it has one there
-  const nameIs = name === record.name ? nameLanguage(record.federation) : language
+  const nameIs = record.names?.[language] ? language : nameLanguage(record.federation)
+  const isDsbToo = language === 'de' && record.federation === 'issf' && name.startsWith('DSB ')
   return {
     kind: 'faces',
     slug: { en: id, de: id },
@@ -257,49 +315,52 @@ function facePage(maker: Maker, id: string, sentences: Sentences): Page {
     about: text,
     main: `<p class="lead">${escaped(text)}</p>
 <div class="beside"><figure>${drawing(record, own('drawing', { name }))}</figure><div>
-${facts([
-  [t('library.federation'), escaped(`${federation.name} (${federation.abbreviation})`)],
-  [own('alsoCalled'), others.length > 0 ? escaped(others.join(', ')) : undefined],
-  [t('library.black'), mm(record.blackDiameter.value)],
-  [t('face.sheet'), paper && `${mm(paper.width.value)} × ${mm(paper.height.value)}`],
-  [
-    t('library.scoring'),
-    escaped(
-      ways.length > 1
-        ? own('varies', { ways: new Intl.ListFormat(language, { type: 'disjunction' }).format(ways) })
-        : ways.join(''),
-    ),
-  ],
-])}
+${faceFacts(maker, record, name, federation)}
 <h2>${own('ringSizes')}</h2>
 ${ringTable(maker, record)}</div></div>
 ${using.length > 0 ? `<h2>${own('usedBy')}</h2><ul>${using.map((d) => `<li>${disciplineLink(maker, d)}</li>`).join('')}</ul>` : ''}
 ${appButton(own('openFace'), `library/faces/${id}`)}
-${aboutRules(maker, federation)}`,
+${aboutRules(maker, federation, isDsbToo ? known(maker.federations, 'dsb') : undefined)}`,
   }
 }
 
 const disciplineLink = ({ language, federations }: Maker, { id, name, federation }: Discipline) =>
   `<a href="${pathOf(language, 'disciplines', id)}"${langOf(nameLanguage(federation), language)}>${escaped(name)}</a> (${escaped(known(federations, federation).abbreviation)})`
 
-/** The name of a face, as a link where it has a page. */
-function faceLink({ language, faces: all }: Maker, id: string): string {
-  const { name } = faceIn(known(all, id), language)
+/** The name of a face on its page. The NRA calls several by a few letters alone. */
+function nameOf({ language }: Pick<Maker, 'language'>, face: TargetFace): string {
+  const { name } = faceIn(face, language)
+  return name.startsWith('No. ') ? `NRA ${name}` : name
+}
+
+const isNamedFor = (name: string, distance: string) =>
+  name.replaceAll(/\s/g, '').includes(distance.replaceAll(/\s/g, ''))
+
+/** The name of a face as it is called at this distance, as a link where it has a page. */
+function faceLink(maker: Maker, id: string, distance: string): string {
+  const { language, faces: all } = maker
+  const face = known(all, id)
+  const usual = nameOf(maker, face)
+  const name = isNamedFor(usual, distance) ? usual : (face.aliases?.find((n) => isNamedFor(n, distance)) ?? usual)
   return Object.hasOwn(faces, id) ? `<a href="${pathOf(language, 'faces', id)}">${escaped(name)}</a>` : escaped(name)
 }
 
-/** One part of a discipline. A value the whole discipline states stands above all parts. */
-function stage(maker: Maker, discipline: Discipline, target: DisciplineTarget): string {
+/** One part of a discipline, or all of them where they are `alike`: then these are their names. A value the whole discipline states stands above all parts. */
+function stage(maker: Maker, discipline: Discipline, target: DisciplineTarget, alike?: string): string {
   const { language, t, own, mm } = maker
   const { gauge } = eventOf(maker.faces, target) ?? {}
   const scoring = scoringOf({ ...discipline, targets: [target] }, new Map(maker.faces.map((f) => [f.id, f])))
   const count = (n: number | 'unlimited' | undefined) => (n === 'unlimited' ? t('discipline.unlimited') : n?.toString())
-  const heading = target.stage
-    ? `<h2${langOf(nameLanguage(discipline.federation), language)}>${escaped(target.stage)}</h2>`
-    : ''
+  const inItsLanguage = (text: string) =>
+    `<span${langOf(nameLanguage(discipline.federation), language)}>${escaped(text)}</span>`
+  const heading =
+    target.stage && !alike
+      ? `<h2${langOf(nameLanguage(discipline.federation), language)}>${escaped(target.stage)}</h2>`
+      : ''
   return `<section>${heading}${facts([
-    [t('library.face'), faceLink(maker, target.faceId)],
-    [t('stat.shots'), count(target.shots)],
+    [t('discipline.stage'), alike && inItsLanguage(alike)],
+    [t('library.face'), faceLink(maker, target.faceId, distanceText(discipline.distance))],
+    [t('stat.shots'), alike ? own('each', { n: `${target.shots}` }) : count(target.shots)],
     [t('discipline.series'), count(target.seriesShots ?? discipline.seriesShots)],
     [t('discipline.sighters'), count(target.sighters ?? discipline.sighters)],
     [
@@ -310,7 +371,7 @@ function stage(maker: Maker, discipline: Discipline, target: DisciplineTarget): 
         ),
       ),
     ],
-    [t('discipline.gauge'), gauge && mm(gauge.value)],
+    [own('holeSize'), gauge && mm(gauge.value)],
   ])}</section>`
 }
 
@@ -327,6 +388,7 @@ function disciplinePage(maker: Maker, id: string, sentences: Sentences): Page {
   const series = new Set(d.targets.map((target) => target.seriesShots ?? d.seriesShots))
   const [each] = series
   const text = filled(sentences[language], {
+    name: d.name,
     shots: `${shots}`,
     distance: distanceText(d.distance),
     series: series.size === 1 && each !== undefined ? `${each}` : undefined,
@@ -334,6 +396,12 @@ function disciplinePage(maker: Maker, id: string, sentences: Sentences): Page {
     most: d.tenths ? undefined : (10 * shots).toLocaleString(language),
     ten: faceValues(maker, known(maker.faces, first.faceId), undefined)['ten'],
   })
+  // the same table for each position says nothing new
+  const isAlike =
+    d.targets.length > 1 && new Set(d.targets.map((target) => JSON.stringify({ ...target, stage: '' }))).size === 1
+  const stages = isAlike
+    ? stage(maker, d, first, d.targets.map((target) => target.stage).join(', '))
+    : d.targets.map((target) => stage(maker, d, target)).join('\n')
   const drawn = [...new Set(d.targets.map((target) => target.faceId))].map((faceId) =>
     drawing(known(maker.faces, faceId), own('drawing', { name: faceIn(known(maker.faces, faceId), language).name })),
   )
@@ -343,7 +411,7 @@ function disciplinePage(maker: Maker, id: string, sentences: Sentences): Page {
     title: d.name,
     titleLanguage: nameLanguage(d.federation),
     about: text,
-    main: `<p class="lead">${escaped(text)}</p>
+    main: `<p class="lead">${escaped(text).replace(escaped(d.name), (name) => `<span${langOf(nameLanguage(d.federation), language)}>${name}</span>`)}</p>
 <div class="beside"><figure>${drawn.join('')}</figure><div>
 ${facts([
   [t('library.federation'), escaped(`${federation.name} (${federation.abbreviation})`)],
@@ -351,15 +419,18 @@ ${facts([
   [t('setup.distance'), distanceText(d.distance)],
   [t('stat.shots'), d.targets.length > 1 ? `${shots}` : undefined],
 ])}
-${d.targets.map((target) => stage(maker, d, target)).join('\n')}</div></div>
+${stages}</div></div>
 ${appButton(own('openDiscipline'), `library/disciplines/${id}`)}
 ${aboutRules(maker, federation)}`,
   }
 }
 
-/** A text of a guide without a word on what was shot with. */
+/** A text of a guide without a word on what was shot with, and without what is about sessions in the app. */
 const plain = (text: string) =>
-  text.replaceAll('the same rifle', 'the same setup').replaceAll('demselben Gewehr', 'demselben Aufbau')
+  text
+    .replaceAll('the same rifle', 'the same setup')
+    .replaceAll('demselben Gewehr', 'demselben Aufbau')
+    .replaceAll(/; (?:if that gives several groups|werden es mehrere Gruppen), [^.]+/g, '')
 
 function guidePage({ language, t, own }: Maker, id: GuideId, content: NonNullable<(typeof guidePages)[GuideId]>): Page {
   const guide = guides[language].guides[id]
@@ -476,7 +547,7 @@ ${kinds.map((k) => `<a href="${pathOf(language, k)}">${own(k)}</a>`).join('\n')}
 const style = `/* Albert Sans: Copyright 2021 The Albert Sans Project Authors, SIL Open Font License 1.1, see /fonts/OFL.txt */
 @font-face { font-family: "Albert Sans"; src: url(/fonts/albert-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--surface); color: var(--ink); font: 400 1.125rem/1.6 "Albert Sans", system-ui, sans-serif; }
+body { margin: 0; background: var(--surface); color: var(--ink); font: 400 1.125rem/1.6 "Albert Sans", system-ui, sans-serif; overflow-wrap: anywhere; }
 header, main, footer { max-width: 60rem; margin: 0 auto; padding: 1rem 1.5rem; }
 header, footer { display: flex; flex-wrap: wrap; gap: 0 1.5rem; font-size: 1rem; }
 header { justify-content: space-between; }
@@ -484,7 +555,7 @@ header a, footer a, .list a { display: inline-block; min-width: 44px; min-height
 footer { margin-top: 2rem; color: var(--muted); }
 a { color: inherit; text-underline-offset: .2em; }
 a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-h1 { margin: .5rem 0 1rem; font-size: clamp(1.75rem, 5vw, 2.75rem); font-weight: 400; line-height: 1.2; overflow-wrap: break-word; }
+h1 { margin: .5rem 0 1rem; font-size: clamp(1.75rem, 5vw, 2.75rem); font-weight: 400; line-height: 1.2; }
 h2 { margin: 1.75rem 0 .5rem; font-size: 1.25rem; font-weight: 650; line-height: 1.35; }
 h2::first-letter { text-transform: uppercase; }
 p, li { max-width: 42rem; }
@@ -496,18 +567,20 @@ li { margin-bottom: .5rem; }
 .lead { font-size: 1.25rem; }
 .small { margin-top: 1.5rem; color: var(--muted); font-size: 1rem; }
 .face { display: block; width: 100%; margin-bottom: 1rem; border: 1px solid var(--control-line); }
-dl > div { display: flex; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
-dt { flex: 0 0 9rem; color: var(--muted); }
-dd { margin: 0; min-width: 0; overflow-wrap: break-word; }
+dl > div { display: flex; flex-wrap: wrap; gap: 0 1rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+dt { flex: 0 1 9rem; color: var(--muted); }
+dd { flex: 1 1 8rem; min-width: 0; margin: 0; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { padding: .4rem 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
 thead th { color: var(--muted); }
+th { hyphens: auto; }
 td, th:last-child { text-align: right; }
-.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.5rem; }
+td { overflow-wrap: normal; }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1.5rem; }
 .ways svg { display: block; width: 100%; max-width: 16rem; margin-bottom: .5rem; }
 .button { display: inline-block; margin: 1rem 0; padding: .65rem 1.25rem; border-radius: .5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 .button:hover { background: var(--accent-hover); }
-@media (min-width: 48rem) { .beside { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; margin-top: 1.5rem; } }
+@media (min-width: 48rem) { .beside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; align-items: start; margin-top: 1.5rem; } }
 `
 
 /** Every file by its path from the root of the site, and the addresses for the sitemap. All of it is made before anything is written. */
@@ -520,11 +593,17 @@ export async function build(): Promise<{ files: ReadonlyMap<string, string>; add
   const files = new Map([['pages.css', style]])
   const addresses: string[] = []
   for (const language of languages) {
+    const number = (value: number) => value.toLocaleString(language, { maximumFractionDigits: 2 })
+    const mm = (value: number) => `${number(value)}\u00a0mm`
     const maker: Maker = {
       language,
       t: await loadTranslate(language),
       own: (key, values = {}) => filled(texts[language][key], values),
-      mm: (value) => `${value.toLocaleString(language, { maximumFractionDigits: 2 })}\u00a0mm`,
+      mm,
+      size: (value, federation) =>
+        federation === 'nra'
+          ? filled(texts[language].inches, { mm: mm(value), inches: number(value / 25.4) })
+          : mm(value),
       faces: allFaces,
       disciplines: Object.keys(disciplines).map((id) => known(allDisciplines, id)),
       federations,

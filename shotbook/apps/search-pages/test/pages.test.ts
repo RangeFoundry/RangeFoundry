@@ -29,14 +29,17 @@ it('every page is there in both languages, with sentences of its own and no word
   const records = [...(await loadDisciplines()), ...(await loadTargetFaces())]
   const ids = new Set([...Object.keys(disciplines), ...Object.keys(faces), 'dsb-nr2-15m-rifle'])
   const names = [
-    ...records.filter((r) => ids.has(r.id)).flatMap((r) => ('rings' in r ? [r.name, faceIn(r, 'de').name] : [r.name])),
+    ...records
+      .filter((r) => ids.has(r.id))
+      .flatMap((r) => ('rings' in r ? [r.name, faceIn(r, 'de').name, ...(r.aliases ?? [])] : [r.name])),
     ...(await loadFederations()).map((f) => f.name),
   ].toSorted((a, b) => b.length - a.length)
   const links = new Set<string>()
   for (const [path, html] of files) {
     if (!path.endsWith('.html')) continue
     for (const [, href = ''] of html.matchAll(/href="(\/[^"]*)"/g)) links.add(href)
-    expect(html, path).not.toMatch(/<script|undefined|NaN|\{\w+\}/)
+    // "session" is a word of the app: a guide says it where a page has to leave something out
+    expect(html, path).not.toMatch(/<script|undefined|NaN|\{\w+\}|\bsessions?\b|Sitzung/)
     // the words alone, with those a reader hears
     const said = html.replaceAll(/<[^>]*?(?:aria-label|content)="([^"]*)"[^>]*>/g, ' $1 ').replaceAll(/<[^>]+>/g, ' ')
     const rest = names.reduce((text, name) => text.replaceAll(name, ''), said.replaceAll(/https?:\S+/g, ''))
