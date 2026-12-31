@@ -1563,12 +1563,17 @@ export const es: Texts = {
   'test.side': 'Lado',
   'test.same.ladder': 'Con una misma carga',
   'test.same.ammunition': 'Con una misma munición',
-  'test.chance.twice': '{same}, la mayor de {groups} agrupaciones de {n} disparos suele medir el doble que la menor.',
+  'test.chance.twice':
+    '{same}, más o menos en la mitad de los casos, la mayor de {groups} agrupaciones de {n} disparos mide al menos el doble que la menor.',
   'test.chance.times':
-    '{same}, la mayor de {groups} agrupaciones de {n} disparos suele medir {times} veces lo que la menor.',
-  'test.chance.two': '{same}, la mayor de 2 agrupaciones de {n} disparos suele medir {times} veces lo que la otra.',
+    '{same}, más o menos en la mitad de los casos, la mayor de {groups} agrupaciones de {n} disparos mide al menos {times} veces lo que la menor.',
+  'test.chance.two':
+    '{same}, más o menos en la mitad de los casos, una de 2 agrupaciones de {n} disparos mide al menos {times} veces lo que la otra.',
   'test.chance.unequal':
     '{same}, las agrupaciones salen de distinto tamaño, y con más disparos suelen ser más grandes.',
+  'test.chance.differ': '{same}, las agrupaciones salen de distinto tamaño.',
+  'test.chance.one.ladder': '1 disparo por carga: tales diferencias pueden ser casualidad.',
+  'test.chance.one.ammunition': '1 disparo por munición: tales diferencias pueden ser casualidad.',
   'test.all.ladder': 'Todas las cargas juntas',
   'test.all.ammunition': 'Todas las municiones juntas',
   'test.all.about': 'Cada agrupación en torno a su propio centro',

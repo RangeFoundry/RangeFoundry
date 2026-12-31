@@ -1558,12 +1558,16 @@ export const it: Texts = {
   'test.same.ladder': 'Con una sola e stessa carica',
   'test.same.ammunition': 'Con una sola e stessa munizione',
   'test.chance.twice':
-    '{same}, la più grande di {groups} rosate da {n} colpi è di solito grande il doppio della più piccola.',
+    '{same}, in circa metà dei casi la più grande di {groups} rosate da {n} colpi è grande almeno il doppio della più piccola.',
   'test.chance.times':
-    '{same}, la più grande di {groups} rosate da {n} colpi è di solito grande {times} volte la più piccola.',
-  'test.chance.two': '{same}, la più grande di 2 rosate da {n} colpi è di solito grande {times} volte l’altra.',
+    '{same}, in circa metà dei casi la più grande di {groups} rosate da {n} colpi è grande almeno {times} volte la più piccola.',
+  'test.chance.two':
+    '{same}, in circa metà dei casi una di 2 rosate da {n} colpi è grande almeno {times} volte l’altra.',
   'test.chance.unequal':
     '{same}, le rosate hanno dimensioni diverse, e più colpi danno di solito una rosata più grande.',
+  'test.chance.differ': '{same}, le rosate hanno dimensioni diverse.',
+  'test.chance.one.ladder': '1 colpo per carica: differenze simili possono essere un caso.',
+  'test.chance.one.ammunition': '1 colpo per munizione: differenze simili possono essere un caso.',
   'test.all.ladder': 'Tutte le cariche insieme',
   'test.all.ammunition': 'Tutte le munizioni insieme',
   'test.all.about': 'Ogni rosata intorno al proprio centro',

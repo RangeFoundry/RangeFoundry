@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Tira una agrupación con cada configuración.',
-      note: 'Tira con las dos el mismo día y alternando: cinco con A, cinco con B, y vuelta a empezar. Mantén la misma distancia y el mismo número de disparos. Haz al menos 15 con cada una, mejor 20, y 35 si también mides velocidades. Con menos, el azar puede ocultar la diferencia.',
+      note: 'Tira con las dos el mismo día y alternando: cinco con A, cinco con B, y vuelta a empezar; si salen varias agrupaciones, cada configuración lleva su propia sesión. Mantén la misma distancia y el mismo número de disparos. Haz al menos 15 con cada una, mejor 20, y 35 si también mides velocidades. Con menos, el azar puede ocultar la diferencia.',
     },
     {
       text: 'Escribe qué has cambiado en {session.notes}.',

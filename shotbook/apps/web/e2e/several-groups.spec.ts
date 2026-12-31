@@ -77,7 +77,7 @@ test('five groups with their loads come from one photo, a hole of one can go to 
   const groups = page.getByRole('row').getByRole('link', { name: /^4[12]\.\d\sgr$/ })
   await expect(groups).toHaveCount(5)
   await expect(groups.nth(1)).toHaveText(/41\.8\sgr/)
-  await expect(page.getByText(/^With one and the same load, the largest of 5 groups of 5 is usually/)).toBeVisible()
+  await expect(page.getByText(/^With one and the same load, the largest of 5 groups of 5 is at least/)).toBeVisible()
   await expectAxe(page, 'result of the ladder')
   await groups.nth(1).click()
   await expect(page.getByRole('group', { name: /^Target:/ }).getByRole('button', { name: /^Shot \d+:/ })).toHaveCount(5)

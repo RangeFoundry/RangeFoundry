@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Schieß mit jedem Aufbau eine Gruppe.',
-      note: 'Schieß beide am selben Tag und im Wechsel: fünf mit A, fünf mit B, und wieder von vorn. Bleib bei derselben Entfernung und bei gleich vielen Schüssen. Nimm mindestens je 15, besser 20, und 35, wenn du auch Geschwindigkeiten misst. Bei weniger kann der Zufall den Unterschied verdecken.',
+      note: 'Schieß beide am selben Tag und im Wechsel: fünf mit A, fünf mit B, und wieder von vorn; werden es mehrere Gruppen, bekommt jeder Aufbau seine eigene Sitzung. Bleib bei derselben Entfernung und bei gleich vielen Schüssen. Nimm mindestens je 15, besser 20, und 35, wenn du auch Geschwindigkeiten misst. Bei weniger kann der Zufall den Unterschied verdecken.',
     },
     {
       text: 'Schreib unter {session.notes}, was du geändert hast.',

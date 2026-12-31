@@ -11,10 +11,16 @@ export const enTest = {
   'test.side': 'Side',
   'test.same.ladder': 'With one and the same load',
   'test.same.ammunition': 'With one and the same ammunition',
-  'test.chance.twice': '{same}, the largest of {groups} groups of {n} is usually twice the smallest.',
-  'test.chance.times': '{same}, the largest of {groups} groups of {n} is usually {times} times the smallest.',
-  'test.chance.two': '{same}, the larger of 2 groups of {n} is usually {times} times the smaller.',
+  'test.chance.twice':
+    '{same}, the largest of {groups} groups of {n} is at least twice the smallest in about half of all cases.',
+  'test.chance.times':
+    '{same}, the largest of {groups} groups of {n} is at least {times} times the smallest in about half of all cases.',
+  'test.chance.two':
+    '{same}, one of 2 groups of {n} is at least {times} times as large as the other in about half of all cases.',
   'test.chance.unequal': '{same}, groups differ in size, and more shots usually make a larger group.',
+  'test.chance.differ': '{same}, groups differ in size.',
+  'test.chance.one.ladder': '1 shot per load: such differences can be chance.',
+  'test.chance.one.ammunition': '1 shot per ammunition: such differences can be chance.',
   'test.all.ladder': 'All loads together',
   'test.all.ammunition': 'All ammunition together',
   'test.all.about': 'Each group about its own centre',

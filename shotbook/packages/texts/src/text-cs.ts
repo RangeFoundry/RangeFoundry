@@ -1685,11 +1685,16 @@ export const cs: Texts = {
   'test.side': 'Strana',
   'test.same.ladder': 'S jednou a toutéž navážkou',
   'test.same.ammunition': 'S jedním a týmž střelivem',
-  'test.chance.twice': '{same} bývá při {groups} skupinách po {n} ranách největší z nich dvakrát větší než nejmenší.',
+  'test.chance.twice':
+    '{same} je asi v polovině všech případů při {groups} skupinách po {n} ranách největší z nich aspoň dvakrát větší než nejmenší.',
   'test.chance.times':
-    '{same} bývá při {groups} skupinách po {n} ranách největší z nich {times}krát větší než nejmenší.',
-  'test.chance.two': '{same} bývá při 2 skupinách po {n} ranách jedna z nich {times}krát větší než druhá.',
+    '{same} je asi v polovině všech případů při {groups} skupinách po {n} ranách největší z nich aspoň {times}krát větší než nejmenší.',
+  'test.chance.two':
+    '{same} je asi v polovině všech případů při 2 skupinách po {n} ranách jedna z nich aspoň {times}krát větší než druhá.',
   'test.chance.unequal': '{same} jsou skupiny různě velké a více ran obvykle dá větší skupinu.',
+  'test.chance.differ': '{same} jsou skupiny různě velké.',
+  'test.chance.one.ladder': '1 rána na navážku: takové rozdíly mohou být náhoda.',
+  'test.chance.one.ammunition': '1 rána na druh střeliva: takové rozdíly mohou být náhoda.',
   'test.all.ladder': 'Všechny navážky dohromady',
   'test.all.ammunition': 'Všechno střelivo dohromady',
   'test.all.about': 'Každá skupina kolem vlastního středu',

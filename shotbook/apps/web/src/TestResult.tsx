@@ -154,20 +154,25 @@ function Chance({ test, rows }: { test: NonNullable<Session['test']>; rows: read
   const t = useText()
   const { language } = useSettings().display
   const chance = usualSpread(rows.map((r) => r.stats))
-  if (!chance) return null
-  const { groups, shots: n = 0, ratio } = chance
+  // as the table counts them
+  const counts = rows.map((r) => countedShots(r.stats)).filter((n) => n > 0)
+  const { groups = 0, shots: n = 0, ratio } = chance ?? {}
   const same = t(`test.same.${test}`)
   const times = formatNumber(ratio ?? 0, 1, language)
   const inWords = () => {
-    if (ratio === undefined) return t('test.chance.unequal', { same })
+    // a single shot has no size, but its height and velocity are compared by eye
+    if (!chance) return counts.length > 1 && counts.every((c) => c === 1) && t(`test.chance.one.${test}`)
+    if (ratio === undefined) return t(new Set(counts).size > 1 ? 'test.chance.unequal' : 'test.chance.differ', { same })
     if (groups === 2) return t('test.chance.two', { same, n, times })
     // 2.0 and 2.1
     if (ratio >= 1.95 && ratio < 2.15) return t('test.chance.twice', { same, groups, n })
     return t('test.chance.times', { same, groups, n, times })
   }
+  const text = inWords()
+  if (!text) return null
   return (
     <Text size="sm" c="dimmed">
-      {inWords()}
+      {text}
     </Text>
   )
 }
@@ -221,7 +226,7 @@ function All({ test, stats, d }: { test: NonNullable<Session['test']>; stats: Se
       <Table.Tr>
         <Table.Th scope="rowgroup" colSpan={6}>
           {t(`test.all.${test}`)}
-          <small>{t('test.all.about')}</small>
+          {cep && pooled.groupCount > 1 && <small>{t('test.all.about')}</small>}
         </Table.Th>
       </Table.Tr>
       <Table.Tr>

@@ -20,13 +20,13 @@ const ratios: readonly (readonly [shots: number, row: readonly number[]])[] = [
   [100, [1.09, 1.16, 1.21, 1.24, 1.27, 1.29, 1.31, 1.32, 1.33, 1.36, 1.39, 1.42]],
 ]
 
-/** How many times the smallest of `groups` groups of `shots` the largest usually is with one load; between two numbers of the table the lower value, beyond its shots none. */
+/** How many times the smallest of `groups` groups of `shots` the largest is at least in half of all cases with one load; between two numbers of the table the lower value, beyond its shots none. */
 export function usualRatio(groups: number, shots: number): number | undefined {
   const [, row] = ratios.find(([n]) => n >= shots) ?? []
   return row?.[groupCounts.findLastIndex((n) => n <= groups)]
 }
 
-/** The `groups` that have a size, from two on; `shots` and the usual `ratio` where all have as many placed shots at one distance, else their sizes are no fair match. */
+/** The `groups` that have a size, from two on; `shots` and the usual `ratio` where all have as many shots at one distance and none missed: without its worst shot a group is no random one. */
 export function usualSpread(
   groups: readonly GroupStats[],
 ): { groups: number; shots?: number; ratio?: number } | undefined {
@@ -35,6 +35,6 @@ export function usualSpread(
   if (!first || sized.length < 2) return undefined
   const { shotCount: shots, distance } = first
   const ratio = usualRatio(sized.length, shots)
-  const isAlike = sized.every((g) => g.shotCount === shots && g.distance === distance)
+  const isAlike = sized.every((g) => g.shotCount === shots && g.distance === distance && g.missCount === 0)
   return { groups: sized.length, ...(isAlike && ratio !== undefined && { shots, ratio }) }
 }

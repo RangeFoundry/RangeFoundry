@@ -55,7 +55,8 @@ it('has a number only for groups with as many placed shots at one distance, and 
     shots: 5,
     ratio: usualRatio(2, 5),
   })
-  expect(usualSpread([group(5), group(4, { misses: 1 })])).toEqual({ groups: 2 })
+  expect(usualSpread([group(5), group(4)])).toEqual({ groups: 2 })
+  expect(usualSpread([group(4, { misses: 1 }), group(4, { misses: 1 })])).toEqual({ groups: 2 })
   expect(usualSpread([group(5, at(100)), group(5, at(200))])).toEqual({ groups: 2 })
   expect(usualSpread([group(5), group(1)])).toBeUndefined()
 })

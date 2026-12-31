@@ -467,7 +467,7 @@ test('the load goes on paper only where it is ticked for this one print, then ea
     /^All loads together/,
   ])
   // what holds for any load is on paper too
-  await expect(paper).toContainText('With one and the same load, the largest of 3 groups of 3 is usually 1.9 times')
+  await expect(paper).toContainText('With one and the same load, the largest of 3 groups of 3 is at least 1.9 times')
   await expect(paper).toContainText(/CEP: [^·]+\(likely [^·]+\)\s· 9\sshots/)
   await expect(paper).toContainText(/Velocity SD: 2\.5\sm\/s \(likely [^·]+\)\s· 9\svelocities/)
   await expect(paper).toContainText('prone')

@@ -21,7 +21,7 @@ onlyDifferences(compare(summaries)).map((row) => row.metric) // ['cep']
 | `groupStats`, `sessionStats`         | Sizes, offset from aim and velocities, with intervals                                    |
 | `scoreOf`, `pointsPerShot`           | Ring scores, from the records of a catalogue, whole rings and tenths apart               |
 | `compare`, `onlyDifferences`         | Differences to the first one, `meaningful` where a test finds one                        |
-| `usualSpread`                        | How many times the smallest group the largest usually is with one load, by a table       |
+| `usualSpread`                        | How many times the smallest group the largest is in half of all cases with one load      |
 | `readsLow`                           | Whether a group is so small that its mean radius reads clearly low                       |
 | `sessionResults`                     | The results of a session by discipline: stages, shots and maximum of the programme       |
 | `resultsByDiscipline`, `progressOf`  | The results of a discipline over all sessions, points per shot, and whether they changed |

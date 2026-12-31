@@ -1571,13 +1571,16 @@ export const fr: Texts = {
   'test.same.ladder': 'Avec une seule et même charge',
   'test.same.ammunition': 'Avec une seule et même munition',
   'test.chance.twice':
-    '{same}, le plus grand de {groups} groupements de {n} coups est en général deux fois aussi grand que le plus petit.',
+    '{same}, environ une fois sur deux, le plus grand de {groups} groupements de {n} coups est au moins deux fois aussi grand que le plus petit.',
   'test.chance.times':
-    '{same}, le plus grand de {groups} groupements de {n} coups est en général {times} fois aussi grand que le plus petit.',
+    '{same}, environ une fois sur deux, le plus grand de {groups} groupements de {n} coups est au moins {times} fois aussi grand que le plus petit.',
   'test.chance.two':
-    '{same}, le plus grand de 2 groupements de {n} coups est en général {times} fois aussi grand que l’autre.',
+    '{same}, environ une fois sur deux, l’un de 2 groupements de {n} coups est au moins {times} fois aussi grand que l’autre.',
   'test.chance.unequal':
     '{same}, les groupements sont de tailles différentes, et plus de coups donnent en général un groupement plus grand.',
+  'test.chance.differ': '{same}, les groupements sont de tailles différentes.',
+  'test.chance.one.ladder': '1 coup par charge : de tels écarts peuvent être dus au hasard.',
+  'test.chance.one.ammunition': '1 coup par munition : de tels écarts peuvent être dus au hasard.',
   'test.all.ladder': 'Toutes les charges ensemble',
   'test.all.ammunition': 'Toutes les munitions ensemble',
   'test.all.about': 'Chaque groupement autour de son propre centre',

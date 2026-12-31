@@ -1529,12 +1529,15 @@ export const sv: Texts = {
   'test.same.ladder': 'Med en och samma laddning',
   'test.same.ammunition': 'Med en och samma ammunition',
   'test.chance.twice':
-    '{same} är den största av {groups} träffbilder med {n} skott oftast dubbelt så stor som den minsta.',
+    '{same} är i ungefär hälften av alla fall den största av {groups} träffbilder med {n} skott minst dubbelt så stor som den minsta.',
   'test.chance.times':
-    '{same} är den största av {groups} träffbilder med {n} skott oftast {times} gånger så stor som den minsta.',
+    '{same} är i ungefär hälften av alla fall den största av {groups} träffbilder med {n} skott minst {times} gånger så stor som den minsta.',
   'test.chance.two':
-    '{same} är den större av 2 träffbilder med {n} skott oftast {times} gånger så stor som den mindre.',
+    '{same} är i ungefär hälften av alla fall den ena av 2 träffbilder med {n} skott minst {times} gånger så stor som den andra.',
   'test.chance.unequal': '{same} blir träffbilder olika stora, och fler skott ger oftast en större träffbild.',
+  'test.chance.differ': '{same} blir träffbilder olika stora.',
+  'test.chance.one.ladder': '1 skott per laddning: sådana skillnader kan vara slump.',
+  'test.chance.one.ammunition': '1 skott per sort: sådana skillnader kan vara slump.',
   'test.all.ladder': 'Alla laddningar tillsammans',
   'test.all.ammunition': 'Alla sorter tillsammans',
   'test.all.about': 'Varje träffbild kring sin egen mitt',

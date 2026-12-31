@@ -5,7 +5,7 @@ export const compare: Guide = {
   steps: [
     {
       text: 'Skjut en träffbild med varje uppsättning.',
-      note: 'Skjut båda samma dag och växelvis: fem med A, fem med B, och så om igen. Håll samma avstånd och skjut lika många skott med varje. Ta minst 15, hellre 20, och 35 om du också mäter hastigheter. Med färre kan slumpen dölja skillnaden.',
+      note: 'Skjut båda samma dag och växelvis: fem med A, fem med B, och så om igen; blir det flera träffbilder får varje uppsättning sitt eget pass. Håll samma avstånd och skjut lika många skott med varje. Ta minst 15, hellre 20, och 35 om du också mäter hastigheter. Med färre kan slumpen dölja skillnaden.',
     },
     {
       text: 'Skriv vad du har ändrat under {session.notes}.',
