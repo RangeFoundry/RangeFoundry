@@ -19,6 +19,7 @@ import { learnedDetector, type RunModel, UntrainedScaleError } from './learned-d
 import { type Off, onTarget } from './mark-place.ts'
 import { missedHoles } from './missed-holes.ts'
 import type { ModelManifest } from './model-manifest.ts'
+import { onPrintedCentre } from './printed-centre.ts'
 import { rectangle } from './raster-ops.ts'
 import { findReferenceObject } from './reference-objects.ts'
 import type { ReferenceCartridge, ReferenceObjectFit } from './reference-types.ts'
@@ -730,7 +731,9 @@ export async function detectHoles<F extends PrintedFace>(
   // the classical detector marks too much, not too little
   const missed = learned ? missedHoles(found, holePx).map((p) => ({ ...placed(p), sure: false, found: false })) : []
   // what the second model is sure of tells as well whether the paper and the rings were found right, so it is lowered after
-  const all = withoutOff(place, onTarget<Candidate>(image, place.fit, [...marks, ...missed], holePx)).map(lowered)
+  const seen = withoutOff(place, onTarget<Candidate>(image, place.fit, [...marks, ...missed], holePx)).map(lowered)
+  const detector = learned ? 'learned' : 'classical'
+  const all = withoutPrint(image, place, seen, { holePx, detector })
   const marksOf = (which: (m: Candidate) => boolean) => all.filter(which).map((m) => markOf(m, used))
   return {
     marks: marksOf((m) => m.found && m.off !== 'left-out'),
@@ -740,7 +743,7 @@ export async function detectHoles<F extends PrintedFace>(
       missed: marksOf((m) => !m.found && (m.off === 'left-out' || m.off === 'paper')),
     },
     unresolved: found.flagged.map((f) => regionOf(f, used)),
-    detector: learned ? 'learned' : 'classical',
+    detector,
     ...told,
   }
 }
@@ -758,6 +761,19 @@ function withoutOff({ fit }: TargetScale, marks: readonly Candidate[]): Candidat
     if (!m.found || !m.off || m.off === 'left-out') return m
     return { ...m, off: 'left-out', ...(m.confidence >= CLEAR && { clearMiss: true }) }
   })
+}
+
+/** The marks, those of the model on the printed centre of a bull without a shot as likely missed holes. */
+function withoutPrint(
+  image: RgbaImage,
+  { fit }: TargetScale,
+  all: Candidate[],
+  { holePx, detector }: { holePx: number } & Pick<DetectedHoles, 'detector'>,
+): Candidate[] {
+  if (detector === 'classical') return all
+  const own = all.filter((m) => m.found)
+  const printed = onPrintedCentre(image, fit, own, holePx)
+  return all.map((m) => (printed.has(m) ? { ...m, found: false } : m))
 }
 
 /** The diameter a mark is drawn with, image px: with nothing stated that of the holes, else that of the size told, a bullet they look like or their own measured size where no common bullet leaves such, or without one that of the stated bullet. */

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadTargetFaces } from '@rangefoundry/range-catalog'
-import { applyMatrix, invertMatrix, scoreGroupOnFace } from '@rangefoundry/shot-groups'
+import { applyMatrix, invertMatrix, type Point, scoreGroupOnFace } from '@rangefoundry/shot-groups'
 import { describe, expect, it } from 'vitest'
 import { onnxRun } from '../scripts/holdout-gate.mts'
 import { detectHoles, detectTarget, measuredScale, pickedScale, statedScale, withHoleScale } from '../src/detect.ts'
@@ -169,10 +169,16 @@ it.each<CentreShots>([
     expect(Math.min(...marks.map((m) => Math.hypot(m.x * 1000 - x, m.y * 1000 - y)))).toBeLessThan(2.8)
 })
 
-// a known fault: the small printed ring in the middle of a bull without a shot passes for a hole, to check
-it.fails('marks at most one printed centre on a sheet of bulls with a small ring in the middle', async () => {
+it('marks at most one printed centre on a sheet of bulls with a small ring in the middle', async () => {
   const { holes, marks } = await searchedCentreShots({ id: 'bdmp-nr6', shots: 3, camera: nr6Camera })
   expect(marks.length).toBeLessThanOrEqual(holes.length + 1)
+})
+
+// a known fault: one of the lighter holes gets no mark
+it.fails('finds 29 lighter shots in the centres of the bulls of bdmp-nr6 with both models', async () => {
+  const { holes, marks } = await searchedCentreShots({ id: 'bdmp-nr6', shots: 29, camera: nr6Camera })
+  const isMarked = (hole: Point) => marks.some((m) => Math.hypot(m.x * 1000 - hole.x, m.y * 1000 - hole.y) < 2.8)
+  expect(holes.filter((hole) => !isMarked(hole))).toEqual([])
 })
 
 it('finds the shots, all to check, on a sheet taken for a face whose rings are elsewhere', async () => {
@@ -225,13 +231,14 @@ it('asks the second model without a face too where the first is sure of one hole
 const z18 = defined((await loadTargetFaces()).find((f) => f.id === 'bds-z18-pg'))
 const z18Look = { line: 0.3, noise: 2, holeGrey: 100, torn: true }
 
-describe('a photo of ten bulls of a sheet of 36, a hole in each of five', () => {
+/** Ten bulls of the sheet, five with a hole, the first `x` mm right of the middle of its bull. */
+function tenBulls(x: number) {
   const bulls = defined(z18.bulls).slice(0, 10)
   const at = { x: 700 - 57.15 * 4.6, y: 400 + 142.9 * 4.6 }
   const camera = { width: 1400, height: 800, pxPerMm: 4.6, tilt: 3, roll: 2, depth: 5, at }
   // mm from the middle of their bull; a 5.7 mm hole reaches 2.85 mm further in
   const own = [
-    { bull: 0, x: 1, y: 0, value: 10 },
+    { bull: 0, x, y: 0, value: 10 },
     { bull: 2, x: 0, y: 8, value: 9 },
     { bull: 4, x: -11, y: 0, value: 8 },
     { bull: 6, x: 0, y: -14, value: 7 },
@@ -242,6 +249,20 @@ describe('a photo of ten bulls of a sheet of 36, a hole in each of five', () => 
     return { x: b.x.value + o.x, y: b.y.value + o.y, diameter: 5.7 }
   })
   const photo = render({ ...z18Look, bulls: true, face: { ...z18, bulls }, camera, holes })
+  return { bulls, camera, own, holes, photo }
+}
+
+// a known fault: the printed centre of a bull without a shot passes for a sure hole
+it.fails('counts no sixth shot on ten bulls of a sheet of 36 with the first of five 3 mm off the middle', async () => {
+  const { own, photo } = tenBulls(3)
+  const target = defined(statedScale(photo.image, [z18], { faces }))
+  const model = { manifest, run: await onnxRun(modelBytes) }
+  const { marks } = await detectHoles(photo.image, target, { holeDiameter: 0.0057, model })
+  expect(marks.filter((m) => m.sure)).toHaveLength(own.length)
+})
+
+describe('a photo of ten bulls of a sheet of 36, a hole in each of five', () => {
+  const { bulls, camera, own, holes, photo } = tenBulls(1)
 
   it.each([
     ['without a face picked', () => detectTarget(photo.image, { faces, holeDiameter: 0.0057 })],
