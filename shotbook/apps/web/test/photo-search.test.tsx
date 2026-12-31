@@ -1,14 +1,15 @@
 import type { PhotoScale } from '@rangefoundry/photo-marks'
-import { loadTargetFaces } from '@rangefoundry/range-catalog'
-import { newGroup } from '@rangefoundry/session-model'
+import { isWideBore, loadDisciplines, loadTargetFaces } from '@rangefoundry/range-catalog'
+import { type Group, newGroup } from '@rangefoundry/session-model'
 import { loadTranslate } from '@rangefoundry/shotbook-texts'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { scaleText } from '../src/photo/Faces.tsx'
-import type { Detection } from '../src/photo/protocol.ts'
+import type { Detection, DetectRequest } from '../src/photo/protocol.ts'
+import { loadSaid } from '../src/photo/stated.ts'
 import { usePhoto } from '../src/photo/use-photo.ts'
 
-const detect = vi.hoisted(() => vi.fn<() => Promise<Detection>>())
+const detect = vi.hoisted(() => vi.fn<(request?: DetectRequest) => Promise<Detection>>())
 vi.mock('../src/photo/detector.ts', async (original) => ({
   ...(await original<object>()),
   startDetector: () => ({
@@ -60,4 +61,26 @@ it('calls the scale of a ruler a guess only until the user accepts it', async ()
   }
   expect(scaleText(scale, t)).toContain('a guess')
   expect(scaleText({ ...scale, source: 'object' }, t)).toBe('Scale: the ruler on the photo.')
+})
+
+it('searches for the same holes with and without a discipline', async () => {
+  detect.mockResolvedValue(nothing)
+  // one that states the shots of a series, which a search must not look for
+  const one = (await loadDisciplines()).find(
+    (d) => d.targets.length === 1 && d.targets[0]?.seriesShots && !isWideBore(d),
+  )
+  const [target] = one?.targets ?? []
+  if (!one || !target) throw new Error('no discipline with a series')
+  const requestOf = async (own: Partial<Group>) => {
+    const group = { ...newGroup('g', '1'), faceId: target.faceId, ...own }
+    const load = () => loadSaid({ group, favourites: [], chosen: false, region: undefined, language: 'en' })
+    const onUnmeasured = vi.fn<() => void>()
+    const { result } = renderHook(() => usePhoto(load, group, { cartridge: undefined, onUnmeasured }))
+    await act(() => result.current.open(new File(['x'], 'x.jpg')))
+    // that of a musket or a shotgun says that the holes may be wide, and nothing of how many there are
+    return { request: { ...detect.mock.lastCall?.[0], wide: [] }, shots: (await load()).shots }
+  }
+  const [without, withOne] = [await requestOf({}), await requestOf({ disciplineId: one.id })]
+  expect([without.shots, withOne.shots]).toEqual([undefined, target.seriesShots])
+  expect(withOne.request).toEqual(without.request)
 })

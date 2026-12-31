@@ -5,8 +5,13 @@ import { openFile, openValues, readQuestion, start } from './app.ts'
 import { add, answerAll, expectAxe, giveShots, marks, pick, placesOf, screen, searched } from './photo-screen.ts'
 import { type PhotoFile, tornPhoto } from './photos.ts'
 
-/** Opens the photo for a group and answers on all its marks; gives how many of ten shots are missing. */
-async function check(page: Page, info: TestInfo, file: PhotoFile): Promise<number> {
+/** Opens the photo for a group and answers on all its marks; gives how many of ten shots are missing. `own`: what else is said of the group, with `others` like it that have ten shots. */
+async function check(
+  page: Page,
+  info: TestInfo,
+  file: PhotoFile,
+  { others = 0, ...own }: { others?: number; disciplineId?: string } = {},
+): Promise<number> {
   const path = info.outputPath('torn.shotbook.json')
   const group = {
     id: 'g',
@@ -17,8 +22,11 @@ async function check(page: Page, info: TestInfo, file: PhotoFile): Promise<numbe
     distance: 25,
     aim: { x: 0, y: 0 },
     shots: [],
+    ...own,
   }
-  const sessions = [{ id: 's', date: '2026-12-26', name: 'Range day', groups: [group] }]
+  const ten = Array.from({ length: 10 }, (_, i) => ({ x: i / 100, y: 0 }))
+  const beside = Array.from({ length: others }, (_, i) => ({ ...group, id: `o${i}`, name: `Other ${i}`, shots: ten }))
+  const sessions = [{ id: 's', date: '2026-12-26', name: 'Range day', groups: [group, ...beside] }]
   writeFileSync(path, JSON.stringify({ format: 'shotbook', version: 6, sessions }))
   await start(page)
   await openFile(page, path)
@@ -56,6 +64,17 @@ test('shots missing in one torn hole are added with one press, and saved as shot
   await add(page).click()
   await expect(screen(page)).toHaveCount(0)
   await expect(await openValues(page)).toContainText(/Score100\s.*Mean radius≈/)
+})
+
+test('beside a torn hole the yes to shots that others have more brings the help for them, and adds none', async ({
+  page,
+}, info) => {
+  const missing = await check(page, info, await tornPhoto(4, 3), { others: 3, disciplineId: 'bdmp-lar-2-25m' })
+  await expect(screen(page)).toContainText('10 on the others. Several shots in the torn hole?')
+  await page.getByRole('button', { name: 'Yes', exact: true }).click()
+  await expect(screen(page)).toContainText(`The other ${missing} score 10 each, wherever they are in this hole.`)
+  await expect(page.getByRole('button', { name: `${missing} shots in this hole` })).toBeVisible()
+  await expect(marks(page)).toHaveCount(10 - missing)
 })
 
 test('where a line of the rings runs through the hole, the user says the score of the target', async ({

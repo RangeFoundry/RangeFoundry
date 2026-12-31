@@ -625,7 +625,8 @@ export const it: Texts = {
   'score.missing': { one: '{n} mancante', other: '{n} mancanti' },
   'score.tooMany': { one: '{n} di troppo', other: '{n} di troppo' },
   'score.miss': 'Conta come colpo mancato',
-  'score.sighters': 'Ci sono colpi di prova? Spuntali sotto «{flyer}» nell’elenco dei colpi: non contano più.',
+  'score.sighters':
+    'Colpi di prova o un bersaglio doppio? Spunta quelli di prova sotto «{flyer}» nell’elenco dei colpi: non contano più.',
   'score.best': 'Contano i {n} colpi migliori.',
   'score.bestLater': 'Questa è la somma di tutti i colpi. Con {all} colpi contano i {n} migliori.',
   'score.countsAlso': 'Conta anche come: {name}',
@@ -1836,6 +1837,18 @@ export const it: Texts = {
   'shot.previous': 'Colpo precedente',
   'shot.next': 'Colpo successivo',
   'undo.move': 'Rimetti nella sua sessione',
+  'fewer.ask': {
+    one: 'Qui {here}, sugli altri {others}. Ne manca uno?',
+    other: 'Qui {here}, sugli altri {others}. Ne mancano due?',
+  },
+  'fewer.torn': {
+    one: 'Qui {here}, sugli altri {others}. Due colpi nel foro strappato?',
+    other: 'Qui {here}, sugli altri {others}. Più colpi nel foro strappato?',
+  },
+  'fewer.mark': 'Segna',
+  'fewer.yes': 'Sì',
+  'fewer.missed': 'Mancato',
+  'fewer.right': '{n} è giusto',
   'change.all': 'Modifiche',
   'change.add': 'Inserisci una modifica',
   'change.edit': 'Correggi modifica',

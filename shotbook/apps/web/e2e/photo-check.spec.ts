@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { closeSetup, fixture, goTo, openOldFile, openSetup, readQuestion, saveFile, sideways, start } from './app.ts'
 import { fingersOf, middleOf } from './fingers.ts'
+import { openSession, group as target } from './one-session.ts'
 import {
   add,
   addMarked,
@@ -16,6 +17,7 @@ import {
   photo,
   pick,
   scaleRow,
+  screen,
   searched,
   setScaleByHand,
   tap,
@@ -429,4 +431,99 @@ test('with a discipline all bulls are one group, also where they were split befo
   await expect(page.getByText('With a discipline all bulls are one group again')).toBeVisible()
   await expect(split).toHaveCount(0)
   await expect(add(page)).toHaveText(all ?? '')
+})
+
+/** A target of a programme with `n` shots. */
+const ofMany = (id: number, n: number) =>
+  target(id, 50, {
+    faceId: 'issf-50m-rifle',
+    cartridgeId: '308-win',
+    disciplineId: 'dsb-gk-standardgewehr-50m',
+    shots: Array.from({ length: n }, (_, i) => ({ x: i / 100, y: 0 })),
+  })
+
+test('a target with a hole fewer than the others asks once whether one is missing, and never stands in the way of saving', async ({
+  page,
+}, info) => {
+  // the day after the session: a photo is asked about whatever the day
+  await page.clock.setFixedTime('2026-12-27T18:00:00')
+  // its photos were saved without the question
+  const older = [ofMany(5, 7), ofMany(6, 7), ofMany(7, 7), ofMany(8, 6)]
+  const before = [{ id: 'b', date: '2026-12-26', groups: older }]
+  await openSession(page, info, [ofMany(1, 8), ofMany(2, 8), ofMany(3, 8), ofMany(4, 0)], { before })
+  await page.goto('./#/sessions/s/groups/g4')
+  await pick(page, await facePhoto())
+  await searched(page)
+  const two = page.getByText('6 here, 8 on the others. Are two missing?')
+  await answerAll(page)
+  await expect(two).toBeVisible()
+  await expect(marks(page)).toHaveCount(6)
+  await expect(add(page)).toBeEnabled()
+  await expectAxe(page, 'a hole fewer than the others')
+
+  await page.getByRole('button', { name: 'It missed' }).click()
+  await expect(page.getByText('7 here, 8 on the others. Is one missing?')).toBeVisible()
+  await expect(add(page)).toHaveText('Save 7 shots')
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(two).toBeVisible()
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'Mark it' }).press('Enter')
+  await expect(screen(page)).toContainText('Tap where the other 2 are.')
+  await expect(photo(page)).toBeFocused()
+  await expect(marks(page)).toHaveCount(6)
+
+  await readQuestion(page)
+  await add(page).click()
+  await expect(screen(page)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Change holes' })).toBeVisible()
+  await expect(two).toHaveCount(0)
+  // nor on its day: saving with the question in view was the answer
+  await page.clock.setFixedTime('2026-12-26T18:00:00')
+  await page.goto('./#/sessions/s')
+  await page.goto('./#/sessions/s/groups/g4')
+  await expect(page.getByRole('button', { name: 'Change holes' })).toBeVisible()
+  await expect(two).toHaveCount(0)
+
+  // one that nobody was asked about is, on its day alone
+  const question = page.getByText('6 here, 7 on the others. Is one missing?')
+  await page.goto('./#/sessions/b/groups/g8')
+  await expect(question).toBeVisible()
+  await page.clock.setFixedTime('2026-12-27T18:00:00')
+  await page.goto('./#/sessions/b')
+  await page.goto('./#/sessions/b/groups/g8')
+  await expect(page.getByRole('button', { name: 'Change holes' })).toBeVisible()
+  await expect(question).toHaveCount(0)
+  await page.clock.setFixedTime('2026-12-26T18:00:00')
+  await page.goto('./#/sessions/b')
+  await page.goto('./#/sessions/b/groups/g8')
+  await readQuestion(page)
+  await page.getByRole('button', { name: 'It missed' }).click()
+  await expect(question).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo', exact: true }).first().click()
+  await expect(question).toBeVisible()
+  await readQuestion(page)
+  await page.getByRole('button', { name: '6 is right' }).click()
+  await expect(question).toHaveCount(0)
+  await page.goto('./#/sessions/b')
+  await page.goto('./#/sessions/b/groups/g8')
+  await expect(page.getByRole('button', { name: 'Change holes' })).toBeVisible()
+  await expect(question).toHaveCount(0)
+})
+
+test.describe('on a phone in a browser with its bars', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+
+  test('saving answers no question whose answers the bar covers: the saved target asks', async ({ page }, info) => {
+    await page.clock.setFixedTime('2026-12-26T18:00:00')
+    await openSession(page, info, [ofMany(1, 7), ofMany(2, 7), ofMany(3, 7), ofMany(4, 0)])
+    await page.goto('./#/sessions/s/groups/g4')
+    await pick(page, await facePhoto())
+    await searched(page)
+    await answerAll(page)
+    const question = page.getByText('6 here, 7 on the others. Is one missing?')
+    await expect(question).toBeInViewport()
+    await add(page).click()
+    await expect(screen(page)).toHaveCount(0)
+    await expect(question).toBeVisible()
+  })
 })

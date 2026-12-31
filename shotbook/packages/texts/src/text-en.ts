@@ -498,7 +498,7 @@ export const en = {
   'score.tooMany': { one: '{n} too many', other: '{n} too many' },
   'score.miss': 'Count as a miss',
   'score.sighters':
-    'Are there sighters among them? Tick them under “{flyer}” in the list of shots: they no longer count.',
+    'Sighters, or a sheet twice? Tick sighters under “{flyer}” in the list of shots: they no longer count.',
   'score.best': 'The best {n} shots count.',
   'score.bestLater': 'This is the sum of all shots. With {all} shots, the best {n} count.',
   'score.countsAlso': 'Also counts as: {name}',

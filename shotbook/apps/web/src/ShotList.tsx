@@ -112,7 +112,7 @@ function useMisses({ session, group, edit }: Pick<ShotListProps, 'session' | 'gr
 }
 
 /** What is said once a group has `n` misses. */
-const missed = (n: number, t: Translate) => ({
+export const missed = (n: number, t: Translate) => ({
   done: { text: t('shots.misses', { n }), action: t('undo'), focus: focusTitle },
 })
 

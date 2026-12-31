@@ -632,7 +632,7 @@ export const fr: Texts = {
   'score.tooMany': { one: '{n} en trop', other: '{n} en trop' },
   'score.miss': 'Compter comme hors cible',
   'score.sighters':
-    'Y a-t-il des coups d’essai ? Cochez-les sous « {flyer} » dans la liste des coups : ils ne comptent plus.',
+    'Des coups d’essai, ou une cible en double ? Cochez les coups d’essai sous « {flyer} » dans la liste des coups : ils ne comptent plus.',
   'score.best': 'Les {n} meilleurs coups comptent.',
   'score.bestLater': 'C’est la somme de tous les coups. Avec {all} coups, les {n} meilleurs comptent.',
   'score.countsAlso': 'Compte aussi comme : {name}',
@@ -1857,6 +1857,18 @@ export const fr: Texts = {
   'shot.previous': 'Coup précédent',
   'shot.next': 'Coup suivant',
   'undo.move': 'Remettre dans sa séance',
+  'fewer.ask': {
+    one: 'Ici {here}, ailleurs {others}. En manque-t-il un ?',
+    other: 'Ici {here}, ailleurs {others}. En manque-t-il deux ?',
+  },
+  'fewer.torn': {
+    one: 'Ici {here}, ailleurs {others}. Deux coups dans le trou déchiré ?',
+    other: 'Ici {here}, ailleurs {others}. Plusieurs coups dans le trou déchiré ?',
+  },
+  'fewer.mark': 'Marquer',
+  'fewer.yes': 'Oui',
+  'fewer.missed': 'Hors cible',
+  'fewer.right': '{n} est juste',
   'change.all': 'Changements',
   'change.add': 'Noter un changement',
   'change.edit': 'Modifier ce changement',
