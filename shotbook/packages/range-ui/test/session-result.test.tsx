@@ -71,7 +71,7 @@ it('says in words which stage lacks shots, and which has too many and how to lea
   )
   const many = stage('Slow', 25, { max: undefined, state: 'tooMany' })
   expect(shown([match([many, stage('Fast', 20)], { max: undefined, state: 'tooMany' })])).toBe(
-    'Match d | 405 | 45 of 40 shots: 5 too many (Slow) | Are there sighters among them? Tick them under “Flyer” in the list of shots: they no longer count.',
+    'Match d | 405 | 45 of 40 shots: 5 too many (Slow) | Sighters, or a sheet twice? Tick sighters under “Flyer” in the list of shots: they no longer count.',
   )
 })
 

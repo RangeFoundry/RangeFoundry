@@ -612,7 +612,8 @@ export const sv: Texts = {
   'score.missing': { one: '{n} saknas', other: '{n} saknas' },
   'score.tooMany': { one: '{n} för många', other: '{n} för många' },
   'score.miss': 'Räkna som bom',
-  'score.sighters': 'Är några provskott? Markera dem under ”{flyer}” i listan över skott: de räknas inte längre.',
+  'score.sighters':
+    'Provskott, eller en tavla två gånger? Markera provskott under ”{flyer}” i listan över skott: de räknas inte längre.',
   'score.best': 'De {n} bästa skotten räknas.',
   'score.bestLater': 'Det här är summan av alla skott. Med {all} skott räknas de {n} bästa.',
   'score.countsAlso': 'Räknas också som: {name}',
@@ -1171,6 +1172,14 @@ export const sv: Texts = {
     'Shotbook har ingen koppling till C.I.P., SAAMI, tillverkarna av patroner, ammunition, kulor, krut och vapen eller förbunden och är varken godkänd eller rekommenderad av dem.',
   'settings.source': 'Källkod',
   'settings.support': 'Stöd projektet',
+  'tell.title': 'Säg vad du tycker',
+  'tell.info': 'Var det något som inte fungerade, eller saknar du något? Det finns två sätt att skriva till oss.',
+  'tell.issue': 'Skriv ett ärende på GitHub',
+  'tell.issue.info': 'För ett fel eller ett önskemål. Du behöver ett GitHub-konto.',
+  'tell.discord': 'Gå med i vår Discord',
+  'tell.discord.info': 'För frågor och för att prata med andra. Du behöver ett Discord-konto.',
+  'tell.public':
+    'Båda är offentliga sidor hos andra leverantörer: andra kan läsa det du skriver där. Appen skickar ingenting, inget foto och inget pass.',
 
   'shared.none': 'Inget foto kom fram',
   'shared.none.text':
@@ -1802,6 +1811,15 @@ export const sv: Texts = {
   'shot.previous': 'Föregående skott',
   'shot.next': 'Nästa skott',
   'undo.move': 'Flytta tillbaka',
+  'fewer.ask': { one: 'Här {here}, annars {others}. Saknas ett?', other: 'Här {here}, annars {others}. Saknas två?' },
+  'fewer.torn': {
+    one: 'Här {here}, annars {others}. Två skott i det trasiga hålet?',
+    other: 'Här {here}, annars {others}. Flera skott i det trasiga hålet?',
+  },
+  'fewer.mark': 'Markera',
+  'fewer.yes': 'Ja',
+  'fewer.missed': 'Bom',
+  'fewer.right': '{n} stämmer',
   'change.all': 'Ändringar',
   'change.add': 'Skriv in en ändring',
   'change.edit': 'Redigera ändringen',

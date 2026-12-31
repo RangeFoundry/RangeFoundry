@@ -33,6 +33,7 @@ import {
   withField,
   withGroupSetup,
   withLotOf,
+  withMisses,
   withOthers,
   withPhotoFace,
   withSetupAt,
@@ -53,6 +54,7 @@ import { useDisciplines, useTargetFaces } from './catalog.ts'
 import { DetailsSheet } from './DetailsRow.tsx'
 import { usePicked } from './EntryList.tsx'
 import { AfterExample, ExampleTop } from './ExampleParts.tsx'
+import { FewerAnswers, useFewer } from './FewerShots.tsx'
 import { useAgain, useFaceChange } from './face-change.tsx'
 import { focusSetup, focusTitle } from './focus-title.ts'
 import { GroupHead, HolesLine } from './GroupHead.tsx'
@@ -78,7 +80,7 @@ import { PlaceAndWeather } from './SessionDetails.tsx'
 import { SessionNote } from './SessionNote.tsx'
 import { SessionPicker } from './SessionPicker.tsx'
 import { DistancePicker, FacePicker, SetupBar, useOffered } from './SetupBar.tsx'
-import { ShotList } from './ShotList.tsx'
+import { missed, ShotList } from './ShotList.tsx'
 import { movedTo, sheetGoal, updateUnsaved, withOfNumber, withSheet, withUnsaved } from './save-unsaved.ts'
 import { useScoring } from './scoring.ts'
 import { useSettings } from './settings.tsx'
@@ -705,6 +707,35 @@ function Pinned({ s }: { s: ScreenState }): ReactElement {
   )
 }
 
+/** The question goes with its answer: what comes to its place would take the second tap. */
+const answer = (then: () => void) => (e: MouseEvent) => {
+  dropNext(tapOf(e))
+  focusTitle()
+  then()
+}
+
+/** Asks whether a shot is missing, where the other targets of the session have more: only on its day, as the answer is not stored and later nobody knows. */
+function Fewer({ s }: { s: ScreenState }): ReactElement | null {
+  const { session, group, own, editing, edit, result } = s
+  const t = useText()
+  const isAsked = !own && !editing.isEditing && session.date === today()
+  const fewer = useFewer(session, { group: isAsked ? group : undefined, hole: result.hole })
+  if (!fewer) return null
+  return (
+    <Row className="fewer-shots on-screen" gap="0 0.75rem" justify="space-between">
+      <Text role="status" size="sm" fw={700} flex="1 1 7rem">
+        {fewer.says}
+      </Text>
+      <FewerAnswers
+        fewer={fewer}
+        onMark={editing.start}
+        onMiss={answer(() => edit((g) => withMisses(g, 1), missed((group.misses ?? 0) + 1, t)))}
+        onRight={answer(fewer.onRight)}
+      />
+    </Row>
+  )
+}
+
 /** The pinned values, and above them that the browser has not kept the photo. */
 function Values({ s }: { s: ScreenState }): ReactElement {
   const t = useText()
@@ -716,6 +747,7 @@ function Values({ s }: { s: ScreenState }): ReactElement {
         </Alert>
       )}
       <Pinned s={s} />
+      <Fewer s={s} />
     </>
   )
 }

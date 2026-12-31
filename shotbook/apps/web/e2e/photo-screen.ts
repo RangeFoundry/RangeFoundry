@@ -59,8 +59,15 @@ export async function openScale(page: Page): Promise<Locator> {
   await expect(async () => {
     if ((await scaleRow(page).isVisible()) || (await scaleSheet(page).isVisible())) return
     await groupAction(page, 'Scale and holes')
-    await expect(scaleSheet(page)).toBeVisible({ timeout: 1000 })
+    // during a search by hand it opens only once that has ended: pressed again just before, the menu would lie under it
+    const menu = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Scale and holes' }) })
+    const isWaiting = async () => (await menu.count()) > 0 || (await searching(page).isVisible())
+    await expect
+      .poll(async () => (await scaleSheet(page).isVisible()) || !(await isWaiting()), { timeout: 30_000 })
+      .toBe(true)
     await readQuestion(page)
+    // a search that has just started or ended closed it again
+    expect(await scaleSheet(page).isVisible()).toBe(true)
   }).toPass({ timeout: 30_000 })
   if (await scaleSheet(page).isVisible()) return scaleSheet(page)
   // where the scale is missing or a guess it stands open, and is no button

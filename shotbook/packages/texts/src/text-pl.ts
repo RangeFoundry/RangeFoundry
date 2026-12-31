@@ -677,7 +677,7 @@ export const pl: Texts = {
   'score.tooMany': { one: 'za dużo o {n}', few: 'za dużo o {n}', many: 'za dużo o {n}', other: 'za dużo o {n}' },
   'score.miss': 'Policz jako pudło',
   'score.sighters':
-    'Są wśród nich strzały próbne? Zaznacz je w kolumnie „{flyer}” na liście strzałów: przestaną się liczyć.',
+    'Strzały próbne czy ta sama tarcza dwa razy? Zaznacz próbne w kolumnie „{flyer}” na liście strzałów: przestaną się liczyć.',
   'score.best': 'Liczy się {n} najlepszych strzałów.',
   'score.bestLater': 'To suma wszystkich strzałów. Przy {all} strzałach liczy się {n} najlepszych.',
   'score.countsAlso': 'Liczy się też jako: {name}',
@@ -1270,6 +1270,14 @@ export const pl: Texts = {
     'Shotbook nie jest powiązany z C.I.P., SAAMI, producentami nabojów, amunicji, pocisków, prochów i broni ani ze związkami i nie jest przez nich zatwierdzony ani polecany.',
   'settings.source': 'Kod źródłowy',
   'settings.support': 'Wesprzyj projekt',
+  'tell.title': 'Napisz do nas',
+  'tell.info': 'Coś nie zadziałało albo czegoś brakuje? Możesz do nas napisać na dwa sposoby.',
+  'tell.issue': 'Napisz zgłoszenie na GitHubie',
+  'tell.issue.info': 'W sprawie błędu lub życzenia. Potrzebujesz konta na GitHubie.',
+  'tell.discord': 'Dołącz do naszego Discorda',
+  'tell.discord.info': 'Na pytania i rozmowy z innymi. Potrzebujesz konta na Discordzie.',
+  'tell.public':
+    'Obie strony są publiczne i należą do innych dostawców: inni mogą przeczytać to, co tam napiszesz. Aplikacja niczego nie wysyła, żadnego zdjęcia ani treningu.',
 
   'shared.none': 'Nie dotarło żadne zdjęcie',
   'shared.none.text':
@@ -2048,6 +2056,22 @@ export const pl: Texts = {
   'shot.previous': 'Poprzedni strzał',
   'shot.next': 'Następny strzał',
   'undo.move': 'Przenieś z powrotem',
+  'fewer.ask': {
+    one: 'Tu {here}, na innych {others}. Brakuje jednego?',
+    few: 'Tu {here}, na innych {others}. Brakuje dwóch?',
+    many: 'Tu {here}, na innych {others}. Brakuje dwóch?',
+    other: 'Tu {here}, na innych {others}. Brakuje dwóch?',
+  },
+  'fewer.torn': {
+    one: 'Tu {here}, na innych {others}. Dwa strzały w rozdartej przestrzelinie?',
+    few: 'Tu {here}, na innych {others}. Kilka strzałów w rozdartej przestrzelinie?',
+    many: 'Tu {here}, na innych {others}. Kilka strzałów w rozdartej przestrzelinie?',
+    other: 'Tu {here}, na innych {others}. Kilka strzałów w rozdartej przestrzelinie?',
+  },
+  'fewer.mark': 'Zaznacz',
+  'fewer.yes': 'Tak',
+  'fewer.missed': 'Pudło',
+  'fewer.right': '{n} się zgadza',
   'change.all': 'Zmiany',
   'change.add': 'Dodaj zmianę',
   'change.edit': 'Edytuj zmianę',

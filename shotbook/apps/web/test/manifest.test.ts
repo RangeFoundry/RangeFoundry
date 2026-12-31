@@ -34,6 +34,14 @@ describe('the manifest', () => {
     expect({ format, sizes: `${width}x${height}` }).toEqual({ format: 'png', sizes })
   })
 
+  it('the picture of a shared link is there, in the size index.html says', async () => {
+    const page = readFileSync(join(publicFolder, '..', 'index.html'), 'utf8')
+    const said = (name: string) => new RegExp(`"og:image${name}" content="([^"]+)"`).exec(page)?.[1] ?? ''
+    const src = said('').replace('https://rangefoundry.github.io/shotbook/', '')
+    const { width, height } = await sharp(join(publicFolder, src)).metadata()
+    expect([`${width}`, `${height}`]).toEqual([said(':width'), said(':height')])
+  })
+
   it('has the icons and screenshots Android and desktop Chromium ask for', () => {
     const plain = icons.filter((i) => i.purpose === undefined).map((i) => i.sizes)
     expect(plain).toEqual(expect.arrayContaining(['192x192', '512x512']))

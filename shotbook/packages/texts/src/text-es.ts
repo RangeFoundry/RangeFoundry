@@ -626,7 +626,8 @@ export const es: Texts = {
   'score.missing': { one: 'falta {n}', other: 'faltan {n}' },
   'score.tooMany': { one: 'sobra {n}', other: 'sobran {n}' },
   'score.miss': 'Contar como fallo',
-  'score.sighters': '¿Hay disparos de prueba? Márcalos en «{flyer}» en la lista de disparos: ya no cuentan.',
+  'score.sighters':
+    '¿Disparos de prueba o un blanco repetido? Marca los de prueba en «{flyer}» en la lista de disparos: ya no cuentan.',
   'score.best': 'Cuentan los {n} mejores disparos.',
   'score.bestLater': 'Esta es la suma de todos los disparos. Con {all} disparos cuentan los {n} mejores.',
   'score.countsAlso': 'Cuenta también como: {name}',
@@ -1200,6 +1201,14 @@ export const es: Texts = {
     'Shotbook no está afiliado a la C.I.P., a la SAAMI, a los fabricantes de cartuchos, munición, proyectiles, pólvoras y armas ni a las federaciones, ni cuenta con su respaldo.',
   'settings.source': 'Código fuente',
   'settings.support': 'Apoya el proyecto',
+  'tell.title': 'Danos tu opinión',
+  'tell.info': '¿Algo no ha funcionado o echas algo en falta? Hay dos formas de escribirnos.',
+  'tell.issue': 'Escribir una issue en GitHub',
+  'tell.issue.info': 'Para un error o un deseo. Necesitas una cuenta de GitHub.',
+  'tell.discord': 'Entrar en nuestro Discord',
+  'tell.discord.info': 'Para preguntas y para hablar con otros. Necesitas una cuenta de Discord.',
+  'tell.public':
+    'Ambas son páginas públicas de otros proveedores: otras personas pueden leer lo que escribas allí. La app no envía nada, ninguna foto y ninguna sesión.',
 
   'shared.none': 'No ha llegado ninguna foto',
   'shared.none.text':
@@ -1844,6 +1853,18 @@ export const es: Texts = {
   'shot.previous': 'Disparo anterior',
   'shot.next': 'Disparo siguiente',
   'undo.move': 'Devolver a su sesión',
+  'fewer.ask': {
+    one: 'Aquí {here}, en los demás {others}. ¿Falta uno?',
+    other: 'Aquí {here}, en los demás {others}. ¿Faltan dos?',
+  },
+  'fewer.torn': {
+    one: 'Aquí {here}, en los demás {others}. ¿Dos disparos en el agujero rasgado?',
+    other: 'Aquí {here}, en los demás {others}. ¿Varios disparos en el agujero rasgado?',
+  },
+  'fewer.mark': 'Marcar',
+  'fewer.yes': 'Sí',
+  'fewer.missed': 'Fallo',
+  'fewer.right': '{n} es correcto',
   'change.all': 'Cambios',
   'change.add': 'Anotar un cambio',
   'change.edit': 'Editar cambio',

@@ -632,7 +632,7 @@ export const de: Texts = {
   'score.tooMany': { one: '{n} zu viel', other: '{n} zu viel' },
   'score.miss': 'Als Fehlschuss zählen',
   'score.sighters':
-    'Sind Probeschüsse dabei? Hake sie in der Liste der Schüsse unter „{flyer}“ an: Sie zählen nicht mehr.',
+    'Probeschüsse oder eine Scheibe doppelt? Hake Probeschüsse in der Liste der Schüsse unter „{flyer}“ an: Sie zählen nicht mehr.',
   'score.best': 'Die besten {n} Schüsse zählen.',
   'score.bestLater': 'Das ist die Summe aller Schüsse. Bei {all} Schuss zählen die besten {n}.',
   'score.countsAlso': 'Zählt auch: {name}',
@@ -1208,6 +1208,14 @@ export const de: Texts = {
     'Shotbook steht in keiner Verbindung zur C.I.P., zu SAAMI, zu den Herstellern von Patronen, Munition, Geschossen, Pulvern und Waffen oder zu den Verbänden und wird von ihnen weder unterstützt noch empfohlen.',
   'settings.source': 'Quellcode',
   'settings.support': 'Projekt unterstützen',
+  'tell.title': 'Rückmeldung geben',
+  'tell.info': 'Hat etwas nicht geklappt, oder fehlt dir etwas? Es gibt zwei Wege, uns zu schreiben.',
+  'tell.issue': 'Issue auf GitHub schreiben',
+  'tell.issue.info': 'Für einen Fehler oder einen Wunsch. Du brauchst ein GitHub-Konto.',
+  'tell.discord': 'Zu unserem Discord',
+  'tell.discord.info': 'Für Fragen und zum Austausch mit anderen. Du brauchst ein Discord-Konto.',
+  'tell.public':
+    'Beides sind öffentliche Seiten anderer Anbieter: Andere können lesen, was du dort schreibst. Die App sendet nichts, kein Foto und keine Sitzung.',
 
   'shared.none': 'Kein Foto angekommen',
   'shared.none.text':
@@ -1864,6 +1872,15 @@ export const de: Texts = {
   'shot.previous': 'Schuss davor',
   'shot.next': 'Schuss danach',
   'undo.move': 'Zurück verschieben',
+  'fewer.ask': { one: 'Hier {here}, sonst {others}. Fehlt einer?', other: 'Hier {here}, sonst {others}. Fehlen zwei?' },
+  'fewer.torn': {
+    one: 'Hier {here}, sonst {others}. Zwei Schüsse im ausgerissenen Loch?',
+    other: 'Hier {here}, sonst {others}. Mehrere Schüsse im ausgerissenen Loch?',
+  },
+  'fewer.mark': 'Markieren',
+  'fewer.yes': 'Ja',
+  'fewer.missed': 'Daneben',
+  'fewer.right': '{n} stimmt',
   'change.all': 'Änderungen',
   'change.add': 'Änderung eintragen',
   'change.edit': 'Änderung bearbeiten',

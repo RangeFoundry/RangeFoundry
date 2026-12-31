@@ -663,7 +663,7 @@ export const cs: Texts = {
   'score.tooMany': { one: '{n} navíc', few: '{n} navíc', many: '{n} navíc', other: '{n} navíc' },
   'score.miss': 'Počítat jako ránu mimo',
   'score.sighters':
-    'Jsou mezi nimi nástřelné rány? Zaškrtněte je v seznamu ran ve sloupci „{flyer}“: už se nepočítají.',
+    'Nástřelné rány, nebo jeden terč dvakrát? Nástřelné rány zaškrtněte v seznamu ran ve sloupci „{flyer}“: už se nepočítají.',
   'score.best': 'Počítá se {n} nejlepších ran.',
   'score.bestLater': 'To je součet všech ran. Při {all} ranách se počítá {n} nejlepších.',
   'score.countsAlso': 'Počítá se i jako: {name}',
@@ -1245,6 +1245,14 @@ export const cs: Texts = {
     'Shotbook není nijak spojen s C.I.P., SAAMI, výrobci nábojů, střeliva, střel, prachů a zbraní ani se svazy a není jimi schválen ani doporučen.',
   'settings.source': 'Zdrojový kód',
   'settings.support': 'Podpořit projekt',
+  'tell.title': 'Napište nám',
+  'tell.info': 'Něco nefungovalo, nebo vám něco chybí? Napsat nám můžete dvěma způsoby.',
+  'tell.issue': 'Napsat issue na GitHubu',
+  'tell.issue.info': 'Pro chybu nebo přání. Potřebujete účet na GitHubu.',
+  'tell.discord': 'Přejít na náš Discord',
+  'tell.discord.info': 'Pro otázky a povídání s ostatními. Potřebujete účet na Discordu.',
+  'tell.public':
+    'Obojí jsou veřejné stránky jiných poskytovatelů: co tam napíšete, mohou číst ostatní. Aplikace nic neodesílá, žádnou fotku ani střelbu.',
 
   'shared.none': 'Žádná fotka nepřišla',
   'shared.none.text':
@@ -1991,6 +1999,22 @@ export const cs: Texts = {
   'shot.previous': 'Předchozí rána',
   'shot.next': 'Další rána',
   'undo.move': 'Přesunout zpět',
+  'fewer.ask': {
+    one: 'Tady {here}, jinde {others}. Chybí jedna?',
+    few: 'Tady {here}, jinde {others}. Chybí dvě?',
+    many: 'Tady {here}, jinde {others}. Chybí dvě?',
+    other: 'Tady {here}, jinde {others}. Chybí dvě?',
+  },
+  'fewer.torn': {
+    one: 'Tady {here}, jinde {others}. Dvě rány v roztrženém otvoru?',
+    few: 'Tady {here}, jinde {others}. Více ran v roztrženém otvoru?',
+    many: 'Tady {here}, jinde {others}. Více ran v roztrženém otvoru?',
+    other: 'Tady {here}, jinde {others}. Více ran v roztrženém otvoru?',
+  },
+  'fewer.mark': 'Označit',
+  'fewer.yes': 'Ano',
+  'fewer.missed': 'Mimo',
+  'fewer.right': '{n} souhlasí',
   'change.all': 'Změny',
   'change.add': 'Zapsat změnu',
   'change.edit': 'Upravit změnu',

@@ -761,6 +761,11 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
   --target-height: max(13rem, calc(100svh - var(--over-photo) - 3.5rem));
 }
 
+/* so do the answers whether a shot is missing */
+.group-grid:not([data-side]):has(.photo-check .fewer-answers) {
+  --target-height: max(13rem, calc(100svh - var(--over-photo) - 2.75rem));
+}
+
 .page-head-tight {
   margin-block: -0.75rem 0.5rem;
 }
@@ -789,6 +794,7 @@ main:has([role="alert"], .update-notice, [role="note"]:not(.save-reminder)) .sav
 .group-top > *,
 .group-grid > :is(.group-nav, .stats-strip, .mantine-Alert-root),
 .photo-check > :not(:empty, .action-bar),
+.fewer-shots,
 .group-left,
 .group-target {
   margin-bottom: 0.5rem;
@@ -2680,6 +2686,11 @@ g:focus:not(:focus-visible) {
 .score-assumed .mantine-Button-root {
   padding-inline: 0;
   font-size: var(--mantine-font-size-sm);
+}
+
+/* its three answers fit one row on a small phone */
+.fewer-answers .mantine-Button-root {
+  padding-inline: 8px;
 }
 
 .photo-check-left-out {

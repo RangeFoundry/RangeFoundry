@@ -625,7 +625,8 @@ export const it: Texts = {
   'score.missing': { one: '{n} mancante', other: '{n} mancanti' },
   'score.tooMany': { one: '{n} di troppo', other: '{n} di troppo' },
   'score.miss': 'Conta come colpo mancato',
-  'score.sighters': 'Ci sono colpi di prova? Spuntali sotto «{flyer}» nell’elenco dei colpi: non contano più.',
+  'score.sighters':
+    'Colpi di prova o un bersaglio doppio? Spunta quelli di prova sotto «{flyer}» nell’elenco dei colpi: non contano più.',
   'score.best': 'Contano i {n} colpi migliori.',
   'score.bestLater': 'Questa è la somma di tutti i colpi. Con {all} colpi contano i {n} migliori.',
   'score.countsAlso': 'Conta anche come: {name}',
@@ -1195,6 +1196,14 @@ export const it: Texts = {
     'Shotbook non ha legami con la C.I.P., la SAAMI, i produttori di cartucce, munizioni, palle, polveri e armi o le federazioni e non è approvato da loro.',
   'settings.source': 'Codice sorgente',
   'settings.support': 'Sostieni il progetto',
+  'tell.title': 'Scrivici',
+  'tell.info': 'Qualcosa non ha funzionato, o ti manca qualcosa? Ci sono due modi per scriverci.',
+  'tell.issue': 'Scrivi una issue su GitHub',
+  'tell.issue.info': 'Per un errore o un desiderio. Ti serve un account GitHub.',
+  'tell.discord': 'Entra nel nostro Discord',
+  'tell.discord.info': 'Per domande e per parlare con altri. Ti serve un account Discord.',
+  'tell.public':
+    'Sono entrambe pagine pubbliche di altri fornitori: altri possono leggere quello che scrivi lì. L’app non invia nulla, nessuna foto e nessuna sessione.',
 
   'shared.none': 'Nessuna foto ricevuta',
   'shared.none.text':
@@ -1835,6 +1844,18 @@ export const it: Texts = {
   'shot.previous': 'Colpo precedente',
   'shot.next': 'Colpo successivo',
   'undo.move': 'Rimetti nella sua sessione',
+  'fewer.ask': {
+    one: 'Qui {here}, sugli altri {others}. Ne manca uno?',
+    other: 'Qui {here}, sugli altri {others}. Ne mancano due?',
+  },
+  'fewer.torn': {
+    one: 'Qui {here}, sugli altri {others}. Due colpi nel foro strappato?',
+    other: 'Qui {here}, sugli altri {others}. Più colpi nel foro strappato?',
+  },
+  'fewer.mark': 'Segna',
+  'fewer.yes': 'Sì',
+  'fewer.missed': 'Mancato',
+  'fewer.right': '{n} è giusto',
   'change.all': 'Modifiche',
   'change.add': 'Inserisci una modifica',
   'change.edit': 'Correggi modifica',

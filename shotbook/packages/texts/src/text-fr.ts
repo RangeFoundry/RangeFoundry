@@ -632,7 +632,7 @@ export const fr: Texts = {
   'score.tooMany': { one: '{n} en trop', other: '{n} en trop' },
   'score.miss': 'Compter comme hors cible',
   'score.sighters':
-    'Y a-t-il des coups d’essai ? Cochez-les sous « {flyer} » dans la liste des coups : ils ne comptent plus.',
+    'Des coups d’essai, ou une cible en double ? Cochez les coups d’essai sous « {flyer} » dans la liste des coups : ils ne comptent plus.',
   'score.best': 'Les {n} meilleurs coups comptent.',
   'score.bestLater': 'C’est la somme de tous les coups. Avec {all} coups, les {n} meilleurs comptent.',
   'score.countsAlso': 'Compte aussi comme : {name}',
@@ -1207,6 +1207,14 @@ export const fr: Texts = {
     'Shotbook n’est ni affilié à la C.I.P., à la SAAMI, aux fabricants de cartouches, de munitions, de projectiles, de poudres et d’armes ou aux fédérations, ni approuvé par eux.',
   'settings.source': 'Code source',
   'settings.support': 'Soutenir le projet',
+  'tell.title': 'Donner votre avis',
+  'tell.info': 'Quelque chose n’a pas marché, ou il vous manque quelque chose ? Il y a deux façons de nous écrire.',
+  'tell.issue': 'Écrire une issue sur GitHub',
+  'tell.issue.info': 'Pour une erreur ou un souhait. Il vous faut un compte GitHub.',
+  'tell.discord': 'Rejoindre notre Discord',
+  'tell.discord.info': 'Pour poser des questions et échanger avec d’autres. Il vous faut un compte Discord.',
+  'tell.public':
+    'Ce sont deux pages publiques d’autres fournisseurs : d’autres peuvent lire ce que vous y écrivez. L’app n’envoie rien, ni photo ni séance.',
 
   'shared.none': 'Aucune photo reçue',
   'shared.none.text':
@@ -1856,6 +1864,18 @@ export const fr: Texts = {
   'shot.previous': 'Coup précédent',
   'shot.next': 'Coup suivant',
   'undo.move': 'Remettre dans sa séance',
+  'fewer.ask': {
+    one: 'Ici {here}, ailleurs {others}. En manque-t-il un ?',
+    other: 'Ici {here}, ailleurs {others}. En manque-t-il deux ?',
+  },
+  'fewer.torn': {
+    one: 'Ici {here}, ailleurs {others}. Deux coups dans le trou déchiré ?',
+    other: 'Ici {here}, ailleurs {others}. Plusieurs coups dans le trou déchiré ?',
+  },
+  'fewer.mark': 'Marquer',
+  'fewer.yes': 'Oui',
+  'fewer.missed': 'Hors cible',
+  'fewer.right': '{n} est juste',
   'change.all': 'Changements',
   'change.add': 'Noter un changement',
   'change.edit': 'Modifier ce changement',

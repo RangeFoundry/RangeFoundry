@@ -6,6 +6,7 @@ import { createFileRoute, Link, Navigate, useLocation } from '@tanstack/react-ro
 import type { ReactElement } from 'react'
 import { GuideCard } from '../guide-parts.tsx'
 import { Drawn } from '../guide-pictures.tsx'
+import { TellUs } from '../TellUs.tsx'
 import { Icon, PageHead, PrintButton } from '../ui.tsx'
 
 export const Route = createFileRoute('/guide/')({ component: GuideList })
@@ -58,6 +59,9 @@ function GuideList(): ReactElement {
           </li>
         ))}
       </ul>
+      <Box mt="xl">
+        <TellUs />
+      </Box>
     </Box>
   )
 }

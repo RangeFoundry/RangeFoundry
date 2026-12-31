@@ -131,3 +131,33 @@ for (const language of ['en', 'de', 'pl'])
       expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(320)
     }
   })
+
+test('Tell us has two ways, from Settings and below the guides, and asks no other server itself', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const asked = new Set<string>()
+  context.on('request', (r) => asked.add(new URL(r.url()).origin))
+  for (const place of ['settings', 'guide']) {
+    await page.goto(`./#/${place}`)
+    await page.getByRole('button', { name: 'Tell us' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Tell us' })
+    await expect(sheet).toContainText('no photo and no session')
+    await expect(sheet.getByRole('link', { name: 'Write an issue on GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/RangeFoundry/RangeFoundry/issues/new',
+    )
+    await expect(sheet.getByRole('link', { name: 'Join our Discord' })).toHaveAttribute(
+      'href',
+      'https://discord.gg/hUCSjDYNaa',
+    )
+    // the sheet fades in
+    await page.waitForTimeout(300)
+    const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(scan.violations.map((v) => v.id)).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+  }
+  expect([...asked]).toEqual([new URL(baseURL ?? '').origin])
+})

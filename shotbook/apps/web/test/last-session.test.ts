@@ -103,3 +103,32 @@ it('leaves out a discipline that does not allow the cartridge of the weapon', ()
     usual.disciplineId,
   )
 })
+
+it('leaves out a cartridge, weapon and ammunition of several targets that do not go together', () => {
+  const { cartridgeId, weaponId, ...both } = usual
+  const large = { id: 'large', name: 'Large', cartridgeId: '308-win' }
+  const own = {
+    weapons: [weapon, large],
+    ammunition: [
+      { id: 'load', kind: 'factory' as const, name: 'Load', cartridgeId: '308-win' },
+      { id: 'small', kind: 'factory' as const, name: 'Small', cartridgeId: '22-long-rifle' },
+    ],
+  }
+  const shotWith = (...sets: Partial<Group>[]) => [
+    session(
+      'b',
+      '2026-12-22',
+      sets.map((set, i) => target(`b${i}`, { ...both, ...set })),
+    ),
+  ]
+  const values = (...sets: Partial<Group>[]) => of(today(target('x')), shotWith(...sets), undefined, own)?.values
+  const small = { cartridgeId: '22-long-rifle' }
+  expect(values(small, { weaponId: 'large' })).toEqual(both)
+  expect(values(small, { ammunitionId: 'load' })).toEqual(both)
+  expect(values(small, { weaponId: 'w' })).toEqual(usual)
+  // one target was shot with both: a conversion kit
+  const kit = { ...small, weaponId: 'large' }
+  expect(values(kit)).toEqual({ ...both, ...kit })
+  // also where another has the ammunition for it
+  expect(values(kit, { ...small, ammunitionId: 'small' })).toEqual({ ...both, ...kit, ammunitionId: 'small' })
+})

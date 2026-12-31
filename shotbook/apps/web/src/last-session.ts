@@ -39,18 +39,35 @@ function common<K extends SetupKey>(items: readonly Setup[], key: K): Setup[K] |
 const countOf = ({ distance, cartridgeId, ammunitionId, weaponId, disciplineId }: Setup): number =>
   [distance, cartridgeId ?? ammunitionId, weaponId, disciplineId].filter((v) => v !== undefined).length
 
+const gunKeys = ['cartridgeId', 'weaponId', 'ammunitionId'] as const satisfies readonly SetupKey[]
+
+/** Whether the cartridge, the weapon and the ammunition of `said` go together: the cartridge is that of the ammunition, and the weapon fires it too, or did on one target of `its`, as with a conversion kit. */
+function isOneGun(file: ShotbookFile, said: Setup, its: readonly Setup[]): boolean {
+  const shotIn = (x: Setup) => x.cartridgeId ?? ammunitionOf(file, x)?.cartridgeId
+  const [shot, load, fired] = [shotIn(said), ammunitionOf(file, said)?.cartridgeId, weaponOf(file, said)?.cartridgeId]
+  if (shot === undefined) return true
+  if (load !== undefined && load !== shot) return false
+  return fired === undefined || fired === shot || its.some((g) => g.weaponId === said.weaponId && shotIn(g) === shot)
+}
+
 /** What `session` was shot with on the faces that `isOn` names, without what is offered no longer; the lot is of that day. */
 function saidIn(file: ShotbookFile, session: Session, its: readonly Group[], catalog: FitCatalog): Setup {
   const disciplineId = disciplineOf(session)
   const [weaponId, ammunitionId] = [common(its, 'weaponId'), common(its, 'ammunitionId')]
   const isOffered = catalog.disciplines.some((d) => d.id === disciplineId && !d.hidden)
+  const gun = withSetup(
+    {},
+    {
+      cartridgeId: common(its, 'cartridgeId'),
+      weaponId: ownWeapons(file).some((w) => w.id === weaponId) ? weaponId : undefined,
+      ammunitionId: suggestibleAmmunition(file).some((a) => a.id === ammunitionId) ? ammunitionId : undefined,
+    },
+  )
   return withSetup(
     {},
     {
       distance: common(its, 'distance'),
-      cartridgeId: common(its, 'cartridgeId'),
-      weaponId: ownWeapons(file).some((w) => w.id === weaponId) ? weaponId : undefined,
-      ammunitionId: suggestibleAmmunition(file).some((a) => a.id === ammunitionId) ? ammunitionId : undefined,
+      ...(isOneGun(file, gun, its) && gun),
       disciplineId: isOffered ? disciplineId : undefined,
     },
   )
@@ -74,8 +91,6 @@ function goesWithAll(said: Setup, { groups, disciplineId }: Session, { file, cat
     return !against(bullets?.get(g.id) ?? g.holeFromPhoto, cartridgeId, catalog)
   })
 }
-
-const gunKeys: readonly SetupKey[] = ['cartridgeId', 'weaponId', 'ammunitionId']
 
 /** The part of `said` that `session` lacks and nothing in it speaks against, but for the discipline. */
 function lackedIn(session: Session, said: Setup, known: Known): Setup {
