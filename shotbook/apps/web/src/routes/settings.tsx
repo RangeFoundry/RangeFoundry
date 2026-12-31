@@ -35,6 +35,7 @@ import { useSettings } from '../settings.tsx'
 import { sourceUrl } from '../settings-late.ts'
 import { offersSharing, sharing } from '../share/index.ts'
 import { SharedPhotos } from '../share/SharedPhotos.tsx'
+import { TellUs } from '../TellUs.tsx'
 import { ThemeChoice } from '../Theme.tsx'
 import { AnchorLink, Confirm, Icon, PageHead } from '../ui.tsx'
 
@@ -242,6 +243,7 @@ function SettingsScreen(): ReactElement {
         <Text className="link-line">
           <AnchorLink to="/guide">{t('guide.title')}</AnchorLink>
         </Text>
+        <TellUs />
         <LegalLinks />
       </Paper>
       <Stack gap={4}>

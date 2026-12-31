@@ -1170,6 +1170,14 @@ export const sv: Texts = {
     'Shotbook har ingen koppling till C.I.P., SAAMI, tillverkarna av patroner, ammunition, kulor, krut och vapen eller förbunden och är varken godkänd eller rekommenderad av dem.',
   'settings.source': 'Källkod',
   'settings.support': 'Stöd projektet',
+  'tell.title': 'Säg vad du tycker',
+  'tell.info': 'Var det något som inte fungerade, eller saknar du något? Det finns två sätt att skriva till oss.',
+  'tell.issue': 'Skriv ett ärende på GitHub',
+  'tell.issue.info': 'För ett fel eller ett önskemål. Du behöver ett GitHub-konto.',
+  'tell.discord': 'Gå med i vår Discord',
+  'tell.discord.info': 'För frågor och för att prata med andra. Du behöver ett Discord-konto.',
+  'tell.public':
+    'Båda är offentliga sidor hos andra leverantörer: andra kan läsa det du skriver där. Appen skickar ingenting, inget foto och inget pass.',
 
   'shared.none': 'Inget foto kom fram',
   'shared.none.text':

@@ -22,6 +22,7 @@ import type { enScale } from './text-en-scale.ts'
 import type { enSharing } from './text-en-sharing.ts'
 import type { enSheet } from './text-en-sheet.ts'
 import type { enTargets } from './text-en-targets.ts'
+import type { enTell } from './text-en-tell.ts'
 import type { enTest } from './text-en-test.ts'
 import type { enWeapon } from './text-en-weapon.ts'
 
@@ -70,6 +71,7 @@ type English = typeof en &
   typeof enScale &
   typeof enSharing &
   typeof enSheet &
+  typeof enTell &
   typeof enTest &
   typeof enWeapon
 export type TextKey = keyof English

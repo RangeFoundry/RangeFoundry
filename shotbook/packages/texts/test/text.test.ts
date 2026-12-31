@@ -27,6 +27,7 @@ import { enScale } from '../src/text-en-scale.ts'
 import { enSharing } from '../src/text-en-sharing.ts'
 import { enSheet } from '../src/text-en-sheet.ts'
 import { enTargets } from '../src/text-en-targets.ts'
+import { enTell } from '../src/text-en-tell.ts'
 import { enTest } from '../src/text-en-test.ts'
 import { enWeapon } from '../src/text-en-weapon.ts'
 import { es } from '../src/text-es.ts'
@@ -59,6 +60,7 @@ const en = {
   ...enSharing,
   ...enSheet,
   ...enChange,
+  ...enTell,
   ...enTest,
   ...enWeapon,
 }

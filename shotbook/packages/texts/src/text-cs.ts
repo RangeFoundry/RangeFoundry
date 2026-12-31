@@ -1244,6 +1244,14 @@ export const cs: Texts = {
     'Shotbook není nijak spojen s C.I.P., SAAMI, výrobci nábojů, střeliva, střel, prachů a zbraní ani se svazy a není jimi schválen ani doporučen.',
   'settings.source': 'Zdrojový kód',
   'settings.support': 'Podpořit projekt',
+  'tell.title': 'Napište nám',
+  'tell.info': 'Něco nefungovalo, nebo vám něco chybí? Napsat nám můžete dvěma způsoby.',
+  'tell.issue': 'Napsat issue na GitHubu',
+  'tell.issue.info': 'Pro chybu nebo přání. Potřebujete účet na GitHubu.',
+  'tell.discord': 'Přejít na náš Discord',
+  'tell.discord.info': 'Pro otázky a povídání s ostatními. Potřebujete účet na Discordu.',
+  'tell.public':
+    'Obojí jsou veřejné stránky jiných poskytovatelů: co tam napíšete, mohou číst ostatní. Aplikace nic neodesílá, žádnou fotku ani střelbu.',
 
   'shared.none': 'Žádná fotka nepřišla',
   'shared.none.text':
