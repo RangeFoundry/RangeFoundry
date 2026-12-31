@@ -42,6 +42,7 @@ export const score: Guide = {
       '**Un colpo ha mancato il bersaglio?** Nell’elenco {shots.title}, sotto i colpi, tocca **+** alla riga {shots.missed}. Fa allora parte dei tuoi colpi e vale 0 punti.',
       '**Punti interi o decimali?** Si conta come nella tua disciplina, quasi sempre in punti interi. Se il bersaglio permette anche i decimali, la somma in decimali sta in piccolo accanto al punteggio. Se la tua disciplina conta i decimali, vedi solo questa somma. Una mouche non aggiunge punti.',
       '**Il punteggio di tutta una sessione?** Scegli la {setup.discipline} una volta sola, in alto nella sessione: vale per tutti i suoi bersagli. Lì vedi il totale e il massimo possibile, ogni parte e quanti colpi mancano o sono di troppo. Finché ci sono bersagli da confermare, vedi il totale provvisorio e da quanti bersagli viene. In una gara combinata (Kombi) vedi anche la parte di precisione come risultato a sé.',
+      '**Molte sessioni senza disciplina?** Da due in poi lo leggi in alto in {nav.stats}. Lì tocca {later.add}: una risposta vale per tutte le sessioni sullo stesso bersaglio alla stessa distanza. Le sessioni che non corrispondono restano come sono, e niente di ciò che hai inserito viene sostituito. Se chiudi la riga, torna dopo altre cinque sessioni di questo tipo.',
     ],
   },
   trouble: [

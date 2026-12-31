@@ -46,6 +46,7 @@ export const score: Guide = {
       '**Strzał nie trafił w tarczę?** Na liście {shots.title}, pod strzałami, stuknij **+** przy {shots.missed}. Należy wtedy do Twoich strzałów i daje 0 punktów.',
       '**Pełne punkty czy dziesiętne?** Liczy się tak jak w Twojej konkurencji, najczęściej w pełnych punktach. Jeśli tarcza pozwala też na wartości dziesiętne, ich suma jest podana obok małym drukiem. Jeśli Twoja konkurencja liczy wartości dziesiętne, widzisz tylko tę sumę. Wewnętrzna dziesiątka nie dodaje punktów.',
       '**Wynik całego treningu?** Ustaw pole {setup.discipline} raz, na górze treningu: dotyczy wszystkich jego tarcz. Tam widać sumę i najwyższy możliwy wynik, każdą część oraz ile strzałów brakuje lub jest za dużo. Dopóki jakieś tarcze czekają na potwierdzenie, widzisz wynik częściowy i liczbę tarcz, z których pochodzi. W konkurencji łączonej (Kombi) część precyzyjna ma też własny wynik.',
+      '**Wiele treningów bez konkurencji?** Od dwóch widać to u góry na stronie {nav.stats}. Dotknij tam {later.add}: jedna odpowiedź dotyczy wszystkich treningów na tej samej tarczy i odległości. Treningi, które do tego nie pasują, pozostają bez zmian i nic, co zostało podane, nie jest zastępowane. Zamknięty wiersz wraca po kolejnych pięciu takich treningach.',
     ],
   },
   trouble: [

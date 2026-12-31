@@ -42,6 +42,7 @@ export const score: Guide = {
       '**Ein Schuss ging daneben?** Tippe in der Liste {shots.title} unter den Schüssen bei {shots.missed} auf **+**. Er gehört dann zu deinen Schüssen und zählt 0 Ringe.',
       '**Ganze Ringe oder Zehntel?** Gezählt wird wie in deiner Disziplin, meistens in ganzen Ringen. Erlaubt die Scheibe auch Zehntel, steht deren Summe klein daneben. Zählt deine Disziplin Zehntel, siehst du nur diese Summe. Ein Innenzehner bringt keine zusätzlichen Ringe.',
       '**Das Ergebnis einer ganzen Sitzung?** Setze die {setup.discipline} einmal, oben in der Sitzung: Sie gilt für alle ihre Scheiben. Dort stehen die Summe und wie viel möglich ist, jeder Teil und wie viele Schüsse fehlen oder zu viel sind. Solange Scheiben noch nicht bestätigt sind, siehst du den Zwischenstand und aus wie vielen Scheiben er ist. Bei einer Kombi siehst du auch den Präzisionsteil als eigenes Ergebnis.',
+      '**Viele Sitzungen ohne Disziplin?** Ab zwei steht das oben in der {nav.stats}. Tippe dort auf {later.add}: Eine Antwort gilt für alle Sitzungen auf derselben Scheibe und Entfernung. Sitzungen, die nicht dazu passen, bleiben, wie sie sind, und nichts, was du angegeben hast, wird ersetzt. Schließt du die Zeile, kommt sie nach fünf weiteren solchen Sitzungen wieder.',
     ],
   },
   trouble: [

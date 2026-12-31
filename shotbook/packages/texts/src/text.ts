@@ -14,6 +14,7 @@ import type { enHeat } from './text-en-heat.ts'
 import type { enHoles } from './text-en-holes.ts'
 import type { enImport } from './text-en-import.ts'
 import type { enInstall } from './text-en-install.ts'
+import type { enLater } from './text-en-later.ts'
 import type { enLicences } from './text-en-licences.ts'
 import type { enLink } from './text-en-link.ts'
 import type { enProgress } from './text-en-progress.ts'
@@ -64,6 +65,7 @@ type English = typeof en &
   typeof enHoles &
   typeof enImport &
   typeof enInstall &
+  typeof enLater &
   typeof enLicences &
   typeof enLink &
   typeof enProgress &

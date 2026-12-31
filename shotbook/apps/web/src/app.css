@@ -435,6 +435,48 @@ a.words-wrap {
   align-items: center;
 }
 
+/* the tick box, its words and the space between are one target for a finger; with large text the way to the session goes below */
+.later-tick {
+  position: relative;
+  flex: 1 1 10rem;
+  min-width: 0;
+
+  & .mantine-Checkbox-body {
+    align-items: center;
+    min-height: 44px;
+  }
+
+  & .mantine-Checkbox-labelWrapper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  & .mantine-Checkbox-label > span {
+    display: block;
+  }
+
+  & .mantine-Checkbox-input {
+    z-index: 1;
+  }
+
+  & .mantine-Checkbox-icon {
+    z-index: 2;
+  }
+
+  & .mantine-Checkbox-label::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+}
+
+.later-words,
+.later-tick {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 10;
+}
+
 /* the sign of the way back is a part of the link, but not of its name for a screen reader */
 .back-line > :is(a, button)::before {
   content: "‹" / "";

@@ -39,6 +39,7 @@ export const score: Guide = {
       '**Missade ett skott tavlan?** Tryck på **+** vid {shots.missed}, under skotten i listan {shots.title}. Det är då ett av dina skott och ger 0 poäng.',
       '**Hela poäng eller decimaler?** Poängen räknas som i din gren, oftast i hela poäng. Om tavlan också tillåter decimaler står summan av dem bredvid i liten text. Om din gren räknar decimaler ser du bara den summan. En innertia ger inga extra poäng.',
       '**Resultatet för ett helt pass?** Välj {setup.discipline} en gång, högst upp i passet: den gäller för alla tavlor. Där står summan och det högsta möjliga, varje del och hur många skott som saknas eller är för många. Så länge tavlor inte är bekräftade ser du delsumman och hur många tavlor den kommer från. I en kombinerad gren (Kombi) ser du också precisionsdelen som ett eget resultat.',
+      '**Många pass utan gren?** Från två pass står det högst upp i {nav.stats}. Tryck där på {later.add}: ett svar gäller för alla pass på samma tavla och avstånd. Pass som inte passar in förblir som de är, och inget som du har angett ersätts. Stänger du raden kommer den tillbaka efter fem pass till utan gren.',
     ],
   },
   trouble: [

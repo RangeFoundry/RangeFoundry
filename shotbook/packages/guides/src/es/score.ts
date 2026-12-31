@@ -42,6 +42,7 @@ export const score: Guide = {
       '**¿Un disparo no ha dado en el blanco?** En la lista {shots.title}, debajo de los disparos, toca **+** en {shots.missed}. Es entonces uno de tus disparos y vale 0 puntos.',
       '**¿Puntos enteros o décimas?** Se cuenta como en tu disciplina, casi siempre en puntos enteros. Si el blanco permite también décimas, la suma con décimas aparece al lado en pequeño. Si tu disciplina cuenta décimas, solo ves esa suma. Una mosca (diez interior) no da puntos adicionales.',
       '**¿La puntuación de toda una sesión?** Elige la {setup.discipline} una vez, arriba en la sesión: vale para todos sus blancos. Allí ves el total y el máximo posible, cada parte y cuántos disparos faltan o sobran. Mientras queden blancos sin confirmar, ves el total provisional y de cuántos blancos es. En una prueba combinada (Kombi) ves también la parte de precisión como resultado propio.',
+      '**¿Muchas sesiones sin disciplina?** A partir de dos, lo ves arriba en {nav.stats}. Toca allí {later.add}: una respuesta vale para todas las sesiones en el mismo blanco a la misma distancia. Las sesiones que no encajan se quedan como están, y nada de lo que has indicado se sustituye. Si cierras la línea, vuelve tras otras cinco sesiones de este tipo.',
     ],
   },
   trouble: [

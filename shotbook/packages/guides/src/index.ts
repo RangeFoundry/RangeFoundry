@@ -2,6 +2,7 @@
 import {
   addEnglish,
   enHoles,
+  enLater,
   enTargets,
   type Language,
   type TextKey,
@@ -19,6 +20,7 @@ import { sv } from './sv/index.ts'
 // `numbers` names a button of the page of a saved target
 addEnglish(enHoles)
 addEnglish(enTargets)
+addEnglish(enLater)
 
 /** The guides in their order; each has its title in the screen texts, as `guide.title.<id>`. */
 export const guideIds = ['first', 'photo', 'velocities', 'numbers', 'compare', 'score', 'data'] as const

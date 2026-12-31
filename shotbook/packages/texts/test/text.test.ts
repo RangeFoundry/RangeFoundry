@@ -19,6 +19,7 @@ import { enHeat } from '../src/text-en-heat.ts'
 import { enHoles } from '../src/text-en-holes.ts'
 import { enImport } from '../src/text-en-import.ts'
 import { enInstall } from '../src/text-en-install.ts'
+import { enLater } from '../src/text-en-later.ts'
 import { enLicences } from '../src/text-en-licences.ts'
 import { enLink } from '../src/text-en-link.ts'
 import { enProgress } from '../src/text-en-progress.ts'
@@ -52,6 +53,7 @@ const en = {
   ...enAmmunition,
   ...enBackup,
   ...enInstall,
+  ...enLater,
   ...enLicences,
   ...enLink,
   ...enProgress,

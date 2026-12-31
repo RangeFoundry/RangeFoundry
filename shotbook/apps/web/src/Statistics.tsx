@@ -17,6 +17,7 @@ import { type ReactElement, useEffect, useMemo } from 'react'
 import { AllShots } from './AllShots.tsx'
 import { useBook } from './book.tsx'
 import { CatalogueLoading } from './CatalogueState.tsx'
+import { LaterLine } from './LaterLine.tsx'
 import { keepStats } from './library-address.ts'
 import { dayBefore, type Period, periodHeld, useStoredPeriod } from './period.ts'
 import { Disciplines, Figures, rowsOf, Sizes } from './RecordStats.tsx'
@@ -24,6 +25,7 @@ import { type Results, useResults } from './Results.tsx'
 import { barsTitle, ShotsChart } from './ShotsChart.tsx'
 import { useIdsOf, useStatsFilter } from './StatsFilter.tsx'
 import type { StatsAddress } from './stats-address.ts'
+import { UndoNotice } from './UndoNotice.tsx'
 import { Part, UsedWithBoth } from './UsedWith.tsx'
 import { ButtonLink, PageHead, PrintButton } from './ui.tsx'
 
@@ -139,7 +141,8 @@ function FreeHits({ left, records }: Pick<Left, 'left'> & Pick<Results, 'records
 export function Statistics(props: { address: StatsAddress; onChange: (address: StatsAddress) => void }): ReactElement {
   const { address, onChange } = props
   const t = useText()
-  const { file } = useBook()
+  const book = useBook()
+  const { file } = book
   const results = useResults()
   const idsOf = useIdsOf()
   const left = useLeft(idsOf, address, onChange)
@@ -185,6 +188,8 @@ export function Statistics(props: { address: StatsAddress; onChange: (address: S
         <Text>{left.words}</Text>
         <Text size="sm">{t('results.own')}</Text>
       </Box>
+      {results && <LaterLine records={results.records} />}
+      <UndoNotice undo={book} />
       {results || !filterKinds.some((kind) => address[kind]) ? (
         <>
           {left.bar}
