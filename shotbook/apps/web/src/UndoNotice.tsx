@@ -2,12 +2,16 @@
 import { Button, CloseButton, Group, Paper, Text } from '@mantine/core'
 import { LineIcon, useText } from '@rangefoundry/range-ui'
 import { type ReactElement, useState } from 'react'
+import type { Book } from './book.tsx'
 import { focusTitle } from './focus-title.ts'
 import type { Undo } from './undo.tsx'
 
 /** Says what was just deleted or added, with an Undo where there is one, wherever the page is scrolled to; `inPage` as a quiet line of the page, which covers no button below it. */
-export function UndoNotice(props: { undo: Pick<Undo, 'undo' | 'notice'>; inPage?: boolean }): ReactElement {
-  const { undo, notice } = props.undo
+export function UndoNotice(props: {
+  undo: Pick<Undo, 'undo' | 'notice'> & Partial<Pick<Book, 'closeNotice'>>
+  inPage?: boolean
+}): ReactElement {
+  const { undo, notice, closeNotice } = props.undo
   const t = useText()
   const [closed, setClosed] = useState<typeof notice>()
   const said = notice && notice !== closed && (
@@ -34,6 +38,7 @@ export function UndoNotice(props: { undo: Pick<Undo, 'undo' | 'notice'>; inPage?
             if (notice.action === undefined) focusTitle()
             else notice.focus()
             setClosed(notice)
+            closeNotice?.()
           }}
         />
       </Group>

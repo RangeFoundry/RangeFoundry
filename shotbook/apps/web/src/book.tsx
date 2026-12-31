@@ -51,6 +51,8 @@ export interface Done {
   focus: () => void
   /** Takes back the part of the change that is in no session, as the photos of groups; a second call brings it again. */
   flip?: (() => void) | undefined
+  /** The notice stays until the next change or until it is closed: what was done is hard to take back by hand. */
+  stays?: boolean
 }
 
 /** How long a notice with an Undo stays, ms. */
@@ -114,13 +116,15 @@ export interface Book {
   downloaded: boolean
   /** The file of all sessions, last opened or saved to; none after opening one session, which stays a file of its own. */
   fileName?: string | undefined
-  /** Changes the file; `done` offers to undo that until the next change, for a few seconds. */
+  /** Changes the file; `done` offers to undo that until the next change, for a few seconds or until it is closed. */
   update: (edit: (file: ShotbookFile) => ShotbookFile, done?: Done) => void
   /** Offers to take back what changed in the setup of a session since it `was` so, and nothing else in the file as it is now; `doneOf` gets the file without and with these changes, and may offer nothing. */
   offerUndo: (was: Session, doneOf: (before: ShotbookFile, now: ShotbookFile) => Done | undefined) => void
   /** Takes back the last change; its notice is there while that can be undone. */
   undo: () => void
   notice: Done | undefined
+  /** Closes the notice, on every page: the last change can be taken back no longer. */
+  closeNotice: () => void
   /**
    * Opens `handle`, or a file the user picks. A file of one session is added to the sessions here; any other file
    * replaces them. Sets `asking` instead when that needs an answer.
@@ -169,10 +173,11 @@ interface Working {
 function useWorking(held: boolean) {
   const t = useText()
   const [{ file, last, shown }, setWorking] = useState<Working>(() => ({ file: emptyShotbookFile(), shown: 0 }))
+  const closeNotice = useCallback(() => setWorking(({ last: _, ...w }) => w), [])
   useEffect(() => {
-    const timer = last && !held && setTimeout(() => setWorking(({ last: _, ...w }) => w), noticeTime)
+    const timer = last && !last.done.stays && !held && setTimeout(closeNotice, noticeTime)
     return () => clearTimeout(timer || undefined)
-  }, [last, held])
+  }, [last, held, closeNotice])
   const made = useRef(0)
   const change = useCallback((next: (w: Working) => Omit<Working, 'shown'>) => {
     made.current += 1
@@ -216,7 +221,18 @@ function useWorking(held: boolean) {
     latest.current = file
   }, [file])
   const fileNow = useCallback(() => latest.current, [])
-  return { file, fileNow, notice: last?.done, setFile, addStored, update, offerUndo, undo, changes: { made, shown } }
+  return {
+    file,
+    fileNow,
+    notice: last?.done,
+    closeNotice,
+    setFile,
+    addStored,
+    update,
+    offerUndo,
+    undo,
+    changes: { made, shown },
+  }
 }
 
 /** What joins a file that was read with the one here; it is in the part that has read it. */

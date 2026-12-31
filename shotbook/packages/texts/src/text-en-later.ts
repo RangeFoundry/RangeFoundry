@@ -8,4 +8,10 @@ export const enLater = {
   'later.rings': { one: 'the rings change in {n} session', other: 'the rings change in {n} sessions' },
   'later.set': { one: 'Set for {n} session.', other: 'Set for {n} sessions.' },
   'later.none': 'There is nothing left to add here.',
+  'later.pending': 'Saved together with the discipline.',
+  'later.shots': '{n} of {of} shots',
+  'later.holes': 'holes do not fit',
+  'later.face': 'another target face',
+  'later.distances': 'several distances',
+  'later.photo': 'photo cannot be read',
 } as const

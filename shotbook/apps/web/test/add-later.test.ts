@@ -51,7 +51,13 @@ it('makes one row for each face and distance, the one with the most sessions fir
   ])
 })
 
-it('leaves out what speaks against the answer, and replaces nothing', () => {
+it('leaves out what speaks against the answer, says why, and replaces nothing', () => {
+  // 25 m, 50 m and one without: nothing says which that was
+  const [near, far, open] = session('several', 3, { faceId: pistol }).groups
+  const several = {
+    ...session('several', 0, {}),
+    groups: [{ ...near, distance: m(25) }, { ...far, distance: m(50) }, open] as Group[],
+  }
   const shot = [
     session('fits', 2, at25),
     session('own', 2, { ...at25, cartridgeId: '38-special' }),
@@ -62,15 +68,31 @@ it('leaves out what speaks against the answer, and replaces nothing', () => {
     // the user has said another cartridge for the next target
     session('next', 2, at25, { cartridgeId: '9-mm-luger' }),
     session('far', 2, { ...at25, distance: m(100) }),
+    several,
   ]
   const { set, out } = laterEffect(shot, id, { cartridgeId: '38-special' }, known(...shot))
   expect(ids(set)).toEqual(['fits', 'own'])
-  expect(ids(out)).toEqual(['long', 'small', 'other', 'next', 'far'])
+  expect(out.map(({ session: s, why }) => [s.id, why])).toEqual([
+    ['long', { shots: 30, of: 20 }],
+    ['small', 'holes'],
+    ['other', { cartridgeId: '22-long-rifle' }],
+    ['next', { cartridgeId: '9-mm-luger' }],
+    ['far', { distance: 100 }],
+    ['several', 'distances'],
+  ])
   for (const { groups } of set)
     for (const g of groups) expect(g).toMatchObject({ disciplineId: id, cartridgeId: '38-special', distance: 25 })
   // the kept photo of a session says its holes too
   const bullets = new Map([['fits', new Map([['fits0', 0.0057]])]])
   expect(laterEffect(shot, id, { cartridgeId: '38-special' }, { ...known(...shot), bullets }).set).toHaveLength(1)
+  // photos that are not read may say other holes, but not where the cartridge is known
+  const effect = laterEffect(
+    shot.slice(0, 2),
+    id,
+    { cartridgeId: '38-special' },
+    { ...known(...shot), bullets: new Map() },
+  )
+  expect([ids(effect.set), effect.out.map(({ why }) => why)]).toEqual([['own'], ['photo']])
 })
 
 const near = (x: number) => ({ ...at25, shots: [{ x: m(x), y: m(0) }] })
@@ -79,6 +101,10 @@ it('counts the sessions whose rings change', () => {
   // 0.1 mm outside the 9 with the smallest usual hole, and in it with that of the cartridge
   const shot = [session('edge', 1, near(0.0545)), session('middle', 1, near(0))]
   expect(laterEffect(shot, id, { cartridgeId: '38-special' }, known(...shot)).changed).toBe(1)
+  // whole rings before, tenths then
+  const tenths = [session('tenths', 1, { faceId: air, distance: m(10), shots: [{ x: m(0.004), y: m(0) }] })]
+  const isTenths = catalog.disciplines.find((d) => d.tenths && d.targets.some((t) => t.faceId === air && !t.choice))
+  expect(laterEffect(tenths, isTenths?.id ?? '', {}, known(...tenths)).changed).toBe(1)
 })
 
 const needs = (own: Partial<Group>, values = {}) => {
@@ -92,7 +118,8 @@ it('asks for the distance and the cartridge only where a discipline needs them',
   expect(needs(at50)).toEqual([])
   expect(needs({ faceId: pistol })).toEqual(['distance'])
   expect(needs({ faceId: pistol }, { distance: m(25) })).toEqual(['distance', 'cartridgeId'])
-  expect(needs({ faceId: pistol, leftOpen: ['distance'], cartridgeId: '9-mm-luger' })).toEqual([])
+  // as a photo saved without them leaves it
+  expect(needs({ faceId: pistol, leftOpen: ['cartridgeId', 'distance', 'disciplineId'] })).toEqual(['distance'])
   expect(needs(at25)).toEqual(['cartridgeId'])
 })
 

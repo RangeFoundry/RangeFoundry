@@ -12,6 +12,7 @@ import {
   testOf,
   withDiscipline,
   withSession,
+  withSetup,
 } from '@rangefoundry/session-model'
 import {
   distanceAmong,
@@ -24,7 +25,7 @@ import {
 } from '@rangefoundry/session-stats'
 import { canBe } from './last-session.ts'
 import { against, withOpenSet } from './open-values.ts'
-import { againstHoles, bulletOf, holeClass } from './session-discipline.ts'
+import { againstHoles, bulletOf, holeClass, overOf } from './session-discipline.ts'
 import { goingWith } from './suggestions.ts'
 
 /** What is asked before the discipline, for the targets that lack it. */
@@ -37,8 +38,19 @@ export type LaterBullets = ReadonlyMap<string, ReadonlyMap<string, number>>
 export interface LaterKnown {
   file: ShotbookFile
   catalog: FitCatalog
+  /** A session that is not among them has photos that are not read, or cannot be. */
   bullets?: LaterBullets | undefined
 }
+
+/** What speaks against an answer for a session: the distance or the cartridge it has, more shots than the programme, or a word. */
+export type LaterReason =
+  | { distance: number }
+  | { cartridgeId: string }
+  | { shots: number; of: number }
+  | 'distances'
+  | 'face'
+  | 'holes'
+  | 'photo'
 
 /** Sessions on the same faces at the same distances, the newest first. */
 export interface LaterRow {
@@ -85,11 +97,17 @@ export function withoutDiscipline(
   })
 }
 
-/** One shot at several distances has none on purpose. */
-const lacksDistance = (group: Group, session: Session): boolean =>
-  distanceFor(group, session) === undefined && !group.leftOpen?.includes('distance')
+/** Also where it was left open: a photo saved without one leaves it open too. */
+const lacksDistance = (group: Group, session: Session): boolean => distanceFor(group, session) === undefined
 
-const firedBy = (group: Group, file: ShotbookFile): string | undefined =>
+/** Whether a target of `session` has no distance and the rest says several: nothing tells which it was. */
+export function isAtSeveral(session: Session): boolean {
+  const said = new Set([session, ...session.groups].flatMap((x: Setup) => x.distance ?? []))
+  return said.size > 1 && shotIn(session).some((g) => g.distance === undefined)
+}
+
+/** The cartridge of `group`, or that of its ammunition or weapon. */
+export const firedBy = (group: Group, file: ShotbookFile): string | undefined =>
   group.cartridgeId ?? firedIn(file, group)?.cartridgeId
 
 /** `sessions` by their faces and distances, the row with the most of them first. */
@@ -211,26 +229,71 @@ export function laterNeeds(
   return [...(isAt ? ['distance' as const] : []), ...(isFired && asksCartridge() ? ['cartridgeId' as const] : [])]
 }
 
-/** Whether `values` can be those of the targets of `session` that lack them: none has another cartridge, or holes that speak against this one. */
-function canHave(session: Session, { cartridgeId }: LaterValues, { file, catalog, bullets }: LaterKnown): boolean {
-  if (cartridgeId === undefined) return true
+/** What in `session` speaks against `cartridgeId` for its targets without one: another cartridge, or their holes. */
+function againstCartridge(
+  session: Session,
+  cartridgeId: string,
+  { file, catalog, bullets }: LaterKnown,
+): LaterReason | undefined {
   const shot = shotIn(session)
   const lacking = shot.filter((g) => firedBy(g, file) === undefined)
-  if (lacking.length === 0) return true
-  const said = [session.cartridgeId, ...shot.map((g) => firedBy(g, file))]
+  if (lacking.length === 0) return undefined
+  const other = [session.cartridgeId, ...shot.map((g) => firedBy(g, file))].find((id) => id && id !== cartridgeId)
+  if (other !== undefined) return { cartridgeId: other }
+  const isAgainst = lacking.some((g) => against(bulletOf(g, bullets?.get(session.id)), cartridgeId, catalog))
+  return isAgainst ? 'holes' : undefined
+}
+
+/** What in `now`, a session as it is {@link judged}, does not go with the discipline `id`, which it cannot have been shot for. */
+function misfit(now: Session, id: string, { file, catalog }: LaterKnown): LaterReason {
+  const discipline = findById(catalog.disciplines, id)
+  if (!discipline) return 'face'
+  const all = now.groups.map((g) => {
+    const cartridgeId = firedBy(g, file)
+    return { ...g, ...(cartridgeId !== undefined && { cartridgeId }) }
+  })
+  /** The first target that does not go with it, were nothing known of `keys`. */
+  const without = (keys: readonly (keyof LaterValues)[]) =>
+    all.find((g) => {
+      const known = withSetup(g, Object.fromEntries(keys.map((key) => [key, undefined])))
+      return goingWith([known], catalog)(discipline).length === 0
+    })
+  if (without(['distance', 'cartridgeId'])) return 'face'
+  const distance = without(['cartridgeId'])?.distance
+  if (distance !== undefined) return { distance }
+  const cartridgeId = without([])?.cartridgeId
+  if (cartridgeId !== undefined) return { cartridgeId }
+  return overOf(discipline, all, catalog) ?? 'holes'
+}
+
+/** Whether the photos of `session` are not read and their holes could speak against the discipline `id` or the cartridge of `values`. */
+function isUnread(session: Session, id: string, { cartridgeId }: LaterValues, known: LaterKnown): boolean {
+  const { file, catalog, bullets } = known
   return (
-    said.every((id) => id === undefined || id === cartridgeId) &&
-    lacking.every((g) => !against(bulletOf(g, bullets?.get(session.id)), cartridgeId, catalog))
+    bullets?.has(session.id) === false &&
+    (cartridgeId !== undefined || catalog.rules.some((r) => r.disciplines.includes(id))) &&
+    shotIn(session).some((g) => firedBy(g, file) === undefined && g.holeFromPhoto === undefined)
   )
+}
+
+/** Why `session` cannot have been shot for the discipline `id` with `values`; undefined where it can. */
+function whyNot(session: Session, id: string, values: LaterValues, known: LaterKnown): LaterReason | undefined {
+  const { file, catalog, bullets } = known
+  if (isAtSeveral(session)) return 'distances'
+  const other = values.cartridgeId && againstCartridge(session, values.cartridgeId, known)
+  if (other) return other
+  const now = judged(withLater(file, session, values))
+  if (!canBe(id, now, {}, { file, catalog, bullets: bullets?.get(session.id) })) return misfit(now, id, known)
+  return isUnread(session, id, values, known) ? 'photo' : undefined
 }
 
 /** What an answer does. */
 export interface LaterEffect {
   /** The sessions it is for, as they are then. */
   set: Session[]
-  /** Those that something speaks against: more shots than the programme, another cartridge or its holes, another face or distance. */
-  out: Session[]
-  /** How many of `set` get other rings. */
+  /** Those that something speaks against. */
+  out: { session: Session; why: LaterReason }[]
+  /** How many of `set` get another result: in tenths where the discipline counts them. */
   changed: number
 }
 
@@ -241,18 +304,25 @@ export function laterEffect(
   values: LaterValues,
   known: LaterKnown,
 ): LaterEffect {
-  const { file, catalog, bullets } = known
-  const can = (s: Session) =>
-    canHave(s, values, known) &&
-    canBe(id, judged(withLater(file, s, values)), {}, { file, catalog, bullets: bullets?.get(s.id) })
-  const by = Map.groupBy(sessions, can)
-  const pairs = (by.get(true) ?? []).map((was) => ({ was, now: withDiscipline(withLater(file, was, values), id) }))
+  const { file, catalog } = known
+  const judgedAll = sessions.map((session) => ({ session, why: whyNot(session, id, values, known) }))
+  const pairs = judgedAll.flatMap(({ session: was, why }) =>
+    why === undefined ? [{ was, now: withDiscipline(withLater(file, was, values), id) }] : [],
+  )
+  const resultOf = (g: Group | undefined) => {
+    const total = g && groupTotal(g, catalog)
+    return total?.countsTenths ? total.tenths : total?.rings
+  }
   const isOther = ({ was, now }: (typeof pairs)[number]) =>
     was.groups.some((g, i) => {
-      const [before, after] = [g, now.groups[i]].map((x) => x && groupTotal(x, catalog)?.rings)
-      return before !== undefined && before !== after
+      const before = resultOf(g)
+      return before !== undefined && before !== resultOf(now.groups[i])
     })
-  return { set: pairs.map((p) => p.now), out: by.get(false) ?? [], changed: pairs.filter(isOther).length }
+  return {
+    set: pairs.map((p) => p.now),
+    out: judgedAll.flatMap(({ session, why }) => (why === undefined ? [] : [{ session, why }])),
+    changed: pairs.filter(isOther).length,
+  }
 }
 
 /** `file` with the sessions of an answer in place of those with their ids. */

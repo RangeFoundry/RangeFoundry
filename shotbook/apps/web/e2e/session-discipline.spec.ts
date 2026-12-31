@@ -2,6 +2,8 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { closeDetails, closeSetup, goTo, openDetails, openSetup, readQuestion, saveFile } from './app.ts'
 import { expectAxe, group, openSession } from './one-session.ts'
+import { addMarked, answerAll, pick as pickPhoto, searched } from './photo-screen.ts'
+import { lightCentrePhoto } from './photos.ts'
 
 const cartridgeId = '38-special'
 const precision = [1, 2, 3, 4].map((n) => group(n, 25, { faceId: 'issf-25m-precision-50m-pistol', cartridgeId }))
@@ -426,7 +428,7 @@ test('one answer in the statistics gives many sessions their discipline but for 
   await expect(other.getByRole('region', { name: 'Discipline' })).toHaveCount(0)
 
   await row.getByRole('button', { name: /^4\ssessions/ }).click()
-  await expect(row.getByRole('listitem').first()).toContainText(/Not with: .*3x20/)
+  await expect(row.getByRole('listitem').first()).toContainText(/Not with: .*3x20.* \(65 of 60 shots\)/)
   await row.getByRole('checkbox', { name: /1\sNovember/ }).uncheck()
   await expectAxe(page)
   const button = row.getByRole('button', { name: /3x20/ }).first()
@@ -434,13 +436,22 @@ test('one answer in the statistics gives many sessions their discipline but for 
   await expect(page.getByText(/^Set for 2 sessions\. 1 session does not go with it/)).toBeVisible()
   await expect(row.getByRole('button', { name: /^2\ssessions/ })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  // the one that was not ticked is asked for again
+  await expect(row.getByRole('checkbox', { name: /1\sNovember/ })).toBeChecked()
+  // the Undo waits on the page before too
+  await goTo(page, 'Statistics')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(row.getByRole('button', { name: /^4\ssessions/ })).toBeVisible()
+  await expect(page.getByText('5 sessions without a discipline')).toBeVisible()
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
+  await row.getByRole('button', { name: /^4\ssessions/ }).click()
+  await row.getByRole('checkbox', { name: /1\sNovember/ }).uncheck()
   await button.press('Enter')
   await expect(row.getByRole('button', { name: /^2\ssessions/ })).toBeVisible()
 
   // closed, the line stays away at the next visit too
   await goTo(page, 'Statistics')
+  await page.getByRole('status').getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
   const line = page.getByText('3 sessions without a discipline')
   await expect(line).toBeVisible()
   await page.getByRole('main').getByRole('button', { name: 'Close', exact: true }).last().click()
@@ -454,4 +465,49 @@ test('one answer in the statistics gives many sessions their discipline but for 
     s.groups[0]?.disciplineId,
   ])
   expect(Object.fromEntries(its)).toMatchObject({ f1: undefined, f2: threeTimes20, f3: threeTimes20, long: undefined })
+})
+
+test('a session saved from a photo without a distance is asked for it in the statistics, and Undo leaves it as it was', async ({
+  page,
+}, info) => {
+  const faceId = 'issf-25m-precision-50m-pistol'
+  const last = { id: 'last', date: '2026-12-20', groups: [group(1, 25, { disciplineId: 'dsb-25m-grosskaliber-38' })] }
+  await openSession(page, info, [group(1, undefined, { faceId })], { before: [last] })
+  await goTo(page, 'Sessions')
+  await pickPhoto(page, await lightCentrePhoto(faceId))
+  await searched(page)
+  await answerAll(page)
+  await addMarked(page)
+  await goTo(page, 'Sessions')
+  const before = JSON.parse(await saveFile(page)).sessions
+  const ofPhoto = before.find((s: { id: string }) => s.id !== 's' && s.id !== 'last')
+  // the app has left open what nobody has said
+  expect(ofPhoto.groups[0].leftOpen).toEqual(expect.arrayContaining(['cartridgeId', 'distance', 'disciplineId']))
+  expect(ofPhoto.groups[0]).toMatchObject({ faceId })
+
+  await goTo(page, 'Statistics')
+  await page.getByRole('link', { name: 'Add', exact: true }).click()
+  const row = page.locator('main section').filter({ has: page.getByRole('heading', { level: 2 }) })
+  await expect(row.getByRole('button', { name: /^2\ssessions/ })).toBeVisible()
+  const sheet = page.getByRole('dialog')
+  await row.getByRole('button', { name: /^Distance/ }).click()
+  await readQuestion(page)
+  await sheet
+    .getByRole('button', { name: /^25\sm$/ })
+    .first()
+    .click()
+  await row.getByRole('button', { name: /^Cartridge/ }).click()
+  await readQuestion(page)
+  await sheet.getByRole('searchbox').fill('38 special')
+  await sheet.getByRole('searchbox').press('Enter')
+  await expect(row.getByText('Saved together with the discipline.')).toBeVisible()
+  await row.getByRole('region', { name: 'Discipline' }).getByRole('button').first().press('Enter')
+  await expect(page.getByText(/^Set for 2 sessions\./)).toBeVisible()
+  await goTo(page, 'Sessions')
+  const { sessions: then } = JSON.parse(await saveFile(page))
+  for (const { groups } of then.filter((s: { id: string }) => s.id !== 'last'))
+    expect(groups[0]).toMatchObject({ distance: 25, cartridgeId, disciplineId: 'dsb-25m-grosskaliber-38' })
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0)
+  expect(JSON.parse(await saveFile(page)).sessions).toEqual(before)
 })

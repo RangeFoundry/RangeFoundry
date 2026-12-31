@@ -39,7 +39,7 @@ export const score: Guide = {
       '**A shot missed the target?** Tap **+** at {shots.missed}, below the shots in the list {shots.title}. It is then one of your shots and scores 0.',
       '**Whole rings or tenths?** The score counts the way your discipline does, mostly in whole rings. If the target face allows tenths too, their sum stands beside the score in small type. If your discipline counts tenths, you see only that sum. An inner ten adds no points.',
       '**The score of a whole session?** Set the {setup.discipline} once, at the head of the session: it holds for all its targets. There you see the total out of the most there can be, each stage, and how many shots are missing or too many. While targets still wait to be confirmed, you see the sum so far and how many targets it is from. For a combined match (Kombi) you also see the precision part as a score of its own.',
-      '**Many sessions without a discipline?** From two on, {nav.stats} says so at the top. Tap {later.add} there: one answer holds for all sessions on the same target at the same distance. Sessions that do not go with it stay as they are, and nothing you have entered is replaced.',
+      '**Many sessions without a discipline?** From two on, {nav.stats} says so at the top. Tap {later.add} there: one answer holds for all sessions on the same target at the same distance. Sessions that do not go with it stay as they are, and nothing you have entered is replaced. Once closed, the line comes back after five more such sessions.',
     ],
   },
   trouble: [

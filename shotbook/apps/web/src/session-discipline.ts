@@ -96,6 +96,7 @@ const fitsOf = perCartridge(
 /** How the targets stand against the programme of `d`: the faces with more shots than it has and how many more in all, those with just as many, and the targets that hold neither whole series nor an even part of one, and those that hold no whole one. `its` are those that go with it, `shotsOf` says how many shots one has. */
 function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['faces'], shotsOf: (g: Group) => number) {
   let [over, extra, full, broken, parts] = [0, 0, 0, 0, 0]
+  const overs: { shots: number; of: number }[] = []
   // each on one face only: two of a programme may have the same rings
   const on = Map.groupBy(its, (g) => faceOn(g.faceId ?? '', d, faces))
   for (const [faceId, all] of Map.groupBy(d.targets, (t) => t.faceId)) {
@@ -108,13 +109,14 @@ function programmeFit(d: Discipline, its: readonly Group[], faces: FitCatalog['f
     if (fired > programme) {
       over++
       extra += fired - programme
+      overs.push({ shots: fired, of: programme })
     }
     if (fired === programme) full++
     // four sheets of 5 are two series of 10
     broken += shots.filter((n) => n % series > 0 && (n === 0 || series % n > 0)).length
     parts += shots.filter((n) => n % series > 0).length
   }
-  return { over, extra, full, broken, parts }
+  return { over, overs, extra, full, broken, parts }
 }
 
 /** The bullet, m, that the photo of `group` speaks for, where no cartridge says it. */
@@ -156,9 +158,9 @@ export function againstHoles(
   return new Set(holes.length > 0 ? catalog.rules.flatMap((r) => (isOther(r) ? r.disciplines : [])) : [])
 }
 
-/** Whether `groups` have more shots than the programme of `d`. */
-export const isOver = (d: Discipline, groups: readonly Group[], catalog: FitCatalog): boolean =>
-  programmeFit(d, groups, catalog.faces, shotsIn(catalog)).over > 0
+/** The shots of `groups` on the first face with more than the programme of `d` has, and how many that has; undefined where none has more. */
+export const overOf = (d: Discipline, groups: readonly Group[], catalog: FitCatalog) =>
+  programmeFit(d, groups, catalog.faces, shotsIn(catalog)).overs[0]
 
 /** Gives how many shots of a target count. */
 function shotsIn(catalog: FitCatalog): (g: Group) => number {

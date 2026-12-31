@@ -20,7 +20,7 @@ import {
 } from '@rangefoundry/session-model'
 import { sameRings } from '@rangefoundry/session-stats'
 import { against } from './open-values.ts'
-import { againstHoles, isOver, type Signs } from './session-discipline.ts'
+import { againstHoles, overOf, type Signs } from './session-discipline.ts'
 import { fitting, goingWith, isOtherCartridge } from './suggestions.ts'
 
 /** Values of an earlier session to take over, and its day. */
@@ -126,7 +126,7 @@ export function canBe(id: string, session: Session, values: Setup, { file, catal
   })
   return (
     goingWith(then, catalog)(discipline).length === then.length &&
-    !isOver(discipline, then, catalog) &&
+    !overOf(discipline, then, catalog) &&
     !againstHoles(session.groups, catalog, bullets).has(id)
   )
 }

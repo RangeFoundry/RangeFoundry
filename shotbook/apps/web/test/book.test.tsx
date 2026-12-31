@@ -1042,6 +1042,13 @@ describe('BookProvider undoes', () => {
     act(() => book.current.update((f) => ({ ...f, sessions: [] }), done))
     act(() => void vi.advanceTimersByTime(8000))
     expect(book.current.notice).toBeUndefined()
+    // one that stays goes once it is closed
+    const staying = { ...done, stays: true }
+    act(() => book.current.update(addSession, staying))
+    act(() => void vi.advanceTimersByTime(60_000))
+    expect(book.current.notice).toBe(staying)
+    act(() => book.current.closeNotice())
+    expect(book.current.notice).toBeUndefined()
   })
 })
 

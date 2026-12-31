@@ -1,17 +1,20 @@
 /** Adds the discipline of many sessions at once, one row for each face and distance, with one tap and one Undo. */
 import { Checkbox, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { daysText, dayText } from '@rangefoundry/locale-format'
-import { type FitCatalog, findById } from '@rangefoundry/range-catalog'
+import { type Cartridge, type FitCatalog, findById } from '@rangefoundry/range-catalog'
 import { colon, Fold, shown, unbroken, useText } from '@rangefoundry/range-ui'
 import { type Session, type ShotbookFile, shotsFired, shownName } from '@rangefoundry/session-model'
 import { isMeasured } from '@rangefoundry/session-stats'
 import { addEnglish, enLater, enProgress, type Translate } from '@rangefoundry/shotbook-texts'
 import { si } from '@rangefoundry/units'
-import { type ReactElement, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { type ReactElement, useEffect, useMemo, useState } from 'react'
 import {
+  firedBy,
+  isAtSeveral,
   type LaterBullets,
   type LaterEffect,
   type LaterKnown,
+  type LaterReason,
   type LaterRow,
   type LaterValues,
   laterEffect,
@@ -33,52 +36,64 @@ import { DistancePicker, useStarredDisciplines } from './SetupBar.tsx'
 import { useSaidByTargets } from './session-discipline.ts'
 import { useSettings } from './settings.tsx'
 import { UndoNotice } from './UndoNotice.tsx'
-import { AnchorLink, ButtonLink, PageHead } from './ui.tsx'
+import { AnchorLink, ButtonLink, Icon, PageHead } from './ui.tsx'
 
 addEnglish(enLater)
 addEnglish(enProgress)
 
-/** What the kept photos of `sessions` say of the bullets, once all are read. */
-function useLaterBullets(sessions: readonly Session[] | undefined): LaterBullets | undefined {
+/** What the kept photos of `sessions` say of the bullets, once all are read; without the sessions whose photos cannot be. */
+function useLaterBullets(sessions: readonly Session[]): LaterBullets | undefined {
   const [bullets, setBullets] = useState<LaterBullets>()
-  const read = useEffectEvent(
-    async (): Promise<LaterBullets> =>
-      new Map(
-        await Promise.all(
-          (sessions ?? []).map(async (s) => {
-            const asked = s.groups.filter((g) => g.cartridgeId === undefined && g.shots.some(isMeasured))
-            return [s.id, asked.length > 0 ? await bulletsOf(s.id, asked) : new Map<string, number>()] as const
-          }),
-        ),
-      ),
-  )
-  const isReady = sessions !== undefined
-  // an answer takes sessions away, and its Undo brings back those already read
+  // an Undo may bring back sessions that were not here before
   useEffect(() => {
-    let isWanted = isReady
-    if (isWanted)
-      void read().then(
-        (found) => isWanted && setBullets(found),
+    let isWanted = true
+    const read = sessions.map(async (s) => {
+      const asked = s.groups.filter((g) => g.cartridgeId === undefined && g.shots.some(isMeasured))
+      if (asked.length === 0) return [[s.id, new Map<string, number>()] as const]
+      return bulletsOf(s.id, asked).then(
+        (its) => [[s.id, its] as const],
         (e: unknown) => {
           console.error(e)
-          if (isWanted) setBullets(new Map())
+          return []
         },
       )
+    })
+    void Promise.all(read).then((all) => isWanted && setBullets(new Map(all.flat())))
     return () => {
       isWanted = false
     }
-  }, [isReady])
+  }, [sessions])
   return bullets
 }
 
+/** What speaks against an answer, in a few words. */
+function useReason(cartridges: readonly Cartridge[]): (why: LaterReason) => string {
+  const t = useText()
+  const { display } = useSettings()
+  return (why) => {
+    if (typeof why === 'string') return t(`later.${why}`)
+    if ('shots' in why) return t('later.shots', { n: why.shots, of: why.of })
+    if ('distance' in why) return shown('range', display, why.distance)
+    return findById(cartridges, why.cartridgeId)?.name ?? why.cartridgeId
+  }
+}
+
+const sentence = (parts: readonly (string | false)[]): string => parts.filter(Boolean).join(' · ')
+
 /** What an answer leaves out and changes, "2 sessions do not go with it · the rings change in 3 sessions"; empty where neither. */
 const effectText = ({ out, changed }: LaterEffect, t: Translate): string =>
-  [out.length > 0 && t('later.not', { n: out.length }), changed > 0 && t('later.rings', { n: changed })]
-    .filter(Boolean)
-    .join(' · ')
+  sentence([out.length > 0 && t('later.not', { n: out.length }), changed > 0 && t('later.rings', { n: changed })])
+
+/** How many sessions are left `out`, and each reason once: "2 sessions do not go with it (65 of 60 shots, 9 mm Luger)". */
+const outText = (out: LaterEffect['out'], t: Translate, reason: (why: LaterReason) => string): string =>
+  `${t('later.not', { n: out.length })} (${[...new Set(out.map(({ why }) => reason(why)))].join(', ')})`
 
 /** What to offer for `ticked`, the sessions of a row that the answer is for, which mostly look like `usual`. */
-function useOffered(ticked: readonly Session[], usual: Session, values: LaterValues, known: LaterKnown) {
+function useOffered(
+  { ticked, free, usual }: { ticked: readonly Session[]; free: readonly Session[]; usual: Session },
+  values: LaterValues,
+  known: LaterKnown,
+) {
   const { file, catalog, bullets } = known
   const session = useMemo(() => withLater(file, usual, values), [file, usual, values])
   const stars = useStarredDisciplines().favourites
@@ -88,10 +103,10 @@ function useOffered(ticked: readonly Session[], usual: Session, values: LaterVal
   const offered = buttons ?? (named ? [{ name: named.name, ids: [named.id] }] : [])
   const first = alone ?? top?.ids[0]
   const needs = useMemo(
-    () => laterNeeds({ sessions: ticked, usual, first }, values, known),
-    [ticked, usual, values, known, first],
+    () => laterNeeds({ sessions: free, usual, first }, values, known),
+    [free, usual, values, known, first],
   )
-  const isReady = ticked.length > 0 && needs.every((key) => values[key] !== undefined)
+  const isReady = free.length > 0 && needs.every((key) => values[key] !== undefined)
   // of the classes of a programme each does the same
   const ids = isReady ? offered.map((o) => o.ids[0]).join(' ') : ''
   const effects = useMemo(
@@ -100,6 +115,11 @@ function useOffered(ticked: readonly Session[], usual: Session, values: LaterVal
   )
   return {
     session,
+    /** What speaks against each of them, by the id of the session, also for one that goes with none. */
+    against: offered.map(({ name }, i) => ({
+      name,
+      why: new Map(effects[i]?.out.map((o) => [o.session.id, o.why])),
+    })),
     // one that goes with none of the sessions would do nothing
     offered: offered.filter((_, i) => effects[i]?.set.length !== 0),
     top,
@@ -109,35 +129,69 @@ function useOffered(ticked: readonly Session[], usual: Session, values: LaterVal
   }
 }
 
-/** The sessions of a row, each to leave out, with the way to it and the `notWith` that it does not go with. */
+/** The sessions of a row, each to leave out, with the way to it and what the answers `against` do not go with. */
 function Sessions(props: {
   sessions: readonly Session[]
   unticked: ReadonlySet<string>
   onSwitch: (id: string) => void
-  notWith: (session: Session) => string[]
+  against: ReturnType<typeof useOffered>['against']
+  known: LaterKnown
 }): ReactElement {
-  const { sessions, unticked, onSwitch, notWith } = props
+  const { sessions, unticked, onSwitch, against, known } = props
   const t = useText()
   const { language } = useSettings().display
+  const { cartridges } = known.catalog
+  const reason = useReason(cartridges)
+  const noteOf = (s: Session): string => {
+    if (isAtSeveral(s)) return reason('distances')
+    const all = against.flatMap(({ name, why }) => {
+      const its = why.get(s.id)
+      return its ? [{ name, text: reason(its) }] : []
+    })
+    const names = [...Map.groupBy(all, ({ text }) => text)].map(
+      ([text, its]) => `${its.map(({ name }) => name).join(', ')} (${text})`,
+    )
+    return names.length > 0 ? t('setup.notWith', { names: names.join(', ') }) : ''
+  }
   return (
-    <Stack component="ul" gap={4} p={0} m={0} style={{ listStyle: 'none' }}>
+    <Stack component="ul" gap={6} p={0} m={0} style={{ listStyle: 'none' }}>
       {sessions.map((s) => {
         const day = dayText(s.date, language)
         const name = [day, shownName(s)].filter(Boolean).join(' · ')
-        const names = notWith(s)
+        const fired = new Set(s.groups.flatMap((g) => firedBy(g, known.file) ?? []))
         const n = s.groups.reduce((sum, g) => sum + shotsFired(g), 0)
+        const shotWith = [...fired].map((id) => reason({ cartridgeId: id }))
+        const words = unbroken([name, t('count.shots', { n }), ...shotWith].join(' · '))
+        const note = noteOf(s)
         return (
-          <Group key={s.id} component="li" gap="sm" wrap="nowrap">
-            <Checkbox size="md" aria-label={name} checked={!unticked.has(s.id)} onChange={() => onSwitch(s.id)} />
-            <div style={{ minWidth: 0 }}>
-              <Text size="sm" className="link-line" style={{ overflowWrap: 'anywhere' }}>
-                <AnchorLink to="/sessions/$sessionId" params={{ sessionId: s.id }}>
-                  {name}
-                </AnchorLink>{' '}
-                · {t('count.shots', { n })}
-              </Text>
-              {names.length > 0 && <Text size="sm">{t('setup.notWith', { names: names.join(', ') })}</Text>}
-            </div>
+          <Group key={s.id} component="li" gap={4}>
+            <Checkbox
+              size="md"
+              className="later-tick"
+              checked={!unticked.has(s.id)}
+              onChange={() => onSwitch(s.id)}
+              label={
+                <>
+                  <Text span size="sm">
+                    {words}
+                  </Text>
+                  {note && (
+                    <Text span size="sm" c="dimmed">
+                      {note}
+                    </Text>
+                  )}
+                </>
+              }
+            />
+            <span className="link-line">
+              <AnchorLink
+                to="/sessions/$sessionId"
+                params={{ sessionId: s.id }}
+                aria-label={[t('setup.session'), name].join(' ')}
+              >
+                <Icon d="M9 6l6 6-6 6" />
+              </AnchorLink>
+            </span>
           </Group>
         )
       })}
@@ -153,6 +207,7 @@ function Asked(props: {
   onChange: (values: LaterValues) => void
 }): ReactElement {
   const { session, needs, values, onChange } = props
+  const t = useText()
   const { distance, cartridgeId } = values
   const place = { session, group: session.groups.find((g) => shotsFired(g) > 0) }
   return (
@@ -172,6 +227,11 @@ function Asked(props: {
           value={cartridgeId}
           onChange={(id) => onChange({ ...(distance && { distance }), ...(id !== undefined && { cartridgeId: id }) })}
         />
+      )}
+      {(distance ?? cartridgeId) !== undefined && (
+        <Text size="sm" c="dimmed">
+          {t('later.pending')}
+        </Text>
       )}
     </>
   )
@@ -196,46 +256,82 @@ function Effects({ offered, effects }: Pick<ReturnType<typeof useOffered>, 'offe
   )
 }
 
+const toggled = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> =>
+  new Set(ids.has(id) ? [...ids].filter((x) => x !== id) : [...ids, id])
+
+/** What the user has said in a row, which is stored nowhere before an answer. */
+interface RowState {
+  values: LaterValues
+  unticked: ReadonlySet<string>
+  /** What the last answer left here. */
+  left: string
+}
+
+const untouched: RowState = { values: {}, unticked: new Set(), left: '' }
+
+/** Sets a discipline on those of `ticked` that it goes with, and says what is left out. */
+function useAnswer(
+  ticked: readonly Session[],
+  known: LaterKnown,
+  { state, onChange }: { state: RowState; onChange: (state: RowState) => void },
+) {
+  const t = useText()
+  const { update } = useBook()
+  const { cartridges, disciplines } = known.catalog
+  const reason = useReason(cartridges)
+  return (id: string | undefined) => {
+    if (id === undefined) return
+    const effect = laterEffect(ticked, id, state.values, known)
+    const { set, out } = effect
+    const name = findById(disciplines, id)?.name ?? id
+    const left = out.length > 0 ? [name, outText(out, t, reason)].join(colon(t)) : ''
+    if (set.length === 0) return onChange({ ...state, left })
+    onChange({ ...untouched, left })
+    update((f) => withSessions(f, set), {
+      text: [t('later.set', { n: set.length }), out.length > 0 && t('later.not', { n: out.length })]
+        .filter(Boolean)
+        .join(' '),
+      action: t('undo'),
+      focus: focusTitle,
+      stays: true,
+      // with Undo the row is as it was before the answer
+      flip: () => onChange({ ...state, left: '' }),
+    })
+  }
+}
+
 /** The sessions on the same faces at the same distances: what is missing, and up to three disciplines to tap. */
-function Row({ row, known }: { row: LaterRow; known: LaterKnown }): ReactElement {
+function Row(props: {
+  row: LaterRow
+  known: LaterKnown
+  state: RowState
+  onChange: (state: RowState) => void
+}): ReactElement {
+  const { row, known, state, onChange } = props
   const t = useText()
   const { display } = useSettings()
-  const { update } = useBook()
   const { catalog } = known
-  const [values, setValues] = useState<LaterValues>({})
-  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set())
-  /** What the last answer left here. */
-  const [left, setLeft] = useState('')
+  const reason = useReason(catalog.cartridges)
+  const { values, unticked, left } = state
   const { sessions } = row
   const ticked = useMemo(() => sessions.filter((s) => !unticked.has(s.id)), [sessions, unticked])
-  const usual = useMemo(() => usualOf(ticked, known) ?? usualOf(sessions, known), [ticked, sessions, known])
+  // no answer is for one at several distances
+  const free = useMemo(() => ticked.filter((s) => !isAtSeveral(s)), [ticked])
+  const usual = useMemo(() => usualOf(free, known) ?? usualOf(sessions, known), [free, sessions, known])
   // a row has at least one
   if (!usual) throw new Error('A row without a session')
-  const { session, offered, top, needs, isReady, effects } = useOffered(ticked, usual, values, known)
+  const { session, against, offered, top, needs, isReady, effects } = useOffered({ ticked, free, usual }, values, known)
   const [oldest, newest] = [sessions.at(-1)?.date ?? '', sessions[0]?.date ?? '']
   const days = oldest === newest ? dayText(newest, display.language) : daysText(oldest, newest, display.language)
   const faces = row.faceIds.map((id) => findById(catalog.faces, id)?.name ?? id)
   const title = [faces.join(' + '), row.distances.map((m) => shown('range', display, m)).join(', ')]
     .filter(Boolean)
     .join(' · ')
-  const nameOf = (id: string) => findById(catalog.disciplines, id)?.name ?? id
-  const answer = (id: string | undefined) => {
-    if (id === undefined) return
-    const effect = laterEffect(ticked, id, values, known)
-    const { set, out, changed } = effect
-    setLeft(out.length > 0 ? [nameOf(id), t('later.not', { n: out.length })].join(colon(t)) : '')
-    if (set.length === 0) return
-    setValues({})
-    update((f) => withSessions(f, set), {
-      text: [t('later.set', { n: set.length }), effectText({ set, out, changed }, t)].filter(Boolean).join(' '),
-      action: t('undo'),
-      focus: focusTitle,
-    })
-  }
+  const answer = useAnswer(ticked, known, { state, onChange })
   return (
     <Paper withBorder p="sm" component="section" aria-label={title}>
       <Stack gap="xs">
-        <Title order={2} size="h4" style={{ overflowWrap: 'anywhere' }}>
+        <Title order={2} size="h4" className="later-words">
           {unbroken(title)}
         </Title>
         <Fold
@@ -248,13 +344,17 @@ function Row({ row, known }: { row: LaterRow; known: LaterKnown }): ReactElement
           <Sessions
             sessions={sessions}
             unticked={unticked}
-            onSwitch={(id) =>
-              setUnticked((ids) => new Set(ids.has(id) ? [...ids].filter((x) => x !== id) : [...ids, id]))
-            }
-            notWith={(s) => offered.flatMap(({ name }, i) => (effects[i]?.out.includes(s) ? [name] : []))}
+            onSwitch={(id) => onChange({ ...state, unticked: toggled(unticked, id), left: '' })}
+            against={against}
+            known={known}
           />
         </Fold>
-        <Asked session={session} needs={needs} values={values} onChange={setValues} />
+        <Asked
+          session={session}
+          needs={needs}
+          values={values}
+          onChange={(next) => onChange({ ...state, values: next, left: '' })}
+        />
         {isReady && (
           <DisciplineButtons
             session={session}
@@ -265,6 +365,15 @@ function Row({ row, known }: { row: LaterRow; known: LaterKnown }): ReactElement
           />
         )}
         <Effects offered={offered} effects={effects} />
+        {ticked.length > 0 && free.length === 0 && (
+          <Text size="sm">
+            {outText(
+              ticked.map((s) => ({ session: s, why: 'distances' })),
+              t,
+              reason,
+            )}
+          </Text>
+        )}
         <Text size="sm" role="status" hidden={!left}>
           {left}
         </Text>
@@ -280,6 +389,8 @@ function Rows({ file, catalog }: { file: ShotbookFile; catalog: FitCatalog }): R
   const rows = useMemo(() => laterRows(sessions), [sessions])
   const bullets = useLaterBullets(sessions)
   const known = useMemo(() => ({ file, catalog, bullets }), [file, catalog, bullets])
+  // here and not in the row, which is gone once an answer took all of its sessions
+  const [states, setStates] = useState<Record<string, RowState>>({})
   if (rows.length === 0)
     return (
       <>
@@ -295,7 +406,13 @@ function Rows({ file, catalog }: { file: ShotbookFile; catalog: FitCatalog }): R
     <Stack gap="md" maw={680}>
       <Text size="sm">{t('later.text')}</Text>
       {rows.map((row) => (
-        <Row key={row.key} row={row} known={known} />
+        <Row
+          key={row.key}
+          row={row}
+          known={known}
+          state={states[row.key] ?? untouched}
+          onChange={(state) => setStates((all) => ({ ...all, [row.key]: state }))}
+        />
       ))}
     </Stack>
   )
